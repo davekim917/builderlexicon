@@ -42,7 +42,9 @@ describe('build-time search index', () => {
       expect(server, q).toContain(client[0]);
     }
     expect(clientSearch('churn', { domain: 'customer-segmentation-churn-clv' }).every((h) => h.domain === 'customer-segmentation-churn-clv')).toBe(true);
-    expect(clientSearch('agent', { voiceId: 'harness-engineering' }).map((h) => h.slug)).toEqual(['agent-loop-budget']);
+    const harnessHits = clientSearch('agent', { voiceId: 'harness-engineering' });
+    expect(harnessHits.length).toBeGreaterThanOrEqual(5);
+    expect(harnessHits.map((h) => h.slug)).toContain('agent-loop-budget');
     expect(clientSearch('')).toEqual([]);
   });
 });

@@ -62,7 +62,7 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     const d = (await call('list_domains', {})).body.result.structuredContent;
     // v2 contract: 12 domains in spec order, each with canonical voices and ≤ 3 sample terms.
     expect(d.domains).toHaveLength(12);
-    expect(d.totalTerms).toBe(209); // Batch 3: Domains 1–6 complete
+    expect(d.totalTerms).toBe(294); // Batch 4: Domains 1–9 complete
     expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 32, canonicalVoices: [{ id: 'joe-reis' }, { id: 'martin-kleppmann' }] });
     expect(d.domains[0].sampleTerms).toEqual(['idempotency', 'backfill', 'change-data-capture']);
     const s = (await call('search_terms', { query: 'double count', limit: 3 })).body.result.structuredContent;
@@ -103,7 +103,8 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     const last = await page({ query: 'data', limit: 25, offset: a.totalMatches - 1 });
     expect([last.count, last.hasMore]).toEqual([1, false]);
     const v = await page({ query: 'agent', voiceId: 'harness-engineering' });
-    expect(v.results.map((r: { slug: string }) => r.slug)).toEqual(['agent-loop-budget']);
+    expect(v.results.length).toBeGreaterThanOrEqual(5);
+    expect(v.results.map((r: { slug: string }) => r.slug)).toContain('agent-loop-budget');
     expect((await page({ query: 'agent', voiceId: 'harness-engineering', domain: 'data-engineering' })).totalMatches).toBe(0);
     expect((await call('search_terms', { query: 'x', voiceId: 'nobody' })).body.result.isError).toBe(true);
   });

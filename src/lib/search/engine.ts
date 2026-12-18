@@ -150,8 +150,9 @@ export function searchIndex(index: Bm25Index, query: string, opts: SearchOptions
       else if (q.words.length > 1 && name.term.replace(/-/g, ' ').includes(phraseQ)) score += 30;
       else if (q.words.length > 1 && name.aka.replace(/-/g, ' ').includes(phraseQ)) score += 24;
     }
-    if (syn.has(doc)) score += SYNONYM_BOOST;
-    const coverage = (wordsMatched.get(doc)?.size ?? (syn.has(doc) ? q.words.length : 0)) / q.words.length;
+    const synPhrase = syn.get(doc);
+    if (synPhrase) score += SYNONYM_BOOST * (synPhrase.includes(' ') ? 2 : 1);
+    const coverage = syn.has(doc) ? 1 : (wordsMatched.get(doc)?.size ?? 0) / q.words.length;
     score *= 0.5 + 0.5 * coverage;
     if (score <= 0) continue;
     const fields = index.fields.filter((_, fi) => ((s?.fieldMask ?? 0) >> fi) & 1);

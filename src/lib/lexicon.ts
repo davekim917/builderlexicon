@@ -367,12 +367,14 @@ const SIGNATURE_NEGATION = /\b(not|never|avoid|avoids|avoiding|don't|do not|inst
 const splitSentences = (text: string) => text.split(/(?<=[.!?;\n])\s+/);
 
 /** True when `re` matches in at least one sentence that does not negate it. */
-function affirmed(re: RegExp, text: string, negation = NEGATION): string | null {
-  for (const sentence of splitSentences(text)) if (re.test(sentence) && !negation.test(sentence)) return sentence.trim();
+function affirmed(re: RegExp, sentences: readonly string[], negation = NEGATION): string | null {
+  for (const sentence of sentences) if (re.test(sentence) && !negation.test(sentence)) return sentence.trim();
   return null;
 }
 
 /** Per term: canonical names first, then aliases, each with its stemmed token sequence (built once). */
+const TRIGGER_PHRASES_BY_DOC = TERMS.map((_, i) => PHRASES.filter((p) => p.doc === i && p.kind === 0 && p.seq.length > 1));
+
 const MENTION_PHRASES = TERMS.map((t) => {
   const canonical = [t.term, t.slug, t.slug.replace(/-/g, ' ')];
   return [...canonical, ...t.aka].map((p) => ({ p, lower: p.toLowerCase(), seq: stemmedSeq(p), strong: canonical.includes(p) }));
@@ -397,7 +399,8 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   const maxFindings = Math.min(20, Math.max(1, Math.floor(opts.maxFindings ?? 8)));
 
   // Mentions inside a negated sentence ("no lookback yet") don't count as coverage.
-  const affirmedText = splitSentences(text)
+  const sentences = splitSentences(text);
+  const affirmedText = sentences
     .filter((sentence) => !NEGATION.test(sentence))
     .join(' ');
   const affirmedSeq = stemmedSeq(affirmedText);
@@ -409,8 +412,14 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
 
   const matchedTerms: SharpenResult['matchedTerms'] = [];
   for (const [i, t] of TERMS.entries()) {
-    const phrases = PHRASES.filter((p) => p.doc === i && p.kind === 0 && p.seq.length > 1 && containsPhrase(affirmedSeq, p.seq)).map((p) => p.phrase);
-    if (phrases.length) matchedTerms.push({ slug: t.slug, term: t.term, phrases: phrases.slice(0, 4) });
+    const phrases: string[] = [];
+    for (const p of TRIGGER_PHRASES_BY_DOC[i]) {
+      if (containsPhrase(affirmedSeq, p.seq)) {
+        phrases.push(p.phrase);
+        if (phrases.length >= 4) break;
+      }
+    }
+    if (phrases.length) matchedTerms.push({ slug: t.slug, term: t.term, phrases });
   }
 
   const missing = new Map<string, MissingTerm & { order: number }>();
@@ -425,7 +434,7 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
       // Naming the term canonically counts as covering it; a broad alias ("RAG") does not —
       // the draft must show the specific constraint (coveredBy) instead.
       if (covered.get(t.slug)?.strong) return;
-      const evidence = req.coveredBy.find((re) => affirmed(re, text));
+      const evidence = req.coveredBy.find((re) => affirmed(re, sentences));
       if (evidence) {
         covered.set(t.slug, { slug: t.slug, term: t.term, evidence: `matches ${String(evidence)}`, strong: true });
         missing.delete(t.slug);
@@ -456,7 +465,7 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   for (const sig of ANTI_PATTERN_SIGNATURES) {
     const t = getTerm(sig.slug);
     if (!t) throw new Error(`ANTI_PATTERN_SIGNATURES references unknown slug ${sig.slug}`);
-    const sentence = affirmed(sig.pattern, text, sig.ignoreNegation ? /$^/ : SIGNATURE_NEGATION);
+    const sentence = affirmed(sig.pattern, sentences, sig.ignoreNegation ? /$^/ : SIGNATURE_NEGATION);
     if (!sentence) continue;
     antiPatternFindings.push({ slug: t.slug, term: t.term, evidence: sentence.length > 160 ? `${sentence.slice(0, 157)}…` : sentence, risk: sig.risk, fix: sig.fix, url: termUrl(t.slug, opts.origin) });
   }
