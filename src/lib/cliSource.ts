@@ -1,0 +1,157 @@
+/**
+ * Source of the zero-dependency CLI served at /cli/datalexicon.mjs.
+ * Placeholders (__DATALEXICON_*__) are replaced per request with the serving origin, so a
+ * preview deployment's CLI talks to that preview. Written without backticks or "${" so it
+ * can live inside a template literal.
+ */
+export const CLI_SOURCE = String.raw`#!/usr/bin/env node
+// __DATALEXICON_NAME__ CLI v__DATALEXICON_VERSION__ — zero dependencies, Node 18+.
+// Usage: node __DATALEXICON_FILE__ <command> [args] [--json] [--origin <url>]
+//   search <keywords> [--domain <id>] [--limit <n>]
+//   get <slug>
+//   domains
+//   reframe "<vague request>" [--max <n>]
+//   sharpen <file.md | -> [--domain <id>]     (reads the draft from a file or stdin)
+import { readFileSync } from 'node:fs';
+
+const DEFAULT_ORIGIN = '__DATALEXICON_ORIGIN__';
+
+function parseArgs(argv) {
+  const out = { _: [], json: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--json') out.json = true;
+    else if (a === '--help' || a === '-h') out.help = true;
+    else if (a.startsWith('--')) out[a.slice(2)] = argv[++i];
+    else out._.push(a);
+  }
+  return out;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const ORIGIN = (args.origin || process.env.DATALEXICON_ORIGIN || DEFAULT_ORIGIN).replace(/\/+$/, '');
+
+function usage(code) {
+  const lines = [
+    '__DATALEXICON_NAME__ CLI — every data & AI term, shown live (' + ORIGIN + ')',
+    '',
+    'Commands:',
+    '  search <keywords> [--domain <id>] [--limit <n>]   Search terms',
+    '  get <slug>                                          Full term record',
+    '  domains                                             List domains',
+    '  reframe "<request>" [--max <n>]                     Map a vague request to precise terms',
+    '  sharpen <file | -> [--domain <id>]                  Audit a draft spec for missing terms',
+    '',
+    'Flags: --json (raw JSON)  --origin <url> (default ' + DEFAULT_ORIGIN + ')',
+  ];
+  (code ? console.error : console.log)(lines.join('\n'));
+  process.exit(code);
+}
+
+async function getJson(path) {
+  const res = await fetch(ORIGIN + path, { headers: { accept: 'application/json' } });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg = body && body.error ? body.error + (body.suggestions ? ' — did you mean: ' + body.suggestions.join(', ') : '') : 'HTTP ' + res.status;
+    throw new Error(msg);
+  }
+  return body;
+}
+
+let rpcId = 0;
+async function callTool(name, toolArgs) {
+  const res = await fetch(ORIGIN + '/mcp', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name: name, arguments: toolArgs } }),
+  });
+  if (!res.ok) throw new Error('MCP HTTP ' + res.status);
+  const msg = await res.json();
+  if (msg.error) throw new Error(msg.error.message);
+  const result = msg.result;
+  const text = result.content && result.content[0] ? result.content[0].text : '';
+  if (result.isError) throw new Error(text);
+  return result.structuredContent || JSON.parse(text);
+}
+
+function readDraft(src) {
+  if (!src || src === '-') return readFileSync(0, 'utf8');
+  return readFileSync(src, 'utf8');
+}
+
+function print(obj, human) {
+  if (args.json) console.log(JSON.stringify(obj, null, 2));
+  else console.log(human(obj));
+}
+
+async function main() {
+  const cmd = args._[0];
+  if (!cmd || args.help) usage(cmd ? 0 : 1);
+  if (cmd === 'search') {
+    const q = args._.slice(1).join(' ');
+    if (!q) usage(1);
+    const qs = new URLSearchParams({ q: q });
+    if (args.domain) qs.set('domain', args.domain);
+    const data = await getJson('/api/terms.json?' + qs.toString());
+    const limit = Number(args.limit || 10);
+    const terms = data.terms.slice(0, limit);
+    print({ count: terms.length, terms: terms }, (d) =>
+      d.terms.length
+        ? d.terms.map((t) => t.slug.padEnd(30) + ' ' + t.term + '\n' + ' '.repeat(31) + t.short).join('\n')
+        : 'No terms matched "' + q + '".',
+    );
+  } else if (cmd === 'get') {
+    const slug = args._[1];
+    if (!slug) usage(1);
+    const t = await getJson('/api/terms/' + encodeURIComponent(slug) + '.json');
+    print(t, (t) =>
+      [
+        t.term + '  (' + t.slug + ' · ' + t.domainName + ')',
+        t.aka.length ? 'Also called: ' + t.aka.join(', ') : '',
+        '',
+        t.definition,
+        '',
+        'Typical values:',
+        ...t.typicalValues.map((v) => '  • ' + v),
+        'Implementation notes:',
+        ...t.implementationNotes.map((v) => '  • ' + v),
+        'Agent anti-patterns:',
+        ...t.antiPatterns.map((v) => '  ✗ ' + v),
+        'Related: ' + t.relatedTerms.join(', '),
+        t.url,
+      ].filter((l) => l !== null).join('\n'),
+    );
+  } else if (cmd === 'domains') {
+    const d = await getJson('/api/domains.json');
+    print(d, (d) => d.domains.map((x) => x.id.padEnd(30) + ' ' + String(x.termCount).padStart(2) + ' terms  ' + x.name).join('\n'));
+  } else if (cmd === 'reframe') {
+    const request = args._.slice(1).join(' ');
+    if (!request) usage(1);
+    const toolArgs = { request: request };
+    if (args.max) toolArgs.maxTerms = Number(args.max);
+    const r = await callTool('reframe_request', toolArgs);
+    print(r, (r) => r.reframedPromptScaffold);
+  } else if (cmd === 'sharpen') {
+    const draft = readDraft(args._[1]);
+    const toolArgs = { draftSpec: draft };
+    if (args.domain) toolArgs.focusDomain = args.domain;
+    const r = await callTool('sharpen_spec', toolArgs);
+    print(r, (r) =>
+      [
+        'Covered: ' + (r.coveredTerms.map((c) => c.slug).join(', ') || 'none'),
+        'Missing: ' + (r.missingCriticalTerms.map((m) => m.slug + ' (' + m.severity + ')').join(', ') || 'none'),
+        '',
+        r.sharpenedChecklist,
+      ].join('\n'),
+    );
+  } else {
+    console.error('Unknown command: ' + cmd);
+    usage(1);
+  }
+}
+
+main().catch((err) => {
+  console.error('error: ' + (err && err.message ? err.message : String(err)));
+  process.exit(1);
+});
+`;

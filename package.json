@@ -1,0 +1,37 @@
+{
+  "name": "datalexicon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DataLexicon — every data & AI term, shown live. Interactive lexicon + remote MCP server on Cloudflare Workers.",
+  "scripts": {
+    "prepare:bundle": "node scripts/ensure-client-bundle.mjs",
+    "build:client": "vite build",
+    "build:worker": "node scripts/build-worker.mjs",
+    "build": "npm run build:client && node scripts/embed-client.mjs && npm run build:worker",
+    "typecheck": "npm run prepare:bundle && tsc --noEmit -p tsconfig.json",
+    "test": "npm run prepare:bundle && vitest run",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
