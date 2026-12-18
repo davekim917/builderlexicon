@@ -39,7 +39,7 @@ export function Sheet({
   const [visible, setVisible] = useState(open && initiallyOpen);
   const panelRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const isMobile = useMediaQuery('(max-width: 719px)');
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const sheetMode = kind === 'builder' || isMobile;
 
   /** Set when this sheet closes itself from Esc, so that close is instant too. */

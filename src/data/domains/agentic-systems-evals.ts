@@ -19,7 +19,6 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Hamel Husain / Andrej Karpathy · AI Evals",
       voiceId: "huyen-husain-yan-liu",
-      secondaryVoice: "Andrej Karpathy · LLM evals",
       traditionNote: "The error-analysis-first evals practice: a versioned dataset and graded assertions replace eyeballing outputs."
     },
     typicalValues: [
@@ -177,7 +176,6 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Jason Liu / Barry Zhang · Tool Use",
       voiceId: "huyen-husain-yan-liu",
-      secondaryVoice: "Barry Zhang · Agent-Computer Interface",
       traditionNote: "Combines schema-driven structured outputs with tool-interface ergonomics: the schema is the contract the model must satisfy before anything executes."
     },
     typicalValues: [
@@ -426,7 +424,6 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Eugene Yan / Simon Willison · Safety",
       voiceId: "huyen-husain-yan-liu",
-      secondaryVoice: "Simon Willison · Agent Security",
       traditionNote: "Rests on the security principle that rules enforced by code outside the model hold even when the model is confused or manipulated."
     },
     typicalValues: [

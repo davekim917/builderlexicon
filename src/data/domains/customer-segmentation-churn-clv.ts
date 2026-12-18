@@ -17,7 +17,6 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Peter Fader / Brian Balfour · Retention",
       voiceId: "peter-fader",
-      secondaryVoice: "Brian Balfour / Reforge · Retention",
       traditionNote: "Rooted in customer-base analysis, which reads behavior cohort by cohort so acquisition growth cannot hide decay."
     },
     typicalValues: [

@@ -619,7 +619,7 @@ output {
   font-size: 12px;
 }
 .pills {
-  /* Desktop: 14 pills wrap into balanced rows; mobile (< 720px) switches to one scrollable strip. */
+  /* Desktop: 14 pills wrap into balanced rows; mobile (< 768px) switches to one scrollable strip. */
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -640,15 +640,21 @@ output {
   cursor: pointer;
   white-space: nowrap;
 }
-.pill[aria-pressed='true'] {
+a.pill {
+  text-decoration: none;
+}
+.pill[aria-pressed='true'],
+.pill[aria-current='page'] {
   background: var(--ink);
   color: var(--canvas);
   border-color: var(--ink);
 }
-.pill[aria-pressed='true'] .dot {
+.pill[aria-pressed='true'] .dot,
+.pill[aria-current='page'] .dot {
   outline: 1.5px solid var(--canvas);
 }
-.pill[aria-pressed='true'] .muted {
+.pill[aria-pressed='true'] .muted,
+.pill[aria-current='page'] .muted {
   color: inherit;
   opacity: 0.7;
 }
@@ -1097,7 +1103,7 @@ main {
 .sheet-builder .sheet-handle {
   display: flex;
 }
-@media (max-width: 719px) {
+@media (max-width: 767px) {
   .sheet-studio .sheet-panel {
     top: auto;
     left: 0;
@@ -1284,8 +1290,9 @@ input[type='range']::-webkit-slider-thumb {
   transition: transform 160ms var(--ease-out);
 }
 input[type='range']::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--card);
   border: 2px solid var(--accent);
@@ -2605,7 +2612,7 @@ span[data-tone='ok'] {
     padding-top: 28px;
   }
 }
-@media (max-width: 719px) {
+@media (max-width: 767px) {
   body {
     font-size: 14.5px;
   }
@@ -2696,6 +2703,10 @@ span[data-tone='ok'] {
   }
   .filter-top {
     flex-wrap: wrap;
+  }
+  /* ⌘K is a keyboard affordance; touch users search with the sticky filter box. */
+  .kbd-btn {
+    display: none;
   }
   .voice-filter {
     flex: 1 1 100%;

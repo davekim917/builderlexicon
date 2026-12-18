@@ -18,7 +18,6 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Andrew Ng / Chip Huyen",
       voiceId: "andrew-ng",
-      secondaryVoice: "Chip Huyen · ML Systems",
       traditionNote: "A core ML diagnostics and systems lesson: every feature must be computable as of prediction time, or offline metrics mean nothing."
     },
     typicalValues: [

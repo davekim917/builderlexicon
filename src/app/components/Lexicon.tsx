@@ -25,12 +25,14 @@ interface FilterBarProps {
   resultCount: number;
   isMac: boolean;
   onOpenPalette: () => void;
+  /** On /domains/:slug the domain pills navigate between domain pages instead of filtering in place. */
+  domainPage?: DomainSlug;
 }
 
 const VOICE_COUNTS = new Map(VOICES.map((v) => [v.id, TERMS.filter((t) => t.voiceLineage.voiceId === v.id).length]));
 
 export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function FilterBar(
-  { query, onQuery, filter, onFilter, voice, onVoice, savedCount, resultCount, isMac, onOpenPalette },
+  { query, onQuery, filter, onFilter, voice, onVoice, savedCount, resultCount, isMac, onOpenPalette, domainPage },
   ref,
 ) {
   return (
@@ -81,15 +83,32 @@ export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function F
           </label>
         </div>
         <div className="pills" role="toolbar" aria-label="Filter by domain">
-          <button type="button" className="pill press" aria-pressed={filter === 'all'} onClick={() => onFilter('all')}>
-            All <span className="tabular">({TERMS.length})</span>
-          </button>
-          {DOMAINS.map((d) => (
-            <button type="button" key={d.id} className="pill press" style={domainStyle(d.id)} aria-pressed={filter === d.id} onClick={() => onFilter(filter === d.id ? 'all' : d.id)} title={d.name}>
-              <span className="dot" aria-hidden="true" />
-              {d.shortName} <span className="tabular muted">({termsInDomain(d.id).length})</span>
+          {domainPage ? (
+            <a className="pill press" href="/">
+              All <span className="tabular">({TERMS.length})</span>
+            </a>
+          ) : (
+            <button type="button" className="pill press" aria-pressed={filter === 'all'} onClick={() => onFilter('all')}>
+              All <span className="tabular">({TERMS.length})</span>
             </button>
-          ))}
+          )}
+          {DOMAINS.map((d) => {
+            const label = (
+              <>
+                <span className="dot" aria-hidden="true" />
+                {d.shortName} <span className="tabular muted">({termsInDomain(d.id).length})</span>
+              </>
+            );
+            return domainPage ? (
+              <a key={d.id} className="pill press" style={domainStyle(d.id)} href={`/domains/${d.id}`} aria-current={d.id === domainPage ? 'page' : undefined} title={d.name}>
+                {label}
+              </a>
+            ) : (
+              <button type="button" key={d.id} className="pill press" style={domainStyle(d.id)} aria-pressed={filter === d.id} onClick={() => onFilter(filter === d.id ? 'all' : d.id)} title={d.name}>
+                {label}
+              </button>
+            );
+          })}
           <button type="button" className="pill press pill-saved" aria-pressed={filter === 'saved'} onClick={() => onFilter(filter === 'saved' ? 'all' : 'saved')}>
             <HeartIcon filled={savedCount > 0} /> Saved <span className="tabular">({savedCount})</span>
           </button>

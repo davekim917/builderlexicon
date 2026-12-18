@@ -60,14 +60,15 @@ describe('repo guardrails', () => {
     }
   });
 
-  it('src/ never names the confidential employer "Sunday" (weekday mentions like "Saturday/Sunday" are fine)', () => {
-    const name = ['Sun', 'day'].join('');
+  it('contains zero mentions of the third forbidden name anywhere in the repo (weekday usage excepted)', () => {
+    // Built by concatenation so this file does not match itself.
+    const name = new RegExp(`\\b${['Sun', 'day'].join('')}\\b`, 'i');
     const weekday = /(mon|tues|wednes|thurs|fri|satur)day|weekend|weekday|day of week|dow\b/i;
-    for (const f of files.filter((x) => x.startsWith('src/'))) {
+    for (const f of files.filter((x) => x !== 'tests/guardrails.test.ts')) {
       read(f)
         .split('\n')
         .forEach((line, i) => {
-          if (new RegExp(`\\b${name}\\b`, 'i').test(line)) expect(weekday.test(line), `${f}:${i + 1}: ${line.trim().slice(0, 80)}`).toBe(true);
+          if (name.test(line)) expect(weekday.test(line), `${f}:${i + 1}: ${line.trim().slice(0, 80)}`).toBe(true);
         });
     }
   });

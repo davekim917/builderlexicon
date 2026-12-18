@@ -295,6 +295,7 @@ function Catalog({
           resultCount={visible.length}
           isMac={isMac}
           onOpenPalette={openPalette}
+          domainPage={domainPage}
         />
         <TermGrid
           key={`${query}|${filter}|${voice}`}

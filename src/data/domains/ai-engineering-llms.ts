@@ -121,7 +121,6 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Lance Martin / Andrej Karpathy · Context Engineering",
       voiceId: "context-security-practitioners",
-      secondaryVoice: "Andrej Karpathy · Context Engineering",
       traditionNote: "Context engineering treats the window as a scarce working memory to curate, not a log to append to."
     },
     typicalValues: [
