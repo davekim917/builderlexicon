@@ -54,7 +54,7 @@ export default function LeakageSabotage() {
           return (
             <g key={f.id}>
               <text x={8} y={34 + i * 24} className="axis-label">{f.label}</text>
-              <rect x={x(f.from)} y={24 + i * 24} width={x(Math.min(f.to, 0.5)) - x(f.from)} height={12} rx={3} className="bar" data-tone="ok" />
+              {f.from < 0.5 && <rect x={x(f.from)} y={24 + i * 24} width={x(Math.min(f.to, 0.5)) - x(f.from)} height={12} rx={3} className="bar" data-tone="ok" />}
               {leak && <rect x={x(Math.max(0.5, f.from))} y={24 + i * 24} width={x(f.to) - x(Math.max(0.5, f.from))} height={12} rx={3} className="bar" data-tone="bad" />}
             </g>
           );

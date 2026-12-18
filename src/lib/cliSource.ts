@@ -59,16 +59,26 @@ async function getJson(path) {
 }
 
 let rpcId = 0;
-async function callTool(name, toolArgs) {
-  const res = await fetch(ORIGIN + '/mcp', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name: name, arguments: toolArgs } }),
-  });
-  if (!res.ok) throw new Error('MCP HTTP ' + res.status);
+let protocolVersion = null;
+async function mcp(message) {
+  const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+  if (protocolVersion) headers['mcp-protocol-version'] = protocolVersion;
+  const res = await fetch(ORIGIN + '/mcp', { method: 'POST', headers: headers, body: JSON.stringify(message) });
+  if (res.status === 202) return null;
+  if (!res.ok && res.status !== 400) throw new Error('MCP HTTP ' + res.status);
   const msg = await res.json();
   if (msg.error) throw new Error(msg.error.message);
-  const result = msg.result;
+  return msg.result;
+}
+
+async function callTool(name, toolArgs) {
+  if (!protocolVersion) {
+    // MCP lifecycle: initialize → notifications/initialized → requests with the negotiated version.
+    const init = await mcp({ jsonrpc: '2.0', id: ++rpcId, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: '__DATALEXICON_FILE__', version: '__DATALEXICON_VERSION__' } } });
+    protocolVersion = init.protocolVersion;
+    await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' });
+  }
+  const result = await mcp({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name: name, arguments: toolArgs } });
   const text = result.content && result.content[0] ? result.content[0].text : '';
   if (result.isError) throw new Error(text);
   return result.structuredContent || JSON.parse(text);

@@ -109,7 +109,7 @@ const ANTI_INDEX = buildIndex(TERMS.map((t) => t.antiPatterns.join(' ')));
 
 const TRIGGER_SEQS = TERMS.map((t) => t.triggerPhrases.map((p) => ({ phrase: p, seq: stemmedSeq(p) })));
 const AKA_SEQS = TERMS.map((t) =>
-  [t.term, ...t.aka, t.slug.replace(/-/g, ' ')].map((p) => ({ phrase: p, seq: stemmedSeq(p) })),
+  [t.term, ...t.aka, t.slug, t.slug.replace(/-/g, ' ')].map((p) => ({ phrase: p, seq: stemmedSeq(p) })),
 );
 
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
@@ -155,7 +155,8 @@ const FIELD_WEIGHTS = [
 export function searchTerms(query: string, opts: { domain?: DomainId; limit?: number } = {}): SearchHit[] {
   const q = normalize(query);
   const pool = opts.domain ? TERMS.filter((t) => t.domain === opts.domain) : TERMS;
-  if (!q) return pool.slice(0, opts.limit ?? pool.length).map((term) => ({ term, score: 0, matchReason: 'catalog order' }));
+  // Truly empty query → whole catalog; a non-empty query with no searchable characters → no hits.
+  if (!q) return query.trim() ? [] : pool.slice(0, opts.limit ?? pool.length).map((term) => ({ term, score: 0, matchReason: 'catalog order' }));
   const raw = q.split(/[^a-z0-9]+/).filter(Boolean);
   const meaningful = raw.filter((t) => !STOPWORDS.has(t));
   const toks = meaningful.length ? meaningful : raw;
@@ -341,9 +342,13 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
   for (const top of primary.slice(0, 3)) {
     for (const c of top.t.companionTerms) {
       const target = scored.find((x) => x.t.slug === c);
-      if (target) {
+      if (!target) continue;
+      if (target.matched.length && !target.matched[0].startsWith('companion of')) {
         target.s += W_COMPANION;
+      } else {
+        // A companion-only term ranks just below the term that pulled it in, never above it.
         if (!target.matched.length) target.matched.push(`companion of ${top.t.slug}`);
+        target.s = Math.min(target.s + W_COMPANION, top.s * 0.9);
       }
     }
   }
@@ -446,6 +451,15 @@ export interface SharpenResult {
   engine: string;
 }
 
+/** Words that turn a mention into an explicit omission ("walk-forward validation is deferred"). */
+// Deliberately narrow: a false "missing" is a safer audit error than a false "covered".
+const NEGATION = /\b(not|skip|skipped|skipping|defer|deferred|tbd|out of scope|won't|will not|n\/a|omit|omitted)\b/;
+
+/** True when `re` matches in at least one sentence that does not negate it. */
+function affirmed(re: RegExp, text: string): boolean {
+  return text.split(/(?<=[.!?;\n])\s+/).some((sentence) => re.test(sentence) && !NEGATION.test(sentence));
+}
+
 /** Per term: canonical names first, then aliases, each with its stemmed token sequence (built once). */
 const MENTION_PHRASES = TERMS.map((t) => {
   const canonical = [t.term, t.slug, t.slug.replace(/-/g, ' ')];
@@ -467,11 +481,16 @@ function mentionEvidence(termIndex: number, text: string, seq: string[]): { evid
  */
 export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainId; origin?: string } = {}): SharpenResult {
   const text = draftSpec.toLowerCase();
-  const seq = stemmedSeq(draftSpec);
 
   const covered = new Map<string, Mention>();
+  // Mentions inside a negated sentence ("no lookback yet") don't count as coverage.
+  const affirmedText = text
+    .split(/(?<=[.!?;\n])\s+/)
+    .filter((sentence) => !NEGATION.test(sentence))
+    .join(' ');
+  const affirmedSeq = stemmedSeq(affirmedText);
   for (const [i, t] of TERMS.entries()) {
-    const ev = mentionEvidence(i, text, seq);
+    const ev = mentionEvidence(i, affirmedText, affirmedSeq);
     if (ev) covered.set(t.slug, { slug: t.slug, term: t.term, ...ev });
   }
 
@@ -487,7 +506,7 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainId; o
       // Naming the term canonically counts as covering it; a broad alias ("RAG") does not —
       // the draft must show the specific constraint (coveredBy) instead.
       if (covered.get(t.slug)?.strong) return;
-      const evidence = req.coveredBy.find((re) => re.test(text));
+      const evidence = req.coveredBy.find((re) => affirmed(re, text));
       if (evidence) {
         covered.set(t.slug, { slug: t.slug, term: t.term, evidence: `matches ${String(evidence)}`, strong: true });
         missing.delete(t.slug);

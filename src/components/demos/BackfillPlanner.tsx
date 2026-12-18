@@ -10,9 +10,10 @@ export function model(start: number, end: number, workers: number, chunkDays: 1 
   const tasks = Math.ceil(days / chunkDays);
   const parallel = Math.min(workers, tasks);
   const waves = Math.ceil(tasks / parallel);
-  // Slot load: each concurrent 1-day chunk takes ~15% of warehouse slots; a 7-day chunk ~40%.
-  const load = parallel * (chunkDays === 7 ? 0.4 : 0.15);
-  const minutes = waves * chunkDays * MIN_PER_DAY * (load > 1 ? load : 1);
+  const daysPerTask = Math.min(chunkDays, days); // a short range yields a partial chunk
+  // Slot load: ~15% of warehouse slots per concurrent 1-day task, rising to ~40% for a full 7-day chunk.
+  const load = parallel * (0.15 + ((daysPerTask - 1) / 6) * 0.25);
+  const minutes = waves * daysPerTask * MIN_PER_DAY * (load > 1 ? load : 1);
   const cascade = days * DOWNSTREAM.length;
   return { days, tasks, parallel, waves, load, minutes, cascade, status: load > 1 ? 'bad' : load > 0.6 ? 'warn' : 'ok' } as const;
 }

@@ -23,8 +23,22 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     expect(res.headers.get('content-type')).toBe('application/json');
     expect(res.headers.get('mcp-protocol-version')).toBe('2025-06-18');
     expect(body.result).toMatchObject({ protocolVersion: '2025-06-18', serverInfo: { name: 'datalexicon' }, capabilities: { tools: {} } });
-    const unknown = await rpc({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } });
+    const unknown = await rpc({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01', capabilities: {}, clientInfo: { name: 't', version: '0' } } });
     expect(unknown.body.result.protocolVersion).toBe('2025-11-25');
+  });
+
+  it('rejects malformed envelopes: null id, initialize without capabilities/clientInfo', async () => {
+    expect((await rpc({ jsonrpc: '2.0', id: null, method: 'ping' })).body.error.code).toBe(-32600);
+    expect((await rpc({ jsonrpc: '2.0', id: 1.5, method: 'ping' })).body.error.code).toBe(-32600);
+    expect((await rpc({ jsonrpc: '2.0', id: 3, method: 'initialize', params: { protocolVersion: '2025-11-25' } })).body.error.code).toBe(-32602);
+  });
+
+  it('assumes 2025-03-26 when no MCP-Protocol-Version header is sent, and only that era may batch', async () => {
+    const { res } = await rpc({ jsonrpc: '2.0', id: 4, method: 'ping' });
+    expect(res.headers.get('mcp-protocol-version')).toBe('2025-03-26');
+    const modern = await rpc([{ jsonrpc: '2.0', id: 1, method: 'ping' }], { 'mcp-protocol-version': '2025-06-18' });
+    expect(modern.res.status).toBe(400);
+    expect(modern.body.error.code).toBe(-32600);
   });
 
   it('notifications get 202 with no body; ping returns {}', async () => {

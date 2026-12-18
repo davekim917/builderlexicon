@@ -16,7 +16,7 @@ export function model(spend: number, lambda: number, k: number) {
   const average = spend > 0 ? revenue / spend : 0;
   const decay = Array.from({ length: WEEKS }, (_, t) => Math.pow(lambda, t)); // carryover of a one-week spike
   const carryShare = 1 - 1 / decay.reduce((a, b) => a + b, 0);
-  return { adstocked, revenue, marginal, average, decay, carryShare };
+  return { adstocked, revenue, marginal, average, decay, carryShare, saturated: adstocked > k };
 }
 
 export default function SaturationPlayground() {
@@ -35,9 +35,19 @@ export default function SaturationPlayground() {
     <Demo
       caption={
         <>
-          At <b>{fmtUsd(spend)}/week</b>, average ROAS is {m.average.toFixed(2)}× but the <i>next</i> dollar returns <b>{m.marginal.toFixed(2)}×</b>
-          {m.marginal < 1 ? ' — below break-even: this channel is saturated, so move budget elsewhere.' : ' — still above 1.0×, so there is headroom.'} With λ = {lambda.toFixed(2)},{' '}
-          {Math.round(m.carryShare * 100)}% of a week’s impact lands in later weeks.
+          {spend === 0 ? (
+            <>No spend yet. Raise weekly spend to see the response curve.</>
+          ) : (
+            <>
+              At <b>{fmtUsd(spend)}/week</b>, average ROAS is {m.average.toFixed(2)}× but the <i>next</i> dollar returns <b>{m.marginal.toFixed(2)}×</b> in revenue
+              {m.marginal >= 1
+                ? ' — still above 1.0×, so there is headroom.'
+                : m.saturated
+                  ? ' — below 1.0× past the half-saturation point: this channel is saturated, so move budget elsewhere.'
+                  : ' — below 1.0× because spend is still under the response threshold (the curve’s slow start), not because it is saturated.'}{' '}
+              Break-even is really 1 ÷ contribution margin. With λ = {lambda.toFixed(2)}, {Math.round(m.carryShare * 100)}% of a week’s impact lands in later weeks.
+            </>
+          )}
         </>
       }
     >
@@ -63,7 +73,7 @@ export default function SaturationPlayground() {
       <Readouts>
         <Readout label="Incremental revenue / wk" value={fmtUsd(m.revenue)} />
         <Readout label="Average ROAS" value={`${m.average.toFixed(2)}×`} />
-        <Readout label="Marginal ROAS" value={`${m.marginal.toFixed(2)}×`} tone={m.marginal < 1 ? 'bad' : 'ok'} sub={m.marginal < 1 ? 'below 1.0× — saturated' : 'above break-even'} />
+        <Readout label="Marginal ROAS" value={`${m.marginal.toFixed(2)}×`} tone={spend === 0 ? 'neutral' : m.marginal < 1 ? 'bad' : 'ok'} sub={spend === 0 ? 'no spend' : m.marginal >= 1 ? 'above 1.0×' : m.saturated ? 'below 1.0× — saturated' : 'below 1.0× — under threshold'} />
       </Readouts>
     </Demo>
   );

@@ -12,6 +12,8 @@ import { DOMAINS } from '../data/domains';
 import { closestSlugs, reframeRequest, searchTerms, sharpenSpec, termToApi } from '../lib/lexicon';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
+/** Per the transport spec, a request without MCP-Protocol-Version is assumed to be 2025-03-26. */
+export const DEFAULT_PROTOCOL_VERSION = '2025-03-26';
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 // ───────────────────────────── Tool definitions ─────────────────────────────
@@ -211,9 +213,14 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
   if (!hasId) return {};
   const params = (m.params ?? {}) as Record<string, unknown>;
   if (typeof params !== 'object' || Array.isArray(params)) return { response: err(id, -32602, 'Invalid params: params must be an object') };
+  // MCP request ids must be a string or an integer — never null.
+  if (typeof id !== 'string' && !(typeof id === 'number' && Number.isInteger(id))) return { response: err(null, -32600, 'Invalid Request: id must be a string or integer') };
 
   switch (m.method) {
     case 'initialize': {
+      if (typeof params.protocolVersion !== 'string' || typeof params.capabilities !== 'object' || params.capabilities === null || typeof params.clientInfo !== 'object' || params.clientInfo === null) {
+        return { response: err(id, -32602, 'Invalid params: initialize requires protocolVersion (string), capabilities (object) and clientInfo (object)') };
+      }
       const protocolVersion = negotiate(params.protocolVersion);
       return {
         protocolVersion,
@@ -279,8 +286,14 @@ function json(body: unknown, status: number, protocolVersion: string, extra: Rec
   });
 }
 
+/**
+ * Origin policy: this is a public, unauthenticated, read-only server meant to be called from any
+ * agent or browser (CORS *), so every Origin is valid by design; there is no session or credential
+ * a DNS-rebinding page could abuse. Revisit if auth or write tools are ever added.
+ */
 export async function handleMcp(request: Request, origin: string): Promise<Response> {
   const headerVersion = request.headers.get('mcp-protocol-version');
+  const requestVersion = headerVersion ?? DEFAULT_PROTOCOL_VERSION;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
   if (request.method !== 'POST') {
     // No server-initiated SSE stream and no sessions: GET/DELETE are not offered.
@@ -309,8 +322,10 @@ export async function handleMcp(request: Request, origin: string): Promise<Respo
   const batch = Array.isArray(body);
   const messages = batch ? (body as unknown[]) : [body];
   if (batch && messages.length === 0) return json(err(null, -32600, 'Invalid Request: empty batch'), 400, negotiate(headerVersion));
+  // JSON-RPC batching was removed in 2025-06-18; only 2025-03-26-era clients may batch.
+  if (batch && requestVersion >= '2025-06-18') return json(err(null, -32600, `Invalid Request: batching is not supported in protocol ${requestVersion}; send one message per POST`), 400, requestVersion);
   const responses: unknown[] = [];
-  let version = negotiate(headerVersion);
+  let version = headerVersion ? negotiate(headerVersion) : DEFAULT_PROTOCOL_VERSION;
   for (const msg of messages) {
     const { response, protocolVersion } = handleMessage(msg, origin);
     if (protocolVersion) version = protocolVersion;

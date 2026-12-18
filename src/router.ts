@@ -24,6 +24,8 @@ import { APP_CSS, APP_JS, BUNDLE_HASH, IS_STUB } from './generated/clientBundle'
 
 export const CACHE_PUBLIC = 'public, max-age=300, stale-while-revalidate=86400';
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
+/** HTML references hashed assets; keep it short-lived so a deploy never pairs old markup with new JS for long. */
+const CACHE_HTML = 'public, max-age=60, must-revalidate';
 
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -129,7 +131,9 @@ function assetResponse(body: string, type: string, version: string | null) {
     // Fail loud: never serve an empty bundle as if it were the app.
     return respond('client bundle not built — run `npm run build`', { status: 503, type: 'text/plain; charset=utf-8', cache: 'no-store' });
   }
-  return respond(body, { type, cache: version === BUNDLE_HASH ? CACHE_IMMUTABLE : CACHE_PUBLIC, cors: true });
+  // Only the exact current hash is immutable; any other ?v= gets a short cache so a stale page
+  // never pins mismatched code at the edge.
+  return respond(body, { type, cache: version === BUNDLE_HASH ? CACHE_IMMUTABLE : 'public, max-age=60', cors: true });
 }
 
 export async function handle(request: Request): Promise<Response> {
@@ -147,15 +151,15 @@ export async function handle(request: Request): Promise<Response> {
   if (path === '/') {
     const studioParam = url.searchParams.get('studio');
     const studio = studioParam ? resolveSlug(studioParam) : undefined;
-    return respond(memoPage(`${origin}|home|${studio ?? ''}`, () => homeHtml(origin, studio)), { type: 'text/html; charset=utf-8' });
+    return respond(memoPage(`${origin}|home|${studio ?? ''}`, () => homeHtml(origin, studio)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
   const termMatch = path.match(/^\/terms\/([^/]+?)(\/)?$/);
   if (termMatch) {
     const raw = decodeURIComponent(termMatch[1]);
     const slug = resolveSlug(raw);
-    if (!slug) return respond(notFoundHtml(origin, path, closestSlugs(raw)), { status: 404, type: 'text/html; charset=utf-8' });
+    if (!slug) return respond(notFoundHtml(origin, path, closestSlugs(raw)), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
     if (slug !== raw || termMatch[2]) return redirect(`/terms/${slug}`);
-    return respond(memoPage(`${origin}|term|${slug}`, () => termHtml(origin, slug)), { type: 'text/html; charset=utf-8' });
+    return respond(memoPage(`${origin}|term|${slug}`, () => termHtml(origin, slug)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
 
   // ── API ──
@@ -197,5 +201,5 @@ export async function handle(request: Request): Promise<Response> {
   if (path === '/sitemap.xml') return respond(sitemap(origin), { type: 'application/xml; charset=utf-8' });
 
   if (path.startsWith('/api/')) return json({ error: 'not_found', path }, 404);
-  return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8' });
+  return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
 }

@@ -67,6 +67,7 @@ describe('demo models reproduce the spec’s numbers', () => {
     expect(Retry.model(3, 'idempotent').rows).toBe(1200);
     expect(Backfill.model(0, 9, 8, 1).status).toBe('bad'); // 8 parallel daily chunks starve live jobs
     expect(Backfill.model(0, 9, 2, 1)).toMatchObject({ days: 10, tasks: 10, status: 'ok' });
+    expect(Backfill.model(3, 3, 2, 7)).toMatchObject({ days: 1, tasks: 1, minutes: 6 }); // partial chunk = 1 day of work
     expect(Cdc.model(['insert', 'delete', 'poll']).ghosts).toBe(1);
     expect(Cdc.model(['insert', 'delete', 'poll']).cdcRows.find((r) => r.id === 1001)?.deleted).toBe(true);
     expect(Contract.model({ add: true }).blocked).toBe(false);
@@ -113,6 +114,8 @@ describe('demo models reproduce the spec’s numbers', () => {
     expect(Reliability.model('raw').overstatement).toBeGreaterThan(1.5);
     expect(Saturation.model(200_000, 0.4, 80_000).marginal).toBeLessThan(1);
     expect(Saturation.model(10_000, 0.4, 80_000).marginal).toBeGreaterThan(1);
+    expect(Saturation.model(200_000, 0.4, 80_000).saturated).toBe(true);
+    expect(Saturation.model(2_000, 0.4, 80_000).saturated).toBe(false); // low response ≠ saturation
     expect(Fan.model(6, 80, 'point').stockoutRisk).toBe(0.5);
     expect(Fan.model(6, 80, 'upper').stockoutRisk).toBeCloseTo(0.1);
     const width = (h: number) => Fan.model(h, 80, 'upper').upper - Fan.model(h, 80, 'upper').point;

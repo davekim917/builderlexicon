@@ -3,8 +3,11 @@ import { BRAND } from '../config/brand';
 import { getTerm } from '../data/terms';
 
 const HEART_EVENT = 'datalexicon:hearts';
+/** Used only when localStorage is unavailable (private mode, quota, sandboxed iframe). */
+let memoryHearts: string[] | null = null;
 
 function readHearts(): string[] {
+  if (memoryHearts) return memoryHearts;
   try {
     const raw = window.localStorage.getItem(BRAND.heartsStorageKey);
     if (!raw) return [];
@@ -42,8 +45,11 @@ export function useHearts() {
   const write = useCallback((next: string[]) => {
     try {
       window.localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(next));
+      memoryHearts = null;
     } catch (e) {
-      console.error('[datalexicon] could not persist hearts to localStorage', e);
+      // Keep working for this page view; surface the failure instead of silently losing hearts.
+      console.error('[datalexicon] localStorage unavailable — saved terms will not persist across reloads', e);
+      memoryHearts = next;
     }
     setHearts(next);
     window.dispatchEvent(new Event(HEART_EVENT));

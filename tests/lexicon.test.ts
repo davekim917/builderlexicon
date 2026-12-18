@@ -28,6 +28,10 @@ describe('reframeRequest', () => {
     expect(none.reframedPromptScaffold).toMatch(/No DataLexicon term matched/);
   });
 
+  it('recognises a literal slug in the request', () => {
+    expect(reframeRequest('we need table-grain checks').recommendedTerms[0].slug).toBe('table-grain');
+  });
+
   it('surfaces agent terms for an agent request', () => {
     const got = reframeRequest('build an autonomous AI agent with tools that can run SQL').recommendedTerms.map((t) => t.slug);
     expect(got).toEqual(expect.arrayContaining(['deterministic-guardrails', 'tool-calling-schema']));
@@ -72,6 +76,13 @@ describe('sharpenSpec', () => {
     );
   });
 
+  it('does not treat an explicitly deferred or negated requirement as covered', () => {
+    expect(missingSlugs('Forecast demand weekly. Walk-forward validation, prediction intervals and data leakage checks are deferred.')).toEqual(
+      expect.arrayContaining(['walk-forward-validation', 'prediction-interval', 'data-leakage']),
+    );
+    expect(missingSlugs('Incremental model with a 3-day lookback for late events. We will not make it idempotent yet.')).toContain('idempotency');
+  });
+
   it('puts the focus domain first and reports when no concepts are detected', () => {
     const r = sharpenSpec('Incremental SQL model joining orders to order_items with a forecast of revenue next quarter.', { focusDomain: 'ml-forecasting' });
     expect(r.missingCriticalTerms[0].domain).toBe('ml-forecasting');
@@ -87,6 +98,8 @@ describe('search + helpers', () => {
     expect(searchTerms('lookahead')[0].term.slug).toBe('data-leakage');
     expect(searchTerms('churn', { domain: 'ml-forecasting' }).every((h) => h.term.domain === 'ml-forecasting')).toBe(true);
     expect(searchTerms('zzqxj')).toEqual([]);
+    expect(searchTerms('東京')).toEqual([]); // non-empty but unsearchable ≠ "show everything"
+    expect(searchTerms('   ')).toHaveLength(35);
   });
 
   it('matches whole words (prefix only for the word being typed), so "late events" skips later/prevent', () => {

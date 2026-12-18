@@ -93,7 +93,12 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
     });
   }, []);
 
+  const studioOpen = useRef(Boolean(initialStudio));
+  studioOpen.current = Boolean(studio);
   const closeStudio = useCallback((viaKeyboard = false) => {
+    // Idempotent: a second backdrop click during the exit transition must not touch history again.
+    if (!studioOpen.current) return;
+    studioOpen.current = false;
     setStudioInstant(viaKeyboard);
     setStudio(null);
     if (studioEntry.current === 'push') {
@@ -129,6 +134,8 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
   // Keyboard: ⌘K / Ctrl+K / "/" focus search; Esc closes drawer or clears search; arrows move between cards. All 0ms.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Another modal (Prompt Builder) owns the keyboard while it is open.
+      if (!studio && document.querySelector('[aria-modal="true"]')) return;
       const target = e.target as HTMLElement;
       const typing = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
       if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
