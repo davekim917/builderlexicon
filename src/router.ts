@@ -5,7 +5,8 @@
  * as an entrypoint.)
  */
 import { BRAND, originUrls } from './config/brand';
-import { DOMAINS, isDomainId } from './data/domains';
+import { DOMAINS, getDomain, isDomainId } from './data/domains';
+import { isVoiceId, VOICE_IDS } from './data/voices';
 import { TERMS, getTerm, resolveSlug } from './data/terms';
 import {
   buildCliScript,
@@ -13,14 +14,19 @@ import {
   closestSlugs,
   definedTermJsonLd,
   definedTermSetJsonLd,
+  domainTermSetJsonLd,
   domainsToApi,
-  searchTerms,
+  searchPage,
   termToApi,
   termsAsText,
 } from './lib/lexicon';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
 import { APP_CSS, APP_JS, BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
+
+/** /api/terms.json pagination (spec §5.2: default 50). */
+export const TERMS_PAGE_DEFAULT = 50;
+export const TERMS_PAGE_MAX = 200;
 
 export const CACHE_PUBLIC = 'public, max-age=300, stale-while-revalidate=86400';
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
@@ -97,8 +103,32 @@ function termHtml(origin: string, slug: string) {
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: BRAND.name, item: `${u.origin}/` },
-            { '@type': 'ListItem', position: 2, name: domain.name, item: `${u.origin}/?domain=${domain.id}` },
+            { '@type': 'ListItem', position: 2, name: domain.name, item: `${u.origin}/domains/${domain.id}` },
             { '@type': 'ListItem', position: 3, name: t.term, item: u.term(slug) },
+          ],
+        },
+      ],
+    },
+  );
+}
+
+function domainHtml(origin: string, id: string) {
+  const d = getDomain(id)!;
+  const u = originUrls(origin);
+  return renderPage(
+    { route: { kind: 'domain', domain: d.id }, origin },
+    {
+      title: `${d.name} — ${BRAND.name}`,
+      description: `${d.description} Live demos, voice lineage and agent anti-patterns for every term.`,
+      canonical: `${u.origin}/domains/${d.id}`,
+      jsonLd: [
+        domainTermSetJsonLd(d, origin),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: BRAND.name, item: `${u.origin}/` },
+            { '@type': 'ListItem', position: 2, name: d.name, item: `${u.origin}/domains/${d.id}` },
           ],
         },
       ],
@@ -117,13 +147,13 @@ const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><re
 
 function sitemap(origin: string) {
   const u = originUrls(origin);
-  const urls = [`${u.origin}/`, ...TERMS.map((t) => u.term(t.slug))];
+  const urls = [`${u.origin}/`, ...DOMAINS.map((d) => `${u.origin}/domains/${d.id}`), ...TERMS.map((t) => u.term(t.slug))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((l) => `  <url><loc>${l}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 
 function llmsTxt(origin: string) {
   const u = originUrls(origin);
-  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): agent skill with all ${TERMS.length} terms, rules and connect commands\n- [Terms JSON](${u.termsJson}): full catalog (?format=text for one line per term)\n- [MCP](${u.mcp}): Streamable HTTP MCP server — list_domains, search_terms, get_term, reframe_request, sharpen_spec\n`;
+  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the ${DOMAINS.length}-domain index and the on-demand lookup loop\n- [Terms JSON](${u.termsJson}): ${TERMS.length} live terms (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): ${DOMAINS.length} domains with counts and canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — list_domains, search_terms, get_term, reframe_request, sharpen_spec\n`;
 }
 
 function assetResponse(body: string, type: string, version: string | null) {
@@ -162,22 +192,50 @@ export async function handle(request: Request): Promise<Response> {
     return respond(memoPage(`${origin}|term|${slug}`, () => termHtml(origin, slug)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
 
+  const domainMatch = path.match(/^\/domains\/([^/]+?)(\/)?$/);
+  if (domainMatch) {
+    const raw = decodeURIComponent(domainMatch[1]);
+    const id = raw.toLowerCase();
+    if (!isDomainId(id)) return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+    if (id !== raw || domainMatch[2]) return redirect(`/domains/${id}`);
+    return respond(memoPage(`${origin}|domain|${id}`, () => domainHtml(origin, id)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+  }
+
   // ── API ──
   if (path === '/api/domains.json') {
     const domains = domainsToApi(origin);
     return json({ version: BRAND.version, count: domains.length, domains });
   }
   if (path === '/api/terms.json') {
-    const domain = url.searchParams.get('domain');
-    const q = url.searchParams.get('q');
-    const format = url.searchParams.get('format');
+    const p = url.searchParams;
+    const domain = p.get('domain');
+    const voice = p.get('voice');
+    const q = p.get('q') ?? '';
+    const format = p.get('format');
+    const limitRaw = p.get('limit');
+    const offsetRaw = p.get('offset');
     if (domain && !isDomainId(domain)) return json({ error: 'invalid_domain', domain, allowed: DOMAINS.map((d) => d.id) }, 400);
+    if (voice && !isVoiceId(voice)) return json({ error: 'invalid_voice', voice, allowed: VOICE_IDS }, 400);
     if (format && format !== 'text' && format !== 'json') return json({ error: 'invalid_format', format, allowed: ['json', 'text'] }, 400);
-    const terms = q?.trim()
-      ? searchTerms(q, { domain: domain && isDomainId(domain) ? domain : undefined }).map((h) => h.term)
-      : TERMS.filter((t) => !domain || t.domain === domain);
+    const limit = limitRaw === null ? TERMS_PAGE_DEFAULT : Number(limitRaw);
+    const offset = offsetRaw === null ? 0 : Number(offsetRaw);
+    if (!Number.isInteger(limit) || limit < 1 || limit > TERMS_PAGE_MAX) return json({ error: 'invalid_limit', limit: limitRaw, allowed: `integer 1–${TERMS_PAGE_MAX}` }, 400);
+    if (!Number.isInteger(offset) || offset < 0) return json({ error: 'invalid_offset', offset: offsetRaw, allowed: 'integer ≥ 0' }, 400);
+    const page = searchPage(q, { domain: domain && isDomainId(domain) ? domain : undefined, voiceId: voice && isVoiceId(voice) ? voice : undefined, limit, offset });
+    const terms = page.hits.map((h) => h.term);
     if (format === 'text') return respond(termsAsText(terms, origin), { type: 'text/plain; charset=utf-8', cors: true });
-    return json({ version: BRAND.version, count: terms.length, ...(q ? { query: q } : {}), ...(domain ? { domain } : {}), terms: terms.map((t) => termToApi(t, origin)) });
+    return json({
+      version: BRAND.version,
+      count: terms.length,
+      total: page.totalMatches,
+      offset,
+      limit,
+      hasMore: page.hasMore,
+      ...(q.trim() ? { query: q } : {}),
+      ...(domain ? { domain } : {}),
+      ...(voice ? { voice } : {}),
+      terms: terms.map((t) => termToApi(t, origin)),
+    });
   }
   const apiTerm = path.match(/^\/api\/terms\/([^/]+)\.json$/);
   if (apiTerm) {

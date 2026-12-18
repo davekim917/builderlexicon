@@ -7,11 +7,11 @@
 export const CLI_SOURCE = String.raw`#!/usr/bin/env node
 // __DATALEXICON_NAME__ CLI v__DATALEXICON_VERSION__ — zero dependencies, Node 18+.
 // Usage: node __DATALEXICON_FILE__ <command> [args] [--json] [--origin <url>]
-//   search <keywords> [--domain <id>] [--limit <n>]
+//   search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]
 //   get <slug>
 //   domains
 //   reframe "<vague request>" [--max <n>]
-//   sharpen <file.md | -> [--domain <id>]     (reads the draft from a file or stdin)
+//   sharpen <file.md | -> [--domain <id>] [--max <n>]   (reads the draft from a file or stdin)
 import { readFileSync } from 'node:fs';
 
 const DEFAULT_ORIGIN = '__DATALEXICON_ORIGIN__';
@@ -36,11 +36,11 @@ function usage(code) {
     '__DATALEXICON_NAME__ CLI — every data & AI term, shown live (' + ORIGIN + ')',
     '',
     'Commands:',
-    '  search <keywords> [--domain <id>] [--limit <n>]   Search terms',
+    '  search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]   Search terms',
     '  get <slug>                                          Full term record',
     '  domains                                             List domains',
     '  reframe "<request>" [--max <n>]                     Map a vague request to precise terms',
-    '  sharpen <file | -> [--domain <id>]                  Audit a draft spec for missing terms',
+    '  sharpen <file | -> [--domain <id>] [--max <n>]      Audit a draft spec for missing terms',
     '',
     'Flags: --json (raw JSON)  --origin <url> (default ' + DEFAULT_ORIGIN + ')',
   ];
@@ -100,14 +100,13 @@ async function main() {
   if (cmd === 'search') {
     const q = args._.slice(1).join(' ');
     if (!q) usage(1);
-    const qs = new URLSearchParams({ q: q });
+    const qs = new URLSearchParams({ q: q, limit: String(args.limit || 10), offset: String(args.offset || 0) });
     if (args.domain) qs.set('domain', args.domain);
+    if (args.voice) qs.set('voice', args.voice);
     const data = await getJson('/api/terms.json?' + qs.toString());
-    const limit = Number(args.limit || 10);
-    const terms = data.terms.slice(0, limit);
-    print({ count: terms.length, terms: terms }, (d) =>
+    print({ count: data.count, total: data.total, hasMore: data.hasMore, terms: data.terms }, (d) =>
       d.terms.length
-        ? d.terms.map((t) => t.slug.padEnd(30) + ' ' + t.term + '\n' + ' '.repeat(31) + t.short).join('\n')
+        ? d.terms.map((t) => t.slug.padEnd(30) + ' ' + t.term + '\n' + ' '.repeat(31) + t.short).join('\n') + (d.hasMore ? '\n… ' + (d.total - d.count) + ' more (use --offset)' : '')
         : 'No terms matched "' + q + '".',
     );
   } else if (cmd === 'get') {
@@ -118,6 +117,7 @@ async function main() {
       [
         t.term + '  (' + t.slug + ' · ' + t.domainName + ')',
         t.aka.length ? 'Also called: ' + t.aka.join(', ') : '',
+        t.voiceLineage ? 'Lineage: ' + t.voiceLineage.primaryVoice : '',
         '',
         t.definition,
         '',
@@ -143,13 +143,15 @@ async function main() {
     print(r, (r) => r.reframedPromptScaffold);
   } else if (cmd === 'sharpen') {
     const draft = readDraft(args._[1]);
-    const toolArgs = { draftSpec: draft };
+    const toolArgs = { spec: draft };
     if (args.domain) toolArgs.focusDomain = args.domain;
+    if (args.max) toolArgs.maxFindings = Number(args.max);
     const r = await callTool('sharpen_spec', toolArgs);
     print(r, (r) =>
       [
         'Covered: ' + (r.coveredTerms.map((c) => c.slug).join(', ') || 'none'),
         'Missing: ' + (r.missingCriticalTerms.map((m) => m.slug + ' (' + m.severity + ')').join(', ') || 'none'),
+        'Anti-patterns: ' + (r.antiPatternFindings.map((f) => f.slug).join(', ') || 'none'),
         '',
         r.sharpenedChecklist,
       ].join('\n'),

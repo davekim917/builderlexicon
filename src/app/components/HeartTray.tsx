@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getTerm } from '../../data/terms';
-import { buildPrompt, type PromptMode } from '../../lib/lexicon';
+import { buildPrompt, type PromptMode } from '../../lib/prompt';
 import { Sheet } from './Sheet';
 import { CopyButton, HeartIcon, domainStyle } from './ui';
 

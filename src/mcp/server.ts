@@ -5,16 +5,19 @@
  * of the typed lexicon data.
  */
 import { BRAND, originUrls } from '../config/brand';
-import { DOMAIN_IDS, isDomainId } from '../data/domains';
+import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
+import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
-import type { DomainId } from '../data/types';
-import { DOMAINS } from '../data/domains';
-import { closestSlugs, reframeRequest, searchTerms, sharpenSpec, termToApi } from '../lib/lexicon';
+import type { DomainSlug, VoiceId } from '../data/types';
+import { canonicalVoices, closestSlugs, reframeRequest, searchPage, sharpenSpec, termSummary, termToApi } from '../lib/lexicon';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
 /** Per the transport spec, a request without MCP-Protocol-Version is assumed to be 2025-03-26. */
 export const DEFAULT_PROTOCOL_VERSION = '2025-03-26';
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+
+/** search_terms page-size cap (spec §5.2). */
+export const SEARCH_MAX_LIMIT = 25;
 
 // ───────────────────────────── Tool definitions ─────────────────────────────
 
@@ -34,21 +37,24 @@ interface ToolDef {
 }
 
 const domainEnum = { type: 'string' as const, enum: DOMAIN_IDS as readonly string[] };
+const voiceEnum = { type: 'string' as const, enum: VOICE_IDS as readonly string[] };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 export const TOOLS: ToolDef[] = [
   {
     name: 'list_domains',
     title: 'List lexicon domains',
-    description: `List the ${DOMAINS.length} ${BRAND.name} domains with term counts and sample term slugs.`,
+    description: `List the ${DOMAINS.length} ${BRAND.name} domains with term counts, canonical practitioner voices and up to 3 sample term slugs.`,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => ({
       result: {
+        totalTerms: TERMS.length,
         domains: DOMAINS.map((d) => ({
           id: d.id,
           name: d.name,
           description: d.description,
           termCount: termsInDomain(d.id).length,
+          canonicalVoices: canonicalVoices(d),
           sampleTerms: termsInDomain(d.id).slice(0, 3).map((t) => t.slug),
         })),
       },
@@ -58,30 +64,32 @@ export const TOOLS: ToolDef[] = [
     name: 'search_terms',
     title: 'Search terms',
     description:
-      'Search data & AI terms by keyword, symptom, or alias (e.g. "double count", "lookahead", "churn"). Returns slugs to pass to get_term.',
+      'Search data & AI terms by keyword, symptom, or alias (e.g. "double count", "lookahead", "churn"). Returns compact summaries (pass slugs to get_term) with totalMatches and hasMore for pagination.',
     inputSchema: {
       type: 'object',
       properties: {
         query: { type: 'string', minLength: 1, maxLength: 500, description: "Keywords, symptom, or alias to search (e.g. 'double count', 'lookahead', 'churn')" },
         domain: { ...domainEnum, description: 'Optional domain filter' },
-        limit: { type: 'integer', minimum: 1, maximum: TERMS.length, default: 10, description: 'Maximum results (default 10)' },
+        voiceId: { ...voiceEnum, description: 'Optional canonical-voice filter (e.g. joe-reis, rob-hyndman)' },
+        limit: { type: 'integer', minimum: 1, maximum: SEARCH_MAX_LIMIT, default: 10, description: `Page size (default 10, max ${SEARCH_MAX_LIMIT})` },
+        offset: { type: 'integer', minimum: 0, maximum: 10000, default: 0, description: 'Results to skip (default 0)' },
       },
       required: ['query'],
       additionalProperties: false,
     },
     run: (args, origin) => {
-      const hits = searchTerms(String(args.query), { domain: args.domain as DomainId | undefined, limit: (args.limit as number | undefined) ?? 10 });
+      const limit = (args.limit as number | undefined) ?? 10;
+      const offset = (args.offset as number | undefined) ?? 0;
+      const page = searchPage(String(args.query), { domain: args.domain as DomainSlug | undefined, voiceId: args.voiceId as VoiceId | undefined, limit, offset });
       return {
         result: {
-          count: hits.length,
-          results: hits.map((h) => ({
-            slug: h.term.slug,
-            term: h.term.term,
-            domain: h.term.domain,
-            short: h.term.short,
-            matchReason: h.matchReason,
-            url: originUrls(origin).term(h.term.slug),
-          })),
+          query: String(args.query),
+          totalMatches: page.totalMatches,
+          offset,
+          limit,
+          hasMore: page.hasMore,
+          count: page.hits.length,
+          results: page.hits.map((h) => ({ ...termSummary(h.term, origin), matchReason: h.matchReason })),
         },
       };
     },
@@ -90,7 +98,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_term',
     title: 'Get a term',
     description:
-      "Get the full record for one term: definition, typical values, implementation notes, agent anti-patterns and related terms. Misspelled slugs return not_found with the 3 closest suggestions.",
+      'Get the full record for one term: definition, voiceLineage, typical values, implementation notes, agent anti-patterns and related terms. Unknown slugs return not_found with the 3 closest suggestions.',
     inputSchema: {
       type: 'object',
       properties: { slug: { type: 'string', minLength: 1, maxLength: 120, description: "Exact term slug, e.g. 'fanout-join' or 'walk-forward-validation'" } },
@@ -111,7 +119,7 @@ export const TOOLS: ToolDef[] = [
     name: 'reframe_request',
     title: 'Reframe a vague request',
     description:
-      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready") to precise domain terms, implementation notes, anti-patterns and a ready-to-adopt prompt scaffold. Deterministic; no LLM.',
+      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready") to precise domain terms across domains, with implementation notes, anti-patterns and a ready-to-paste reframed prompt. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -127,17 +135,20 @@ export const TOOLS: ToolDef[] = [
     name: 'sharpen_spec',
     title: 'Sharpen a draft spec',
     description:
-      'Audit a draft prompt, PRD, SQL model or pipeline/agent spec against the lexicon. Returns covered terms, missing critical terms (with riskIfOmitted and constraintToAdd) and a Markdown acceptance checklist. Deterministic; no LLM.',
+      'Audit a draft spec, SQL snippet, PRD or agent design against the lexicon: negation-aware term coverage, trigger phrases, anti-pattern signatures, missing critical and companion terms, and a Markdown hardening checklist. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
-        draftSpec: { type: 'string', minLength: 20, maxLength: 8000, description: 'Draft prompt, technical spec, or PR description to audit' },
+        spec: { type: 'string', minLength: 20, maxLength: 8000, description: 'Draft prompt, technical spec, SQL, or PR description to audit' },
+        maxFindings: { type: 'integer', minimum: 1, maximum: 20, default: 8, description: 'Maximum findings to return (default 8)' },
         focusDomain: { ...domainEnum, description: 'Optional domain to prioritize' },
       },
-      required: ['draftSpec'],
+      required: ['spec'],
       additionalProperties: false,
     },
-    run: (args, origin) => ({ result: sharpenSpec(String(args.draftSpec), { focusDomain: args.focusDomain as DomainId | undefined, origin }) }),
+    run: (args, origin) => ({
+      result: sharpenSpec(String(args.spec), { focusDomain: args.focusDomain as DomainSlug | undefined, maxFindings: args.maxFindings as number | undefined, origin }),
+    }),
   },
 ];
 
@@ -336,3 +347,4 @@ export async function handleMcp(request: Request, origin: string): Promise<Respo
 }
 
 export { isDomainId };
+export type { DomainSlug };

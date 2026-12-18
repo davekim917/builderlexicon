@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BRAND, originUrls } from '../../config/brand';
 import { DOMAINS } from '../../data/domains';
 import { TERMS } from '../../data/terms';
-import { buildPrompt } from '../../lib/lexicon';
+import { buildPrompt } from '../../lib/prompt';
 import { CopyButton, domainStyle } from './ui';
 
 type Tab = 'prompt' | 'mcp';
@@ -27,7 +27,7 @@ export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
     <section className="hero wrap" aria-labelledby="hero-title">
       <div className="hero-copy">
         <p className="eyebrow mono">
-          DATA &amp; AI LEXICON · {TERMS.length} TERMS · 100% LIVE DEMOS · FREE MCP
+          DATA &amp; AI LEXICON · {DOMAINS.length} DOMAINS · {TERMS.length} TERMS · 100% LIVE DEMOS · FREE MCP
         </p>
         <h1 id="hero-title">{BRAND.tagline}</h1>
         <p className="hero-sub">
@@ -38,8 +38,10 @@ export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
         <ul className="hero-domains" aria-label="Domains">
           {DOMAINS.map((d) => (
             <li key={d.id} style={domainStyle(d.id)}>
-              <span className="dot" aria-hidden="true" />
-              {d.shortName}
+              <a href={`/domains/${d.id}`}>
+                <span className="dot" aria-hidden="true" />
+                {d.shortName}
+              </a>
             </li>
           ))}
         </ul>

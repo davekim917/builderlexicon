@@ -9,7 +9,8 @@ describe('reframeRequest', () => {
     const got = r.recommendedTerms.map((t) => t.slug);
     expect(got).toHaveLength(6);
     expect(got).toEqual(expect.arrayContaining(['logo-vs-net-dollar-retention', 'cohort-retention', 'prediction-interval', 'walk-forward-validation']));
-    expect(r.detectedDomains).toEqual(expect.arrayContaining(['product-retention-analytics', 'ml-forecasting']));
+    // v2 contract: v1 domains split into 12 (churn → customer-segmentation-churn-clv, forecasting → forecasting-time-series).
+    expect(r.detectedDomains).toEqual(expect.arrayContaining(['customer-segmentation-churn-clv', 'forecasting-time-series']));
     for (const t of r.recommendedTerms) {
       expect(t.antiPatternsToAvoid.length).toBeGreaterThan(0);
       expect(t.whyItMatters).toMatch(/^(Matched|Named alongside)/);
@@ -84,8 +85,8 @@ describe('sharpenSpec', () => {
   });
 
   it('puts the focus domain first and reports when no concepts are detected', () => {
-    const r = sharpenSpec('Incremental SQL model joining orders to order_items with a forecast of revenue next quarter.', { focusDomain: 'ml-forecasting' });
-    expect(r.missingCriticalTerms[0].domain).toBe('ml-forecasting');
+    const r = sharpenSpec('Incremental SQL model joining orders to order_items with a forecast of revenue next quarter.', { focusDomain: 'forecasting-time-series' });
+    expect(r.missingCriticalTerms[0].domain).toBe('forecasting-time-series');
     expect(sharpenSpec('Please write a friendly welcome message for new hires.').sharpenedChecklist).toMatch(/No auditable data\/AI concepts/);
   });
 });
@@ -96,7 +97,8 @@ describe('search + helpers', () => {
     expect(searchTerms('chasm trap')[0].term.slug).toBe('fanout-join');
     expect(searchTerms('fano')[0].term.slug).toBe('fanout-join');
     expect(searchTerms('lookahead')[0].term.slug).toBe('data-leakage');
-    expect(searchTerms('churn', { domain: 'ml-forecasting' }).every((h) => h.term.domain === 'ml-forecasting')).toBe(true);
+    expect(searchTerms('churn', { domain: 'customer-segmentation-churn-clv' }).every((h) => h.term.domain === 'customer-segmentation-churn-clv')).toBe(true);
+    expect(searchTerms('churn', { domain: 'customer-segmentation-churn-clv' }).length).toBeGreaterThan(0);
     expect(searchTerms('zzqxj')).toEqual([]);
     expect(searchTerms('東京')).toEqual([]); // non-empty but unsearchable ≠ "show everything"
     expect(searchTerms('   ')).toHaveLength(35);
@@ -131,16 +133,20 @@ describe('search + helpers', () => {
   it('emits one compact line per term for ?format=text', () => {
     const lines = termsAsText(TERMS, ORIGIN).trim().split('\n');
     expect(lines).toHaveLength(36);
-    expect(lines[1]).toMatch(/^table-grain \| Table Grain \| analytics-engineering \| /);
+    // v2 contract: catalog order is now domain order, so data-engineering terms come first.
+    expect(lines[1]).toMatch(/^idempotency \| Idempotency \| data-engineering \| /);
+    expect(lines.find((l) => l.startsWith('table-grain |'))).toMatch(/^table-grain \| Table Grain \| data-modeling-architecture \| One row per explicit entity/);
   });
 
   it('builds a DefinedTermSet with all 35 DefinedTerms and a SKILL.md with name: datalexicon', () => {
     const set = definedTermSetJsonLd(ORIGIN);
     expect(set['@type']).toBe('DefinedTermSet');
     expect(set.hasDefinedTerm).toHaveLength(35);
-    expect(set.hasDefinedTerm[0]).toMatchObject({ '@type': 'DefinedTerm', name: 'Table Grain', url: `${ORIGIN}/terms/table-grain` });
+    expect(set.hasDefinedTerm.find((t: { termCode: string }) => t.termCode === 'table-grain')).toMatchObject({ '@type': 'DefinedTerm', name: 'Table Grain', url: `${ORIGIN}/terms/table-grain` });
     const skill = buildSkillMd(ORIGIN);
     expect(skill.startsWith('---\nname: datalexicon\ndescription: ')).toBe(true);
+    // v2 contract: SKILL.md is the verbatim spec §4 text with the serving origin swapped in.
     expect(skill).toContain(`claude mcp add --transport http datalexicon ${ORIGIN}/mcp`);
+    expect(skill).not.toContain('https://datalexicon.dev');
   });
 });

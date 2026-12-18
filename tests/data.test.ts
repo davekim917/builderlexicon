@@ -1,55 +1,120 @@
 import { DOMAINS } from '../src/data/domains';
-import { TERMS, SLUG_ALIASES, resolveSlug } from '../src/data/terms';
-import { AUDIT_RULES } from '../src/data/auditRules';
-import { DEMOS } from '../src/components/demos';
+import { VOICES } from '../src/data/voices';
+import { TERMS, TERMS_BY_DOMAIN, SLUG_ALIASES, resolveSlug } from '../src/data/terms';
+import { CATALOG, catalogEntry, isCatalogSlug } from '../src/data/catalog';
+import { AUDIT_RULES, ANTI_PATTERN_SIGNATURES } from '../src/data/auditRules';
+import { SYNONYMS } from '../src/data/synonyms';
+import { DemoConfigSchema, LexiconTermSchema } from '../src/data/schema';
+import { ARCHETYPE_FIXTURES } from '../src/components/demos';
 
 const slugs = new Set(TERMS.map((t) => t.slug));
 
-describe('domains', () => {
-  it('ships exactly the 5 spec domains with their WCAG AA accent + tint tokens', () => {
-    expect(DOMAINS.map((d) => [d.id, d.accent, d.tint])).toEqual([
-      ['analytics-engineering', '#1D4ED8', '#EFF6FF'],
-      ['data-engineering', '#B45309', '#FFFBEB'],
-      ['product-retention-analytics', '#047857', '#ECFDF5'],
-      ['ml-forecasting', '#C2410C', '#FFF7ED'],
-      ['agentic-ai-engineering', '#0F766E', '#F0FDFA'],
+/** WCAG relative-luminance contrast ratio. */
+function contrast(a: string, b: string) {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('domains & voices', () => {
+  it('ships the 12 spec domains in order with the spec §5.1 accent tokens', () => {
+    expect(DOMAINS.map((d) => [d.id, d.accent])).toEqual([
+      ['data-engineering', '#B45309'],
+      ['data-modeling-architecture', '#9A3412'],
+      ['analytics-engineering', '#1D4ED8'],
+      ['data-governance-contracts-quality', '#4338CA'],
+      ['statistics-experimentation-causal', '#7E22CE'],
+      ['forecasting-time-series', '#BE185D'],
+      ['machine-learning-deep-learning', '#C2410C'],
+      ['ai-engineering-llms', '#0F766E'],
+      ['agentic-systems-evals', '#0E7490'],
+      ['product-behavior-analytics', '#047857'],
+      ['customer-segmentation-churn-clv', '#15803D'],
+      ['ecommerce-retail-marketing-analytics', '#A16207'],
     ]);
+  });
+
+  it('accents pass WCAG AA (4.5:1) on #FFFFFF and #F7F5F0; dark accents on the dark card', () => {
+    for (const d of DOMAINS) {
+      expect(contrast(d.accent, '#FFFFFF'), `${d.id} on white`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(d.accent, '#F7F5F0'), `${d.id} on canvas`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(d.accentDark, '#18181B'), `${d.id} dark`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('registers the 15 canonical voices and every domain names only registered voices', () => {
+    expect(VOICES).toHaveLength(15);
+    const ids = new Set(VOICES.map((v) => v.id));
+    for (const d of DOMAINS) for (const v of d.canonicalVoices) expect(ids.has(v), `${d.id} → ${v}`).toBe(true);
   });
 });
 
-describe('terms catalog', () => {
-  it('has 35 terms, 7 per domain, unique slugs, valid domains', () => {
+describe('spec §6 master catalog', () => {
+  it('indexes 384 unique slugs, 32 per domain, all mapped to a known archetype', () => {
+    expect(CATALOG).toHaveLength(384);
+    for (const d of DOMAINS) expect(CATALOG.filter((e) => e.domain === d.id), d.id).toHaveLength(32);
+    for (const e of CATALOG) expect(ARCHETYPE_FIXTURES[e.archetype], e.slug).toBeDefined();
+  });
+
+  it('every live term matches its catalog row (domain, archetype, primaryVoice)', () => {
+    for (const t of TERMS) {
+      const row = catalogEntry(t.slug);
+      expect(row, t.slug).toBeDefined();
+      expect([t.domain, t.demoConfig.archetype, t.voiceLineage.primaryVoice], t.slug).toEqual([row!.domain, row!.archetype, row!.voice]);
+    }
+  });
+});
+
+describe('Batch 1 term migration', () => {
+  it('migrates all 35 v1 slugs into their spec §7 domains (6/2/5/1/2/2/4/2/5/2/3/1); every domain is wired', () => {
     expect(TERMS).toHaveLength(35);
     expect(slugs.size).toBe(35);
-    for (const d of DOMAINS) expect(TERMS.filter((t) => t.domain === d.id)).toHaveLength(7);
-    for (const t of TERMS) expect(DOMAINS.map((d) => d.id)).toContain(t.domain);
+    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([6, 2, 5, 1, 2, 2, 4, 2, 5, 2, 3, 1]);
+    expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));
+    // The full v1 slug set, verbatim (zero-breakage migration).
+    expect([...slugs].sort()).toEqual(
+      [
+        'table-grain', 'fanout-join', 'semantic-layer', 'metric-registry', 'scd-type-2', 'incremental-materialization', 'golden-queries',
+        'idempotency', 'backfill', 'change-data-capture', 'data-contract', 'freshness-sla', 'partition-pruning', 'late-arriving-data',
+        'cohort-retention', 'logo-vs-net-dollar-retention', 'funnel-conversion-window', 'rfm-segmentation', 'sessionization', 'survivorship-bias',
+        'simpsons-paradox', 'data-leakage', 'walk-forward-validation', 'precision-recall-threshold', 'calibration-curve', 'adstock-diminishing-returns',
+        'prediction-interval', 'concept-drift', 'eval-harness', 'rag-chunking-hybrid-search', 'tool-calling-schema', 'context-rot', 'llm-as-a-judge',
+        'deterministic-guardrails', 'agent-loop-budget',
+      ].sort(),
+    );
   });
 
-  it.each(TERMS.map((t) => [t.slug, t] as const))('%s has complete content', (_slug, t) => {
-    expect(t.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-    for (const field of ['term', 'short', 'definition', 'demoLabel', 'whatYouAreSeeing', 'promptRule', 'promptAvoid'] as const) {
-      expect(t[field].trim().length, field).toBeGreaterThan(3);
-    }
-    expect(t.definition.length).toBeGreaterThan(60);
-    for (const list of [t.aka, t.typicalValues, t.implementationNotes, t.antiPatterns, t.relatedTerms, t.triggerPhrases, t.companionTerms]) {
-      expect(list.length).toBeGreaterThan(0);
-      for (const item of list) expect(item.trim()).not.toBe('');
-    }
-    expect(t.antiPatterns.length).toBeGreaterThanOrEqual(2);
-    for (const r of [...t.relatedTerms, ...t.companionTerms]) {
-      expect(slugs.has(r), `${t.slug} → ${r}`).toBe(true);
-      expect(r).not.toBe(t.slug);
-    }
+  it.each(TERMS.map((t) => [t.slug, t] as const))('%s passes the Zod authoring contract', (_slug, t) => {
+    const r = LexiconTermSchema.safeParse(t);
+    expect(r.success ? [] : r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`)).toEqual([]);
   });
 
-  it('maps every demoId to its own registered interactive demo component (1:1, no extras)', () => {
-    const ids = TERMS.map((t) => t.demoId);
-    expect(new Set(ids).size).toBe(35);
-    expect(Object.keys(DEMOS).sort()).toEqual([...ids].sort());
-    for (const id of ids) expect(typeof DEMOS[id]).toBe('function');
+  it('cross-references resolve to live terms or planned catalog slugs; none self-reference', () => {
+    for (const t of TERMS) {
+      for (const r of [...t.relatedTerms, ...t.companionTerms]) {
+        expect(slugs.has(r) || isCatalogSlug(r), `${t.slug} → ${r}`).toBe(true);
+        expect(r).not.toBe(t.slug);
+      }
+    }
+    // Batch 1: every reference among migrated terms is live (no dangling chips in the UI yet).
+    for (const t of TERMS) for (const r of [...t.relatedTerms, ...t.companionTerms]) expect(slugs.has(r), `${t.slug} → ${r}`).toBe(true);
   });
 
-  it('resolves slug aliases (including the task-brief names) to canonical slugs', () => {
+  it('rejects contract violations (negative controls for the schema itself)', () => {
+    const t = TERMS.find((x) => x.slug === 'table-grain')!;
+    const bad = (patch: Record<string, unknown>) => LexiconTermSchema.safeParse({ ...t, ...patch }).success;
+    expect(bad({ antiPatterns: t.antiPatterns.slice(0, 2) })).toBe(false);
+    expect(bad({ definition: 'One sentence only.' })).toBe(false);
+    expect(bad({ domain: 'ml-forecasting' })).toBe(false);
+    expect(bad({ voiceLineage: { ...t.voiceLineage, traditionNote: 'Kimball said “declare the grain”.' } })).toBe(false);
+    expect(bad({ extra: true })).toBe(false);
+    expect(bad({ demoConfig: { ...t.demoConfig, archetype: 'curve-slider-sim' } })).toBe(false);
+  });
+
+  it('resolves slug aliases (including the v1 task-brief names) to canonical slugs', () => {
     expect(resolveSlug('data-leakage-lookahead-bias')).toBe('data-leakage');
     expect(resolveSlug('hybrid-search')).toBe('rag-chunking-hybrid-search');
     expect(resolveSlug('tool-use-guardrails')).toBe('deterministic-guardrails');
@@ -61,7 +126,34 @@ describe('terms catalog', () => {
     }
   });
 
-  it('audit rules only reference real slugs', () => {
+  it('audit rules and anti-pattern signatures reference live slugs; synonym targets are catalog slugs', () => {
     for (const rule of AUDIT_RULES) for (const req of rule.requires) expect(slugs.has(req.slug), `${rule.id} → ${req.slug}`).toBe(true);
+    for (const sig of ANTI_PATTERN_SIGNATURES) expect(slugs.has(sig.slug), String(sig.pattern)).toBe(true);
+    for (const s of SYNONYMS) for (const slug of s.slugs) expect(isCatalogSlug(slug), `${s.phrases[0]} → ${slug}`).toBe(true);
+  });
+});
+
+describe('demo configs (14 archetypes)', () => {
+  it('ships one canonical spec §3 fixture per archetype, each valid', () => {
+    expect(Object.keys(ARCHETYPE_FIXTURES)).toHaveLength(14);
+    for (const [archetype, { config }] of Object.entries(ARCHETYPE_FIXTURES)) {
+      expect(config.archetype).toBe(archetype);
+      const r = DemoConfigSchema.safeParse(config);
+      expect(r.success ? [] : r.error.issues.map((i) => `${archetype} ${i.path.join('.')}: ${i.message}`)).toEqual([]);
+    }
+  });
+
+  it('rejects configs that reference unknown engine ids or inconsistent shapes', () => {
+    const f = ARCHETYPE_FIXTURES;
+    const ok = (c: unknown) => DemoConfigSchema.safeParse(c).success;
+    expect(ok({ ...f['curve-slider-sim'].config, readouts: [{ id: 'nope', label: 'x' }] })).toBe(false);
+    expect(ok({ ...f['curve-slider-sim'].config, sliders: [{ id: 'notAParam', label: 'x', min: 0, max: 1, step: 0.1, defaultValue: 0.5 }] })).toBe(false);
+    expect(ok({ ...f['ab-stat-calculator'].config, toggles: [{ id: 'bogus', label: 'x', defaultChecked: false }] })).toBe(false);
+    expect(ok({ ...f['dag-pipeline-flow'].config, edges: [{ from: 'raw', to: 'ghost' }] })).toBe(false);
+    expect(ok({ ...f['dag-pipeline-flow'].config, edges: [...f['dag-pipeline-flow'].config.edges, { from: 'bi', to: 'raw' }] })).toBe(false);
+    expect(ok({ ...f['matrix-grid-explorer'].config, colLabels: ['W1', 'W2'] })).toBe(false);
+    expect(ok({ ...f['architecture-tradeoff-dial'].config, axes: ['a', 'b', 'c'] })).toBe(false);
+    expect(ok({ ...f['distribution-drift-lab'].config, statLabel: 'Vibes' })).toBe(false);
+    expect(ok({ ...f['funnel-flow-sankey'].config, slider: { id: 's', label: 'x', min: 0, max: 5, step: 1, defaultValue: 0 } })).toBe(false);
   });
 });

@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import type { TreeHierarchySplitConfig } from '../../../data/types';
+import { parseNumeric } from '../engines/math';
+import { Badge, Controls, Readout, Readouts, Segmented, Summary } from '../kit';
+
+type Root = TreeHierarchySplitConfig['modes'][number]['root'];
+
+/** Roll-up check: do the children sum to their parent? Null when values are not all numeric. */
+export function rollup(root: Root): { parent: number; childSum: number; coherent: boolean } | null {
+  const parent = parseNumeric(root.value);
+  const kids = root.children ?? [];
+  if (parent === null || kids.length < 2) return null;
+  const vals = kids.map((c) => parseNumeric(c.value));
+  if (vals.some((v) => v === null)) return null;
+  const childSum = (vals as number[]).reduce((a, b) => a + b, 0);
+  return { parent, childSum, coherent: Math.abs(childSum - parent) <= Math.max(1e-9, Math.abs(parent) * 0.005) };
+}
+
+/** Expandable hierarchy (reconciliation, schema shape, metric tree) with a roll-up sum check. */
+export default function TreeHierarchySplit({ config }: { config: TreeHierarchySplitConfig }) {
+  const [modeId, setModeId] = useState(config.modes[0].id);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const mode = config.modes.find((m) => m.id === modeId) ?? config.modes[0];
+  const r = rollup(mode.root);
+  const toggle = (key: string) => setCollapsed((c) => ({ ...c, [key]: !c[key] }));
+  const kids = mode.root.children ?? [];
+  return (
+    <>
+      <Controls>
+        <Segmented label="Structure" value={mode.id} onChange={setModeId} options={config.modes.map((m) => ({ value: m.id, label: m.label }))} />
+      </Controls>
+      <div className="tree" role="tree" aria-label={mode.label}>
+        <div className="tree-node tree-root" role="treeitem" aria-expanded={!collapsed.root} aria-selected={false}>
+          <button type="button" className="tree-btn press" onClick={() => toggle('root')} aria-label={`${collapsed.root ? 'Expand' : 'Collapse'} ${mode.root.label}`}>
+            <span className="tree-caret" aria-hidden="true">{kids.length ? (collapsed.root ? '▸' : '▾') : '•'}</span>
+            <span className="tree-label">{mode.root.label}</span>
+            <span className="tree-value mono tabular">{mode.root.value}</span>
+          </button>
+          {!collapsed.root && kids.length > 0 && (
+            <ul role="group">
+              {kids.map((c, i) => {
+                const key = `c${i}`;
+                const grand = c.children ?? [];
+                return (
+                  <li key={c.label} className="tree-node" role="treeitem" aria-expanded={grand.length ? !collapsed[key] : undefined} aria-selected={false}>
+                    <button type="button" className="tree-btn press" onClick={() => grand.length && toggle(key)} aria-label={grand.length ? `${collapsed[key] ? 'Expand' : 'Collapse'} ${c.label}` : c.label}>
+                      <span className="tree-caret" aria-hidden="true">{grand.length ? (collapsed[key] ? '▸' : '▾') : '•'}</span>
+                      <span className="tree-label">{c.label}</span>
+                      <span className="tree-value mono tabular">{c.value}</span>
+                      {c.badge && <Badge tone={/coherent|ok|✓|pass/i.test(c.badge) && !/!=|≠|incoherent/i.test(c.badge) ? 'ok' : 'warn'}>{c.badge}</Badge>}
+                    </button>
+                    {grand.length > 0 && !collapsed[key] && (
+                      <ul role="group">
+                        {grand.map((g) => (
+                          <li key={g.label} className="tree-node tree-leaf" role="treeitem" aria-selected={false}>
+                            <span className="tree-caret" aria-hidden="true">•</span>
+                            <span className="tree-label">{g.label}</span>
+                            <span className="tree-value mono tabular">{g.value}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+      <Readouts>
+        {r ? (
+          <>
+            <Readout label="Parent total" value={r.parent.toLocaleString('en-US')} />
+            <Readout label="Sum of children" value={r.childSum.toLocaleString('en-US')} tone={r.coherent ? 'ok' : 'bad'} sub={r.coherent ? 'adds up' : `off by ${(r.childSum - r.parent).toLocaleString('en-US')}`} />
+          </>
+        ) : (
+          <Readout label="Branches" value={kids.length} />
+        )}
+      </Readouts>
+      <Summary tone={r ? (r.coherent ? 'ok' : 'bad') : 'neutral'}>
+        {mode.label}: {r ? `children sum to ${r.childSum.toLocaleString('en-US')} vs parent ${r.parent.toLocaleString('en-US')} (${r.coherent ? 'coherent' : 'incoherent'}). ` : ''}
+        {mode.reconciliationNote}
+      </Summary>
+    </>
+  );
+}

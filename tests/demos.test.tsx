@@ -1,188 +1,164 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 import { TERMS } from '../src/data/terms';
-import { DEMOS } from '../src/components/demos';
-import * as Grain from '../src/components/demos/GrainSwitcher';
-import * as Fanout from '../src/components/demos/FanoutSimulator';
-import * as Semantic from '../src/components/demos/SemanticConsistency';
-import * as Definition from '../src/components/demos/DefinitionResolver';
-import * as Scd from '../src/components/demos/ScdTimeTravel';
-import * as Incremental from '../src/components/demos/IncrementalExplorer';
-import * as Golden from '../src/components/demos/GoldenSuite';
-import * as Retry from '../src/components/demos/RetryStorm';
-import * as Backfill from '../src/components/demos/BackfillPlanner';
-import * as Cdc from '../src/components/demos/CdcComparator';
-import * as Contract from '../src/components/demos/ContractGate';
-import * as Stale from '../src/components/demos/StalenessClock';
-import * as Blocks from '../src/components/demos/BlockScanner';
-import * as Watermark from '../src/components/demos/WatermarkSimulator';
-import * as Cohort from '../src/components/demos/CohortCurves';
-import * as Waterfall from '../src/components/demos/RevenueWaterfall';
-import * as Funnel from '../src/components/demos/FunnelWindow';
-import * as Rfm from '../src/components/demos/RfmExplorer';
-import * as Session from '../src/components/demos/SessionTimeline';
-import * as Ghost from '../src/components/demos/GhostCohort';
-import * as Mix from '../src/components/demos/MixParadox';
-import * as Leak from '../src/components/demos/LeakageSabotage';
-import * as Split from '../src/components/demos/SplitAnimator';
-import * as Threshold from '../src/components/demos/ThresholdSlider';
-import * as Reliability from '../src/components/demos/ReliabilityDiagram';
-import * as Saturation from '../src/components/demos/SaturationPlayground';
-import * as Fan from '../src/components/demos/FanChart';
-import * as Drift from '../src/components/demos/DriftDiagnostic';
-import * as PassK from '../src/components/demos/PassKCalculator';
-import * as Retrieval from '../src/components/demos/RetrievalComparator';
-import * as Schema from '../src/components/demos/SchemaValidator';
-import * as Context from '../src/components/demos/ContextGauge';
-import * as Rubric from '../src/components/demos/RubricInspector';
-import * as Gate from '../src/components/demos/SqlGate';
-import * as Loop from '../src/components/demos/RunawayLoop';
+import type { DemoConfig } from '../src/data/types';
+import { ARCHETYPE_FIXTURES, DemoRenderer } from '../src/components/demos';
+import { STAT_CALCULATORS, peekingFpr } from '../src/components/demos/engines/calculators';
+import { CURVE_FORMULAS } from '../src/components/demos/engines/curves';
+import { driftStat, psi, transform } from '../src/components/demos/engines/drift';
+import { cohensKappa } from '../src/components/demos/archetypes/EvalRubricGrader';
+import { rankCandidates } from '../src/components/demos/archetypes/VectorRetrievalLab';
+import { rollup } from '../src/components/demos/archetypes/TreeHierarchySplit';
+import { weightedFit } from '../src/components/demos/archetypes/ArchitectureTradeoffDial';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-const r1 = (n: number) => Math.round(n * 1000) / 10; // fraction → percent with 1 decimal
 
-describe('demo models reproduce the spec’s numbers', () => {
-  it('analytics engineering', () => {
-    expect([Grain.model('order').naiveSum, Grain.model('order').rowCount]).toEqual([420, 3]);
-    expect([Grain.model('discount').naiveSum, Grain.model('discount').rowCount]).toEqual([1090, 8]);
-    expect(Fanout.model(5, 'naive')).toMatchObject({ rowsAfter: 15, shipping: 150, correct: 30 });
-    expect(Fanout.model(5, 'cte')).toMatchObject({ rowsAfter: 3, shipping: 30 });
-    expect(Semantic.model(false).values.map((v) => v.value)).toEqual([1_420_000, 1_510_000, 1_380_000]);
-    expect(new Set(Semantic.model(true).values.map((v) => v.value))).toEqual(new Set([1_380_000]));
-    expect(Definition.model('active', false).definitions).toBe(3);
-    expect(Definition.model('active', true)).toMatchObject({ definitions: 1, spread: 0 });
-    expect(Scd.model(1, false).rows[1].revenue).toBe(200); // Feb rewritten by Type 1
-    expect([Scd.model(2, false).rows[1].revenue, Scd.model(2, false).rows[3].revenue]).toEqual([50, 200]);
-    expect(Scd.model(2, true).total).toBe(1500); // key-only join fans out across versions
-    expect(Incremental.model(200, 0, 'incremental').status).toBe('bad');
-    expect(Incremental.model(200, 3, 'incremental').status).not.toBe('bad');
-    const q1 = Golden.model('refund').results[0];
-    expect([q1.got, r1(q1.drift!)]).toEqual([168_400, 17.9]);
-    expect(Golden.model('none').passed).toBe(5);
-  });
-
-  it('data engineering', () => {
-    expect(Retry.model(3, 'naive').rows).toBe(3600);
-    expect(Retry.model(3, 'idempotent').rows).toBe(1200);
-    expect(Backfill.model(0, 9, 8, 1).status).toBe('bad'); // 8 parallel daily chunks starve live jobs
-    expect(Backfill.model(0, 9, 2, 1)).toMatchObject({ days: 10, tasks: 10, status: 'ok' });
-    expect(Backfill.model(3, 3, 2, 7)).toMatchObject({ days: 1, tasks: 1, minutes: 6 }); // partial chunk = 1 day of work
-    expect(Cdc.model(['insert', 'delete', 'poll']).ghosts).toBe(1);
-    expect(Cdc.model(['insert', 'delete', 'poll']).cdcRows.find((r) => r.id === 1001)?.deleted).toBe(true);
-    expect(Contract.model({ add: true }).blocked).toBe(false);
-    expect(Contract.model({ rename: true }).blocked).toBe(true);
-    expect(Stale.model(7, 2, 6, true)).toMatchObject({ status: 'STALE', blocked: true });
-    expect(Stale.model(7, 2, 6, false).silentlyServed).toBe(true);
-    expect(Blocks.model(22, 'bare').scanned).toBe(2);
-    expect(r1(Blocks.model(22, 'bare').pct)).toBe(8.3);
-    expect(Blocks.model(22, 'wrapped').scanned).toBe(24);
-    expect(r1(Watermark.model(0).completeness)).toBe(84);
-    expect(r1(Watermark.model(96).completeness)).toBe(99.6);
-  });
-
-  it('product, behavior & retention', () => {
-    const c = Cohort.model(0.55, 0.02);
-    expect(c.blendedGrowth).toBeGreaterThan(1);
-    expect(c.m6).toBeLessThan(0.1);
-    expect(Math.round(Waterfall.model(0.1, 0.03, 0.22, 'small').ndr * 100)).toBe(112);
-    expect(Math.round(Waterfall.model(0.1, 0.03, 0.22, 'large').ndr * 100)).toBe(78);
-    expect(r1(Funnel.model('15m', false, true).measured)).toBe(4.2);
-    expect(r1(Funnel.model('30d', false, true).measured)).toBe(18.6);
-    expect(Funnel.model('30d', false, false).measured).toBeLessThan(0.186);
-    expect(Rfm.model(14, 9, 1800, 'fixed').segment).toBe('Champion');
-    expect(Rfm.model(14, 9, 1800, 'fixed', true).segment).not.toBe('Champion');
-    expect(Session.model(30, 'gap').count).toBe(4);
-    expect(Session.model(30, 'calendar').count).toBe(2);
-    expect([Math.round(Ghost.model(false).avgLtv), r1(Ghost.model(false).activation)]).toEqual([840, 88]);
-    expect([Math.round(Ghost.model(true).avgLtv), r1(Ghost.model(true).activation)]).toEqual([310, 41]);
-    expect(r1(Mix.model(0.85).a)).toBe(8.6);
-    expect(r1(Mix.model(0.85).b)).toBe(5.2);
-    expect(Mix.model(0.2).paradox).toBe(false);
-  });
-
-  it('ML & forecasting', () => {
-    expect(Leak.model({ scaler: false, lifetime: false, reason: false }).backtest).toBeCloseTo(0.76);
-    const all = Leak.model({ scaler: true, lifetime: true, reason: true });
-    expect([all.backtest, all.live].map((v) => v.toFixed(2))).toEqual(['0.98', '0.54']);
-    expect(Split.model('random', 1).leaked).toBeGreaterThan(0);
-    for (let f = 1; f <= 5; f++) expect(Split.model('walk', f).leaked).toBe(0);
-    const best = Threshold.bestThreshold();
-    expect(best.t).not.toBe(0.5);
-    expect(best.net).toBeGreaterThan(Threshold.model(0.5).net);
-    expect(Reliability.model('isotonic').brier).toBeLessThan(Reliability.model('raw').brier);
-    expect(Reliability.model('raw').overstatement).toBeGreaterThan(1.5);
-    expect(Saturation.model(200_000, 0.4, 80_000).marginal).toBeLessThan(1);
-    expect(Saturation.model(10_000, 0.4, 80_000).marginal).toBeGreaterThan(1);
-    expect(Saturation.model(200_000, 0.4, 80_000).saturated).toBe(true);
-    expect(Saturation.model(2_000, 0.4, 80_000).saturated).toBe(false); // low response ≠ saturation
-    expect(Fan.model(6, 80, 'point').stockoutRisk).toBe(0.5);
-    expect(Fan.model(6, 80, 'upper').stockoutRisk).toBeCloseTo(0.1);
-    const width = (h: number) => Fan.model(h, 80, 'upper').upper - Fan.model(h, 80, 'upper').point;
-    expect(width(12)).toBeGreaterThan(width(1));
-    const stable = Drift.model('stable');
-    const concept = Drift.model('concept');
-    const data = Drift.model('data');
-    expect(stable.psi).toBeLessThan(0.1);
-    expect(concept.psi).toBeLessThan(0.1);
-    expect(concept.accuracy).toBeLessThan(stable.accuracy - 0.2);
-    expect(data.psi).toBeGreaterThan(0.25);
-    expect(data.accuracy).toBeGreaterThan(0.8);
-  });
-
-  it('agentic AI engineering', () => {
-    expect((PassK.model(0.8, 5).passAt * 100).toFixed(2)).toBe('99.97');
-    expect((PassK.model(0.8, 5).passHat * 100).toFixed(1)).toBe('32.8');
-    for (const q of ['err', 'refunds', 'scd2'] as const) expect(Retrieval.model(q, 'hybrid', 450).goldRank).toBe(1);
-    expect(Retrieval.model('err', 'vector', 450).goldRank).toBeGreaterThan(1);
-    expect(Retrieval.model('scd2', 'hybrid', 200).usable).toBe(false); // table header cut off
-    expect(Schema.model('loose').silent).toBe(3);
-    expect(Schema.model('strict')).toMatchObject({ silent: 0, validFinal: 5 });
-    expect(Math.round(Context.model(5_000, false).adherence * 100)).toBe(96);
-    expect(Math.round(Context.model(180_000, false).adherence * 100)).toBe(61);
-    expect(Math.round(Context.model(180_000, true).adherence * 100)).toBe(93);
-    expect([Rubric.model('likert', 'verbose').likert, Rubric.model('likert', 'concise').likert]).toEqual([8, 6]);
-    expect(Rubric.model('rubric', 'concise').verdict).toBe('FAIL');
-    expect(Gate.model('prompt').slipped).toBe(2);
-    expect(Gate.model('guardrail').slipped).toBe(0);
-    expect(Loop.model(true, 10, 2)).toMatchObject({ steps: 3, outcome: 'escalated' });
-    expect(Loop.model(false, 10, 2)).toMatchObject({ steps: 25, outcome: 'killed' });
-  });
-});
-
-/** Fire a React-visible change on a native range input. */
-function setRange(el: HTMLInputElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-  setter.call(el, value);
+/** Fire a React-visible change on a native range input or select. */
+function setValue(el: HTMLInputElement | HTMLSelectElement, value: string) {
+  const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value);
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-describe('every term’s demo is genuinely interactive', () => {
-  it.each(TERMS.map((t) => [t.slug, t.demoId] as const))('%s: a control changes the rendered demo and its caption', async (_slug, demoId) => {
-    const Demo = DEMOS[demoId];
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    await act(async () => root.render(<Demo />));
-    const caption = () => host.querySelector('.demo-caption')?.textContent ?? '';
-    const text = () => host.textContent ?? '';
-    expect(caption()).toMatch(/^What you’re seeing: .{20,}/);
-    const before = text();
-    const captionBefore = caption();
-    let changed = false;
-    for (const el of Array.from(host.querySelectorAll<HTMLElement>('input[type=range], button'))) {
-      await act(async () => {
-        if (el instanceof HTMLInputElement) setRange(el, el.value === el.max ? el.min : el.max);
-        else if (el.getAttribute('aria-checked') !== 'true') el.click();
-      });
-      if (text() !== before && caption() !== captionBefore) {
-        changed = true;
-        break;
-      }
-    }
-    expect(changed).toBe(true);
-    await act(async () => root.unmount());
-    host.remove();
+async function mount(config: DemoConfig) {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root: Root = createRoot(host);
+  await act(async () => root.render(<DemoRenderer config={config} />));
+  return {
+    host,
+    body: () => host.querySelector('.well-body')!.textContent ?? '',
+    controls: () => Array.from(host.querySelectorAll<HTMLElement>('.well-body input[type=range], .well-body button, .well-body select')),
+    async cleanup() {
+      await act(async () => root.unmount());
+      host.remove();
+    },
+  };
+}
+
+/** Drive controls one by one until the rendered output changes; returns the control that changed it. */
+async function interact(m: Awaited<ReturnType<typeof mount>>) {
+  const before = m.body();
+  for (const el of m.controls()) {
+    await act(async () => {
+      if (el instanceof HTMLInputElement) setValue(el, el.value === el.max ? el.min : el.max);
+      else if (el instanceof HTMLSelectElement) setValue(el, el.options[el.options.length - 1].value);
+      else if (el.getAttribute('aria-checked') !== 'true' && !(el as HTMLButtonElement).disabled) el.click();
+    });
+    if (m.body() !== before) return el;
+  }
+  return null;
+}
+
+async function expectInteractiveWithReset(config: DemoConfig) {
+  const m = await mount(config);
+  const initial = m.body();
+  // Instrument-panel shell: recessed well, Reset in the well header, caption, live summary.
+  expect(m.host.querySelector('.instrument-well .well-head .well-reset')?.textContent).toMatch(/Reset/);
+  expect(m.host.querySelector('.demo-caption')?.textContent).toMatch(/^What you’re seeing: .{20,}/);
+  const summary = m.host.querySelector('.demo-summary');
+  expect(summary?.getAttribute('aria-live')).toBe('polite');
+  expect(summary?.textContent?.trim().length).toBeGreaterThan(20);
+  expect(m.host.querySelectorAll('.readout-value.tabular.mono').length).toBeGreaterThan(0);
+  expect(m.controls().length).toBeGreaterThan(0);
+  expect(initial).not.toMatch(/NaN|undefined|Infinity/);
+
+  const changed = await interact(m);
+  expect(changed, 'no control changed the rendered output').not.toBeNull();
+  expect(m.body()).not.toMatch(/NaN|undefined/);
+  await act(async () => (m.host.querySelector('.well-reset') as HTMLButtonElement).click());
+  expect(m.body()).toBe(initial);
+  await m.cleanup();
+}
+
+describe('14/14 archetypes mount, respond to interaction and reset (spec §3 fixtures)', () => {
+  it.each(Object.entries(ARCHETYPE_FIXTURES).map(([id, f]) => [id, f.config] as const))('%s', async (_id, config) => {
+    await expectInteractiveWithReset(config);
+  });
+});
+
+describe('every live term’s demo is genuinely interactive', () => {
+  it.each(TERMS.map((t) => [t.slug, t.demoConfig] as const))('%s', async (_slug, config) => {
+    await expectInteractiveWithReset(config);
+  });
+});
+
+describe('demo engines compute the right numbers', () => {
+  it('CUPED keeps (1 − ρ²) of the variance', () => {
+    const c = STAT_CALCULATORS['cuped-variance'];
+    const on = c.compute({ ...c.params, rho: 0.65, baselineN: 20000 }, { enableCuped: true });
+    expect(on.readouts.map((r) => r.value)).toEqual(['42%', '11,550', '1.73×']);
+    expect(on.pass).toBe(true);
+    expect(c.compute({ ...c.params, rho: 0.65 }, { enableCuped: false }).pass).toBe(false);
+  });
+
+  it('SRM: a 50.6% split on 20k users is fine, 52% is an alarm', () => {
+    const c = STAT_CALCULATORS['srm-chi-square'];
+    expect(c.compute({ ...c.params, treatmentShare: 50.6 }, {}).pass).toBe(true); // χ² = 2.88, p ≈ 0.09
+    const bad = c.compute({ ...c.params, treatmentShare: 52 }, {});
+    expect(bad.pass).toBe(false);
+    expect(bad.readouts[1].value).toBe('32.00');
+  });
+
+  it('peeking inflates the false-positive rate; alpha splitting restores it', () => {
+    expect(peekingFpr(1, 5, false)).toBeGreaterThan(4);
+    expect(peekingFpr(1, 5, false)).toBeLessThan(6);
+    expect(peekingFpr(10, 5, false)).toBeGreaterThan(15);
+    expect(peekingFpr(10, 5, true)).toBeLessThanOrEqual(5);
+  });
+
+  it('Simpson’s paradox: B wins both segments yet loses blended at an 85% mobile mix', () => {
+    const c = STAT_CALCULATORS['simpsons-paradox'];
+    const r = c.compute({ ...c.params, bMobileShare: 85 }, { stratify: false });
+    expect([r.readouts[0].value, r.readouts[1].value, r.pass]).toEqual(['8.6%', '5.2%', false]);
+    expect(c.compute({ ...c.params, bMobileShare: 85 }, { stratify: true }).pass).toBe(true);
+  });
+
+  it('multiple testing: 20 metrics at α = 5% give a 64% family-wise error; Bonferroni restores ≤ 5%', () => {
+    const c = STAT_CALCULATORS['multiple-testing-fwer'];
+    expect(c.compute({ tests: 20, alpha: 5 }, { correction: false }).readouts[1].value).toBe('64.2%');
+    expect(c.compute({ tests: 20, alpha: 5 }, { correction: true }).pass).toBe(true);
+  });
+
+  it('curves: interval coverage, adstock carryover and logo vs. revenue retention', () => {
+    const fan = CURVE_FORMULAS['forecast-fan-interval'];
+    const ctx = { xRange: [0, 12] as [number, number], sliderIds: [] };
+    expect(fan.readouts.stockoutAtUpper({ ...fan.params, coverage: 80 }, ctx)).toBe(10);
+    expect(fan.readouts.widthAtH({ ...fan.params, horizon: 12 }, ctx)).toBeGreaterThan(fan.readouts.widthAtH({ ...fan.params, horizon: 1 }, ctx));
+    const ad = CURVE_FORMULAS['adstock-hill'];
+    expect(ad.readouts.carryoverWeeks({ ...ad.params, decay: 0.5 }, ctx)).toBeCloseTo(3.32, 2);
+    expect(ad.readouts.mroas({ ...ad.params, evalSpend: 190 }, ctx)).toBeLessThan(ad.readouts.mroas({ ...ad.params, evalSpend: 20 }, ctx));
+    const ex = CURVE_FORMULAS['exponential-decay'];
+    const p = { ...ex.params, churn: 2, expansion: 2 };
+    expect(ex.readouts.logoAt12(p, ctx)).toBeCloseTo(78.47, 1);
+    expect(ex.readouts.revenueAt12(p, ctx)).toBeCloseTo(99.5, 0);
+    const roc = CURVE_FORMULAS['roc-pr-threshold'];
+    const best = roc.readouts.bestThreshold(roc.params, { xRange: [0.05, 0.95], sliderIds: [] });
+    expect(best).not.toBeCloseTo(0.5, 1);
+    expect(roc.readouts.netValue({ ...roc.params, threshold: best }, ctx)).toBeGreaterThan(roc.readouts.netValue({ ...roc.params, threshold: 0.5 }, ctx));
+  });
+
+  it('drift: identical distributions give PSI 0; survivors-only shifts the mean up', () => {
+    const base = [38, 30, 22, 14, 10, 6];
+    expect(psi(base, base)).toBeCloseTo(0, 6);
+    expect(psi(base, transform(base, { meanShift: 1.5 }))).toBeGreaterThan(0.2);
+    expect(driftStat('Mean Shift %', base, transform(base, { truncateBelow: 2 }))).toBeGreaterThan(15);
+  });
+
+  it('kappa, retrieval ranking, roll-ups and trade-off fit', () => {
+    expect(cohensKappa([[true, true], [false, false], [true, true]])).toBe(1);
+    expect(cohensKappa([[true, false], [false, true]])).toBeLessThan(0);
+    const q = ARCHETYPE_FIXTURES['vector-retrieval-lab'].config.queries[0].candidates;
+    expect(rankCandidates(q, 1, 1, false).top1Relevant).toBe(false); // dense-only puts the generic doc first
+    expect(rankCandidates(q, 0, 1, false).top1Relevant).toBe(true);
+    expect(rankCandidates(q, 1, 3, true).ranked[0].c.id).toBe('c1');
+    const modes = ARCHETYPE_FIXTURES['tree-hierarchy-split'].config.modes;
+    expect(rollup(modes[0].root)).toMatchObject({ parent: 1000, childSum: 1090, coherent: false });
+    expect(rollup(modes[1].root)).toMatchObject({ parent: 1030, childSum: 1030, coherent: true });
+    const dial = ARCHETYPE_FIXTURES['architecture-tradeoff-dial'].config;
+    expect(weightedFit(dial, [100, 0, 0, 0])[0].option.id).toBe('sw1');
+    expect(weightedFit(dial, [0, 100, 0, 0])[0].option.id).toBe('sw3');
   });
 });

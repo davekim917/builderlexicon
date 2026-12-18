@@ -41,4 +41,42 @@ describe('repo guardrails', () => {
       expect(/\$\d+\s*\/\s*(mo|month|hr|hour)\b|per hour|hourly rate|testimonial/i.test(read(f)), f).toBe(false);
     }
   });
+
+  // v2 guardrail linter: public-pricing and sales-copy shapes anywhere in src/. Bare "pricing" stays legal
+  // (spec §6 has Pricing & Retail lineage tags); priced offers, rate cards and plan tables do not.
+  it('src/ has zero public pricing strings (rates, plan tables, priced packages)', () => {
+    const pricing = [
+      /\$\s?\d[\d,.]*k?\s*(\/|per)\s*(hr|hour|day|week|mo|month|yr|year|seat|user)\b/i,
+      /\$\/(hr|hour|mo|month)\b/i,
+      /\b(hourly|daily|day|monthly) rate\b/i,
+      /\b(our|see|view) pricing\b|\bpricing (page|tables?|tiers?)\b/i, // "a customer's pricing plan" (SCD example) is domain content
+      /\b(starting|starts) at \$\d/i,
+      /\b(retainer|package|engagement) (from|at|for) \$\d/i,
+      /\$\d[\d,]*\s*(flat fee|fixed fee|retainer)/i,
+    ];
+    for (const f of files.filter((x) => x.startsWith('src/'))) {
+      const text = read(f);
+      for (const re of pricing) expect(re.test(text), `${re} in ${f}`).toBe(false);
+    }
+  });
+
+  it('src/ never names the confidential employer "Sunday" (weekday mentions like "Saturday/Sunday" are fine)', () => {
+    const name = ['Sun', 'day'].join('');
+    const weekday = /(mon|tues|wednes|thurs|fri|satur)day|weekend|weekday|day of week|dow\b/i;
+    for (const f of files.filter((x) => x.startsWith('src/'))) {
+      read(f)
+        .split('\n')
+        .forEach((line, i) => {
+          if (new RegExp(`\\b${name}\\b`, 'i').test(line)) expect(weekday.test(line), `${f}:${i + 1}: ${line.trim().slice(0, 80)}`).toBe(true);
+        });
+    }
+  });
+
+  it('consulting links appear only as davekim.dev/work and the intro-call URL', () => {
+    for (const f of files.filter((x) => x.startsWith('src/'))) {
+      for (const m of read(f).matchAll(/https?:\/\/(?:www\.)?(davekim\.dev|cal\.com)[^\s'"`\\)\]]*/g)) {
+        expect(['https://davekim.dev/work', 'https://cal.com/davekim/ai-readiness-intro-call'], `${f}: ${m[0]}`).toContain(m[0].replace(/[.,;:]+$/, ''));
+      }
+    }
+  });
 });

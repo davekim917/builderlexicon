@@ -502,3 +502,42 @@ export const AUDIT_RULES: readonly AuditRule[] = [
     requires: [rfm],
   },
 ];
+
+// ───────────────────────────── Anti-pattern signatures ─────────────────────────────
+
+export interface AntiPatternSignature {
+  slug: string;
+  /** Runs against lower-cased draft text, one sentence at a time (negated sentences are skipped). */
+  pattern: RegExp;
+  risk: string;
+  fix: string;
+  /** The signature itself contains negation words (e.g. a prompt saying "never …"), so skip the negation filter. */
+  ignoreNegation?: boolean;
+}
+
+/**
+ * Concrete textual signatures of the anti-patterns agents produce, used by `sharpen_spec`. A
+ * signature only fires in a sentence that does not negate it ("never use SELECT DISTINCT").
+ */
+export const ANTI_PATTERN_SIGNATURES: readonly AntiPatternSignature[] = [
+  { slug: 'fanout-join', pattern: /select distinct\b/, risk: 'SELECT DISTINCT over a join usually hides a fanout instead of fixing it; sums stay inflated.', fix: 'Pre-aggregate the many side to the parent grain before joining and assert stable row counts.' },
+  { slug: 'fanout-join', pattern: /sum\([^)]*(total|amount|revenue|fee)[^)]*\)[^.]*\bjoin\b[^.]*\b(items?|line_items|order_items)\b/, risk: 'Summing a parent-level measure after joining to item rows multiplies it per item.', fix: 'Aggregate items in a CTE first, or sum the measure at its own grain.' },
+  { slug: 'incremental-materialization', pattern: /max\((created|updated|event)_at\)/, risk: 'A bare high-water mark drops rows that arrive or update after the last run.', fix: 'Add a lookback window sized to measured arrival lag and merge on a unique_key.' },
+  { slug: 'backfill', pattern: /current_date\s*-\s*1|current_date\(\)\s*-|date_sub\(current_date/, risk: 'Logic pinned to CURRENT_DATE cannot replay history.', fix: 'Parameterize by logical date range (start_date, end_date).' },
+  { slug: 'idempotency', pattern: /\binsert into\b|\bappend(s|ing)? (rows|to)\b|mode\s*=\s*['"]?append/, risk: 'Appending on every run duplicates rows when the scheduler retries.', fix: 'Replace the logical partition (DELETE+INSERT / insert_overwrite) or MERGE on a stable key.' },
+  { slug: 'change-data-capture', pattern: /updated_at\s*>\s*(last_run|:last|\{\{|\$)/, risk: 'Polling on updated_at never sees hard deletes.', fix: 'Use log-based CDC with operation type (c/u/d) or soft deletes.' },
+  { slug: 'partition-pruning', pattern: /where\s+(date|to_char|date_trunc|cast)\s*\(\s*\w*(event|created|order)_?(ts|at|date)/, risk: 'Wrapping the partition column in a function disables pruning and forces a full scan.', fix: 'Filter on the bare partition column with a sargable range.' },
+  { slug: 'data-leakage', pattern: /fit_transform\([^)]*\)[^.]*train_test_split|train_test_split\([^)]*shuffle\s*=\s*true/, risk: 'Fitting on all rows or shuffling time-ordered data leaks future information into training.', fix: 'Split by time first and fit preprocessing on the training fold only.' },
+  { slug: 'walk-forward-validation', pattern: /\bkfold\b|k-fold|\brandom(ly)? split\b|shuffle\s*=\s*true/, risk: 'Random folds on time-ordered data train on the future.', fix: 'Use rolling-origin (walk-forward) validation.' },
+  { slug: 'precision-recall-threshold', pattern: /threshold (of |at |= ?)?0?\.5\b|0\.5 (cutoff|threshold)|optimi[sz]e (for )?accuracy/, risk: 'A 0.5 cutoff or accuracy objective ignores error costs and class imbalance.', fix: 'Pick the threshold that maximizes expected value from FP/FN costs.' },
+  { slug: 'prediction-interval', pattern: /\b(single|point) (number|estimate|forecast)\b/, risk: 'A point forecast with no interval hides how wrong it can be.', fix: 'Return calibrated prediction intervals that widen with horizon.' },
+  { slug: 'eval-harness', pattern: /\b(eyeball|spot[- ]check|vibe check|manually check a few|looks good)\b/, risk: 'Eyeballing a few outputs is not an eval; regressions ship silently.', fix: 'Run a versioned eval set with graded assertions and k samples per case.' },
+  { slug: 'llm-as-a-judge', pattern: /(rate|score|grade)[^.]*\b(1|one) (to|-) ?(5|10|ten|five)\b/, risk: 'Unanchored 1–5 or 1–10 scores drift and reward length.', fix: 'Use binary, criterion-level rubrics validated against human labels.' },
+  { slug: 'deterministic-guardrails', pattern: /(system prompt|prompt) (says|tells|instructs|will tell)[^.]*\b(never|don't|do not|must not)\b|admin (credential|role|key)|read-?write (role|credential|access)/, risk: 'Safety rules that live only in the prompt, or broad credentials, fail the first time the model is confused or manipulated.', fix: 'Enforce rules in code outside the model: read-only roles, SQL AST checks, validators.', ignoreNegation: true },
+  { slug: 'agent-loop-budget', pattern: /while\s*\(?\s*(true|not done)|retry until (it )?succeeds|loop until (done|success)|keep retrying/, risk: 'Unbounded loops burn tokens on repeated identical failures.', fix: 'Cap steps, time and tokens; halt after 2–3 identical failures and escalate.' },
+  { slug: 'tool-calling-schema', pattern: /args?\s*:\s*string|free[- ]form (arguments|args)|single (generic|mega) tool/, risk: 'Untyped tool arguments let the model invent parameters or pass malformed values.', fix: 'Define strict JSON Schema per tool with enums and additionalProperties: false.' },
+  { slug: 'context-rot', pattern: /(append|keep|store) (the )?(full|entire|raw) (tool|api|sql) (output|response|result)s?|full (chat|conversation) history/, risk: 'Raw tool output accumulating in context degrades instruction recall.', fix: 'Compact to distilled state and offload raw payloads outside the window.' },
+  { slug: 'survivorship-bias', pattern: /\binner join\b[^.]*\borders\b|only (active|current|retained) (customers|users)/, risk: 'Filtering to survivors drops churned or non-converting entities and inflates averages.', fix: 'Start from the full population (LEFT JOIN from users) and include churned entities.' },
+  { slug: 'sessionization', pattern: /group by (date|date_trunc)\(/, risk: 'Calendar buckets split real visits at midnight and merge unrelated ones.', fix: 'Sessionize with an inactivity gap (e.g. 30 minutes) using LAG over event time.' },
+  { slug: 'adstock-diminishing-returns', pattern: /sales\s*~\s*spend|linear regression (of|on) (sales|revenue) (on|against) spend/, risk: 'A linear spend model assumes no carryover and no saturation.', fix: 'Model geometric adstock and Hill saturation; allocate on marginal ROAS.' },
+];

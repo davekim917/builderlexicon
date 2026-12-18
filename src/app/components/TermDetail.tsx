@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { getTerm } from '../../data/terms';
+import { getVoice } from '../../data/voices';
 import type { Term } from '../../data/types';
-import { buildPrompt } from '../../lib/lexicon';
-import { DEMOS } from '../../components/demos';
+import { buildPrompt } from '../../lib/prompt';
+import { DemoRenderer } from '../../components/demos/DemoRenderer';
+import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import { CopyButton, DomainPill, HeartButton, domainStyle } from './ui';
 
 export function TermDetail({
@@ -25,8 +27,8 @@ export function TermDetail({
   closeButton?: ReactNode;
   headingId: string;
 }) {
-  const Demo = DEMOS[term.demoId];
-  if (!Demo) throw new Error(`No demo registered for demoId "${term.demoId}" (${term.slug})`);
+  const lineage = term.voiceLineage;
+  const demoLabel = ARCHETYPE_LABELS[term.demoConfig.archetype];
   const HeadingTag = variant === 'page' ? 'h1' : 'h2';
   return (
     <div className="term-detail" style={domainStyle(term.domain)} data-variant={variant}>
@@ -48,15 +50,19 @@ export function TermDetail({
           </p>
         )}
         <p className="detail-def">{term.definition}</p>
+        <p className="lineage mono" title={getVoice(lineage.voiceId)?.practitioners}>
+          <span className="lineage-tag">Lineage</span> {lineage.primaryVoice}
+          {lineage.secondaryVoice ? ` · ${lineage.secondaryVoice}` : ''}
+        </p>
+        <p className="lineage-note small muted">{lineage.traditionNote}</p>
       </header>
 
-      <section className="demo-stage" aria-label={`Live demo: ${term.demoLabel}`}>
+      <section className="demo-stage" aria-label={`Live demo: ${demoLabel}`}>
         <div className="demo-stage-head">
           <span className="live-dot" aria-hidden="true" />
-          <span className="mono small">SEE IT LIVE · {term.demoLabel}</span>
+          <span className="mono small">SEE IT LIVE · {demoLabel}</span>
         </div>
-        <p className="demo-frame muted small">{term.whatYouAreSeeing}</p>
-        <Demo />
+        <DemoRenderer config={term.demoConfig} />
       </section>
 
       <div className="detail-cols">
@@ -105,7 +111,15 @@ export function TermDetail({
         </h3>
         <div className="chips">
           {term.relatedTerms.map((slug) => {
-            const r = getTerm(slug)!;
+            const r = getTerm(slug);
+            // Planned catalog term not authored yet (later batch): show the slug, no dead link.
+            if (!r) {
+              return (
+                <span key={slug} className="chip chip-planned mono" title="Coming in a later batch">
+                  {slug}
+                </span>
+              );
+            }
             return (
               <a
                 key={slug}

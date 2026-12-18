@@ -14,7 +14,7 @@ describe('HTTP routes', () => {
     ['/api/domains.json', 'application/json'],
     ['/api/terms.json', 'application/json'],
     ['/api/terms.json?q=double%20count', 'application/json'],
-    ['/api/terms.json?domain=ml-forecasting', 'application/json'],
+    ['/api/terms.json?domain=machine-learning-deep-learning', 'application/json'],
     ['/api/terms.json?format=text', 'text/plain'],
     ['/api/terms/fanout-join.json', 'application/json'],
     ['/SKILL.md', 'text/markdown'],
@@ -27,24 +27,27 @@ describe('HTTP routes', () => {
     expect(res.headers.get('cache-control')).toBe(CACHE);
   });
 
-  it('domains.json lists 5 domains with counts', async () => {
+  // v2 contract: 12 domains; Batch 1 counts are the 35 migrated terms per spec §7 (6/2/5/1/2/2/4/2/5/2/3/1).
+  it('domains.json lists 12 domains with counts and canonical voices', async () => {
     const body = await (await get('/api/domains.json')).json();
-    expect(body.count).toBe(5);
-    expect(body.domains.map((d: { termCount: number }) => d.termCount)).toEqual([7, 7, 7, 7, 7]);
-    expect(body.domains[0]).toMatchObject({ id: 'analytics-engineering', slug: 'analytics-engineering', accent: '#1D4ED8' });
+    expect(body.count).toBe(12);
+    expect(body.domains.map((d: { termCount: number }) => d.termCount)).toEqual([6, 2, 5, 1, 2, 2, 4, 2, 5, 2, 3, 1]);
+    expect(body.domains[0]).toMatchObject({ id: 'data-engineering', slug: 'data-engineering', accent: '#B45309', url: `${ORIGIN}/domains/data-engineering` });
+    expect(body.domains[2]).toMatchObject({ id: 'analytics-engineering', accent: '#1D4ED8', canonicalVoices: [{ id: 'tristan-handy-dbt' }] });
   });
 
   it('terms.json supports full catalog, ?domain=, ?q= and rejects bad params', async () => {
     const all = await (await get('/api/terms.json')).json();
-    expect(all).toMatchObject({ version: '1.0.0', count: 35 });
-    expect(all.terms[0].url).toBe(`${ORIGIN}/terms/table-grain`);
-    const ml = await (await get('/api/terms.json?domain=ml-forecasting')).json();
-    expect(ml.count).toBe(7);
-    expect(ml.terms.every((t: { domain: string }) => t.domain === 'ml-forecasting')).toBe(true);
+    // v2 contract: version 2.0.0, catalog order = domain order, pagination fields.
+    expect(all).toMatchObject({ version: '2.0.0', count: 35, total: 35, offset: 0, limit: 50, hasMore: false });
+    expect(all.terms[0].url).toBe(`${ORIGIN}/terms/idempotency`);
+    const ml = await (await get('/api/terms.json?domain=machine-learning-deep-learning')).json();
+    expect(ml.count).toBe(4);
+    expect(ml.terms.every((t: { domain: string }) => t.domain === 'machine-learning-deep-learning')).toBe(true);
     const q = await (await get('/api/terms.json?q=lookahead')).json();
     expect(q.terms[0].slug).toBe('data-leakage');
     const text = await (await get('/api/terms.json?format=text&domain=data-engineering')).text();
-    expect(text.trim().split('\n')).toHaveLength(8);
+    expect(text.trim().split('\n')).toHaveLength(7); // v2: data-engineering holds 6 migrated terms (+ header)
     expect((await get('/api/terms.json?domain=nope')).status).toBe(400);
     expect((await get('/api/terms.json?format=xml')).status).toBe(400);
   });
@@ -88,11 +91,14 @@ describe('HTTP routes', () => {
     expect(html).toContain('id="__DATALEXICON__"');
     expect(html).toMatch(/<script type="module" src="\/assets\/app\.js\?v=/);
     expect(html).not.toContain('data-testid="consulting-block"');
-    // Homepage: no sales CTAs outside the footer — only the header author pill links to davekim.dev/work.
+    // v2 contract (Batch 1 guardrail): top nav and homepage carry zero sales links; the author byline is plain text.
     const outsideFooter = html.replace(/<footer[\s\S]*?<\/footer>/, '');
     expect(outsideFooter).not.toContain('cal.com/');
-    expect(outsideFooter.match(/davekim\.dev\/work/g) ?? []).toHaveLength(1);
-    expect(outsideFooter).toMatch(/class="author-pill[^"]*"[^>]*>by (<!-- -->)?David Kim</);
+    expect(outsideFooter).not.toContain('davekim.dev/work');
+    expect(outsideFooter).toMatch(/<span class="author-pill">by (<!-- -->)?David Kim</);
+    const footer = html.match(/<footer[\s\S]*?<\/footer>/)![0];
+    expect(footer).toContain('data-testid="footer-badge"');
+    expect(footer).toContain('href="https://davekim.dev/work"');
     expect((html.match(/class="term-card"/g) ?? []).length).toBe(35);
   });
 
@@ -143,6 +149,57 @@ describe('HTTP routes', () => {
     const pre = await get('/api/terms.json', { method: 'OPTIONS' });
     expect(pre.status).toBe(204);
     expect(pre.headers.get('access-control-allow-origin')).toBe('*');
+  });
+
+  it('terms.json paginates and filters by voice; rejects bad limit/offset/voice', async () => {
+    const p1 = await (await get('/api/terms.json?limit=10&offset=0')).json();
+    const p4 = await (await get('/api/terms.json?limit=10&offset=30')).json();
+    expect([p1.count, p1.total, p1.hasMore]).toEqual([10, 35, true]);
+    expect([p4.count, p4.hasMore]).toEqual([5, false]);
+    expect(new Set([...p1.terms, ...p4.terms].map((t: { slug: string }) => t.slug)).size).toBe(15);
+    const v = await (await get('/api/terms.json?voice=rob-hyndman')).json();
+    expect(v.terms.map((t: { slug: string }) => t.slug).sort()).toEqual(['prediction-interval', 'walk-forward-validation']);
+    expect(v.terms[0].voiceLineage.voiceId).toBe('rob-hyndman');
+    const qv = await (await get('/api/terms.json?q=forecast&voice=kohavi-pearl')).json();
+    expect(qv.terms.every((t: { voiceLineage: { voiceId: string } }) => t.voiceLineage.voiceId === 'kohavi-pearl')).toBe(true);
+    for (const bad of ['limit=0', 'limit=201', 'limit=abc', 'offset=-1', 'voice=nobody']) expect((await get(`/api/terms.json?${bad}`)).status, bad).toBe(400);
+  });
+
+  it('/domains/:slug server-renders the domain page with a DefinedTermSet of its terms; unknown domains 404', async () => {
+    const res = await get('/domains/analytics-engineering');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    const html = await res.text();
+    const [set, crumbs] = jsonLd(html);
+    expect(set).toMatchObject({ '@type': 'DefinedTermSet', url: `${ORIGIN}/domains/analytics-engineering`, isPartOf: { '@id': `${ORIGIN}/#lexicon` } });
+    expect(set.hasDefinedTerm.map((t: { termCode: string }) => t.termCode)).toEqual(['fanout-join', 'semantic-layer', 'metric-registry', 'incremental-materialization', 'golden-queries']);
+    expect(crumbs['@type']).toBe('BreadcrumbList');
+    expect(html).toContain('<h1 id="domain-title">');
+    expect(html).toContain('Tristan Handy / dbt Labs');
+    expect((html.match(/class="term-card"/g) ?? []).length).toBe(5);
+    expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/domains/analytics-engineering">`);
+    expect(html).not.toContain('data-testid="consulting-block"');
+    expect((await get('/domains/nope')).status).toBe(404);
+    expect((await get('/domains/Data-Engineering')).headers.get('location')).toBe('/domains/data-engineering');
+  });
+
+  it('sitemap lists /, all 12 domain pages and every term page', async () => {
+    const xml = await (await get('/sitemap.xml')).text();
+    const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toHaveLength(1 + 12 + 35);
+    expect(locs[0]).toBe(`${ORIGIN}/`);
+    expect(locs.filter((l) => l.includes('/domains/'))).toHaveLength(12);
+    expect(locs).toContain(`${ORIGIN}/terms/fanout-join`);
+  });
+
+  it('term pages render the voice lineage and the archetype demo inside the instrument well', async () => {
+    const html = await (await get('/terms/scd-type-2')).text();
+    expect(html).toContain('Ralph Kimball · Dimensional Modeling');
+    expect(html).toContain('class="instrument-well"');
+    expect(html).toContain('data-archetype="sql-table-diff"');
+    expect(html).toMatch(/class="well-reset[^"]*"/);
+    const crumbs = jsonLd(html).find((j) => j['@type'] === 'BreadcrumbList');
+    expect(crumbs.itemListElement[1].item).toBe(`${ORIGIN}/domains/data-modeling-architecture`);
   });
 
   it('worker default export strips bodies from HEAD and has no named exports (workerd entrypoint rule)', async () => {

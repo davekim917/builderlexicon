@@ -1,9 +1,10 @@
 /**
- * Shared primitives for the 35 "See it live" micro-demos. Every demo is a pure `model(state)`
- * (unit-tested against the spec's numbers) plus a thin view built from these controls.
- * Controls are native inputs/buttons (keyboard + screen-reader friendly, ≥44px touch targets).
+ * Shared primitives for the 14 parameterized demo archetypes (src/components/demos/archetypes).
+ * Controls are native inputs/buttons (keyboard + screen-reader friendly, ≥ 44px touch targets,
+ * ≥ 28px range thumbs); every numeric readout is JetBrains Mono + tabular-nums.
  */
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+export { seeded } from './engines/math';
 
 // ───────────── formatting ─────────────
 export const fmtInt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -13,30 +14,30 @@ export const fmtPct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`
 export const fmtNum = (n: number, digits = 2) => n.toFixed(digits);
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-/** Deterministic PRNG (mulberry32) so SSR and hydration render identical "random" data. */
-export function seeded(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export type Tone = 'ok' | 'warn' | 'bad' | 'neutral' | 'accent';
 
 // ───────────── layout ─────────────
-export function Demo({ children, caption }: { children: ReactNode; caption: ReactNode }) {
+/** Live, number-bearing summary of the current demo state (announced politely to screen readers). */
+export function Summary({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
   return (
-    <div className="demo">
+    <p className="demo-summary" data-tone={tone} aria-live="polite">
       {children}
-      <p className="demo-caption" aria-live="polite">
-        <strong>What you’re seeing:</strong> {caption}
-      </p>
-    </div>
+    </p>
   );
+}
+
+/** True when the user asked for reduced motion. Guarded for SSR and jsdom (no matchMedia). */
+export function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const on = () => setReduced(mql.matches);
+    on();
+    mql.addEventListener?.('change', on);
+    return () => mql.removeEventListener?.('change', on);
+  }, []);
+  return reduced;
 }
 
 export function Controls({ children }: { children: ReactNode }) {

@@ -57,9 +57,7 @@ export function Header({ onHome }: { onHome?: (e: React.MouseEvent) => void }) {
             SKILL.md
           </a>
           <ThemeToggle />
-          <a href={BRAND.author.workUrl} className="author-pill press" rel="author noopener" target="_blank">
-            by {BRAND.author.name}
-          </a>
+          <span className="author-pill">by {BRAND.author.name}</span>
         </nav>
       </div>
     </header>
@@ -71,10 +69,10 @@ export function Footer({ origin }: { origin: string }) {
   return (
     <footer className="site-footer">
       <div className="wrap footer-inner">
-        <p className="footer-credit">
-          Built by {BRAND.author.name} · Data platforms &amp; AI agents ·{' '}
+        <p className="footer-credit" data-testid="footer-badge">
+          Built by {BRAND.author.name} — Need your data warehouse and AI agents built on these standards?{' '}
           <a href={BRAND.author.workUrl} target="_blank" rel="noopener">
-            Work with me
+            davekim.dev/work
           </a>{' '}
           ·{' '}
           <a href={BRAND.author.callUrl} target="_blank" rel="noopener">

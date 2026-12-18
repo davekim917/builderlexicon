@@ -60,8 +60,11 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
 
   it('tools/call: list_domains, search_terms, get_term (+ not_found suggestions)', async () => {
     const d = (await call('list_domains', {})).body.result.structuredContent;
-    expect(d.domains).toHaveLength(5);
-    expect(d.domains[0]).toMatchObject({ id: 'analytics-engineering', termCount: 7 });
+    // v2 contract: 12 domains in spec order, each with canonical voices and ≤ 3 sample terms.
+    expect(d.domains).toHaveLength(12);
+    expect(d.totalTerms).toBe(35);
+    expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 6, canonicalVoices: [{ id: 'joe-reis' }, { id: 'martin-kleppmann' }] });
+    expect(d.domains[0].sampleTerms).toEqual(['idempotency', 'backfill', 'change-data-capture']);
     const s = (await call('search_terms', { query: 'double count', limit: 3 })).body.result.structuredContent;
     expect(s.count).toBe(3);
     expect(s.results[0]).toMatchObject({ slug: 'table-grain', url: `${ORIGIN}/terms/table-grain` });
@@ -78,15 +81,91 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
 
   it('tools/call reframe_request("build a churn dashboard and forecast revenue") with zero LLM calls', async () => {
     const r = (await call('reframe_request', { request: 'build a churn dashboard and forecast revenue' })).body.result.structuredContent;
-    expect(r.detectedDomains).toEqual(expect.arrayContaining(['product-retention-analytics', 'ml-forecasting']));
+    expect(r.detectedDomains).toEqual(expect.arrayContaining(['customer-segmentation-churn-clv', 'forecasting-time-series']));
     expect(r.recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual(expect.arrayContaining(['logo-vs-net-dollar-retention', 'prediction-interval']));
     expect(r.recommendedTerms[0].antiPatternsToAvoid.length).toBeGreaterThan(0);
     expect(r.reframedPromptScaffold).toContain('## Reframed request');
   });
 
   it('tools/call sharpen_spec flags table-grain, fanout-join, idempotency, late-arriving-data', async () => {
-    const r = (await call('sharpen_spec', { draftSpec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' })).body.result.structuredContent;
+    const r = (await call('sharpen_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' })).body.result.structuredContent;
     expect(r.missingCriticalTerms.map((m: { slug: string }) => m.slug)).toEqual(expect.arrayContaining(['table-grain', 'fanout-join', 'idempotency', 'late-arriving-data']));
+  });
+
+  it('search_terms paginates (limit/offset/totalMatches/hasMore) and filters by voiceId', async () => {
+    const page = async (args: Record<string, unknown>) => (await call('search_terms', args)).body.result.structuredContent;
+    const a = await page({ query: 'data', limit: 3, offset: 0 });
+    const b = await page({ query: 'data', limit: 3, offset: 3 });
+    expect(a.totalMatches).toBeGreaterThan(6);
+    expect([a.count, a.hasMore, b.offset]).toEqual([3, true, 3]);
+    expect(a.results.map((r: { slug: string }) => r.slug)).not.toEqual(expect.arrayContaining(b.results.map((r: { slug: string }) => r.slug)));
+    expect(a.results[0]).toMatchObject({ primaryVoice: expect.any(String), archetype: expect.any(String), matchReason: expect.stringMatching(/^Matched/), url: expect.stringContaining('/terms/') });
+    const last = await page({ query: 'data', limit: 25, offset: a.totalMatches - 1 });
+    expect([last.count, last.hasMore]).toEqual([1, false]);
+    const v = await page({ query: 'agent', voiceId: 'harness-engineering' });
+    expect(v.results.map((r: { slug: string }) => r.slug)).toEqual(['agent-loop-budget']);
+    expect((await page({ query: 'agent', voiceId: 'harness-engineering', domain: 'data-engineering' })).totalMatches).toBe(0);
+    expect((await call('search_terms', { query: 'x', voiceId: 'nobody' })).body.result.isError).toBe(true);
+  });
+
+  it('get_term returns voiceLineage + demo archetype; a miss returns the top-3 suggestions', async () => {
+    const t = (await call('get_term', { slug: 'context-rot' })).body.result.structuredContent;
+    expect(t.voiceLineage).toMatchObject({ voiceId: 'context-security-practitioners', primaryVoice: 'Lance Martin / Andrej Karpathy · Context Engineering' });
+    expect(t.demo).toMatchObject({ archetype: 'token-context-meter', label: 'Context Window Meter' });
+    const miss = (await call('get_term', { slug: 'semantic-layr' })).body.result.structuredContent;
+    expect(miss.suggestions).toHaveLength(3);
+    expect(miss.suggestions[0]).toBe('semantic-layer');
+  });
+
+  it('reframe_request uses the symptom map ("hallucinating SQL") and diversifies across domains', async () => {
+    const r = (await call('reframe_request', { request: 'our AI analyst keeps hallucinating SQL', maxTerms: 4 })).body.result.structuredContent;
+    const slugs = r.recommendedTerms.map((t: { slug: string }) => t.slug);
+    expect(slugs.slice(0, 2).sort()).toEqual(['golden-queries', 'semantic-layer']);
+    expect(r.recommendedTerms[0].matched).toContain('hallucinating sql');
+    const wide = (await call('reframe_request', { request: 'fix double counting in revenue, forecast demand and stop the agent burning tokens', maxTerms: 6 })).body.result.structuredContent;
+    expect(new Set(wide.recommendedTerms.map((t: { domain: string }) => t.domain)).size).toBeGreaterThanOrEqual(3);
+    expect(wide.recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual(expect.arrayContaining(['fanout-join', 'agent-loop-budget']));
+  });
+
+  it('sharpen_spec is negation-aware, flags anti-pattern signatures, missing companions, and honors maxFindings', async () => {
+    const run = async (args: Record<string, unknown>) => (await call('sharpen_spec', args)).body.result.structuredContent;
+    const negated = await run({ spec: 'Forecast weekly demand. Walk-forward validation and prediction intervals are deferred to v2.' });
+    expect(negated.missingCriticalTerms.map((m: { slug: string }) => m.slug)).toEqual(expect.arrayContaining(['walk-forward-validation', 'prediction-interval']));
+    expect(negated.coveredTerms.map((c: { slug: string }) => c.slug)).not.toContain('walk-forward-validation');
+    const anti = await run({ spec: 'Daily revenue model: SELECT DISTINCT over orders joined to order_items, then INSERT INTO the target table.' });
+    expect(anti.antiPatternFindings.map((f: { slug: string }) => f.slug)).toEqual(expect.arrayContaining(['fanout-join', 'idempotency']));
+    const neverDistinct = await run({ spec: 'Daily revenue model joined to order_items. We never use SELECT DISTINCT to hide duplicates.' });
+    expect(neverDistinct.antiPatternFindings.map((f: { slug: string }) => f.slug)).not.toContain('fanout-join');
+    const companion = await run({ spec: 'We will add an LLM-as-a-Judge step to grade our support answers.' });
+    // eval-harness is already reported by the LLM-grading rule, so it is not repeated as a companion.
+    expect(companion.missingCriticalTerms.map((m: { slug: string }) => m.slug)).toContain('eval-harness');
+    expect(companion.missingCompanions.map((c: { slug: string; companionOf: string }) => `${c.companionOf}→${c.slug}`)).toEqual(['llm-as-a-judge→golden-queries']);
+    const capped = await run({ spec: 'Incremental SQL model joining orders to order_items for daily revenue, plus a churn model and a RAG agent with tools.', maxFindings: 3 });
+    expect(capped.missingCriticalTerms.length + capped.antiPatternFindings.length + capped.missingCompanions.length).toBe(3);
+    expect(capped.truncated).toBe(true);
+    expect(capped.totalFindings).toBeGreaterThan(3);
+  });
+
+  it('every tool call runs in < 10 ms median CPU (in-process, warm)', async () => {
+    const calls: Array<[string, Record<string, unknown>]> = [
+      ['list_domains', {}],
+      ['search_terms', { query: 'double count revenue', limit: 10 }],
+      ['get_term', { slug: 'fanout-joinn' }],
+      ['reframe_request', { request: 'build a churn dashboard, forecast revenue and make our warehouse AI-ready' }],
+      ['sharpen_spec', { spec: 'Incremental SQL model joining orders to order_items for daily revenue. A RAG support agent calls tools to issue refunds and retries until it succeeds.' }],
+    ];
+    for (const [name, args] of calls) {
+      await call(name, args); // warm
+      const times: number[] = [];
+      for (let i = 0; i < 25; i++) {
+        const t0 = performance.now();
+        const { body } = await call(name, args);
+        times.push(performance.now() - t0);
+        expect(body.result, name).toBeTruthy();
+      }
+      times.sort((a, b) => a - b);
+      expect(times[12], `${name} median ms`).toBeLessThan(10);
+    }
   });
 
   it('argument validation returns isError tool results; unknown tools/methods and bad JSON are protocol errors', async () => {
@@ -97,6 +176,10 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     expect(extra.structuredContent.problems[0]).toMatch(/unknown argument "verbose"/);
     expect((await call('search_terms', { query: 'x', domain: 'marketing' })).body.result.isError).toBe(true);
     expect((await call('search_terms', { query: 'x', limit: 99 })).body.result.isError).toBe(true);
+    expect((await call('search_terms', { query: 'x', limit: 26 })).body.result.isError).toBe(true); // v2 cap is 25
+    expect((await call('sharpen_spec', { draftSpec: 'A RAG agent over our docs with vector search.' })).body.result.structuredContent.problems).toEqual(
+      expect.arrayContaining([expect.stringMatching(/unknown argument "draftSpec"/), expect.stringMatching(/missing required argument "spec"/)]),
+    );
     expect((await call('nope', {})).body.error.code).toBe(-32602);
     expect((await rpc({ jsonrpc: '2.0', id: 5, method: 'resources/read' })).body.error.code).toBe(-32601);
     const bad = await rpc('{not json');
@@ -133,7 +216,7 @@ describe('MCP via the official SDK client', () => {
       search_terms: { query: 'lookahead' },
       get_term: { slug: 'fanout-join' },
       reframe_request: { request: 'make our warehouse AI-ready' },
-      sharpen_spec: { draftSpec: 'A RAG agent over our docs with vector search and tool calls.' },
+      sharpen_spec: { spec: 'A RAG agent over our docs with vector search and tool calls.' },
     };
     for (const t of tools) {
       const res = await client.callTool({ name: t.name, arguments: args[t.name] });

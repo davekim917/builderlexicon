@@ -51,7 +51,8 @@ describe('/cli/datalexicon.mjs against a live server', () => {
     const g = await run(['get', 'scd-type-2']);
     expect(g.stdout).toContain('Agent anti-patterns:');
     const d = await run(['domains']);
-    expect(d.stdout.trim().split('\n')).toHaveLength(5);
+    // v2 contract: 12 domains.
+    expect(d.stdout.trim().split('\n')).toHaveLength(12);
     const miss = await run(['get', 'fanout-jion']);
     expect(miss.code).toBe(1);
     expect(miss.stderr).toMatch(/did you mean: fanout-join/);
@@ -60,7 +61,7 @@ describe('/cli/datalexicon.mjs against a live server', () => {
   it('reframe and sharpen go through the MCP endpoint', async () => {
     const r = await run(['reframe', 'build a churn dashboard and forecast revenue', '--json']);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout).detectedDomains).toContain('ml-forecasting');
+    expect(JSON.parse(r.stdout).detectedDomains).toContain('forecasting-time-series');
     const s = await run(['sharpen', '-'], 'Incremental SQL model joining orders to order_items for daily revenue.');
     expect(s.code).toBe(0);
     expect(s.stdout).toMatch(/Missing: .*table-grain/);

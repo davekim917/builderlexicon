@@ -16,7 +16,7 @@ export const BRAND = {
   cliFile: 'datalexicon.mjs',
   heartsStorageKey: 'datalexicon:hearted:v1',
   themeStorageKey: 'datalexicon:theme:v1',
-  version: '1.0.0',
+  version: '2.0.0',
   author: {
     name: 'David Kim',
     workUrl: 'https://davekim.dev/work',

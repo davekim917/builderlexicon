@@ -1,6 +1,6 @@
 # DataLexicon
 
-**Every data & AI term, shown live.** 35 data & AI terms across 5 domains, each with a plain-English definition, an interactive micro-demo, typical values, implementation notes and the anti-patterns agents fall into. Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
+**Every data & AI term, shown live.** v2 Batch 1: 12 domains wired end-to-end, the 35 v1 terms migrated onto 14 parameterized demo archetypes, each with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. Batches 2–5 author the rest of the 384-term catalog (`src/data/catalog.ts`). Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
 
 Production: <https://datalexicon.dev>
 
@@ -19,11 +19,11 @@ MCP tools (deterministic, read-only, no key): `list_domains`, `search_terms`, `g
 
 | Route | What |
 | --- | --- |
-| `/`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD; `/?studio=<slug>` opens the Live Studio drawer |
-| `/api/domains.json` | domains + term counts |
-| `/api/terms.json` | `?domain=`, `?q=`, `?format=text` |
+| `/`, `/domains/:slug`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD; `/?studio=<slug>` opens the Live Studio drawer; ⌘K quick search |
+| `/api/domains.json` | 12 domains, term counts, canonical voices |
+| `/api/terms.json` | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` |
 | `/api/terms/:slug.json` | one term; 404 includes suggestions |
-| `/SKILL.md` (`/skill.md` → 301) | agent skill, `name: datalexicon` |
+| `/SKILL.md` (`/skill.md` → 301) | verbatim spec §4 skill (≤ 60 lines, CI-gated) |
 | `/cli/datalexicon.mjs` | `node datalexicon.mjs search|get|domains|reframe|sharpen [--json]` |
 | `POST /mcp` | MCP Streamable HTTP (JSON responses, stateless) |
 
@@ -31,12 +31,14 @@ All links are built from the request origin, so `*.workers.dev` previews self-re
 
 ## Source of truth
 
-- `src/data/domains.ts`: 5 domains and their accent tokens
-- `src/data/terms.ts`: all 35 terms, plus slug aliases
-- `src/data/auditRules.ts`: concept → required-term rules used by `sharpen_spec`
-- `src/lib/lexicon.ts`: search, `reframeRequest`, `sharpenSpec`, JSON-LD, SKILL.md, CLI, Prompt Builder
-- `src/components/demos/`: one interactive demo per term; each exports a pure `model()` plus its view
-- `src/router.ts` (routes), `src/worker.ts` (entry; default export only), `src/mcp/server.ts`
+- `src/data/types.ts` + `src/data/schema.ts`: `LexiconTerm`, `VoiceLineage`, the 14-archetype `DemoConfig` union and its Zod mirror (with engine-id refinements)
+- `src/data/domains.ts`, `src/data/voices.ts`: 12 domains (accent tokens, canonical voices) and the 15-voice registry
+- `src/data/domains/<domain>.ts`: terms per domain, aggregated by `src/data/terms.ts` (plus slug aliases)
+- `src/data/catalog.ts`: the 384-slug spec §6 plan (domain, voice tag, archetype) every live term must match
+- `src/data/synonyms.ts`, `src/data/auditRules.ts`: symptom map, concept rules and anti-pattern signatures
+- `scripts/build-index.ts`: validates all terms, compiles the BM25F index (`src/generated/lexiconIndex.ts`) and the client Cmd+K index (`src/generated/searchIndex.ts`)
+- `src/components/demos/`: `DemoRenderer` + 14 archetypes (`archetypes/`) over pure engines (`engines/`); `fixtures.ts` holds the spec §3 sample configs
+- `src/lib/lexicon.ts` (search, reframe, sharpen, JSON-LD, SKILL.md, CLI), `src/router.ts`, `src/worker.ts`, `src/mcp/server.ts`
 
 ## Develop
 
@@ -44,7 +46,7 @@ All links are built from the request origin, so `*.workers.dev` previews self-re
 npm install
 npm run typecheck
 npm test
-npm run build      # vite client → inlined into src/generated/clientBundle.ts → esbuild → dist/worker.js
+npm run build      # search index → vite client → inlined into src/generated/clientBundle.ts → esbuild → dist/worker.js
 npm run dev        # build + wrangler dev on :8787
 ```
 
