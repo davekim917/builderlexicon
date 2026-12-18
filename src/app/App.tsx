@@ -64,6 +64,8 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [studio, setStudio] = useState<string | null>(initialStudio ?? null);
+  /** Last open/close was keyboard-initiated → the drawer skips its animation. */
+  const [studioInstant, setStudioInstant] = useState(false);
   const [isMac, setIsMac] = useState(true);
   const searchRef = useRef<HTMLInputElement>(null);
   /** How the drawer's URL entry was created, so closing restores the right history state. */
@@ -72,15 +74,14 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
   // Deep links: ?studio=<slug> (SSR-open) → canonical /terms/<slug> URL; ?domain=<id> → filter.
   useEffect(() => {
     setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
-    // The drawer's history entries must not move the page: we keep scroll position ourselves.
-    window.history.scrollRestoration = 'manual';
     const params = new URLSearchParams(window.location.search);
     const d = params.get('domain');
     if (d && isDomainId(d)) setFilter(d);
     if (initialStudio) window.history.replaceState({ studio: initialStudio }, '', `/terms/${initialStudio}`);
   }, [initialStudio]);
 
-  const openStudio = useCallback((slug: string) => {
+  const openStudio = useCallback((slug: string, _trigger?: HTMLElement, viaKeyboard = false) => {
+    setStudioInstant(viaKeyboard);
     setStudio((cur) => {
       if (cur) {
         window.history.replaceState({ studio: slug }, '', `/terms/${slug}`);
@@ -92,7 +93,8 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
     });
   }, []);
 
-  const closeStudio = useCallback(() => {
+  const closeStudio = useCallback((viaKeyboard = false) => {
+    setStudioInstant(viaKeyboard);
     setStudio(null);
     if (studioEntry.current === 'push') {
       studioEntry.current = null;
@@ -103,6 +105,8 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
     }
   }, []);
 
+  const closeStudioFromSheet = useCallback(() => closeStudio(false), [closeStudio]);
+
   // Back/forward keep the drawer in sync with the URL.
   useEffect(() => {
     const onPop = () => {
@@ -110,9 +114,11 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
       const slug = m ? resolveSlug(decodeURIComponent(m[1])) : undefined;
       if (slug) {
         studioEntry.current = 'push';
+        setStudioInstant(false);
         setStudio(slug);
       } else {
         studioEntry.current = null;
+        setStudioInstant(false);
         setStudio(null);
       }
     };
@@ -127,22 +133,21 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
       const typing = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
       if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        if (studio) closeStudio();
+        if (studio) closeStudio(true);
         searchRef.current?.focus();
         searchRef.current?.select();
         return;
       }
       if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
-        if (studio) closeStudio();
+        if (studio) closeStudio(true);
         searchRef.current?.focus();
         return;
       }
       if (e.key === 'Escape') {
-        if (studio) {
-          e.preventDefault();
-          closeStudio();
-        } else if (target === searchRef.current) {
+        // Open sheets handle their own Esc (0ms close); here Esc only clears or leaves search.
+        if (studio || e.defaultPrevented) return;
+        if (target === searchRef.current) {
           if (query) setQuery('');
           else searchRef.current?.blur();
         }
@@ -216,7 +221,7 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
       </main>
       <Footer origin={origin} />
       <HeartTray hearts={hearts} origin={origin} onRemove={heartsApi.remove} onClear={heartsApi.clear} />
-      <Sheet open={Boolean(studioTerm)} onClose={closeStudio} labelledBy="studio-title" kind="studio" initiallyOpen={Boolean(initialStudio)}>
+      <Sheet open={Boolean(studioTerm)} onClose={closeStudioFromSheet} labelledBy="studio-title" kind="studio" initiallyOpen={Boolean(initialStudio)} instant={studioInstant}>
         {shownTerm && (
           <div className="studio-scroll" key={shownTerm.slug}>
             <TermDetail
@@ -226,7 +231,7 @@ function Home({ origin, initialStudio, heartsApi }: { origin: string; initialStu
               onToggleHeart={() => heartsApi.toggle(shownTerm.slug)}
               variant="drawer"
               onRelated={openStudio}
-              closeButton={<CloseButton onClose={closeStudio} />}
+              closeButton={<CloseButton onClose={closeStudioFromSheet} />}
               headingId="studio-title"
             />
             <p className="studio-permalink small muted">

@@ -2326,7 +2326,23 @@ input[type='range']:active::-webkit-slider-thumb {
     width: 44px;
     height: 44px;
   }
-  .btn-mini {
+  .btn-mini,
+  .seg-btn,
+  .seg,
+  .bin-picker .seg-btn {
+    min-height: 44px;
+  }
+  .chip-x {
+    width: 44px;
+    height: 44px;
+    margin: -4px -6px -4px -8px;
+  }
+  .breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .wordmark {
     min-height: 44px;
   }
   .tray-inner {
@@ -2354,7 +2370,13 @@ input[type='range']:active::-webkit-slider-thumb {
     font-size: 17px;
   }
   .author-pill {
-    padding: 6px 10px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .part-grid {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   }
   .wordmark span {
     font-size: 16px;

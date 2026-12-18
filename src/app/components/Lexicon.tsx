@@ -90,7 +90,7 @@ function DemoBadge({ label }: { label: string }) {
   );
 }
 
-export function TermCard({ term, hearted, onToggleHeart, onOpen }: { term: Term; hearted: boolean; onToggleHeart: () => void; onOpen: (slug: string, trigger: HTMLElement) => void }) {
+export function TermCard({ term, hearted, onToggleHeart, onOpen }: { term: Term; hearted: boolean; onToggleHeart: () => void; onOpen: (slug: string, trigger: HTMLElement, viaKeyboard?: boolean) => void }) {
   return (
     <article className="term-card" style={domainStyle(term.domain)} data-slug={term.slug}>
       <div className="card-top">
@@ -104,7 +104,7 @@ export function TermCard({ term, hearted, onToggleHeart, onOpen }: { term: Term;
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
             e.preventDefault();
-            onOpen(term.slug, e.currentTarget);
+            onOpen(term.slug, e.currentTarget, e.detail === 0);
           }}
         >
           {term.term}
@@ -122,7 +122,8 @@ export function TermCard({ term, hearted, onToggleHeart, onOpen }: { term: Term;
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
             e.preventDefault();
-            onOpen(term.slug, e.currentTarget);
+            // detail === 0 → activated from the keyboard (Enter): open in 0ms.
+            onOpen(term.slug, e.currentTarget, e.detail === 0);
           }}
         >
           See it live <span aria-hidden="true">→</span>
@@ -144,7 +145,7 @@ export function TermGrid({
   grouped: boolean;
   hearts: string[];
   onToggleHeart: (slug: string) => void;
-  onOpen: (slug: string, trigger: HTMLElement) => void;
+  onOpen: (slug: string, trigger: HTMLElement, viaKeyboard?: boolean) => void;
   emptyMessage: string;
 }) {
   if (!terms.length) {

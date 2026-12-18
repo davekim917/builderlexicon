@@ -20,6 +20,7 @@ export function Sheet({
   labelledBy,
   kind,
   initiallyOpen = false,
+  instant = false,
   children,
   className = '',
 }: {
@@ -29,6 +30,8 @@ export function Sheet({
   kind: 'studio' | 'builder';
   /** Server-rendered open (deep link) — skip the enter transition. */
   initiallyOpen?: boolean;
+  /** Keyboard-initiated open/close: no animation (0ms), per the motion rules. */
+  instant?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -39,12 +42,21 @@ export function Sheet({
   const isMobile = useMediaQuery('(max-width: 719px)');
   const sheetMode = kind === 'builder' || isMobile;
 
+  /** Set when this sheet closes itself from Esc, so that close is instant too. */
+  const keyboardClose = useRef(false);
+
   useScrollLock(mounted);
 
   useIsoLayoutEffect(() => {
+    const skip = instant || keyboardClose.current;
+    keyboardClose.current = false;
     if (open) {
       returnFocus.current = (document.activeElement as HTMLElement) ?? null;
       setMounted(true);
+      if (skip) {
+        setVisible(true);
+        return;
+      }
       // Two frames so the closed state paints before the transition to open.
       let r2 = 0;
       const r1 = requestAnimationFrame(() => {
@@ -56,18 +68,39 @@ export function Sheet({
       };
     }
     setVisible(false);
+    if (skip) {
+      setMounted(false);
+      return;
+    }
     const t = window.setTimeout(() => setMounted(false), EXIT_MS);
     return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `instant` is read at the moment `open` flips
   }, [open]);
 
-  // Focus the panel on open; restore focus to the trigger on close.
+  // Focus the panel on open; on close, return focus to the trigger — unless the user has
+  // already moved focus elsewhere (e.g. "/" jumped to search), which must win.
   useEffect(() => {
     if (open && mounted) panelRef.current?.focus({ preventScroll: true });
-    if (!open && !mounted && returnFocus.current && document.contains(returnFocus.current)) {
-      returnFocus.current.focus({ preventScroll: true });
+    if (!open && !mounted && returnFocus.current) {
+      const active = document.activeElement;
+      const focusIsLoose = !active || active === document.body || active === document.documentElement;
+      if (focusIsLoose && document.contains(returnFocus.current)) returnFocus.current.focus({ preventScroll: true });
       returnFocus.current = null;
     }
   }, [open, mounted]);
+
+  // Esc closes the topmost sheet in 0ms.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      keyboardClose.current = true;
+      onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   // Focus trap (Tab cycles inside the panel).
   const onKeyDown = useCallback((e: React.KeyboardEvent) => {

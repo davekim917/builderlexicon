@@ -50,6 +50,21 @@ function redirect(location: string, status = 301) {
   return new Response(null, { status, headers: { Location: location, 'Cache-Control': CACHE_PUBLIC, ...CORS } });
 }
 
+/**
+ * Page HTML depends only on (origin, route), so cache renders per isolate to keep SSR well
+ * under the Workers free-tier CPU budget. Bounded; oldest entry evicted first.
+ */
+const PAGE_CACHE_MAX = 128;
+const pageCache = new Map<string, string>();
+function memoPage(key: string, render: () => string): string {
+  const hit = pageCache.get(key);
+  if (hit !== undefined) return hit;
+  const html = render();
+  if (pageCache.size >= PAGE_CACHE_MAX) pageCache.delete(pageCache.keys().next().value as string);
+  pageCache.set(key, html);
+  return html;
+}
+
 function homeHtml(origin: string, studio?: string) {
   const u = originUrls(origin);
   return renderPage(
@@ -132,7 +147,7 @@ export async function handle(request: Request): Promise<Response> {
   if (path === '/') {
     const studioParam = url.searchParams.get('studio');
     const studio = studioParam ? resolveSlug(studioParam) : undefined;
-    return respond(homeHtml(origin, studio), { type: 'text/html; charset=utf-8' });
+    return respond(memoPage(`${origin}|home|${studio ?? ''}`, () => homeHtml(origin, studio)), { type: 'text/html; charset=utf-8' });
   }
   const termMatch = path.match(/^\/terms\/([^/]+?)(\/)?$/);
   if (termMatch) {
@@ -140,7 +155,7 @@ export async function handle(request: Request): Promise<Response> {
     const slug = resolveSlug(raw);
     if (!slug) return respond(notFoundHtml(origin, path, closestSlugs(raw)), { status: 404, type: 'text/html; charset=utf-8' });
     if (slug !== raw || termMatch[2]) return redirect(`/terms/${slug}`);
-    return respond(termHtml(origin, slug), { type: 'text/html; charset=utf-8' });
+    return respond(memoPage(`${origin}|term|${slug}`, () => termHtml(origin, slug)), { type: 'text/html; charset=utf-8' });
   }
 
   // ── API ──

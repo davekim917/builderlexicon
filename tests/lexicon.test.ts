@@ -89,6 +89,14 @@ describe('search + helpers', () => {
     expect(searchTerms('zzqxj')).toEqual([]);
   });
 
+  it('matches whole words (prefix only for the word being typed), so "late events" skips later/prevent', () => {
+    const slugs = searchTerms('late events').map((h) => h.term.slug);
+    expect(slugs[0]).toBe('late-arriving-data');
+    // "prevent" / "later" substrings used to pull these in.
+    expect(slugs).not.toContain('llm-as-a-judge');
+    expect(slugs).not.toContain('adstock-diminishing-returns');
+  });
+
   it('suggests close slugs for typos', () => {
     expect(closestSlugs('fanout-joins')[0]).toBe('fanout-join');
     expect(closestSlugs('walk-forward')).toContain('walk-forward-validation');

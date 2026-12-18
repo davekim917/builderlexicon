@@ -122,68 +122,73 @@ export interface SearchHit {
   matchReason: string;
 }
 
-const SEARCH_FIELDS = TERMS.map((t) => ({
-  name: normalize(`${t.term} ${t.slug.replace(/-/g, ' ')}`),
-  aka: normalize(t.aka.join(' · ')),
-  short: normalize(`${t.short} ${t.definition}`),
-  anti: normalize(t.antiPatterns.join(' ')),
-  trig: normalize(t.triggerPhrases.join(' · ')),
-  notes: normalize(`${t.implementationNotes.join(' ')} ${t.typicalValues.join(' ')}`),
-}));
+const fieldTokens = (text: string) => normalize(text).split(/[^a-z0-9]+/).filter(Boolean);
+const SEARCH_FIELDS = TERMS.map((t) => {
+  const f = {
+    name: `${t.term} ${t.slug}`,
+    aka: t.aka.join(' '),
+    trig: t.triggerPhrases.join(' '),
+    short: `${t.short} ${t.definition}`,
+    anti: t.antiPatterns.join(' '),
+    notes: `${t.implementationNotes.join(' ')} ${t.typicalValues.join(' ')}`,
+  };
+  const tok = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, fieldTokens(v)])) as Record<keyof typeof f, string[]>;
+  return { tok, stems: Object.fromEntries(Object.entries(tok).map(([k, v]) => [k, new Set(v.map(stem))])) as Record<keyof typeof f, Set<string>>, nameText: normalize(f.name), akaText: normalize(f.aka) };
+});
+
+const FIELD_WEIGHTS = [
+  ['name', 10, 'name'],
+  ['aka', 8, 'alias'],
+  ['trig', 6, 'symptom phrase'],
+  ['short', 4, 'definition'],
+  ['anti', 3, 'anti-pattern'],
+  ['notes', 2, 'implementation notes'],
+] as const;
 
 /**
  * Instant, deterministic search over term name, slug, aliases, definition, anti-patterns,
- * trigger phrases and notes. Tokens match as prefixes/substrings so partial typing works.
- * Ranking: name > alias > trigger phrase > definition > anti-pattern > notes; ties break on
- * catalog order so results are stable.
+ * trigger phrases and notes. Query words match whole (stemmed) words; only the last word —
+ * the one being typed — also matches as a prefix ("fano" → fanout), so "late" never hits
+ * "later" and "events" never hits "prevent". Ranking: name > alias > trigger phrase >
+ * definition > anti-pattern > notes; ties break on catalog order so results are stable.
  */
 export function searchTerms(query: string, opts: { domain?: DomainId; limit?: number } = {}): SearchHit[] {
   const q = normalize(query);
   const pool = opts.domain ? TERMS.filter((t) => t.domain === opts.domain) : TERMS;
   if (!q) return pool.slice(0, opts.limit ?? pool.length).map((term) => ({ term, score: 0, matchReason: 'catalog order' }));
-  const qTokens = q.split(' ').filter((t) => t.length > 0 && !STOPWORDS.has(t));
-  const toks = qTokens.length ? qTokens : q.split(' ');
+  const raw = q.split(/[^a-z0-9]+/).filter(Boolean);
+  const meaningful = raw.filter((t) => !STOPWORDS.has(t));
+  const toks = meaningful.length ? meaningful : raw;
   const hits: SearchHit[] = [];
   for (const term of pool) {
-    const idx = TERMS.indexOf(term);
-    const f = SEARCH_FIELDS[idx];
+    const f = SEARCH_FIELDS[TERMS.indexOf(term)];
     let score = 0;
     let matchedTokens = 0;
     const reasons = new Set<string>();
+    const qPhrase = q.replace(/-/g, ' ');
     if (term.slug === q.replace(/\s+/g, '-') || normalize(term.term) === q) {
       score += 100;
       reasons.add('exact name');
-    } else if (f.name.includes(q)) {
+    } else if (toks.length > 1 && f.nameText.replace(/-/g, ' ').includes(qPhrase)) {
       score += 30;
       reasons.add('name');
-    } else if (q.length > 3 && f.aka.includes(q)) {
+    } else if (toks.length > 1 && f.akaText.replace(/-/g, ' ').includes(qPhrase)) {
       score += 24;
       reasons.add('alias');
     }
-    for (const tok of toks) {
+    toks.forEach((tok, i) => {
+      const isLast = i === toks.length - 1 && raw[raw.length - 1] === tok;
       const st = stem(tok);
-      const needle = tok.length >= 4 ? st : tok;
-      let best = 0;
-      let why = '';
-      const consider = (hay: string, weight: number, label: string) => {
-        if (weight <= best) return;
-        if (hay.includes(needle)) {
-          best = weight;
-          why = label;
+      for (const [key, weight, label] of FIELD_WEIGHTS) {
+        const hit = f.stems[key].has(st) || (isLast && tok.length >= 2 && f.tok[key].some((w) => w.startsWith(tok)));
+        if (hit) {
+          matchedTokens++;
+          score += weight;
+          reasons.add(label);
+          break;
         }
-      };
-      consider(f.name, 10, 'name');
-      consider(f.aka, 8, 'alias');
-      consider(f.trig, 6, 'symptom phrase');
-      consider(f.short, 4, 'definition');
-      consider(f.anti, 3, 'anti-pattern');
-      consider(f.notes, 2, 'implementation notes');
-      if (best > 0) {
-        matchedTokens++;
-        score += best;
-        reasons.add(why);
       }
-    }
+    });
     if (score <= 0) continue;
     // Reward documents matching more of the query.
     score *= 0.5 + (0.5 * matchedTokens) / toks.length;
@@ -441,12 +446,16 @@ export interface SharpenResult {
   engine: string;
 }
 
-function mentionEvidence(t: Term, text: string, seq: string[]): { evidence: string; strong: boolean } | null {
+/** Per term: canonical names first, then aliases, each with its stemmed token sequence (built once). */
+const MENTION_PHRASES = TERMS.map((t) => {
   const canonical = [t.term, t.slug, t.slug.replace(/-/g, ' ')];
-  for (const p of [...canonical, ...t.aka]) {
-    const pl = p.toLowerCase();
+  return [...canonical, ...t.aka].map((p) => ({ p, lower: p.toLowerCase(), seq: stemmedSeq(p), strong: canonical.includes(p) }));
+});
+
+function mentionEvidence(termIndex: number, text: string, seq: string[]): { evidence: string; strong: boolean } | null {
+  for (const m of MENTION_PHRASES[termIndex]) {
     // Short aliases (e.g. "RAG", "CDC") must match as whole tokens, longer ones as phrases.
-    if (containsPhrase(seq, stemmedSeq(p)) || (pl.length > 6 && text.includes(pl))) return { evidence: `mentions "${p}"`, strong: canonical.includes(p) };
+    if ((m.lower.length > 6 && text.includes(m.lower)) || containsPhrase(seq, m.seq)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
   }
   return null;
 }
@@ -461,8 +470,8 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainId; o
   const seq = stemmedSeq(draftSpec);
 
   const covered = new Map<string, Mention>();
-  for (const t of TERMS) {
-    const ev = mentionEvidence(t, text, seq);
+  for (const [i, t] of TERMS.entries()) {
+    const ev = mentionEvidence(i, text, seq);
     if (ev) covered.set(t.slug, { slug: t.slug, term: t.term, ...ev });
   }
 
