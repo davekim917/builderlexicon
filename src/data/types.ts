@@ -169,7 +169,29 @@ export type CurveFormulaId =
   | 'sigmoid-response'
   | 'learning-curve'
   | 'lateness-cdf'
-  | 'queue-saturation';
+  | 'queue-saturation'
+  | 'seasonal-anomaly-band'
+  | 'retention-tiering'
+  | 'msprt-boundary'
+  | 'novelty-decay'
+  | 'bandit-regret'
+  | 'did-parallel-trends'
+  | 'rdd-bandwidth'
+  | 'synthetic-control-fit'
+  | 'regression-to-mean'
+  | 'stl-decomposition'
+  | 'ar-unit-root'
+  | 'baseline-forecasts'
+  | 'ses-holt'
+  | 'arima-forecast'
+  | 'conformal-coverage'
+  | 'pinball-quantile'
+  | 'promo-regressor'
+  | 'fourier-harmonics'
+  | 'tracking-signal'
+  | 'level-shift-window'
+  | 'cusum-detector'
+  | 'censored-sales';
 
 export interface CurveSliderSimConfig extends DemoBase {
   archetype: 'curve-slider-sim';
@@ -191,7 +213,13 @@ export type StatCalculatorId =
   | 'simpsons-paradox'
   | 'confounder-adjustment'
   | 'multiple-testing-fwer'
-  | 'bayesian-beta-update';
+  | 'bayesian-beta-update'
+  | 'non-inferiority'
+  | 'false-positive-risk'
+  | 'delta-method-ratio'
+  | 'do-intervention'
+  | 'cate-heterogeneity'
+  | 'forecast-accuracy-metrics';
 
 export interface AbStatCalculatorConfig extends DemoBase {
   archetype: 'ab-stat-calculator';
@@ -271,7 +299,7 @@ export interface SchemaContractValidatorConfig extends DemoBase {
 }
 
 /** Drift statistic computed live; narrowed from the spec's free-text label so it is always computable. */
-export type DriftStatLabel = 'PSI' | 'KS' | 'Mean Shift %';
+export type DriftStatLabel = 'PSI' | 'KS' | 'Mean Shift %' | 'CRPS';
 
 export interface DistributionDriftLabConfig extends DemoBase {
   archetype: 'distribution-drift-lab';

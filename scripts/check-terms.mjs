@@ -31,8 +31,8 @@ rmSync(outfile, { force: true });
 const { modules, LexiconTermSchema, catalogEntry, CATALOG, voiceIdForLineage, TERMS } = mod;
 
 const V1 = new Set(['table-grain', 'fanout-join', 'semantic-layer', 'metric-registry', 'scd-type-2', 'incremental-materialization', 'golden-queries', 'idempotency', 'backfill', 'change-data-capture', 'data-contract', 'freshness-sla', 'partition-pruning', 'late-arriving-data', 'cohort-retention', 'logo-vs-net-dollar-retention', 'funnel-conversion-window', 'rfm-segmentation', 'sessionization', 'survivorship-bias', 'simpsons-paradox', 'data-leakage', 'walk-forward-validation', 'precision-recall-threshold', 'calibration-curve', 'adstock-diminishing-returns', 'prediction-interval', 'concept-drift', 'eval-harness', 'rag-chunking-hybrid-search', 'tool-calling-schema', 'context-rot', 'llm-as-a-judge', 'deterministic-guardrails', 'agent-loop-budget']);
-// Batch 2 reference universe: everything already live plus every Domain 1–3 catalog slug.
-const BATCH_DOMAINS = new Set(['data-engineering', 'data-modeling-architecture', 'analytics-engineering']);
+// Reference universe: everything already live plus every Domain 1–6 catalog slug (Batches 2–3).
+const BATCH_DOMAINS = new Set(['data-engineering', 'data-modeling-architecture', 'analytics-engineering', 'data-governance-contracts-quality', 'statistics-experimentation-causal', 'forecasting-time-series']);
 const referable = new Set([...TERMS.map((t) => t.slug), ...CATALOG.filter((e) => BATCH_DOMAINS.has(e.domain)).map((e) => e.slug)]);
 const catalogPos = new Map(CATALOG.map((e, i) => [e.slug, i]));
 
@@ -75,7 +75,7 @@ for (const [file, m] of modules) {
         if (t.triggerPhrases.length < 4 || t.triggerPhrases.length > 8) report(s, `triggerPhrases has ${t.triggerPhrases.length} entries (new terms: 4–8)`);
         if (t.short.length > 125) report(s, `short is ${t.short.length} chars (keep ≤ 125 for the client index budget)`);
       }
-      for (const ref of [...t.relatedTerms, ...t.companionTerms]) if (!referable.has(ref)) report(s, `reference "${ref}" is not live and not a Domain 1–3 slug`);
+      for (const ref of [...t.relatedTerms, ...t.companionTerms]) if (!referable.has(ref)) report(s, `reference "${ref}" is not live and not a Domain 1–6 slug`);
       const text = JSON.stringify(t);
       for (const re of [...pricing, ...forbidden]) if (re.test(text)) report(s, `guardrail ${re}`);
       if (sundayName.test(text)) report(s, 'forbidden name (weekday word) — rephrase');

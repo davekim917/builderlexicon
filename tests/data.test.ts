@@ -86,12 +86,12 @@ const V1_SLUGS = [
         'deterministic-guardrails', 'agent-loop-budget',
 ];
 
-describe('live catalog (Batch 1 migration + Batch 2 core data stack)', () => {
+describe('live catalog (Batch 3: Domains 1–6 complete, 209 terms)', () => {
   // Contract change (Batch 2): Domains 1–3 are complete at 32 each; the other 9 domains still hold only their migrated v1 terms.
-  it('ships 118 terms: Domains 1–3 complete (32/32/32), the rest at their v1 counts; every domain is wired', () => {
-    expect(TERMS).toHaveLength(118);
-    expect(slugs.size).toBe(118);
-    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([32, 32, 32, 1, 2, 2, 4, 2, 5, 2, 3, 1]);
+  it('ships 209 terms: Domains 1–6 complete (32 each), the rest at their v1 counts; every domain is wired', () => {
+    expect(TERMS).toHaveLength(209);
+    expect(slugs.size).toBe(209);
+    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([32, 32, 32, 32, 32, 32, 4, 2, 5, 2, 3, 1]);
     expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));
     // Domains 1–3 hold exactly their spec §6 catalog rows, in catalog order.
     for (const d of DOMAINS.slice(0, 3)) expect(TERMS_BY_DOMAIN[d.id].map((t) => t.slug), d.id).toEqual(CATALOG.filter((e) => e.domain === d.id).map((e) => e.slug));

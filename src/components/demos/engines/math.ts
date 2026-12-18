@@ -11,6 +11,9 @@ export function erf(x: number): number {
   return s * y;
 }
 
+/** Standard normal density. */
+export const pdf = (z: number) => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+
 /** Standard normal CDF. */
 export const phi = (z: number) => 0.5 * (1 + erf(z / Math.SQRT2));
 

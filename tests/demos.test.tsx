@@ -4,9 +4,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { TERMS } from '../src/data/terms';
 import type { DemoConfig } from '../src/data/types';
 import { ARCHETYPE_FIXTURES, DemoRenderer } from '../src/components/demos';
-import { STAT_CALCULATORS, peekingFpr } from '../src/components/demos/engines/calculators';
+import { STAT_CALCULATORS, peekingFpr, falsePositiveRisk } from '../src/components/demos/engines/calculators';
 import { CURVE_FORMULAS } from '../src/components/demos/engines/curves';
-import { driftStat, psi, transform } from '../src/components/demos/engines/drift';
+import { crps, driftStat, psi, transform } from '../src/components/demos/engines/drift';
 import { cohensKappa } from '../src/components/demos/archetypes/EvalRubricGrader';
 import { rankCandidates } from '../src/components/demos/archetypes/VectorRetrievalLab';
 import { rollup } from '../src/components/demos/archetypes/TreeHierarchySplit';
@@ -154,6 +154,107 @@ describe('demo engines compute the right numbers', () => {
     expect(q.readouts.maxRateAtSlo(qp, ctx)).toBeCloseTo(45, 6);
     expect(q.readouts.latencyAtRate({ ...qp, inputRate: 60 }, ctx)).toBe(Infinity);
     expect(q.readouts.backlogGrowth({ ...qp, inputRate: 60 }, ctx)).toBe(10);
+  });
+
+  // Batch 3 engines: expected values are closed forms computed by hand, not by the engine under test.
+  const at = (id: keyof typeof CURVE_FORMULAS, p: Record<string, number>, xRange: [number, number], readout: string) => {
+    const f = CURVE_FORMULAS[id];
+    return f.readouts[readout]({ ...f.params, ...p }, { xRange, sliderIds: [] });
+  };
+
+  it('curves (experimentation): mSPRT boundary, novelty bias, DiD pre-trend bias, RDD bias/SE, regression to the mean', () => {
+    // mSPRT, τ = 0.05, n = 20k/arm → r = 25: √(26/25 · (2 ln 20 + ln 26)) = 3.1015; fixed-horizon z = 1.96.
+    expect(at('msprt-boundary', { alpha: 5, tau: 0.05, lookN: 20 }, [1, 100], 'boundaryAtLook')).toBeCloseTo(3.1015, 3);
+    expect(at('msprt-boundary', { alpha: 5 }, [1, 100], 'fixedZ')).toBeCloseTo(1.96, 2);
+    // Novelty 4 pp decaying with τ = 5 days, stopped at day 7: 1 + 4·5/7·(1 − e^−1.4) = 3.153.
+    expect(at('novelty-decay', { trueLift: 1, novelty: 4, decayDays: 5, stopDay: 7 }, [0, 42], 'reportedAtStop')).toBeCloseTo(3.153, 3);
+    // Parallel trends hold → DiD is exact; a 0.2/week pre-trend gap adds 0.2 × (18 − 5.5) = 2.5.
+    expect(at('did-parallel-trends', { effect: 5, trendGap: 0, launchWeek: 12 }, [0, 24], 'didEstimate')).toBeCloseTo(5, 9);
+    expect(at('did-parallel-trends', { effect: 5, trendGap: 0.2, launchWeek: 12 }, [0, 24], 'bias')).toBeCloseTo(2.5, 9);
+    // Local linear with one-sided curvature c: bias −c·h²/6; SE √(8σ²/(density·h)).
+    expect(at('rdd-bandwidth', { curvature: 0.004, bandwidth: 20 }, [-50, 50], 'bias')).toBeCloseTo(-0.2667, 4);
+    expect(at('rdd-bandwidth', { noise: 10, density: 20, bandwidth: 20 }, [-50, 50], 'se')).toBeCloseTo(Math.SQRT2, 6);
+    // Bottom tail below z = −2 has mean −φ(2)/Φ(−2) = −2.373; reliability 0.5 halves it on retest with zero treatment.
+    expect(at('regression-to-mean', { reliability: 0.5, selectZ: -2, effect: 0 }, [-3, 3], 'groupMeanAtSelection')).toBeCloseTo(-2.373, 2);
+    expect(at('regression-to-mean', { reliability: 0.5, selectZ: -2, effect: 0 }, [-3, 3], 'apparentChange')).toBeCloseTo(1.187, 2);
+    // Synthetic control with a perfect donor fit recovers the true effect exactly.
+    expect(at('synthetic-control-fit', { donorFit: 1, effect: -8 }, [0, 40], 'estimatedEffect')).toBeCloseTo(-8, 9);
+    // Fixed A/B regret plateaus at Δ/2 × test traffic: 0.5 pp gap × 40k / 2 = 100 conversions.
+    expect(at('bandit-regret', { baseRate: 5, lift: 10, testN: 40 }, [1, 200], 'abRegret')).toBeCloseTo(100, 6);
+  });
+
+  it('curves (forecasting): conformal coverage, pinball optimum, ARIMA widths, CUSUM, censoring, Fourier, tracking signal', () => {
+    // Split conformal: coverage ⌈(n+1)q⌉/(n+1) = 181/201 at n = 200, q = 0.9; Gaussian intervals are exact on clean normal residuals.
+    expect(at('conformal-coverage', { calibN: 200, nominal: 90 }, [50, 99], 'conformalCoverage')).toBeCloseTo((100 * 181) / 201, 6);
+    expect(at('conformal-coverage', { contamination: 0, nominal: 80 }, [50, 99], 'gaussianCoverage')).toBeCloseTo(80, 3);
+    expect(at('conformal-coverage', { contamination: 10, tailScale: 4, nominal: 99 }, [50, 99], 'gaussianCoverage')).toBeLessThan(99);
+    // Pinball loss is minimised at the τ-quantile μ + σ·Φ⁻¹(0.9) = 125.63; at τ = 0.5 the median's loss is σ·φ(0).
+    expect(at('pinball-quantile', { mu: 100, sigma: 20, tau: 0.9 }, [40, 160], 'optimalForecast')).toBeCloseTo(125.631, 2);
+    expect(at('pinball-quantile', { mu: 100, sigma: 20, tau: 0.5, forecast: 100 }, [40, 160], 'lossAtForecast')).toBeCloseTo(20 / Math.sqrt(2 * Math.PI), 4);
+    // Random walk: width 2·1.96·σ·√h = 39.2 at h = 4; AR(1) φ = 0.7 long-run width 2·1.96·5/√0.51 = 27.44.
+    expect(at('arima-forecast', { d: 1, sigma: 5, coverage: 95, horizon: 4 }, [0, 24], 'widthAtH')).toBeCloseTo(39.2, 1);
+    expect(at('arima-forecast', { d: 0, phi: 0.7, sigma: 5, coverage: 95 }, [0, 24], 'longRunWidth')).toBeCloseTo(27.44, 1);
+    // CUSUM: delay h/(δ − k) = 10; Siegmund ARL₀ for k = 0.5, h = 5 ≈ 938 (tabulated exact ≈ 930).
+    expect(at('cusum-detector', { shift: 1, k: 0.5, h: 5 }, [0, 100], 'detectionDelay')).toBe(10);
+    expect(at('cusum-detector', { k: 0.5, h: 5 }, [0, 100], 'arl0')).toBeCloseTo(938.2, 0);
+    // Stock = mean demand: lost sales σ·φ(0) = 30 × 0.3989; stockout probability 50%.
+    expect(at('censored-sales', { mu: 100, cv: 30, stock: 100 }, [40, 200], 'lostSales')).toBeCloseTo(30 / Math.sqrt(2 * Math.PI), 4);
+    expect(at('censored-sales', { mu: 100, cv: 30, stock: 100 }, [40, 200], 'stockoutRate')).toBeCloseTo(50, 4);
+    // Half-year pulse, one harmonic: Parseval share 8/π² = 81.06%.
+    expect(at('fourier-harmonics', { K: 1, duty: 0.5 }, [0, 52], 'varianceExplained')).toBeCloseTo(800 / Math.PI ** 2, 3);
+    // Unbiased errors never trip the tracking signal; MAD of N(0, 15²) is 15·√(2/π).
+    expect(at('tracking-signal', { bias: 0, sigma: 15 }, [0, 52], 'periodsToTrip')).toBe(Infinity);
+    expect(at('tracking-signal', { bias: 0, sigma: 15 }, [0, 52], 'mad')).toBeCloseTo(15 * Math.sqrt(2 / Math.PI), 6);
+    // SES with α = 0.5 absorbs 90% of a level shift after ⌈ln 0.1 / ln 0.5⌉ = 4 periods.
+    expect(at('ses-holt', { alpha: 0.5, beta: 0, noise: 0, shift: 15 }, [0, 60], 'periodsToAdapt')).toBe(4);
+    // A pure 52-week cycle: seasonal naive is perfect, the naive (last value) forecast is not.
+    expect(at('baseline-forecasts', { trend: 0, noise: 0, seasonalAmp: 20 }, [0, 78], 'maeSeasonalNaive')).toBeCloseTo(0, 9);
+    expect(at('baseline-forecasts', { trend: 0, noise: 0, seasonalAmp: 20 }, [0, 78], 'maeNaive')).toBeGreaterThan(5);
+    // Unit root: levels are highly autocorrelated, one difference is ~white, a second over-differences (ACF ≈ −0.5).
+    expect(at('ar-unit-root', { phi: 1, differences: 0 }, [0, 120], 'lag1Acf')).toBeGreaterThan(0.9);
+    expect(Math.abs(at('ar-unit-root', { phi: 1, differences: 1 }, [0, 120], 'lag1Acf'))).toBeLessThan(0.25);
+    expect(at('ar-unit-root', { phi: 1, differences: 2 }, [0, 120], 'lag1Acf')).toBeLessThan(-0.3);
+    // Seasonal-aware band at k = 3: false alarms 30 · 2(1 − Φ(3)) = 0.081 per 30 days; a static band detects a −30% drop less often.
+    expect(at('seasonal-anomaly-band', { seasonalBand: 1, k: 3 }, [0, 56], 'falseAlarmsPer30d')).toBeCloseTo(0.081, 3);
+    expect(at('seasonal-anomaly-band', { seasonalBand: 0, k: 3, incidentSize: -30 }, [0, 56], 'detectionPct')).toBeLessThan(at('seasonal-anomaly-band', { seasonalBand: 1, k: 3, incidentSize: -30 }, [0, 56], 'detectionPct'));
+    expect(at('promo-regressor', { noise: 0 }, [0, 52], 'maeWith')).toBeCloseTo(0, 9);
+    expect(at('retention-tiering', { ingest: 2, retention: 24 }, [0, 60], 'storedAtEnd')).toBe(48);
+    expect(Math.abs(at('level-shift-window', { breakDummy: 1 }, [0, 104], 'forecastErrorPct'))).toBeLessThan(3);
+  });
+
+  it('calculators (Batch 3): FPR, delta-method FPR, do-operator, CATE, MAPE vs WAPE, non-inferiority', () => {
+    const run = (id: keyof typeof STAT_CALCULATORS, p: Record<string, number>, f: Record<string, boolean>) => STAT_CALCULATORS[id].compute({ ...STAT_CALCULATORS[id].params, ...p }, f);
+    // 10% prior, 80% power, α = 5%: 0.025·0.9 / (0.025·0.9 + 0.8·0.1) = 21.95%.
+    expect(falsePositiveRisk(10, 80, 5)).toBeCloseTo(21.95, 2);
+    expect(run('false-positive-risk', { priorSuccess: 10, power: 80, alpha: 5 }, { replicate: false }).pass).toBe(false);
+    expect(run('false-positive-risk', { priorSuccess: 10, power: 80, alpha: 5 }, { replicate: true }).pass).toBe(true);
+    // Design effect 1 + 7 × 0.2 = 2.4 → naive FPR 2(1 − Φ(1.96/√2.4)) = 20.6%.
+    expect(run('delta-method-ratio', { itemsPerUser: 8, icc: 0.2, alpha: 5 }, { deltaMethod: false }).readouts[2].value).toBe('20.6%');
+    expect(run('delta-method-ratio', { itemsPerUser: 8, icc: 0.2, alpha: 5 }, { deltaMethod: true }).pass).toBe(true);
+    // Exposure 80% vs 20% by heavy-user status (30% of users, +15 pp): seeing +10.0 pp, doing +2.0 pp.
+    const obs = run('do-intervention', { heavyShare: 30, exposureGap: 60, effect: 2, heavyLift: 15 }, { adjust: false });
+    expect([obs.readouts[0].value, obs.readouts[1].value, obs.pass]).toEqual(['+10.0 pp', '+2.0 pp', false]);
+    expect(run('do-intervention', { heavyShare: 30, exposureGap: 60, effect: 2, heavyLift: 15 }, { adjust: true }).pass).toBe(true);
+    // ATE 0.4·6 + 0.6·(−1) = +1.8 pp hides harm; targeting positive-CATE users yields +2.4 pp.
+    const cate = run('cate-heterogeneity', { shareNew: 40, cateNew: 6, cateReturning: -1 }, { targetPositive: false });
+    expect([cate.readouts[0].value, cate.pass]).toEqual(['+1.8 pp', false]);
+    expect(run('cate-heterogeneity', { shareNew: 40, cateNew: 6, cateReturning: -1 }, { targetPositive: true }).readouts[2].value).toBe('+2.4 pp');
+    // MAPE (8 + 10 + 150)/3 = 56%; WAPE 93/1102 = 8.4%.
+    const acc = run('forecast-accuracy-metrics', { highErrorPct: 8, lowActual: 2, lowAbsError: 3 }, { useWape: false });
+    expect([acc.readouts[0].value, acc.readouts[1].value, acc.pass]).toEqual(['56.0%', '8.4%', false]);
+    expect(run('forecast-accuracy-metrics', { highErrorPct: 8, lowActual: 2, lowAbsError: 3 }, { useWape: true }).pass).toBe(true);
+    // Lower bound −0.4 − 1.645·0.3 = −0.89%: inside a 1% margin, outside a 0.5% margin.
+    expect(run('non-inferiority', { observedDelta: -0.4, se: 0.3, margin: 1, alpha: 5 }, { nonInferiority: true }).pass).toBe(true);
+    expect(run('non-inferiority', { observedDelta: -0.4, se: 0.3, margin: 0.5, alpha: 5 }, { nonInferiority: true }).pass).toBe(false);
+  });
+
+  it('drift (Batch 3): CRPS is proper with floor Σ G(1 − G); the Laplace mechanism blurs more as ε falls', () => {
+    const base = [20, 30, 25, 15, 10];
+    expect(crps(base, base)).toBeCloseTo(0.16 + 0.25 + 0.1875 + 0.09, 9);
+    expect(crps(base, transform(base, { meanShift: 1 }))).toBeGreaterThan(crps(base, base));
+    expect(crps(base, transform(base, { spread: 0.4 }))).toBeGreaterThan(crps(base, base));
+    expect(driftStat('PSI', base, transform(base, { epsilon: 0.1 }))).toBeGreaterThan(driftStat('PSI', base, transform(base, { epsilon: 1 })));
+    expect(driftStat('PSI', base, transform(base, { epsilon: 50 }))).toBeLessThan(0.001);
   });
 
   it('drift: identical distributions give PSI 0; survivors-only shifts the mean up', () => {
