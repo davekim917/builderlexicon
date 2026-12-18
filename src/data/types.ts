@@ -167,7 +167,9 @@ export type CurveFormulaId =
   | 'power-law-retention'
   | 'scaling-law'
   | 'sigmoid-response'
-  | 'learning-curve';
+  | 'learning-curve'
+  | 'lateness-cdf'
+  | 'queue-saturation';
 
 export interface CurveSliderSimConfig extends DemoBase {
   archetype: 'curve-slider-sim';

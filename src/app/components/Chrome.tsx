@@ -109,7 +109,7 @@ export function ConsultingBlock({ term }: { term: Term }) {
         </div>
         <div className="consult-actions">
           <a className="btn btn-primary press" href={BRAND.author.workUrl} target="_blank" rel="noopener">
-            See how David works →
+            See how Dave works →
           </a>
           <a className="btn btn-ghost press" href={BRAND.author.callUrl} target="_blank" rel="noopener">
             Book a 30-min intro call

@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { getDomain } from '../../data/domains';
-import type { DemoArchetypeId, DomainSlug } from '../../data/types';
-import { TERMS } from '../../data/terms';
+import type { DomainSlug } from '../../data/types';
+import { TERMS, getTerm } from '../../data/terms';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import { clientSearch, type ClientHit } from '../search';
 import { Kbd, domainStyle } from './ui';
 
 const MAX_RESULTS = 8;
 /** Shown before the user types: the first terms in catalog order. */
-const SUGGESTED: ClientHit[] = TERMS.slice(0, MAX_RESULTS).map((t) => ({ slug: t.slug, term: t.term, domain: t.domain, aka: t.aka, short: t.short, voiceId: t.voiceLineage.voiceId, archetype: t.demoConfig.archetype }));
+const SUGGESTED: ClientHit[] = TERMS.slice(0, MAX_RESULTS).map((t) => ({ slug: t.slug, term: t.term, domain: t.domain, aka: t.aka, short: t.short, voiceId: t.voiceLineage.voiceId }));
 
 /**
  * Cmd+K quick search: a 0ms modal combobox over the prebuilt client index. Arrow keys move the
@@ -104,7 +104,7 @@ export function CommandPalette({ open, onClose, onPick }: { open: boolean; onClo
               <span className="dot" aria-hidden="true" />
               <span className="palette-term">{r.term}</span>
               <span className="palette-meta mono tiny">
-                {getDomain(r.domain)?.shortName} · {ARCHETYPE_LABELS[r.archetype as DemoArchetypeId]}
+                {getDomain(r.domain)?.shortName} · {ARCHETYPE_LABELS[getTerm(r.slug)!.demoConfig.archetype]}
               </span>
               <span className="palette-short small muted">{r.short}</span>
             </li>

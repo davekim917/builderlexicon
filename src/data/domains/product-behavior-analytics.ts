@@ -123,7 +123,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sessionization",
-    term: "Sessionization",
+    term: "Sessionization & Inactivity Timeouts",
     aka: [
       "sessions",
       "session stitching",

@@ -110,6 +110,14 @@ const lcBias = (p: Params) => 0.15 / Math.max(0.1, p.capacity);
 const lcTrain = (p: Params, x: number) => lcBias(p) + p.noise * (1 - 1 / (1 + 0.1 * Math.max(0, x)));
 const lcVal = (p: Params, x: number) => lcBias(p) + p.noise + (0.4 * p.capacity) / Math.sqrt(Math.max(0.1, x));
 
+// ── lateness-cdf: event lateness ~ LogNormal(ln medianLag, spread); share of events at or before a watermark delay ──
+const lateCdf = (p: Params, d: number) => (d <= 0 ? 0 : 100 * phi((Math.log(d) - Math.log(Math.max(1e-6, p.medianLag))) / Math.max(0.05, p.spread)));
+const lateQuantile = (p: Params, q: number) => Math.max(1e-6, p.medianLag) * Math.exp(Math.max(0.05, p.spread) * phiInv(q));
+
+// ── queue-saturation: M/M/1-style latency serviceMs / (1 − ρ), ρ = input rate / consumer capacity ──
+const rho = (p: Params, rate: number) => Math.max(0, rate) / Math.max(1e-6, p.capacity);
+const queueLatency = (p: Params, rate: number) => (rho(p, rate) >= 1 ? Infinity : p.serviceMs / (1 - rho(p, rate)));
+
 export const CURVE_FORMULAS: Readonly<Record<CurveFormulaId, CurveFormula>> = {
   'exponential-decay': {
     params: { churn: 3, floor: 0, expansion: 0 },
@@ -253,6 +261,31 @@ export const CURVE_FORMULAS: Readonly<Record<CurveFormulaId, CurveFormula>> = {
       valAtEnd: (p, ctx) => lcVal(p, ctx.xRange[1]),
       trainAtEnd: (p, ctx) => lcTrain(p, ctx.xRange[1]),
       gapAtEnd: (p, ctx) => lcVal(p, ctx.xRange[1]) - lcTrain(p, ctx.xRange[1]),
+    },
+  },
+  'lateness-cdf': {
+    params: { medianLag: 2, spread: 1, watermark: 10 },
+    series: (p, ctx) => [{ id: 'captured', label: 'Events inside the watermark (%)', points: curve(ctx, (d) => lateCdf(p, d)), tone: 'accent' }],
+    marker: (p) => ({ x: p.watermark, label: 'watermark' }),
+    readouts: {
+      completeness: (p) => lateCdf(p, p.watermark),
+      droppedPct: (p) => 100 - lateCdf(p, p.watermark),
+      delayFor95: (p) => lateQuantile(p, 0.95),
+      delayFor99: (p) => lateQuantile(p, 0.99),
+    },
+  },
+  'queue-saturation': {
+    params: { capacity: 50, serviceMs: 20, inputRate: 30, sloMs: 200 },
+    series: (p, ctx) => [
+      { id: 'latency', label: 'End-to-end latency (ms)', points: curve(ctx, (r) => Math.min(queueLatency(p, r), 1e9)), tone: 'accent' },
+      { id: 'slo', label: 'Latency SLO', points: curve(ctx, () => p.sloMs), tone: 'muted', dashed: true },
+    ],
+    marker: (p) => ({ x: p.inputRate, label: 'input rate' }),
+    readouts: {
+      utilization: (p) => 100 * rho(p, p.inputRate),
+      latencyAtRate: (p) => queueLatency(p, p.inputRate),
+      maxRateAtSlo: (p) => Math.max(0, p.capacity * (1 - p.serviceMs / Math.max(1e-6, p.sloMs))),
+      backlogGrowth: (p) => Math.max(0, p.inputRate - p.capacity),
     },
   },
 };

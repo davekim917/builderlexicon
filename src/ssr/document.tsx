@@ -26,6 +26,7 @@ export function renderPage(props: AppProps, meta: PageMeta): string {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(meta.title)}</title>
 <meta name="description" content="${esc(meta.description)}">
+<meta name="author" content="${esc(BRAND.author.name)}">
 <link rel="canonical" href="${esc(meta.canonical)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${BRAND.name}">

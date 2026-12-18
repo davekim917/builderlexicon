@@ -532,6 +532,7 @@ export { buildPrompt, type PromptMode } from './prompt';
 // ───────────────────────────── Schema.org JSON-LD ─────────────────────────────
 
 const setName = () => `${BRAND.name} — Data & AI Lexicon`;
+const creator = () => ({ '@type': 'Person', name: BRAND.author.name });
 
 export function definedTermSetJsonLd(origin?: string) {
   const u = originUrls(origin);
@@ -543,6 +544,7 @@ export function definedTermSetJsonLd(origin?: string) {
     description: BRAND.description,
     url: `${u.origin}/`,
     inLanguage: 'en',
+    creator: creator(),
     hasDefinedTerm: TERMS.map((t) => definedTermNode(t, origin, false)),
   };
 }
@@ -558,6 +560,7 @@ export function domainTermSetJsonLd(d: Domain, origin?: string) {
     description: d.description,
     url: `${u.origin}/domains/${d.id}`,
     inLanguage: 'en',
+    creator: creator(),
     isPartOf: { '@type': 'DefinedTermSet', '@id': `${u.origin}/#lexicon`, name: setName(), url: `${u.origin}/` },
     hasDefinedTerm: termsInDomain(d.id).map((t) => definedTermNode(t, origin, false)),
   };

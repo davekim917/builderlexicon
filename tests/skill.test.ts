@@ -18,6 +18,11 @@ describe('/SKILL.md length & frontmatter gate', () => {
     expect(md).toBe(SKILL_MD_TEMPLATE);
   });
 
+  it('carries the public Dave Kim byline and only the work URL as its consulting link', () => {
+    expect(md).toContain('Built by Dave Kim · Consulting: https://davekim.dev/work');
+    expect(md).not.toContain('David');
+  });
+
   it('stays within 60 lines and 460 words', () => {
     expect(md.trimEnd().split('\n').length).toBeLessThanOrEqual(60);
     expect(md.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(460);

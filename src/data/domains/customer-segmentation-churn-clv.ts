@@ -134,7 +134,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "logo-vs-net-dollar-retention",
-    term: "Logo Churn vs. Net Dollar Retention (NDR)",
+    term: "Logo Churn vs. Net Dollar Retention (NDR / GRR)",
     aka: [
       "NDR",
       "NRR",
@@ -265,7 +265,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rfm-segmentation",
-    term: "RFM Segmentation",
+    term: "RFM Segmentation (Recency, Frequency, Monetary)",
     aka: [
       "RFM",
       "recency frequency monetary",

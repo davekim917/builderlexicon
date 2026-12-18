@@ -33,3 +33,43 @@ export function getVoice(id: string): Voice | undefined {
 export function isVoiceId(id: unknown): id is VoiceId {
   return typeof id === 'string' && byId.has(id as VoiceId);
 }
+
+/** Practitioner name → registry id. Covers every name used in the spec §6 lineage tags. */
+const PERSON_TO_VOICE: Readonly<Record<string, VoiceId>> = {
+  'Joe Reis': 'joe-reis',
+  'Andrew Ng': 'andrew-ng',
+  'Andrej Karpathy': 'andrej-karpathy',
+  'Ralph Kimball': 'kimball-inmon-linstedt',
+  'Bill Inmon': 'kimball-inmon-linstedt',
+  'Dan Linstedt': 'kimball-inmon-linstedt',
+  'Martin Kleppmann': 'martin-kleppmann',
+  'Tristan Handy': 'tristan-handy-dbt',
+  'Chad Sanderson': 'chad-sanderson',
+  'Ron Kohavi': 'kohavi-pearl',
+  'Judea Pearl': 'kohavi-pearl',
+  'Rob Hyndman': 'rob-hyndman',
+  'Chip Huyen': 'huyen-husain-yan-liu',
+  'Hamel Husain': 'huyen-husain-yan-liu',
+  'Eugene Yan': 'huyen-husain-yan-liu',
+  'Jason Liu': 'huyen-husain-yan-liu',
+  'Barry Zhang': 'harness-engineering',
+  'Barry Zhang (Anthropic)': 'harness-engineering',
+  'Boris Cherny': 'harness-engineering',
+  'Thariq': 'harness-engineering',
+  'Lauren Tan': 'harness-engineering',
+  'Simon Willison': 'context-security-practitioners',
+  'Lance Martin': 'context-security-practitioners',
+  'Peter Fader': 'peter-fader',
+  'Brian Balfour': 'brian-balfour-reforge',
+  'Byron Sharp': 'sharp-binet',
+  'Les Binet': 'sharp-binet',
+};
+
+/**
+ * Canonical voiceId for a §6 lineage tag ("Martin Kleppmann / Joe Reis · …"): the registry id of
+ * the first-named practitioner. Undefined when the lead name is not in the registry.
+ */
+export function voiceIdForLineage(tag: string): VoiceId | undefined {
+  const lead = tag.split(' · ')[0].split(' / ')[0].trim();
+  return PERSON_TO_VOICE[lead];
+}

@@ -1,15 +1,17 @@
 /**
  * 0ms client search for the catalog grid and the Cmd+K palette. Runs the same BM25F engine as
- * the Worker, over the light prebuilt index in src/generated/searchIndex.ts (no network).
+ * the Worker, over the slim prebuilt index in src/generated/searchIndex.ts (no network; BM25 is rebuilt
+ * from it once at load — see src/lib/search/clientIndex.ts).
  */
 import { SEARCH_INDEX } from '../generated/searchIndex';
-import { hydrateIndex, namesFor, searchIndex } from '../lib/search/engine';
+import { hydrateClientIndex, type ClientEntry } from '../lib/search/clientIndex';
+import { namesFor, searchIndex } from '../lib/search/engine';
 import type { DomainSlug, VoiceId } from '../data/types';
 
-const INDEX = hydrateIndex(SEARCH_INDEX);
+const INDEX = hydrateClientIndex(SEARCH_INDEX);
 const NAMES = namesFor(INDEX.entries);
 
-export type ClientHit = (typeof INDEX.entries)[number];
+export type ClientHit = ClientEntry;
 
 /** Ranked entries for `query`, optionally filtered by domain and voice. Empty query → []. */
 export function clientSearch(query: string, opts: { domain?: DomainSlug; voiceId?: VoiceId } = {}): ClientHit[] {

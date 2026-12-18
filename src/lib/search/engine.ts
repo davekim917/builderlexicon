@@ -3,7 +3,7 @@
  * (search_terms, reframe_request, REST) and the client Cmd+K palette, so both rank identically.
  * Everything heavy (tokenizing documents, IDF, lengths) happened at build time.
  */
-import type { Bm25Index as SerializedIndex } from './compile';
+import type { Bm25Index as SerializedIndex } from './bm25';
 import { STOPWORDS, containsPhrase, normalize, stem, stemmedSeq, wordTokens } from './text';
 
 export interface DocHit {

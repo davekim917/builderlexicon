@@ -140,6 +140,22 @@ describe('demo engines compute the right numbers', () => {
     expect(roc.readouts.netValue({ ...roc.params, threshold: best }, ctx)).toBeGreaterThan(roc.readouts.netValue({ ...roc.params, threshold: 0.5 }, ctx));
   });
 
+  it('curves: watermark completeness (log-normal lateness) and queue saturation latency', () => {
+    const ctx = { xRange: [0, 60] as [number, number], sliderIds: [] };
+    const late = CURVE_FORMULAS['lateness-cdf'];
+    const lp = { medianLag: 2, spread: 1, watermark: 2 };
+    expect(late.readouts.completeness(lp, ctx)).toBeCloseTo(50, 6);
+    expect(late.readouts.droppedPct({ ...lp, watermark: 0 }, ctx)).toBe(100);
+    expect(late.readouts.delayFor95(lp, ctx)).toBeCloseTo(2 * Math.exp(1.6449), 1);
+    const q = CURVE_FORMULAS['queue-saturation'];
+    const qp = { capacity: 50, serviceMs: 20, inputRate: 40, sloMs: 200 };
+    expect(q.readouts.utilization(qp, ctx)).toBeCloseTo(80, 6);
+    expect(q.readouts.latencyAtRate(qp, ctx)).toBeCloseTo(100, 6);
+    expect(q.readouts.maxRateAtSlo(qp, ctx)).toBeCloseTo(45, 6);
+    expect(q.readouts.latencyAtRate({ ...qp, inputRate: 60 }, ctx)).toBe(Infinity);
+    expect(q.readouts.backlogGrowth({ ...qp, inputRate: 60 }, ctx)).toBe(10);
+  });
+
   it('drift: identical distributions give PSI 0; survivors-only shifts the mean up', () => {
     const base = [38, 30, 22, 14, 10, 6];
     expect(psi(base, base)).toBeCloseTo(0, 6);

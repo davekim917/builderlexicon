@@ -38,12 +38,12 @@ export default function SqlTableDiff({ config }: { config: SqlTableDiffConfig })
         <Table head={mode.outputColumns} rows={mode.outputRows} rowTone={(i) => (highlight.has(i) ? tone : undefined)} />
       </Panel>
       <Readouts>
-        <Readout label="Input rows" value={inputRows} />
+        <Readout label={`${config.leftTable.name} rows`} value={inputRows} />
         <Readout label="Output rows" value={mode.outputRows.length} tone={mode.outputRows.length !== inputRows ? tone : 'ok'} />
         <Readout label={mode.metricReadout.label} value={mode.metricReadout.value} tone={tone} sub={mode.metricReadout.delta} />
       </Readouts>
       <Summary tone={tone}>
-        {mode.label}: {mode.outputRows.length} output rows from {inputRows} input rows · {mode.metricReadout.label} {mode.metricReadout.value}
+        {mode.label}: {mode.outputRows.length} output rows ({config.leftTable.name}: {inputRows} rows) · {mode.metricReadout.label} {mode.metricReadout.value}
         {mode.metricReadout.delta ? ` (${mode.metricReadout.delta})` : ''}.
       </Summary>
     </>

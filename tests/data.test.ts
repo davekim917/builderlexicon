@@ -1,5 +1,5 @@
 import { DOMAINS } from '../src/data/domains';
-import { VOICES } from '../src/data/voices';
+import { VOICES, voiceIdForLineage } from '../src/data/voices';
 import { TERMS, TERMS_BY_DOMAIN, SLUG_ALIASES, resolveSlug } from '../src/data/terms';
 import { CATALOG, catalogEntry, isCatalogSlug } from '../src/data/catalog';
 import { AUDIT_RULES, ANTI_PATTERN_SIGNATURES } from '../src/data/auditRules';
@@ -59,32 +59,55 @@ describe('spec §6 master catalog', () => {
     for (const e of CATALOG) expect(ARCHETYPE_FIXTURES[e.archetype], e.slug).toBeDefined();
   });
 
-  it('every live term matches its catalog row (domain, archetype, primaryVoice)', () => {
+  it('every live term matches its catalog row (title, domain, archetype, primaryVoice) and canonical voiceId', () => {
     for (const t of TERMS) {
       const row = catalogEntry(t.slug);
       expect(row, t.slug).toBeDefined();
-      expect([t.domain, t.demoConfig.archetype, t.voiceLineage.primaryVoice], t.slug).toEqual([row!.domain, row!.archetype, row!.voice]);
+      expect([t.term, t.domain, t.demoConfig.archetype, t.voiceLineage.primaryVoice], t.slug).toEqual([row!.term, row!.domain, row!.archetype, row!.voice]);
+      expect(t.voiceLineage.voiceId, t.slug).toBe(voiceIdForLineage(row!.voice));
     }
+  });
+
+  it('every catalog lineage tag resolves to a registered voice via its first-named practitioner', () => {
+    for (const e of CATALOG) expect(voiceIdForLineage(e.voice), `${e.slug}: ${e.voice}`).toBeDefined();
+    expect(voiceIdForLineage('Martin Kleppmann / Joe Reis')).toBe('martin-kleppmann');
+    expect(voiceIdForLineage('Bill Inmon · Enterprise DW')).toBe('kimball-inmon-linstedt');
+    expect(voiceIdForLineage('Tristan Handy / dbt Labs')).toBe('tristan-handy-dbt');
+    expect(voiceIdForLineage('Nobody · Nothing')).toBeUndefined();
   });
 });
 
-describe('Batch 1 term migration', () => {
-  it('migrates all 35 v1 slugs into their spec §7 domains (6/2/5/1/2/2/4/2/5/2/3/1); every domain is wired', () => {
-    expect(TERMS).toHaveLength(35);
-    expect(slugs.size).toBe(35);
-    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([6, 2, 5, 1, 2, 2, 4, 2, 5, 2, 3, 1]);
-    expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));
-    // The full v1 slug set, verbatim (zero-breakage migration).
-    expect([...slugs].sort()).toEqual(
-      [
+const V1_SLUGS = [
         'table-grain', 'fanout-join', 'semantic-layer', 'metric-registry', 'scd-type-2', 'incremental-materialization', 'golden-queries',
         'idempotency', 'backfill', 'change-data-capture', 'data-contract', 'freshness-sla', 'partition-pruning', 'late-arriving-data',
         'cohort-retention', 'logo-vs-net-dollar-retention', 'funnel-conversion-window', 'rfm-segmentation', 'sessionization', 'survivorship-bias',
         'simpsons-paradox', 'data-leakage', 'walk-forward-validation', 'precision-recall-threshold', 'calibration-curve', 'adstock-diminishing-returns',
         'prediction-interval', 'concept-drift', 'eval-harness', 'rag-chunking-hybrid-search', 'tool-calling-schema', 'context-rot', 'llm-as-a-judge',
         'deterministic-guardrails', 'agent-loop-budget',
-      ].sort(),
-    );
+];
+
+describe('live catalog (Batch 1 migration + Batch 2 core data stack)', () => {
+  // Contract change (Batch 2): Domains 1–3 are complete at 32 each; the other 9 domains still hold only their migrated v1 terms.
+  it('ships 118 terms: Domains 1–3 complete (32/32/32), the rest at their v1 counts; every domain is wired', () => {
+    expect(TERMS).toHaveLength(118);
+    expect(slugs.size).toBe(118);
+    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([32, 32, 32, 1, 2, 2, 4, 2, 5, 2, 3, 1]);
+    expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));
+    // Domains 1–3 hold exactly their spec §6 catalog rows, in catalog order.
+    for (const d of DOMAINS.slice(0, 3)) expect(TERMS_BY_DOMAIN[d.id].map((t) => t.slug), d.id).toEqual(CATALOG.filter((e) => e.domain === d.id).map((e) => e.slug));
+  });
+
+  it('keeps the full v1 slug set live (zero-breakage migration)', () => {
+    for (const s of V1_SLUGS) expect(slugs.has(s), s).toBe(true);
+  });
+
+  it('new (non-v1) terms meet the strict §6 bounds: 2–5 aka, 4–8 trigger phrases', () => {
+    for (const t of TERMS.filter((x) => !V1_SLUGS.includes(x.slug))) {
+      expect(t.aka.length, `${t.slug} aka`).toBeGreaterThanOrEqual(2);
+      expect(t.aka.length, `${t.slug} aka`).toBeLessThanOrEqual(5);
+      expect(t.triggerPhrases.length, `${t.slug} triggerPhrases`).toBeGreaterThanOrEqual(4);
+      expect(t.triggerPhrases.length, `${t.slug} triggerPhrases`).toBeLessThanOrEqual(8);
+    }
   });
 
   it.each(TERMS.map((t) => [t.slug, t] as const))('%s passes the Zod authoring contract', (_slug, t) => {
@@ -99,7 +122,7 @@ describe('Batch 1 term migration', () => {
         expect(r).not.toBe(t.slug);
       }
     }
-    // Batch 1: every reference among migrated terms is live (no dangling chips in the UI yet).
+    // Every reference is live (no dangling chips in the UI).
     for (const t of TERMS) for (const r of [...t.relatedTerms, ...t.companionTerms]) expect(slugs.has(r), `${t.slug} → ${r}`).toBe(true);
   });
 

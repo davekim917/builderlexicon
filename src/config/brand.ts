@@ -18,7 +18,7 @@ export const BRAND = {
   themeStorageKey: 'datalexicon:theme:v1',
   version: '2.0.0',
   author: {
-    name: 'David Kim',
+    name: 'Dave Kim',
     workUrl: 'https://davekim.dev/work',
     callUrl: 'https://cal.com/davekim/ai-readiness-intro-call',
   },

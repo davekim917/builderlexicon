@@ -94,14 +94,15 @@ describe('sharpenSpec', () => {
 describe('search + helpers', () => {
   it('finds terms by symptom, alias, prefix, and domain filter', () => {
     expect(searchTerms('double count')[0].term.slug).toBe('table-grain');
-    expect(searchTerms('chasm trap')[0].term.slug).toBe('fanout-join');
+    // Batch 2 contract change: "chasm trap" is now its own term, so the exact name wins over the fanout-join symptom match.
+    expect(searchTerms('chasm trap')[0].term.slug).toBe('chasm-trap');
     expect(searchTerms('fano')[0].term.slug).toBe('fanout-join');
     expect(searchTerms('lookahead')[0].term.slug).toBe('data-leakage');
     expect(searchTerms('churn', { domain: 'customer-segmentation-churn-clv' }).every((h) => h.term.domain === 'customer-segmentation-churn-clv')).toBe(true);
     expect(searchTerms('churn', { domain: 'customer-segmentation-churn-clv' }).length).toBeGreaterThan(0);
     expect(searchTerms('zzqxj')).toEqual([]);
     expect(searchTerms('東京')).toEqual([]); // non-empty but unsearchable ≠ "show everything"
-    expect(searchTerms('   ')).toHaveLength(35);
+    expect(searchTerms('   ')).toHaveLength(118);
   });
 
   it('matches whole words (prefix only for the word being typed), so "late events" skips later/prevent', () => {
@@ -132,16 +133,16 @@ describe('search + helpers', () => {
 
   it('emits one compact line per term for ?format=text', () => {
     const lines = termsAsText(TERMS, ORIGIN).trim().split('\n');
-    expect(lines).toHaveLength(36);
+    expect(lines).toHaveLength(119); // Batch 2: 118 terms + header
     // v2 contract: catalog order is now domain order, so data-engineering terms come first.
     expect(lines[1]).toMatch(/^idempotency \| Idempotency \| data-engineering \| /);
     expect(lines.find((l) => l.startsWith('table-grain |'))).toMatch(/^table-grain \| Table Grain \| data-modeling-architecture \| One row per explicit entity/);
   });
 
-  it('builds a DefinedTermSet with all 35 DefinedTerms and a SKILL.md with name: datalexicon', () => {
+  it('builds a DefinedTermSet with all 118 DefinedTerms and a SKILL.md with name: datalexicon', () => {
     const set = definedTermSetJsonLd(ORIGIN);
     expect(set['@type']).toBe('DefinedTermSet');
-    expect(set.hasDefinedTerm).toHaveLength(35);
+    expect(set.hasDefinedTerm).toHaveLength(118);
     expect(set.hasDefinedTerm.find((t: { termCode: string }) => t.termCode === 'table-grain')).toMatchObject({ '@type': 'DefinedTerm', name: 'Table Grain', url: `${ORIGIN}/terms/table-grain` });
     const skill = buildSkillMd(ORIGIN);
     expect(skill.startsWith('---\nname: datalexicon\ndescription: ')).toBe(true);

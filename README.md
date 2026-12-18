@@ -1,6 +1,6 @@
 # DataLexicon
 
-**Every data & AI term, shown live.** v2 Batch 1: 12 domains wired end-to-end, the 35 v1 terms migrated onto 14 parameterized demo archetypes, each with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. Batches 2–5 author the rest of the 384-term catalog (`src/data/catalog.ts`). Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
+**Every data & AI term, shown live.** v2: 12 domains wired end-to-end on 14 parameterized demo archetypes, each term with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. Batch 1 migrated the 35 v1 terms; Batch 2 completed the Core Data Stack (Data Engineering, Data Modeling & Architecture, Analytics Engineering: 32 each, 118 live). Batches 3–5 author the rest of the 384-term catalog (`src/data/catalog.ts`). Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
 
 Production: <https://datalexicon.dev>
 

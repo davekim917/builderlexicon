@@ -269,7 +269,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "calibration-curve",
-    term: "Probability Calibration",
+    term: "Probability Calibration (Platt / Isotonic)",
     aka: [
       "calibration",
       "reliability diagram",

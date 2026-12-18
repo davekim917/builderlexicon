@@ -29,7 +29,7 @@ export const TERMS_BY_DOMAIN: Readonly<Record<DomainSlug, readonly LexiconTerm[]
 };
 
 /**
- * The single typed source of truth for every live term (Batch 1: the 35 migrated v1 terms).
+ * The single typed source of truth for every live term (Batch 1 migrated the 35 v1 terms; Batch 2 completed Domains 1–3 for 118 live terms).
  * Web UI, REST API, SKILL.md, JSON-LD, the CLI, the build-time search index and the MCP server
  * all read from this array. Order = domain order, then authoring order.
  */

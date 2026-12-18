@@ -62,8 +62,8 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     const d = (await call('list_domains', {})).body.result.structuredContent;
     // v2 contract: 12 domains in spec order, each with canonical voices and ≤ 3 sample terms.
     expect(d.domains).toHaveLength(12);
-    expect(d.totalTerms).toBe(35);
-    expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 6, canonicalVoices: [{ id: 'joe-reis' }, { id: 'martin-kleppmann' }] });
+    expect(d.totalTerms).toBe(118); // Batch 2: Domains 1–3 complete
+    expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 32, canonicalVoices: [{ id: 'joe-reis' }, { id: 'martin-kleppmann' }] });
     expect(d.domains[0].sampleTerms).toEqual(['idempotency', 'backfill', 'change-data-capture']);
     const s = (await call('search_terms', { query: 'double count', limit: 3 })).body.result.structuredContent;
     expect(s.count).toBe(3);

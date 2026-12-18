@@ -409,7 +409,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deterministic-guardrails",
-    term: "Deterministic Guardrails",
+    term: "Deterministic Guardrails & Input/Output Gates",
     aka: [
       "guardrails",
       "code-enforced guardrails",

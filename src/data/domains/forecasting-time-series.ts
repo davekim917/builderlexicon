@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   {
     slug: "walk-forward-validation",
-    term: "Walk-Forward Cross-Validation",
+    term: "Walk-Forward Cross-Validation (Time-Series CV)",
     aka: [
       "rolling-origin validation",
       "time series split",
