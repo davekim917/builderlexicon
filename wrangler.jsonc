@@ -8,7 +8,9 @@
   "workers_dev": true,
   // dist/worker.js is already bundled by scripts/build-worker.mjs.
   "no_bundle": true,
-  "observability": { "enabled": true }
-  // Custom domain (after the zone datalexicon.dev is on this Cloudflare account):
-  // "routes": [{ "pattern": "datalexicon.dev", "custom_domain": true }]
+  "observability": { "enabled": true },
+  "routes": [
+    { "pattern": "datalexicon.dev", "custom_domain": true },
+    { "pattern": "www.datalexicon.dev", "custom_domain": true }
+  ]
 }

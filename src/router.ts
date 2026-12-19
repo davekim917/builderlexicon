@@ -168,7 +168,10 @@ function assetResponse(body: string, type: string, version: string | null) {
 
 export async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const origin = url.origin;
+  if (url.hostname === 'www.datalexicon.dev') {
+    return redirect(BRAND.productionOrigin + url.pathname + url.search, 301);
+  }
+  const origin = url.hostname.endsWith('.workers.dev') ? BRAND.productionOrigin : url.origin;
   const path = url.pathname;
   const method = request.method.toUpperCase();
 
