@@ -3,7 +3,7 @@
 // Usage: npm run ci:check  (builds first; this script refuses to run against the stub bundle).
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -204,7 +204,7 @@ check('deep links, filtered SSR, sitemap, /api/terms pagination', (fail) => {
 // 8. Repo-wide public-copy guardrails (tracked + untracked, not ignored).
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
-  .filter((f) => f && existsSync(f) && !/\.(png|jpe?g|gif|ico|woff2?)$/.test(f) && f !== 'package-lock.json');
+  .filter((f) => f && existsSync(f) && statSync(f).isFile() && !/\.(png|jpe?g|gif|ico|woff2?)$/.test(f) && f !== 'package-lock.json');
 check('guardrails: 0 wrong author name, 0 confidential names, 0 public pricing', (fail) => {
   for (const f of files) {
     const text = readFileSync(f, 'utf8');
@@ -227,6 +227,75 @@ check('client bundle excludes the full catalog', (fail) => {
   for (const input of Object.keys(meta.metafile.inputs)) if (banned.test(input)) fail(`client graph imports ${input}`);
   for (const t of [TERMS[0], TERMS[TERMS.length - 1]]) if (appJs.includes(t.definition.slice(0, 60))) fail(`dist app.js embeds the definition of ${t.slug}`);
   return `dist app.js ${kb(Buffer.byteLength(appJs))} raw · ${kb(gz(appJs))} gzip`;
+});
+
+// 10. Drift-prone term counts: agent-readable text and static UI copy never quote a catalog size
+// (standing rule: counts drift and force churn PRs). Live counts computed from runtime state
+// (filter chips, "Showing N of M", result counts, voice-menu counts) are allowed; term definitions
+// in src/data/domains/*.ts are out of scope.
+const TERM_COUNT_PATTERNS = [
+  /\b\d[\d,]*\+?\s+(?:live\s+|interactive\s+|total\s+)?(?:terms|entries|definitions|concepts)\b/i,
+  /\b\d[\d,]*\s+(?:TERMS|ENTRIES)\b/,
+  /\(\s*\d[\d,]*\s+terms?\s*\)/i,
+];
+const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+const SOURCE_SURFACES = files.filter(
+  (f) =>
+    /^(README\.md|package\.json|wrangler\.jsonc)$/.test(f) ||
+    /^src\/(content|app|ssr|mcp|config)\//.test(f) ||
+    /^src\/(router|worker)\.ts$/.test(f) ||
+    /^src\/lib\/(cliSource|prompt|promptCore)\.ts$/.test(f) ||
+    /(^|\/)(llms\.txt|SKILL\.md)$/i.test(f),
+);
+const eyebrowText = (html) =>
+  [...html.matchAll(/<p class="eyebrow[^"]*"[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1].replace(/<!--.*?-->/g, ''));
+const MCP_HEADERS = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+const mcpCall = async (id, method, params) =>
+  (await handle(new Request(ORIGIN + '/mcp', { method: 'POST', headers: MCP_HEADERS, body: JSON.stringify({ jsonrpc: '2.0', id, method, ...(params ? { params } : {}) }) }))).text();
+const DRIFT_PAGES = ['/', ...DOMAINS.map((d) => '/domains/' + d.id), ...TERMS.slice(0, 3).map((t) => '/terms/' + t.slug)];
+const driftRendered = {
+  '/SKILL.md': skill,
+  '/llms.txt': await (await get('/llms.txt')).text(),
+  'MCP tools/list': await mcpCall(1, 'tools/list'),
+  'MCP initialize': await mcpCall(2, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'ci-guards', version: '0' } }),
+};
+const driftPages = {};
+for (const path of DRIFT_PAGES) driftPages[path] = await (await get(path)).text();
+check('no drift-prone term counts in agent-readable text or static UI copy', (fail) => {
+  for (const f of SOURCE_SURFACES) {
+    const text = /\.(tsx?|mjs|jsx?)$/.test(f) ? stripComments(readFileSync(f, 'utf8')) : readFileSync(f, 'utf8');
+    for (const re of TERM_COUNT_PATTERNS) {
+      const m = text.match(re);
+      if (m) fail(`term-count literal "${m[0]}" in ${f}`);
+    }
+    if (f === 'src/content/skillMd.ts' && /— [^\\(]+ \(\d+\)\\n/.test(text)) fail(`per-domain term count in ${f} domain index`);
+  }
+  for (const [name, body] of Object.entries(driftRendered)) {
+    if (!body || body.length < 50) fail(`rendered ${name} is empty`);
+    for (const re of TERM_COUNT_PATTERNS) {
+      const m = body.match(re);
+      if (m) fail(`term-count literal "${m[0]}" in rendered ${name}`);
+    }
+    if (name === '/SKILL.md') {
+      const counted = body.split('\n').filter((l) => /^\d+\. /.test(l) && /\(\d+\)\s*$/.test(l));
+      if (counted.length) fail(`${counted.length} domain-index line(s) in /SKILL.md end with a term count`);
+    }
+  }
+  let eyebrows = 0;
+  for (const [path, html] of Object.entries(driftPages)) {
+    if (!html.includes('<html')) fail(`${path} did not render HTML`);
+    for (const e of eyebrowText(html)) {
+      eyebrows++;
+      if (/\d[\d,]*\s*(TERMS?|terms?)\b/.test(e)) fail(`static term-count badge in ${path} eyebrow: "${e.trim()}"`);
+    }
+    for (const m of html.matchAll(/<title[^>]*>([^<]*)/g)) {
+      for (const re of TERM_COUNT_PATTERNS) if (re.test(m[1])) fail(`term count in ${path} <title>: ${m[1]}`);
+    }
+    for (const m of html.matchAll(/<meta[^>]*content="([^"]*)"/g)) {
+      for (const re of TERM_COUNT_PATTERNS) if (re.test(m[1])) fail(`term count in ${path} meta: "${m[1]}"`);
+    }
+  }
+  return `${SOURCE_SURFACES.length} source surfaces + /SKILL.md, /llms.txt, MCP tools/list & initialize + ${DRIFT_PAGES.length} pages (${eyebrows} eyebrows)`;
 });
 
 console.log(results.join('\n'));
