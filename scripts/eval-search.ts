@@ -1,5 +1,5 @@
 /**
- * Reusable 50-query Golden IR Eval benchmark for DataLexicon search (server/MCP vs. client Cmd+K).
+ * Reusable 50-query Golden IR Eval benchmark for BuilderLexicon search (server/MCP vs. client Cmd+K).
  * Covers 15 exact acronyms, 15 1–2 edit typos, and 20 natural symptom / vague agent prompts.
  *
  * Run: node scripts/run-ts.mjs scripts/eval-search.ts
@@ -169,7 +169,7 @@ export function runGoldenEval(rounds = 5): EvalSummary {
 // CLI entry when executed directly via scripts/run-ts.mjs
 if (process.argv.some((a) => a.includes('eval-search'))) {
   const s = runGoldenEval(5);
-  console.log(`=== DataLexicon 50-Query Golden IR Eval (${s.total} queries) ===`);
+  console.log(`=== BuilderLexicon 50-Query Golden IR Eval (${s.total} queries) ===`);
   console.log(`MRR@5 (server/MCP):        ${s.mrrServer.toFixed(4)} (target >= 0.90)`);
   console.log(`MRR@5 (client Cmd+K):      ${s.mrrClient.toFixed(4)} (target >= 0.90)`);
   console.log(`Zero-result rate (server): ${(s.zeroResultRateServer * 100).toFixed(1)}% (target 0%)`);

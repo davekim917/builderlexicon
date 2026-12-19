@@ -29,9 +29,6 @@ export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
   return (
     <section className="hero wrap" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <p className="eyebrow mono">
-          DATA &amp; AI LEXICON · {DOMAINS.length} DOMAINS · 100% LIVE DEMOS · FREE MCP
-        </p>
         <h1 id="hero-title">{BRAND.tagline}</h1>
         <p className="hero-sub">
           Name the exact mechanism — <em>fanout join</em>, <em>walk-forward validation</em>, <em>SCD Type 2</em> — instead of
@@ -63,16 +60,10 @@ export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
 
         {tab === 'prompt' ? (
           <div role="tabpanel" id="panel-prompt" aria-labelledby="tab-prompt" className="tab-panel">
-            <ol className="steps mono">
-              <li>
-                <span>01</span> Heart terms
-              </li>
-              <li>
-                <span>02</span> Copy prompt
-              </li>
-              <li>
-                <span>03</span> Paste into your agent
-              </li>
+            <ol className="steps" aria-label="How to use saved terms">
+              <li>Heart terms</li>
+              <li>Copy prompt</li>
+              <li>Paste into your agent</li>
             </ol>
             <pre className="prompt-preview mono" tabIndex={0} aria-label="Prompt preview">
               {prompt}

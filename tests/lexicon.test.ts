@@ -26,7 +26,7 @@ describe('reframeRequest', () => {
     expect(reframeRequest('make our warehouse AI-ready', { maxTerms: 99 }).recommendedTerms.length).toBeLessThanOrEqual(12);
     const none = reframeRequest('bake a sourdough loaf');
     expect(none.recommendedTerms).toEqual([]);
-    expect(none.reframedPromptScaffold).toMatch(/No DataLexicon term matched/);
+    expect(none.reframedPromptScaffold).toMatch(/No BuilderLexicon term matched/);
   });
 
   it('recognises a literal slug in the request', () => {
@@ -120,7 +120,7 @@ describe('search + helpers', () => {
 
   it('formats Build/Spec and Review/Audit prompts per the spec template with the serving origin', () => {
     const build = buildPrompt(['table-grain', 'fanout-join'], 'build', ORIGIN);
-    expect(build.split('\n')[0]).toBe(`Use the DataLexicon data & AI lexicon (${ORIGIN} · MCP: ${ORIGIN}/mcp · Skill: ${ORIGIN}/SKILL.md).`);
+    expect(build.split('\n')[0]).toBe(`Use the BuilderLexicon builder lexicon (${ORIGIN} · MCP: ${ORIGIN}/mcp · Skill: ${ORIGIN}/SKILL.md).`);
     expect(build).toContain('Apply these domain standards to what we are building:');
     expect(build).toContain('- **Table Grain** (`table-grain`): ');
     expect(build).toContain('Avoid: joining mismatched grains without pre-aggregation.');
@@ -139,15 +139,20 @@ describe('search + helpers', () => {
     expect(lines.find((l) => l.startsWith('table-grain |'))).toMatch(/^table-grain \| Table Grain \| data-modeling-architecture \| One row per explicit entity/);
   });
 
-  it('builds a DefinedTermSet with all 825 DefinedTerms and a SKILL.md with name: datalexicon', () => {
+  it('builds a DefinedTermSet with all 825 DefinedTerms and a SKILL.md with name: builderlexicon', () => {
     const set = definedTermSetJsonLd(ORIGIN);
     expect(set['@type']).toBe('DefinedTermSet');
+    expect(set['@id']).toBe(`${ORIGIN}/#lexicon`);
+    expect(set.name).toBe('BuilderLexicon');
+    expect(set.url).toBe(`${ORIGIN}/`);
+    expect(set.creator).toEqual({ '@type': 'Person', name: 'Dave Kim', url: 'https://davekim.dev/' });
+    expect('alternateName' in set).toBe(false);
     expect(set.hasDefinedTerm).toHaveLength(825);
     expect(set.hasDefinedTerm.find((t: { termCode: string }) => t.termCode === 'table-grain')).toMatchObject({ '@type': 'DefinedTerm', name: 'Table Grain', url: `${ORIGIN}/terms/table-grain` });
     const skill = buildSkillMd(ORIGIN);
-    expect(skill.startsWith('---\nname: datalexicon\ndescription: ')).toBe(true);
+    expect(skill.startsWith('---\nname: builderlexicon\ndescription: ')).toBe(true);
     // v2 contract: SKILL.md is the verbatim spec §4 text with the serving origin swapped in.
-    expect(skill).toContain(`claude mcp add --transport http datalexicon ${ORIGIN}/mcp`);
-    expect(skill).not.toContain('https://datalexicon.dev');
+    expect(skill).toContain(`claude mcp add --transport http builderlexicon ${ORIGIN}/mcp`);
+    expect(skill).not.toContain('https://builderlexicon.com');
   });
 });

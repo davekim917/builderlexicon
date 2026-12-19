@@ -4,7 +4,7 @@ import { getVoice } from '../../data/voices';
 import type { DomainSlug, VoiceId } from '../../data/types';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import type { DomainChoice, VoiceChoice } from '../../lib/voiceFilter';
-import { MATRIX, TOTAL_TERMS, archetypeOf, domainCount, type CompactEntry } from '../catalog';
+import { MATRIX, archetypeOf, type CompactEntry } from '../catalog';
 import { prefetchTerm } from '../termStore';
 import { DomainPill, HeartButton, HeartIcon, Kbd, domainStyle } from './ui';
 import { VoiceFilter as VoicePicker } from './VoiceFilter';
@@ -50,7 +50,7 @@ export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function F
               ref={ref}
               type="search"
               value={query}
-              placeholder="Filter terms, aliases, symptoms… (e.g. double count)"
+              placeholder="Filter terms, aliases, symptoms…"
               onChange={(e) => onQuery(e.target.value)}
               autoComplete="off"
               spellCheck={false}
@@ -76,18 +76,18 @@ export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function F
         <div className="pills" role="toolbar" aria-label="Filter by domain">
           {domainPage ? (
             <a className="pill press" href={`/${urlVoice}`}>
-              All <span className="tabular">({TOTAL_TERMS})</span>
+              All
             </a>
           ) : (
             <button type="button" className="pill press" aria-pressed={filter === 'all'} onClick={() => onFilter('all')}>
-              All <span className="tabular">({TOTAL_TERMS})</span>
+              All
             </button>
           )}
           {DOMAINS.map((d) => {
             const label = (
               <>
                 <span className="dot" aria-hidden="true" />
-                {d.shortName} <span className="tabular muted">({domainCount(d.id)})</span>
+                {d.shortName}
               </>
             );
             return domainPage ? (
@@ -156,7 +156,7 @@ export function TermCard({ entry, hearted, onToggleHeart, onOpen }: { entry: Com
       <div className="card-foot">
         {archetype && <DemoBadge label={ARCHETYPE_LABELS[archetype]} />}
         <a href={`/terms/${entry.s}`} className="see-live press" data-card-link aria-label={`See ${entry.t} live`} onClick={open} onPointerEnter={warm} onFocus={warm}>
-          See it live <span aria-hidden="true">→</span>
+          See it live
         </a>
       </div>
     </article>
@@ -199,7 +199,7 @@ export function TermGrid({
       </div>
       <div className="show-more">
         <p className="show-more-count small muted tabular" data-testid="showing-count">
-          Showing {visible.length} of {entries.length}
+          Showing {visible.length}
         </p>
         {entries.length > visible.length && (
           <button type="button" className="btn btn-ghost press" onClick={() => setShown((n) => n + PAGE_SIZE)}>

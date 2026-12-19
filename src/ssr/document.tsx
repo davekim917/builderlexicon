@@ -34,6 +34,8 @@ export function renderPage(props: AppProps, meta: PageMeta): string {
 <meta property="og:description" content="${esc(meta.description)}">
 <meta property="og:url" content="${esc(meta.canonical)}">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(meta.title)}">
+<meta name="twitter:description" content="${esc(meta.description)}">
 <meta name="theme-color" content="#F7F5F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -48,7 +50,7 @@ ${meta.jsonLd.map((j) => `<script type="application/ld+json">${jsonForScript(j)}
 </head>
 <body>
 <div id="root">${body}</div>
-<script id="__DATALEXICON__" type="application/json">${jsonForScript(props)}</script>
+<script id="__BUILDERLEXICON__" type="application/json">${jsonForScript(props)}</script>
 <script type="module" src="/assets/app.js?v=${v}"></script>
 </body>
 </html>`;

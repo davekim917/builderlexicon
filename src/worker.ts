@@ -8,7 +8,7 @@ export default {
       if (request.method.toUpperCase() === 'HEAD') return new Response(null, { status: res.status, headers: res.headers });
       return res;
     } catch (err) {
-      console.error('[datalexicon] unhandled error', err);
+      console.error('[builderlexicon] unhandled error', err);
       return new Response(JSON.stringify({ error: 'internal_error', message: err instanceof Error ? err.message : String(err) }), {
         status: 500,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

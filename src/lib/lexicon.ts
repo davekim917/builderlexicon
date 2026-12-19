@@ -24,7 +24,7 @@ function getSearchIndex() {
     const idx = hydrateIndex(getLexiconIndex());
     // Fail loud on a stale index: postings are addressed by catalog position.
     if (idx.slugs.length !== TERMS.length || idx.slugs.some((s, i) => s !== TERMS[i].slug)) {
-      throw new Error('[datalexicon] src/generated/lexiconIndex.ts is stale — run `npm run build:index`');
+      throw new Error('[builderlexicon] src/generated/lexiconIndex.ts is stale — run `npm run build:index`');
     }
     cachedIndex = idx;
   }
@@ -583,8 +583,8 @@ export { buildPrompt, type PromptMode } from './prompt';
 
 // ───────────────────────────── Schema.org JSON-LD ─────────────────────────────
 
-const setName = () => `${BRAND.name} — Data & AI Lexicon`;
-const creator = () => ({ '@type': 'Person', name: BRAND.author.name });
+const setName = () => BRAND.name;
+const creator = () => ({ '@type': 'Person', name: BRAND.author.name, url: BRAND.author.url });
 
 export function definedTermSetJsonLd(origin?: string) {
   const u = originUrls(origin);
@@ -663,10 +663,10 @@ export function buildSkillMd(origin?: string): string {
 
 export function buildCliScript(origin?: string): string {
   const u = originUrls(origin);
-  return CLI_SOURCE.replace(/__DATALEXICON_ORIGIN__/g, u.origin)
-    .replace(/__DATALEXICON_NAME__/g, BRAND.name)
-    .replace(/__DATALEXICON_FILE__/g, BRAND.cliFile)
-    .replace(/__DATALEXICON_VERSION__/g, BRAND.version);
+  return CLI_SOURCE.replace(/__BUILDERLEXICON_ORIGIN__/g, u.origin)
+    .replace(/__BUILDERLEXICON_NAME__/g, BRAND.name)
+    .replace(/__BUILDERLEXICON_FILE__/g, BRAND.cliFile)
+    .replace(/__BUILDERLEXICON_VERSION__/g, BRAND.version);
 }
 
 export { TERMS, DOMAINS, getTerm, resolveSlug };

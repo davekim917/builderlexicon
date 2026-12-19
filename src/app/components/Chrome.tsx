@@ -70,7 +70,7 @@ export function Footer({ origin }: { origin: string }) {
     <footer className="site-footer">
       <div className="wrap footer-inner">
         <p className="footer-credit" data-testid="footer-badge">
-          Built by {BRAND.author.name} — Need your data warehouse and AI agents built on these standards?{' '}
+          Built by {BRAND.author.name} — Need your data platform, software, or AI agents built on these standards?{' '}
           <a href={BRAND.author.workUrl} target="_blank" rel="noopener">
             davekim.dev/work
           </a>{' '}
@@ -97,7 +97,6 @@ export function ConsultingBlock({ term }: { term: Term }) {
     <aside className="consult" aria-labelledby="consult-title" data-testid="consulting-block">
       <div className="consult-grid">
         <div>
-          <p className="eyebrow">Applying this on a real stack</p>
           <h2 id="consult-title" className="consult-title">
             Need {term.term} done right in your warehouse or agents?
           </h2>
@@ -109,7 +108,7 @@ export function ConsultingBlock({ term }: { term: Term }) {
         </div>
         <div className="consult-actions">
           <a className="btn btn-primary press" href={BRAND.author.workUrl} target="_blank" rel="noopener">
-            See how Dave works →
+            See how Dave works
           </a>
           <a className="btn btn-ghost press" href={BRAND.author.callUrl} target="_blank" rel="noopener">
             Book a 30-min intro call

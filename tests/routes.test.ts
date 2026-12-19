@@ -6,7 +6,7 @@ import { SEARCH_INDEX } from '../src/generated/searchIndex';
 import { termFromApi } from '../src/app/termStore';
 import worker from '../src/worker';
 
-const ORIGIN = 'https://datalexicon.dev';
+const ORIGIN = 'https://builderlexicon.com';
 const get = (path: string, init?: RequestInit) => handle(new Request(`${ORIGIN}${path}`, init));
 const CACHE = 'public, max-age=300, stale-while-revalidate=86400';
 
@@ -25,7 +25,7 @@ describe('HTTP routes', () => {
     ['/api/search-index.json', 'application/json'],
     ['/api/terms?limit=50&offset=0', 'application/json'],
     ['/SKILL.md', 'text/markdown'],
-    ['/cli/datalexicon.mjs', 'text/javascript'],
+    ['/cli/builderlexicon.mjs', 'text/javascript'],
   ])('GET %s → 200, CORS *, edge cache', async (path, type) => {
     const res = await get(path);
     expect(res.status).toBe(200);
@@ -80,20 +80,20 @@ describe('HTTP routes', () => {
     expect((await miss.json()).suggestions[0]).toBe('fanout-join');
   });
 
-  it('/skill.md → 301 /SKILL.md; SKILL.md frontmatter name is datalexicon and links use the request origin', async () => {
+  it('/skill.md → 301 /SKILL.md; SKILL.md frontmatter name is builderlexicon and links use the request origin', async () => {
     const r = await get('/skill.md');
     expect(r.status).toBe(301);
     expect(r.headers.get('location')).toBe('/SKILL.md');
     const md = await (await get('/SKILL.md')).text();
-    expect(md).toMatch(/^---\nname: datalexicon\n/);
+    expect(md).toMatch(/^---\nname: builderlexicon\n/);
     expect(md).toContain(`${ORIGIN}/mcp`);
   });
 
-  it('/cli/datalexicon.mjs is a node script bound to the serving origin', async () => {
-    const js = await (await get('/cli/datalexicon.mjs')).text();
+  it('/cli/builderlexicon.mjs is a node script bound to the serving origin', async () => {
+    const js = await (await get('/cli/builderlexicon.mjs')).text();
     expect(js.startsWith('#!/usr/bin/env node')).toBe(true);
     expect(js).toContain(`const DEFAULT_ORIGIN = '${ORIGIN}';`);
-    expect(js).not.toContain('__DATALEXICON_');
+    expect(js).not.toContain('__BUILDERLEXICON_');
   });
 
   it('/ renders SSR HTML with a DefinedTermSet of all 825 terms, hydration data, and no consulting block', async () => {
@@ -106,8 +106,8 @@ describe('HTTP routes', () => {
     expect(set.hasDefinedTerm).toHaveLength(825);
     expect(html).toContain('family=JetBrains+Mono');
     expect(html).toContain('Plus+Jakarta+Sans');
-    expect(html).toContain('<h1 id="hero-title">Every data &amp; AI term, shown live.</h1>');
-    expect(html).toContain('id="__DATALEXICON__"');
+    expect(html).toContain('<h1 id="hero-title">Every builder term, shown live.</h1>');
+    expect(html).toContain('id="__BUILDERLEXICON__"');
     expect(html).toMatch(/<script type="module" src="\/assets\/app\.js\?v=/);
     expect(html).not.toContain('data-testid="consulting-block"');
     // v2 contract (Batch 1 guardrail): top nav and homepage carry zero sales links; the author byline is plain text.
@@ -117,7 +117,7 @@ describe('HTTP routes', () => {
     // Public byline is Dave Kim on every surface (header pill, footer badge, meta author, JSON-LD creator).
     expect(outsideFooter).toMatch(/<span class="author-pill">by (<!-- -->)?Dave Kim</);
     expect(html).toContain('<meta name="author" content="Dave Kim">');
-    expect(set.creator).toEqual({ '@type': 'Person', name: 'Dave Kim' });
+    expect(set.creator).toEqual({ '@type': 'Person', name: 'Dave Kim', url: 'https://davekim.dev/' });
     expect(html).not.toContain('David');
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)![0];
     expect(footer).toMatch(/Built by (<!-- -->)?Dave Kim/);
@@ -127,7 +127,7 @@ describe('HTTP routes', () => {
     // cross-section, 3 per domain — instead of 6-per-domain previews (72 cards).
     const slugs = [...html.matchAll(/class="term-card"[^>]*data-slug="([^"]+)"/g)].map((m) => m[1]);
     expect(slugs).toHaveLength(36);
-    expect(html).toContain('Showing <!-- -->36<!-- --> of <!-- -->825');
+    expect(html).toContain('Showing <!-- -->36');
     expect(html).toContain('Show more terms');
   });
 
@@ -213,7 +213,7 @@ describe('HTTP routes', () => {
     expect(html).toContain('Tristan Handy / dbt Labs');
     // 80 terms: the first page of 36 cards is server-rendered, the rest load on "Show more terms".
     expect((html.match(/class="term-card"/g) ?? []).length).toBe(36);
-    expect(html).toContain('Showing <!-- -->36<!-- --> of <!-- -->80');
+    expect(html).toContain('Showing <!-- -->36');
     expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/domains/analytics-engineering">`);
     expect(html).not.toContain('data-testid="consulting-block"');
     expect((await get('/domains/nope')).status).toBe(404);
@@ -239,15 +239,24 @@ describe('HTTP routes', () => {
     expect(crumbs.itemListElement[1].item).toBe(`${ORIGIN}/domains/data-modeling-architecture`);
   });
 
-  it('redirects www.datalexicon.dev to https://datalexicon.dev and uses production canonicals on workers.dev', async () => {
-    const www = await handle(new Request('https://www.datalexicon.dev/terms/table-grain?ref=nav'));
-    expect(www.status).toBe(301);
-    expect(www.headers.get('Location')).toBe('https://datalexicon.dev/terms/table-grain?ref=nav');
-    const previewHtml = await (await handle(new Request('https://datalexicon.davekim.workers.dev/'))).text();
-    expect(previewHtml).toContain('href="https://datalexicon.dev/"');
-    expect(previewHtml).not.toContain('datalexicon.davekim.workers.dev');
-    const robots = await (await handle(new Request('https://datalexicon.davekim.workers.dev/robots.txt'))).text();
-    expect(robots).toContain('Sitemap: https://datalexicon.dev/sitemap.xml');
+  it('redirects www.builderlexicon.com and legacy datalexicon.dev hosts in 1 hop to https://builderlexicon.com and uses production canonicals on workers.dev', async () => {
+    for (const [from, to] of [
+      ['https://www.builderlexicon.com/SKILL.md', 'https://builderlexicon.com/SKILL.md'],
+      ['https://datalexicon.dev/', 'https://builderlexicon.com/'],
+      ['https://datalexicon.dev/terms/mer?q=foo', 'https://builderlexicon.com/terms/mer?q=foo'],
+      ['https://www.datalexicon.dev/terms/table-grain?ref=nav', 'https://builderlexicon.com/terms/table-grain?ref=nav'],
+    ]) {
+      const res = await handle(new Request(from));
+      expect(res.status, from).toBe(301);
+      expect(res.headers.get('Location'), from).toBe(to);
+    }
+    const mcp = await handle(new Request('https://builderlexicon.com/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }));
+    expect(mcp.status).toBe(200);
+    const previewHtml = await (await handle(new Request('https://builderlexicon.davekim.workers.dev/'))).text();
+    expect(previewHtml).toContain('href="https://builderlexicon.com/"');
+    expect(previewHtml).not.toContain('builderlexicon.davekim.workers.dev');
+    const robots = await (await handle(new Request('https://builderlexicon.davekim.workers.dev/robots.txt'))).text();
+    expect(robots).toContain('Sitemap: https://builderlexicon.com/sitemap.xml');
   });
 
   it('worker default export strips bodies from HEAD and has no named exports (workerd entrypoint rule)', async () => {
@@ -289,7 +298,7 @@ describe('HTTP routes', () => {
     const html = await (await get('/?domain=data-engineering&voice=joe-reis')).text();
     // Joe Reis has 48 Data Engineering terms (18 v2 + 30 v3): one 36-card page of the 48.
     expect((html.match(/class="term-card"/g) ?? []).length).toBe(36);
-    expect(html).toContain('Showing <!-- -->36<!-- --> of <!-- -->48');
+    expect(html).toContain('Showing <!-- -->36');
     expect(html).toMatch(/Voice: (<!-- -->)?<strong>Joe Reis<\/strong>/);
     expect(html).toContain('"route":{"kind":"home","domain":"data-engineering","voice":"joe-reis"}');
     const dead = await (await get('/?domain=forecasting-time-series&voice=chad-sanderson')).text();

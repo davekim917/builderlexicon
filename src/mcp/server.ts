@@ -1,7 +1,7 @@
 /**
  * Stateless MCP server over Streamable HTTP (JSON responses, no SSE stream, no sessions).
  * Implements initialize, notifications/initialized, ping, tools/list and tools/call for the
- * five deterministic DataLexicon tools. No auth, no LLM key: every tool is a pure function
+ * five deterministic BuilderLexicon tools. No auth, no LLM key: every tool is a pure function
  * of the typed lexicon data.
  */
 import { BRAND, originUrls } from '../config/brand';

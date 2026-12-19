@@ -1,6 +1,6 @@
 /**
- * DataLexicon request router: SSR pages, REST API, SKILL.md, CLI, and the remote MCP server.
- * Every link is built from the request origin, so *.workers.dev previews and datalexicon.dev both work.
+ * BuilderLexicon request router: SSR pages, REST API, SKILL.md, CLI, and the remote MCP server.
+ * Every link is built from the request origin, so *.workers.dev previews and builderlexicon.com both work.
  * (Kept separate from src/worker.ts because workerd treats every named export of the entry module
  * as an entrypoint.)
  */
@@ -165,7 +165,7 @@ function domainHtml(origin: string, id: string, voice?: VoiceId) {
 
 function notFoundHtml(origin: string, path: string, suggestions: string[]) {
   const links = suggestions.map((s) => `<li><a href="/terms/${s}">${getTerm(s)!.term}</a></li>`).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found — ${BRAND.name}</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/assets/app.css?v=${BUNDLE_HASH}"></head><body><main class="wrap-narrow" style="padding:64px 20px"><p class="eyebrow mono">404</p><h1 style="margin:10px 0 14px">No page at ${path.replace(/[<>&"]/g, '')}</h1>${links ? `<p>Did you mean:</p><ul>${links}</ul>` : ''}<p><a href="/">← Back to the ${BRAND.name} lexicon</a> · <a href="${originUrls(origin).termsJson}">/api/terms.json</a></p></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found — ${BRAND.name}</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/assets/app.css?v=${BUNDLE_HASH}"></head><body><main class="wrap-narrow" style="padding:64px 20px"><h1 style="margin:10px 0 14px">No page at ${path.replace(/[<>&"]/g, '')}</h1>${links ? `<p>Did you mean:</p><ul>${links}</ul>` : ''}<p><a href="/">Back to ${BRAND.name}</a> · <a href="${originUrls(origin).termsJson}">/api/terms.json</a></p></main></body></html>`;
 }
 
 const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><rect width="22" height="22" rx="5" fill="#F7F5F0"/>${[0, 1, 2]
@@ -180,7 +180,7 @@ function sitemap(origin: string) {
 
 function llmsTxt(origin: string) {
   const u = originUrls(origin);
-  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the ${DOMAINS.length}-domain index and the on-demand lookup loop\n- [Terms JSON](${u.termsJson}): every live term (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): ${DOMAINS.length} domains with counts and canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — list_domains, search_terms, get_term, reframe_request, sharpen_spec\n`;
+  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the domain index and the on-demand lookup loop\n- [Terms JSON](${u.termsJson}): the live catalog (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): domains with canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — list_domains, search_terms, get_term, reframe_request, sharpen_spec\n`;
 }
 
 async function staticAssetResponse(request: Request, env: WorkerEnv | undefined, type: string, version: string | null): Promise<Response> {
@@ -204,7 +204,8 @@ async function staticAssetResponse(request: Request, env: WorkerEnv | undefined,
 
 export async function handle(request: Request, env?: WorkerEnv): Promise<Response> {
   const url = new URL(request.url);
-  if (url.hostname === 'www.datalexicon.dev') {
+  const host = url.hostname.toLowerCase();
+  if (host === 'www.builderlexicon.com' || (BRAND.legacyDomains as readonly string[]).includes(host)) {
     return redirect(BRAND.productionOrigin + url.pathname + url.search, 301);
   }
   const origin = url.hostname.endsWith('.workers.dev') ? BRAND.productionOrigin : url.origin;

@@ -3,7 +3,7 @@ import { SKILL_MD_TEMPLATE } from '../src/content/skillMd';
 import { TERMS } from '../src/data/terms';
 import { DOMAINS } from '../src/data/domains';
 
-const ORIGIN = 'https://datalexicon.dev';
+const ORIGIN = 'https://builderlexicon.com';
 
 /** CI gate for the slim, progressive-disclosure SKILL.md (spec §4). */
 describe('/SKILL.md length & frontmatter gate', () => {
@@ -28,12 +28,12 @@ describe('/SKILL.md length & frontmatter gate', () => {
     expect(md.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(460);
   });
 
-  it('has valid YAML frontmatter with name: datalexicon and a description', () => {
+  it('has valid YAML frontmatter with name: builderlexicon and a description', () => {
     const fm = md.match(/^---\n([\s\S]*?)\n---\n/);
     expect(fm).not.toBeNull();
     const fields = Object.fromEntries(fm![1].split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]));
     expect(Object.keys(fields)).toEqual(['name', 'description']);
-    expect(fields.name).toBe('datalexicon');
+    expect(fields.name).toBe('builderlexicon');
     expect(fields.description.length).toBeGreaterThan(40);
   });
 

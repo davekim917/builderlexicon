@@ -336,7 +336,7 @@ export function VoiceFilter({ matrix, domain, voice, onPick }: VoiceFilterProps)
             'All voices'
           )}
         </span>
-        <span className="vf-trigger-count tabular">{triggerCount}</span>
+        {activeVoice && <span className="vf-trigger-count tabular">{triggerCount}</span>}
         <svg className="vf-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

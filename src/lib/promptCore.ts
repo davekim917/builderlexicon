@@ -17,7 +17,7 @@ export type PromptTerm = Pick<LexiconTerm, 'slug' | 'term'> & PromptSource;
 
 export function formatPrompt(terms: readonly PromptTerm[], mode: PromptMode, origin?: string): string {
   const u = originUrls(origin);
-  const header = `Use the ${BRAND.name} data & AI lexicon (${u.origin} · MCP: ${u.mcp} · Skill: ${u.skill}).`;
+  const header = `Use the ${BRAND.name} builder lexicon (${u.origin} · MCP: ${u.mcp} · Skill: ${u.skill}).`;
   const footer = `If you need additional terms, implementation notes, or anti-patterns, query the ${BRAND.name} MCP server or GET ${u.termsJson}.`;
   if (!terms.length) {
     return mode === 'build'

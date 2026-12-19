@@ -69,7 +69,7 @@ describe('CommandPalette UX (Track 2)', () => {
 describe('App ?q= URL sync (Track 2)', () => {
   it('hydrates search query from ?q= on initial load and filters the catalog', async () => {
     window.history.replaceState(null, '', '/?q=fanout&utm_source=test');
-    const el = await render(<App route={{ kind: 'home' }} origin="https://datalexicon.dev" />);
+    const el = await render(<App route={{ kind: 'home' }} origin="https://builderlexicon.com" />);
     const searchInput = el.querySelector<HTMLInputElement>('input[type="search"]')!;
     expect(searchInput.value).toBe('fanout');
     const params = new URLSearchParams(window.location.search);
@@ -79,7 +79,7 @@ describe('App ?q= URL sync (Track 2)', () => {
 
   it('syncs ?q= to window.location.search on typing and removes it when cleared', async () => {
     window.history.replaceState(null, '', '/?utm_medium=social');
-    const el = await render(<App route={{ kind: 'home' }} origin="https://datalexicon.dev" />);
+    const el = await render(<App route={{ kind: 'home' }} origin="https://builderlexicon.com" />);
     const searchInput = el.querySelector<HTMLInputElement>('input[type="search"]')!;
 
     await act(async () => setInputValue(searchInput, 'MER'));

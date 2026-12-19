@@ -28,7 +28,7 @@ export interface AppProps {
   seed?: LexiconTerm[];
 }
 
-const NOTICE_KEY = 'datalexicon:filter-notice';
+const NOTICE_KEY = 'builderlexicon:filter-notice';
 
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
@@ -71,7 +71,7 @@ function TermPage({ slug, origin, heartsApi }: { slug: string; origin: string; h
   const openPalette = useCallback(() => setPalette(true), []);
   usePaletteHotkey(openPalette);
   const term = cachedTerm(slug);
-  if (!term) throw new Error(`[datalexicon] term page ${slug} rendered without its seeded record`);
+  if (!term) throw new Error(`[builderlexicon] term page ${slug} rendered without its seeded record`);
   const d = getDomain(term.domain)!;
   return (
     <>
@@ -105,9 +105,6 @@ function DomainHero({ domain }: { domain: DomainSlug }) {
       <nav className="breadcrumb small" aria-label="Breadcrumb">
         <a href="/">Lexicon</a> <span aria-hidden="true">/</span> <span>{d.shortName}</span>
       </nav>
-      <p className="eyebrow mono">
-        DOMAIN · LIVE DEMOS
-      </p>
       <h1 id="domain-title">
         <span className="dot" aria-hidden="true" />
         {d.name}
@@ -243,7 +240,7 @@ function Catalog({
       const { voice: v, notice: n } = JSON.parse(carried) as { voice: string; notice: string };
       if (v === initialVoice && !domainPage) setNotice(n);
     } catch (e) {
-      console.error('[datalexicon] could not read the carried filter notice', e);
+      console.error('[builderlexicon] could not read the carried filter notice', e);
     }
   }, [initialVoice, domainPage]);
 
@@ -269,7 +266,7 @@ function Catalog({
         try {
           if (n) window.sessionStorage.setItem(NOTICE_KEY, JSON.stringify({ voice: v, notice: n }));
         } catch (e) {
-          console.error('[datalexicon] sessionStorage unavailable — the filter notice will not carry over', e);
+          console.error('[builderlexicon] sessionStorage unavailable — the filter notice will not carry over', e);
         }
         window.location.assign(`/${filterQuery({ domain: 'all', voice: v })}`);
         return;
@@ -378,6 +375,7 @@ function Catalog({
   if (studio) lastStudio.current = studio;
   const shownSlug = studio ?? lastStudio.current;
   const shownTerm = shownSlug ? (studioState.term ?? cachedTerm(shownSlug)) : undefined;
+  const countVisible = Boolean(query.trim()) || voice !== 'all' || filter === 'saved';
   const activeFilters = Number(filter !== 'all' && !domainPage) + Number(voice !== 'all') + Number(Boolean(query.trim()));
   const emptyMessage =
     filter === 'saved' && !hearts.length
@@ -410,9 +408,20 @@ function Catalog({
           domainPage={domainPage}
         />
         <div className="wrap result-bar" data-testid="result-bar">
+          {/* Live result count only once the visitor narrows the list (search, voice, Saved);
+              the unfiltered catalog/domain total is deliberately not quoted in static UI. */}
           <p className="result-count small tabular" aria-live="polite">
-            <strong>{visible.length}</strong> {visible.length === 1 ? 'term' : 'terms'}
-            {notice && <span className="result-notice"> · {notice}</span>}
+            {countVisible && (
+              <>
+                <strong>{visible.length}</strong> {visible.length === 1 ? 'term' : 'terms'}
+              </>
+            )}
+            {notice && (
+              <span className="result-notice">
+                {countVisible ? ' · ' : ''}
+                {notice}
+              </span>
+            )}
           </p>
           {activeFilters >= 2 && (
             <button type="button" className="link-btn reset-filters press" onClick={resetFilters}>

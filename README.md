@@ -1,17 +1,17 @@
-# DataLexicon
+# BuilderLexicon
 
-**Every data & AI term, shown live.** v2: 12 domains wired end-to-end on 14 parameterized demo archetypes, each term with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. v3 ships the full live catalog across all 12 domains, from data engineering and modeling through statistics, forecasting, ML, LLMs, agentic evals, product analytics, customer value and e-commerce. Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
+**Every builder term, shown live.** v2: 12 domains wired end-to-end on 14 parameterized demo archetypes, each term with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. v3 ships the full live catalog across all 12 domains, from data engineering and modeling through statistics, forecasting, ML, LLMs, agentic evals, product analytics, customer value and e-commerce. Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
 
-Production: <https://datalexicon.dev>
+Production: <https://builderlexicon.com>
 
 ## Connect an agent
 
 ```sh
-claude mcp add --transport http datalexicon https://datalexicon.dev/mcp
-codex mcp add datalexicon --url https://datalexicon.dev/mcp
+claude mcp add --transport http builderlexicon https://builderlexicon.com/mcp
+codex mcp add builderlexicon --url https://builderlexicon.com/mcp
 ```
 
-Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "datalexicon": { "url": "https://datalexicon.dev/mcp" } } }`
+Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "https://builderlexicon.com/mcp" } } }`
 
 MCP tools (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `reframe_request`, `sharpen_spec`.
 
@@ -25,7 +25,7 @@ MCP tools (deterministic, read-only, no key): `list_domains`, `search_terms`, `g
 | `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` (truncated text pages end with a `# Showing a-b of N (pass ?offset=…&limit=…)` line) |
 | `/api/terms/:slug.json` | one full term (incl. `demoConfig`, resolved `promptRule` / `promptAvoid`); 404 includes suggestions |
 | `/SKILL.md` (`/skill.md` → 301) | slim agent skill with the domain index and lookup loop, no term counts (≤ 60 lines, CI-gated; CI also rejects hardcoded term counts in agent-readable text and static UI copy) |
-| `/cli/datalexicon.mjs` | `node datalexicon.mjs search|get|domains|reframe|sharpen [--json]` |
+| `/cli/builderlexicon.mjs` | `node builderlexicon.mjs search|get|domains|reframe|sharpen [--json]` |
 | `POST /mcp` | MCP Streamable HTTP (JSON responses, stateless) |
 
 All links are built from the request origin, so `*.workers.dev` previews self-reference correctly. Brand, domain and author links live in `src/config/brand.ts`.
@@ -62,4 +62,4 @@ npx wrangler login
 npm run deploy     # build + wrangler deploy (workers.dev)
 ```
 
-To serve the custom domain, add the `datalexicon.dev` zone to the same Cloudflare account. Then uncomment the `routes` custom-domain entry in `wrangler.jsonc` and deploy again.
+To serve the custom domain, add the `builderlexicon.com` zone to the same Cloudflare account. Then uncomment the `routes` custom-domain entry in `wrangler.jsonc` and deploy again.
