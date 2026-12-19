@@ -91,18 +91,19 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     expect(applyVoicePick(MATRIX, { domain: 'data-engineering', voice: 'all' }, 'rob-hyndman')).toEqual({
       domain: 'all',
       voice: 'rob-hyndman',
-      notice: 'Showing all 35 Rob Hyndman terms across all domains',
+      notice: 'Showing all 63 Rob Hyndman terms across all domains',
     });
   });
 
   it('menus: All domains lists 12 groups / 15 voices with global counts; a domain pins only its voices with intersection counts', () => {
     const all = voiceMenu(MATRIX, 'all');
     // Contract change (v3 PR 2): Domains 1–3 add 129 terms (Joe Reis +45, Kleppmann +21, Kimball · Inmon · Linstedt +15, Tristan Handy +48).
-    expect(all.allCount).toBe(513);
+    // Contract change (v3 PR 3): Domains 4–6 add 94 terms (Joe Reis +18, Kleppmann +1, Chad Sanderson +9, Kohavi · Pearl +38, Rob Hyndman +28).
+    expect(all.allCount).toBe(607);
     expect(all.primary.map((g) => g.domain)).toEqual(DOMAIN_IDS);
     expect(all.primary.flatMap((g) => g.options.map((o) => [o.voice.id, o.count])).slice(0, 4)).toEqual([
-      ['joe-reis', 91],
-      ['martin-kleppmann', 38],
+      ['joe-reis', 109],
+      ['martin-kleppmann', 39],
       ['kimball-inmon-linstedt', 35],
       ['tristan-handy-dbt', 81],
     ]);
@@ -120,7 +121,7 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     const other = de.other.flatMap((g) => g.options);
     expect(other).toHaveLength(13);
     expect(other.every((o) => o.switchesDomain)).toBe(true);
-    expect(other.find((o) => o.voice.id === 'rob-hyndman')!.count).toBe(35); // global count in the secondary section
+    expect(other.find((o) => o.voice.id === 'rob-hyndman')!.count).toBe(63); // global count in the secondary section
   });
 
   it('URL params: unknown values drop, a 0-result pair drops the voice, the domain is omitted on domain pages', () => {
@@ -154,7 +155,7 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
   it('trigger reads "All voices" + total; ArrowDown opens in 0ms and focuses the active option', async () => {
     await render(<Harness />);
     const trigger = $('.vf-trigger')!;
-    expect(trigger.textContent).toBe('All voices513');
+    expect(trigger.textContent).toBe('All voices607');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     trigger.focus();
     await key('ArrowDown', trigger);
@@ -213,8 +214,8 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
     const [primary, other] = $$('[role="listbox"]');
     expect(primary.getAttribute('aria-label')).toBe('Filter by practitioner voice');
     expect(Array.from(primary.querySelectorAll<HTMLElement>('[role="option"]')).map((o) => [o.dataset.voice, o.querySelector('.vf-count')!.textContent])).toEqual([
-      ['all', '32 terms'],
-      ['rob-hyndman', '32 terms'],
+      ['all', '60 terms'],
+      ['rob-hyndman', '60 terms'],
     ]);
     expect(primary.querySelector('.vf-group-head')!.textContent).toBe('Voices in Forecasting & Time Series');
     expect($('.vf-section-head')!.textContent).toBe('Other domains (switches to all domains)');
@@ -269,10 +270,10 @@ describe('catalog integration (App home route)', () => {
   it('renders 36 cards, "Show more terms" adds 36, and any filter change resets to page 1', async () => {
     await render(<App route={{ kind: 'home' }} origin="https://datalexicon.dev" />);
     expect(cards()).toBe(36);
-    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36 of 513');
+    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36 of 607');
     await click($$('.show-more button').find((b) => b.textContent!.startsWith('Show more terms'))!);
     expect(cards()).toBe(72);
-    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 72 of 513');
+    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 72 of 607');
     await click(pill('ML & DL'));
     expect(cards()).toBe(32);
     await click(pill('All'));
@@ -281,13 +282,13 @@ describe('catalog integration (App home route)', () => {
 
   it('clicking a Domain pill with no terms for the active voice resets the voice (never 0 results) and syncs the URL', async () => {
     await render(<App route={{ kind: 'home', voice: 'chad-sanderson' }} origin="https://datalexicon.dev" />);
-    expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson13');
+    expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson22');
     await click(pill('Governance'));
-    expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson13'); // 13 intersect → kept
+    expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson22'); // 22 intersect → kept
     expect(window.location.search).toBe('?domain=data-governance-contracts-quality&voice=chad-sanderson');
     await click(pill('Forecasting'));
-    expect($('.vf-trigger')!.textContent).toBe('All voices32');
-    expect(cards()).toBe(32);
+    expect($('.vf-trigger')!.textContent).toBe('All voices60');
+    expect(cards()).toBe(36); // 60 forecasting terms → first 36-card page
     expect(window.location.search).toBe('?domain=forecasting-time-series');
   });
 
@@ -296,8 +297,8 @@ describe('catalog integration (App home route)', () => {
     await click($('.vf-trigger'));
     await click($('[role="option"][data-voice="rob-hyndman"]'));
     expect(pill('All').getAttribute('aria-pressed')).toBe('true');
-    expect($('.result-count')!.textContent).toBe('35 terms · Showing all 35 Rob Hyndman terms across all domains');
-    expect(cards()).toBe(35);
+    expect($('.result-count')!.textContent).toBe('63 terms · Showing all 63 Rob Hyndman terms across all domains');
+    expect(cards()).toBe(36); // 63 terms → first 36-card page
     expect(window.location.search).toBe('?voice=rob-hyndman');
     // The status line describes that pick only; a new search clears it.
     const input = $('input[type="search"]') as HTMLInputElement;
@@ -325,7 +326,7 @@ describe('catalog integration (App home route)', () => {
     expect($('.reset-filters')).not.toBeNull(); // domain + voice
     await click($('.reset-filters'));
     expect($('.reset-filters')).toBeNull();
-    expect($('.vf-trigger')!.textContent).toBe('All voices513');
+    expect($('.vf-trigger')!.textContent).toBe('All voices607');
     expect(pill('All').getAttribute('aria-pressed')).toBe('true');
     expect(cards()).toBe(36);
     expect(window.location.search).toBe('');

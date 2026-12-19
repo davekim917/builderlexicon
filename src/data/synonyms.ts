@@ -29,6 +29,8 @@ export const SYNONYMS: readonly SynonymEntry[] = [
   { phrases: ['query too slow', 'warehouse bill too high', 'full table scan', 'expensive queries'], slugs: ['partition-pruning', 'clustering-z-ordering', 'query-cost-attribution'] },
   { phrases: ['upstream schema change broke', 'column renamed upstream', 'pipeline broke after deploy', 'breaking change'], slugs: ['data-contract', 'breaking-vs-non-breaking-change', 'schema-evolution-compatibility'] },
   { phrases: ['debezium'], slugs: ['change-data-capture'] },
+  { phrases: ['smape-asymmetry', 'smape', 'wmape', 'zero-division-mape', 'zero division mape'], slugs: ['mape-trap-vs-mase-wape'] },
+  { phrases: ['lost-sales-imputation'], slugs: ['stockout-censored-demand'] },
   // Statistics & experimentation
   { phrases: ['only looking at active customers', 'excluding churned', 'only successful companies'], slugs: ['survivorship-bias', 'selection-bias-truncation'] },
   { phrases: ['overall rate dropped but every segment improved', 'mix shift', 'segment reversal'], slugs: ['simpsons-paradox', 'confounding-backdoor-criterion'] },

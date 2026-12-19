@@ -252,7 +252,11 @@ export async function handle(request: Request): Promise<Response> {
     if (!Number.isInteger(offset) || offset < 0) return json({ error: 'invalid_offset', offset: offsetRaw, allowed: 'integer ≥ 0' }, 400);
     const page = searchPage(q, { domain: domain && isDomainId(domain) ? domain : undefined, voiceId: voice && isVoiceId(voice) ? voice : undefined, limit, offset });
     const terms = page.hits.map((h) => h.term);
-    if (format === 'text') return respond(termsAsText(terms, origin), { type: 'text/plain; charset=utf-8', cors: true });
+    if (format === 'text') {
+      // termsAsText ends with '\n', so the continuation hint lands as its own final line.
+      const footer = page.hasMore ? `# Showing ${offset + 1}-${offset + terms.length} of ${page.totalMatches} (pass ?offset=${offset + terms.length}&limit=${limit})\n` : '';
+      return respond(termsAsText(terms, origin) + footer, { type: 'text/plain; charset=utf-8', cors: true });
+    }
     return json({
       version: BRAND.version,
       count: terms.length,

@@ -1,6 +1,6 @@
 import type { LexiconTerm } from '../types';
 
-/** Statistics, Experimentation & Causal Inference (32 of 32). */
+/** Statistics, Experimentation & Causal Inference (70 of 70). */
 export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "survivorship-bias",
@@ -352,7 +352,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "sample-ratio-mismatch-srm",
     term: "Sample Ratio Mismatch (SRM)",
-    aka: ["SRM", "traffic split mismatch", "unbalanced assignment", "sample ratio check"],
+    aka: ["SRM", "srm-chi-square", "traffic-split-bug", "traffic split mismatch", "unbalanced assignment"],
     domain: "statistics-experimentation-causal",
     short: "Arm sizes differ from the planned split by more than chance allows, a sign the experiment's data are broken.",
     definition: "A sample ratio mismatch occurs when the observed count of units per arm departs from the configured allocation by more than randomization noise explains, tested with a chi-square goodness-of-fit test. It almost always signals a defect, such as a redirect that loses treatment users, bot filtering that hits one arm, a crash that drops logs, or a trigger condition the treatment itself changes. Results from an experiment with SRM should not be trusted until the cause is found, because the missing units are rarely missing at random.",
@@ -405,7 +405,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "cuped-variance-reduction",
     term: "CUPED Variance Reduction",
-    aka: ["CUPED", "pre-period covariate adjustment", "regression adjustment for A/B tests", "controlled-experiment variance reduction"],
+    aka: ["CUPED", "pre-experiment-covariate", "variance-reduction", "pre-period covariate adjustment", "regression adjustment for A/B tests"],
     domain: "statistics-experimentation-causal",
     short: "Subtracts each user's predictable pre-experiment behavior from the metric, cutting variance by ρ² for faster tests.",
     definition: "CUPED adjusts each unit's outcome with a covariate measured before assignment, usually the same metric in a pre-period: `y_adj = y - theta * (x - mean(x))` with `theta = cov(x, y) / var(x)`. Because the covariate is fixed before randomization the treatment cannot affect it, so the estimate stays unbiased while its variance is multiplied by 1 − ρ², where ρ is the correlation between pre-period and in-experiment values. The same power then needs proportionally fewer users or days.",
@@ -514,7 +514,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "peeking-problem-p-hacking",
     term: "Optional Stopping (Peeking) & p-Hacking",
-    aka: ["peeking", "optional stopping", "p-hacking", "stopping at significance", "data dredging"],
+    aka: ["peeking", "optional-stopping", "early-stopping-inflation", "p-hacking", "data dredging"],
     domain: "statistics-experimentation-causal",
     short: "Checking a fixed-horizon test repeatedly and stopping at the first p < 0.05 pushes false positives far above 5%.",
     definition: "A fixed-horizon test controls false positives only if it is analyzed once, at the planned sample size. Looking repeatedly and stopping when p dips below 0.05 gives noise many chances to cross the line, so the real false-positive rate climbs with the number of looks. Optional stopping is one form of p-hacking, alongside slicing segments, switching metrics or trimming outliers until something is significant, and the remedies are pre-registration plus a method built for monitoring, such as a sequential test.",
@@ -2254,6 +2254,2655 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       toggles: [{ id: "showReference", label: "Show baseline", defaultChecked: true }],
       statLabel: "Mean Shift %",
       alertThreshold: 10
+    }
+  },
+  {
+    slug: "cluster-randomized-experiment",
+    term: "Cluster-Randomized Experiment & Intracluster Correlation",
+    aka: ["cluster randomization", "intracluster correlation", "ICC", "design effect", "unit of randomization mismatch"],
+    domain: "statistics-experimentation-causal",
+    short: "Randomize stores or accounts and you must analyze at that level; correlation inflates variance.",
+    definition: "When the unit of randomization is a store, market, classroom or B2B account, outcomes of people inside the same cluster are correlated, so the effective sample size is closer to the number of clusters than to the number of users. The variance inflation is the design effect, 1 + (m − 1) × ICC for clusters of size m, and even an ICC of 0.01 roughly doubles the variance once clusters hold 100 users. Analysis must happen at the cluster level or with cluster-robust standard errors, otherwise confidence intervals are far too narrow and false positives pile up.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Rooted in the experimentation rule that the analysis unit must match the randomization unit, which cluster-randomized trials in medicine and education formalized long before online A/B testing rediscovered it."
+    },
+    typicalValues: [
+      "Design effect = 1 + (m − 1) × ICC: 100 users per cluster at ICC 0.05 inflates the variance 5.95×",
+      "Power comes from the number of clusters, not users; with fewer than about 20 clusters per arm, prefer permutation inference",
+      "Even small ICCs (0.01–0.05) matter once clusters hold hundreds of users"
+    ],
+    implementationNotes: [
+      "Aggregate to one row per cluster (`GROUP BY store_id`) and test cluster means, or fit a mixed model with a random intercept per cluster.",
+      "Otherwise use cluster-robust (sandwich) standard errors clustered on the randomization unit, never on `user_id`.",
+      "Estimate the ICC from pre-period data and size the test on the effective sample size, n ÷ design effect.",
+      "With few clusters, pair or stratify them on pre-period metrics and use a permutation test over cluster assignments."
+    ],
+    antiPatterns: [
+      "Running a user-level t-test on a test randomized by store and reporting p = 0.001.",
+      "Counting 2 million shoppers as the sample size when only 40 stores were randomized.",
+      "Clustering standard errors on user_id when assignment happened at the account level."
+    ],
+    triggerPhrases: [
+      "randomized by store",
+      "randomized by account",
+      "market-level test",
+      "cluster randomized trial",
+      "intracluster correlation",
+      "design effect"
+    ],
+    companionTerms: ["ratio-metrics-delta-method", "statistical-power-mde", "network-effects-sutva"],
+    relatedTerms: ["switchback-experiment", "permutation-randomization-test", "stratified-randomization", "aa-test-calibration"],
+    promptRule: "Analyze at the randomization unit: aggregate to clusters or use cluster-robust SEs, and size the test on the number of clusters.",
+    promptAvoid: "user-level tests on store-, market- or account-randomized experiments.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "Read user as the randomized store and items as its shoppers. 50 shoppers per store at ICC 0.05 is a 3.45× design effect, so a shopper-level test calls A/A noise significant about 29% of the time.",
+      calculatorId: "delta-method-ratio",
+      sliders: [
+        { id: "itemsPerUser", label: "Shoppers per randomized store (cluster size)", min: 1, max: 200, step: 1, defaultValue: 50 },
+        { id: "icc", label: "Intracluster correlation (ICC)", min: 0, max: 0.2, step: 0.01, defaultValue: 0.05 }
+      ],
+      toggles: [{ id: "deltaMethod", label: "Cluster-robust variance (analyze by store)", defaultChecked: false }],
+      verdictLabels: { pass: "False-positive rate at its nominal level", fail: "Shopper-level analysis: false positives inflated" }
+    }
+  },
+  {
+    slug: "triggered-analysis-dilution",
+    term: "Triggered Analysis vs. Overall Population Dilution",
+    aka: ["triggered analysis", "trigger condition", "effect dilution", "diluted lift", "over-tracking"],
+    domain: "statistics-experimentation-causal",
+    short: "Analyze only users who reached the changed surface, then dilute the lift back to everyone.",
+    definition: "Most experiments randomize every visitor, but a change to checkout or a settings page can only affect the minority who reach it, so including everyone else adds pure noise and dilutes the measured lift toward zero. Triggered analysis restricts both arms to users who would have seen the difference, using counterfactual logging in control so the trigger condition is identical in each arm. The triggered effect is then diluted back to the whole population by the triggered share of the overall metric, so the site-wide impact is not overstated.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Comes from large-scale online experimentation practice, where trigger conditions and counterfactual logging became standard ways to recover power without losing the comparability randomization provides."
+    },
+    typicalValues: [
+      "If 10% of randomized users trigger, an all-user readout needs roughly 10× the runtime for the same triggered effect",
+      "Site-wide effect ≈ triggered effect × the triggered users' share of the overall metric",
+      "Run a separate SRM check on the triggered population; trigger bugs often show up only there"
+    ],
+    implementationNotes: [
+      "Log the trigger in both arms: control records the moment it would have shown the new experience (counterfactual logging).",
+      "Define the trigger on a pre-exposure condition, such as reaching checkout with an eligible cart, never on behavior the variant changes.",
+      "Analyze triggered users from their first trigger onward and keep all of their later activity in the metric.",
+      "Report the triggered effect and the diluted overall effect; launch decisions use the diluted number."
+    ],
+    antiPatterns: [
+      "Analyzing all randomized users for a checkout change only 8% of them reached, then declaring no effect.",
+      "Triggering only in treatment because control never renders the new component, which compares different populations.",
+      "Presenting a +10% triggered lift as a +10% site-wide lift.",
+      "Defining the trigger as clicked the new button, a post-treatment event."
+    ],
+    triggerPhrases: [
+      "most users never saw the change",
+      "only users who reached checkout",
+      "lift is diluted",
+      "triggered analysis",
+      "counterfactual logging",
+      "experiment underpowered for a small surface"
+    ],
+    companionTerms: ["statistical-power-mde", "sample-ratio-mismatch-srm", "overall-evaluation-criterion"],
+    relatedTerms: ["intention-to-treat-vs-per-protocol", "collider-bias", "feature-flag-exposure-logging", "cuped-variance-reduction"],
+    promptRule: "Restrict the analysis to users who triggered in either arm via counterfactual logging, then dilute the effect to the full population.",
+    promptAvoid: "all-visitor readouts for small-surface changes and triggers defined on post-exposure behavior.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "Default is the diluted readout: a +10% checkout lift is +1% across all 20,000 daily users and needs about 150 days. Set the lift to 10% and traffic to 2,000 (the 10% who trigger) and it reads in about 16 days.",
+      calculatorId: "sample-size-power",
+      sliders: [
+        { id: "mde", label: "Relative lift in the analyzed population", min: 0.5, max: 15, step: 0.5, defaultValue: 1, unit: "%" },
+        { id: "dailyTraffic", label: "Users entering the analysis each day", min: 1000, max: 40000, step: 1000, defaultValue: 20000 },
+        { id: "baselineRate", label: "Baseline conversion", min: 1, max: 10, step: 0.5, defaultValue: 5, unit: "%" }
+      ],
+      verdictLabels: { pass: "Readable within the 28-day budget", fail: "Diluted: runtime blows the 28-day budget" }
+    }
+  },
+  {
+    slug: "intention-to-treat-vs-per-protocol",
+    term: "Intention-to-Treat (ITT) vs. Per-Protocol Bias",
+    aka: ["intention to treat", "ITT", "per-protocol analysis", "as-treated analysis", "non-compliance"],
+    domain: "statistics-experimentation-causal",
+    short: "Analyze users as randomized; dropping non-compliers from treatment reintroduces selection bias.",
+    definition: "Intention-to-treat compares everyone as they were assigned, whether or not they opened the email, installed the update or used the feature, so the comparison stays protected by randomization. Per-protocol and as-treated analyses drop or reclassify non-compliers, but compliance is itself a behavior that differs between engaged and disengaged users, so the remaining groups are no longer comparable. ITT answers the policy question of what happens when you ship the treatment, and when the effect of actually receiving it is needed, instrumental variables recover it for compliers without breaking randomization.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Inherited from clinical-trial methodology, where analyzing patients as randomized is the default safeguard against compliance-driven selection, and adopted by online experimentation for emails, nudges and opt-in features."
+    },
+    typicalValues: [
+      "ITT effect ≈ complier effect × compliance rate when non-compliers are unaffected: a 30% open rate turns +5 pp into +1.5 pp",
+      "Dropping non-compliers from one arm only shows up as a sample-ratio mismatch in the analyzed population",
+      "Complier effect = ITT ÷ (take-up in treatment − take-up in control)"
+    ],
+    implementationNotes: [
+      "Join outcomes to the assignment table, not to the exposure or email-open table.",
+      "Keep every assigned user in the denominator and treat missing outcomes as zero activity, not as exclusions.",
+      "Run an SRM check on the analyzed population to catch filters that dropped users unevenly.",
+      "If the complier effect matters, estimate it with assignment as the instrument (Wald or 2SLS) and label it LATE."
+    ],
+    antiPatterns: [
+      "Comparing email openers in treatment against all of control and calling the gap the email's effect.",
+      "Excluding treated users who never installed the update from an app-version experiment.",
+      "Reclassifying users by what they actually received (as-treated) while keeping the randomized p-value."
+    ],
+    triggerPhrases: [
+      "only users who opened the email",
+      "exclude users who didn't use the feature",
+      "per protocol",
+      "intention to treat",
+      "non-compliance in the experiment",
+      "compare people who actually got it"
+    ],
+    companionTerms: ["local-average-treatment-effect", "instrumental-variables", "sample-ratio-mismatch-srm"],
+    relatedTerms: ["triggered-analysis-dilution", "collider-bias", "selection-bias-truncation", "counterfactual-potential-outcomes"],
+    promptRule: "Analyze every user by assigned arm (ITT); estimate complier effects only with assignment as an instrument.",
+    promptAvoid: "filtering treatment to compliers or analyzing users by what they actually received.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "As randomized (ITT), 20,000 users split 50/50 and the check passes. Per-protocol drops the 60% of treated users who never opened the email: set 14,000 users at a 28.6% treatment share and the split breaks.",
+      calculatorId: "srm-chi-square",
+      sliders: [
+        { id: "treatmentShare", label: "Treatment share of analyzed users", min: 20, max: 60, step: 0.1, defaultValue: 50, unit: "%" },
+        { id: "totalUsers", label: "Users in the analysis", min: 2000, max: 40000, step: 1000, defaultValue: 20000 }
+      ],
+      verdictLabels: { pass: "Analyzed split matches the 50/50 assignment", fail: "Analyzed population no longer matches randomization" }
+    }
+  },
+  {
+    slug: "carryover-effect-re-randomization",
+    term: "Carryover Effect & Washout Period",
+    aka: ["carryover effect", "residual treatment effect", "washout period", "re-randomization", "learned behavior carryover"],
+    domain: "statistics-experimentation-causal",
+    short: "A previous arm's effect lingers into the next period; washouts and fresh randomization stop it.",
+    definition: "In switchbacks, crossover designs and back-to-back experiments on the same users, the effect of an earlier condition does not stop when the assignment changes: drivers have repositioned, caches are warm and users have learned a new flow. That residual effect contaminates the next interval and biases its comparison toward or against the new arm. A washout period discarded after each switch, intervals several times longer than the carryover decay time, and fresh re-randomization of users between experiments keep one condition's effects out of the next.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Draws on crossover-trial design, where washout periods are standard, and on the online practice of re-randomizing users so a prior test's lingering effects cannot bias the next one."
+    },
+    typicalValues: [
+      "A washout of 3–5 decay-time constants leaves 5% to under 1% of the residual effect",
+      "Switchback intervals should be long relative to the system's reaction time (marketplace rebalancing, cache TTLs)",
+      "Reusing the same hash salt across consecutive tests keeps the same users in treatment and stacks carryover"
+    ],
+    implementationNotes: [
+      "Estimate carryover by comparing early and late portions of each interval after a switch; a decaying gap is the signature.",
+      "Drop a pre-registered burn-in after every switch (`WHERE minutes_since_switch >= 30`).",
+      "Change the hashing salt for every new experiment so assignments are independent of the previous test.",
+      "In crossover designs, model period and sequence terms and test the period × treatment interaction."
+    ],
+    antiPatterns: [
+      "Analyzing a switchback with 15-minute intervals when dispatch takes an hour to rebalance.",
+      "Running test B on exactly the same treatment users as test A because the experiment reused the salt.",
+      "Counting the first hours after every switch as clean treatment time."
+    ],
+    triggerPhrases: [
+      "effect lingers after switching",
+      "washout period",
+      "carryover between intervals",
+      "residual effect from the last test",
+      "re-randomize users between experiments",
+      "switchback burn-in"
+    ],
+    companionTerms: ["switchback-experiment", "novelty-primacy-effects", "aa-test-calibration"],
+    relatedTerms: ["network-effects-sutva", "interaction-effect-overlapping-tests", "holdback-long-term-validation", "sequential-testing-always-valid"],
+    promptRule: "Discard a pre-registered washout after every switch and re-randomize users with a fresh salt for each experiment.",
+    promptAvoid: "counting post-switch residual time as clean and reusing assignments across consecutive tests.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "A −3% residual from the previous arm decays with a 2-day time constant, so a 7-day window reads +1.17% against a true +2%. The residual needs about 6.8 days to fade below 0.1%: that is the washout to discard.",
+      xLabel: "Days since the arm switched",
+      yLabel: "Measured lift (%)",
+      xRange: [0, 14],
+      yRange: [-6, 8],
+      formulaId: "novelty-decay",
+      sliders: [
+        { id: "trueLift", label: "True effect of the new arm", min: -2, max: 4, step: 0.1, defaultValue: 2, unit: "%" },
+        { id: "novelty", label: "Residual effect carried over from the previous arm", min: -4, max: 4, step: 0.1, defaultValue: -3, unit: "%" },
+        { id: "decayDays", label: "Carryover decay time", min: 0.5, max: 5, step: 0.5, defaultValue: 2, unit: "days" },
+        { id: "stopDay", label: "Measurement window", min: 1, max: 14, step: 1, defaultValue: 7, unit: "days" }
+      ],
+      readouts: [
+        { id: "reportedAtStop", label: "Lift measured over the window", unit: "%" },
+        { id: "biasAtStop", label: "Carryover bias", unit: "%" },
+        { id: "daysToFade", label: "Washout needed", unit: "days" }
+      ]
+    }
+  },
+  {
+    slug: "interaction-effect-overlapping-tests",
+    term: "Overlapping Experiment Interaction Effect",
+    aka: ["experiment interaction", "overlapping experiments", "mutual exclusion layer", "orthogonal layers", "test collision"],
+    domain: "statistics-experimentation-causal",
+    short: "Concurrent tests are safe when orthogonal; tests colliding on one surface need exclusion layers.",
+    definition: "Large experimentation platforms run many tests on the same users at once, which is safe when the tests touch different surfaces or their effects simply add, because orthogonal randomization spreads each test evenly across the other's arms. An interaction exists when the combined effect differs from the sum of the individual effects, typically because two tests change the same page element, ranking slot or price. Tests that can collide belong in a mutual-exclusion layer, and a 2×2 readout of suspicious pairs checks whether the interaction term is distinguishable from zero.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Reflects the layered, overlapping experiment infrastructure of online experimentation, where concurrency is the default and exclusion is reserved for tests that genuinely share a surface."
+    },
+    typicalValues: [
+      "Interaction term = (AB − A − B + control), reported with its own confidence interval",
+      "Interactions are rare between tests on different surfaces and concentrate on shared elements",
+      "Exclusion costs traffic: two mutually exclusive tests each get only half of the users"
+    ],
+    implementationNotes: [
+      "Tag every experiment with the surfaces and components it modifies, and block launches that overlap an active test on the same component.",
+      "Put tests that edit the same element (hero, price, ranking slot) in one mutual-exclusion layer.",
+      "Scan concurrent pairs that share users by regressing the metric on A, B and A × B.",
+      "Use an independent hash salt per layer so assignments stay orthogonal across layers."
+    ],
+    antiPatterns: [
+      "Running two pricing-page tests at once and crediting each with the joint lift.",
+      "Putting every test in one exclusive layer and starving all of them of traffic.",
+      "Assuming independence because the two tests have different owners."
+    ],
+    triggerPhrases: [
+      "two experiments on the same page",
+      "tests interacting",
+      "overlapping a/b tests",
+      "mutually exclusive experiments",
+      "experiment collision",
+      "concurrent tests on the same users"
+    ],
+    companionTerms: ["overall-evaluation-criterion", "multiple-testing-fdr-bonferroni", "sample-ratio-mismatch-srm"],
+    relatedTerms: ["carryover-effect-re-randomization", "network-effects-sutva", "heterogeneous-treatment-effect-cate", "guardrail-metrics-experiment"],
+    promptRule: "Check concurrent tests for shared surfaces; exclude colliding pairs and estimate the A × B interaction for overlapping ones.",
+    promptAvoid: "crediting each overlapping test with a joint effect, or serializing every test by default.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Each cell is conversion for one combination of Test A (headline) and Test B (button). On different pages the effects add (interaction 0.00 pp); on the same hero the combined cell drops to 4.60%; an exclusion layer never serves it.",
+      rowLabels: ["A: control headline", "A: new headline"],
+      colLabels: ["B: control button", "B: new button"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "orthogonal",
+          label: "Orthogonal: different pages",
+          cells: [
+            [
+              { value: 5.0, display: "5.00%", detail: "Neither change: the shared baseline" },
+              { value: 5.2, display: "5.20%", detail: "Only the new checkout button: +0.20 pp" }
+            ],
+            [
+              { value: 5.3, display: "5.30%", detail: "Only the new landing headline: +0.30 pp" },
+              { value: 5.5, display: "5.50%", detail: "Both changes: +0.50 pp, exactly the sum of the two effects" }
+            ]
+          ],
+          summaryReadout: { label: "Interaction term (AB − A − B + control)", value: "0.00 pp" }
+        },
+        {
+          id: "collide",
+          label: "Colliding: both edit the hero",
+          cells: [
+            [
+              { value: 5.0, display: "5.00%", detail: "Neither change: the shared baseline" },
+              { value: 5.2, display: "5.20%", detail: "New hero button alone: +0.20 pp" }
+            ],
+            [
+              { value: 5.3, display: "5.30%", detail: "New hero headline alone: +0.30 pp" },
+              { value: 4.6, display: "4.60%", detail: "Longer headline pushes the new button below the fold: −0.40 pp despite two winners", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Interaction term (AB − A − B + control)", value: "−0.90 pp" }
+        },
+        {
+          id: "exclusive",
+          label: "Mutual-exclusion layer",
+          cells: [
+            [
+              { value: 5.0, display: "5.00%", detail: "Control for both tests" },
+              { value: 5.2, display: "5.20%", detail: "Users in the button test only" }
+            ],
+            [
+              { value: 5.3, display: "5.30%", detail: "Users in the headline test only" },
+              { value: 0, display: "—", detail: "Never served: no user is in both tests, so the collision cannot happen", state: "pruned" }
+            ]
+          ],
+          summaryReadout: { label: "Interaction term (AB − A − B + control)", value: "not estimable: no user sees both" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "stratified-randomization",
+    term: "Stratified Randomization & Blocking",
+    aka: ["stratified randomization", "blocking", "block randomization", "pre-stratification", "matched-pair randomization"],
+    domain: "statistics-experimentation-causal",
+    short: "Randomize within strata such as whale accounts so arms start balanced and variance drops.",
+    definition: "Simple randomization balances covariates only on average, so with a few hundred B2B accounts or a handful of whales one arm can start with far more revenue than the other purely by chance. Stratified randomization sorts units into blocks on pre-period variables such as tier, region or prior spend and randomizes within each block, which guarantees balance on those variables. The analysis should include the strata as covariates or use a stratified estimator, removing the between-stratum variance and narrowing the confidence interval.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "A classic design-of-experiments principle, blocking on known sources of variation and randomizing the rest, applied to online and B2B tests where a few large units dominate the metric."
+    },
+    typicalValues: [
+      "Stratify on 2–4 strong pre-period predictors; more strata than units per stratum defeats the purpose",
+      "Give the largest accounts their own stratum, or pair-match them, so each arm gets exactly half",
+      "Variance reduction is roughly the share of outcome variance the strata explain"
+    ],
+    implementationNotes: [
+      "Build strata from pre-period data only, for example `NTILE(4) OVER (ORDER BY prior_90d_revenue)` crossed with region, before launch.",
+      "Randomize within each stratum with a seeded shuffle so arms are exactly balanced per block.",
+      "Analyze with stratum fixed effects or a post-stratified estimator; a plain difference in means discards the gain.",
+      "Check balance on pre-period metrics after assignment and report it with the results."
+    ],
+    antiPatterns: [
+      "Randomizing 60 enterprise accounts with a coin flip and letting three whales land in treatment.",
+      "Stratifying on a post-launch metric, which leaks the treatment into the design.",
+      "Re-drawing the split until it looks balanced without accounting for the re-draws in the analysis."
+    ],
+    triggerPhrases: [
+      "balance the arms",
+      "whale accounts in one group",
+      "stratify the randomization",
+      "blocking on segment",
+      "unlucky split",
+      "b2b experiment with few accounts"
+    ],
+    companionTerms: ["cuped-variance-reduction", "cluster-randomized-experiment", "aa-test-calibration"],
+    relatedTerms: ["power-law-heavy-tail-clt", "metric-sensitivity-variance", "statistical-power-mde", "customer-heterogeneity-whale"],
+    promptRule: "Stratify randomization on strong pre-period predictors and include the strata in the analysis.",
+    promptAvoid: "coin-flip assignment of a few heavy-tailed units and strata built from post-launch data.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Treatment's pre-period ARR mix against control's. An unlucky coin flip that drops extra whale accounts into treatment shifts its baseline before launch; stratifying on ARR tier pins this slider at 0.",
+      metricLabel: "Pre-period ARR per account",
+      baselineBins: [40, 25, 15, 10, 7, 3],
+      binLabels: ["<$10k", "$10–50k", "$50–100k", "$100–250k", "$250k–1M", "$1M+"],
+      sliders: [
+        { id: "tailInflate", label: "Extra whale accounts in treatment from an unlucky draw", min: 0, max: 1, step: 0.1, defaultValue: 0.5 }
+      ],
+      toggles: [{ id: "showReference", label: "Show control arm", defaultChecked: true }],
+      statLabel: "Mean Shift %",
+      alertThreshold: 5
+    }
+  },
+  {
+    slug: "non-inferiority-equivalence-test",
+    term: "Non-Inferiority & Equivalence Testing (TOST)",
+    aka: ["non-inferiority test", "equivalence test", "TOST", "two one-sided tests", "non-inferiority margin"],
+    domain: "statistics-experimentation-causal",
+    short: "Prove no harm against a pre-set margin; a non-significant p-value is not evidence of safety.",
+    definition: "Migrations, refactors and cost cuts are judged by whether they do no meaningful harm, but a non-significant difference only means the test could not detect harm, which an underpowered test guarantees. A non-inferiority test fixes a margin in advance, for example a 1% relative drop in conversion, and passes only when the lower confidence bound of the change sits above that margin. Equivalence testing with two one-sided tests (TOST) requires the whole interval to sit inside ±margin, and both need power calculated against the margin rather than against an expected lift.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Borrowed from pharmaceutical trial methodology for generics and new therapies, and used in online experimentation to make do-no-harm launches and guardrail checks explicit."
+    },
+    typicalValues: [
+      "Set the margin from business tolerance, such as the largest conversion drop the cost saving still pays for",
+      "A one-sided 95% lower bound (α = 5%) equals the lower end of a two-sided 90% interval",
+      "Powering against a tight margin can need more traffic than detecting a typical win"
+    ],
+    implementationNotes: [
+      "Pre-register the margin, metric and α before launch; never pick the margin after seeing the interval.",
+      "Compute the one-sided lower bound, `delta - 1.645 * se` for α = 5%, and compare it to −margin.",
+      "Size the test so a true zero effect yields a lower bound above −margin with 80% probability.",
+      "For two-sided equivalence, run TOST and require both one-sided tests to reject."
+    ],
+    antiPatterns: [
+      "Declaring a database migration safe because p = 0.34 on a two-day test.",
+      "Choosing the margin after the readout so the interval fits inside it.",
+      "Using a two-sided 95% interval for a one-sided claim without stating which α applies."
+    ],
+    triggerPhrases: [
+      "prove it doesn't hurt",
+      "no significant difference so it's safe",
+      "non-inferiority",
+      "equivalence test",
+      "migration should be neutral",
+      "do no harm launch"
+    ],
+    companionTerms: ["guardrail-metrics-experiment", "statistical-power-mde", "p-value-vs-effect-size"],
+    relatedTerms: ["overall-evaluation-criterion", "bayesian-vs-frequentist-ab", "aa-test-calibration", "sequential-testing-always-valid"],
+    promptRule: "Judge neutral launches by a pre-registered non-inferiority margin against the one-sided lower bound, not by p > 0.05.",
+    promptAvoid: "treating a non-significant result as proof of no harm.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "Default is the naive rule: −0.5% with a 0.4% standard error gives p ≈ 0.21, so it ships. Switch to the margin and the one-sided 95% lower bound, −1.16%, breaches the −1% margin.",
+      calculatorId: "non-inferiority",
+      sliders: [
+        { id: "observedDelta", label: "Observed relative change in conversion", min: -2, max: 1, step: 0.05, defaultValue: -0.5, unit: "%" },
+        { id: "se", label: "Standard error of the change", min: 0.1, max: 1, step: 0.05, defaultValue: 0.4, unit: "%" },
+        { id: "margin", label: "Non-inferiority margin", min: 0.25, max: 2, step: 0.25, defaultValue: 1, unit: "%" }
+      ],
+      toggles: [{ id: "nonInferiority", label: "Judge by the non-inferiority margin", defaultChecked: false }],
+      verdictLabels: { pass: "Ships under the current rule", fail: "Blocked under the current rule" }
+    }
+  },
+  {
+    slug: "ramp-up-schedule-simpson-srm",
+    term: "Experiment Ramp-Up Simpson's Trap",
+    aka: ["ramp-up bias", "pooling ramp phases", "traffic ramp srm", "gradual rollout bias", "allocation change mid-test"],
+    domain: "statistics-experimentation-causal",
+    short: "Pooling 10/90 ramp days with 50/50 days lets calendar mix fake a lift and an SRM alarm.",
+    definition: "Experiments are often ramped, running at 10% treatment for a few days before moving to 50/50, and the ramp days rarely look like the rest of the test because they fall on different weekdays, promotions or traffic sources. Pooling all days weights control toward the ramp period and treatment toward the full-split period, so any difference in baseline conversion between periods appears as a treatment effect, and the pooled split shows a sample-ratio mismatch. Analyze each allocation phase separately and combine with phase weights, or start the readout at the final allocation.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "A Simpson's paradox specific to online experimentation, highlighted in controlled-experiment practice because ramp schedules make the treatment share vary over calendar time."
+    },
+    typicalValues: [
+      "Every day whose split differs from the final allocation needs its own stratum in the analysis",
+      "A pooled 38.6% / 61.4% split on a 50/50 plan is the SRM signature of mixed phases, not necessarily of a broken randomizer",
+      "Run at least one full weekly cycle at the final allocation before the readout"
+    ],
+    implementationNotes: [
+      "Record the allocation percentage per day and carry it as `ramp_phase` on the exposure table.",
+      "Compute the effect within each phase and combine phases with traffic or inverse-variance weights.",
+      "Run SRM checks per phase against that phase's planned split, not the pooled data against 50/50.",
+      "Simplest valid option: start the analysis window when the final allocation begins."
+    ],
+    antiPatterns: [
+      "Summing users and conversions across a 10% ramp and a 50/50 phase, then dividing.",
+      "Filing an SRM alarm as a randomizer bug when it comes from planned ramp phases.",
+      "Ramping on a promo weekend, running 50/50 on weekdays and pooling the two."
+    ],
+    triggerPhrases: [
+      "ramped the experiment",
+      "10 percent then 50 percent",
+      "srm after ramp up",
+      "pooled across ramp",
+      "gradual rollout analysis",
+      "treatment share changed mid test"
+    ],
+    companionTerms: ["simpsons-paradox", "sample-ratio-mismatch-srm", "yule-simpson-aggregation-check"],
+    relatedTerms: ["novelty-primacy-effects", "peeking-problem-p-hacking", "aa-test-calibration", "triggered-analysis-dilution"],
+    promptRule: "Analyze ramp phases separately and combine them with phase weights, or start the readout at the final allocation.",
+    promptAvoid: "pooling users and conversions across different allocation phases.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Treatment has zero effect inside each phase. Pooling puts 90% of the high-converting promo traffic in control, so treatment reads −24.3% and the pooled 38.6% treated share trips an SRM alarm.",
+      leftTable: {
+        name: "exposures_by_phase",
+        columns: ["phase", "days", "arm", "users", "conversions", "conv_rate"],
+        rows: [
+          ["ramp_10", "Fri–Sat promo", "control", 18000, 1440, "8.00%"],
+          ["ramp_10", "Fri–Sat promo", "treatment", 2000, 160, "8.00%"],
+          ["full_50", "Mon–Fri", "control", 25000, 1000, "4.00%"],
+          ["full_50", "Mon–Fri", "treatment", 25000, 1000, "4.00%"]
+        ]
+      },
+      modes: [
+        {
+          id: "pooled",
+          label: "Pooled across phases",
+          sqlSnippet: "SELECT arm,\n       SUM(users) AS users,\n       SUM(conversions) AS conversions,\n       SUM(conversions) * 1.0 / SUM(users) AS conv_rate\nFROM exposures_by_phase\nGROUP BY arm;",
+          outputColumns: ["arm", "users", "conversions", "conv_rate"],
+          outputRows: [
+            ["control", 43000, 2440, "5.67%"],
+            ["treatment", 27000, 1160, "4.30%"]
+          ],
+          status: "error",
+          metricReadout: { label: "Relative lift (pooled)", value: "−24.3%", delta: "SRM: 38.6% treated vs 50% planned" },
+          highlightRows: [1]
+        },
+        {
+          id: "stratified",
+          label: "Within phase, then weighted",
+          sqlSnippet: "SELECT phase,\n       SUM(users) AS users,\n       SUM(CASE WHEN arm = 'treatment' THEN conversions END) * 1.0\n         / SUM(CASE WHEN arm = 'treatment' THEN users END)\n       - SUM(CASE WHEN arm = 'control' THEN conversions END) * 1.0\n         / SUM(CASE WHEN arm = 'control' THEN users END) AS diff,\n       SUM(users) * 1.0 / SUM(SUM(users)) OVER () AS weight\nFROM exposures_by_phase\nGROUP BY phase;",
+          outputColumns: ["phase", "users", "treatment − control", "weight"],
+          outputRows: [
+            ["ramp_10", 20000, "0.00 pp", "0.29"],
+            ["full_50", 50000, "0.00 pp", "0.71"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Phase-weighted lift", value: "0.0%" }
+        },
+        {
+          id: "final",
+          label: "Final allocation only",
+          sqlSnippet: "SELECT arm,\n       SUM(users) AS users,\n       SUM(conversions) AS conversions,\n       SUM(conversions) * 1.0 / SUM(users) AS conv_rate\nFROM exposures_by_phase\nWHERE phase = 'full_50'\nGROUP BY arm;",
+          outputColumns: ["arm", "users", "conversions", "conv_rate"],
+          outputRows: [
+            ["control", 25000, 1000, "4.00%"],
+            ["treatment", 25000, 1000, "4.00%"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Relative lift (50/50 phase)", value: "0.0%", delta: "SRM check passes: 50.0% treated" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "metric-sensitivity-variance",
+    term: "Metric Sensitivity & Winsorization/Capping",
+    aka: ["metric sensitivity", "winsorization", "outlier capping", "capped revenue metric", "metric variance"],
+    domain: "statistics-experimentation-causal",
+    short: "Cap heavy-tailed metrics at a pre-set percentile to gain power without changing who is counted.",
+    definition: "Metric sensitivity is a metric's ability to detect real changes at a given sample size, and heavy-tailed metrics such as revenue per user carry so much variance that realistic effects stay invisible. Winsorizing caps every value above a pre-registered percentile at that percentile, keeping each user in the denominator while removing most of the variance that a few extreme users contribute. Capping changes the estimand slightly, from mean revenue to mean capped revenue, so the cap must be fixed before the readout, applied identically to both arms and reported next to the uncapped estimate.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Part of the online experimentation toolkit for building sensitive metrics, where capping, transformations and proxy metrics are weighed against how faithfully each tracks the business outcome."
+    },
+    typicalValues: [
+      "Cap at the 99th or 99.9th percentile of pooled pre-period or both-arm data",
+      "Measure the variance and MDE gain from capping on historical A/A replays before adopting it",
+      "Deleting outliers instead of capping changes the population and biases the mean downward"
+    ],
+    implementationNotes: [
+      "Compute the cap once on pooled data, for example `PERCENTILE_CONT(0.999) WITHIN GROUP (ORDER BY revenue)`.",
+      "Apply `LEAST(revenue, cap)` to every user in both arms and never drop rows.",
+      "Compare variance and minimum detectable effect for capped and raw metrics on historical A/A data.",
+      "Report capped and uncapped estimates together so tail-driven effects stay visible."
+    ],
+    antiPatterns: [
+      "Removing the top 1% of users from the analysis instead of capping their values.",
+      "Computing the cap separately per arm, which lets the treatment move the cap.",
+      "Tuning the percentile after seeing which one makes the result significant."
+    ],
+    triggerPhrases: [
+      "revenue metric too noisy",
+      "whales dominate the test",
+      "winsorize revenue",
+      "cap outliers",
+      "metric not sensitive enough",
+      "trim the top 1 percent"
+    ],
+    companionTerms: ["mean-vs-median-skewed", "cuped-variance-reduction", "statistical-power-mde"],
+    relatedTerms: ["power-law-heavy-tail-clt", "overall-evaluation-criterion", "twymans-law", "bootstrap-confidence-interval"],
+    promptRule: "Winsorize heavy-tailed metrics at a pre-registered pooled percentile for every user in both arms, and report the uncapped estimate too.",
+    promptAvoid: "deleting outliers or choosing caps after the readout.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "A few whale orders in one arm move its mean revenue while the bulk of users is unchanged: that tail is the variance capping removes. Deleting the top bins instead drags the mean the other way, a bias capping avoids.",
+      metricLabel: "Revenue per user",
+      baselineBins: [42, 20, 14, 10, 7, 4, 2, 1],
+      binLabels: ["$0", "$1–10", "$10–25", "$25–50", "$50–100", "$100–250", "$250–1k", "$1k+"],
+      sliders: [
+        { id: "tailInflate", label: "Whale orders landing in one arm", min: 0, max: 2, step: 0.1, defaultValue: 0.8 },
+        { id: "truncateAbove", label: "Top bins deleted (trimming, not capping)", min: 0, max: 3, step: 1, defaultValue: 0 }
+      ],
+      toggles: [{ id: "showReference", label: "Show the other arm", defaultChecked: true }],
+      statLabel: "Mean Shift %",
+      alertThreshold: 5
+    }
+  },
+  {
+    slug: "holdback-long-term-validation",
+    term: "Long-Term Holdback (Cumulative Lift)",
+    aka: ["long-term holdback", "universal holdout", "cumulative lift validation", "launch holdback", "holdback group"],
+    domain: "statistics-experimentation-causal",
+    short: "Keep a small group on the old experience for months to check whether shipped wins add up.",
+    definition: "Each launched experiment reports its lift over a few weeks, but summing those lifts usually overstates the combined impact because of winner's curse, novelty that fades and wins that cannibalize each other. A long-term holdback keeps a small random slice of users, often 1–5%, on the pre-launch experience for a quarter or more, so the cumulative effect of everything shipped is measured directly. The gap between the summed experiment lifts and the holdback readout calibrates how much to discount future readouts.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Design",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Grounded in the online experimentation practice of validating a launch program's long-run value, because short tests measure the first weeks while the business cares about durable impact."
+    },
+    typicalValues: [
+      "Holdback of 1–5% of traffic, kept for one to two quarters",
+      "Expect the holdback lift to land below the sum of individual readouts; the ratio is your discount factor",
+      "Document the scope: which launches the holdback excludes and which it receives"
+    ],
+    implementationNotes: [
+      "Assign the holdback with a dedicated salt before any of the quarter's experiments launch.",
+      "Gate every in-scope launch behind a flag that keeps holdback users on the old path.",
+      "Read the holdback on the OEC and guardrails with CUPED, because the expected effect is small relative to noise.",
+      "Publish summed lift against holdback lift each quarter and use the ratio to discount new readouts."
+    ],
+    antiPatterns: [
+      "Reporting the sum of ten +1% experiment wins as +10% annual impact.",
+      "Letting the holdback silently receive launches because a flag was forgotten.",
+      "Ending the holdback after two weeks, which reproduces the novelty it is meant to outlast."
+    ],
+    triggerPhrases: [
+      "do our wins add up",
+      "sum of experiment lifts",
+      "long term holdout",
+      "universal holdback",
+      "cumulative impact of launches",
+      "did the gains decay"
+    ],
+    companionTerms: ["novelty-primacy-effects", "winner-curse-magnitude-error", "overall-evaluation-criterion"],
+    relatedTerms: ["goodhart-surrogate-metric-drift", "carryover-effect-re-randomization", "cuped-variance-reduction", "holdout-ghost-ads"],
+    promptRule: "Validate cumulative launch impact against a pre-assigned long-term holdback instead of summing experiment readouts.",
+    promptAvoid: "adding up short-term experiment lifts as annual impact.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Shipped wins carry a launch-time excess (novelty plus winner's curse) that decays. Read at day 14 the program reports about 9.6% against a durable 4% the holdback converges to; move the readout day out and watch the gap close.",
+      xLabel: "Days since launch",
+      yLabel: "Lift vs holdback (%)",
+      xRange: [0, 180],
+      yRange: [0, 16],
+      formulaId: "novelty-decay",
+      sliders: [
+        { id: "trueLift", label: "Durable cumulative lift", min: 0, max: 10, step: 0.5, defaultValue: 4, unit: "%" },
+        { id: "novelty", label: "Launch-time excess (novelty plus winner's curse)", min: 0, max: 10, step: 0.5, defaultValue: 7, unit: "%" },
+        { id: "decayDays", label: "Decay time of the excess", min: 5, max: 60, step: 5, defaultValue: 30, unit: "days" },
+        { id: "stopDay", label: "Readout day", min: 7, max: 175, step: 7, defaultValue: 14, unit: "days" }
+      ],
+      readouts: [
+        { id: "reportedAtStop", label: "Lift reported at the readout", unit: "%" },
+        { id: "steadyState", label: "Lift the holdback converges to", unit: "%" },
+        { id: "biasAtStop", label: "Overstatement at the readout", unit: "%" }
+      ]
+    }
+  },
+  {
+    slug: "bootstrap-confidence-interval",
+    term: "Non-Parametric Bootstrap CI",
+    aka: ["bootstrap", "bootstrap confidence interval", "percentile bootstrap", "BCa interval", "resampling"],
+    domain: "statistics-experimentation-causal",
+    short: "Resample your data with replacement to get intervals for medians, quantiles and messy ratios.",
+    definition: "The non-parametric bootstrap estimates the sampling distribution of a statistic by resampling the observed data with replacement thousands of times and recomputing the statistic each time. It gives usable confidence intervals for medians, percentiles, trimmed means and complex ratios where no clean standard-error formula exists, or where normal-theory intervals assume a symmetry the data does not have. Resampling must respect the dependence structure, resampling users or clusters rather than events, and percentile or BCa intervals should replace the plain ±1.96 × SE interval when the bootstrap distribution is skewed.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Inference & Uncertainty",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Introduced by Bradley Efron as a computational replacement for analytic variance formulas, and widely used in online experimentation for quantile and ratio metrics randomized by user."
+    },
+    typicalValues: [
+      "1,000–2,000 resamples for a standard error; 10,000 for tail percentiles or BCa intervals",
+      "Resample the randomization unit (user, store), never individual events or sessions",
+      "The bootstrap fails for extremes such as the maximum and for very small samples; use permutation or exact methods there"
+    ],
+    implementationNotes: [
+      "Collapse to one row per randomization unit, then resample those rows with replacement within each arm.",
+      "Recompute the full statistic per resample, including ratio numerators and denominators, instead of resampling precomputed per-user ratios.",
+      "Use percentile or BCa intervals when the bootstrap distribution is skewed, and fix the random seed for reproducibility.",
+      "In SQL, a Poisson bootstrap (weight each row by a Poisson(1) draw per replicate) parallelizes across the warehouse."
+    ],
+    antiPatterns: [
+      "Resampling page views when users were randomized, which understates the interval.",
+      "Reporting median ± 1.96 × bootstrap SE when the bootstrap distribution is visibly skewed.",
+      "Running 50 resamples and quoting a 99% interval."
+    ],
+    triggerPhrases: [
+      "confidence interval for the median",
+      "bootstrap the metric",
+      "no formula for the standard error",
+      "ci for a percentile",
+      "resample with replacement",
+      "uncertainty on a ratio metric"
+    ],
+    companionTerms: ["ratio-metrics-delta-method", "mean-vs-median-skewed", "permutation-randomization-test"],
+    relatedTerms: ["power-law-heavy-tail-clt", "metric-sensitivity-variance", "cluster-randomized-experiment", "bayesian-vs-frequentist-ab"],
+    promptRule: "Bootstrap by resampling randomization units with replacement, and use percentile or BCa intervals when the distribution is skewed.",
+    promptAvoid: "resampling events instead of units, and symmetric normal intervals on skewed bootstrap distributions.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey bars are the symmetric normal shape behind median ± 1.96 SE; colored bars are the bootstrap distribution. At the default skew of 1.5, KS against the normal is about 0.10: use percentile or BCa intervals.",
+      metricLabel: "Bootstrap distribution of the median order value (SE units)",
+      baselineBins: [1, 5, 15, 29, 29, 15, 5, 1],
+      binLabels: ["≤ −3", "−3 to −2", "−2 to −1", "−1 to 0", "0 to 1", "1 to 2", "2 to 3", "≥ 3"],
+      sliders: [
+        { id: "skew", label: "Skew of the bootstrap distribution", min: -2, max: 3, step: 0.5, defaultValue: 1.5 },
+        { id: "tailInflate", label: "Extra right-tail mass from large orders", min: 0, max: 1, step: 0.1, defaultValue: 0 }
+      ],
+      toggles: [{ id: "showReference", label: "Show the normal approximation", defaultChecked: true }],
+      statLabel: "KS",
+      alertThreshold: 0.05
+    }
+  },
+  {
+    slug: "permutation-randomization-test",
+    term: "Exact Permutation / Randomization Test",
+    aka: ["permutation test", "randomization test", "randomization inference", "Fisher randomization test", "exact p-value"],
+    domain: "statistics-experimentation-causal",
+    short: "Get valid p-values with few units by reshuffling labels over the possible assignments.",
+    definition: "A randomization test computes the p-value by re-running the treatment assignment many times, or exhaustively, under the null of no effect for any unit, and asking how often a reshuffled difference is as extreme as the observed one. Because the reference distribution comes from the actual assignment mechanism rather than from asymptotic normality, the p-value is exact even with 12 geo markets or 20 stores. It also respects the design: stratified, paired or clustered assignments are permuted within their strata, pairs or clusters.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Inference & Uncertainty",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Goes back to Fisher's framing of randomization as the basis of inference, and is the standard tool in geo experiments and cluster designs where independent units are few."
+    },
+    typicalValues: [
+      "6 treated of 12 markets gives C(12, 6) = 924 assignments, so the smallest two-sided p is 2 ÷ 924 ≈ 0.002",
+      "With fewer than about 20–30 units, prefer exact or Monte-Carlo permutation p-values over z- or t-tests",
+      "10,000 random reshuffles pin a p-value near 0.05 to within about ±0.004"
+    ],
+    implementationNotes: [
+      "Compute the observed statistic, then recompute it for every assignment (or 10,000 random ones) that the original design could have produced.",
+      "Permute within strata or pairs when assignment was stratified, and permute whole clusters when it was clustered.",
+      "Use p = (reshuffled statistics at least as extreme + 1) ÷ (reshuffles + 1).",
+      "Invert the test over a grid of constant effects to get a confidence interval."
+    ],
+    antiPatterns: [
+      "Running a z-test on 6 versus 6 geo markets and quoting p = 0.03.",
+      "Shuffling individual users when markets were the randomized unit.",
+      "Permuting freely across strata in a stratified design."
+    ],
+    triggerPhrases: [
+      "only 12 markets",
+      "small number of geos",
+      "exact p-value",
+      "permutation test",
+      "randomization inference",
+      "too few units for a t-test"
+    ],
+    companionTerms: ["cluster-randomized-experiment", "stratified-randomization", "synthetic-control"],
+    relatedTerms: ["bootstrap-confidence-interval", "aa-test-calibration", "incrementality-geo-lift", "switchback-experiment"],
+    promptRule: "With few randomized units, compute p-values by permuting assignments exactly as the design randomized them.",
+    promptAvoid: "asymptotic z-tests on a handful of markets or stores.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey is the z-approximation; colored is the exact null over all 924 ways to treat 6 of 12 markets, which is wider (a t with 10 df puts the 5% cutoff at 2.23, not 1.96). Spread 1.15 already fails the KS check.",
+      metricLabel: "Null distribution of treated − control (SE units)",
+      baselineBins: [0.2, 6, 61, 242, 383, 242, 61, 6, 0.2],
+      binLabels: ["≤ −3.5", "−3.5 to −2.5", "−2.5 to −1.5", "−1.5 to −0.5", "−0.5 to 0.5", "0.5 to 1.5", "1.5 to 2.5", "2.5 to 3.5", "≥ 3.5"],
+      sliders: [
+        { id: "spread", label: "Exact-null spread relative to the z-approximation", min: 1, max: 1.6, step: 0.05, defaultValue: 1.15 }
+      ],
+      toggles: [{ id: "showReference", label: "Show the z-approximation", defaultChecked: true }],
+      statLabel: "KS",
+      alertThreshold: 0.03
+    }
+  },
+  {
+    slug: "p-value-vs-effect-size",
+    term: "Statistical vs. Practical Significance",
+    aka: ["practical significance", "effect size", "minimum worthwhile effect", "significant but negligible", "clinical significance"],
+    domain: "statistics-experimentation-causal",
+    short: "A tiny p-value says the effect is probably not zero, not that it is big enough to matter.",
+    definition: "A p-value measures how surprising the data would be if there were no effect, and with tens of millions of users even a commercially negligible +0.02 pp lift clears any significance threshold. Practical significance asks whether the estimated effect, and especially its plausible range, clears a threshold that justifies the cost of shipping and maintaining the change. Decisions should compare the confidence interval to a pre-declared minimum worthwhile effect, so a significant but negligible result is not shipped and a non-significant but promising one is not declared dead.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Inference & Uncertainty",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Echoes a long statistical critique of null-hypothesis significance testing, made operational in online experimentation by pairing every readout with a practical-significance boundary."
+    },
+    typicalValues: [
+      "Declare a minimum worthwhile effect per metric before launch, from the cost of building and maintaining the change",
+      "Ship when the whole interval clears the practical threshold; investigate when it straddles it",
+      "A +0.05% relative lift on a 5% conversion rate is only 0.0025 pp absolute"
+    ],
+    implementationNotes: [
+      "Report the effect with its confidence interval, in absolute and relative units, next to every p-value.",
+      "Pre-register a practical-significance threshold per metric and plot the interval against it.",
+      "Translate the effect into business units, such as incremental orders or margin per quarter, before deciding.",
+      "Treat significant-but-negligible results as neutral unless the change is free to keep."
+    ],
+    antiPatterns: [
+      "Celebrating p = 0.0001 on a +0.02% lift that costs more to maintain than it earns.",
+      "Ranking experiments by p-value instead of by effect size and business value.",
+      "Calling a test a failure at p = 0.08 when most of the interval sits above the worthwhile effect."
+    ],
+    triggerPhrases: [
+      "highly significant but tiny",
+      "p value is really small",
+      "is this lift meaningful",
+      "statistically significant result",
+      "effect size",
+      "practical significance"
+    ],
+    companionTerms: ["statistical-power-mde", "overall-evaluation-criterion", "non-inferiority-equivalence-test"],
+    relatedTerms: ["winner-curse-magnitude-error", "bayesian-vs-frequentist-ab", "multiple-testing-fdr-bonferroni", "twymans-law"],
+    promptRule: "Report effect sizes with intervals against a pre-declared minimum worthwhile effect; never decide on the p-value alone.",
+    promptAvoid: "shipping significant-but-negligible effects or ranking tests by p-value.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "20 million visitors per arm: 5.00% against 5.02%. With a flat prior P(B > A) ≈ 99.8%, the Bayesian twin of a one-sided p ≈ 0.002, yet the lift is +0.02 pp. Certainty about the sign says nothing about worth.",
+      calculatorId: "bayesian-beta-update",
+      sliders: [
+        { id: "visitorsA", label: "Visitors in control", min: 10000000, max: 30000000, step: 1000000, defaultValue: 20000000 },
+        { id: "conversionsA", label: "Control conversions", min: 500000, max: 1500000, step: 1000, defaultValue: 1000000 },
+        { id: "visitorsB", label: "Visitors in treatment", min: 10000000, max: 30000000, step: 1000000, defaultValue: 20000000 },
+        { id: "conversionsB", label: "Treatment conversions", min: 500000, max: 1500000, step: 1000, defaultValue: 1004000 }
+      ],
+      verdictLabels: { pass: "Statistically clear, but ask whether the lift is worth shipping", fail: "Not yet distinguishable from zero" }
+    }
+  },
+  {
+    slug: "winner-curse-magnitude-error",
+    term: "Winner's Curse (Type M / Type S Error)",
+    aka: ["winner's curse", "type m error", "type s error", "exaggeration ratio", "significance filter"],
+    domain: "statistics-experimentation-causal",
+    short: "Significant wins from underpowered tests overstate the true lift, often by 2× or more.",
+    definition: "When a test has low power, only estimates that happen to land far from zero cross the significance threshold, so the wins that get reported are systematically inflated, a Type M (magnitude) error. At very low power some significant results even have the wrong sign, a Type S error. The fix is to power tests properly, shrink or discount readouts from low-powered tests, and confirm shipped effects with replications or holdbacks instead of treating the significant estimate as the true lift.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Inference & Uncertainty",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Formalized by Andrew Gelman and John Carlin as Type M and Type S errors, and central to online experimentation discussions of why summed experiment wins rarely materialize."
+    },
+    typicalValues: [
+      "Expected exaggeration of significant estimates at α = 5%: about 1.1× at 80% power, 1.4× at 50%, 2.3× at 20%",
+      "Discount or replicate readouts from tests powered below 50% before planning around the number",
+      "Type S risk becomes material only at very low power, around 10% or less"
+    ],
+    implementationNotes: [
+      "Run a design analysis: given a plausible true effect from past tests, compute power, expected exaggeration and the Type S rate.",
+      "Shrink low-powered readouts toward the historical distribution of effects (empirical Bayes) before forecasting impact.",
+      "Replicate surprising wins, or confirm them in a long-term holdback, before adding them to roadmaps.",
+      "Size tests on realistic effect sizes from your own experiment history, not on hoped-for lifts."
+    ],
+    antiPatterns: [
+      "Forecasting annual revenue from the point estimate of a barely significant, underpowered test.",
+      "Concluding a test was well powered because it came out significant.",
+      "Summing significant lifts across a program without any shrinkage."
+    ],
+    triggerPhrases: [
+      "lift was smaller after launch",
+      "result didn't replicate",
+      "winner's curse",
+      "overestimated lift",
+      "underpowered test but significant",
+      "why did the win shrink"
+    ],
+    companionTerms: ["statistical-power-mde", "hierarchical-bayesian-shrinkage", "holdback-long-term-validation"],
+    relatedTerms: ["p-value-vs-effect-size", "regression-to-the-mean", "twymans-law", "bayesian-vs-frequentist-ab"],
+    promptRule: "Treat significant estimates from underpowered tests as inflated: shrink, replicate or validate them before forecasting.",
+    promptAvoid: "taking the point estimate of a low-powered significant test as the true lift.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Estimates from many tests of a true +1% lift with a 1.5% standard error. Drop the 6 non-significant bins and the survivors average about +3.3%, a 3.3× exaggeration (Mean Shift here is measured on bin positions).",
+      metricLabel: "Estimated lift across underpowered tests (true lift +1%)",
+      baselineBins: [3, 13.5, 41, 80, 100, 80, 41, 13.5, 3],
+      binLabels: ["−3%", "−2%", "−1%", "0%", "+1%", "+2%", "+3%", "+4%", "+5%"],
+      sliders: [
+        { id: "truncateBelow", label: "Bins dropped as not significant", min: 0, max: 6, step: 1, defaultValue: 0 },
+        { id: "spread", label: "Noise of each estimate (lower power →)", min: 0.6, max: 1.6, step: 0.1, defaultValue: 1 }
+      ],
+      toggles: [{ id: "showReference", label: "Show all estimates", defaultChecked: true }],
+      statLabel: "Mean Shift %",
+      alertThreshold: 10
+    }
+  },
+  {
+    slug: "hierarchical-bayesian-shrinkage",
+    term: "Hierarchical Empirical Bayes Shrinkage",
+    aka: ["empirical bayes", "shrinkage estimator", "partial pooling", "james-stein estimator", "beta-binomial prior"],
+    domain: "statistics-experimentation-causal",
+    short: "Pull noisy small-segment estimates toward the overall mean so 3-of-5 doesn't rank first.",
+    definition: "Rankings of segments, stores, creatives or SKUs by raw rate are dominated by the smallest groups, because a segment with 3 conversions in 5 visits shows a 60% rate that is mostly noise. Hierarchical or empirical Bayes models treat each group's true rate as a draw from a shared distribution estimated from all groups, and report a posterior that blends the group's own data with the global mean in proportion to how much data it has. Large groups barely move, small groups shrink heavily, and the shrunk estimates predict future performance better than raw rates.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Inference & Uncertainty",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Rooted in the James-Stein result and empirical Bayes methods, and used across experimentation and analytics to stabilize per-segment effects, rates and rankings."
+    },
+    typicalValues: [
+      "Beta-binomial posterior rate = (conversions + α) ÷ (visits + α + β), with α and β fit across all groups",
+      "Weight on a group's own data = n ÷ (n + k), where k = within-group variance ÷ between-group variance",
+      "Rank on the posterior mean or a lower credible bound, never on the raw rate"
+    ],
+    implementationNotes: [
+      "Fit the prior from all groups (method of moments or beta-binomial maximum likelihood) and store α and β.",
+      "Compute posterior means in SQL as `(conversions + a) / (visits + a + b)` joined to the fitted prior.",
+      "For per-segment treatment effects, fit a multilevel model with segment random effects instead of separate regressions.",
+      "Validate by checking that shrunk estimates predict a later period better than raw rates."
+    ],
+    antiPatterns: [
+      "Ranking creatives by click-through rate and promoting one with 2 clicks in 4 impressions.",
+      "Running a separate significance test per segment and headlining the biggest raw effect.",
+      "Using a flat Beta(1, 1) prior for every group when hundreds of groups are available to learn the prior."
+    ],
+    triggerPhrases: [
+      "small segments rank highest",
+      "top performers have tiny samples",
+      "rank stores by conversion rate",
+      "empirical bayes",
+      "shrink the estimates",
+      "noisy segment-level results"
+    ],
+    companionTerms: ["regression-to-the-mean", "heterogeneous-treatment-effect-cate", "bayesian-vs-frequentist-ab"],
+    relatedTerms: ["winner-curse-magnitude-error", "multiple-testing-fdr-bonferroni", "simpsons-paradox", "customer-heterogeneity-whale"],
+    promptRule: "Rank and report group-level rates or effects on empirical Bayes posteriors that shrink small groups toward the global mean.",
+    promptAvoid: "ranking groups on raw rates from tiny samples.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Segments whose raw rate sits above z = 2 average a raw z of 2.37. With only 30% of their spread being real signal, the shrunk estimate is 0.71: most of the apparent outperformance was noise, and a retest would show it.",
+      xLabel: "Raw segment estimate (z vs the global mean)",
+      yLabel: "Shrunk estimate (z)",
+      xRange: [-3, 3],
+      yRange: [-3, 3],
+      formulaId: "regression-to-mean",
+      sliders: [
+        { id: "reliability", label: "Weight on the segment's own data, n ÷ (n + k)", min: 0.05, max: 1, step: 0.05, defaultValue: 0.3 },
+        { id: "selectZ", label: "Ranking cutoff: segments above this raw z", min: 0, max: 3, step: 0.1, defaultValue: 2 }
+      ],
+      readouts: [
+        { id: "groupMeanAtSelection", label: "Raw mean of top-ranked segments", unit: "z" },
+        { id: "groupMeanAtRetest", label: "Shrunk estimate of the same segments", unit: "z" },
+        { id: "phantomChange", label: "Noise removed by shrinkage", unit: "z" }
+      ]
+    }
+  },
+  {
+    slug: "cupac-ml-variance-reduction",
+    term: "CUPAC (ML-Predicted Pre-Experiment Covariate)",
+    aka: ["CUPAC", "ML-based variance reduction", "control using predictions as covariates", "prediction-adjusted CUPED", "machine-learning covariate adjustment"],
+    domain: "statistics-experimentation-causal",
+    short: "CUPED with an ML prediction as the covariate: more variance explained, same unbiased estimator.",
+    definition: "CUPAC replaces CUPED's single pre-period covariate with the prediction of a machine-learning model trained on many pre-experiment features, such as past visits, tenure, device and prior spend. Because variance reduction scales with the squared correlation between covariate and outcome, a prediction correlating 0.8 with the outcome removes 64% of the variance, against 36% for a raw pre-period metric correlating 0.6. The estimator stays unbiased as long as every feature is measured before assignment and the model is trained on data that excludes the experiment period.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Inference & Uncertainty",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Grew out of marketplace experimentation teams extending CUPED, and keeps the controlled-experiment guarantee that adjustment uses only pre-treatment information."
+    },
+    typicalValues: [
+      "Variance kept = 1 − ρ², so moving from ρ = 0.6 to ρ = 0.8 cuts the variance kept from 64% to 36%",
+      "Train on a pre-period window that ends before the experiment starts",
+      "Features must be pre-assignment only; any post-exposure feature biases the effect estimate"
+    ],
+    implementationNotes: [
+      "Train a model, for example gradient-boosted trees, to predict the outcome metric from pre-period features on historical users.",
+      "Score every experiment user with features frozen at assignment time and store the prediction as the covariate.",
+      "Apply the standard CUPED adjustment with θ = cov(Y, Ŷ) ÷ var(Ŷ) pooled across arms.",
+      "Compare adjusted and raw metric variance on A/A data to confirm the gain."
+    ],
+    antiPatterns: [
+      "Including features logged after assignment, such as sessions during the test, in the prediction model.",
+      "Training the model on the experiment period itself.",
+      "Fitting θ separately per arm, which reintroduces bias."
+    ],
+    triggerPhrases: [
+      "cupac",
+      "ml covariate for variance reduction",
+      "better than cuped",
+      "use a model to reduce variance",
+      "predicted outcome as covariate",
+      "speed up experiments with machine learning"
+    ],
+    companionTerms: ["cuped-variance-reduction", "statistical-power-mde", "data-leakage"],
+    relatedTerms: ["double-machine-learning-dml", "stratified-randomization", "feature-store-point-in-time", "metric-sensitivity-variance"],
+    promptRule: "Use an ML prediction built only from pre-assignment features as the CUPED covariate, with θ pooled across arms.",
+    promptAvoid: "post-exposure features or experiment-period training data in the covariate model.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "CUPAC runs the CUPED estimator with an ML prediction as the covariate. At ρ = 0.8 it keeps 36% of the variance, 14,400 users per variant instead of 40,000; slide ρ to 0.6, a weaker single-metric covariate, to compare.",
+      calculatorId: "cuped-variance",
+      sliders: [
+        { id: "rho", label: "Correlation of the ML prediction with the outcome", min: 0, max: 0.95, step: 0.05, defaultValue: 0.8 },
+        { id: "baselineN", label: "Unadjusted users per variant", min: 5000, max: 100000, step: 5000, defaultValue: 40000 }
+      ],
+      toggles: [{ id: "enableCuped", label: "Apply the CUPAC adjustment", defaultChecked: true }],
+      verdictLabels: { pass: "Meaningful variance reduction", fail: "Little or no variance reduction" }
+    }
+  },
+  {
+    slug: "contextual-bandit-exploration",
+    term: "Contextual Bandit & Thompson Sampling",
+    aka: ["contextual bandit", "personalized allocation", "explore-exploit", "LinUCB", "propensity logging"],
+    domain: "statistics-experimentation-causal",
+    short: "Allocate traffic per context to the likely-best arm, logging propensities for offline evaluation.",
+    definition: "A contextual bandit chooses an action for each user, such as which offer or ranking to show, based on their features, and updates its policy as rewards arrive, trading exploration of uncertain actions against exploitation of the best-known one. Thompson sampling draws from each action's posterior reward and plays the highest draw, so allocation shifts toward winners at the rate the evidence supports. Unlike an A/B test it optimizes cumulative reward rather than estimating one clean effect, so every decision's propensity must be logged to evaluate new policies offline with inverse propensity scoring.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Inference & Uncertainty",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Sits where online experimentation meets reinforcement learning, borrowing causal-inference reweighting to evaluate policies from logged, non-uniform decisions."
+    },
+    typicalValues: [
+      "Keep an exploration floor, such as a 5% minimum propensity per eligible arm, so offline evaluation stays possible",
+      "Log the propensity of the chosen action with every decision; without it IPS evaluation is impossible",
+      "Prefer an A/B test when you need a durable effect estimate or the outcome arrives weeks later"
+    ],
+    implementationNotes: [
+      "Log context, action, propensity and reward for every decision in an append-only table.",
+      "Start with Thompson sampling on a Bayesian linear or logistic reward model per action.",
+      "Evaluate a candidate policy offline with IPS or doubly robust estimators on the logs before deploying it.",
+      "Reserve a small uniformly random slice of traffic as a clean benchmark."
+    ],
+    antiPatterns: [
+      "Reading the bandit's per-arm conversion rates as unbiased treatment effects.",
+      "Discarding propensities, then trying to evaluate a new policy from the logs.",
+      "Running a bandit on an outcome measured weeks later, so the policy learns from stale rewards."
+    ],
+    triggerPhrases: [
+      "personalize which offer to show",
+      "explore exploit",
+      "thompson sampling",
+      "contextual bandit",
+      "auto-allocate traffic to the winner",
+      "offline policy evaluation"
+    ],
+    companionTerms: ["multi-armed-bandit", "inverse-probability-weighting-ipw", "bayesian-vs-frequentist-ab"],
+    relatedTerms: ["heterogeneous-treatment-effect-cate", "feedback-loop-selection-bias", "overall-evaluation-criterion", "positivity-common-support"],
+    promptRule: "Use a bandit to maximize cumulative reward, log every decision's propensity, and evaluate new policies offline with IPS.",
+    promptAvoid: "reading adaptive-allocation logs as clean A/B effects or dropping propensities.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "When the best arm per context beats the rest by 25% (1.25 pp), an 80k-user A/B then ship loses 500 conversions by 200k users, ε-greedy 125 and the Thompson rate about 107. Shrink the lift and the A/B catches up.",
+      xLabel: "Users seen (thousands)",
+      yLabel: "Cumulative conversions lost",
+      xRange: [1, 200],
+      yRange: [0, 800],
+      formulaId: "bandit-regret",
+      sliders: [
+        { id: "lift", label: "Best arm's relative lift within a context", min: 5, max: 30, step: 1, defaultValue: 25, unit: "%" },
+        { id: "testN", label: "A/B test length", min: 10, max: 150, step: 10, defaultValue: 80, unit: "k" },
+        { id: "epsilon", label: "ε-greedy exploration share", min: 0, max: 30, step: 1, defaultValue: 10, unit: "%" }
+      ],
+      readouts: [
+        { id: "abRegret", label: "Fixed A/B, then ship" },
+        { id: "epsRegret", label: "ε-greedy" },
+        { id: "tsRegret", label: "Thompson sampling rate" }
+      ]
+    }
+  },
+  {
+    slug: "power-law-heavy-tail-clt",
+    term: "Heavy-Tail CLT Breakdown",
+    aka: ["heavy tails", "power law distribution", "central limit theorem failure", "fat-tailed metric", "whale-driven variance"],
+    domain: "statistics-experimentation-causal",
+    short: "When a few whales dominate, sample means converge slowly and normal intervals mislead.",
+    definition: "The central limit theorem promises approximately normal sample means only when the variance is finite and the sample is large relative to the tail, and power-law revenue, contract values or order sizes violate that in practice. With a tail exponent near 2, a single enterprise contract can swing the mean of 10,000 accounts, the sampling distribution stays skewed, and nominal 95% intervals cover far less often than advertised. Detect it by checking what share of the total the top 0.1% of units holds and by measuring skewness, then cap, transform, stratify or switch to quantile or rank-based metrics.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Inference & Uncertainty",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Draws on heavy-tail statistics and on the controlled-experiment habit of checking which users drive a metric before trusting a normal-theory interval."
+    },
+    typicalValues: [
+      "Controlled-experiment rule of thumb: the normal approximation needs about 355 × skewness² units",
+      "A Pareto tail exponent α ≤ 2 means the variance does not exist, so no sample size rescues the t-test",
+      "If the top 0.1% of units hold a double-digit share of the total, a handful of units decides the readout"
+    ],
+    implementationNotes: [
+      "Inspect the tail: share of the total held by the top 0.1% and 1% of units, plus a log-log survival plot.",
+      "Compute skewness per metric and flag metrics whose sample size falls short of 355 × skewness².",
+      "Cap at a pre-registered percentile, model log values, or use quantile and rank metrics for the decision.",
+      "Stratify or pair the largest units before randomization so they cannot all land in one arm."
+    ],
+    antiPatterns: [
+      "Trusting a t-test on enterprise contract value because N = 10,000 sounds large.",
+      "Reporting a significant revenue lift that disappears when one customer is removed.",
+      "Log-transforming revenue and still describing the result as a change in mean revenue."
+    ],
+    triggerPhrases: [
+      "one customer drives the result",
+      "enterprise deals skew the test",
+      "heavy tailed revenue",
+      "is the sample big enough for clt",
+      "whale customers",
+      "power law metric"
+    ],
+    companionTerms: ["metric-sensitivity-variance", "mean-vs-median-skewed", "bootstrap-confidence-interval"],
+    relatedTerms: ["stratified-randomization", "customer-heterogeneity-whale", "twymans-law", "box-cox-variance-stabilization"],
+    promptRule: "Check skewness and top-unit share before trusting normal-theory intervals; cap, transform or stratify heavy-tailed metrics.",
+    promptAvoid: "t-tests on whale-dominated metrics justified only by a large N.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Account contract values against a thinner-tailed sample. Thickening the whale tail to 1.0 moves the mean 13.2% while the bars holding most accounts barely change: the mean is a bet on a few contracts.",
+      metricLabel: "Annual contract value per account",
+      baselineBins: [55, 22, 11, 6, 3, 2, 1],
+      binLabels: ["<$1k", "$1–5k", "$5–20k", "$20–50k", "$50–200k", "$200k–1M", "$1M+"],
+      sliders: [
+        { id: "tailInflate", label: "Weight of the whale tail", min: 0, max: 2, step: 0.1, defaultValue: 1 }
+      ],
+      toggles: [{ id: "showReference", label: "Show a thinner-tailed sample", defaultChecked: true }],
+      statLabel: "Mean Shift %",
+      alertThreshold: 10
+    }
+  },
+  {
+    slug: "parallel-trends-assumption",
+    term: "Parallel Trends Assumption & Pre-Trend Check",
+    aka: ["parallel trends", "pre-trend test", "event study plot", "placebo test", "common trends assumption"],
+    domain: "statistics-experimentation-causal",
+    short: "DiD is only as good as the claim that groups would have moved together; test the pre-period.",
+    definition: "Difference-in-differences identifies a causal effect only if the treated and comparison groups would have followed parallel paths without the treatment, an assumption about an unobservable counterfactual. It cannot be proven, but it can be stress-tested: an event-study plot of leads and lags should show pre-period coefficients near zero, and placebo tests that fake an earlier launch date or use an outcome the treatment cannot touch should find nothing. When pre-trends diverge the estimate absorbs the divergence, so the remedy is a better comparison group, synthetic control, or an explicit sensitivity analysis of how much violation the conclusion tolerates.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Grounded in causal-identification reasoning, where the counterfactual path of the treated group is an assumption that must be justified and stress-tested rather than taken for granted."
+    },
+    typicalValues: [
+      "Show at least 4–8 pre-periods in the event study before trusting the post-period effect",
+      "A linear pre-trend gap of g per period biases DiD by g × the distance between the pre and post window centers",
+      "Pre-trend tests have low power: no significant pre-trend is not proof of parallel trends"
+    ],
+    implementationNotes: [
+      "Estimate an event study with leads and lags, `y ~ Σ 1[t − launch = k] × treated + unit FE + period FE`, omitting k = −1.",
+      "Plot the lead coefficients with confidence intervals and inspect them before reading any post-period effect.",
+      "Run placebo tests: a fake launch date inside the pre-period and an outcome the treatment cannot affect.",
+      "If pre-trends diverge, re-match the comparison group on pre-period trajectories or switch to synthetic control."
+    ],
+    antiPatterns: [
+      "Reporting a DiD estimate with no pre-period plot.",
+      "Treating p > 0.05 on the pre-trend coefficients as proof that the assumption holds.",
+      "Choosing the comparison group after seeing which one gives the biggest effect."
+    ],
+    triggerPhrases: [
+      "parallel trends",
+      "pre-trend check",
+      "event study plot",
+      "placebo test for did",
+      "were the groups trending the same",
+      "did assumption violated"
+    ],
+    companionTerms: ["difference-in-differences", "synthetic-control", "sensitivity-analysis-unobserved"],
+    relatedTerms: ["staggered-did-twfe-bias", "counterfactual-potential-outcomes", "incrementality-geo-lift", "regression-to-the-mean"],
+    promptRule: "Show an event-study plot with flat pre-period leads and placebo checks before trusting any difference-in-differences estimate.",
+    promptAvoid: "DiD estimates reported without pre-trend evidence.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "The treated market already grows 0.2 orders a week faster than control before launch, so DiD reports +7.5 against a true +5.0. Set the pre-trend gap to 0 and the dashed counterfactual tracks the treated line until launch.",
+      xLabel: "Week",
+      yLabel: "Weekly orders (index)",
+      xRange: [0, 24],
+      yRange: [90, 160],
+      formulaId: "did-parallel-trends",
+      sliders: [
+        { id: "trendGap", label: "Pre-period trend gap (treated − control, per week)", min: -0.5, max: 0.5, step: 0.05, defaultValue: 0.2 },
+        { id: "effect", label: "True launch effect", min: 0, max: 10, step: 0.5, defaultValue: 5 }
+      ],
+      readouts: [
+        { id: "didEstimate", label: "DiD estimate" },
+        { id: "trueEffect", label: "True effect" },
+        { id: "bias", label: "Bias from diverging trends" }
+      ]
+    }
+  },
+  {
+    slug: "staggered-did-twfe-bias",
+    term: "Staggered DiD & TWFE Negative-Weight Bias",
+    aka: ["staggered difference-in-differences", "TWFE bias", "negative weights", "Callaway-Sant'Anna", "forbidden comparison"],
+    domain: "statistics-experimentation-causal",
+    short: "Naive TWFE on staggered rollouts uses already-treated units as controls and biases the effect.",
+    definition: "When units adopt a treatment at different times, the standard two-way fixed effects regression averages every possible 2×2 comparison, including ones where already-treated units serve as controls for later adopters. If effects grow over time, those forbidden comparisons subtract part of the early adopters' growing effect, putting negative weight on some cohorts and dragging the estimate down or even flipping its sign. Heterogeneity-robust estimators such as Callaway and Sant'Anna or Sun and Abraham compute cohort-by-period effects against never-treated or not-yet-treated units only, then aggregate them with explicit weights.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Part of the recent difference-in-differences literature (Goodman-Bacon, Callaway and Sant'Anna, Sun and Abraham) that brought identification discipline to the most common observational design in analytics."
+    },
+    typicalValues: [
+      "TWFE is safe only when adoption timing is common or effects are constant over time and across cohorts",
+      "A Goodman-Bacon decomposition shows how much weight sits on later-versus-already-treated comparisons",
+      "Keep a never-treated or not-yet-treated group; without one, late-period effects are not identified"
+    ],
+    implementationNotes: [
+      "Tabulate adoption cohorts by first treated period before choosing an estimator.",
+      "Estimate ATT(g, t) per cohort and period against never-treated or not-yet-treated units (R `did`, Python `csdid` or `differences`).",
+      "Aggregate to an overall ATT or an event-time profile with explicit, non-negative weights.",
+      "Run a Goodman-Bacon decomposition on the naive TWFE to show where its bias comes from."
+    ],
+    antiPatterns: [
+      "Running `y ~ treated + unit FE + period FE` on a feature rolled out market by market over a year.",
+      "Reading a negative TWFE coefficient as harm when every cohort's own effect is positive.",
+      "Dropping the never-treated group, leaving only already-treated units as late controls."
+    ],
+    triggerPhrases: [
+      "staggered rollout",
+      "rolled out at different times",
+      "two way fixed effects",
+      "twfe did",
+      "callaway sant'anna",
+      "markets launched in waves"
+    ],
+    companionTerms: ["difference-in-differences", "parallel-trends-assumption", "counterfactual-potential-outcomes"],
+    relatedTerms: ["synthetic-control", "heterogeneous-treatment-effect-cate", "incrementality-geo-lift", "simpsons-paradox"],
+    promptRule: "For staggered adoption, estimate cohort-by-period effects against never- or not-yet-treated units and aggregate with explicit weights.",
+    promptAvoid: "naive two-way fixed effects regressions on staggered rollouts with time-varying effects.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Effects grow each week after adoption. Naive TWFE reports 2.20 against a true average of 3.50, because one hidden comparison uses already-treated early adopters as controls and gets −1.0 for the late cohort's +2.0.",
+      leftTable: {
+        name: "orders_by_cohort",
+        columns: ["cohort", "first_treated", "week_1", "week_2", "week_3", "week_4"],
+        rows: [
+          ["early", "week 2", 10, 12, 14, 16],
+          ["late", "week 4", 10, 10, 10, 12],
+          ["never", "—", 10, 10, 10, 10]
+        ]
+      },
+      modes: [
+        {
+          id: "twfe",
+          label: "Naive TWFE",
+          sqlSnippet: "-- two-way fixed effects on the cohort × week panel\n-- orders ~ treated + C(cohort) + C(week)\nSELECT coef AS twfe_effect\nFROM regression_output\nWHERE term = 'treated';",
+          outputColumns: ["estimator", "estimate", "true average effect"],
+          outputRows: [["TWFE β", "2.20", "3.50"]],
+          status: "error",
+          metricReadout: { label: "TWFE estimate", value: "2.20", delta: "−1.30 vs the true 3.50" },
+          highlightRows: [0]
+        },
+        {
+          id: "bacon",
+          label: "The 2×2s inside TWFE",
+          sqlSnippet: "-- Goodman-Bacon decomposition: every 2×2 DiD TWFE averages\n-- late vs early uses early adopters, already treated, as the control\nSELECT comparison, window_weeks, treated_change, control_change,\n       treated_change - control_change AS did_2x2\nFROM bacon_components;",
+          outputColumns: ["comparison", "window", "treated change", "control change", "2×2 DiD"],
+          outputRows: [
+            ["early vs never", "weeks 1–4", "+4.0", "0.0", "+4.0"],
+            ["late vs never", "weeks 1–4", "+2.0", "0.0", "+2.0"],
+            ["early vs late (not yet treated)", "weeks 1–3", "+3.0", "0.0", "+3.0"],
+            ["late vs early (already treated)", "weeks 2–4", "+2.0", "+3.0", "−1.0"]
+          ],
+          status: "warn",
+          metricReadout: { label: "Forbidden comparison", value: "−1.0", delta: "late cohort's true effect is +2.0" },
+          highlightRows: [3]
+        },
+        {
+          id: "cs",
+          label: "Callaway–Sant'Anna ATT(g, t)",
+          sqlSnippet: "SELECT cohort, week,\n       (y_t - y_base) - (ctrl_t - ctrl_base) AS att_gt\nFROM cohort_week_panel\nWHERE control_group IN ('never', 'not_yet_treated');",
+          outputColumns: ["cohort", "week", "ATT(g, t)", "control group"],
+          outputRows: [
+            ["early", "week 2", "2.0", "late + never"],
+            ["early", "week 3", "4.0", "late + never"],
+            ["early", "week 4", "6.0", "never"],
+            ["late", "week 4", "2.0", "never"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Average ATT across cohort-weeks", value: "3.50" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "heterogeneous-treatment-effect-cate",
+    term: "Heterogeneous Treatment Effect (CATE / Uplift)",
+    aka: ["heterogeneous effects", "causal targeting", "conditional average treatment effect", "segment-level effects", "treatment effect heterogeneity"],
+    domain: "statistics-experimentation-causal",
+    short: "The average effect hides who is helped and who is harmed; target persuadables, not sure things.",
+    definition: "The average treatment effect blends users who respond strongly, users who would convert anyway, users who never will, and users the treatment actively pushes away. The conditional average treatment effect (CATE) estimates the effect as a function of user features, and uplift models rank users by predicted incremental response rather than by predicted outcome. Targeting on CATE treats only the persuadables, which raises total incremental impact and avoids the sleeping dogs, but segment-level effects need honest validation because searching many segments manufactures false heterogeneity.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Joins causal inference's counterfactual framing with machine learning such as causal forests and meta-learners, so targeting rests on estimated counterfactual differences rather than on correlations with the outcome."
+    },
+    typicalValues: [
+      "Four uplift quadrants: persuadables, sure things, lost causes and sleeping dogs (negative effect)",
+      "Evaluate uplift models with Qini or uplift curves on a randomized holdout, never on observational data",
+      "Pre-register a few hypothesized segments; treat discovered segments as hypotheses for a confirmation test"
+    ],
+    implementationNotes: [
+      "Train on randomized experiment data so treatment is independent of the features.",
+      "Fit a meta-learner (T-, X- or DR-learner) or a causal forest to estimate CATE per user.",
+      "Rank users by predicted uplift and validate with a Qini curve on a held-out randomized sample.",
+      "Deploy targeting with a random control slice so the true incremental effect stays measurable."
+    ],
+    antiPatterns: [
+      "Targeting the users with the highest predicted conversion, who are mostly sure things.",
+      "Slicing an experiment into 40 segments and announcing the best one as a discovery.",
+      "Shipping to everyone because the ATE is positive while one segment is harmed."
+    ],
+    triggerPhrases: [
+      "who responds to the treatment",
+      "uplift model",
+      "target only users who benefit",
+      "effect differs by segment",
+      "conditional average treatment effect",
+      "persuadables"
+    ],
+    companionTerms: ["counterfactual-potential-outcomes", "multiple-testing-fdr-bonferroni", "hierarchical-bayesian-shrinkage"],
+    relatedTerms: ["churn-propensity-vs-uplift", "double-machine-learning-dml", "contextual-bandit-exploration", "simpsons-paradox"],
+    promptRule: "Estimate CATE on randomized data and target by predicted uplift, validated with a Qini curve on a holdout.",
+    promptAvoid: "targeting by predicted outcome or mining many segments for post-hoc heterogeneity.",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "Incremental conversions from a retention offer across 100,000 users. The +1.2 pp average hides +12 pp persuadables and −6 pp sleeping dogs; uplift targeting earns more by treating 15% of users, while a response model earns nothing.",
+      modes: [
+        {
+          id: "full",
+          label: "Full rollout (ATE)",
+          root: {
+            label: "Incremental conversions, all 100,000 treated",
+            value: "1,200",
+            children: [
+              { label: "Persuadables (15,000 · +12 pp)", value: "1,800", badge: "✓ helped" },
+              { label: "Sure things (30,000 · 0 pp)", value: "0", badge: "wasted offer" },
+              { label: "Lost causes (45,000 · 0 pp)", value: "0", badge: "wasted offer" },
+              { label: "Sleeping dogs (10,000 · −6 pp)", value: "-600", badge: "harmed" }
+            ]
+          },
+          reconciliationNote: "ATE = +1.2 pp: 1,800 conversions gained minus 600 lost, and 85% of treated users add nothing or cost a conversion."
+        },
+        {
+          id: "uplift",
+          label: "Target persuadables (uplift model)",
+          root: {
+            label: "Incremental conversions, 15,000 treated",
+            value: "1,800",
+            children: [
+              { label: "Persuadables (15,000 · +12 pp)", value: "1,800", badge: "✓ treated" },
+              { label: "Sure things", value: "0", badge: "not treated" },
+              { label: "Lost causes", value: "0", badge: "not treated" },
+              { label: "Sleeping dogs", value: "0", badge: "not treated" }
+            ]
+          },
+          reconciliationNote: "+1,800 from treating 15% of users: 50% more incremental conversions than the full rollout at 15% of the offer cost."
+        },
+        {
+          id: "response",
+          label: "Target likeliest buyers (response model)",
+          root: {
+            label: "Incremental conversions, 30,000 likeliest buyers treated",
+            value: "0",
+            children: [
+              { label: "Sure things (30,000 · 0 pp)", value: "0", badge: "treated, no lift" },
+              { label: "Persuadables", value: "0", badge: "not treated" },
+              { label: "Lost causes", value: "0", badge: "not treated" },
+              { label: "Sleeping dogs", value: "0", badge: "not treated" }
+            ]
+          },
+          reconciliationNote: "A response model picks users who buy anyway: high observed conversion, zero incremental conversions."
+        }
+      ]
+    }
+  },
+  {
+    slug: "double-machine-learning-dml",
+    term: "Double / Debiased Machine Learning (DML)",
+    aka: ["double machine learning", "DML", "debiased machine learning", "cross-fitting", "orthogonalized estimation"],
+    domain: "statistics-experimentation-causal",
+    short: "Residualize treatment and outcome with cross-fitted ML models, then regress residual on residual.",
+    definition: "Double machine learning estimates a treatment effect in the presence of many confounders by fitting two flexible models, one predicting the outcome and one predicting the treatment from the confounders, then regressing the outcome residuals on the treatment residuals. The residualization makes the final estimate insensitive to small errors in either nuisance model (Neyman orthogonality), which removes the regularization bias of plugging a Lasso or boosted model straight into a regression. Cross-fitting, training nuisance models on some folds and predicting on the others, keeps overfitting out of the residuals and preserves valid confidence intervals.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Developed by Chernozhukov and coauthors, it pairs identification by adjustment for observed confounders with modern machine learning while preserving valid inference."
+    },
+    typicalValues: [
+      "5-fold cross-fitting is a common default; repeat over several random splits and take the median",
+      "DML still assumes no unobserved confounding: it adjusts better, it does not identify more",
+      "Check overlap first: treatment residuals with near-zero variance mean no comparable units"
+    ],
+    implementationNotes: [
+      "Choose confounders from a causal DAG: pre-treatment variables only, no mediators or colliders.",
+      "Fit the outcome model g(X) and treatment model m(X) with cross-fitting, for example `DoubleMLPLR` in DoubleML or `LinearDML` in EconML.",
+      "Regress Y − ĝ(X) on T − m̂(X) to get the effect and its standard error.",
+      "Report sensitivity to unobserved confounding alongside the estimate."
+    ],
+    antiPatterns: [
+      "Putting 300 features, post-treatment ones included, into the nuisance models because ML can handle it.",
+      "Fitting nuisance models and computing residuals on the same rows without cross-fitting.",
+      "Reading the treatment coefficient from a single Lasso regression as causal."
+    ],
+    triggerPhrases: [
+      "double machine learning",
+      "debiased machine learning",
+      "many confounders",
+      "causal effect with ml",
+      "cross-fitting",
+      "econml"
+    ],
+    companionTerms: ["confounding-backdoor-criterion", "positivity-common-support", "sensitivity-analysis-unobserved"],
+    relatedTerms: ["propensity-score-matching", "inverse-probability-weighting-ipw", "cupac-ml-variance-reduction", "causal-dag-structural"],
+    promptRule: "Estimate effects with cross-fitted outcome and treatment models on DAG-chosen pre-treatment confounders, then regress residual on residual.",
+    promptAvoid: "treatment coefficients read from one regularized regression, or DML without cross-fitting.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Illustrative setup with a true effect of +$8 in 90-day spend. Step through the scenarios to see where regularization and overfitting bias enter, and how cross-fitted, orthogonalized residuals remove them.",
+      nodes: [
+        { id: "x", label: "Confounders X (300 pre-period features)", layer: "Pre-treatment" },
+        { id: "t", label: "Discount offered (T)", layer: "Treatment" },
+        { id: "y", label: "90-day spend (Y)", layer: "Outcome" },
+        { id: "gy", label: "Outcome model ĝ(X)", layer: "Nuisance model" },
+        { id: "mt", label: "Treatment model m̂(X)", layer: "Nuisance model" },
+        { id: "ry", label: "Residual Y − ĝ(X)", layer: "Orthogonalized" },
+        { id: "rt", label: "Residual T − m̂(X)", layer: "Orthogonalized" },
+        { id: "est", label: "Final regression θ", layer: "Estimate" }
+      ],
+      edges: [
+        { from: "x", to: "t" },
+        { from: "x", to: "y" },
+        { from: "t", to: "y" },
+        { from: "x", to: "gy" },
+        { from: "x", to: "mt" },
+        { from: "y", to: "ry" },
+        { from: "gy", to: "ry" },
+        { from: "t", to: "rt" },
+        { from: "mt", to: "rt" },
+        { from: "ry", to: "est" },
+        { from: "rt", to: "est" }
+      ],
+      scenarios: [
+        {
+          id: "lasso",
+          label: "Single Lasso: Y on T + X",
+          nodeStates: { x: "healthy", t: "healthy", y: "healthy", gy: "skipped", mt: "skipped", ry: "skipped", rt: "skipped", est: "failed" },
+          summaryMetric: { label: "Estimated effect (true +$8)", value: "+$13 (regularization bias)" },
+          explanation: "The penalty shrinks confounder coefficients, so confounding that the Lasso failed to absorb leaks into the treatment coefficient."
+        },
+        {
+          id: "nocross",
+          label: "DML without cross-fitting",
+          nodeStates: { x: "healthy", t: "healthy", y: "healthy", gy: "degraded", mt: "degraded", ry: "degraded", rt: "degraded", est: "degraded" },
+          summaryMetric: { label: "Estimated effect (true +$8)", value: "+$10 (overfit residuals)" },
+          explanation: "Nuisance models predict the rows they were trained on, so residuals are too small and partly fitted noise; bias shrinks but intervals are too narrow."
+        },
+        {
+          id: "dml",
+          label: "DML with 5-fold cross-fitting",
+          nodeStates: { x: "healthy", t: "healthy", y: "healthy", gy: "healthy", mt: "healthy", ry: "healthy", rt: "healthy", est: "healthy" },
+          summaryMetric: { label: "Estimated effect (true +$8)", value: "+$8 (orthogonal, valid interval)" },
+          explanation: "Each fold's residuals come from models trained on the other folds; regressing residual on residual recovers the effect with honest uncertainty."
+        }
+      ]
+    }
+  },
+  {
+    slug: "positivity-common-support",
+    term: "Positivity / Common Support Overlap",
+    aka: ["positivity", "lack of overlap", "overlap assumption", "propensity overlap", "extrapolation risk"],
+    domain: "statistics-experimentation-causal",
+    short: "Causal estimates need comparable untreated units at every covariate value; check the overlap.",
+    definition: "Positivity requires every type of unit to have a non-zero chance of both treatment and control; where propensity scores sit at 0 or 1 there are no comparable units, and any estimate there is pure model extrapolation. Violations are common in analytics because treatments are targeted, such as offers sent only to high-value customers or features available only on new plans. Check overlap by plotting propensity distributions for both groups, then trim to the common-support region and state that the estimate applies only to that population.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "One of the core identification assumptions of causal inference, alongside exchangeability and consistency, and the one observational analytics most often violates by design."
+    },
+    typicalValues: [
+      "Trim units with propensity outside about [0.05, 0.95] or [0.1, 0.9], and report how many were dropped",
+      "An effective sample size after weighting far below the raw N signals poor overlap",
+      "Deterministic targeting rules leave no overlap at all; use a discontinuity design at the threshold instead"
+    ],
+    implementationNotes: [
+      "Fit a propensity model and plot treated and control score distributions on the same axis.",
+      "Trim or restrict to the overlap region and describe the resulting population explicitly.",
+      "Report covariate balance and effective sample size after trimming or weighting.",
+      "When treatment is assigned by a threshold rule, switch to a discontinuity design around the threshold."
+    ],
+    antiPatterns: [
+      "Estimating the effect of a VIP offer on all customers when only top-decile spenders ever received it.",
+      "Matching a treated unit with propensity 0.98 to a control with 0.20 and calling them comparable.",
+      "Silently dropping unmatched treated units and still reporting the result as the ATE."
+    ],
+    triggerPhrases: [
+      "no comparable control group",
+      "propensity scores near 0 or 1",
+      "common support",
+      "overlap check",
+      "only high-value customers got the offer",
+      "extrapolating the effect"
+    ],
+    companionTerms: ["propensity-score-matching", "inverse-probability-weighting-ipw", "confounding-backdoor-criterion"],
+    relatedTerms: ["regression-discontinuity", "double-machine-learning-dml", "selection-bias-truncation", "counterfactual-potential-outcomes"],
+    promptRule: "Plot propensity overlap, trim to common support, and state that the estimate applies only to that population.",
+    promptAvoid: "causal estimates for units that have no comparable counterparts.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey is the control group's propensity distribution, color the treated group's. The stronger the targeting, the more treated units pile up where no controls exist; PSI here measures that loss of overlap, not drift.",
+      metricLabel: "Propensity score, treated vs control",
+      baselineBins: [22, 20, 16, 13, 10, 8, 5, 3, 2, 1],
+      binLabels: ["0–.1", ".1–.2", ".2–.3", ".3–.4", ".4–.5", ".5–.6", ".6–.7", ".7–.8", ".8–.9", ".9–1"],
+      sliders: [
+        { id: "meanShift", label: "Targeting strength (treated shifted toward high propensity)", min: 0, max: 6, step: 0.5, defaultValue: 3 }
+      ],
+      toggles: [{ id: "showReference", label: "Show the control group", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 0.25
+    }
+  },
+  {
+    slug: "inverse-probability-weighting-ipw",
+    term: "Inverse Probability of Treatment Weighting (IPW / AIPW)",
+    aka: ["stabilized weights", "inverse probability weights", "AIPW", "doubly robust estimation", "weight trimming"],
+    domain: "statistics-experimentation-causal",
+    short: "Reweight units by 1 ÷ propensity to mimic randomization; trim or stabilize extreme weights.",
+    definition: "Inverse probability weighting builds a pseudo-population in which treatment is independent of measured confounders by weighting each treated unit by 1 ÷ e(X) and each control by 1 ÷ (1 − e(X)), where e(X) is the propensity score. Units with propensities near 0 or 1 receive enormous weights, so a handful of observations can dominate the estimate and its variance, which is why weights are stabilized, trimmed or capped. Augmented IPW (AIPW) adds an outcome model and is doubly robust: consistent if either the propensity model or the outcome model is correct.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Comes from the marginal structural model tradition, complementing graphical identification with an estimator that reweights on confounders instead of stratifying on them."
+    },
+    typicalValues: [
+      "Stabilized weights should average about 1; a maximum weight above 20–50 deserves investigation",
+      "Effective sample size = (Σw)² ÷ Σw²; a big drop from N signals unstable weights",
+      "Common trims: cap weights at the 1st/99th percentile or drop propensities outside [0.05, 0.95]"
+    ],
+    implementationNotes: [
+      "Fit the propensity model on pre-treatment confounders and check overlap before weighting.",
+      "Use stabilized weights: P(T) ÷ e(X) for treated units and (1 − P(T)) ÷ (1 − e(X)) for controls.",
+      "Inspect the weight distribution, maximum weight and effective sample size; pre-specify the trim and report sensitivity to it.",
+      "Prefer AIPW (doubly robust) with cross-fitted nuisance models for the final estimate."
+    ],
+    antiPatterns: [
+      "Reporting an IPW estimate in which three users carry 40% of the total weight.",
+      "Trimming weights after seeing which cap gives the preferred answer.",
+      "Using a propensity model that includes post-treatment variables."
+    ],
+    triggerPhrases: [
+      "inverse propensity weighting",
+      "ipw",
+      "doubly robust",
+      "extreme weights",
+      "weight trimming",
+      "reweight to remove confounding"
+    ],
+    companionTerms: ["positivity-common-support", "propensity-score-matching", "confounding-backdoor-criterion"],
+    relatedTerms: ["double-machine-learning-dml", "contextual-bandit-exploration", "counterfactual-potential-outcomes", "sensitivity-analysis-unobserved"],
+    promptRule: "Use stabilized weights with a pre-specified trim, inspect the weight distribution, and prefer a doubly robust AIPW estimator.",
+    promptAvoid: "untrimmed weights where a few units dominate, and caps chosen after seeing results.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Capping weights trades bias (confounding left unbalanced) against variance (a few huge weights). In this illustration error bottoms out near a cap of 2⁵ = 32; leaving weights almost uncapped nearly triples it.",
+      xLabel: "Weight cap (log2 of the largest weight allowed)",
+      yLabel: "Estimation error (illustrative MSE)",
+      xRange: [0, 10],
+      yRange: [0, 1.5],
+      formulaId: "bias-variance-u",
+      sliders: [
+        { id: "varianceScale", label: "Weight extremity: propensities near 0 or 1", min: 0.2, max: 3, step: 0.1, defaultValue: 1 },
+        { id: "samples", label: "Sample size", min: 200, max: 10000, step: 200, defaultValue: 1000 },
+        { id: "biasScale", label: "Confounding left unbalanced by heavy trimming", min: 0.2, max: 2, step: 0.1, defaultValue: 1 }
+      ],
+      readouts: [
+        { id: "optimalComplexity", label: "Best cap (log2 of max weight)" },
+        { id: "minError", label: "Error at the best cap" },
+        { id: "errorAtMax", label: "Error with weights almost uncapped" }
+      ]
+    }
+  },
+  {
+    slug: "sensitivity-analysis-unobserved",
+    term: "Unobserved Confounding Sensitivity (E-Value / Rosenbaum)",
+    aka: ["e-value", "rosenbaum bounds", "sensitivity analysis", "unmeasured confounding", "breakdown point"],
+    domain: "statistics-experimentation-causal",
+    short: "Ask how strong a hidden confounder must be to erase the effect, and report that breakdown point.",
+    definition: "Every observational estimate assumes no unmeasured confounding, and sensitivity analysis replaces that untestable assumption with a quantified question: how strong would a hidden confounder have to be to explain the result away? The E-value gives the minimum risk-ratio association a confounder would need with both treatment and outcome, Rosenbaum bounds give the hidden-bias factor Γ at which a matched study loses significance, and DiD versions bound how large a parallel-trends violation the estimate survives. A finding whose breakdown point is smaller than the confounding plausibly left in the data should not drive a decision.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Extends Cornfield's smoking-and-cancer argument through Rosenbaum's sensitivity bounds and VanderWeele and Ding's E-value, giving causal claims an explicit robustness number."
+    },
+    typicalValues: [
+      "E-value for a risk ratio RR > 1 is RR + √(RR × (RR − 1)); an RR of 1.5 needs a confounder of about 2.37 with both",
+      "Benchmark against measured covariates: if none is nearly that strong, the finding is more credible",
+      "Report the E-value for the confidence bound closest to 1, not only for the point estimate"
+    ],
+    implementationNotes: [
+      "Compute E-values for the point estimate and the interval bound nearest the null (R `EValue`; `sensemakr` for regressions).",
+      "Benchmark against the strongest measured confounder by comparing its strength to the E-value.",
+      "For matched designs, report the Rosenbaum Γ at which significance is lost.",
+      "For DiD, report how large a per-period trend violation the conclusion tolerates (honest DiD)."
+    ],
+    antiPatterns: [
+      "Presenting an observational lift with no statement of how fragile it is to hidden confounding.",
+      "Claiming robustness from a large sample size, which does nothing against confounding.",
+      "Computing the E-value only for the point estimate when the interval nearly touches 1."
+    ],
+    triggerPhrases: [
+      "could a hidden confounder explain this",
+      "e-value",
+      "how robust is this causal estimate",
+      "unmeasured confounding",
+      "rosenbaum bounds",
+      "sensitivity analysis"
+    ],
+    companionTerms: ["confounding-backdoor-criterion", "parallel-trends-assumption", "propensity-score-matching"],
+    relatedTerms: ["double-machine-learning-dml", "difference-in-differences", "inverse-probability-weighting-ipw", "instrumental-variables"],
+    promptRule: "Report a breakdown point (E-value, Rosenbaum Γ or tolerated trend violation) with every observational causal estimate.",
+    promptAvoid: "observational effects presented with no robustness to unmeasured confounding.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Breakdown analysis for a DiD finding of +5. With the true effect at 0, a hidden differential trend of 0.4 a week alone produces a +5.0 estimate: if a confounder that strong is plausible, the finding is fragile.",
+      xLabel: "Week",
+      yLabel: "Weekly orders (index)",
+      xRange: [0, 24],
+      yRange: [90, 160],
+      formulaId: "did-parallel-trends",
+      sliders: [
+        { id: "trendGap", label: "Hidden differential trend (confounder strength per week)", min: -0.6, max: 0.6, step: 0.05, defaultValue: 0.4 },
+        { id: "effect", label: "True effect", min: 0, max: 10, step: 0.5, defaultValue: 0 }
+      ],
+      readouts: [
+        { id: "didEstimate", label: "Estimate you would report" },
+        { id: "trueEffect", label: "True effect" },
+        { id: "bias", label: "Bias from the hidden confounder" }
+      ]
+    }
+  },
+  {
+    slug: "immortal-time-bias",
+    term: "Immortal Time Bias",
+    aka: ["immortal time", "guarantee-time bias", "survivor treatment selection bias", "landmark analysis", "time-varying exposure"],
+    domain: "statistics-experimentation-causal",
+    short: "Labeling users by whether they ever adopted credits them with time they had to survive to adopt.",
+    definition: "Immortal time is follow-up during which the outcome cannot have happened for the exposed group, because a user had to stay active long enough to adopt the feature, reach a loyalty tier or make a second purchase. Classifying users by ever-adopted over the whole window assigns that pre-adoption survival time to the adopter group, which makes almost any feature look protective against churn. Treat exposure as time-varying, so person-time before adoption counts as unexposed, or use a landmark analysis that fixes exposure status at a common start date and follows everyone forward from there.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Identified in pharmacoepidemiology and survival analysis, and understood in causal inference as a misalignment of time zero, eligibility and treatment assignment."
+    },
+    typicalValues: [
+      "Time zero, eligibility and exposure assignment must coincide for every user",
+      "Landmarks at 30 or 60 days are common; users who churn before the landmark leave both groups",
+      "Any adopter-versus-non-adopter churn gap over the full window is suspect until re-run with time-varying exposure"
+    ],
+    implementationNotes: [
+      "Split each user's follow-up at the adoption date into unexposed and exposed person-time rows.",
+      "Compute churn per person-time, or fit a Cox model with a time-varying exposure covariate.",
+      "For a landmark analysis, keep users active at day L, fix exposure as adopted by day L, and follow churn from L onward.",
+      "Report how many outcomes occurred before adoption was even possible."
+    ],
+    antiPatterns: [
+      "Comparing 90-day churn of users who ever used feature X with those who never did.",
+      "Crediting a loyalty tier with lower churn when customers must stay a year to reach it.",
+      "Starting adopters' follow-up at signup but non-adopters' at a later date."
+    ],
+    triggerPhrases: [
+      "users who adopted the feature churn less",
+      "ever used the feature",
+      "loyalty members retain better",
+      "feature adoption and retention",
+      "landmark analysis",
+      "time varying exposure"
+    ],
+    companionTerms: ["survivorship-bias", "kaplan-meier-survival-curve", "right-censoring-bias"],
+    relatedTerms: ["selection-bias-truncation", "correlation-vs-causation-aha", "cox-proportional-hazards", "self-selection-feature-usage"],
+    promptRule: "Align time zero with exposure: model adoption as time-varying or use a landmark date, never ever-adopted labels over the full window.",
+    promptAvoid: "adopter versus non-adopter churn comparisons over the whole follow-up window.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "The feature has no effect on churn. Labeling ever-adopters makes it look like a 25 pp churn cut, because adopters had to stay active until they adopted; a day-30 landmark gives 0 pp and person-time rates a ratio of 1.02.",
+      leftTable: {
+        name: "user_followup (90-day window)",
+        columns: ["user_id", "adopted_day", "churn_day"],
+        rows: [
+          ["u1", 5, "—"],
+          ["u2", 40, "—"],
+          ["u3", 70, 85],
+          ["u4", 20, 80],
+          ["u5", "—", 10],
+          ["u6", "—", 25],
+          ["u7", "—", "—"],
+          ["u8", "—", 60]
+        ]
+      },
+      modes: [
+        {
+          id: "ever",
+          label: "Ever adopted vs never",
+          sqlSnippet: "SELECT adopted_day IS NOT NULL AS ever_adopted,\n       COUNT(*) AS users,\n       COUNT(churn_day) AS churned,\n       AVG(CASE WHEN churn_day IS NOT NULL THEN 1.0 ELSE 0 END) AS churn_90d\nFROM user_followup\nGROUP BY 1;",
+          outputColumns: ["ever_adopted", "users", "churned", "churn_90d"],
+          outputRows: [
+            ["true", 4, 2, "50%"],
+            ["false", 4, 3, "75%"]
+          ],
+          status: "error",
+          metricReadout: { label: "Churn gap (adopters − others)", value: "−25 pp", delta: "spurious: immortal time" },
+          highlightRows: [0]
+        },
+        {
+          id: "landmark",
+          label: "Day-30 landmark",
+          sqlSnippet: "SELECT COALESCE(adopted_day <= 30, FALSE) AS adopted_by_day_30,\n       COUNT(*) AS users,\n       COUNT(churn_day) AS churned,\n       AVG(CASE WHEN churn_day IS NOT NULL THEN 1.0 ELSE 0 END) AS churn_after_30\nFROM user_followup\nWHERE churn_day IS NULL OR churn_day > 30\nGROUP BY 1;",
+          outputColumns: ["adopted_by_day_30", "users", "churned", "churn_after_30"],
+          outputRows: [
+            ["true", 2, 1, "50%"],
+            ["false", 4, 2, "50%"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Churn gap from day 30", value: "0 pp" }
+        },
+        {
+          id: "persontime",
+          label: "Time-varying exposure",
+          sqlSnippet: "-- one row per user per exposure period, split at adopted_day\nSELECT period,\n       SUM(days) AS person_days,\n       SUM(churned) AS churns,\n       1000.0 * SUM(churned) / SUM(days) AS churn_rate_per_1000_days\nFROM person_time_split\nGROUP BY period;",
+          outputColumns: ["period", "person_days", "churns", "churns per 1,000 days"],
+          outputRows: [
+            ["exposed (after adoption)", 210, 2, "9.5"],
+            ["unexposed (before adoption or never)", 320, 3, "9.4"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Rate ratio (exposed ÷ unexposed)", value: "1.02" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "goodhart-surrogate-metric-drift",
+    term: "Surrogate / North-Star Metric Validation",
+    aka: ["surrogate metric", "proxy metric validation", "surrogate index", "leading indicator validation", "proxy drift"],
+    domain: "statistics-experimentation-causal",
+    short: "Prove a short-term proxy moves causally with the long-term outcome before optimizing it.",
+    definition: "Experiments read short-term metrics such as 7-day clicks or sessions because the outcomes that matter, retention and lifetime revenue, take months to observe. A surrogate is valid only if treatments that move it also move the long-term outcome by a predictable amount, which correlation across users does not establish: a proxy can correlate with retention yet be movable by changes that never touch retention. Validate surrogates on past experiments that have both short- and long-term readouts, or build a surrogate index from several early metrics, and re-validate as optimization pressure on the proxy grows.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Combines the surrogate-endpoint criteria of clinical statistics with the causal view that a proxy is useful only when the paths from treatment to outcome actually run through it."
+    },
+    typicalValues: [
+      "Validate at the treatment-effect level: regress long-term effects on short-term effects across 20+ past experiments",
+      "Re-check surrogates after major product changes, because the proxy-outcome relationship drifts",
+      "Keep a long-term holdback to audit whether proxy wins became outcome wins"
+    ],
+    implementationNotes: [
+      "Collect past experiments with both a short-term proxy readout and a long-term outcome readout.",
+      "Fit long-term effect against short-term effect across those experiments and report the slope and R².",
+      "Build a surrogate index by predicting the long-term outcome from several early metrics on historical data.",
+      "Pair proxy-optimized launches with long-term guardrails and a holdback."
+    ],
+    antiPatterns: [
+      "Optimizing click-through because clickers retain better in a cross-sectional query.",
+      "Assuming a 2% session lift implies a 2% retention lift.",
+      "Never re-validating a north-star proxy after the product, and the ways teams move the proxy, change."
+    ],
+    triggerPhrases: [
+      "does this metric predict retention",
+      "proxy metric",
+      "north star metric validation",
+      "short term metric long term impact",
+      "surrogate index",
+      "leading indicator"
+    ],
+    companionTerms: ["overall-evaluation-criterion", "holdback-long-term-validation", "metric-gaming-goodharts-law"],
+    relatedTerms: ["north-star-metric-input-tree", "guardrail-metrics-experiment", "novelty-primacy-effects", "regression-to-the-mean"],
+    promptRule: "Validate proxies at the treatment-effect level on past experiments before optimizing them, and audit with long-term holdbacks.",
+    promptAvoid: "optimizing proxies justified only by user-level correlation with the outcome.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Launches that clear z = 2 on the proxy average 2.37. If only 40% of proxy movement carries to the long-term outcome, those launches deliver 0.95 there; the rest is proxy lift that never reaches the business.",
+      xLabel: "Proxy lift of an experiment (z)",
+      yLabel: "Expected long-term lift (z)",
+      xRange: [-3, 3],
+      yRange: [-3, 3],
+      formulaId: "regression-to-mean",
+      sliders: [
+        { id: "reliability", label: "Share of proxy movement that reaches the long-term outcome", min: 0, max: 1, step: 0.05, defaultValue: 0.4 },
+        { id: "selectZ", label: "Launch bar: proxy z required to ship", min: 0, max: 3, step: 0.1, defaultValue: 2 }
+      ],
+      readouts: [
+        { id: "groupMeanAtSelection", label: "Proxy lift of shipped experiments", unit: "z" },
+        { id: "groupMeanAtRetest", label: "Expected long-term lift of the same launches", unit: "z" },
+        { id: "phantomChange", label: "Proxy lift that never reaches the outcome", unit: "z" }
+      ]
+    }
+  },
+  {
+    slug: "bad-control-post-treatment",
+    term: "Bad Control (Post-Treatment Variable Bias)",
+    aka: ["bad control", "post-treatment variable", "overcontrol", "controlling for a mediator", "included variable bias"],
+    domain: "statistics-experimentation-causal",
+    short: "Never control for variables the treatment changes; it blocks the effect or opens a collider path.",
+    definition: "A bad control is a variable measured after treatment that the treatment itself can change, such as sessions, cart size or plan tier in a pricing test. Conditioning on it either blocks the part of the causal effect that runs through it or, when an unobserved factor also drives it, opens a collider path that creates a spurious association, so the treatment coefficient no longer means anything clean. Adjust only for pre-treatment covariates, and if a direct or mediated effect is the real question, use formal mediation analysis with its stronger assumptions.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Follows from causal-graph logic, where valid adjustment sets exclude descendants of the treatment, and echoes the econometric warning about bad controls in regression."
+    },
+    typicalValues: [
+      "Safe controls are measured before assignment and unaffected by it: pre-period spend, signup cohort, region",
+      "Anything timestamped after exposure is suspect until a DAG shows it is not a descendant of the treatment",
+      "In randomized tests, post-treatment controls can only add bias; pre-period covariates (CUPED) are the safe way to cut variance"
+    ],
+    implementationNotes: [
+      "Draw the DAG and mark every candidate control as pre- or post-treatment before writing the model.",
+      "Filter covariates by timestamp, for example `WHERE feature_ts < assignment_ts`.",
+      "Report the total effect without post-treatment controls as the primary estimate.",
+      "If a direct effect is needed, run mediation analysis and state its no-unmeasured-confounding assumption for the mediator."
+    ],
+    antiPatterns: [
+      "Regressing revenue on a free-shipping treatment while controlling for number of orders.",
+      "Controlling for engagement during the test to make the arms more comparable.",
+      "Matching users on post-launch plan tier in a pricing experiment."
+    ],
+    triggerPhrases: [
+      "control for sessions in the regression",
+      "adjust for engagement",
+      "should I add this covariate",
+      "post treatment variable",
+      "controlling made the effect disappear",
+      "bad control"
+    ],
+    companionTerms: ["mediator-vs-confounder", "collider-bias", "causal-dag-structural"],
+    relatedTerms: ["confounding-backdoor-criterion", "cuped-variance-reduction", "front-door-criterion", "double-machine-learning-dml"],
+    promptRule: "Adjust only for pre-treatment covariates; never condition on variables the treatment can change.",
+    promptAvoid: "post-treatment controls in effect estimates.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Illustrative randomized free-shipping test. Controlling for orders, which the offer itself changes, turns a +6.0% revenue effect into a spurious −1.5%; controlling for pre-period spend keeps +6.0% with less noise.",
+      nodes: [
+        { id: "offer", label: "Free-shipping offer", layer: "Treatment (randomized)" },
+        { id: "pre", label: "Pre-period spend", layer: "Pre-treatment covariate" },
+        { id: "intent", label: "Shopping intent", layer: "Unobserved cause" },
+        { id: "orders", label: "Orders during the test", layer: "Post-treatment variable" },
+        { id: "revenue", label: "Revenue", layer: "Outcome" }
+      ],
+      edges: [
+        { from: "offer", to: "orders" },
+        { from: "intent", to: "orders" },
+        { from: "intent", to: "revenue" },
+        { from: "orders", to: "revenue" },
+        { from: "pre", to: "revenue" }
+      ],
+      scenarios: [
+        {
+          id: "total",
+          label: "No post-treatment controls",
+          nodeStates: { offer: "healthy", pre: "healthy", intent: "healthy", orders: "healthy", revenue: "healthy" },
+          summaryMetric: { label: "Revenue effect (illustrative)", value: "+6.0% (total effect)" },
+          explanation: "Randomization makes the simple comparison unbiased for the total effect, which runs through the extra orders the offer causes."
+        },
+        {
+          id: "bad",
+          label: "Control for orders",
+          nodeStates: { offer: "healthy", pre: "healthy", intent: "degraded", orders: "skipped", revenue: "failed" },
+          summaryMetric: { label: "Revenue effect (illustrative)", value: "−1.5% (spurious)" },
+          explanation: "Holding orders fixed blocks the path the offer works through and compares low-intent treated users with high-intent controls who ordered as much: a collider path through intent."
+        },
+        {
+          id: "good",
+          label: "Control for pre-period spend",
+          nodeStates: { offer: "healthy", pre: "healthy", intent: "healthy", orders: "healthy", revenue: "healthy" },
+          summaryMetric: { label: "Revenue effect (illustrative)", value: "+6.0% with a tighter interval" },
+          explanation: "A pre-treatment covariate cannot be moved by the offer, so it reduces variance without adding bias."
+        }
+      ]
+    }
+  },
+  {
+    slug: "front-door-criterion",
+    term: "Front-Door Criterion",
+    aka: ["front-door adjustment", "front-door formula", "mediator-based identification", "identification through a mechanism", "front door"],
+    domain: "statistics-experimentation-causal",
+    short: "Identify an effect through a fully mediating, unconfounded mechanism despite hidden confounding.",
+    definition: "The front-door criterion identifies the effect of X on Y when an unobserved confounder affects both, provided a mediator M carries all of X's effect on Y, no unblocked back-door path links X to M, and every back-door path from M to Y is blocked by X. The effect is then assembled from two steps that are each unconfounded: the effect of X on M, and the effect of M on Y adjusting for X. It is rarer in practice than back-door adjustment because complete mediation and an unconfounded mediator are strong claims, but when a clean mechanism variable exists it rescues analyses that back-door adjustment cannot.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Introduced by Judea Pearl as a showcase of do-calculus, demonstrating that a causal effect can be identified even when the confounder between cause and effect is never measured."
+    },
+    typicalValues: [
+      "Front-door formula: P(y | do(x)) = Σm P(m | x) Σx′ P(y | m, x′) P(x′)",
+      "Requires full mediation: any direct X → Y path breaks identification",
+      "The mediator must be unconfounded with X, which rests on timing and mechanism knowledge, not data alone"
+    ],
+    implementationNotes: [
+      "Draw the DAG and justify complete mediation and the absence of X–M confounding with domain knowledge.",
+      "Estimate P(M | X) and E[Y | M, X], then combine them with the front-door formula or a two-stage regression.",
+      "Bootstrap the whole two-step procedure for confidence intervals.",
+      "Report the estimate together with how strong the full-mediation assumption is and a sensitivity check."
+    ],
+    antiPatterns: [
+      "Using a mediator that only partly carries the effect and calling the result the total effect.",
+      "Applying the formula when the mediator shares an unobserved cause with the treatment.",
+      "Skipping the DAG and treating any intermediate metric as a valid front-door mediator."
+    ],
+    triggerPhrases: [
+      "front door criterion",
+      "confounder is unobserved",
+      "identify through the mechanism",
+      "mediator fully explains the effect",
+      "can't measure the confounder",
+      "front door adjustment"
+    ],
+    companionTerms: ["do-calculus-intervention", "causal-dag-structural", "mediator-vs-confounder"],
+    relatedTerms: ["confounding-backdoor-criterion", "instrumental-variables", "bad-control-post-treatment", "sensitivity-analysis-unobserved"],
+    promptRule: "Use front-door adjustment only with a DAG-justified, fully mediating and unconfounded mediator; estimate both steps and bootstrap.",
+    promptAvoid: "front-door estimates through partial or confounded mediators.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Illustrative retargeting case: purchase intent is unmeasured and drives both ad exposure and purchase. If the ad works only through click-throughs, the two front-door steps recover the +2.0 pp effect the naive +9.0 pp gap hides.",
+      nodes: [
+        { id: "intent", label: "Purchase intent", layer: "Unobserved confounder" },
+        { id: "ad", label: "Saw retargeting ad (X)", layer: "Treatment" },
+        { id: "click", label: "Clicked through to site (M)", layer: "Mediator" },
+        { id: "buy", label: "Purchase (Y)", layer: "Outcome" }
+      ],
+      edges: [
+        { from: "intent", to: "ad" },
+        { from: "intent", to: "buy" },
+        { from: "ad", to: "click" },
+        { from: "click", to: "buy" }
+      ],
+      scenarios: [
+        {
+          id: "naive",
+          label: "Naive exposed vs unexposed",
+          nodeStates: { intent: "degraded", ad: "healthy", click: "healthy", buy: "failed" },
+          summaryMetric: { label: "Estimated lift (true +2.0 pp)", value: "+9.0 pp (confounded)" },
+          explanation: "High-intent users are retargeted more and buy more anyway, so the raw gap mixes intent with the ad's effect."
+        },
+        {
+          id: "backdoor",
+          label: "Back-door adjustment",
+          nodeStates: { intent: "failed", ad: "healthy", click: "skipped", buy: "degraded" },
+          summaryMetric: { label: "Estimated lift (true +2.0 pp)", value: "not identifiable" },
+          explanation: "The confounder is unmeasured, so there is nothing to adjust for on the back-door path."
+        },
+        {
+          id: "frontdoor",
+          label: "Front door: X → M, then M → Y given X",
+          nodeStates: { intent: "skipped", ad: "healthy", click: "healthy", buy: "healthy" },
+          summaryMetric: { label: "Estimated lift (true +2.0 pp)", value: "+2.0 pp (identified)" },
+          explanation: "The ad's effect on clicks is unconfounded, and the click's effect on purchase is estimated holding exposure fixed, which blocks intent; chaining the two recovers the effect."
+        }
+      ]
+    }
+  },
+  {
+    slug: "local-average-treatment-effect",
+    term: "Local Average Treatment Effect (LATE / Compliers)",
+    aka: ["LATE", "complier average causal effect", "CACE", "compliers", "IV estimand"],
+    domain: "statistics-experimentation-causal",
+    short: "An instrument estimates the effect only for compliers, not for always-takers or never-takers.",
+    definition: "Instrumental variables identify the effect of a treatment only for compliers, the units whose treatment status the instrument actually changes, such as users who adopt a feature because they were nudged. Always-takers adopt regardless and never-takers never adopt, so the instrument carries no information about their effects, and the IV estimate (ITT effect on the outcome ÷ first-stage take-up difference) is a local average treatment effect rather than the population ATE. LATE is the right quantity for decisions about the nudge itself, but extrapolating it to everyone assumes compliers are representative, which rarely holds.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Causal Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Formalized by Imbens and Angrist within the potential-outcomes framework, clarifying exactly which subpopulation an instrumental-variables estimate speaks for."
+    },
+    typicalValues: [
+      "LATE = ITT effect on the outcome ÷ ITT effect on take-up (the Wald estimator)",
+      "A weak first stage, such as a take-up gap of a few pp or F < 10, makes LATE noisy and biased toward OLS",
+      "Requires monotonicity: no defiers who adopt only when not nudged"
+    ],
+    implementationNotes: [
+      "Estimate the first stage (take-up by assignment) and the reduced form (outcome by assignment) separately.",
+      "Divide the reduced form by the first stage, or run 2SLS, with robust standard errors.",
+      "Describe the compliers by comparing covariate means of takers and non-takers across instrument arms.",
+      "Label the estimate as LATE for compliers rather than presenting it as the population effect."
+    ],
+    antiPatterns: [
+      "Reporting an IV estimate from an email nudge as the effect of the feature for all users.",
+      "Ignoring a 3 pp first stage and trusting a huge, noisy LATE.",
+      "Using an instrument that can affect the outcome through paths other than take-up."
+    ],
+    triggerPhrases: [
+      "late vs ate",
+      "effect for compliers",
+      "instrumental variable estimate",
+      "encouragement design",
+      "wald estimator",
+      "who does the iv estimate apply to"
+    ],
+    companionTerms: ["instrumental-variables", "intention-to-treat-vs-per-protocol", "counterfactual-potential-outcomes"],
+    relatedTerms: ["heterogeneous-treatment-effect-cate", "regression-discontinuity", "selection-bias-truncation", "do-calculus-intervention"],
+    promptRule: "Report IV results as the effect for compliers (LATE) alongside the first stage, never as the population ATE.",
+    promptAvoid: "extrapolating complier effects to always-takers and never-takers.",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "An email nudge randomized across 10,000 users. The IV estimate of +3.0 pp is the effect for the 3,000 compliers only; the third view shows how extrapolating it to everyone invents 210 extra conversions.",
+      modes: [
+        {
+          id: "types",
+          label: "Compliance types",
+          root: {
+            label: "Users randomized to the email nudge",
+            value: "10,000",
+            children: [
+              { label: "Compliers: adopt only if nudged", value: "3,000", badge: "✓ the IV speaks for them" },
+              { label: "Always-takers: adopt anyway", value: "2,000", badge: "no information" },
+              { label: "Never-takers: never adopt", value: "5,000", badge: "no information" }
+            ]
+          },
+          reconciliationNote: "Take-up rises 30 pp under the nudge, which identifies the 30% compliers; the other 70% behave the same in both arms, so their effects are invisible to the instrument."
+        },
+        {
+          id: "wald",
+          label: "What the Wald estimate uses",
+          root: {
+            label: "Extra conversions caused by the nudge (ITT)",
+            value: "90",
+            children: [
+              { label: "Compliers: 3,000 × +3.0 pp", value: "90", badge: "✓ LATE" },
+              { label: "Always-takers: same adoption in both arms", value: "0" },
+              { label: "Never-takers: never adopt", value: "0" }
+            ]
+          },
+          reconciliationNote: "LATE = 90 ÷ 3,000 compliers = +3.0 pp, the same as the ITT of +0.9 pp divided by the 30 pp first stage."
+        },
+        {
+          id: "extrapolate",
+          label: "Assuming LATE = ATE",
+          root: {
+            label: "Projected extra conversions if everyone adopted",
+            value: "300",
+            children: [
+              { label: "Compliers (estimated)", value: "90", badge: "✓ identified" },
+              { label: "Always-takers (assumed +3.0 pp)", value: "60", badge: "unverifiable" },
+              { label: "Never-takers (assumed +3.0 pp)", value: "150", badge: "unverifiable" }
+            ]
+          },
+          reconciliationNote: "Projecting +3.0 pp onto everyone triples the claimed impact, but 210 of the 300 conversions rest on an assumption the data cannot check."
+        }
+      ]
+    }
+  },
+  {
+    slug: "berksons-paradox-selection",
+    term: "Berkson's Paradox (Conditioning on a Collider)",
+    aka: ["berkson bias", "selection-induced correlation", "filtered cohort correlation", "conditioning on success", "admission bias"],
+    domain: "statistics-experimentation-causal",
+    short: "Filtering to winners, such as closed-won deals, creates negative correlations that aren't real.",
+    definition: "Berkson's paradox appears when a dataset contains only units that passed a filter depending on two traits, so the traits become negatively correlated inside the filtered data even when they are independent in the full population. Closed-won deals need either strong product fit or a strong champion, power users need either free time or a pressing need, and hired candidates need either great interviews or great experience, so within each filtered cohort one trait seems to substitute for the other. It is collider bias in its most common analytics form, and the fix is to analyze the unfiltered population or model the selection explicitly.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Everyday Statistical Traps",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Named for Joseph Berkson's observation about hospital patients and explained by causal graphs as conditioning on a common effect, which opens a path between its causes."
+    },
+    typicalValues: [
+      "Any analysis restricted by an outcome-based filter (won, retained, hired, approved) is a Berkson candidate",
+      "Signature: a correlation near zero in the full population turns negative after filtering",
+      "Re-run the correlation on all opportunities, applicants or users before interpreting a trade-off"
+    ],
+    implementationNotes: [
+      "Ask which filter produced the dataset and whether both variables influence passing it.",
+      "Recompute the relationship on the unfiltered population, such as all opportunities or all applicants.",
+      "If only filtered data exists, model the selection explicitly or report the result as conditional on the filter.",
+      "Draw the DAG: trait A → selected ← trait B makes the filter a collider."
+    ],
+    antiPatterns: [
+      "Concluding product fit matters less when a champion is strong, using closed-won deals only.",
+      "Finding that power users who visit often buy less and redesigning around the trade-off.",
+      "Inferring that test scores and interview performance trade off among hired candidates."
+    ],
+    triggerPhrases: [
+      "only closed won deals",
+      "negative correlation among our best customers",
+      "among power users",
+      "trade-off between two traits",
+      "berkson",
+      "filtered to successful"
+    ],
+    companionTerms: ["collider-bias", "selection-bias-truncation", "survivorship-bias"],
+    relatedTerms: ["causal-dag-structural", "simpsons-paradox", "ecological-fallacy", "self-selection-feature-usage"],
+    promptRule: "Before interpreting a correlation in a filtered cohort, recompute it on the unfiltered population or model the filter.",
+    promptAvoid: "trade-off conclusions drawn from outcome-filtered data.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Fit and champion strength are independent across all 900 opportunities. Keep only the 440 closed-won deals, where a deal needs one or the other, and their correlation drops to −0.36: a trade-off created by the filter.",
+      rowLabels: ["Product fit: low", "Product fit: medium", "Product fit: high"],
+      colLabels: ["Champion: weak", "Champion: medium", "Champion: strong"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "all",
+          label: "All opportunities",
+          cells: [
+            [
+              { value: 100, display: "100", detail: "100 opportunities with low fit and a weak champion" },
+              { value: 100, display: "100", detail: "100 opportunities with low fit and a medium champion" },
+              { value: 100, display: "100", detail: "100 opportunities with low fit and a strong champion" }
+            ],
+            [
+              { value: 100, display: "100", detail: "100 opportunities with medium fit and a weak champion" },
+              { value: 100, display: "100", detail: "100 opportunities with medium fit and a medium champion" },
+              { value: 100, display: "100", detail: "100 opportunities with medium fit and a strong champion" }
+            ],
+            [
+              { value: 100, display: "100", detail: "100 opportunities with high fit and a weak champion" },
+              { value: 100, display: "100", detail: "100 opportunities with high fit and a medium champion" },
+              { value: 100, display: "100", detail: "100 opportunities with high fit and a strong champion" }
+            ]
+          ],
+          summaryReadout: { label: "Correlation of fit and champion strength", value: "0.00 across 900 opportunities" }
+        },
+        {
+          id: "won",
+          label: "Closed-won deals only",
+          cells: [
+            [
+              { value: 0, display: "0", detail: "Low fit and a weak champion never close", state: "pruned" },
+              { value: 5, display: "5", detail: "5 of 100 close: a medium champion rarely rescues low fit" },
+              { value: 50, display: "50", detail: "50 of 100 close: a strong champion carries a low-fit deal" }
+            ],
+            [
+              { value: 5, display: "5", detail: "5 of 100 close: medium fit with a weak champion" },
+              { value: 50, display: "50", detail: "50 of 100 close: medium fit, medium champion" },
+              { value: 90, display: "90", detail: "90 of 100 close: medium fit, strong champion" }
+            ],
+            [
+              { value: 50, display: "50", detail: "50 of 100 close: high fit sells itself despite a weak champion" },
+              { value: 90, display: "90", detail: "90 of 100 close: high fit, medium champion" },
+              { value: 100, display: "100", detail: "Every high-fit deal with a strong champion closes" }
+            ]
+          ],
+          summaryReadout: { label: "Correlation of fit and champion strength", value: "−0.36 across 440 closed-won deals" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "ecological-fallacy",
+    term: "Ecological Fallacy (Group-to-Individual Inference)",
+    aka: ["aggregation bias", "ecological inference", "group-level correlation", "cross-level inference", "store-level fallacy"],
+    domain: "statistics-experimentation-causal",
+    short: "Store- or zip-level correlations can't tell you how individual customers behave.",
+    definition: "The ecological fallacy is inferring individual-level relationships from group-level data, for example concluding that loyalty members spend less because stores with more members have smaller baskets. Group averages mix the individual effect with differences between groups, such as neighborhood income or store format, and the group-level correlation can be stronger, weaker or opposite in sign to the relationship inside every group. Individual questions need individual-level data, or at least multilevel models that separate within-group from between-group variation.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Everyday Statistical Traps",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Named in sociology after Robinson's analysis of literacy and nativity by state, and read causally as group-level confounding that aggregation hides."
+    },
+    typicalValues: [
+      "Correlations of group averages are often far larger in magnitude than the individual-level correlation",
+      "Decompose any relationship into within-group and between-group components before interpreting it",
+      "Zip, store and region aggregates answer questions about places, not people"
+    ],
+    implementationNotes: [
+      "State whether the question is about individuals or groups before choosing the data grain.",
+      "Fit a multilevel model with group fixed or random effects to separate within- from between-group slopes.",
+      "Compute the relationship inside each group and compare it with the across-group correlation.",
+      "If only aggregates exist, report findings as group-level and avoid individual targeting claims."
+    ],
+    antiPatterns: [
+      "Concluding loyalty members spend less because high-loyalty stores have smaller baskets.",
+      "Targeting individuals from zip-code-level income correlations.",
+      "Reporting a country-level correlation as evidence about each user."
+    ],
+    triggerPhrases: [
+      "stores with more members spend less",
+      "zip code level correlation",
+      "aggregate data about individuals",
+      "region level analysis",
+      "ecological fallacy",
+      "average by store vs by customer"
+    ],
+    companionTerms: ["simpsons-paradox", "yule-simpson-aggregation-check", "table-grain"],
+    relatedTerms: ["avg-of-averages-simpson-sql", "berksons-paradox-selection", "confounding-backdoor-criterion", "cohort-vs-calendar-aggregation"],
+    promptRule: "Answer individual-level questions with individual-level data or multilevel models that separate within- and between-group effects.",
+    promptAvoid: "inferring individual behavior from group-level correlations.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Across stores, more loyalty members means smaller baskets (correlation −0.98). Inside every store members spend $10 more: affluent stores have fewer members and bigger baskets, which store averages fold into one misleading slope.",
+      rowLabels: ["Store A", "Store B", "Store C", "Store D"],
+      colLabels: ["Loyalty-member share", "Average basket", "Member basket", "Non-member basket"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "store",
+          label: "Store-level aggregates",
+          cells: [
+            [
+              { value: 20, display: "20%", detail: "Store A: 20% of shoppers are loyalty members" },
+              { value: 52, display: "$52", detail: "Store A average basket: 0.2 × $60 + 0.8 × $50" },
+              { value: 0, display: "hidden", detail: "Not visible in store-level data", state: "pruned" },
+              { value: 0, display: "hidden", detail: "Not visible in store-level data", state: "pruned" }
+            ],
+            [
+              { value: 40, display: "40%", detail: "Store B: 40% members" },
+              { value: 42, display: "$42", detail: "Store B average basket: 0.4 × $48 + 0.6 × $38" },
+              { value: 0, display: "hidden", detail: "Not visible in store-level data", state: "pruned" },
+              { value: 0, display: "hidden", detail: "Not visible in store-level data", state: "pruned" }
+            ],
+            [
+              { value: 60, display: "60%", detail: "Store C: 60% members" },
+              { value: 36, display: "$36", detail: "Store C average basket: 0.6 × $40 + 0.4 × $30" },
+              { value: 0, display: "hidden", detail: "Not visible in store-level data", state: "pruned" },
+              { value: 0, display: "hidden", detail: "Not visible in store-level data", state: "pruned" }
+            ],
+            [
+              { value: 80, display: "80%", detail: "Store D: 80% members" },
+              { value: 32, display: "$32", detail: "Store D average basket: 0.8 × $34 + 0.2 × $24" },
+              { value: 0, display: "hidden", detail: "Not visible in store-level data", state: "pruned" },
+              { value: 0, display: "hidden", detail: "Not visible in store-level data", state: "pruned" }
+            ]
+          ],
+          summaryReadout: { label: "Store-level correlation of member share and basket", value: "−0.98" }
+        },
+        {
+          id: "individual",
+          label: "Individuals within each store",
+          cells: [
+            [
+              { value: 20, display: "20%", detail: "Store A: 20% members" },
+              { value: 52, display: "$52", detail: "Store A average basket" },
+              { value: 60, display: "$60", detail: "Store A members spend $10 more than non-members" },
+              { value: 50, display: "$50", detail: "Store A non-members" }
+            ],
+            [
+              { value: 40, display: "40%", detail: "Store B: 40% members" },
+              { value: 42, display: "$42", detail: "Store B average basket" },
+              { value: 48, display: "$48", detail: "Store B members spend $10 more" },
+              { value: 38, display: "$38", detail: "Store B non-members" }
+            ],
+            [
+              { value: 60, display: "60%", detail: "Store C: 60% members" },
+              { value: 36, display: "$36", detail: "Store C average basket" },
+              { value: 40, display: "$40", detail: "Store C members spend $10 more" },
+              { value: 30, display: "$30", detail: "Store C non-members" }
+            ],
+            [
+              { value: 80, display: "80%", detail: "Store D: 80% members" },
+              { value: 32, display: "$32", detail: "Store D average basket" },
+              { value: 34, display: "$34", detail: "Store D members spend $10 more" },
+              { value: 24, display: "$24", detail: "Store D non-members" }
+            ]
+          ],
+          summaryReadout: { label: "Member minus non-member basket, every store", value: "+$10" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "base-rate-neglect",
+    term: "Base Rate Neglect (Bayesian Posterior)",
+    aka: ["base rate fallacy", "false positive paradox", "positive predictive value", "prior probability neglect", "precision at low prevalence"],
+    domain: "statistics-experimentation-causal",
+    short: "A 95%-accurate detector on a 0.5% base rate is wrong on most of its flags; start from the prior.",
+    definition: "Base rate neglect is judging the probability that a flag is right from the test's accuracy alone, ignoring how rare the condition is. A fraud model with 95% sensitivity and 95% specificity, applied where 0.5% of transactions are fraudulent, flags about 5.5% of all transactions, and fewer than 9% of those flags are real fraud. The same arithmetic governs experimentation: when few ideas truly win, a large share of significant results are false positives, so precision must come from the base rate via Bayes' rule before anyone acts on a flag.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Everyday Statistical Traps",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Grounded in Bayes' rule and the Kahneman–Tversky research on intuitive probability, and in the controlled-experiment practice of reporting false-positive risk alongside p-values."
+    },
+    typicalValues: [
+      "Precision = sensitivity × base rate ÷ (sensitivity × base rate + (1 − specificity) × (1 − base rate))",
+      "At a 0.5% base rate, even 99% specificity leaves a 95%-sensitive detector near 32% precision",
+      "In experimentation, false-positive risk depends on the share of ideas that truly win, not only on α"
+    ],
+    implementationNotes: [
+      "Estimate the base rate from labeled history before quoting any detector's accuracy.",
+      "Report precision and recall at the operating threshold instead of overall accuracy.",
+      "For experiment programs, estimate the historical win rate and report false-positive risk for significant results.",
+      "Require replication or a stricter threshold when the prior is low."
+    ],
+    antiPatterns: [
+      "Saying a 95%-accurate churn model means 95% of flagged users will churn.",
+      "Treating a single p < 0.05 result as 95% likely to be a true win.",
+      "Quoting accuracy on a balanced test set for a production population with a 1% base rate."
+    ],
+    triggerPhrases: [
+      "95 percent accurate model",
+      "how many flags are real",
+      "false positive paradox",
+      "rare event detection",
+      "probability the alert is real",
+      "base rate"
+    ],
+    companionTerms: ["precision-recall-threshold", "class-imbalance-pr-auc", "bayesian-vs-frequentist-ab"],
+    relatedTerms: ["p-value-vs-effect-size", "multiple-testing-fdr-bonferroni", "confusion-matrix-cost-sensitive", "twymans-law"],
+    promptRule: "Compute precision or false-positive risk from the base rate with Bayes' rule before interpreting any flag or significant result.",
+    promptAvoid: "reading accuracy or 1 − α as the probability that a flag is correct.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "If 10% of ideas truly win, a significant win at α = 5% with 80% power is a false positive 22% of the time. Drop the base rate to 0.5%, the fraud-detector regime, and about 86% of significant wins are false.",
+      calculatorId: "false-positive-risk",
+      sliders: [
+        { id: "priorSuccess", label: "Base rate: share of ideas that truly win", min: 0.5, max: 50, step: 0.5, defaultValue: 10, unit: "%" },
+        { id: "power", label: "Power (sensitivity)", min: 50, max: 95, step: 5, defaultValue: 80, unit: "%" },
+        { id: "alpha", label: "Significance level α", min: 1, max: 10, step: 1, defaultValue: 5, unit: "%" }
+      ],
+      toggles: [{ id: "replicate", label: "Require an independent replication", defaultChecked: false }],
+      verdictLabels: { pass: "Most flagged wins are real", fail: "Too many flagged wins are false positives" }
+    }
+  },
+  {
+    slug: "right-censoring-bias",
+    term: "Right-Censoring Bias",
+    aka: ["right censoring", "censored observations", "incomplete follow-up", "still-active users", "censoring bias"],
+    domain: "statistics-experimentation-causal",
+    short: "Averaging only finished durations ignores users still waiting, so times-to-event look too short.",
+    definition: "Right censoring occurs when the event of interest, such as conversion, churn or repayment, has not happened yet for some users by the end of observation, so their true duration is known only to exceed the follow-up time. Averaging durations over users who completed the event drops exactly the long durations and understates time-to-convert or tenure, while treating censored users as never converting overstates it. Survival methods such as Kaplan-Meier curves and hazard models use censored users correctly, counting them as at risk until they leave observation.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Everyday Statistical Traps",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Central to survival analysis and to experiment readouts on time-to-event metrics, where who is observed to finish depends on how long they took."
+    },
+    typicalValues: [
+      "Report median time-to-event from a Kaplan-Meier curve, not the mean of completed durations",
+      "Recent cohorts are the most censored; compare cohorts at equal follow-up ages",
+      "If 40% of a cohort is still active, its mean tenure cannot be computed without a tail assumption"
+    ],
+    implementationNotes: [
+      "Build one row per user with duration = event time or censoring time, plus an event flag.",
+      "Estimate a Kaplan-Meier curve, for example with `lifelines` KaplanMeierFitter, and read medians and percentiles from it.",
+      "Use Cox or parametric survival models for covariate effects instead of regressions on completed durations.",
+      "Without survival tooling, compare cohorts at a common age, such as 30-day conversion."
+    ],
+    antiPatterns: [
+      "Computing average days to first purchase from users who already purchased.",
+      "Declaring a recent cohort faster to convert because only its fast converters have converted so far.",
+      "Coding still-active subscribers as churned at the end of the window."
+    ],
+    triggerPhrases: [
+      "average time to convert",
+      "average tenure",
+      "users who haven't converted yet",
+      "still active customers",
+      "time to first purchase",
+      "censored data"
+    ],
+    companionTerms: ["kaplan-meier-survival-curve", "cox-proportional-hazards", "immortal-time-bias"],
+    relatedTerms: ["selection-bias-truncation", "survivorship-bias", "cohort-retention", "stockout-censored-demand"],
+    promptRule: "Treat unfinished durations as censored and estimate time-to-event with survival methods, not averages of completed events.",
+    promptAvoid: "means of completed durations, or censored users coded as failures.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey is the true time to first purchase; color is what a query over completed purchases sees when slow buyers are still waiting. Censoring the two slowest bins shifts the mean 19.4% too early.",
+      metricLabel: "Days from signup to first purchase",
+      baselineBins: [26, 18, 16, 14, 10, 9, 7],
+      binLabels: ["0–7", "8–14", "15–30", "31–60", "61–90", "91–180", "180+"],
+      sliders: [
+        { id: "truncateAbove", label: "Slow buyers still waiting (censored bins)", min: 0, max: 4, step: 1, defaultValue: 2 }
+      ],
+      toggles: [{ id: "showReference", label: "Show true durations", defaultChecked: true }],
+      statLabel: "Mean Shift %",
+      alertThreshold: 10
+    }
+  },
+  {
+    slug: "multicollinearity-vif",
+    term: "Multicollinearity & Variance Inflation (VIF)",
+    aka: ["multicollinearity", "variance inflation factor", "VIF", "collinear predictors", "coefficient instability"],
+    domain: "statistics-experimentation-causal",
+    short: "Correlated predictors make coefficients unstable, flip their signs and inflate standard errors.",
+    definition: "Multicollinearity arises when predictors are strongly correlated, such as spend, impressions and clicks in a marketing model, so the data cannot separate their individual contributions. Predictions can stay accurate, but individual coefficients become unstable: standard errors grow by the square root of the variance inflation factor, signs flip between samples, and significant predictors lose significance once a correlated partner enters the model. Interpret coefficients only after checking VIFs, then combine, drop or regularize collinear predictors, or ask a causal question the data can actually answer.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Everyday Statistical Traps",
+      voiceId: "kohavi-pearl",
+      traditionNote: "A regression-diagnostics staple, read causally as the warning that coefficients in a multivariable model are not automatically effects, a point graphical models make explicit."
+    },
+    typicalValues: [
+      "VIF = 1 ÷ (1 − R²) from regressing a predictor on the others; r = 0.97 between two predictors gives VIF ≈ 16.9",
+      "VIF above 5–10 means that predictor's coefficient should not be interpreted on its own",
+      "Standard errors scale with √VIF, so a VIF of 16.9 roughly quadruples them"
+    ],
+    implementationNotes: [
+      "Compute VIFs (`variance_inflation_factor` in statsmodels) before reading any coefficient.",
+      "Combine collinear predictors into one index, or keep the one closest to the causal question.",
+      "Use ridge regression or Bayesian priors when prediction, not interpretation, is the goal.",
+      "For causal questions, choose controls from a DAG instead of adding every correlated metric."
+    ],
+    antiPatterns: [
+      "Reporting that spend hurts sales because its coefficient turned negative once impressions entered the model.",
+      "Dropping a predictor because it lost significance after a collinear partner was added.",
+      "Reading marketing-mix coefficients for channels that always run together as separate effects."
+    ],
+    triggerPhrases: [
+      "coefficient flipped sign",
+      "predictor lost significance",
+      "correlated features in regression",
+      "variance inflation factor",
+      "spend and impressions together",
+      "multicollinearity"
+    ],
+    companionTerms: ["marketing-mix-modeling-mmm", "causal-dag-structural", "regularization-l1-l2-dropout"],
+    relatedTerms: ["shap-feature-attribution", "confounding-backdoor-criterion", "spurious-time-series-correlation", "bad-control-post-treatment"],
+    promptRule: "Check VIFs before interpreting coefficients, and combine, drop or regularize collinear predictors.",
+    promptAvoid: "interpreting individual coefficients of highly collinear predictors.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Illustrative sales regression. With spend alone the coefficient is a stable +2.10; add impressions (r = 0.97 with spend) and VIF hits 16.9, spend flips to −0.40 and its standard error grows about 4×.",
+      rowLabels: ["Paid spend", "Impressions", "Seasonality index"],
+      colLabels: ["Coefficient", "Std. error", "VIF"],
+      colorScale: "diverging",
+      modes: [
+        {
+          id: "spend",
+          label: "Spend + seasonality",
+          cells: [
+            [
+              { value: 2.1, display: "+2.10", detail: "Sales per unit of spend, holding seasonality fixed" },
+              { value: 0.2, display: "0.20", detail: "Tight standard error" },
+              { value: 1.1, display: "1.1", detail: "Spend is nearly uncorrelated with seasonality" }
+            ],
+            [
+              { value: 0, display: "—", detail: "Not in the model", state: "pruned" },
+              { value: 0, display: "—", detail: "Not in the model", state: "pruned" },
+              { value: 0, display: "—", detail: "Not in the model", state: "pruned" }
+            ],
+            [
+              { value: 0.8, display: "+0.80", detail: "Seasonal lift per index point" },
+              { value: 0.15, display: "0.15", detail: "Tight standard error" },
+              { value: 1.1, display: "1.1", detail: "Low collinearity" }
+            ]
+          ],
+          summaryReadout: { label: "Max VIF", value: "1.1: coefficients interpretable" }
+        },
+        {
+          id: "both",
+          label: "Add impressions (r = 0.97 with spend)",
+          cells: [
+            [
+              { value: -0.4, display: "−0.40", detail: "Sign flips: the model cannot separate spend from impressions", state: "warn" },
+              { value: 0.82, display: "0.82", detail: "Standard error 4.1× larger, √16.9", state: "warn" },
+              { value: 16.9, display: "16.9", detail: "1 ÷ (1 − 0.97²) = 16.9", state: "warn" }
+            ],
+            [
+              { value: 0.09, display: "+0.09", detail: "Absorbs most of spend's effect", state: "warn" },
+              { value: 0.04, display: "0.04", detail: "Inflated by the same collinearity", state: "warn" },
+              { value: 16.9, display: "16.9", detail: "Collinear with spend", state: "warn" }
+            ],
+            [
+              { value: 0.8, display: "+0.80", detail: "Unaffected: seasonality is not collinear" },
+              { value: 0.16, display: "0.16", detail: "Barely changes" },
+              { value: 1.1, display: "1.1", detail: "Low collinearity" }
+            ]
+          ],
+          summaryReadout: { label: "Max VIF", value: "16.9: spend's sign flips and its SE grows 4.1×" }
+        },
+        {
+          id: "index",
+          label: "Combine into one media index",
+          cells: [
+            [
+              { value: 1.95, display: "+1.95", detail: "Spend and impressions combined into one standardized media index" },
+              { value: 0.19, display: "0.19", detail: "Stable again" },
+              { value: 1.1, display: "1.1", detail: "One media variable, low collinearity" }
+            ],
+            [
+              { value: 0, display: "—", detail: "Folded into the media index", state: "pruned" },
+              { value: 0, display: "—", detail: "Folded into the media index", state: "pruned" },
+              { value: 0, display: "—", detail: "Folded into the media index", state: "pruned" }
+            ],
+            [
+              { value: 0.8, display: "+0.80", detail: "Seasonal lift per index point" },
+              { value: 0.15, display: "0.15", detail: "Tight standard error" },
+              { value: 1.1, display: "1.1", detail: "Low collinearity" }
+            ]
+          ],
+          summaryReadout: { label: "Max VIF", value: "1.1: one stable media effect" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "spurious-time-series-correlation",
+    term: "Spurious Correlation of Non-Stationary Trends",
+    aka: ["spurious regression", "nonsense correlation", "trending series correlation", "non-stationary correlation", "cointegration check"],
+    domain: "statistics-experimentation-causal",
+    short: "Two trending KPIs correlate at R² 0.9 by accident; difference or detrend before regressing.",
+    definition: "Two series that both trend or wander, such as monthly active users and cloud cost, or revenue and headcount, show high correlation and a large R² even when they are causally unrelated, simply because each is non-stationary. Standard regression inference assumes stationary errors, so t-statistics on trending levels are wildly overconfident, which Granger and Newbold demonstrated by regressing independent random walks on each other. Test for unit roots, then model differences or growth rates, detrend, or test for cointegration before treating a correlation between time series as evidence.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Everyday Statistical Traps",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Rooted in Yule's nonsense correlations and Granger and Newbold's spurious regressions, and read causally as a shared time trend acting as a confounder."
+    },
+    typicalValues: [
+      "R² above the Durbin-Watson statistic is a classic spurious-regression warning",
+      "Lag-1 autocorrelation of levels near 1 signals a unit root; confirm with ADF or KPSS before regressing",
+      "Correlate period-over-period changes, not levels, unless the series are cointegrated"
+    ],
+    implementationNotes: [
+      "Run ADF and KPSS tests on each series (`adfuller`, `kpss` in statsmodels).",
+      "Regress first differences or log growth rates instead of levels.",
+      "If both series have unit roots, test for cointegration (Engle-Granger or Johansen) before modeling levels.",
+      "Check residual autocorrelation; a Durbin-Watson statistic far below 2 invalidates the inference."
+    ],
+    antiPatterns: [
+      "Reporting R² = 0.94 between monthly users and support tickets as proof one drives the other.",
+      "Using a trending KPI as a regressor in a forecast without differencing or a trend term.",
+      "Correlating cumulative totals, which are non-stationary by construction."
+    ],
+    triggerPhrases: [
+      "two metrics move together over time",
+      "high r squared between trends",
+      "correlation of monthly kpis",
+      "both grew so they're related",
+      "spurious correlation",
+      "regress one time series on another"
+    ],
+    companionTerms: ["stationarity-differencing", "autocorrelation-acf-pacf", "confounding-backdoor-criterion"],
+    relatedTerms: ["multicollinearity-vif", "residual-diagnostics-ljung-box", "correlation-vs-causation-aha", "structural-breaks-regime-shift"],
+    promptRule: "Test time series for unit roots and correlate differences or growth rates, or test cointegration, before interpreting a correlation.",
+    promptAvoid: "regressions or correlations on trending levels.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "A trending KPI in levels (random walk with drift) has a lag-1 ACF of 0.98 and its second-half mean sits 1.46 SD above the first, so any other trending series will appear to track it. Difference once and the ACF falls to −0.06.",
+      xLabel: "Month",
+      yLabel: "KPI (levels or differences)",
+      xRange: [0, 120],
+      yRange: [-20, 60],
+      formulaId: "ar-unit-root",
+      sliders: [
+        { id: "differences", label: "Times differenced", min: 0, max: 2, step: 1, defaultValue: 0 },
+        { id: "phi", label: "Persistence φ (1 = random walk)", min: 0, max: 1, step: 0.01, defaultValue: 1 },
+        { id: "drift", label: "Shared trend per month", min: 0, max: 0.5, step: 0.05, defaultValue: 0.2 }
+      ],
+      readouts: [
+        { id: "lag1Acf", label: "Lag-1 autocorrelation" },
+        { id: "meanDriftRatio", label: "Mean shift between halves (SD units)" },
+        { id: "varianceRatio", label: "Variance, 2nd half ÷ 1st half", unit: "x" }
+      ]
+    }
+  },
+  {
+    slug: "benfords-law-anomaly-check",
+    term: "Benford's Law & Digit-Distribution Audit",
+    aka: ["benford's law", "first-digit test", "digit distribution audit", "newcomb-benford law", "fabricated data check"],
+    domain: "statistics-experimentation-causal",
+    short: "Leading digits of natural amounts follow Benford's curve; big deviations flag broken or faked data.",
+    definition: "In many naturally occurring datasets spanning several orders of magnitude, such as transaction amounts, invoices and populations, the leading digit is 1 about 30% of the time and 9 under 5% of the time, following log10(1 + 1/d). Fabricated, rounded, capped or truncated data tends to break that pattern, because people inventing numbers spread leading digits too evenly and systems that clamp or default values pile mass on specific digits. A digit-distribution test is a cheap forensic screen that says where to look, not proof of fraud, and it is meaningless for bounded or assigned numbers such as price points, ages or IDs.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Everyday Statistical Traps",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Observed by Newcomb and later Benford, and used in forensic accounting and data-quality auditing as a quick check that numbers behave like measurements rather than inventions."
+    },
+    typicalValues: [
+      "Expected first-digit shares: 1 → 30.1%, 2 → 17.6%, 3 → 12.5% … 9 → 4.6%",
+      "Needs data spanning at least two orders of magnitude, ideally thousands of records",
+      "Score deviations with mean absolute deviation or chi-square, then drill into the digits and sources that deviate"
+    ],
+    implementationNotes: [
+      "Extract the leading digit with `LEFT(CAST(ABS(amount) AS VARCHAR), 1)` after removing zeros and nulls.",
+      "Compare observed digit shares with log10(1 + 1/d) and compute MAD or chi-square.",
+      "Slice by source system, vendor or employee to localize deviations.",
+      "Exclude bounded, assigned or price-point fields where Benford does not apply."
+    ],
+    antiPatterns: [
+      "Accusing a vendor of fraud from a Benford deviation alone.",
+      "Running the test on round price points, ages or order IDs.",
+      "Testing a few dozen records and treating noise as a signal."
+    ],
+    triggerPhrases: [
+      "benford's law",
+      "check for fabricated numbers",
+      "leading digit distribution",
+      "forensic data check",
+      "are these transaction amounts real",
+      "data looks made up"
+    ],
+    companionTerms: ["silent-data-corruption", "distribution-anomaly-monitor", "twymans-law"],
+    relatedTerms: ["data-quality-dimensions", "volume-anomaly-detection", "aa-test-calibration", "mean-vs-median-skewed"],
+    promptRule: "Screen naturally ranging amounts with a first-digit Benford test, localize deviations by source, and treat hits as leads, not proof.",
+    promptAvoid: "Benford tests on bounded or assigned numbers, and fraud claims from deviations alone.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey is Benford's expected first-digit curve; color is a vendor's invoice amounts. Overusing high leading digits, as invented numbers tend to, pushes KS to 0.12 against a 0.05 alert; drill into that vendor's records.",
+      metricLabel: "Leading digit of invoice amounts",
+      baselineBins: [30.1, 17.6, 12.5, 9.7, 7.9, 6.7, 5.8, 5.1, 4.6],
+      binLabels: ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+      sliders: [
+        { id: "skew", label: "Fabrication: high leading digits overused", min: 0, max: 3, step: 0.25, defaultValue: 1 },
+        { id: "spread", label: "Rounding or clamping pulls digits together", min: 0.5, max: 1, step: 0.05, defaultValue: 1 }
+      ],
+      toggles: [{ id: "showReference", label: "Show the Benford expectation", defaultChecked: true }],
+      statLabel: "KS",
+      alertThreshold: 0.05
+    }
+  },
+  {
+    slug: "yule-simpson-aggregation-check",
+    term: "Stratified Confounder Check Before Aggregating",
+    aka: ["mix-shift decomposition", "rate vs mix effect", "subgroup decomposition", "segment reversal check", "stratified kpi check"],
+    domain: "statistics-experimentation-causal",
+    short: "When the total contradicts the segments, decompose by device, geo and channel before acting.",
+    definition: "Before acting on a change in an overall KPI, check whether it agrees with the same KPI inside the main segments, because a shift in traffic mix can move the total in the opposite direction from every segment. The check splits the change into a rate effect (segments getting better or worse) and a mix effect (traffic moving between segments with different baselines), then recomputes the total at a fixed mix. Which number is right depends on the causal question: if the decision under review caused the mix shift, the aggregate may be the relevant figure, so the decomposition informs the decision rather than replacing it.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Everyday Statistical Traps",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Turns the Yule-Simpson reversal into a routine analytics check, with causal graphs deciding whether the stratified or the aggregated number answers the question."
+    },
+    typicalValues: [
+      "Δtotal = Σ last share × Δrate (rate effect) + Σ Δshare × this rate (mix effect)",
+      "Check at least device, channel, geography and new versus returning before reporting a KPI move",
+      "Flag any period where a segment's traffic share moves by more than a few points"
+    ],
+    implementationNotes: [
+      "Compute rates and traffic shares per segment for both periods in one query (`GROUP BY period, segment`).",
+      "Recompute this period's total at last period's mix to isolate the rate effect.",
+      "Report the rate effect and mix effect side by side whenever they disagree in sign.",
+      "Ask what caused the mix shift; if the decision under test caused it, keep the aggregate in view."
+    ],
+    antiPatterns: [
+      "Escalating a conversion drop when every segment improved and only mobile's traffic share grew.",
+      "Always preferring the stratified number, even when the treatment itself shifted the mix.",
+      "Checking one segmentation and declaring there is no mix effect."
+    ],
+    triggerPhrases: [
+      "overall rate down but every segment up",
+      "conversion dropped but segments improved",
+      "mix shift",
+      "decompose the change",
+      "rate effect vs mix effect",
+      "segment level check"
+    ],
+    companionTerms: ["simpsons-paradox", "avg-of-averages-simpson-sql", "ramp-up-schedule-simpson-srm"],
+    relatedTerms: ["ecological-fallacy", "cohort-vs-calendar-aggregation", "causal-dag-structural", "metric-drift-bi-sprawl"],
+    promptRule: "Decompose any KPI move into segment rate and mix effects, and recompute the total at a fixed mix, before acting on it.",
+    promptAvoid: "acting on blended KPI changes without a segment-level check.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Both segments improved, yet the blend fell 0.97 pp because low-converting mobile grew from 40% to 70% of traffic. At last month's mix the rate effect is +0.26 pp; the mix effect is −1.23 pp.",
+      rowLabels: ["Desktop", "Mobile", "All traffic"],
+      colLabels: ["Last month", "This month", "Change"],
+      colorScale: "diverging",
+      modes: [
+        {
+          id: "rates",
+          label: "Conversion rate",
+          cells: [
+            [
+              { value: 6.0, display: "6.0%", detail: "Desktop conversion last month" },
+              { value: 6.3, display: "6.3%", detail: "Desktop conversion this month" },
+              { value: 0.3, display: "+0.30 pp", detail: "Desktop improved" }
+            ],
+            [
+              { value: 2.0, display: "2.0%", detail: "Mobile conversion last month" },
+              { value: 2.2, display: "2.2%", detail: "Mobile conversion this month" },
+              { value: 0.2, display: "+0.20 pp", detail: "Mobile improved" }
+            ],
+            [
+              { value: 4.4, display: "4.40%", detail: "0.6 × 6.0% + 0.4 × 2.0%" },
+              { value: 3.43, display: "3.43%", detail: "0.3 × 6.3% + 0.7 × 2.2%" },
+              { value: -0.97, display: "−0.97 pp", detail: "The blend falls although both segments rose", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Blended change", value: "−0.97 pp while both segments rose" }
+        },
+        {
+          id: "mix",
+          label: "Traffic share",
+          cells: [
+            [
+              { value: 60, display: "60%", detail: "Desktop share of traffic last month" },
+              { value: 30, display: "30%", detail: "Desktop share this month" },
+              { value: -30, display: "−30 pp", detail: "Traffic moved away from the high-converting segment", state: "warn" }
+            ],
+            [
+              { value: 40, display: "40%", detail: "Mobile share last month" },
+              { value: 70, display: "70%", detail: "Mobile share this month" },
+              { value: 30, display: "+30 pp", detail: "Traffic moved toward the low-converting segment", state: "warn" }
+            ],
+            [
+              { value: 100, display: "100%", detail: "All traffic" },
+              { value: 100, display: "100%", detail: "All traffic" },
+              { value: 0, display: "—", detail: "Shares always sum to 100%" }
+            ]
+          ],
+          summaryReadout: { label: "Mix shift toward mobile", value: "+30 pp" }
+        },
+        {
+          id: "fixed",
+          label: "At last month's mix",
+          cells: [
+            [
+              { value: 6.0, display: "6.0%", detail: "Desktop last month" },
+              { value: 6.3, display: "6.3%", detail: "Desktop this month" },
+              { value: 0.3, display: "+0.30 pp", detail: "Weighted at last month's 60% share" }
+            ],
+            [
+              { value: 2.0, display: "2.0%", detail: "Mobile last month" },
+              { value: 2.2, display: "2.2%", detail: "Mobile this month" },
+              { value: 0.2, display: "+0.20 pp", detail: "Weighted at last month's 40% share" }
+            ],
+            [
+              { value: 4.4, display: "4.40%", detail: "Last month's blend" },
+              { value: 4.66, display: "4.66%", detail: "0.6 × 6.3% + 0.4 × 2.2%" },
+              { value: 0.26, display: "+0.26 pp", detail: "Rate effect: the true improvement at a constant mix" }
+            ]
+          ],
+          summaryReadout: { label: "Rate effect at a fixed mix", value: "+0.26 pp (mix effect −1.23 pp)" }
+        }
+      ]
     }
   }
 ];

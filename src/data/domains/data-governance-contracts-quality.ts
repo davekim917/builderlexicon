@@ -1,6 +1,6 @@
 import type { LexiconTerm } from '../types';
 
-/** Data Governance, Contracts & Quality (32 of 32). */
+/** Data Governance, Contracts & Quality (60 of 60). */
 export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "data-contract",
@@ -9,7 +9,10 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "schema contract",
       "model contract",
       "producer-consumer contract",
-      "schema enforcement"
+      "schema enforcement",
+      "odcs",
+      "producer-contract",
+      "schema-sla"
     ],
     domain: "data-governance-contracts-quality",
     short: "A machine-enforced agreement on schema, types, nulls, enums and freshness between producer and consumers.",
@@ -1594,7 +1597,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "row-level-security-rls",
     term: "Row-Level Security (RLS) Policies",
-    aka: ["RLS", "row access policy", "row security policy", "per-tenant row filtering"],
+    aka: ["RLS", "row-access-policy", "row security policy", "per-tenant row filtering", "tenant-row-filter"],
     domain: "data-governance-contracts-quality",
     short: "A policy attached to a table that filters which rows each user can see, enforced by the database on every query.",
     definition: "Row-level security attaches a predicate to a table so the database itself filters rows for the querying principal, for example by region, tenant or account team. Because the filter lives on the table rather than in each dashboard or query, every tool and every ad hoc query inherits it. The common hole is indirection: views, extracts or materialized copies created by a privileged role can evaluate the policy as their owner and hand every row to whoever is allowed to read them.",
@@ -2928,7 +2931,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "silent-data-corruption",
     term: "Silent Data Corruption (Semantic Bugs)",
-    aka: ["semantic data bug", "valid but wrong data", "upstream unit change", "meaning drift in a column"],
+    aka: ["semantic data bug", "valid but wrong data", "upstream unit change", "silent-failure", "upstream-drift-bug"],
     domain: "data-governance-contracts-quality",
     short: "Data that passes every schema and null test but means something different, so numbers are wrong without any failure.",
     definition: "Silent corruption is a change in what values mean while their shape stays valid: a column switches from cents to dollars, a timestamp from UTC to local time, or a status code is reused for a new state. Type, not-null and uniqueness tests all pass, so the error surfaces only when someone notices a number looks off, often weeks later. Catching it takes semantic expectations written into the contract (units, ranges, distributions, reconciliations to a trusted source) and monitors that compare today's values with their history.",
@@ -3258,6 +3261,2286 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           severity: "breaking",
           failingChecks: ["Egress path reachable by model-controlled input"],
           downstreamImpact: "Blocks deployment: a support ticket containing injected instructions could make the agent export customer data."
+        }
+      ]
+    }
+  },
+  {
+    slug: "contract-ci-breaking-check",
+    term: "CI Breaking-Change Contract Gate",
+    aka: ["breaking change detection in ci", "contract diff check", "required contract status check", "schema break gate"],
+    domain: "data-governance-contracts-quality",
+    short: "A required CI check that fails any PR dropping, renaming or narrowing a contracted column.",
+    definition: "A CI breaking-change gate compares the schema a pull request would ship against the published data contract and fails a required status check when a contracted field is dropped, renamed, narrowed to a smaller type or loses a guarantee such as NOT NULL or an enum value consumers rely on. It runs in the producer's repository, so the engineer who made the change sees the failure, the affected consumers and the migration path while the change is still a diff. Additive nullable changes pass automatically, and intentional breaks go through a new versioned field or contract version instead of an override flag.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · Contract Enforcement",
+      voiceId: "chad-sanderson",
+      traditionNote: "The enforcement half of the data contracts argument: a contract only changes behavior once violating it fails the producer's build rather than a consumer's dashboard."
+    },
+    typicalValues: [
+      "Breaking for consumers: dropped or renamed field, narrowed type (NUMERIC(12,2) → INT64), removed enum value, required field made nullable",
+      "Usually compatible: new nullable field, widened type (INT32 → INT64); a new enum value is a warning when consumers use exhaustive CASE logic",
+      "Runtime is seconds: the gate diffs two schema documents and never scans data",
+      "Tooling: `buf breaking` for Protobuf, registry compatibility checks for Avro, dbt model contracts compared against production state for SQL models"
+    ],
+    implementationNotes: [
+      "Keep the contract (YAML, `.proto`, `.avsc` or dbt `contract: {enforced: true}`) in the producer repository next to the code that writes the data.",
+      "Generate the proposed schema in CI from the changed code, diff it against the contract on the main branch, and classify each change as compatible, warning or breaking.",
+      "Make the check a required status check on the protected branch so it cannot be skipped by merging around it.",
+      "Join the diff to lineage so the failure message lists the consumer models, dashboards and owners that read the changed field.",
+      "Document the sanctioned path for intentional breaks: add a versioned field or bump the contract major version and start a deprecation window."
+    ],
+    antiPatterns: [
+      "Running the contract check after deploy, against the warehouse, where it can only report damage already done.",
+      "Treating every change as breaking, so producers learn to add an override label to each PR.",
+      "Checking column names and types only, while removed enum values and dropped NOT NULL guarantees pass silently.",
+      "A failure message that says `contract violated` without naming the field, the consumers and the fix."
+    ],
+    triggerPhrases: [
+      "stop engineers breaking our tables",
+      "block schema changes in ci",
+      "detect breaking changes before merge",
+      "app team renamed a column again",
+      "pr check for data contracts",
+      "schema change broke the pipeline"
+    ],
+    companionTerms: ["data-contract", "breaking-vs-non-breaking-change", "schema-registry-enforcement"],
+    relatedTerms: ["shift-left-governance", "impact-analysis-blast-radius", "model-contracts-enforced", "expand-and-contract-migration", "slim-ci-state-defer"],
+    promptRule: "Gate producer PRs with a contract diff that fails on dropped, renamed, narrowed or de-guaranteed fields and names the affected consumers.",
+    promptAvoid: "override flags for intentional breaks, or contract checks that only run after deploy.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "Pick a proposed change to the orders contract: the gate passes the additive field, warns on the new enum value, and blocks the rename, the narrowing and the dropped guarantee before merge.",
+      baselineSchema: [
+        { field: "order_id", type: "STRING", required: true, constraint: "unique" },
+        { field: "customer_id", type: "STRING", required: true },
+        { field: "status", type: "STRING", required: true, constraint: "in (placed, shipped, delivered, refunded)" },
+        { field: "total_amount", type: "NUMERIC(12,2)", required: true, constraint: ">= 0" },
+        { field: "placed_at", type: "TIMESTAMP", required: true, constraint: "UTC" }
+      ],
+      mutations: [
+        {
+          id: "add-gift-message",
+          label: "Add nullable gift_message",
+          diffSummary: "+ gift_message: STRING (nullable)",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Passes: no consumer reads the new field yet."
+        },
+        {
+          id: "new-status",
+          label: "Add status value partially_refunded",
+          diffSummary: "~ status: accepted values + partially_refunded",
+          severity: "warning",
+          failingChecks: ["Enum widened: 2 consumers use an exhaustive CASE on status"],
+          downstreamImpact: "Passes with a warning: fct_refunds and the returns dashboard would bucket the new value as 'other'."
+        },
+        {
+          id: "rename-customer",
+          label: "Rename customer_id → buyer_id",
+          diffSummary: "- customer_id / + buyer_id: STRING",
+          severity: "breaking",
+          failingChecks: ["Contracted field removed: customer_id"],
+          downstreamImpact: "Blocks merge: 9 models join on customer_id, including dim_customers and the churn feature pipeline."
+        },
+        {
+          id: "narrow-amount",
+          label: "Store total_amount as INT64",
+          diffSummary: "~ total_amount: NUMERIC(12,2) → INT64",
+          severity: "breaking",
+          failingChecks: ["Type narrowed: fractional cents would be truncated"],
+          downstreamImpact: "Blocks merge: revenue marts would silently lose the cents on every order."
+        },
+        {
+          id: "nullable-placed",
+          label: "Make placed_at nullable",
+          diffSummary: "~ placed_at: required → nullable",
+          severity: "breaking",
+          failingChecks: ["NOT NULL guarantee removed: placed_at"],
+          downstreamImpact: "Blocks merge: incremental models filter on placed_at and would skip NULL rows without an error."
+        }
+      ]
+    }
+  },
+  {
+    slug: "contract-quarantine-vs-halt",
+    term: "Contract Violation: Quarantine vs. Halt vs. Warn",
+    aka: ["violation handling policy", "fail open vs fail closed pipeline", "halt quarantine warn", "contract enforcement mode"],
+    domain: "data-governance-contracts-quality",
+    short: "Choose per dataset tier whether a contract violation stops the load, isolates bad rows, or alerts.",
+    definition: "Every contract check needs an explicit action on failure: halt blocks the publish so consumers keep the last good version, quarantine routes violating rows to a side table and publishes the rest, and warn publishes everything and alerts the owner. The right action depends on the dataset's tier and the kind of violation, so a schema break on a revenue table halts, a few malformed events in a clickstream are quarantined under a volume cap, and an exploratory table warns. Without a written policy, pipelines drift to one of two defaults, silent coercion that hides bad data or a hard failure that turns every minor defect into an outage.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · Contract Enforcement",
+      voiceId: "chad-sanderson",
+      traditionNote: "Extends the data contracts view that enforcement must be designed per contract and SLA tier, not left to whatever a pipeline happens to do when a check fails."
+    },
+    typicalValues: [
+      "Tier 1 (finance, regulatory, customer-facing): halt on schema breaks and failed reconciliations; consumers keep the last good snapshot",
+      "Quarantine with a cap: when quarantined rows pass a set share of the batch (for example 1%), escalate to halt because the remainder is no longer representative",
+      "Warn only on tier-3 or sandbox data, and only with a named owner and a triage SLA",
+      "Each quarantined row keeps the raw payload, the failed rule, the batch ID and a timestamp so it can be replayed"
+    ],
+    implementationNotes: [
+      "Attach an action (halt, quarantine or warn) and a tier to every contract rule rather than one global setting per pipeline.",
+      "Write quarantined rows to a table with `raw_payload`, `failed_rule`, `batch_id` and `quarantined_at`, partitioned by date.",
+      "Publish through a write-audit-publish step so a halted batch never replaces the current production version.",
+      "Alert on quarantine volume and age, and give the producing team a replay command once the defect is fixed.",
+      "Show a freshness or partial-data banner on downstream dashboards whenever a halt or quarantine affects their inputs."
+    ],
+    antiPatterns: [
+      "Defaulting to `TRY_CAST(... AS NUMBER)` or `COALESCE(x, 0)`, which turns violations into plausible NULLs and zeros.",
+      "Halting the whole DAG on a warning-level rule for a non-critical table, so every consumer goes stale for a cosmetic defect.",
+      "A quarantine table with no owner, alert or replay path, where rows accumulate unseen until totals are audited.",
+      "An uncapped quarantine that diverts a large share of a partner feed while the published total looks complete."
+    ],
+    triggerPhrases: [
+      "should the pipeline fail on bad data",
+      "what happens when validation fails",
+      "skip bad rows or stop the load",
+      "dbt test failures block everything",
+      "bad records keep breaking the job",
+      "where do invalid rows go"
+    ],
+    companionTerms: ["circuit-breaker-data-pipeline", "data-contract", "test-severity-warn-vs-error"],
+    relatedTerms: ["poison-pill-quarantine", "dead-letter-queue", "producer-consumer-sla", "blue-green-wap-deploy", "golden-dataset-certification"],
+    promptRule: "Give every contract rule an explicit halt, quarantine (with a cap and replay path) or warn action chosen by dataset tier.",
+    promptAvoid: "silent coercion of violations, or halting everything on low-severity rules.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Weight correctness against availability: halt wins for tier-1 revenue, capped quarantine for high-volume events, warn only for sandboxes. Silent coercion scores well only on convenience.",
+      axes: ["Downstream correctness", "Data availability", "Low operator toil", "Blast-radius containment"],
+      options: [
+        { id: "halt", label: "Halt the publish", scores: [95, 35, 60, 90], bestFor: "Tier-1 revenue, finance and regulatory tables where a wrong number costs more than a late one.", avoidWhen: "High-volume event streams where a handful of malformed rows would stall every consumer." },
+        { id: "quarantine", label: "Quarantine bad rows (capped)", scores: [85, 85, 45, 80], bestFor: "Row-level defects in large feeds: publish valid rows and isolate the rest with the failed rule attached.", avoidWhen: "Violations are correlated (one partner, one region), so publishing the remainder biases totals." },
+        { id: "warn", label: "Publish and warn", scores: [40, 100, 80, 20], bestFor: "Exploratory or tier-3 tables with a named owner who triages alerts.", avoidWhen: "Anyone downstream reports externally or automates decisions from the table." },
+        { id: "coerce", label: "Silent coercion (TRY_CAST → NULL)", scores: [10, 100, 95, 0], bestFor: "Never as a default; only as an explicit, logged transform for one documented field.", avoidWhen: "Always as a policy: defects disappear into NULLs and zeros nobody investigates." }
+      ],
+      presets: [
+        { id: "tier1-revenue", label: "Tier-1 revenue fact", recommendedOptionId: "halt", rationale: "Finance would rather see yesterday's correct revenue than today's wrong revenue." },
+        { id: "clickstream", label: "High-volume clickstream", recommendedOptionId: "quarantine", rationale: "A few malformed events should not freeze product dashboards; the cap catches a systemic break." },
+        { id: "sandbox", label: "Analyst sandbox table", recommendedOptionId: "warn", rationale: "Availability matters most and the owner can triage at their own pace." }
+      ]
+    }
+  },
+  {
+    slug: "expand-and-contract-migration",
+    term: "Expand-and-Contract Schema Migration",
+    aka: ["parallel change", "expand contract pattern", "dual write column migration", "zero downtime column rename"],
+    domain: "data-governance-contracts-quality",
+    short: "Change a column safely: add the new one, dual-write, backfill, move readers, then drop the old.",
+    definition: "Expand-and-contract, also called parallel change, replaces one breaking schema change with a sequence of compatible ones. The producer first adds the new column, writes both old and new, backfills history and verifies parity; consumers then move to the new column one at a time, and the old column is dropped only when access history shows nobody reads it. Each step can be deployed and rolled back on its own, so no consumer ever sees a missing column or a half-converted value.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · Contract Enforcement",
+      voiceId: "chad-sanderson",
+      traditionNote: "Borrows the parallel-change technique from zero-downtime database deployment and makes it the sanctioned route for intentional breaks under a data contract."
+    },
+    typicalValues: [
+      "Deprecation window for the old column: 30–90 days is common for internal consumers, longer for external or partner feeds",
+      "Parity gate before readers move: old and new values agree on 100% of backfilled rows after the documented conversion",
+      "Drop only after access history shows zero reads of the old column across a full reporting cycle, such as a month-end close"
+    ],
+    implementationNotes: [
+      "Expand: add the new column as nullable with its own contract entry and mark the old one deprecated with a removal date.",
+      "Dual-write both columns from the same code path, then backfill history in idempotent batches.",
+      "Run a parity query (`COUNT_IF(old * 100 <> new)` for a dollars-to-cents change) and block reader migration until it returns zero.",
+      "Migrate readers one by one, tracking remaining consumers from query logs rather than from memory.",
+      "Contract: drop the old column in a separate, reviewed change once no reads remain, and remove the dual-write code."
+    ],
+    antiPatterns: [
+      "Renaming or retyping in a single deploy and letting downstream models fail, or worse, return NULLs.",
+      "Dropping the old column on the planned date while a finance dashboard nobody listed still reads it.",
+      "Skipping the backfill, so the new column is NULL for history and every trend chart shows a cliff at the cutover.",
+      "Never doing the contract step, leaving zombie columns that new consumers adopt by mistake."
+    ],
+    triggerPhrases: [
+      "rename a column without breaking anything",
+      "change column type safely",
+      "migrate to a new field",
+      "zero downtime schema change",
+      "how do we retire the old column",
+      "switch amount to cents"
+    ],
+    companionTerms: ["breaking-vs-non-breaking-change", "backfill", "contract-ci-breaking-check"],
+    relatedTerms: ["semantic-versioning-datasets", "model-versioning-deprecation-window", "dual-write-inconsistency", "data-deprecation-sunset-protocol", "schema-evolution-compatibility"],
+    promptRule: "Ship breaking column changes as expand, dual-write, backfill, parity check, migrate readers, then drop the old column.",
+    promptAvoid: "in-place renames or retypes, and drops scheduled by date instead of by observed reads.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A dollars-to-cents change moved through six phases. Compare the big-bang rename, a drop before readers moved, a backfill still running, and the full sequence.",
+      nodes: [
+        { id: "expand", label: "1. Add amount_cents (nullable)", layer: "Producer" },
+        { id: "dualwrite", label: "2. Dual-write amount + amount_cents", layer: "Producer" },
+        { id: "backfill", label: "3. Backfill history", layer: "Batch" },
+        { id: "parity", label: "4. Parity check amount × 100 = amount_cents", layer: "Verify" },
+        { id: "readers", label: "5. Move readers (stg_orders, fct_revenue)", layer: "Consumers" },
+        { id: "drop", label: "6. Drop amount", layer: "Producer" },
+        { id: "dashboard", label: "Finance revenue dashboard", layer: "BI" }
+      ],
+      edges: [
+        { from: "expand", to: "dualwrite" },
+        { from: "dualwrite", to: "backfill" },
+        { from: "backfill", to: "parity" },
+        { from: "parity", to: "readers" },
+        { from: "readers", to: "drop" },
+        { from: "readers", to: "dashboard" }
+      ],
+      scenarios: [
+        {
+          id: "big-bang",
+          label: "Big-bang rename",
+          nodeStates: { expand: "skipped", dualwrite: "skipped", backfill: "skipped", parity: "skipped", readers: "failed", drop: "healthy", dashboard: "failed" },
+          summaryMetric: { label: "Consumers broken at deploy", value: "all readers of amount" },
+          explanation: "The column was renamed and retyped in one release, so every reader failed at once and the rollback had to restore data as well as code."
+        },
+        {
+          id: "early-drop",
+          label: "Dropped before readers moved",
+          nodeStates: { expand: "healthy", dualwrite: "healthy", backfill: "healthy", parity: "healthy", readers: "degraded", drop: "healthy", dashboard: "failed" },
+          summaryMetric: { label: "Readers still on amount", value: "1 unlisted dashboard" },
+          explanation: "Phases 1–4 were done, but the drop followed the calendar instead of query logs, and an unlisted finance dashboard still read the old column."
+        },
+        {
+          id: "backfilling",
+          label: "Backfill still running",
+          nodeStates: { expand: "healthy", dualwrite: "healthy", backfill: "replaying", parity: "degraded", readers: "skipped", drop: "skipped", dashboard: "healthy" },
+          summaryMetric: { label: "Parity gate", value: "blocked until backfill completes" },
+          explanation: "Readers stay on the old column while history is backfilled; the parity gate holds the migration, so the dashboard is unaffected."
+        },
+        {
+          id: "full",
+          label: "Full expand-and-contract",
+          nodeStates: { expand: "healthy", dualwrite: "healthy", backfill: "healthy", parity: "healthy", readers: "healthy", drop: "healthy", dashboard: "healthy" },
+          summaryMetric: { label: "Consumers broken", value: "0" },
+          explanation: "Every phase shipped and could roll back independently; the old column was dropped only after access history showed no reads."
+        }
+      ]
+    }
+  },
+  {
+    slug: "semantic-drift-unchanged-schema",
+    term: "Semantic Drift Under Unchanged Schema",
+    aka: ["meaning drift in a column", "unit change drift", "status code reuse", "same schema different meaning"],
+    domain: "data-governance-contracts-quality",
+    short: "A column keeps its name and type but changes meaning, like dollars to cents, so schema checks pass.",
+    definition: "Semantic drift is a change in what a column means while its name and type stay the same: `amount` switches from dollars to cents, a timestamp moves from UTC to local time, or status code 3 is reused for a new state. Schema registries and type checks compare structure, so they pass, and the break surfaces as a 100x revenue jump or a slow shift in a ratio nobody can explain. Detecting it needs meaning written into the contract (units, time zone, a definition for every allowed code) plus distribution and reconciliation monitors that compare new values with history.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · Contract Enforcement",
+      voiceId: "chad-sanderson",
+      traditionNote: "Part of the data contracts case that schema compatibility is necessary but not sufficient, because the costliest breaks are changes in meaning only the producer knows about."
+    },
+    typicalValues: [
+      "Contract fields beyond type: `unit: cents`, `timezone: UTC`, and `allowed_values` with a definition per code",
+      "Distribution monitor on key measures: a common PSI rule of thumb treats under 0.1 as stable, 0.1–0.25 as moderate and over 0.25 as a major shift",
+      "A sudden 100x or 0.01x jump in a measure's daily median almost always means a unit change, not a business change",
+      "Retired codes stay retired: a new state gets a new code and a contract version bump"
+    ],
+    implementationNotes: [
+      "Add unit, time zone and code definitions to the contract for every measure and status column consumers aggregate.",
+      "Monitor daily median, p99 and category shares for contracted measures and alert on large ratio changes.",
+      "Reconcile key totals against an independent system (ledger, payment processor) so a unit change shows up as a gap.",
+      "When meaning must change, ship a new column (`amount_cents`) through expand-and-contract instead of reinterpreting the old one."
+    ],
+    antiPatterns: [
+      "Taking a green schema-registry check as proof that nothing changed.",
+      "Patching the dashboard with a `/ 100` while the warehouse table holds mixed units before and after the deploy.",
+      "Reusing a retired status code for a new state because the column type allows it.",
+      "Monitoring only nulls and row counts on a table whose values changed scale."
+    ],
+    triggerPhrases: [
+      "revenue jumped 100x overnight",
+      "numbers changed but nothing broke",
+      "schema didn't change but data is wrong",
+      "they changed what the status means",
+      "units changed upstream",
+      "dollars vs cents bug"
+    ],
+    companionTerms: ["silent-data-corruption", "distribution-anomaly-monitor", "data-contract"],
+    relatedTerms: ["schema-registry-enforcement", "reconciliation-control-total", "metric-reconciliation-drift-alert", "timezone-normalization-utc-local", "consumer-driven-contract-testing"],
+    promptRule: "Write units, time zones and code meanings into contracts and monitor value distributions, since schema checks cannot see meaning changes.",
+    promptAvoid: "treating schema compatibility as proof of unchanged meaning, or fixing unit changes downstream in BI.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey bars are a normal day of order amounts in dollars. Slide the unit change to 2 (dollars sent as cents, ×100): every value moves two decades right, the schema is identical, and PSI blows past the alert line.",
+      metricLabel: "orders.amount per daily load (log decades)",
+      baselineBins: [20, 180, 520, 240, 35, 4, 1],
+      binLabels: ["< 1", "1–10", "10–100", "100–1k", "1k–10k", "10k–100k", "100k+"],
+      sliders: [
+        { id: "meanShift", label: "Unit change (decades: 2 = dollars sent as cents)", min: 0, max: 3, step: 1, defaultValue: 0 }
+      ],
+      toggles: [{ id: "showReference", label: "Show baseline day", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 0.25
+    }
+  },
+  {
+    slug: "consumer-driven-contract-testing",
+    term: "Consumer-Driven Data Contract Testing",
+    aka: ["consumer-driven contracts", "consumer expectations registry", "pact-style data tests", "downstream expectation tests"],
+    domain: "data-governance-contracts-quality",
+    short: "Consumers register the fields and invariants they rely on; producer CI runs them before merge.",
+    definition: "In consumer-driven contract testing, each downstream consumer (a dbt model, an ML feature pipeline, a finance report) registers the specific fields, accepted values and invariants it depends on, and the producer's CI runs every registered expectation against the proposed change. The producer no longer has to guess which changes matter: a new enum value passes until some consumer's expectation says otherwise, and the failure names that consumer. The approach adapts consumer-driven contracts from service testing, where tools such as Pact popularized it, to tables and event streams.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · Contract Enforcement",
+      voiceId: "chad-sanderson",
+      traditionNote: "Applies the consumer-driven side of data contracts, where the people who bear the cost of a break define what counts as breaking."
+    },
+    typicalValues: [
+      "Expectation scope: only the fields and rules a consumer actually uses, so unused columns stay free to change",
+      "Every expectation carries an owner, a criticality tier and a contact, so failures route to a person",
+      "Runs in producer CI against fixture or sampled output of the changed code, in seconds to minutes rather than a full scan"
+    ],
+    implementationNotes: [
+      "Give consumers a registry (a folder of YAML expectations or a contracts service) keyed by producer dataset and field.",
+      "Express invariants as executable checks: accepted values, ranges, conditional rules such as `canceled_at IS NOT NULL WHEN status = 'canceled'`.",
+      "Have producer CI pull every registered expectation for the datasets a PR touches and run them against the new output.",
+      "Expire expectations whose consumer has had no queries for a set period, so dead consumers stop blocking producers.",
+      "Report which consumer and which expectation failed, with the owner's contact, in the PR comment."
+    ],
+    antiPatterns: [
+      "A consumer registering every column it can see, which freezes the producer's whole schema.",
+      "Expectations stored in the consumer's repository that the producer's CI never runs.",
+      "Orphaned expectations that keep blocking producer changes long after the consumer was retired.",
+      "Assuming the producer's own contract covers consumer invariants such as cross-field rules."
+    ],
+    triggerPhrases: [
+      "let downstream teams define what they need",
+      "ml team keeps getting broken by upstream",
+      "producer doesn't know what we use",
+      "test our assumptions about source data",
+      "register expectations with the source team",
+      "who depends on this field"
+    ],
+    companionTerms: ["data-contract", "contract-ci-breaking-check", "exposure-downstream-tracking"],
+    relatedTerms: ["shift-left-governance", "producer-consumer-sla", "column-level-lineage", "raci-producer-consumer-ownership"],
+    promptRule: "Let each consumer register the exact fields and invariants it depends on, and run all of them in the producer's CI.",
+    promptAvoid: "consumers freezing whole schemas, or expectations the producer never executes.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "Baseline shows what the churn model and the finance report registered against subscriptions. Each proposed producer change is checked against those expectations, not against a guess.",
+      baselineSchema: [
+        { field: "subscription_id", type: "STRING", required: true, constraint: "unique (finance)" },
+        { field: "plan_code", type: "STRING", required: true, constraint: "in (basic, pro, enterprise) (finance)" },
+        { field: "mrr_cents", type: "INT64", required: true, constraint: ">= 0 (finance)" },
+        { field: "status", type: "STRING", required: true, constraint: "in (active, past_due, canceled) (churn model)" },
+        { field: "canceled_at", type: "TIMESTAMP", required: false, constraint: "NOT NULL when status = canceled (churn model)" }
+      ],
+      mutations: [
+        {
+          id: "add-trial-end",
+          label: "Add nullable trial_end_at",
+          diffSummary: "+ trial_end_at: TIMESTAMP (nullable)",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Passes: no registered expectation mentions the field."
+        },
+        {
+          id: "paused-status",
+          label: "Add status value paused",
+          diffSummary: "~ status: + paused",
+          severity: "breaking",
+          failingChecks: ["churn model: status in (active, past_due, canceled)"],
+          downstreamImpact: "Blocks merge: the churn model would label paused accounts as unknown; its owner is tagged on the PR."
+        },
+        {
+          id: "rename-plan",
+          label: "Rename plan code pro → professional",
+          diffSummary: "~ plan_code value: pro → professional",
+          severity: "breaking",
+          failingChecks: ["finance: plan_code in (basic, pro, enterprise)"],
+          downstreamImpact: "Blocks merge: finance's plan-to-revenue mapping would drop every pro subscription."
+        },
+        {
+          id: "involuntary-null",
+          label: "Stop setting canceled_at for payment failures",
+          diffSummary: "~ canceled_at: NULL for involuntary cancellations",
+          severity: "breaking",
+          failingChecks: ["churn model: canceled_at NOT NULL when status = canceled"],
+          downstreamImpact: "Blocks merge: involuntary churn would vanish from the churn model's training labels."
+        }
+      ]
+    }
+  },
+  {
+    slug: "unstructured-payload-contract",
+    term: "JSON/Event Envelope Contract Enforcement",
+    aka: ["event payload validation", "json schema for events", "self-describing events", "properties blob contract"],
+    domain: "data-governance-contracts-quality",
+    short: "Validate nested event payloads with JSON Schema or Protobuf so properties blobs stay governed.",
+    definition: "Event envelope contracts apply strict schema validation to the nested parts of an event, such as the `properties` or `context` blob, not only to top-level columns like `event_name` and `timestamp`. Each event type references a versioned JSON Schema, Avro or Protobuf definition, and the collector or ingestion layer validates every payload against it, rejecting or quarantining events with missing keys, wrong types or undeclared properties. Without this, a semi-structured column becomes a dumping ground where `price` arrives as a string from one app version and as `Price` from another, and every downstream model has to guess.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · Contract Enforcement",
+      voiceId: "chad-sanderson",
+      traditionNote: "Carries data contracts past relational columns to the event payloads where tracking quality usually decays first."
+    },
+    typicalValues: [
+      "Envelope fields on every event: `event_name`, `schema` (URI plus version), `event_id`, `occurred_at`, `sent_at`",
+      "JSON Schema per event version with explicit `type`, `required` and `additionalProperties: false`",
+      "Validate at the collector or ingestion edge and route failures to a quarantine stream with the validation error attached",
+      "Self-describing events with a schema registry (the Snowplow model) and tracking plans enforced at the collector (the Segment Protocols model) are two established patterns"
+    ],
+    implementationNotes: [
+      "Store one schema file per event and version in a repository, reviewed like code, and publish it to a registry the collector reads.",
+      "Require every event to carry its schema URI and version so validators and staging models know which shape to expect.",
+      "Reject or quarantine events that fail validation at ingestion, and alert the owning client team with the error and app version.",
+      "Generate typed tracking SDK methods from the schemas so client code cannot emit undeclared properties.",
+      "Promote validated nested fields to typed columns in staging instead of parsing the raw blob in every model."
+    ],
+    antiPatterns: [
+      "Landing raw JSON in a VARIANT column and parsing `properties:price::float` differently in each downstream model.",
+      "Validating only the top-level envelope while the nested properties drift freely.",
+      "Allowing undeclared properties, so typo keys (`Price`, `prcie`) accumulate as separate fields.",
+      "Silently casting failed values to NULL in staging, which hides the client bug that produced them."
+    ],
+    triggerPhrases: [
+      "event properties are a mess",
+      "validate tracking events",
+      "json column keeps changing",
+      "price comes in as a string sometimes",
+      "enforce schema on events",
+      "every app version sends different fields"
+    ],
+    companionTerms: ["event-tracking-plan-governance", "schema-registry-enforcement", "contract-quarantine-vs-halt"],
+    relatedTerms: ["json-variant-promotion", "json-flattening-explode-fanout", "schema-inference-drift-trap", "event-taxonomy-object-action", "client-vs-server-side-tracking"],
+    promptRule: "Validate every event payload, nested properties included, against a versioned schema at ingestion and quarantine failures.",
+    promptAvoid: "free-form JSON blobs parsed ad hoc downstream, or undeclared properties allowed through.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "The product_added schema v2 validates the nested properties, not just the envelope. An optional new key passes; a stringly typed price, a case-variant key and an off-plan event name are stopped at the collector.",
+      baselineSchema: [
+        { field: "event_name", type: "STRING", required: true, constraint: "in tracking plan" },
+        { field: "schema", type: "STRING", required: true, constraint: "iglu-style URI with version 2-0-0" },
+        { field: "event_id", type: "STRING", required: true, constraint: "UUID, unique" },
+        { field: "occurred_at", type: "TIMESTAMP", required: true },
+        { field: "properties.product_id", type: "STRING", required: true },
+        { field: "properties.price", type: "NUMBER", required: true, constraint: ">= 0" },
+        { field: "properties.currency", type: "STRING", required: true, constraint: "ISO 4217" }
+      ],
+      mutations: [
+        {
+          id: "add-coupon",
+          label: "Add optional properties.coupon_code (schema 2-1-0)",
+          diffSummary: "+ properties.coupon_code: STRING (optional), minor version bump",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Accepted: older consumers ignore the new optional key."
+        },
+        {
+          id: "price-string",
+          label: "iOS 7.4 sends price as \"19.99\"",
+          diffSummary: "~ properties.price: NUMBER → STRING",
+          severity: "breaking",
+          failingChecks: ["properties.price: expected number, got string"],
+          downstreamImpact: "Quarantined at the collector: revenue-per-session would otherwise drop every iOS 7.4 event to NULL."
+        },
+        {
+          id: "case-key",
+          label: "Android sends properties.Price",
+          diffSummary: "+ properties.Price (undeclared), - properties.price",
+          severity: "breaking",
+          failingChecks: ["Undeclared property: Price", "Missing required property: price"],
+          downstreamImpact: "Quarantined: additionalProperties is false, so the typo never becomes a second price column."
+        },
+        {
+          id: "off-plan-name",
+          label: "Web emits 'Product Added' instead of product_added",
+          diffSummary: "~ event_name: 'Product Added' (not in plan)",
+          severity: "warning",
+          failingChecks: ["event_name not in tracking plan"],
+          downstreamImpact: "Held for review: funnels keyed on product_added would undercount web until the name is mapped or fixed."
+        }
+      ]
+    }
+  },
+  {
+    slug: "dataset-sla-vs-slo-error-budget",
+    term: "Data Freshness SLO & Error Budget",
+    aka: ["data error budget", "p95 arrival target", "dataset slo", "data reliability target"],
+    domain: "data-governance-contracts-quality",
+    short: "Trade vague 'real-time' promises for a measured arrival target, like 95% of days by 07:00.",
+    definition: "A freshness SLO states a measurable target for when data is ready, such as the orders mart being published by 07:00 local time on 95% of days, instead of a vague promise like real-time or daily. Its complement is the error budget: at 95% over a 30-day window the team may miss about 1.5 days, and burning the budget faster than planned triggers an agreed response such as pausing feature work for reliability fixes. The SLA is the external commitment with consequences, the SLO is a stricter internal target, and the SLI is the measured arrival time both are judged against.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Contract Enforcement",
+      voiceId: "joe-reis",
+      traditionNote: "Brings site reliability practice into the data engineering lifecycle, treating dataset readiness as a measured service level with an explicit budget for failure."
+    },
+    typicalValues: [
+      "SLI = the time the dataset passes its checks and is published, not when the job started or the last row landed",
+      "Budget math: 95% of days over 30 days ≈ 1.5 late days; a time-based 99% over 30 days ≈ 7.2 hours late in total",
+      "Set the initial target from the measured arrival distribution (for example the current p95) and tighten it only after upstream fixes",
+      "Keep the internal SLO stricter than any external SLA so the budget runs out before customers notice"
+    ],
+    implementationNotes: [
+      "Emit a `published_at` event per dataset and partition when it passes checks and is swapped live, and store it as the SLI.",
+      "Agree the SLO with consumers per tier: target time, percentage of periods, window length and what counts as late.",
+      "Chart budget burn over the rolling window and alert on fast burn, not only on each individual miss.",
+      "Write the budget policy down: what the team stops doing when the budget is exhausted, and who decides.",
+      "Review the SLO each quarter against measured arrivals and consumer needs, and loosen targets nobody depends on."
+    ],
+    antiPatterns: [
+      "Promising stakeholders 'real-time' or 'daily' with no target time and no measurement.",
+      "Measuring orchestration job success instead of when correct data was actually published.",
+      "Setting the target near the median arrival time, so roughly half of all days breach.",
+      "Tracking breaches without a budget policy, so misses never change priorities."
+    ],
+    triggerPhrases: [
+      "when will the data be ready",
+      "dashboard is late again",
+      "stakeholders want real-time",
+      "define an sla for this table",
+      "how fresh does the data need to be",
+      "pipeline keeps missing the morning deadline"
+    ],
+    companionTerms: ["freshness-sla", "producer-consumer-sla", "data-incident-severity-runbook"],
+    relatedTerms: ["data-observability-five-pillars", "late-arriving-data", "watermarking", "circuit-breaker-data-pipeline"],
+    promptRule: "Define freshness as an SLO on measured publish time (target, percentage, window) with an error budget and a written burn policy.",
+    promptAvoid: "unmeasured 'real-time' promises or targets set at the median arrival time.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Daily publish times follow a long-tailed distribution. Move the target: at the median, half of all days breach; at the measured p95, about 1.4 days in 30 do; a heavier upstream tail pushes that to about 7 days against the same target.",
+      xLabel: "Minutes from source close to dataset published",
+      yLabel: "Days published by the target (%)",
+      xRange: [0, 240],
+      yRange: [0, 100],
+      formulaId: "lateness-cdf",
+      sliders: [
+        { id: "medianLag", label: "Median publish time", min: 10, max: 120, step: 5, defaultValue: 45, unit: "min" },
+        { id: "spread", label: "Upstream variability (tail weight)", min: 0.2, max: 1.5, step: 0.1, defaultValue: 0.5 },
+        { id: "watermark", label: "SLO target", min: 15, max: 240, step: 5, defaultValue: 105, unit: "min" }
+      ],
+      presets: [
+        { label: "Target at the median", values: { medianLag: 45, spread: 0.5, watermark: 45 } },
+        { label: "Target at measured p95", values: { medianLag: 45, spread: 0.5, watermark: 105 } },
+        { label: "Heavy-tailed upstream, same target", values: { medianLag: 45, spread: 1.2, watermark: 105 } }
+      ],
+      readouts: [
+        { id: "completeness", label: "Days meeting the SLO", unit: "%" },
+        { id: "droppedPct", label: "Days breaching (budget burn)", unit: "%" },
+        { id: "delayFor95", label: "Target needed for 95% of days", unit: "min" },
+        { id: "delayFor99", label: "Target needed for 99% of days", unit: "min" }
+      ]
+    }
+  },
+  {
+    slug: "pseudonymization-vs-anonymization",
+    term: "Pseudonymization vs. True Anonymization",
+    aka: ["pseudonymous data", "hashed pii is still pii", "de-identification vs anonymization", "gdpr recital 26"],
+    domain: "data-governance-contracts-quality",
+    short: "Hashed or tokenized IDs are still personal data; only unlinkable, irreversible data is anonymous.",
+    definition: "Pseudonymization replaces direct identifiers with a hash, token or random key while the data can still be linked back to a person with additional information, so under GDPR it remains personal data with every obligation that implies. Anonymization means no one can reasonably re-identify an individual by any likely means, including linkage with other datasets, and only then does GDPR stop applying, per its Recital 26. A SHA-256 of an email, with or without a fixed salt, is pseudonymous at best: the same input always gives the same output, so it links records across datasets, and common emails can be recovered by hashing candidate lists.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Privacy & Compliance",
+      voiceId: "joe-reis",
+      traditionNote: "Part of treating security and privacy as undercurrents of the data lifecycle, where a transformation's legal status depends on re-identification risk rather than on how scrambled the column looks."
+    },
+    typicalValues: [
+      "Pseudonymous, still personal data: hashed or HMAC'd emails, tokenized customer IDs, device IDs, random IDs with a lookup table anywhere",
+      "Anonymization candidates: aggregates with small-cell suppression, generalized quasi-identifiers that pass a re-identification risk test, differentially private releases",
+      "Unsalted hashes of emails or phone numbers fall to enumeration; a 10-digit phone number space is small enough to hash exhaustively"
+    ],
+    implementationNotes: [
+      "Classify every derived dataset as identified, pseudonymous or anonymous, and keep pseudonymous data under the same access, retention and erasure rules as raw PII.",
+      "Use a keyed HMAC or vaulted tokens instead of plain hashes, and keep the key or vault in a separate security boundary.",
+      "Use different keys per recipient or purpose so pseudonyms cannot be joined across partner datasets.",
+      "Before calling a release anonymous, measure quasi-identifier uniqueness and document the risk assessment."
+    ],
+    antiPatterns: [
+      "Labeling a hashed-email export 'anonymous' and sending it to a partner outside any data processing agreement.",
+      "Dropping names and emails but keeping exact birth date and full postcode.",
+      "Using one global hash for every dataset, which creates a ready-made linkage key.",
+      "Excluding pseudonymized tables from right-to-erasure deletes because they 'contain no PII'."
+    ],
+    triggerPhrases: [
+      "we hashed the emails so it's anonymous",
+      "is hashed data still pii",
+      "anonymize this dataset",
+      "share customer data with a partner",
+      "de-identify before sending",
+      "is this still personal data"
+    ],
+    companionTerms: ["format-preserving-tokenization", "re-identification-quasi-identifier", "pii-classification-tagging"],
+    relatedTerms: ["right-to-erasure-gdpr", "k-anonymity-l-diversity", "differential-privacy-noise", "data-clean-room", "synthetic-test-data"],
+    promptRule: "Treat hashed, tokenized or keyed identifiers as pseudonymous personal data; call data anonymous only after a re-identification risk test.",
+    promptAvoid: "labeling hashed-email or ID-swapped exports as anonymous.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "A customer export headed to a partner, checked against the anonymization bar. Only generalization plus suppression clears it; hashing and ID swaps leave the data personal.",
+      baselineSchema: [
+        { field: "email", type: "STRING", required: true, constraint: "direct identifier" },
+        { field: "birth_date", type: "DATE", required: true, constraint: "quasi-identifier" },
+        { field: "postcode", type: "STRING", required: true, constraint: "quasi-identifier" },
+        { field: "total_spend", type: "NUMERIC", required: true }
+      ],
+      mutations: [
+        {
+          id: "sha-email",
+          label: "Replace email with SHA-256(email), label 'anonymous'",
+          diffSummary: "~ email → email_sha256 (unsalted)",
+          severity: "breaking",
+          failingChecks: ["Deterministic hash: candidate email lists reverse it", "Same hash in every dataset: acts as a linkage key", "Quasi-identifiers untouched"],
+          downstreamImpact: "Blocked: still personal data; sharing needs a legal basis and a processing agreement."
+        },
+        {
+          id: "hmac-email",
+          label: "Keyed HMAC, key held by the data team",
+          diffSummary: "~ email → customer_pseudo_id (HMAC, per-recipient key)",
+          severity: "warning",
+          failingChecks: ["Pseudonymous: re-identifiable with the key", "Quasi-identifiers untouched"],
+          downstreamImpact: "Allowed internally under PII controls; not anonymous, so erasure and retention rules still apply."
+        },
+        {
+          id: "uuid-keep-qi",
+          label: "Random UUID, keep exact birth_date and postcode",
+          diffSummary: "~ email → random UUID; birth_date, postcode unchanged",
+          severity: "breaking",
+          failingChecks: ["Birth date + postcode unique for most rows"],
+          downstreamImpact: "Blocked: a linkage attack on public records re-identifies customers without touching the UUID."
+        },
+        {
+          id: "generalize",
+          label: "Drop ID, age band + 3-digit postcode, suppress cells < 10",
+          diffSummary: "- email; birth_date → 10-year band; postcode → 3-digit; groups < 10 suppressed",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Candidate anonymous release, pending a documented re-identification risk assessment."
+        }
+      ]
+    }
+  },
+  {
+    slug: "re-identification-quasi-identifier",
+    term: "Quasi-Identifier Re-Identification Attack",
+    aka: ["linkage attack", "quasi-identifiers", "zip birthdate gender", "singling out"],
+    domain: "data-governance-contracts-quality",
+    short: "Dropping names isn't enough: postcode + birth date + gender can still single people out.",
+    definition: "A quasi-identifier is a column that is harmless alone but identifying in combination, such as postcode, birth date, gender, job title or a rare purchase. An attacker re-identifies people by joining a supposedly de-identified dataset to a public or leaked one on those columns, and Latanya Sweeney's widely cited study of 1990 census data estimated that up to 87% of the US population was unique on 5-digit ZIP code, full birth date and gender, with a later re-analysis putting it nearer 63%. Removing direct identifiers therefore does not anonymize a table, and the risk must be measured as the share of records whose quasi-identifier combination is unique or rare.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Privacy & Compliance",
+      voiceId: "joe-reis",
+      traditionNote: "Frames privacy as a lifecycle undercurrent where each join and export can recombine harmless columns into an identifier."
+    },
+    typicalValues: [
+      "Measure equivalence classes with `COUNT(*) ... GROUP BY` the quasi-identifier set; classes of size 1 are uniquely identifiable",
+      "Generalize before release: 5-digit to 3-digit postcode, birth date to year or a 5–10 year band, rare categories to 'other'",
+      "Treat precise timestamps, location traces and free text as quasi-identifiers too; a few points of location history can be unique"
+    ],
+    implementationNotes: [
+      "Tag quasi-identifier columns in the catalog alongside direct PII so release reviews see them.",
+      "Before any external or broad release, compute the share of rows in equivalence classes below the chosen k.",
+      "Generalize or suppress the columns driving uniqueness, then re-measure until the target is met.",
+      "Assess linkage against data an attacker plausibly holds (voter rolls, social profiles, a partner's customer file), not only against your own tables.",
+      "Apply the same review to LLM and agent outputs, which can surface rare combinations row by row."
+    ],
+    antiPatterns: [
+      "Declaring a dataset safe because names, emails and phone numbers were removed.",
+      "Releasing exact birth dates and full postcodes in a 'de-identified' research extract.",
+      "Assessing uniqueness within your own table only, ignoring external datasets an attacker can join.",
+      "Letting an analytics agent answer row-level questions filtered on rare attribute combinations."
+    ],
+    triggerPhrases: [
+      "we removed names so it's safe",
+      "can someone be identified from this",
+      "share de-identified data",
+      "release data to researchers",
+      "is this export really anonymous",
+      "privacy risk of demographic columns"
+    ],
+    companionTerms: ["k-anonymity-l-diversity", "pseudonymization-vs-anonymization", "pii-classification-tagging"],
+    relatedTerms: ["differential-privacy-noise", "data-clean-room", "dynamic-data-masking", "ai-context-data-classification"],
+    promptRule: "Treat combinations of postcode, birth date, gender and similar columns as identifying, and measure equivalence-class sizes before any release.",
+    promptAvoid: "calling a table anonymous just because direct identifiers were dropped.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Illustrative share of uniquely identifiable rows in a hypothetical 2M-customer table as postcode and birth detail are generalized. Coarsening either axis collapses uniqueness; dropping gender helps less.",
+      rowLabels: ["5-digit postcode", "3-digit postcode", "State or region"],
+      colLabels: ["Full birth date", "Birth year", "10-year age band"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "with-gender",
+          label: "With gender",
+          cells: [
+            [
+              { value: 78, display: "78%", detail: "Most rows are unique: a voter-roll join re-identifies them", state: "warn" },
+              { value: 9, display: "9%", detail: "Still about 180k unique rows", state: "warn" },
+              { value: 2.1, display: "2.1%", detail: "Rare in dense postcodes, common in rural ones", state: "warn" }
+            ],
+            [
+              { value: 31, display: "31%", detail: "Full birth date alone keeps many rows unique", state: "warn" },
+              { value: 0.8, display: "0.8%", detail: "Residual unique rows sit in sparse areas; suppress them", state: "active" },
+              { value: 0.1, display: "0.1%", detail: "Near the usual release bar after small-cell suppression", state: "active" }
+            ],
+            [
+              { value: 2.5, display: "2.5%", detail: "Exact birth date is the main driver even at state level", state: "warn" },
+              { value: 0.02, display: "0.02%", detail: "Low risk for most releases", state: "active" },
+              { value: 0.01, display: "0.01%", detail: "Lowest risk, lowest analytic detail", state: "active" }
+            ]
+          ],
+          summaryReadout: { label: "Worst cell", value: "78% unique (5-digit postcode × full birth date)" }
+        },
+        {
+          id: "without-gender",
+          label: "Gender removed",
+          cells: [
+            [
+              { value: 64, display: "64%", detail: "Removing gender barely helps while birth date stays exact", state: "warn" },
+              { value: 5, display: "5%", detail: "About 100k unique rows remain", state: "warn" },
+              { value: 1.2, display: "1.2%", detail: "Still above a strict release bar", state: "warn" }
+            ],
+            [
+              { value: 19, display: "19%", detail: "Exact birth date dominates", state: "warn" },
+              { value: 0.4, display: "0.4%", detail: "Suppress the remaining sparse cells", state: "active" },
+              { value: 0.05, display: "0.05%", detail: "Low risk", state: "active" }
+            ],
+            [
+              { value: 1.4, display: "1.4%", detail: "Exact birth date still singles people out", state: "warn" },
+              { value: 0.01, display: "0.01%", detail: "Low risk", state: "active" },
+              { value: 0.005, display: "0.005%", detail: "Lowest risk", state: "active" }
+            ]
+          ],
+          summaryReadout: { label: "Worst cell", value: "64% unique: generalize birth date first" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "k-anonymity-l-diversity",
+    term: "k-Anonymity & Small-Cell Suppression",
+    aka: ["k-anonymity", "l-diversity", "small cell suppression", "minimum cell size rule"],
+    domain: "data-governance-contracts-quality",
+    short: "Suppress or generalize any published group with fewer than k people so no one is singled out.",
+    definition: "k-anonymity requires every combination of quasi-identifiers in a released table to describe at least k individuals, and small-cell suppression applies the same rule to aggregates by hiding any cell built from fewer than k people. The l-diversity extension adds that each group must contain at least l distinct values of the sensitive attribute, because a group of 20 people who all share one diagnosis still discloses it. Suppressing a cell is not enough when it can be recovered by subtracting the visible cells from a published total, so complementary cells or totals must be suppressed or rounded too.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Privacy & Compliance",
+      voiceId: "joe-reis",
+      traditionNote: "Puts disclosure control into the serving layer of the data lifecycle, so the minimum group size is enforced wherever aggregates leave the warehouse."
+    },
+    typicalValues: [
+      "Common thresholds: k = 5 or 10 for partner and public reporting; some public health agencies suppress counts below 11",
+      "Apply the threshold to agent and text-to-SQL answers too: a count of 1 or 2 for a narrow filter is a disclosure",
+      "Use complementary suppression or rounding so hidden cells cannot be recomputed from row and column totals"
+    ],
+    implementationNotes: [
+      "Define the quasi-identifiers and k per release channel (internal BI, partner export, public report, AI answers).",
+      "Enforce the rule in the semantic layer or serving views with `CASE WHEN COUNT(DISTINCT person_id) < k THEN NULL END`, not in each dashboard.",
+      "Add complementary suppression so no hidden cell can be derived from totals.",
+      "Check l-diversity on sensitive attributes for groups that pass k.",
+      "Render suppressed cells with an explicit marker such as `<10`, never as 0."
+    ],
+    antiPatterns: [
+      "Suppressing small cells while publishing totals that let them be recomputed by subtraction.",
+      "Enforcing k on the dashboard while the API or the analytics agent returns raw counts.",
+      "Treating a group as protected when every member shares the sensitive value.",
+      "Displaying suppressed cells as 0, so readers believe nobody is in the group."
+    ],
+    triggerPhrases: [
+      "minimum group size for reporting",
+      "hide small counts",
+      "partner report privacy",
+      "can we show counts by zip code",
+      "agent returned a count of one customer",
+      "suppress cells under 10"
+    ],
+    companionTerms: ["re-identification-quasi-identifier", "differential-privacy-noise", "data-clean-room"],
+    relatedTerms: ["pseudonymization-vs-anonymization", "ai-data-access-governance", "self-serve-analytics-guardrails", "semantic-layer"],
+    promptRule: "Suppress or generalize any released group with fewer than k individuals, including complementary cells, in every channel that serves aggregates.",
+    promptAvoid: "publishing totals that undo suppression, or showing suppressed cells as zero.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey bars count published cells (region × age band × plan) by customers per cell. Raising k suppresses small cells and distorts the release: k = 5 stays inside the information-loss budget line, k = 10 crosses it.",
+      metricLabel: "Published cells by customers per cell",
+      baselineBins: [140, 90, 110, 160, 210, 180, 110],
+      binLabels: ["1", "2", "3–4", "5–9", "10–19", "20–49", "50+"],
+      sliders: [
+        { id: "truncateBelow", label: "Suppress small cells (1 → k = 2, 3 → k = 5, 4 → k = 10)", min: 0, max: 4, step: 1, defaultValue: 0 }
+      ],
+      toggles: [{ id: "showReference", label: "Show unsuppressed table", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 2
+    }
+  },
+  {
+    slug: "column-level-security-cls",
+    term: "Column-Level Security (CLS) & Tag-Based Masking",
+    aka: ["column-level security", "tag-based masking policy", "policy tags", "classification-driven masking"],
+    domain: "data-governance-contracts-quality",
+    short: "Attach masking policies to PII classification tags so every tagged column is masked automatically.",
+    definition: "Column-level security restricts or masks individual columns by the querying role, and the tag-based form attaches the masking policy to a classification tag such as `pii.email` instead of to each column. Any column that carries the tag, in new tables included, is masked the moment it is tagged, so coverage follows classification rather than a hand-maintained set of masked views. The weak points are untagged columns and copies: a privileged CTAS or export reads clear values and writes them into a new, untagged table unless tags propagate and classification scans catch it.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Privacy & Compliance",
+      voiceId: "joe-reis",
+      traditionNote: "Part of the security undercurrent of the data lifecycle, where protection is declared once as metadata and enforced by the engine instead of rebuilt in every view and tool."
+    },
+    typicalValues: [
+      "Snowflake assigns masking policies to tags (`ALTER TAG ... SET MASKING POLICY`); BigQuery uses policy tags with masking rules; Databricks Unity Catalog uses column masks and, where enabled, tag-based policies",
+      "A handful of masking policies, one per data type and sensitivity class, not one per column",
+      "Run automated classification on new and changed columns at least daily and alert on PII-like columns with no tag"
+    ],
+    implementationNotes: [
+      "Define a small tag taxonomy (`pii.email`, `pii.phone`, `pii.national_id`, `financial.card`) and one masking policy per tag and type.",
+      "Bind policies to tags, then tag columns through dbt `meta`, a classifier, or both, so new models inherit masking at deploy time.",
+      "Use type-preserving masks or deterministic tokens on join keys so masked roles can still join and count.",
+      "Block or scan CTAS, clones and exports by privileged roles so masked data is not re-materialized in clear.",
+      "Report untagged columns that match PII patterns as a governance metric with an owner."
+    ],
+    antiPatterns: [
+      "Maintaining `v_customers_masked` views by hand, which fall behind as soon as a column is added.",
+      "Masking only in the BI tool while warehouse users, notebooks and agents read clear values.",
+      "Returning NULL for unauthorized roles on join keys, which silently breaks joins and distinct counts.",
+      "Letting a service role copy a masked table into a sandbox with `CREATE TABLE AS SELECT`, producing an untagged clear copy."
+    ],
+    triggerPhrases: [
+      "mask pii columns automatically",
+      "hide emails from analysts",
+      "new pii column wasn't masked",
+      "column level permissions",
+      "masking views are out of date",
+      "policy tags for sensitive data"
+    ],
+    companionTerms: ["pii-classification-tagging", "dynamic-data-masking", "rbac-vs-abac"],
+    relatedTerms: ["row-level-security-rls", "least-privilege-data-access", "audit-trail-access-logging", "ai-context-data-classification"],
+    promptRule: "Bind masking policies to classification tags and tag columns at deploy time, so new PII columns are masked without per-view work.",
+    promptAvoid: "hand-maintained masked views, BI-only masking, or NULL masks on join keys.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "Masking follows tags on customers. A tagged new column is protected at once; an untagged email copy, a privileged CTAS and a stale hand-written view are the gaps the validator flags.",
+      baselineSchema: [
+        { field: "customer_id", type: "STRING", required: true, constraint: "deterministic token for masked roles" },
+        { field: "email", type: "STRING", required: true, constraint: "tag pii.email → mask_email" },
+        { field: "phone", type: "STRING", required: false, constraint: "tag pii.phone → mask_phone" },
+        { field: "date_of_birth", type: "DATE", required: false, constraint: "tag pii.dob → year only" },
+        { field: "lifetime_value", type: "NUMERIC", required: true }
+      ],
+      mutations: [
+        {
+          id: "tagged-new",
+          label: "Add shipping_address with tag pii.address",
+          diffSummary: "+ shipping_address: STRING, tag pii.address",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Masked for analyst roles from the first query; no view changes needed."
+        },
+        {
+          id: "untagged-email",
+          label: "Add alt_email without a tag",
+          diffSummary: "+ alt_email: STRING (no classification tag)",
+          severity: "breaking",
+          failingChecks: ["Classifier: 97% of sampled values match an email pattern", "PII-like column has no masking tag"],
+          downstreamImpact: "Blocked: analysts and the AI agent would read clear secondary emails."
+        },
+        {
+          id: "ctas-copy",
+          label: "Service role runs CTAS into analytics_sandbox",
+          diffSummary: "+ analytics_sandbox.customers_copy (clear values, no tags)",
+          severity: "breaking",
+          failingChecks: ["Clear PII written by a role exempt from masking", "Target columns carry no tags"],
+          downstreamImpact: "Blocked: every sandbox user would see unmasked emails and phone numbers."
+        },
+        {
+          id: "stale-view",
+          label: "Legacy v_customers_masked not updated",
+          diffSummary: "~ v_customers_masked selects new columns via SELECT *",
+          severity: "warning",
+          failingChecks: ["View masking is hand-written and misses shipping_address"],
+          downstreamImpact: "Retire the view; tag-based policies already cover the base table."
+        }
+      ]
+    }
+  },
+  {
+    slug: "format-preserving-tokenization",
+    term: "Vaulted Tokenization vs. Deterministic Hashing",
+    aka: ["format-preserving encryption", "token vault", "keyed hmac pseudonym", "reversible tokenization"],
+    domain: "data-governance-contracts-quality",
+    short: "Use vaulted tokens when you must recover the original; use keyed hashes when you only need joins.",
+    definition: "Tokenization swaps a sensitive value for a surrogate and keeps the mapping in a secured vault, or derives it with format-preserving encryption such as NIST FF1, so authorized systems can recover the original for refunds, compliance or customer contact. Deterministic hashing produces a stable surrogate that supports joins but is irreversible by design, and only a keyed hash (an HMAC with a secret key) resists attack, because an unsalted SHA-256 of an email or phone number falls to a lookup of hashed candidate values. The choice turns on whether any workflow needs the original back, whether surrogates must join across systems, and where the key or vault lives relative to the analytics environment.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Privacy & Compliance",
+      voiceId: "joe-reis",
+      traditionNote: "Treats protection of identifiers as a security undercurrent designed per use case, not a single hashing step bolted onto ingestion."
+    },
+    typicalValues: [
+      "Original needed later (refunds, support, regulatory export): vaulted or format-preserving tokens with audited detokenization",
+      "Joins only: HMAC-SHA-256 with a key held outside the warehouse, plus a re-keying plan for rotation",
+      "Never: unsalted MD5 or SHA-256 of emails, phone numbers or national IDs, which enumeration reverses",
+      "Format-preserving tokens keep length and character set, so legacy columns and validators such as 16-digit card fields keep working"
+    ],
+    implementationNotes: [
+      "List each identifier's downstream needs (join, display, recover, contact) before choosing a technique.",
+      "Tokenize at ingestion so clear values never land in the warehouse, and detokenize only through an audited service.",
+      "Keep HMAC keys and vault credentials in a KMS or secrets manager outside the warehouse and the dbt project.",
+      "Use separate keys per domain or recipient where linkage across them is not wanted.",
+      "Document which columns are reversible and who can reverse them in the catalog."
+    ],
+    antiPatterns: [
+      "Calling an unsalted SHA-256 of phone numbers 'encrypted'.",
+      "Storing the HMAC key in a dbt variable or a warehouse table next to the hashed data.",
+      "Generating random per-row tokens for a field that analysts need to join across tables.",
+      "Exposing a detokenization endpoint to every service without per-call authorization and audit logs."
+    ],
+    triggerPhrases: [
+      "should we hash or encrypt pii",
+      "hash emails for joining",
+      "tokenize credit card numbers",
+      "need to reverse the hash later",
+      "keep the format of the id",
+      "is sha256 enough for pii"
+    ],
+    companionTerms: ["pseudonymization-vs-anonymization", "dynamic-data-masking", "secret-rotation-workload-identity"],
+    relatedTerms: ["surrogate-key-hashing", "crypto-shredding-erasure", "data-clean-room", "pii-classification-tagging"],
+    promptRule: "Pick vaulted or format-preserving tokens when originals must be recovered and keyed HMACs when only joins are needed, with keys outside the warehouse.",
+    promptAvoid: "unsalted hashes of low-entropy identifiers, or keys stored beside the data.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Score five ways to protect an identifier. Weight reversibility for payment data, joinability for marketing analytics, or format for a legacy column, and the recommendation changes.",
+      axes: ["Joins across systems", "Authorized reversibility", "Brute-force resistance", "Low operational cost"],
+      options: [
+        { id: "plain-hash", label: "Unsalted SHA-256", scores: [90, 0, 10, 95], bestFor: "Integrity checks on non-sensitive values, never identifiers.", avoidWhen: "The input is guessable: emails, phone numbers, national IDs." },
+        { id: "hmac", label: "Keyed HMAC-SHA-256", scores: [85, 0, 85, 80], bestFor: "Stable join keys for analytics when nobody needs the original value.", avoidWhen: "Support, refunds or regulators need the original value back." },
+        { id: "vault", label: "Vaulted tokenization", scores: [80, 95, 95, 40], bestFor: "Card numbers and national IDs where a few audited workflows must detokenize.", avoidWhen: "Latency-sensitive bulk pipelines cannot afford a vault round trip." },
+        { id: "fpe", label: "Format-preserving encryption (FF1)", scores: [80, 90, 80, 60], bestFor: "Legacy systems that validate length and character set of the field.", avoidWhen: "Small input domains where format preservation leaks too much structure." },
+        { id: "random-token", label: "Random token per record", scores: [10, 90, 95, 50], bestFor: "One-off exports where linkage across records must be impossible.", avoidWhen: "Analysts need to join or count distinct people." }
+      ],
+      presets: [
+        { id: "marketing-join", label: "Join marketing and support data", recommendedOptionId: "hmac", rationale: "Only joins are needed, so an irreversible keyed hash gives linkage without a recovery path to defend." },
+        { id: "payments", label: "Card data, refunds need the number", recommendedOptionId: "vault", rationale: "A small set of audited services must recover the original; everything else sees tokens." },
+        { id: "legacy-field", label: "Legacy app expects 16 digits", recommendedOptionId: "fpe", rationale: "The surrogate must pass the old system's format checks while staying reversible by key holders." }
+      ]
+    }
+  },
+  {
+    slug: "consent-purpose-limitation-tag",
+    term: "Consent & Purpose-Limitation Enforcement",
+    aka: ["purpose limitation", "per-purpose consent flags", "ai training opt-out", "purpose-based access"],
+    domain: "data-governance-contracts-quality",
+    short: "Filter rows by each person's consent (analytics, marketing, AI training) at the serving boundary.",
+    definition: "Purpose limitation means data collected for one purpose may only be used for compatible purposes, so a customer who allowed analytics but declined marketing or AI training must drop out of those uses. Enforcement works when consent is stored as current, per-purpose flags joined into serving views, feature pipelines and training extracts, rather than described in a policy document that queries never read. Because consent changes over time, pipelines must use the latest state for new processing and record which consent snapshot each training dataset was built from.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Privacy & Compliance",
+      voiceId: "joe-reis",
+      traditionNote: "Treats privacy obligations as lifecycle undercurrents that must be enforced in the serving layer where data is used, not only at collection."
+    },
+    typicalValues: [
+      "Separate flags per purpose (analytics, personalization, marketing, AI training), each with `granted_at` and `withdrawn_at`, never one blanket opt-in",
+      "New purposes such as model training default to excluded until consent or another documented legal basis exists",
+      "Withdrawals reach serving views on the next refresh; each training dataset records the consent snapshot it used",
+      "Honor browser opt-out signals such as Global Privacy Control where the law requires it"
+    ],
+    implementationNotes: [
+      "Model consent as an SCD-style table keyed by person and purpose, sourced from the consent platform of record.",
+      "Build purpose-specific serving views (`marketing_audience`, `training_corpus`) that inner-join current consent for that purpose.",
+      "Grant marketing tools, feature pipelines and training jobs access only to their purpose view, never to the base tables.",
+      "Rebuild or filter downstream audiences and training snapshots when withdrawals arrive, and log the run.",
+      "Test the views with fixture users who granted one purpose and withdrew another."
+    ],
+    antiPatterns: [
+      "Filtering an AI training extract on the marketing flag because it was the only consent column available.",
+      "Joining consent as of signup time, so later withdrawals are never honored.",
+      "Defaulting legacy users with no recorded choice to consented for a new purpose.",
+      "Writing the purpose policy in a wiki while the training job reads the raw events table."
+    ],
+    triggerPhrases: [
+      "can we use customer data to train the model",
+      "respect marketing opt-outs",
+      "user withdrew consent",
+      "filter out opted-out users",
+      "consent flags in the warehouse",
+      "ai training opt out"
+    ],
+    companionTerms: ["ai-context-data-classification", "pii-classification-tagging", "right-to-erasure-gdpr"],
+    relatedTerms: ["row-level-security-rls", "rbac-vs-abac", "data-retention-lifecycle", "ai-data-access-governance"],
+    promptRule: "Store consent as current per-purpose flags and serve each use (analytics, marketing, AI training) through a view that filters on its own purpose.",
+    promptAvoid: "one blanket consent flag, signup-time consent joins, or defaulting new purposes to opted-in.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "Customer events with per-purpose consent. Only the purpose-filtered training view passes; borrowing the marketing flag, joining stale consent or defaulting legacy users to yes all fail.",
+      baselineSchema: [
+        { field: "person_id", type: "STRING", required: true },
+        { field: "consent_analytics", type: "BOOLEAN", required: true },
+        { field: "consent_marketing", type: "BOOLEAN", required: true },
+        { field: "consent_ai_training", type: "BOOLEAN", required: true, constraint: "default false" },
+        { field: "consent_updated_at", type: "TIMESTAMP", required: true, constraint: "current state, not signup state" }
+      ],
+      mutations: [
+        {
+          id: "purpose-view",
+          label: "training_corpus view filters consent_ai_training",
+          diffSummary: "+ training_corpus: INNER JOIN current consent WHERE consent_ai_training",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Passes: the training job only sees people who allowed training, as of the latest refresh."
+        },
+        {
+          id: "wrong-flag",
+          label: "Training extract filters on consent_marketing",
+          diffSummary: "~ training filter: consent_marketing = TRUE",
+          severity: "breaking",
+          failingChecks: ["Purpose mismatch: marketing consent used for AI training"],
+          downstreamImpact: "Blocked: people who declined training but allowed email would enter the model."
+        },
+        {
+          id: "stale-join",
+          label: "Join consent as of signup date",
+          diffSummary: "~ consent join: AS OF signup_at",
+          severity: "breaking",
+          failingChecks: ["Withdrawals after signup ignored"],
+          downstreamImpact: "Blocked: every later withdrawal would be silently ignored."
+        },
+        {
+          id: "legacy-default",
+          label: "Default legacy users to consent_ai_training = TRUE",
+          diffSummary: "~ consent_ai_training: NULL → TRUE for legacy rows",
+          severity: "breaking",
+          failingChecks: ["No recorded choice treated as consent"],
+          downstreamImpact: "Blocked: missing consent is not consent; legacy users stay excluded until they choose."
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-residency-sovereignty-routing",
+    term: "Data Residency & Regional Sovereignty",
+    aka: ["data residency", "data sovereignty", "in-region processing", "cross-border transfer control"],
+    domain: "data-governance-contracts-quality",
+    short: "Keep regulated data, its copies and its LLM calls inside the required region by design.",
+    definition: "Data residency requirements dictate where personal or regulated data may be stored and processed, and sovereignty adds which jurisdiction's laws and operators can reach it. Violations rarely come from the primary database; they come from replication, backups, BI extracts, support tooling and LLM calls that quietly send EU customer records to a US region or a provider's global endpoint. Designing for residency means regional storage and compute, routing rules that keep inference and logging in-region, and a global layer that receives only aggregates or pseudonymized data allowed to cross borders.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Privacy & Compliance",
+      voiceId: "joe-reis",
+      traditionNote: "Places jurisdiction alongside security as an undercurrent of data architecture, constraining where every stage of the lifecycle may run."
+    },
+    typicalValues: [
+      "Inventory every copy path: replicas, backups, CDC streams, BI extracts, observability logs, vector indexes, LLM prompts and their logs",
+      "Use regional LLM endpoints and check whether a provider's cross-region or global routing setting can move requests out of the required geography",
+      "Build global reporting from regional aggregates or pseudonymized data whose keys stay in-region",
+      "GDPR Chapter V governs transfers out of the EU/EEA, and sector rules for health, finance or public bodies can be stricter"
+    ],
+    implementationNotes: [
+      "Tag datasets and columns with a residency attribute (`residency: eu`) and enforce it in replication and export tooling.",
+      "Run regional warehouses or regional accounts for regulated data, with compute in the same region.",
+      "Route LLM and embedding calls through a gateway that selects an in-region endpoint by the record's residency tag and blocks the rest.",
+      "Keep prompts, completions and traces in regional log stores, or redact personal data before logging.",
+      "Feed the global layer only aggregates or pseudonymized extracts approved for transfer, and document the transfer basis."
+    ],
+    antiPatterns: [
+      "Replicating the EU production database into a single US warehouse for convenience.",
+      "Sending EU support tickets to a US-hosted LLM endpoint for summarization.",
+      "Placing disaster-recovery backups in a region the residency rule forbids.",
+      "Shipping full prompts containing customer data to a global observability service."
+    ],
+    triggerPhrases: [
+      "eu data must stay in the eu",
+      "can we send this data to an llm api",
+      "cross-border data transfer",
+      "where is our data stored",
+      "set up a us and eu warehouse",
+      "data residency for llm calls"
+    ],
+    companionTerms: ["ai-data-access-governance", "pii-classification-tagging", "cross-region-egress-locality"],
+    relatedTerms: ["multi-tenant-isolation-modeling", "audit-trail-access-logging", "consent-purpose-limitation-tag", "data-clean-room"],
+    promptRule: "Keep regulated records, replicas, logs and LLM calls in their required region, and let only approved aggregates or pseudonymized data cross borders.",
+    promptAvoid: "global replication of regulated data or sending it to out-of-region LLM endpoints.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four architectures for EU and US customer data. Weight residency assurance and the single global warehouse drops out; weight simplicity and it wins only when no regulated data is involved.",
+      axes: ["Residency assurance", "Analytics simplicity", "LLM model choice", "Low operating cost"],
+      options: [
+        { id: "single-us", label: "Single US warehouse, global replication", scores: [10, 95, 90, 90], bestFor: "Companies with no residency obligations and only consented US customers.", avoidWhen: "Any EU, health, finance or public-sector data is in scope." },
+        { id: "regional-agg", label: "Regional warehouses + global aggregates", scores: [80, 60, 70, 55], bestFor: "Global BI on non-personal aggregates while records stay in-region.", avoidWhen: "Global teams need row-level personal data from every region." },
+        { id: "regional-llm", label: "Regional warehouse + in-region LLM endpoints only", scores: [95, 50, 45, 45], bestFor: "Strict regulators or contracts that cover inference and logging, not just storage.", avoidWhen: "The needed model is unavailable in-region and no approved alternative exists." },
+        { id: "pseudo-transfer", label: "Pseudonymized cross-border copy, keys stay in-region", scores: [65, 75, 80, 65], bestFor: "Global modeling on pseudonymized features with a documented transfer basis.", avoidWhen: "The rule forbids transfer of pseudonymous personal data as well." }
+      ],
+      presets: [
+        { id: "strict-eu", label: "EU health or financial data", recommendedOptionId: "regional-llm", rationale: "Storage, compute, inference and logs all stay in-region; model choice is the accepted cost." },
+        { id: "global-bi", label: "Global BI on aggregates", recommendedOptionId: "regional-agg", rationale: "Only aggregates cross borders, so personal data never leaves its region." },
+        { id: "us-only", label: "US-only consented customers", recommendedOptionId: "single-us", rationale: "No residency rule applies, so the simplest architecture is acceptable." }
+      ]
+    }
+  },
+  {
+    slug: "crypto-shredding-erasure",
+    term: "Crypto-Shredding for Immutable Backups",
+    aka: ["crypto shredding", "per-subject encryption keys", "key deletion erasure", "cryptographic erasure"],
+    domain: "data-governance-contracts-quality",
+    short: "Per-person encryption keys: destroy the key to erase someone from immutable logs and backups.",
+    definition: "Crypto-shredding encrypts each data subject's personal fields with a per-subject key held in a key management service, so erasing the person means destroying that key. Every copy of the ciphertext, in append-only event logs, compacted topics, immutable backups and table-format snapshots, becomes unreadable at once without rewriting history that was designed never to change. It only works if plaintext never escapes into derived tables, caches or logs, so downstream models must keep the encrypted form or be rebuilt when a key is shredded.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Privacy & Compliance",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Reconciles the immutable-log view of data systems with the right to be forgotten by making deletion a property of keys rather than of stored bytes."
+    },
+    typicalValues: [
+      "One data-encryption key per subject (or per tenant), wrapped by a master key in a KMS or HSM",
+      "Destroy the key within the erasure deadline (GDPR's default response time is one month), then purge derived plaintext copies",
+      "Leave non-personal fields in clear so aggregates, counts and event ordering survive shredding"
+    ],
+    implementationNotes: [
+      "Encrypt personal fields at the producer with the subject's key before events reach the log or the lake.",
+      "Store keys in a KMS with deletion audited, and make sure key backups expire on the same schedule.",
+      "Decrypt only at read time in authorized services; keep downstream tables on encrypted or pseudonymized values.",
+      "On erasure, destroy the key, then rebuild or delete any derived tables, caches and feature stores that held plaintext.",
+      "Test with a canary subject: after shredding, confirm no system can render their personal fields."
+    ],
+    antiPatterns: [
+      "Deleting rows from the warehouse while Kafka topics, snapshots and backups keep plaintext copies.",
+      "Decrypting into gold marts or feature stores, creating plaintext the shredded key no longer controls.",
+      "Encrypting everyone with one shared key, which makes per-person erasure impossible.",
+      "Keeping KMS key backups longer than the erasure deadline, so the key outlives the deletion."
+    ],
+    triggerPhrases: [
+      "delete a user from kafka",
+      "gdpr erasure in backups",
+      "can't delete from immutable logs",
+      "right to be forgotten with event sourcing",
+      "erase a user from snapshots",
+      "delete personal data from time travel"
+    ],
+    companionTerms: ["right-to-erasure-gdpr", "append-only-event-log", "data-retention-lifecycle"],
+    relatedTerms: ["time-travel-snapshots", "kafka-log-compaction", "format-preserving-tokenization", "vacuum-snapshot-expiration"],
+    promptRule: "Encrypt personal fields with per-subject keys at the producer and erase by destroying the key, keeping plaintext out of derived stores.",
+    promptAvoid: "row deletes that leave plaintext in logs, snapshots, backups or decrypted marts.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "An erasure request against an event-sourced stack. Row deletes miss the log and backups; shredding the subject's key makes every copy unreadable, unless a decrypted mart escaped.",
+      nodes: [
+        { id: "request", label: "Erasure request (subject 8812)", layer: "Request" },
+        { id: "kms", label: "KMS: subject key", layer: "Keys" },
+        { id: "log", label: "Append-only event log", layer: "Storage" },
+        { id: "backups", label: "Immutable backups", layer: "Storage" },
+        { id: "lake", label: "Lakehouse bronze (encrypted fields)", layer: "Lakehouse" },
+        { id: "gold", label: "Gold customer mart", layer: "Lakehouse" },
+        { id: "features", label: "ML feature store", layer: "Serving" }
+      ],
+      edges: [
+        { from: "request", to: "kms" },
+        { from: "kms", to: "log" },
+        { from: "kms", to: "backups" },
+        { from: "log", to: "lake" },
+        { from: "lake", to: "gold" },
+        { from: "lake", to: "features" }
+      ],
+      scenarios: [
+        {
+          id: "row-delete",
+          label: "Plaintext stack, delete rows",
+          nodeStates: { request: "healthy", kms: "skipped", log: "failed", backups: "failed", lake: "degraded", gold: "healthy", features: "degraded" },
+          summaryMetric: { label: "Copies still readable", value: "4" },
+          explanation: "Rows were deleted from the mart, but the event log, backups, older lake snapshots and cached features still hold the subject's plaintext."
+        },
+        {
+          id: "shred",
+          label: "Per-subject key destroyed",
+          nodeStates: { request: "healthy", kms: "healthy", log: "healthy", backups: "healthy", lake: "healthy", gold: "healthy", features: "healthy" },
+          summaryMetric: { label: "Copies still readable", value: "0" },
+          explanation: "Destroying one key makes every ciphertext copy unreadable at once; aggregates built on non-personal fields are untouched."
+        },
+        {
+          id: "leak",
+          label: "Key destroyed, decrypted mart escaped",
+          nodeStates: { request: "healthy", kms: "healthy", log: "healthy", backups: "healthy", lake: "healthy", gold: "failed", features: "healthy" },
+          summaryMetric: { label: "Copies still readable", value: "1 (gold mart)" },
+          explanation: "The gold mart stored decrypted emails, so shredding the key does not reach it; it must be rebuilt or purged."
+        }
+      ]
+    }
+  },
+  {
+    slug: "root-cause-lineage-triage",
+    term: "Upstream Root-Cause Lineage Triage",
+    aka: ["alert storm suppression", "upstream root cause analysis", "lineage-based alert grouping", "incident deduplication by lineage"],
+    domain: "data-governance-contracts-quality",
+    short: "Trace downstream alerts up the lineage graph to the one broken source and suppress the echoes.",
+    definition: "When one upstream ingestion job breaks, every model, test and dashboard downstream of it can alert, and responders spend the first hour chasing symptoms. Root-cause lineage triage walks the column-level lineage graph upward from the failing assets to the most upstream node that is itself failing, opens one incident there, and links or suppresses the downstream alerts as consequences. The same graph then tells responders what to replay after the fix, in dependency order, and which consumers to notify in the meantime.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Observability & Quality",
+      voiceId: "joe-reis",
+      traditionNote: "Applies the data engineering lifecycle's emphasis on upstream dependencies to operations, using lineage metadata to point responders at causes instead of symptoms."
+    },
+    typicalValues: [
+      "Group alerts whose lineage shares a failing ancestor within a time window (for example 30–60 minutes) into one incident",
+      "Page only the owner of the root node; downstream owners get a linked, non-paging notification",
+      "Track the alerts-per-incident ratio; dozens of alerts per real incident means grouping is missing"
+    ],
+    implementationNotes: [
+      "Collect lineage automatically (dbt manifest, OpenLineage events, warehouse query history) so the graph is current.",
+      "On each alert, find failing ancestors and attach the alert to the incident of the most upstream one.",
+      "Mark downstream assets as blocked by the root incident and hold their own alerts until it resolves.",
+      "After the fix, replay affected assets in topological order and verify each before releasing consumers.",
+      "Record the root node and the detection delay in the postmortem to tune checks at the source."
+    ],
+    antiPatterns: [
+      "Treating each failed dbt test as a separate ticket and assigning them to different people.",
+      "Fixing the dashboard query while the upstream ingestion job keeps loading bad data.",
+      "Relying on hand-drawn lineage diagrams that miss the newest models.",
+      "Replaying downstream models before the root source is repaired, which rebuilds them on bad data."
+    ],
+    triggerPhrases: [
+      "got 50 alerts this morning",
+      "which failure is the real one",
+      "alert fatigue from data tests",
+      "find the root cause of broken dashboards",
+      "everything downstream is red",
+      "too many test failures at once"
+    ],
+    companionTerms: ["column-level-lineage", "impact-analysis-blast-radius", "data-incident-severity-runbook"],
+    relatedTerms: ["data-observability-five-pillars", "circuit-breaker-data-pipeline", "dbt-dag-ref-lineage", "asset-based-orchestration"],
+    promptRule: "Group alerts by their most upstream failing ancestor in the lineage graph, open one incident there, and replay downstream in dependency order after the fix.",
+    promptAvoid: "one ticket per downstream alert, or patching symptoms below a broken source.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "One broken payments ingestion job turns every downstream asset red. Lineage triage opens a single incident at the source, holds the echoes, then replays in dependency order.",
+      nodes: [
+        { id: "src", label: "raw.payments ingestion", layer: "Ingestion" },
+        { id: "crm", label: "raw.crm_accounts", layer: "Ingestion" },
+        { id: "stg", label: "stg_payments", layer: "Staging" },
+        { id: "dim", label: "dim_customers", layer: "Marts" },
+        { id: "fct", label: "fct_revenue", layer: "Marts" },
+        { id: "fin", label: "Finance dashboard", layer: "Consumers" },
+        { id: "exec", label: "Exec KPI dashboard", layer: "Consumers" },
+        { id: "ltv", label: "LTV model features", layer: "Consumers" }
+      ],
+      edges: [
+        { from: "src", to: "stg" },
+        { from: "stg", to: "fct" },
+        { from: "crm", to: "dim" },
+        { from: "dim", to: "fct" },
+        { from: "fct", to: "fin" },
+        { from: "fct", to: "exec" },
+        { from: "fct", to: "ltv" }
+      ],
+      scenarios: [
+        {
+          id: "storm",
+          label: "Alert storm",
+          nodeStates: { src: "failed", crm: "healthy", stg: "failed", dim: "healthy", fct: "failed", fin: "failed", exec: "failed", ltv: "failed" },
+          summaryMetric: { label: "Alerts fired", value: "6 assets alerting, 4 owners paged" },
+          explanation: "Every asset below the broken job alerts on its own, so four teams investigate symptoms of the same cause."
+        },
+        {
+          id: "triage",
+          label: "Lineage triage",
+          nodeStates: { src: "failed", crm: "healthy", stg: "skipped", dim: "healthy", fct: "skipped", fin: "skipped", exec: "skipped", ltv: "skipped" },
+          summaryMetric: { label: "Incidents opened", value: "1 at raw.payments; 5 alerts linked" },
+          explanation: "The most upstream failing node owns the incident; downstream assets are held and their owners notified without a page."
+        },
+        {
+          id: "replay",
+          label: "Fix and replay",
+          nodeStates: { src: "healthy", crm: "healthy", stg: "replaying", dim: "healthy", fct: "replaying", fin: "degraded", exec: "degraded", ltv: "degraded" },
+          summaryMetric: { label: "Replay order", value: "stg_payments → fct_revenue → consumers" },
+          explanation: "With the source repaired, assets rebuild in dependency order; consumers show a banner until verification passes."
+        }
+      ]
+    }
+  },
+  {
+    slug: "null-rate-spike-detection",
+    term: "Null-Rate & Default-Value Spike Monitor",
+    aka: ["sentinel value detection", "null share spike", "default value spike", "placeholder value check"],
+    domain: "data-governance-contracts-quality",
+    short: "Track NULL and sentinel shares (0, -1, 'N/A', 1970-01-01) per column so default-fills alert.",
+    definition: "A null-rate monitor tracks, per column and load, the share of values that are NULL or a known sentinel such as `0`, `-1`, `''`, `'N/A'`, `'unknown'` or `1970-01-01`, and alerts when that share jumps against its own history. The sentinel half matters most, because upstream bugs and defensive code often fill missing values with defaults that pass not-null tests and then flow into averages, joins and models as real data. A column whose default share climbs from 1% to 30% overnight is usually a broken integration, even while every schema and not-null check stays green.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Observability & Quality",
+      voiceId: "joe-reis",
+      traditionNote: "Part of the data quality undercurrent of the lifecycle, where completeness is measured from the values themselves rather than inferred from successful jobs."
+    },
+    typicalValues: [
+      "Monitor NULL share and a per-column sentinel list; epoch dates, zero amounts, `-1` IDs and 'unknown' strings are the usual offenders",
+      "Compare each load with the column's own trailing baseline (same weekday where seasonal), not with one global threshold",
+      "Treat a jump of several percentage points on a tier-1 column as an incident until someone explains it"
+    ],
+    implementationNotes: [
+      "Profile each tier-1 column to find its sentinel values and record them in the contract or test config.",
+      "Compute `COUNT_IF(col IS NULL OR col IN (<sentinels>)) / COUNT(*)` per load and store the series.",
+      "Alert on the change against the trailing baseline and include the sample rows and source batch in the alert.",
+      "Convert sentinels to NULL in staging, with a flag column, so downstream aggregates do not treat them as values."
+    ],
+    antiPatterns: [
+      "Relying on `not_null` tests, which pass when the producer writes `0` or `'N/A'`.",
+      "Adding `COALESCE(x, 0)` in staging, which manufactures the sentinel spike you then cannot see.",
+      "Averaging amounts or ages over rows where zero or 1970 means missing.",
+      "Monitoring only row counts on a table where volume is normal but key columns went empty."
+    ],
+    triggerPhrases: [
+      "lots of zeros suddenly",
+      "dates showing 1970",
+      "country is unknown for many rows",
+      "why are so many values n/a",
+      "not null test passed but data is missing",
+      "spike in empty values"
+    ],
+    companionTerms: ["distribution-anomaly-monitor", "data-quality-dimensions", "unique-not-null-tests"],
+    relatedTerms: ["null-propagation-three-valued", "silent-data-corruption", "statistical-threshold-vs-static-rule", "data-observability-five-pillars"],
+    promptRule: "Monitor NULL plus sentinel-value shares per column against their own history, and convert sentinels to NULL with a flag in staging.",
+    promptAvoid: "treating passing not_null tests as completeness, or COALESCE-to-zero in staging.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey bars are a normal load of orders.ship_country. Raise the default-fill bug: the sentinel and NULL buckets swell while not_null still passes on the sentinel rows.",
+      metricLabel: "orders.ship_country share per daily load",
+      baselineBins: [420, 90, 110, 80, 70, 200, 8, 22],
+      binLabels: ["US", "CA", "GB", "DE", "FR", "Other", "'' or 'N/A'", "NULL"],
+      sliders: [
+        { id: "tailInflate", label: "Upstream default-fill bug (sentinel + NULL swell)", min: 0, max: 4, step: 0.5, defaultValue: 0 }
+      ],
+      toggles: [{ id: "showReference", label: "Show baseline load", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 0.25
+    }
+  },
+  {
+    slug: "referential-orphan-rate",
+    term: "Referential Orphan Rate Monitoring",
+    aka: ["orphan foreign keys", "orphaned fact rows", "missing dimension members", "fk match rate"],
+    domain: "data-governance-contracts-quality",
+    short: "Track the share of fact rows whose foreign key has no dimension match; a rise flags broken CDC.",
+    definition: "The orphan rate is the share of fact rows whose foreign key has no matching row in its dimension, measured per load or per day. A small, stable rate is normal while late-arriving entities catch up, but a rising rate is a leading indicator that CDC for the dimension stalled, a key format changed upstream, or a source stopped sending inserts. Tracking it as a trend rather than a pass-or-fail test matters because inner joins silently drop orphans, so revenue and counts fall without any error.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Observability & Quality",
+      voiceId: "joe-reis",
+      traditionNote: "Extends lifecycle data quality from single-table checks to the relationships between tables, where ingestion delays surface first."
+    },
+    typicalValues: [
+      "Set an expected rate per fact; for most tier-1 facts it is near zero once the late-arrival window has closed",
+      "Alert when the rate exceeds its trailing median by a set margin, or when orphans outlive the expected late-arrival window",
+      "Report orphan amount alongside orphan count, since a few orphaned large accounts matter more than many small ones"
+    ],
+    implementationNotes: [
+      "Compute orphan count, rate and amount per fact and foreign key with a LEFT JOIN on each load and store the series.",
+      "Separate young orphans (inside the late-arrival window) from aged ones and alert mainly on the aged.",
+      "Map orphans to an inferred or 'unknown' dimension member so facts stay in totals while flagged.",
+      "When the rate jumps, check the dimension's CDC lag and recent key-format changes before touching the fact."
+    ],
+    antiPatterns: [
+      "Joining facts to dimensions with INNER JOIN in marts, which drops orphaned revenue without a trace.",
+      "Running a relationships test that fails on the first orphan, so the team sets it to warn and stops looking.",
+      "Deleting orphaned facts to make the test pass.",
+      "Monitoring the rate without the amount, so one missing enterprise account goes unnoticed."
+    ],
+    triggerPhrases: [
+      "revenue dropped after the join",
+      "customers missing from the dimension",
+      "rows disappearing in joins",
+      "unknown customer in reports",
+      "fact table doesn't match dim",
+      "inner join losing rows"
+    ],
+    companionTerms: ["referential-integrity-test", "late-arriving-dimension-inferred", "change-data-capture"],
+    relatedTerms: ["fanout-join", "left-join-where-conversion", "data-quality-dimensions", "root-cause-lineage-triage"],
+    promptRule: "Monitor orphan count, rate and amount per foreign key over time, keep orphans in totals via an unknown member, and alert on aged orphans.",
+    promptAvoid: "inner joins that silently drop orphaned facts, or deleting orphans to pass tests.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Two of five orders reference customers the dimension never received. The inner join hides 270 of 530 in revenue; the left join keeps it as Unknown; the monitor turns it into a 40% orphan-rate alert.",
+      leftTable: {
+        name: "fct_orders",
+        columns: ["order_id", "customer_id", "amount"],
+        rows: [
+          ["o1", "c1", 120],
+          ["o2", "c2", 80],
+          ["o3", "c9", 150],
+          ["o4", "c3", 60],
+          ["o5", "c10", 120]
+        ]
+      },
+      rightTable: {
+        name: "dim_customers",
+        columns: ["customer_id", "segment"],
+        rows: [
+          ["c1", "Retail"],
+          ["c2", "Wholesale"],
+          ["c3", "Retail"]
+        ]
+      },
+      modes: [
+        {
+          id: "inner",
+          label: "INNER JOIN",
+          sqlSnippet: "SELECT f.order_id, f.amount, d.segment\nFROM fct_orders f\nJOIN dim_customers d USING (customer_id);",
+          outputColumns: ["order_id", "amount", "segment"],
+          outputRows: [
+            ["o1", 120, "Retail"],
+            ["o2", 80, "Wholesale"],
+            ["o4", 60, "Retail"]
+          ],
+          status: "warn",
+          metricReadout: { label: "Revenue reported", value: "260 of 530", delta: "-51%, no error raised" }
+        },
+        {
+          id: "left",
+          label: "LEFT JOIN + unknown member",
+          sqlSnippet: "SELECT f.order_id, f.amount,\n  COALESCE(d.segment, 'Unknown (orphan)') AS segment\nFROM fct_orders f\nLEFT JOIN dim_customers d USING (customer_id);",
+          outputColumns: ["order_id", "amount", "segment"],
+          outputRows: [
+            ["o1", 120, "Retail"],
+            ["o2", 80, "Wholesale"],
+            ["o3", 150, "Unknown (orphan)"],
+            ["o4", 60, "Retail"],
+            ["o5", 120, "Unknown (orphan)"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Revenue reported", value: "530 of 530" },
+          highlightRows: [2, 4]
+        },
+        {
+          id: "monitor",
+          label: "Orphan-rate monitor",
+          sqlSnippet: "SELECT COUNT(*) AS fact_rows,\n  COUNT_IF(d.customer_id IS NULL) AS orphan_rows,\n  ROUND(100 * orphan_rows / fact_rows, 1) AS orphan_pct,\n  SUM(IFF(d.customer_id IS NULL, f.amount, 0)) AS orphan_amount\nFROM fct_orders f\nLEFT JOIN dim_customers d USING (customer_id);",
+          outputColumns: ["fact_rows", "orphan_rows", "orphan_pct", "orphan_amount"],
+          outputRows: [[5, 2, 40, 270]],
+          status: "error",
+          metricReadout: { label: "Orphan rate", value: "40% (270 in amount)", delta: "check dim_customers CDC lag" },
+          highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "metric-reconciliation-drift-alert",
+    term: "Cross-System Metric Reconciliation Alert",
+    aka: ["source of truth reconciliation", "warehouse vs billing check", "ledger tie-out", "cross-system totals check"],
+    domain: "data-governance-contracts-quality",
+    short: "Compare warehouse totals with billing or ERP daily and alert on persistent gaps, not only big ones.",
+    definition: "A cross-system reconciliation compares a warehouse metric, such as daily gross revenue or new subscriptions, with the same figure from its system of record (the billing API, payment processor or ERP) and alerts when they diverge. Daily tolerance checks catch large breaks, but silently dropped events often open a gap of a fraction of a percent that persists for weeks, so the monitor should also accumulate the gap over time with a method such as CUSUM. Each alert should state the gap in units and percent, the date it started and the likely boundary, whether ingestion, deduplication, currency or timing.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Observability & Quality",
+      voiceId: "joe-reis",
+      traditionNote: "Treats accuracy as a lifecycle undercurrent that can only be verified against an independent source, not against the pipeline's own upstream copies."
+    },
+    typicalValues: [
+      "Compare closed periods: same-day totals differ by in-flight transactions that settle later",
+      "Set tolerances per metric: finance tie-outs near exact on closed periods, event-based product metrics looser",
+      "Accumulate the signed daily gap (CUSUM) so a small persistent shortfall alerts within days, not at quarter close"
+    ],
+    implementationNotes: [
+      "Pull the system-of-record total through its API or export on a schedule and store it beside the warehouse total by day.",
+      "Normalize both sides to the same currency, time zone, status filter and refund treatment before comparing.",
+      "Run a daily tolerance check plus a cumulative-gap detector, and alert on either.",
+      "Drill a breach down by dimension (region, product, payment method) to find where the gap lives.",
+      "Record each confirmed break and its root cause so tolerances and detectors can be tuned."
+    ],
+    antiPatterns: [
+      "Comparing the warehouse table with its own staging copy, which shares every upstream defect.",
+      "Alerting only when the daily gap exceeds a large tolerance, which misses a persistent small drop.",
+      "Reconciling across mismatched time zones or currencies and chasing gaps that are not real.",
+      "Booking a manual adjustment for the difference instead of finding the dropped events."
+    ],
+    triggerPhrases: [
+      "warehouse doesn't match billing",
+      "revenue doesn't tie to finance",
+      "numbers differ from the source system",
+      "are we missing events",
+      "reconcile with the payment processor",
+      "dashboard lower than the erp"
+    ],
+    companionTerms: ["reconciliation-control-total", "silent-data-corruption", "golden-dataset-certification"],
+    relatedTerms: ["semantic-drift-unchanged-schema", "volume-anomaly-detection", "changepoint-detection", "data-quality-dimensions"],
+    promptRule: "Reconcile key metrics daily against the system of record on closed periods, with both a tolerance check and a cumulative-gap detector.",
+    promptAvoid: "reconciling against upstream copies, or relying only on a wide daily tolerance.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Dropped events open a persistent 1σ warehouse-vs-billing gap at day 50. With k 0.5 and h 5, CUSUM's expected alert delay is 10 days with a false alarm about once in 938 days; a daily 3σ check would rarely fire.",
+      xLabel: "Day",
+      yLabel: "CUSUM of the standardized daily gap",
+      xRange: [0, 100],
+      yRange: [0, 35],
+      formulaId: "cusum-detector",
+      sliders: [
+        { id: "shift", label: "Persistent gap after day 50 (σ of the normal daily difference)", min: 0.25, max: 3, step: 0.25, defaultValue: 1 },
+        { id: "k", label: "Reference value k (σ)", min: 0.25, max: 1.5, step: 0.25, defaultValue: 0.5 },
+        { id: "h", label: "Decision threshold h", min: 2, max: 10, step: 0.5, defaultValue: 5 }
+      ],
+      presets: [
+        { label: "Small dropped-event gap (0.5σ, tuned k and h)", values: { shift: 0.5, k: 0.25, h: 8 } },
+        { label: "Default (1σ gap)", values: { shift: 1, k: 0.5, h: 5 } },
+        { label: "Large ingestion break (3σ)", values: { shift: 3, k: 0.5, h: 5 } }
+      ],
+      readouts: [
+        { id: "detectionDelay", label: "Expected days to alert", unit: "days" },
+        { id: "arl0", label: "Days between false alarms", unit: "days" },
+        { id: "realizedAlarm", label: "First alarm in this run (day)" }
+      ]
+    }
+  },
+  {
+    slug: "data-incident-severity-runbook",
+    term: "Data Incident Severity & Comms Runbook",
+    aka: ["data incident management", "sev levels for data", "data postmortem", "data outage comms"],
+    domain: "data-governance-contracts-quality",
+    short: "SEV1–SEV3 for data issues: owners, response targets, dashboard banners and blameless reviews.",
+    definition: "A data incident runbook defines severity by consumer impact rather than technical symptom: SEV1 when wrong or missing data reaches executives, regulators, customers or automated decisions; SEV2 when a tier-1 dataset is late or degraded for internal users; SEV3 for contained defects with a workaround. Each level fixes who leads, how fast the team acknowledges, where status is posted, and when a banner goes on affected dashboards so consumers stop using bad numbers before they have to ask. A blameless postmortem then records the root cause, the detection gap and the automated check that would have caught it.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Observability & Quality",
+      voiceId: "joe-reis",
+      traditionNote: "Adapts incident management from software operations to the data lifecycle, where the main harm is people acting on wrong numbers rather than downtime."
+    },
+    typicalValues: [
+      "Example targets: SEV1 acknowledged within 15 minutes with an incident lead and a comms owner; SEV2 within an hour in business hours; SEV3 through the ticket queue",
+      "Status banner on every affected dashboard early in a SEV1 or SEV2, removed only after the data is verified",
+      "Postmortem within a week for SEV1 and SEV2, ending with at least one new automated check or contract rule"
+    ],
+    implementationNotes: [
+      "Write the severity matrix in terms consumers recognize: who was affected and whether decisions or external reports used the data.",
+      "Name an incident lead and a separate comms owner for SEV1 so fixing and communicating do not compete.",
+      "Use lineage to list affected dashboards and owners automatically and post banners from the same tooling.",
+      "Keep a status channel and a template for updates: impact, affected assets, workaround, next update time.",
+      "Run blameless postmortems and track their follow-up checks to completion."
+    ],
+    antiPatterns: [
+      "Grading severity by how hard the bug is to fix instead of who consumed the wrong data.",
+      "Fixing silently and never telling the people who already exported the wrong numbers.",
+      "Several engineers debugging the same incident in private messages with no lead.",
+      "Postmortems that end with 'be more careful' instead of a new check."
+    ],
+    triggerPhrases: [
+      "dashboard showed wrong numbers to the ceo",
+      "how do we handle data incidents",
+      "who should we tell when data is wrong",
+      "data outage process",
+      "postmortem for a data issue",
+      "severity levels for data problems"
+    ],
+    companionTerms: ["root-cause-lineage-triage", "dataset-sla-vs-slo-error-budget", "data-stewardship-ownership"],
+    relatedTerms: ["impact-analysis-blast-radius", "circuit-breaker-data-pipeline", "golden-dataset-certification", "raci-producer-consumer-ownership"],
+    promptRule: "Classify data incidents by consumer impact into SEV levels with a named lead, response targets, dashboard banners and a blameless postmortem.",
+    promptAvoid: "silent fixes, severity by technical difficulty, or postmortems with no new check.",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "Switch between a severity runbook and the same incident handled ad hoc. Response targets shown are example values to adapt, not a standard.",
+      modes: [
+        {
+          id: "runbook",
+          label: "With a runbook",
+          root: {
+            label: "Data incident triage",
+            value: "classify by consumer impact",
+            children: [
+              {
+                label: "SEV1",
+                value: "Wrong or missing data reached execs, regulators, customers or automated decisions",
+                badge: "page now",
+                children: [
+                  { label: "Acknowledge", value: "15 min (example target)" },
+                  { label: "Roles", value: "Incident lead + comms owner" },
+                  { label: "Comms", value: "Banner on affected dashboards, updates every hour" }
+                ]
+              },
+              {
+                label: "SEV2",
+                value: "Tier-1 dataset late or degraded, internal impact only",
+                badge: "business hours",
+                children: [
+                  { label: "Acknowledge", value: "1 h (example target)" },
+                  { label: "Roles", value: "On-call data engineer" },
+                  { label: "Comms", value: "Banner + status channel post" }
+                ]
+              },
+              {
+                label: "SEV3",
+                value: "Contained defect with a workaround",
+                badge: "ticket",
+                children: [
+                  { label: "Acknowledge", value: "Next business day" },
+                  { label: "Roles", value: "Owning team" },
+                  { label: "Comms", value: "Ticket + changelog entry" }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "Every incident lands in exactly one level, with a lead, a clock and a comms path; the postmortem adds a check."
+        },
+        {
+          id: "ad-hoc",
+          label: "Ad hoc",
+          root: {
+            label: "Wrong revenue on the exec dashboard",
+            value: "no runbook",
+            children: [
+              { label: "Detection", value: "The CFO asks about it in a meeting", badge: "late" },
+              { label: "Response", value: "Three engineers debug in separate private threads", badge: "duplicated" },
+              { label: "Comms", value: "Nothing posted until fixed; the number is copied into a board draft", badge: "risk" },
+              { label: "Follow-up", value: "No postmortem; the same failure recurs next quarter", badge: "repeat" }
+            ]
+          },
+          reconciliationNote: "Without levels or owners, detection depends on a senior consumer noticing and the wrong number spreads before anyone says so."
+        }
+      ]
+    }
+  },
+  {
+    slug: "statistical-threshold-vs-static-rule",
+    term: "Seasonal Dynamic Thresholds vs. Static Bounds",
+    aka: ["dynamic thresholds", "seasonality-aware alerting", "static min max bounds", "day-of-week baseline"],
+    domain: "data-governance-contracts-quality",
+    short: "Alert on deviation from a seasonal expectation, not fixed min/max bounds that fire every weekend.",
+    definition: "Static bounds such as `row_count BETWEEN 80000 AND 120000` treat every day alike, so a normal weekend dip or holiday trough fires an alert while a real 20% drop on a busy Monday can stay inside the band. Seasonal dynamic thresholds compute the expected value for this specific day from history (same weekday, trend, known holidays) and alert on the residual, measured in robust units such as the median absolute deviation. Teams get fewer false alarms and earlier detection at once, provided the baseline is fitted on clean history with incident days excluded.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Observability & Quality",
+      voiceId: "joe-reis",
+      traditionNote: "Part of the observability undercurrent of the lifecycle, where monitors must understand the business rhythm of the data or they train people to ignore alerts."
+    },
+    typicalValues: [
+      "Baseline from the same weekday over the trailing 4–8 weeks, adjusted for trend and a holiday calendar",
+      "Alert on residuals beyond about 3 robust standard deviations (MAD × 1.4826), tuned per table",
+      "Exclude known incident and backfill days from the baseline so outages do not widen future bands"
+    ],
+    implementationNotes: [
+      "Store daily volume, null rate and key sums per table so each has a history to model.",
+      "Fit a simple seasonal baseline first (weekday median plus trend) before reaching for heavier models.",
+      "Express alerts as residual z-scores with the expected value and the observed value side by side.",
+      "Feed the holiday and promotion calendar into the baseline so planned spikes are expected.",
+      "Review false positives and misses monthly and adjust per-table sensitivity."
+    ],
+    antiPatterns: [
+      "Hard-coding min and max values copied from one ordinary week.",
+      "Widening a static band to silence weekend alerts until a real outage fits inside it.",
+      "Letting incident days into the baseline, which teaches the monitor that outages are normal.",
+      "Applying one global threshold to tables with very different volume and seasonality."
+    ],
+    triggerPhrases: [
+      "volume alert fires every weekend",
+      "too many false positive alerts",
+      "set thresholds for row counts",
+      "holiday traffic triggered alerts",
+      "static thresholds keep breaking",
+      "anomaly alerts are noisy"
+    ],
+    companionTerms: ["volume-anomaly-detection", "anomaly-detection-time-series", "time-series-decomposition"],
+    relatedTerms: ["distribution-anomaly-monitor", "calendar-effects-trading-days", "null-rate-spike-detection", "data-observability-five-pillars"],
+    promptRule: "Alert on residuals from a weekday- and holiday-aware baseline in robust units, fitted on history with incident days excluded.",
+    promptAvoid: "fixed min/max row-count bounds or bands widened to silence seasonal false alarms.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Grey bars are daily volume relative to a weekday-aware expectation: tight around zero. Widen the spread to see what a static band sees once weekly seasonality is ignored, then add a real drop to compare.",
+      metricLabel: "Daily row count vs expected for that weekday",
+      baselineBins: [2, 8, 60, 160, 60, 8, 2],
+      binLabels: ["< -30%", "-30 to -15%", "-15 to -5%", "±5%", "+5 to +15%", "+15 to +30%", "> +30%"],
+      sliders: [
+        { id: "spread", label: "Ignore weekday seasonality (residuals widen)", min: 1, max: 1.75, step: 0.25, defaultValue: 1 },
+        { id: "meanShift", label: "Real incident: volume drop", min: -3, max: 0, step: 0.5, defaultValue: 0 }
+      ],
+      toggles: [{ id: "showReference", label: "Show seasonal-baseline residuals", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 0.25
+    }
+  },
+  {
+    slug: "active-vs-passive-metadata",
+    term: "Active vs. Passive Metadata Catalog",
+    aka: ["passive vs active metadata", "runtime metadata", "metadata-driven automation", "event-driven catalog"],
+    domain: "data-governance-contracts-quality",
+    short: "Passive metadata documents data; active metadata drives lineage, freshness and policy at runtime.",
+    definition: "Passive metadata is documentation written and read by people: wiki pages, column descriptions and owner fields that go stale as soon as the warehouse changes. Active metadata is collected continuously from the systems themselves (query logs, lineage events, test results, freshness, classification tags) and pushed back into workflows, so it can block a deploy, mask a newly tagged column, alert an owner or tell an AI agent which table is certified and current. The practical test is whether the metadata changes behavior anywhere without a human reading it.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · AI & Catalog Governance",
+      voiceId: "joe-reis",
+      traditionNote: "Treats metadata as an operational undercurrent of the data lifecycle, valuable when it is generated by the systems and fed back into them rather than curated by hand."
+    },
+    typicalValues: [
+      "Passive signals: descriptions, glossary links, owner fields; useful, but stale within weeks unless reviewed with code changes",
+      "Active signals: lineage from query logs or OpenLineage, freshness and test status, usage counts, classification tags, certification state",
+      "Actions driven by active metadata: CI impact analysis, tag-based masking, deprecation notices, alert routing, AI agent context"
+    ],
+    implementationNotes: [
+      "Generate lineage, usage and freshness automatically from warehouse logs, the orchestrator and dbt artifacts.",
+      "Keep human-written descriptions in version-controlled files (dbt YAML) so they change in the same PR as the model.",
+      "Wire metadata into at least one enforcement point first, such as CI impact analysis or tag-based masking.",
+      "Expose certification, freshness and ownership to AI agents through an API or tool so they prefer trusted assets.",
+      "Measure catalog value by actions taken (blocked breaks, routed alerts) rather than by tables documented."
+    ],
+    antiPatterns: [
+      "Populating a catalog once during a migration and never refreshing it.",
+      "Writing documentation only in a catalog UI, disconnected from the code review where models change.",
+      "Handing stale catalog descriptions to an AI agent as ground truth.",
+      "Judging the catalog by the percentage of tables with a description."
+    ],
+    triggerPhrases: [
+      "nobody uses our data catalog",
+      "catalog is always out of date",
+      "should we buy a data catalog",
+      "documentation is stale",
+      "metadata for ai agents",
+      "make the catalog useful"
+    ],
+    companionTerms: ["data-catalog-vs-governance", "column-level-lineage", "pii-classification-tagging"],
+    relatedTerms: ["golden-dataset-certification", "semantic-glossary-business-term", "ai-context-data-classification", "exposure-downstream-tracking"],
+    promptRule: "Generate metadata from system activity and wire it into enforcement points (CI, masking, alerting, agent context), not just documentation.",
+    promptAvoid: "hand-curated catalogs that nothing reads automatically.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four ways to run metadata. Weight freshness and enforcement and the active platform wins; weight low setup cost and docs-in-code is the pragmatic start; the wiki rarely wins on anything but cost.",
+      axes: ["Metadata freshness", "Enforcement (acts on violations)", "Low setup cost", "Usable by AI agents"],
+      options: [
+        { id: "wiki", label: "Wiki or spreadsheet dictionary", scores: [10, 0, 90, 15], bestFor: "A first glossary draft in a very small team.", avoidWhen: "More than a handful of people change the warehouse." },
+        { id: "crawled", label: "Crawled catalog (scheduled scans)", scores: [55, 15, 60, 45], bestFor: "Search and discovery across many systems.", avoidWhen: "You need metadata to block, mask or route anything." },
+        { id: "docs-in-code", label: "Docs and tags in dbt YAML + CI checks", scores: [75, 60, 70, 65], bestFor: "Analytics teams already reviewing models in pull requests.", avoidWhen: "Most data lives outside the dbt project." },
+        { id: "active", label: "Active metadata platform (events + policies)", scores: [90, 85, 30, 85], bestFor: "Organizations enforcing contracts, masking and certification across many tools and agents.", avoidWhen: "No team will own the policies the platform enforces." }
+      ],
+      presets: [
+        { id: "small-team", label: "Small analytics team on dbt", recommendedOptionId: "docs-in-code", rationale: "Metadata changes in the same PR as the model and CI acts on it, at low cost." },
+        { id: "enterprise-ai", label: "Enterprise rolling out AI agents", recommendedOptionId: "active", rationale: "Agents need current certification, freshness and policy signals, not stale descriptions." },
+        { id: "discovery", label: "Many sources, discovery first", recommendedOptionId: "crawled", rationale: "Search across systems is the immediate need; enforcement can follow." }
+      ]
+    }
+  },
+  {
+    slug: "ai-context-data-classification",
+    term: "AI-Eligibility & RAG-Indexing Classification",
+    aka: ["ai eligibility tag", "rag indexing policy", "llm data classification", "training corpus eligibility"],
+    domain: "data-governance-contracts-quality",
+    short: "Tag which tables and documents may enter prompts, vector indexes or fine-tuning, and which may not.",
+    definition: "AI-eligibility classification adds a dedicated label to each table, column and document collection stating where it may flow in AI systems: into prompts at query time, into a vector index, into fine-tuning or evaluation corpora, or nowhere. It is separate from ordinary sensitivity tags because the risks differ, since anything indexed for retrieval can surface to any user of the assistant and anything used for training is hard to remove later. Indexing jobs, retrieval tools and training pipelines then read the label and refuse ineligible assets, instead of relying on whoever wires up a connector to remember the policy.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · AI & Catalog Governance",
+      voiceId: "joe-reis",
+      traditionNote: "Extends lifecycle governance to AI consumers, treating retrieval indexes and training corpora as new serving layers that need their own access rules."
+    },
+    typicalValues: [
+      "A short ladder of levels, for example open (public docs), internal retrieval (indexed with ACL filtering), prompt-only (query time, never indexed), restricted (never)",
+      "Retrieval indexes enforce source permissions at query time; an index without ACL filtering should hold only content every user may see",
+      "Training and fine-tuning require the strictest level plus consent or another legal basis for any personal data"
+    ],
+    implementationNotes: [
+      "Add an `ai_eligibility` attribute to the catalog for tables, columns and document collections, defaulting to restricted.",
+      "Make indexing and training jobs read the attribute and fail closed on missing or restricted values.",
+      "Carry source ACLs into the vector index as metadata and filter retrieval by the requesting user's permissions.",
+      "Scan free-text columns and documents for personal data before granting any level above prompt-only.",
+      "Log which assets each index and training run consumed so a reclassification can trigger removal or retraining."
+    ],
+    antiPatterns: [
+      "Indexing an entire shared drive into one vector store that every employee's assistant can query.",
+      "Reusing the generic 'internal' sensitivity tag to decide AI use.",
+      "Fine-tuning on support transcripts or call recordings that contain customer personal data.",
+      "Classifying tables but not documents or free-text columns, where most sensitive content lives."
+    ],
+    triggerPhrases: [
+      "what data can we put in the rag index",
+      "can the chatbot see hr documents",
+      "which tables can the ai agent use",
+      "index our wiki for the assistant",
+      "training data policy for llms",
+      "keep sensitive docs out of the vector store"
+    ],
+    companionTerms: ["ai-data-access-governance", "pii-classification-tagging", "consent-purpose-limitation-tag"],
+    relatedTerms: ["rag-chunking-hybrid-search", "prompt-injection-boundaries", "lethal-trifecta-exfiltration", "column-level-security-cls", "active-vs-passive-metadata"],
+    promptRule: "Label every asset with an explicit AI-eligibility level and make indexing, retrieval and training jobs fail closed on it.",
+    promptAvoid: "indexing whole drives, or reusing generic sensitivity tags to decide AI use.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "Proposed AI uses checked against each asset's eligibility entry. Public help articles and a certified metric view pass; ticket bodies, call transcripts and an unfiltered HR index are refused.",
+      baselineSchema: [
+        { field: "asset", type: "STRING", required: true },
+        { field: "ai_eligibility", type: "ENUM", required: true, constraint: "open | internal_retrieval | prompt_only | restricted (default)" },
+        { field: "contains_personal_data", type: "BOOLEAN", required: true },
+        { field: "acl_enforced_at_retrieval", type: "BOOLEAN", required: true },
+        { field: "training_allowed", type: "BOOLEAN", required: true, constraint: "default false" }
+      ],
+      mutations: [
+        {
+          id: "help-center",
+          label: "Index public help-center articles",
+          diffSummary: "help_center.articles: open → vector index",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Allowed: public content, no personal data."
+        },
+        {
+          id: "metric-view",
+          label: "Text-to-SQL agent on certified revenue metric view",
+          diffSummary: "metrics.revenue_daily: prompt_only → agent query tool",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Allowed at query time; results are aggregates and never indexed."
+        },
+        {
+          id: "ticket-bodies",
+          label: "Index support_tickets.body",
+          diffSummary: "support_tickets.body: restricted → vector index",
+          severity: "breaking",
+          failingChecks: ["contains_personal_data = true", "ai_eligibility = restricted"],
+          downstreamImpact: "Refused: any assistant user could retrieve other customers' messages."
+        },
+        {
+          id: "call-finetune",
+          label: "Fine-tune on sales call transcripts",
+          diffSummary: "sales_calls.transcript → fine-tuning corpus",
+          severity: "breaking",
+          failingChecks: ["training_allowed = false", "No recorded consent for AI training"],
+          downstreamImpact: "Refused: personal data would be baked into model weights."
+        },
+        {
+          id: "hr-drive",
+          label: "Index the HR shared drive without ACL filtering",
+          diffSummary: "hr_drive/*: internal_retrieval, acl_enforced_at_retrieval = false",
+          severity: "breaking",
+          failingChecks: ["internal_retrieval requires ACL filtering at query time"],
+          downstreamImpact: "Refused: salary and performance documents would reach every employee's assistant."
+        }
+      ]
+    }
+  },
+  {
+    slug: "semantic-glossary-business-term",
+    term: "Governed Business Glossary Binding",
+    aka: ["business glossary", "glossary to metric binding", "governed term definitions", "kpi definition registry"],
+    domain: "data-governance-contracts-quality",
+    short: "Bind each business term, like 'Active Customer', to one owned metric that people and agents share.",
+    definition: "A governed glossary binds each business term, such as Active Customer or Net Revenue, to an owner, a plain-language definition and exactly one executable implementation, usually a metric ID in the semantic layer or a certified model. Without the binding, the glossary is prose that each analyst, dashboard and AI agent reinterprets, so three teams report three active-customer numbers and each is defensible. With it, an agent resolving 'active customers last quarter' looks up the term, retrieves the bound metric and queries it, instead of inventing a definition from column names.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · AI & Catalog Governance",
+      voiceId: "chad-sanderson",
+      traditionNote: "Applies the contract idea to meaning itself: a business definition becomes an owned, versioned agreement bound to code rather than a description anyone can reinterpret."
+    },
+    typicalValues: [
+      "Each term carries owner, definition, bound metric or model ID, grain, filters and certification status",
+      "One term, one implementation: variants get their own names (Active Customer 30d vs 90d) rather than silent forks",
+      "Expose the glossary to AI agents through the semantic layer or a lookup tool so they resolve terms before writing SQL"
+    ],
+    implementationNotes: [
+      "Start with the 20–30 terms that appear in executive and board reporting, and name a business owner for each.",
+      "Bind each term to a metric in the semantic layer or a certified model, and store the binding in version control.",
+      "Require a glossary change, reviewed by the owner, for any change to a bound metric's logic.",
+      "Link dashboards and agent tools to glossary terms so a definition change shows its blast radius.",
+      "Flag ad hoc SQL or dashboards that compute a glossary term without using its bound metric."
+    ],
+    antiPatterns: [
+      "A glossary page of definitions with no link to the SQL that actually computes them.",
+      "Letting each dashboard define 'active' with its own date window and filters.",
+      "Letting an AI agent infer business definitions from column names instead of looking up the term.",
+      "Changing a bound metric's logic without updating the glossary or notifying its owner."
+    ],
+    triggerPhrases: [
+      "everyone has a different number for active customers",
+      "what does net revenue mean here",
+      "define our kpis once",
+      "ai agent used the wrong definition",
+      "single source of truth for metrics",
+      "business glossary"
+    ],
+    companionTerms: ["metric-registry", "semantic-layer", "data-stewardship-ownership"],
+    relatedTerms: ["metric-drift-bi-sprawl", "metric-certification-tiers", "schema-linking-text-to-sql", "active-vs-passive-metadata"],
+    promptRule: "Resolve business terms through the governed glossary to their single bound metric before writing any SQL or answer.",
+    promptAvoid: "definitions inferred from column names, or per-dashboard variants of the same term.",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "The same question, 'how many active customers?', with and without a glossary binding. Unbound, three tools give three defensible answers; bound, every consumer resolves to one metric.",
+      modes: [
+        {
+          id: "bound",
+          label: "Bound glossary term",
+          root: {
+            label: "Active Customer",
+            value: "owner: Growth · certified",
+            children: [
+              { label: "Definition", value: "At least one completed paid order in the trailing 90 days" },
+              { label: "Bound metric", value: "metrics.active_customers_90d", badge: "single source" },
+              {
+                label: "Consumers",
+                value: "all resolve to the bound metric",
+                children: [
+                  { label: "Exec dashboard", value: "metrics.active_customers_90d" },
+                  { label: "Finance model", value: "metrics.active_customers_90d" },
+                  { label: "AI analytics agent", value: "glossary lookup → metrics.active_customers_90d" }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "One owner, one implementation; variants such as a 30-day window must be added as separately named terms."
+        },
+        {
+          id: "unbound",
+          label: "Unbound (prose only)",
+          root: {
+            label: "Active Customer",
+            value: "wiki definition, no binding",
+            children: [
+              { label: "Exec dashboard", value: "logged in within 30 days", badge: "definition A" },
+              { label: "Finance model", value: "has a paying subscription", badge: "definition B" },
+              { label: "AI analytics agent", value: "any order ever, inferred from column names", badge: "definition C" }
+            ]
+          },
+          reconciliationNote: "Three definitions, three numbers; none is wrong by its own logic, so the disagreement surfaces in the board meeting."
+        }
+      ]
+    }
+  },
+  {
+    slug: "shadow-it-spreadsheet-sprawl",
+    term: "Shadow Spreadsheet & Ungoverned Export Control",
+    aka: ["shadow it", "spreadsheet sprawl", "ungoverned csv exports", "excel pipelines"],
+    domain: "data-governance-contracts-quality",
+    short: "Find and replace manual CSV and spreadsheet pipelines that bypass lineage, masking and refresh.",
+    definition: "Shadow spreadsheets are manual pipelines: someone exports a query to CSV, reshapes it in a sheet, adds hand-typed adjustments and emails the result, which then feeds decisions or is even re-uploaded as a source. They bypass lineage, masking, access control and refresh contracts, so personal data leaves governed systems and numbers silently freeze at the export date. Control means detecting large exports and sheet-backed sources from audit logs, then replacing the recurring ones with governed paths such as connected sheets on certified models or an owned, tested input table.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · AI & Catalog Governance",
+      voiceId: "joe-reis",
+      traditionNote: "Recognizes that the data lifecycle continues past the warehouse into the tools people actually use, and that governance has to follow data there."
+    },
+    typicalValues: [
+      "Signals: recurring large downloads in BI and warehouse audit logs, uploaded files used as sources, sheets referenced in decks and board packs",
+      "Prioritize exports containing PII-tagged columns and sheets feeding finance or external reporting first",
+      "Replace before restricting: give each recurring workflow a governed equivalent before limiting exports"
+    ],
+    implementationNotes: [
+      "Mine BI and warehouse audit logs for repeated large exports by user, query and destination.",
+      "Interview the owners of the top recurring exports to learn what the spreadsheet adds (adjustments, mappings, forecasts).",
+      "Move manual adjustments and mappings into owned input tables or seeds with tests and change history.",
+      "Offer connected sheets or BI extracts on certified models with masking applied, refreshed on a schedule.",
+      "Restrict bulk export of PII-tagged columns once governed alternatives exist, and alert on exceptions."
+    ],
+    antiPatterns: [
+      "Banning exports outright, which pushes people to screenshots and copy-paste.",
+      "Uploading `forecast_final_v7.xlsx` as a warehouse source with no owner, tests or refresh.",
+      "Leaving hand adjustments in a spreadsheet, so the warehouse and the board deck never agree.",
+      "Ignoring customer lists that leave the warehouse in emailed attachments."
+    ],
+    triggerPhrases: [
+      "finance runs everything in excel",
+      "people keep exporting csvs",
+      "the real numbers are in a spreadsheet",
+      "someone emailed a customer list",
+      "manual reporting process",
+      "replace our spreadsheet pipeline"
+    ],
+    companionTerms: ["audit-trail-access-logging", "self-serve-analytics-guardrails", "dbt-seeds-vs-source-tables"],
+    relatedTerms: ["column-level-lineage", "bi-extract-vs-live-query", "metric-drift-bi-sprawl", "pii-classification-tagging"],
+    promptRule: "Detect recurring manual exports from audit logs and replace them with governed, refreshed, masked paths before restricting exports.",
+    promptAvoid: "export bans without alternatives, or spreadsheets uploaded as untested sources.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A forecast that travels by CSV and email versus a connected sheet on the certified model. When the source is restated, the shadow path freezes and leaks; the governed path refreshes.",
+      nodes: [
+        { id: "mart", label: "fct_revenue (certified)", layer: "Warehouse" },
+        { id: "export", label: "Manual CSV export", layer: "Shadow path" },
+        { id: "sheet", label: "Sheet: Q3 forecast v7 FINAL", layer: "Shadow path" },
+        { id: "email", label: "Emailed xlsx with customer names", layer: "Shadow path" },
+        { id: "connected", label: "Connected sheet (masked, scheduled refresh)", layer: "Governed path" },
+        { id: "deck", label: "Board deck", layer: "Consumers" }
+      ],
+      edges: [
+        { from: "mart", to: "export" },
+        { from: "export", to: "sheet" },
+        { from: "sheet", to: "email" },
+        { from: "sheet", to: "deck" },
+        { from: "mart", to: "connected" },
+        { from: "connected", to: "deck" }
+      ],
+      scenarios: [
+        {
+          id: "shadow",
+          label: "Shadow path",
+          nodeStates: { mart: "healthy", export: "degraded", sheet: "degraded", email: "failed", connected: "skipped", deck: "degraded" },
+          summaryMetric: { label: "Governed controls bypassed", value: "lineage, masking, refresh" },
+          explanation: "Customer names leave the warehouse by email and the deck depends on a sheet nobody can trace."
+        },
+        {
+          id: "restated",
+          label: "Source restated upstream",
+          nodeStates: { mart: "healthy", export: "skipped", sheet: "failed", email: "failed", connected: "skipped", deck: "failed" },
+          summaryMetric: { label: "Deck numbers", value: "frozen at export date" },
+          explanation: "The warehouse corrected Q3, but the sheet still holds the old export, so the board sees superseded numbers."
+        },
+        {
+          id: "governed",
+          label: "Governed replacement",
+          nodeStates: { mart: "healthy", export: "skipped", sheet: "skipped", email: "skipped", connected: "healthy", deck: "healthy" },
+          summaryMetric: { label: "Deck numbers", value: "refreshed from the certified model" },
+          explanation: "The connected sheet keeps lineage and masking and refreshes on schedule; the manual export is retired."
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-deprecation-sunset-protocol",
+    term: "Dataset Deprecation & Sunset Protocol",
+    aka: ["sunset protocol", "deprecation notice", "consumer discovery before drop", "dataset retirement"],
+    domain: "data-governance-contracts-quality",
+    short: "Retire tables safely: find consumers in query logs, notify, mark deprecated, brown out, then drop.",
+    definition: "A deprecation protocol retires a dataset through observable stages instead of a surprise drop. It starts from query and access logs to list every real consumer (dashboards, extracts, service accounts, agents), marks the table deprecated in the catalog and in dbt with a removal date and a replacement, notifies owners, and runs a short brownout that revokes access temporarily to flush out consumers nobody listed. The drop happens only after reads reach zero, and a recoverable snapshot is kept for a set period in case a hidden dependency surfaces.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · AI & Catalog Governance",
+      voiceId: "chad-sanderson",
+      traditionNote: "Treats retiring a dataset as a change to a contract with its consumers, which needs notice, a migration path and evidence that nobody is left behind."
+    },
+    typicalValues: [
+      "Discover consumers from access history (for example Snowflake ACCESS_HISTORY or BigQuery INFORMATION_SCHEMA.JOBS) over at least one full business cycle",
+      "Deprecation window commonly 30–90 days with dated reminders, plus one or more brownouts of a few hours to a day before the drop",
+      "Keep a zero-copy clone or snapshot after the drop for a defined recovery period"
+    ],
+    implementationNotes: [
+      "Query access history for every principal and query that read the table, including service accounts and BI extracts.",
+      "Set `deprecation_date` on the dbt model, mark the catalog entry deprecated, and point to the replacement.",
+      "Notify each consumer's owner with the date, the replacement and a migration example.",
+      "Run a scheduled brownout (revoke SELECT for a few hours) and watch for errors and tickets.",
+      "Drop only after reads reach zero, keeping a clone for recovery, and record the retirement in the changelog."
+    ],
+    antiPatterns: [
+      "Dropping tables because nobody on the team remembers using them.",
+      "Checking consumers in dbt lineage only, which misses BI extracts, notebooks and service accounts.",
+      "Announcing deprecation in a chat channel with no date, replacement or follow-up.",
+      "Dropping without a recoverable snapshot, so a hidden month-end dependency becomes a restore project."
+    ],
+    triggerPhrases: [
+      "can we delete this table",
+      "clean up unused tables",
+      "who still uses this dataset",
+      "retire old models",
+      "warehouse is full of old tables",
+      "deprecate a legacy table"
+    ],
+    companionTerms: ["shadow-table-deprecation", "model-versioning-deprecation-window", "audit-trail-access-logging"],
+    relatedTerms: ["expand-and-contract-migration", "exposure-downstream-tracking", "impact-analysis-blast-radius", "zero-copy-cloning"],
+    promptRule: "Retire datasets by discovering consumers from access logs, marking deprecation with a date and replacement, running a brownout, and dropping only at zero reads with a recovery snapshot.",
+    promptAvoid: "drops based on memory or dbt lineage alone, or without a recovery snapshot.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Retiring legacy_orders. A drop without discovery breaks a listed dashboard and an unlisted month-end extract; the brownout surfaces the hidden consumer before anything is deleted.",
+      nodes: [
+        { id: "scan", label: "1. Access-log consumer scan", layer: "Discover" },
+        { id: "notify", label: "2. Mark deprecated + notify owners", layer: "Announce" },
+        { id: "brownout", label: "3. Brownout: revoke for a day", layer: "Verify" },
+        { id: "drop", label: "4. Drop, keep a recovery clone", layer: "Retire" },
+        { id: "known", label: "Ops dashboard (listed consumer)", layer: "Consumers" },
+        { id: "hidden", label: "Month-end finance extract (unlisted)", layer: "Consumers" }
+      ],
+      edges: [
+        { from: "scan", to: "notify" },
+        { from: "notify", to: "brownout" },
+        { from: "brownout", to: "drop" },
+        { from: "scan", to: "known" },
+        { from: "brownout", to: "hidden" }
+      ],
+      scenarios: [
+        {
+          id: "blind-drop",
+          label: "Drop without discovery",
+          nodeStates: { scan: "skipped", notify: "skipped", brownout: "skipped", drop: "healthy", known: "failed", hidden: "failed" },
+          summaryMetric: { label: "Consumers broken", value: "2, found at month-end" },
+          explanation: "The table looked unused, but a dashboard and a finance extract still read it; the first sign was a failed close."
+        },
+        {
+          id: "brownout-catch",
+          label: "Brownout surfaces a hidden consumer",
+          nodeStates: { scan: "healthy", notify: "healthy", brownout: "degraded", drop: "skipped", known: "healthy", hidden: "degraded" },
+          summaryMetric: { label: "Hidden consumers found", value: "1 (service account)" },
+          explanation: "The scan missed a quarterly service account, and the one-day revoke made it fail loudly while the table still existed."
+        },
+        {
+          id: "complete",
+          label: "Protocol complete",
+          nodeStates: { scan: "healthy", notify: "healthy", brownout: "healthy", drop: "healthy", known: "healthy", hidden: "healthy" },
+          summaryMetric: { label: "Reads at drop time", value: "0" },
+          explanation: "Every consumer moved to the replacement before the drop, and a clone remains for the recovery period."
+        }
+      ]
+    }
+  },
+  {
+    slug: "raci-producer-consumer-ownership",
+    term: "Producer-Consumer Ownership Boundary",
+    aka: ["raci for data", "data product ownership", "single-threaded data owner", "ownership gap"],
+    domain: "data-governance-contracts-quality",
+    short: "Name one accountable technical and business owner per data product so failures can't fall in gaps.",
+    definition: "An ownership boundary states, for each data product, who is accountable for its technical health, who owns its business meaning, and where the producer's responsibility ends and the consumer's begins. Without it, a broken pipeline lands between the application team that emits the data, the platform team that moves it and the analytics team that models it, and each reasonably assumes another will act. A RACI matrix per activity (schema change, pipeline failure, metric definition change, quality breach, access request) with exactly one accountable party per row closes the gap.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · AI & Catalog Governance",
+      voiceId: "chad-sanderson",
+      traditionNote: "Rests on the data contracts premise that quality follows ownership, and that the boundary between producer and consumer must be explicit to be enforceable."
+    },
+    typicalValues: [
+      "Exactly one A (accountable) per activity per data product; responsibility can be shared, accountability cannot",
+      "Owners recorded as teams with an on-call rotation, not as individuals who change roles",
+      "The producer owns emitted data up to the contract boundary; the consumer owns everything it derives from it"
+    ],
+    implementationNotes: [
+      "List data products and, for each, the five recurring activities: schema change, pipeline failure, definition change, quality breach, access request.",
+      "Assign one accountable team per activity and record it in the catalog and the contract file.",
+      "Route alerts and access requests automatically to the accountable team's on-call or queue.",
+      "Review the matrix whenever a reorg, new source or new consumer team appears.",
+      "Audit incidents for rows where no one or several parties acted, and fix the matrix."
+    ],
+    antiPatterns: [
+      "Listing 'the data team' as owner of everything, which means no one in particular.",
+      "Two teams both marked accountable for pipeline failures, so each waits for the other.",
+      "Owners recorded as individual names that left the company months ago.",
+      "Analytics engineers fixing producer bugs downstream indefinitely because the producer has no stated obligation."
+    ],
+    triggerPhrases: [
+      "who owns this table",
+      "nobody fixed the broken pipeline",
+      "data team vs engineering blame",
+      "who approves schema changes",
+      "ownership for data products",
+      "pipeline broke and no one responded"
+    ],
+    companionTerms: ["data-stewardship-ownership", "data-contract", "producer-consumer-sla"],
+    relatedTerms: ["data-mesh-domain-ownership", "data-incident-severity-runbook", "consumer-driven-contract-testing", "data-product-port-interface"],
+    promptRule: "Assign exactly one accountable team per activity per data product and route alerts and requests to it automatically.",
+    promptAvoid: "'the data team' as a blanket owner, shared accountability, or individual-name owners.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Five recurring activities for the orders data product by four teams. The ambiguous matrix leaves four activities with no accountable party or two; the clear one gives each exactly one A.",
+      rowLabels: ["Schema change", "Pipeline failure", "Metric definition change", "Quality SLA breach", "Access request"],
+      colLabels: ["App (producer) team", "Data platform", "Analytics engineering", "Business owner"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "ambiguous",
+          label: "Ambiguous",
+          cells: [
+            [
+              { value: 3, display: "R", detail: "Ships the change but nobody is accountable for consumers", state: "warn" },
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 1, display: "I", detail: "Learns about it when models fail", state: "warn" },
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" }
+            ],
+            [
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 4, display: "A", detail: "Believes it owns failures", state: "warn" },
+              { value: 4, display: "A", detail: "Also believes it owns failures", state: "warn" },
+              { value: 1, display: "I", detail: "Informed", state: "active" }
+            ],
+            [
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 3, display: "R", detail: "Edits the SQL with no approver", state: "warn" },
+              { value: 2, display: "C", detail: "Consulted sometimes", state: "warn" }
+            ],
+            [
+              { value: 1, display: "I", detail: "Informed, no obligation", state: "warn" },
+              { value: 3, display: "R", detail: "Investigates", state: "warn" },
+              { value: 3, display: "R", detail: "Also investigates", state: "warn" },
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" }
+            ],
+            [
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 4, display: "A", detail: "Grants access", state: "active" },
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 2, display: "C", detail: "Consulted", state: "active" }
+            ]
+          ],
+          summaryReadout: { label: "Activities with exactly one A", value: "1 of 5" }
+        },
+        {
+          id: "clear",
+          label: "Single-threaded ownership",
+          cells: [
+            [
+              { value: 4, display: "A, R", detail: "Owns the contract and runs the breaking-change gate", state: "active" },
+              { value: 2, display: "C", detail: "Reviews compatibility tooling", state: "active" },
+              { value: 2, display: "C", detail: "Named in the PR via lineage", state: "active" },
+              { value: 1, display: "I", detail: "Informed of user-visible changes", state: "active" }
+            ],
+            [
+              { value: 2, display: "C", detail: "Fixes source-side causes", state: "active" },
+              { value: 4, display: "A, R", detail: "On-call for pipeline health", state: "active" },
+              { value: 1, display: "I", detail: "Informed via status channel", state: "active" },
+              { value: 1, display: "I", detail: "Informed via dashboard banner", state: "active" }
+            ],
+            [
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 3, display: "R", detail: "Implements the metric change", state: "active" },
+              { value: 4, display: "A", detail: "Approves the definition", state: "active" }
+            ],
+            [
+              { value: 4, display: "A", detail: "Accountable for data at the contract boundary", state: "active" },
+              { value: 3, display: "R", detail: "Runs detection and replay", state: "active" },
+              { value: 2, display: "C", detail: "Assesses downstream impact", state: "active" },
+              { value: 1, display: "I", detail: "Informed", state: "active" }
+            ],
+            [
+              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
+              { value: 3, display: "R", detail: "Provisions the grant", state: "active" },
+              { value: 2, display: "C", detail: "Advises on scope", state: "active" },
+              { value: 4, display: "A", detail: "Approves who may see the data", state: "active" }
+            ]
+          ],
+          summaryReadout: { label: "Activities with exactly one A", value: "5 of 5" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "audit-reproducibility-snapshot",
+    term: "Regulatory Audit Reproducibility Snapshot",
+    aka: ["reproducible reporting", "audit snapshot", "report run manifest", "point-in-time report reproduction"],
+    domain: "data-governance-contracts-quality",
+    short: "Pin snapshot IDs, code commit and parameters so any reported number can be rebuilt years later.",
+    definition: "An audit reproducibility snapshot records everything needed to regenerate a reported number exactly: the snapshot or version ID of every input table, the commit SHA of the transformation code, the parameter values (FX rates, fiscal calendar version, model versions) and the run time. Re-running today's code on today's tables cannot reproduce last year's board figure, because late data, restatements, slowly changing dimensions and code have all moved since. Default time travel retention runs from days to weeks, so the referenced snapshots must be pinned or copied for the full period the regulation or audit requires.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · AI & Catalog Governance",
+      voiceId: "joe-reis",
+      traditionNote: "Applies the lifecycle undercurrents of DataOps and governance to published numbers, treating each one as a reproducible build with pinned inputs."
+    },
+    typicalValues: [
+      "Manifest per published figure: input snapshot IDs, code SHA, parameter hash, environment, run timestamp, output checksum",
+      "Pin snapshots with table-format tags (Iceberg tags with a retention period) or materialize an immutable copy, since default time travel expires",
+      "Retention follows the obligation, often several years for financial reporting records"
+    ],
+    implementationNotes: [
+      "Have the reporting job write a manifest row with input snapshot IDs, the git SHA, parameter values and an output checksum.",
+      "Tag the referenced snapshots (or clone the inputs) with a retention that matches the audit obligation.",
+      "Version parameter tables such as FX rates and fiscal calendars instead of overwriting them.",
+      "Build a reproduce command that checks out the SHA, reads the pinned snapshots and compares the output checksum.",
+      "Test reproduction on an old report each quarter, not for the first time during an audit."
+    ],
+    antiPatterns: [
+      "Relying on time travel to reproduce numbers older than its retention window.",
+      "Keeping only the final figure in a PDF, with no record of the inputs or code that produced it.",
+      "Reading FX rates or the fiscal calendar live at run time, so a re-run uses today's values.",
+      "Running reports from untagged branches or local notebooks with no commit to point to."
+    ],
+    triggerPhrases: [
+      "auditors want last year's numbers reproduced",
+      "why did the q3 number change",
+      "reproduce a report from two years ago",
+      "regulatory reporting audit trail",
+      "freeze the numbers we sent to the board",
+      "prove how this figure was calculated"
+    ],
+    companionTerms: ["time-travel-snapshots", "restatement-vs-immutable-ledger", "audit-trail-access-logging"],
+    relatedTerms: ["bi-temporal-modeling", "vacuum-snapshot-expiration", "golden-dataset-certification", "idempotent-snapshot-capture"],
+    promptRule: "Write a run manifest (input snapshot IDs, code SHA, parameters, checksum) for every published figure and pin those snapshots for the audit retention period.",
+    promptAvoid: "relying on default time travel or re-running current code on current tables to reproduce past figures.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Reproducing an old board revenue figure. Re-running on today's tables drifts, time travel has expired, and only the pinned manifest rebuilds the number exactly.",
+      nodes: [
+        { id: "inputs", label: "Input tables @ snapshot IDs", layer: "Inputs" },
+        { id: "code", label: "dbt project @ commit SHA", layer: "Inputs" },
+        { id: "params", label: "Parameters: FX table v12, fiscal calendar v3", layer: "Inputs" },
+        { id: "run", label: "Report run", layer: "Compute" },
+        { id: "manifest", label: "Run manifest + output checksum", layer: "Evidence" },
+        { id: "figure", label: "Q3 board revenue figure", layer: "Output" }
+      ],
+      edges: [
+        { from: "inputs", to: "run" },
+        { from: "code", to: "run" },
+        { from: "params", to: "run" },
+        { from: "run", to: "manifest" },
+        { from: "run", to: "figure" }
+      ],
+      scenarios: [
+        {
+          id: "rerun-today",
+          label: "Re-run on today's tables",
+          nodeStates: { inputs: "degraded", code: "degraded", params: "degraded", run: "healthy", manifest: "skipped", figure: "failed" },
+          summaryMetric: { label: "Matches the reported figure", value: "no: restatements and code changes" },
+          explanation: "Late data, restatements, a newer FX table and refactored models all changed the result, and nothing records what the original run used."
+        },
+        {
+          id: "time-travel",
+          label: "Time travel only",
+          nodeStates: { inputs: "failed", code: "healthy", params: "healthy", run: "failed", manifest: "skipped", figure: "failed" },
+          summaryMetric: { label: "Matches the reported figure", value: "cannot run: snapshots expired" },
+          explanation: "The code and parameters were versioned, but the input snapshots aged out of the default retention window."
+        },
+        {
+          id: "pinned",
+          label: "Pinned manifest",
+          nodeStates: { inputs: "healthy", code: "healthy", params: "healthy", run: "healthy", manifest: "healthy", figure: "healthy" },
+          summaryMetric: { label: "Matches the reported figure", value: "yes: checksum match" },
+          explanation: "Tagged snapshots, the commit SHA and versioned parameters rebuild the figure exactly, and the checksum proves it."
         }
       ]
     }
