@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { BRAND, originUrls } from '../../config/brand';
 import { DOMAINS } from '../../data/domains';
 import { formatPrompt } from '../../lib/promptCore';
-import { TOTAL_TERMS } from '../catalog';
 import { useFullTerms } from '../termStore';
 import { CopyButton, domainStyle } from './ui';
 import { PromptLoadStatus } from './HeartTray';
@@ -31,7 +30,7 @@ export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
     <section className="hero wrap" aria-labelledby="hero-title">
       <div className="hero-copy">
         <p className="eyebrow mono">
-          DATA &amp; AI LEXICON · {DOMAINS.length} DOMAINS · {TOTAL_TERMS} TERMS · 100% LIVE DEMOS · FREE MCP
+          DATA &amp; AI LEXICON · {DOMAINS.length} DOMAINS · 100% LIVE DEMOS · FREE MCP
         </p>
         <h1 id="hero-title">{BRAND.tagline}</h1>
         <p className="hero-sub">
