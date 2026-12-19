@@ -1,14 +1,66 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { getDomain } from '../../data/domains';
 import { getVoice } from '../../data/voices';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
+import { wordTokens } from '../../lib/search/text';
 import { ENTRIES, archetypeOf } from '../catalog';
 import { clientSearch, type ClientHit } from '../search';
 import { Kbd, domainStyle } from './ui';
 
 const MAX_RESULTS = 8;
-/** Shown before the user types: the first terms in catalog order. */
-const SUGGESTED: readonly ClientHit[] = ENTRIES.slice(0, MAX_RESULTS);
+
+/**
+ * Curated pre-typing suggestions spanning core domains (instead of raw catalog order)
+ * so Cmd+K immediately surfaces high-signal terms across analytics, modeling, stats, LLMs & agents.
+ */
+export const CURATED_SUGGESTION_SLUGS = [
+  'fanout-join',
+  'mer-marketing-efficiency-ratio',
+  'scd-type-2',
+  'semantic-layer',
+  'statistical-power-mde',
+  'rag-chunking-hybrid-search',
+  'agent-loop-budget',
+  'cohort-retention',
+] as const;
+
+const ENTRY_BY_SLUG = new Map(ENTRIES.map((e) => [e.s, e]));
+const SUGGESTED: readonly ClientHit[] = (() => {
+  const curated = CURATED_SUGGESTION_SLUGS.map((s) => ENTRY_BY_SLUG.get(s)).filter((e): e is ClientHit => Boolean(e));
+  return curated.length ? curated : ENTRIES.slice(0, MAX_RESULTS);
+})();
+
+const escapeRegex = (s: string) => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+
+/**
+ * Highlight matched query tokens (whole word or prefix) inside `text` with `<mark className="search-mark">`.
+ * Pure and safe: never uses dangerouslySetInnerHTML.
+ */
+export function highlightMatches(text: string, query: string): ReactNode {
+  const terms = [...new Set(wordTokens(query).filter((w) => w.length >= 2))].sort((a, b) => b.length - a.length);
+  if (!terms.length) return text;
+  const re = new RegExp(`(${terms.map(escapeRegex).join('|')})`, 'gi');
+  const parts = text.split(re);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className="search-mark">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** Return the first alias that matches any query token when the display title itself doesn't contain it. */
+function matchedAlias(hit: ClientHit, query: string): string | null {
+  const terms = wordTokens(query).filter((w) => w.length >= 2);
+  if (!terms.length || !hit.a.length) return null;
+  const titleLower = hit.t.toLowerCase();
+  if (terms.every((t) => titleLower.includes(t))) return null;
+  return hit.a.find((alias) => terms.some((t) => alias.toLowerCase().includes(t))) ?? null;
+}
 
 /**
  * Cmd+K quick search: a 0ms modal combobox over the prebuilt client index. Arrow keys move the
@@ -34,7 +86,8 @@ export function CommandPalette({ open, onClose, onPick }: { open: boolean; onClo
   }, [open]);
 
   if (!open) return null;
-  const results = query.trim() ? clientSearch(query).slice(0, MAX_RESULTS) : SUGGESTED;
+  const trimmed = query.trim();
+  const results = trimmed ? clientSearch(query).slice(0, MAX_RESULTS) : SUGGESTED;
   const clamped = Math.min(active, Math.max(0, results.length - 1));
   const pick = (slug: string) => {
     onClose();
@@ -89,26 +142,36 @@ export function CommandPalette({ open, onClose, onPick }: { open: boolean; onClo
           />
           <Kbd>Esc</Kbd>
         </div>
-        <ul id={listId} role="listbox" className="palette-list" aria-label={query.trim() ? `${results.length} results` : 'Suggested terms'}>
-          {results.map((r, i) => (
-            <li
-              key={r.s}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={i === clamped}
-              className="palette-item"
-              style={domainStyle(r.d)}
-              onMouseMove={() => setActive(i)}
-              onClick={() => pick(r.s)}
-            >
-              <span className="dot" aria-hidden="true" />
-              <span className="palette-term">{r.t}</span>
-              <span className="palette-meta mono tiny">
-                {getDomain(r.d)?.shortName} · {getVoice(r.v)?.label} · {ARCHETYPE_LABELS[archetypeOf(r.s)!]}
-              </span>
-              <span className="palette-short small muted">{r.sh}</span>
-            </li>
-          ))}
+        <ul id={listId} role="listbox" className="palette-list" aria-label={trimmed ? `${results.length} results` : 'Suggested terms'}>
+          {results.map((r, i) => {
+            const alias = trimmed ? matchedAlias(r, trimmed) : null;
+            return (
+              <li
+                key={r.s}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === clamped}
+                className="palette-item"
+                style={domainStyle(r.d)}
+                onMouseMove={() => setActive(i)}
+                onClick={() => pick(r.s)}
+              >
+                <span className="dot" aria-hidden="true" />
+                <span className="palette-term">{trimmed ? highlightMatches(r.t, trimmed) : r.t}</span>
+                <span className="palette-meta mono tiny">
+                  {getDomain(r.d)?.shortName} · {getVoice(r.v)?.label} · {ARCHETYPE_LABELS[archetypeOf(r.s)!]}
+                </span>
+                <span className="palette-short small muted">
+                  {alias && (
+                    <span className="palette-aka mono tiny">
+                      aka {highlightMatches(alias, trimmed)} ·{' '}
+                    </span>
+                  )}
+                  {trimmed ? highlightMatches(r.sh, trimmed) : r.sh}
+                </span>
+              </li>
+            );
+          })}
           {!results.length && <li className="palette-empty small muted">No terms match “{query}”. Try a symptom like “double count” or “agent loops”.</li>}
         </ul>
         <p className="palette-foot tiny muted mono" aria-hidden="true">
@@ -116,7 +179,7 @@ export function CommandPalette({ open, onClose, onPick }: { open: boolean; onClo
         </p>
       </div>
       <span className="sr-only" aria-live="polite">
-        {query.trim() ? `${results.length} results` : ''}
+        {trimmed ? `${results.length} results` : ''}
       </span>
     </div>
   );
