@@ -31,6 +31,11 @@ export const SYNONYMS: readonly SynonymEntry[] = [
   { phrases: ['debezium'], slugs: ['change-data-capture'] },
   { phrases: ['smape-asymmetry', 'smape', 'wmape', 'zero-division-mape', 'zero division mape'], slugs: ['mape-trap-vs-mase-wape'] },
   { phrases: ['lost-sales-imputation'], slugs: ['stockout-censored-demand'] },
+  { phrases: ['offline-online-parity'], slugs: ['training-serving-skew'] },
+  { phrases: ['fsm-guided-generation'], slugs: ['structured-outputs-constrained'] },
+  { phrases: ['bm25-plus-dense'], slugs: ['rag-chunking-hybrid-search'] },
+  { phrases: ['multi-run-consistency'], slugs: ['pass-at-k-vs-pass-power-k'] },
+  { phrases: ['scratchpad-file-offload', 'subagent-clean-context'], slugs: ['context-offloading-isolation'] },
   // Statistics & experimentation
   { phrases: ['only looking at active customers', 'excluding churned', 'only successful companies'], slugs: ['survivorship-bias', 'selection-bias-truncation'] },
   { phrases: ['overall rate dropped but every segment improved', 'mix shift', 'segment reversal'], slugs: ['simpsons-paradox', 'confounding-backdoor-criterion'] },

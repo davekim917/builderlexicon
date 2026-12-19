@@ -1,6 +1,6 @@
 import type { LexiconTerm } from '../types';
 
-/** Machine Learning & Deep Learning (32 of 32). */
+/** Machine Learning & Deep Learning (75 of 75). */
 export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   {
     slug: "data-leakage",
@@ -10,7 +10,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "target leakage",
       "future leakage",
       "train-test contamination",
-      "data-leakage-lookahead-bias"
+      "data-leakage-lookahead-bias",
+      "preprocessing-leakage"
     ],
     domain: "machine-learning-deep-learning",
     short: "Future or target information sneaks into features, inflating backtests that collapse in production.",
@@ -276,7 +277,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "Platt scaling",
       "isotonic regression",
       "Brier score",
-      "ECE"
+      "ECE",
+      "expected-calibration-error"
     ],
     domain: "machine-learning-deep-learning",
     short: "Predicted 30% should happen ~30% of the time — ranking well is not the same as being calibrated.",
@@ -1253,7 +1255,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   {
     slug: "training-serving-skew",
     term: "Training–Serving Skew",
-    aka: ["train-serve skew", "online-offline feature mismatch", "serving skew", "feature parity bug"],
+    aka: ["train-serve skew", "online-offline feature mismatch", "serving skew", "feature parity bug", "feature-skew"],
     domain: "machine-learning-deep-learning",
     short: "The model sees features in production computed differently than in training, so accuracy drops with no drift in the world.",
     definition: "Training-serving skew is a gap between the feature values a model was trained on and the values it receives at inference for the same entity and moment, caused by separate code paths, different data sources, stale online values, unit or time-zone differences, or default fills for missing keys. Unlike drift, nothing changed in the world; the pipeline computes a different number. It is caught by logging served features, recomputing them offline for the same requests and comparing distributions and row-level values.",
@@ -2413,4 +2415,2834 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       ]
     }
   },
+  {
+    slug: "out-of-fold-target-encoding",
+    term: "Out-of-Fold Smoothed Target Encoding",
+    aka: ["target encoding leakage", "mean encoding", "likelihood encoding", "oof target encoding", "m-estimate encoding"],
+    domain: "machine-learning-deep-learning",
+    short: "Encode categories with target means from other folds, shrunk to the prior, never the full data.",
+    definition: "Target encoding replaces a high-cardinality category such as merchant_id or zip_code with the mean label for that category. Computed on the full training set, each row's encoding contains its own label, so rare categories become perfect lookups and validation scores inflate. The safe version computes each row's encoding only from other folds and shrinks small categories toward the prior mean, so a merchant seen once gets roughly the global rate instead of its own outcome.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Feature Engineering Traps",
+      voiceId: "andrew-ng",
+      traditionNote: "A data-centric ML discipline: an encoding is part of the model, so it must be fit only on data the model is allowed to see."
+    },
+    typicalValues: [
+      "5-fold out-of-fold encoding for training rows; full-train encoding only for scoring new data",
+      "Smoothing weight m of 10–100 pseudo-rows toward the prior mean",
+      "Categories with under ~20 rows end up close to the prior after smoothing"
+    ],
+    implementationNotes: [
+      "Use sklearn TargetEncoder's fit_transform (it cross-fits internally) or CatBoost's ordered target statistics instead of a hand-rolled GROUP BY.",
+      "Compute the prior from the same out-of-fold rows, not the full dataset.",
+      "Fit the encoder inside each outer CV fold or pipeline so validation folds never contribute to their own encodings.",
+      "Give unseen categories the prior mean at serving time."
+    ],
+    antiPatterns: [
+      "Joining AVG(label) GROUP BY merchant_id over the full training table, then splitting.",
+      "Calling encoder.fit(X, y).transform(X) on training data, which skips cross-fitting.",
+      "Encoding singleton categories with no smoothing, so the feature equals the label.",
+      "Reporting validation AUC from a pipeline whose encoder saw the validation labels."
+    ],
+    triggerPhrases: [
+      "encode zip code for the model",
+      "high cardinality categorical",
+      "merchant id feature",
+      "average target per category",
+      "mean encode this column",
+      "too many categories for one hot"
+    ],
+    companionTerms: ["data-leakage", "cross-validation-stratified-group", "categorical-unknown-level-handling"],
+    relatedTerms: ["high-cardinality-hashing-trick", "entity-id-memorization-leak", "train-val-test-split-hygiene", "hierarchical-bayesian-shrinkage"],
+    promptRule: "Target-encode high-cardinality categoricals out-of-fold with smoothing toward the prior; give unseen levels the prior.",
+    promptAvoid: "full-dataset GROUP BY target means joined back before the split.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Full-data encoding hands each singleton merchant its own label (2 of 2 leak). Two-fold out-of-fold encoding with m = 4 smoothing gives them the other fold's prior instead.",
+      leftTable: {
+        name: "train_txns",
+        columns: ["txn_id", "merchant_id", "fold", "is_fraud"],
+        rows: [
+          [1, "m_101", 1, 0],
+          [2, "m_101", 2, 0],
+          [3, "m_101", 1, 1],
+          [4, "m_101", 2, 0],
+          [5, "m_207", 1, 1],
+          [6, "m_315", 2, 0],
+          [7, "m_315", 1, 0],
+          [8, "m_480", 2, 1]
+        ]
+      },
+      modes: [
+        {
+          id: "full-data",
+          label: "Full-data mean (leaky)",
+          sqlSnippet: "SELECT txn_id, merchant_id, fold, is_fraud,\n  AVG(is_fraud) OVER (PARTITION BY merchant_id) AS merchant_te\nFROM train_txns",
+          outputColumns: ["txn_id", "merchant_id", "fold", "is_fraud", "merchant_te"],
+          outputRows: [
+            [1, "m_101", 1, 0, 0.25],
+            [2, "m_101", 2, 0, 0.25],
+            [3, "m_101", 1, 1, 0.25],
+            [4, "m_101", 2, 0, 0.25],
+            [5, "m_207", 1, 1, 1],
+            [6, "m_315", 2, 0, 0],
+            [7, "m_315", 1, 0, 0],
+            [8, "m_480", 2, 1, 1]
+          ],
+          status: "error",
+          metricReadout: { label: "Singleton rows encoded with their own label", value: "2 of 2" },
+          highlightRows: [4, 7]
+        },
+        {
+          id: "oof-smoothed",
+          label: "Out-of-fold + smoothing (m = 4)",
+          sqlSnippet: "-- prior = fraud rate of the OTHER fold (fold 1 sees 0.25, fold 2 sees 0.50)\nSELECT t.txn_id, t.merchant_id, t.fold, t.is_fraud,\n  (COALESCE(SUM(o.is_fraud), 0) + 4 * p.prior) / (COUNT(o.txn_id) + 4) AS merchant_te\nFROM train_txns t\nJOIN other_fold_prior p ON p.fold = t.fold\nLEFT JOIN train_txns o ON o.merchant_id = t.merchant_id AND o.fold <> t.fold\nGROUP BY t.txn_id, t.merchant_id, t.fold, t.is_fraud, p.prior",
+          outputColumns: ["txn_id", "merchant_id", "fold", "is_fraud", "merchant_te"],
+          outputRows: [
+            [1, "m_101", 1, 0, 0.167],
+            [2, "m_101", 2, 0, 0.5],
+            [3, "m_101", 1, 1, 0.167],
+            [4, "m_101", 2, 0, 0.5],
+            [5, "m_207", 1, 1, 0.25],
+            [6, "m_315", 2, 0, 0.4],
+            [7, "m_315", 1, 0, 0.2],
+            [8, "m_480", 2, 1, 0.5]
+          ],
+          status: "ok",
+          metricReadout: { label: "Singleton rows encoded with their own label", value: "0 of 2", delta: "fall back to the prior" },
+          highlightRows: [4, 7]
+        }
+      ]
+    }
+  },
+  {
+    slug: "smote-calibration-distortion",
+    term: "SMOTE & Oversampling Calibration Distortion",
+    aka: ["smote probability distortion", "oversampling miscalibration", "resampling bias", "synthetic minority oversampling"],
+    domain: "machine-learning-deep-learning",
+    short: "Oversampling to 50/50 inflates predicted probabilities; use class weights or tuned thresholds.",
+    definition: "SMOTE and random oversampling change the class prior the model learns, so a fraud model trained on a 50/50 sample predicts probabilities far above the real 1–2% base rate. Ranking quality often does not improve, and on gradient-boosted trees synthetic interpolated rows can hurt it. Prefer the true distribution with class weights or a tuned decision threshold, and if resampling is kept, correct the prior or recalibrate on untouched data.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Feature Engineering Traps",
+      voiceId: "andrew-ng",
+      traditionNote: "An ML diagnostics habit: fix the decision rule and the data distribution before manufacturing synthetic examples."
+    },
+    typicalValues: [
+      "Prior correction: odds × (π_true / (1 − π_true)) ÷ (π_sample / (1 − π_sample))",
+      "Compare PR-AUC and Brier score against a class-weighted baseline before keeping any resampler",
+      "Resample only inside the training fold; validation and calibration splits keep the real prior"
+    ],
+    implementationNotes: [
+      "Start with scale_pos_weight or class_weight and tune the threshold on validation data.",
+      "If oversampling stays, put it inside an imblearn Pipeline so it runs per training fold only.",
+      "Apply prior correction or Platt/isotonic calibration on an untouched split before using probabilities.",
+      "Plot predicted-probability histograms against the true base rate after every resampling change."
+    ],
+    antiPatterns: [
+      "Running SMOTE on the full dataset before the train/test split, leaking synthetic neighbors of test rows.",
+      "Multiplying predict_proba from a 50/50-trained model by dollar amounts.",
+      "Reporting accuracy on a rebalanced test set.",
+      "Assuming SMOTE helps GBDT because it helped a k-NN baseline."
+    ],
+    triggerPhrases: [
+      "use smote for imbalanced data",
+      "oversample the minority class",
+      "balance the classes before training",
+      "probabilities are too high after resampling",
+      "fraud is only 1% of rows"
+    ],
+    companionTerms: ["class-imbalance-pr-auc", "calibration-curve", "platt-vs-isotonic-calibration"],
+    relatedTerms: ["confusion-matrix-cost-sensitive", "expected-value-threshold-optimization", "brier-score-log-loss-ece", "precision-recall-threshold"],
+    promptRule: "Prefer class weights or threshold tuning on the true prior; if resampling, do it in-fold and recalibrate probabilities.",
+    promptAvoid: "SMOTE before the split or using resampled-model probabilities as real rates.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Holdout score histogram from a class-weighted model vs. the same model trained on SMOTE-balanced data. The default 2-bin inflation moves mean predicted risk well past the alert line.",
+      metricLabel: "Predicted fraud probability on the real-prior holdout",
+      baselineBins: [620, 180, 80, 45, 28, 18, 12, 8, 5, 4],
+      binLabels: ["0–10%", "10–20%", "20–30%", "30–40%", "40–50%", "50–60%", "60–70%", "70–80%", "80–90%", "90–100%"],
+      sliders: [
+        { id: "meanShift", label: "Score inflation from oversampling", min: 0, max: 4, step: 0.5, defaultValue: 2, unit: "bins" },
+        { id: "spread", label: "Score spread", min: 0.6, max: 1.6, step: 0.1, defaultValue: 1.2 }
+      ],
+      toggles: [{ id: "showReference", label: "Show class-weighted reference", defaultChecked: true }],
+      statLabel: "Mean Shift %",
+      alertThreshold: 25
+    }
+  },
+  {
+    slug: "missingness-indicator-mnar",
+    term: "Informative Missingness Indicator (MCAR / MAR / MNAR)",
+    aka: ["missing indicator", "informative missingness", "missing not at random", "is null flag feature"],
+    domain: "machine-learning-deep-learning",
+    short: "When missing income predicts default, add an is_missing flag instead of a bare median fill.",
+    definition: "Rubin's taxonomy separates values missing completely at random (MCAR), missing at random given observed columns (MAR) and missing not at random (MNAR), where the missingness depends on the unobserved value itself. Applicants who skip the income field or have no credit file are often riskier, so the fact of missingness is signal. Median imputation alone erases it; a binary indicator next to the imputed value, or a learner that routes NaN natively, keeps it.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Feature Engineering Traps",
+      voiceId: "andrew-ng",
+      traditionNote: "A data-centric habit: inspect why data is missing before deciding how to fill it, because the missingness pattern is itself data."
+    },
+    typicalValues: [
+      "Add an indicator for any feature missing in more than ~1–5% of rows",
+      "Compare label rate for missing vs. present rows; a gap of a few points means missingness is informative",
+      "Tree learners (XGBoost, LightGBM, HistGradientBoosting) learn a default split direction for NaN"
+    ],
+    implementationNotes: [
+      "Profile label rate by missingness for every feature before choosing an imputer.",
+      "Use SimpleImputer(add_indicator=True) or MissingIndicator so the flag is fit inside the pipeline.",
+      "Keep NaN as NaN for tree learners that handle it natively instead of filling a sentinel.",
+      "Check that missingness at serving time comes from the same cause as in training, not a pipeline timeout."
+    ],
+    antiPatterns: [
+      "fillna(df.median()) on every column with no indicator.",
+      "Dropping rows with missing values, which removes the riskiest applicants from training.",
+      "Filling with 0 when 0 is a valid value, such as zero income.",
+      "Imputing with statistics computed on the full dataset before the split."
+    ],
+    triggerPhrases: [
+      "how should i fill missing values",
+      "impute nulls before training",
+      "lots of missing income",
+      "drop rows with nulls",
+      "median imputation"
+    ],
+    companionTerms: ["data-leakage", "feature-null-spike-fallback", "systematic-error-analysis"],
+    relatedTerms: ["null-propagation-three-valued", "slice-based-error-evaluation", "gradient-boosted-trees-gbdt", "selection-bias-truncation"],
+    promptRule: "Test whether missingness predicts the label and keep it as an is_missing indicator or native NaN handling.",
+    promptAvoid: "blanket median fills or dropping rows with missing values.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Median imputation makes applicants with no stated income look average, so the model predicts 4.1% default for a group that actually defaults at 11.8%. Adding the is_missing flag closes the gap.",
+      rowLabels: ["Income reported", "Income missing", "No credit file", "All applicants"],
+      colLabels: ["Actual default rate", "Predicted default rate", "Share of applicants"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "median-only",
+          label: "Median impute only",
+          cells: [
+            [{ value: 3.6, display: "3.6%", detail: "Observed defaults among applicants who reported income." }, { value: 3.9, display: "3.9%", detail: "Close to actual for the reported group." }, { value: 82, display: "82%", detail: "Most applicants report income." }],
+            [{ value: 11.8, display: "11.8%", detail: "Skipping the field is a risk signal (MNAR).", state: "warn" }, { value: 4.1, display: "4.1%", detail: "Imputed median income makes them look average.", state: "warn" }, { value: 13, display: "13%", detail: "Large enough to move portfolio losses." }],
+            [{ value: 9.4, display: "9.4%", detail: "Thin-file applicants default more often.", state: "warn" }, { value: 4.6, display: "4.6%", detail: "Median credit score hides the missing file.", state: "warn" }, { value: 5, display: "5%", detail: "Small but high-risk group." }],
+            [{ value: 4.9, display: "4.9%", detail: "Portfolio default rate." }, { value: 4.0, display: "4.0%", detail: "Under-predicts overall because the risky groups are flattened.", state: "warn" }, { value: 100, display: "100%", detail: "All applicants." }]
+          ],
+          summaryReadout: { label: "Gap on the income-missing group", value: "−7.7 pp" }
+        },
+        {
+          id: "with-indicator",
+          label: "Median + is_missing flags",
+          cells: [
+            [{ value: 3.6, display: "3.6%", detail: "Observed defaults among applicants who reported income." }, { value: 3.7, display: "3.7%", detail: "Unchanged for the reported group." }, { value: 82, display: "82%", detail: "Most applicants report income." }],
+            [{ value: 11.8, display: "11.8%", detail: "Same actual rate." }, { value: 11.2, display: "11.2%", detail: "The flag lets the model learn the missing-field risk." }, { value: 13, display: "13%", detail: "Large enough to move portfolio losses." }],
+            [{ value: 9.4, display: "9.4%", detail: "Same actual rate." }, { value: 8.9, display: "8.9%", detail: "Credit-file flag restores the thin-file signal." }, { value: 5, display: "5%", detail: "Small but high-risk group." }],
+            [{ value: 4.9, display: "4.9%", detail: "Portfolio default rate." }, { value: 4.9, display: "4.9%", detail: "Aggregate prediction now matches." }, { value: 100, display: "100%", detail: "All applicants." }]
+          ],
+          summaryReadout: { label: "Gap on the income-missing group", value: "−0.6 pp" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "monotonic-feature-constraints",
+    term: "Monotonic & Interaction Constraints (GBDT)",
+    aka: ["monotone constraints", "monotonic constraint", "interaction constraints", "shape constraints"],
+    domain: "machine-learning-deep-learning",
+    short: "Force GBDT predictions to only rise or fall with a feature so domain rules hold at every split.",
+    definition: "A monotonic constraint tells XGBoost, LightGBM or scikit-learn's HistGradientBoosting that predictions may only move in one direction as a feature increases, for example default risk never falling as debt-to-income rises. Interaction constraints limit which features may appear together in a tree branch. Both remove noise-driven wiggles that would produce indefensible decisions, often at little accuracy cost, and make partial-dependence plots match what reviewers and regulators expect.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Feature Engineering Traps",
+      voiceId: "andrew-ng",
+      traditionNote: "An applied ML principle: encode known domain structure into the model instead of hoping the data teaches it."
+    },
+    typicalValues: [
+      "XGBoost/LightGBM: monotone_constraints with +1, −1 or 0 per feature; scikit-learn: monotonic_cst",
+      "Typical holdout AUC change of well under a point when the constraint matches domain truth",
+      "Constrain only features with a defensible direction, usually a handful"
+    ],
+    implementationNotes: [
+      "List features with a known direction and get a domain owner to sign off on each sign.",
+      "Train constrained and unconstrained models and compare holdout metrics plus partial-dependence plots.",
+      "Use interaction_constraints to keep protected or regulated features out of shared branches.",
+      "Add a unit test that sweeps each constrained feature and asserts predictions never reverse."
+    ],
+    antiPatterns: [
+      "Shipping a credit model where a higher balance lowers predicted risk in one band.",
+      "Constraining a feature whose true effect is U-shaped, such as age.",
+      "Patching non-monotone scores with post-hoc rules instead of constraining the model.",
+      "Judging monotonicity from SHAP summary plots rather than sweeping the feature."
+    ],
+    triggerPhrases: [
+      "higher debt should never lower risk",
+      "model must be explainable to regulators",
+      "partial dependence looks wrong",
+      "predictions go the wrong direction",
+      "enforce business rules in xgboost"
+    ],
+    companionTerms: ["gradient-boosted-trees-gbdt", "shap-feature-attribution"],
+    relatedTerms: ["regularization-l1-l2-dropout", "correlated-feature-shap-dilution", "baseline-heuristic-first", "feature-importance-permutation-vs-gain"],
+    promptRule: "Set monotone_constraints for features with a known direction and verify by sweeping each one.",
+    promptAvoid: "unconstrained GBDT scores with reversals patched by post-hoc rules.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "With a +1 constraint on debt-to-income, the learned risk curve can only climb. Move the midpoint and steepness to see the constrained shape; no setting lets risk fall as debt rises.",
+      xLabel: "Debt-to-income ratio (%)",
+      yLabel: "Predicted default probability (%)",
+      xRange: [0, 80],
+      yRange: [0, 40],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "DTI where risk rises fastest", min: 20, max: 60, step: 1, defaultValue: 43, unit: "%" },
+        { id: "steepness", label: "Steepness", min: 0.05, max: 0.4, step: 0.01, defaultValue: 0.15 },
+        { id: "ceiling", label: "Risk ceiling", min: 10, max: 40, step: 1, defaultValue: 30, unit: "%" }
+      ],
+      presets: [
+        { label: "Prime book", values: { midpoint: 50, steepness: 0.12, ceiling: 18 } },
+        { label: "Subprime book", values: { midpoint: 36, steepness: 0.2, ceiling: 38 } }
+      ],
+      readouts: [
+        { id: "atMid", label: "Risk at the midpoint", unit: "%" },
+        { id: "slopeAtMid", label: "Risk added per DTI point at midpoint", unit: "pp" },
+        { id: "x90", label: "DTI where risk reaches 90% of ceiling", unit: "%" }
+      ]
+    }
+  },
+  {
+    slug: "entity-id-memorization-leak",
+    term: "ID / Timestamp Memorization Leakage",
+    aka: ["id leakage", "row id as feature", "timestamp memorization", "auto-increment id leak"],
+    domain: "machine-learning-deep-learning",
+    short: "A 0.99 AUC driven by order_id or ingestion time means the model memorized when, not why.",
+    definition: "Auto-incrementing IDs, ingestion timestamps and batch numbers encode when a row was created, and if label rates changed over time, after a policy change or a labeling backfill, a model can predict well just by learning which era a row came from. Under random splits the trick looks like real skill, but every production row has a newer ID than anything in training. Drop identifier and load-metadata columns, split by time, and treat any ID among the top features as a leak until proven otherwise.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Feature Engineering Traps",
+      voiceId: "andrew-ng",
+      traditionNote: "An ML error-analysis instinct: when a result looks too good, inspect the top features before celebrating."
+    },
+    typicalValues: [
+      "Any single feature with standalone AUC above ~0.9 deserves a leak review",
+      "Holdout AUC should drop by less than a point when ID and load-timestamp columns are removed",
+      "Use a time-based split for any table whose IDs or timestamps increase monotonically"
+    ],
+    implementationNotes: [
+      "Keep an explicit denylist of identifier and load-metadata columns (ids, _loaded_at, batch_id, file_name).",
+      "Rank single-feature AUCs and investigate anything near-perfect.",
+      "Retrain without suspected columns and compare holdout metrics on a time-based split.",
+      "Check whether label rates shift by ID range or ingestion date."
+    ],
+    antiPatterns: [
+      "SELECT * into the training frame, carrying order_id and _loaded_at along.",
+      "Explaining a top-ranked customer_id feature as captured loyalty.",
+      "Random-splitting a table where labels were backfilled in one batch.",
+      "Hashing an ID and treating the hash as a numeric feature."
+    ],
+    triggerPhrases: [
+      "auc is 0.99",
+      "model is too accurate",
+      "order id is the top feature",
+      "results look too good",
+      "use all columns as features"
+    ],
+    companionTerms: ["data-leakage", "temporal-entity-split-hygiene", "feature-importance-permutation-vs-gain"],
+    relatedTerms: ["train-val-test-split-hygiene", "select-star-schema-drift", "systematic-error-analysis", "walk-forward-validation"],
+    promptRule: "Exclude ID and ingestion-metadata columns, split by time, and investigate any near-perfect single feature.",
+    promptAvoid: "SELECT * feature frames or trusting AUC near 0.99 without a leak review.",
+    demoConfig: {
+      archetype: "eval-rubric-grader",
+      caption: "Two model reviews scored by a careful human reviewer and an automated checklist that only looks at metrics. The checklist passes the 0.99-AUC fraud model; the human finds order_id doing the work.",
+      cases: [
+        {
+          id: "fraud-v3",
+          prompt: "Review fraud model v3 before launch: random 80/20 split, holdout AUC 0.991, top feature order_id.",
+          outputExcerpt: "Top 3 gain: order_id 0.41, _loaded_at 0.22, amount 0.09. Fraud labels before order 4.1M were backfilled from a chargeback export.",
+          rubricChecks: [
+            { criterion: "Holdout metric clears the bar", humanPass: true, judgePass: true },
+            { criterion: "Top features are plausible causes at prediction time", humanPass: false, judgePass: true, failureMode: "order_id and load time encode the backfill era" },
+            { criterion: "Split respects time order", humanPass: false, judgePass: true, failureMode: "random split mixes eras" },
+            { criterion: "Score holds after dropping ID and load columns", humanPass: false, judgePass: false, failureMode: "AUC falls to 0.71 on a time split" }
+          ]
+        },
+        {
+          id: "fraud-v4",
+          prompt: "Review fraud model v4: ID/load columns dropped, trained through March, tested on April.",
+          outputExcerpt: "Holdout AUC 0.83. Top 3 gain: amount_vs_card_median 0.18, new_device 0.14, ship_bill_mismatch 0.11.",
+          rubricChecks: [
+            { criterion: "Holdout metric clears the bar", humanPass: true, judgePass: true },
+            { criterion: "Top features are plausible causes at prediction time", humanPass: true, judgePass: true },
+            { criterion: "Split respects time order", humanPass: true, judgePass: true },
+            { criterion: "Score holds after dropping ID and load columns", humanPass: true, judgePass: true }
+          ]
+        }
+      ],
+      strictModeToggleLabel: "Strict: fail any model with an ID or load timestamp among its top 10 features"
+    }
+  },
+  {
+    slug: "feature-importance-permutation-vs-gain",
+    term: "Permutation Importance vs. Split-Gain Bias",
+    aka: ["permutation importance", "gain importance bias", "mdi bias", "impurity importance bias"],
+    domain: "machine-learning-deep-learning",
+    short: "Split-gain importance over-ranks high-cardinality noise; permute columns on holdout instead.",
+    definition: "Split-gain (or mean decrease in impurity) importance credits a feature every time a split on it reduces training loss, so features with many distinct values, such as IDs, hashes and continuous noise, get more chances to win splits and look important even when they carry no signal. Permutation importance measures how much a holdout metric drops when one column is shuffled, which reflects what the model actually relies on for unseen data. Correlated features share credit under permutation too, so permute them as a group.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Feature Engineering Traps",
+      voiceId: "andrew-ng",
+      traditionNote: "An ML diagnostics habit: measure importance by what breaks on held-out data, not by what the training procedure happened to use."
+    },
+    typicalValues: [
+      "5–10 permutation repeats per feature on the validation set; report mean ± std",
+      "Features whose permutation drop is within noise of zero are candidates for removal",
+      "Add a random-noise column as a sanity floor; real features should beat it"
+    ],
+    implementationNotes: [
+      "Use sklearn.inspection.permutation_importance on a holdout set with the business metric as scoring.",
+      "Add a random column and flag any feature ranked below it.",
+      "Permute correlated feature groups together, or compare drop-column retraining for the top few.",
+      "Report gain importance only as a training diagnostic, never as a ranking for stakeholders."
+    ],
+    antiPatterns: [
+      "Pasting model.feature_importances_ into a deck as what drives churn.",
+      "Computing permutation importance on the training set, which rewards memorized noise.",
+      "Dropping one of two correlated features because each looked weak when permuted alone.",
+      "Reading importance as causal effect."
+    ],
+    triggerPhrases: [
+      "which features matter most",
+      "feature importance chart",
+      "feature_importances_",
+      "what drives the model",
+      "rank the features"
+    ],
+    companionTerms: ["shap-feature-attribution", "correlated-feature-shap-dilution"],
+    relatedTerms: ["gradient-boosted-trees-gbdt", "entity-id-memorization-leak", "permutation-randomization-test", "monotonic-feature-constraints"],
+    promptRule: "Rank features with holdout permutation importance (grouped for correlated features) against a random-noise floor.",
+    promptAvoid: "default split-gain feature_importances_ presented as drivers.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Bars are features ordered by cardinality. The reference is holdout permutation importance; the cardinality-bias slider shows how split-gain shifts credit toward the high-cardinality columns on the right.",
+      metricLabel: "Share of importance by feature (low → high cardinality)",
+      baselineBins: [16, 12, 9, 21, 31, 10, 1],
+      binLabels: ["is_mobile (2)", "plan_tier (4)", "region (12)", "tenure_months (60)", "days_since_order (365)", "merchant_id (8k)", "row_hash (noise)"],
+      sliders: [
+        { id: "skew", label: "Split-gain cardinality bias", min: 0, max: 10, step: 0.5, defaultValue: 6 }
+      ],
+      toggles: [{ id: "showReference", label: "Show permutation importance", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 0.25
+    }
+  },
+  {
+    slug: "correlated-feature-shap-dilution",
+    term: "SHAP Collinearity & Interventional vs. Path-Dependent",
+    aka: ["shap collinearity", "correlated feature attribution", "interventional shap", "path-dependent treeshap", "grouped shap"],
+    domain: "machine-learning-deep-learning",
+    short: "Correlated features split SHAP credit arbitrarily; group them and choose the right SHAP flavor.",
+    definition: "When two features carry the same information, such as annual and monthly income, a tree model may split on either, so SHAP credit lands on one, the other or both depending on the random seed. TreeSHAP's path-dependent mode follows the training data's correlations, while interventional mode breaks them using a background sample, which can evaluate impossible feature combinations. Sum SHAP values over correlated groups before telling anyone which variable matters, and state which mode produced the numbers.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · Feature Engineering Traps",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML lesson: explanations shipped to stakeholders must be stable across retrains, or they erode trust faster than no explanation."
+    },
+    typicalValues: [
+      "Group features with |Spearman ρ| above ~0.8 before reporting attributions",
+      "Interventional TreeSHAP: a background sample of 100–1,000 rows",
+      "Re-run attributions across 3–5 seeds; per-feature rank swaps flag credit splitting"
+    ],
+    implementationNotes: [
+      "Cluster features by correlation and report grouped SHAP totals.",
+      "Pick feature_perturbation deliberately: tree_path_dependent for model-internal reasoning, interventional with a background set for what-if questions.",
+      "Compare attributions across retrains with different seeds before publishing.",
+      "Drop or merge redundant features when explanations must be stable."
+    ],
+    antiPatterns: [
+      "Telling a business owner monthly income does not matter because its SHAP value is near zero while annual income took the credit.",
+      "Mixing path-dependent and interventional SHAP values across model versions in one dashboard.",
+      "Reading SHAP magnitudes as causal effects of changing a feature.",
+      "Dropping a feature because SHAP ranked it low when a correlated twin absorbed its credit."
+    ],
+    triggerPhrases: [
+      "shap values changed after retrain",
+      "explain the model to stakeholders",
+      "why does this feature have zero shap",
+      "correlated features in the model",
+      "which shap explainer to use"
+    ],
+    companionTerms: ["shap-feature-attribution", "feature-importance-permutation-vs-gain"],
+    relatedTerms: ["multicollinearity-vif", "gradient-boosted-trees-gbdt", "monotonic-feature-constraints", "systematic-error-analysis"],
+    promptRule: "Group correlated features before reporting SHAP, name the perturbation mode, and check stability across seeds.",
+    promptAvoid: "per-feature SHAP rankings for collinear features presented as drivers.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Two retrains with different seeds swap credit between annual and monthly income (ρ = 0.98). The grouped income total stays at 52% in every mode, so report the group.",
+      rowLabels: ["annual_income", "monthly_income", "income group total", "utilization", "tenure_months"],
+      colLabels: ["Share of mean |SHAP|", "Rank"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "seed-1",
+          label: "Retrain seed 1",
+          cells: [
+            [{ value: 44, display: "44%", detail: "The trees happened to split on the annual figure." }, { value: 1, display: "#1", detail: "Top-ranked feature." }],
+            [{ value: 8, display: "8%", detail: "Its twin got the leftovers." }, { value: 4, display: "#4", detail: "Looks minor." }],
+            [{ value: 52, display: "52%", detail: "Stable sum across the correlated pair." }, { value: 1, display: "#1", detail: "Group rank." }],
+            [{ value: 30, display: "30%", detail: "Independent signal, stable." }, { value: 2, display: "#2", detail: "Stable." }],
+            [{ value: 18, display: "18%", detail: "Independent signal, stable." }, { value: 3, display: "#3", detail: "Stable." }]
+          ],
+          summaryReadout: { label: "Income group share", value: "52%" }
+        },
+        {
+          id: "seed-2",
+          label: "Retrain seed 2",
+          cells: [
+            [{ value: 9, display: "9%", detail: "Now the twin wins most splits." }, { value: 4, display: "#4", detail: "Dropped three places with no data change." }],
+            [{ value: 43, display: "43%", detail: "Same information, different seed." }, { value: 1, display: "#1", detail: "Top-ranked now." }],
+            [{ value: 52, display: "52%", detail: "Group total unchanged." }, { value: 1, display: "#1", detail: "Group rank." }],
+            [{ value: 30, display: "30%", detail: "Independent signal, stable." }, { value: 2, display: "#2", detail: "Stable." }],
+            [{ value: 18, display: "18%", detail: "Independent signal, stable." }, { value: 3, display: "#3", detail: "Stable." }]
+          ],
+          summaryReadout: { label: "Income group share", value: "52%" }
+        },
+        {
+          id: "interventional",
+          label: "Interventional SHAP (seed 2)",
+          cells: [
+            [{ value: 24, display: "24%", detail: "Breaking the correlation spreads credit, but evaluates off-manifold rows." }, { value: 2, display: "#2", detail: "Tied with its twin." }],
+            [{ value: 28, display: "28%", detail: "Spread credit; still sums with its twin." }, { value: 2, display: "#2", detail: "Tied with its twin." }],
+            [{ value: 52, display: "52%", detail: "Group total unchanged." }, { value: 1, display: "#1", detail: "Group rank." }],
+            [{ value: 30, display: "30%", detail: "Independent signal, stable." }, { value: 1, display: "#1", detail: "Now looks like the top single feature." }],
+            [{ value: 18, display: "18%", detail: "Independent signal, stable." }, { value: 3, display: "#3", detail: "Stable." }]
+          ],
+          summaryReadout: { label: "Income group share", value: "52%" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "temporal-entity-split-hygiene",
+    term: "Group + Temporal Split (Preventing Entity Overlap)",
+    aka: ["entity overlap", "user leakage across folds", "group temporal split", "patient-level split"],
+    domain: "machine-learning-deep-learning",
+    short: "Keep each user, device or patient in one split, trained on the past, to measure new-user skill.",
+    definition: "When the same user, device or patient appears in both training and validation rows, the model can recognize the entity instead of learning patterns that transfer, so validation scores overstate how it will do on new people. Splitting by entity group removes that overlap, and adding a time boundary also stops the model from training on an entity's future. The split should mirror production: new users after the cutoff, scored with only their past data.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Feature Engineering Traps",
+      voiceId: "andrew-ng",
+      traditionNote: "An applied ML rule: the validation set must look like the data the model will face, or every metric is optimistic."
+    },
+    typicalValues: [
+      "0% of validation entities should appear in training when the goal is generalizing to new users",
+      "GroupKFold or StratifiedGroupKFold on the entity key; TimeSeriesSplit when time also matters",
+      "Expect validation metrics to drop several points after fixing overlap; that drop is the honest number"
+    ],
+    implementationNotes: [
+      "Pick the split key from the deployment question: new users, new stores or new time periods.",
+      "Assign whole entities to splits by hashing the entity ID, then apply a time cutoff inside each split.",
+      "Assert zero entity overlap between splits in a test.",
+      "Compute features for validation rows using only data before each row's prediction time."
+    ],
+    antiPatterns: [
+      "train_test_split on event rows when users have dozens of events each.",
+      "Splitting patients' scans randomly, so one patient's images land in both sets.",
+      "Using GroupKFold for a forecasting problem that also needs a time boundary.",
+      "Building user aggregates over the full history before splitting."
+    ],
+    triggerPhrases: [
+      "validation is great but production is worse",
+      "same user in train and test",
+      "random split of events",
+      "generalize to new customers",
+      "split by user"
+    ],
+    companionTerms: ["cross-validation-stratified-group", "train-val-test-split-hygiene", "data-leakage"],
+    relatedTerms: ["walk-forward-validation", "entity-id-memorization-leak", "nested-cross-validation", "purged-embargo-time-cv"],
+    promptRule: "Split by entity group (and time when relevant) so no user, device or patient appears in both train and validation.",
+    promptAvoid: "random row-level splits when entities contribute many rows.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A random row split puts all 4 validation users in training too. Splitting by user and time leaves 0 overlap, matching how the model will meet new users.",
+      leftTable: {
+        name: "events",
+        columns: ["user_id", "event_date", "label"],
+        rows: [
+          ["u1", "2025-01-03", 0],
+          ["u1", "2025-02-11", 1],
+          ["u2", "2025-01-09", 0],
+          ["u2", "2025-03-02", 0],
+          ["u3", "2025-02-20", 1],
+          ["u3", "2025-03-14", 1],
+          ["u4", "2025-03-05", 0],
+          ["u4", "2025-03-28", 1],
+          ["u5", "2025-03-18", 0],
+          ["u5", "2025-03-30", 1]
+        ]
+      },
+      modes: [
+        {
+          id: "random-rows",
+          label: "Random row split",
+          sqlSnippet: "SELECT *, CASE WHEN RANDOM() < 0.8 THEN 'train' ELSE 'valid' END AS split\nFROM events",
+          outputColumns: ["split", "rows", "users", "valid users also in train"],
+          outputRows: [
+            ["train", 6, 5, "—"],
+            ["valid", 4, 4, "4 of 4"]
+          ],
+          status: "error",
+          metricReadout: { label: "Validation users seen in training", value: "100%" },
+          highlightRows: [1]
+        },
+        {
+          id: "group-temporal",
+          label: "Split by user + time cutoff",
+          sqlSnippet: "WITH first_seen AS (\n  SELECT user_id, MIN(event_date) AS first_event FROM events GROUP BY user_id\n)\nSELECT e.*, CASE WHEN f.first_event < DATE '2025-03-01' THEN 'train' ELSE 'valid' END AS split\nFROM events e JOIN first_seen f USING (user_id)",
+          outputColumns: ["split", "rows", "users", "valid users also in train"],
+          outputRows: [
+            ["train", 6, 3, "—"],
+            ["valid", 4, 2, "0 of 2"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Validation users seen in training", value: "0%" },
+          highlightRows: [1]
+        }
+      ]
+    }
+  },
+  {
+    slug: "high-cardinality-hashing-trick",
+    term: "Feature Hashing (Hashing Trick) & Collisions",
+    aka: ["hashing trick", "feature hashing", "hash collisions", "hashed features"],
+    domain: "machine-learning-deep-learning",
+    short: "Hash unbounded IDs into fixed buckets: bounded memory and no vocabulary, at a collision cost.",
+    definition: "Feature hashing maps each raw value, such as a URL or ad ID, through a hash function into one of a fixed number of buckets, so the feature space never grows and unseen values need no vocabulary update. The price is collisions, where unrelated values share a bucket and their signals blur; at load factor k/m (distinct values over buckets), roughly that fraction of values share a bucket. Size the bucket count from the expected cardinality, and use signed hashing so collisions partly cancel instead of always adding.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · Feature Engineering Traps",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML systems pattern: bounded memory and no vocabulary maintenance matter more than perfect separability for streaming categorical data."
+    },
+    typicalValues: [
+      "scikit-learn FeatureHasher defaults to 2^20 (about 1M) buckets",
+      "Keep load factor k/m at or below ~0.1 for few collisions",
+      "Signed hashing (alternate_sign=True) so colliding values do not all push the same way"
+    ],
+    implementationNotes: [
+      "Estimate distinct values per feature over a realistic window and size buckets to a low load factor.",
+      "Hash feature name plus value (country=US) so different features do not collide systematically.",
+      "Use the identical hash function and seed in training and serving; test parity on sample rows.",
+      "Measure the metric cost by comparing hashed vs. exact vocabularies on a sample."
+    ],
+    antiPatterns: [
+      "Using Python's built-in hash(), which is salted per process, so serving buckets differ from training.",
+      "Hashing millions of IDs into 1,024 buckets.",
+      "Inspecting hashed feature weights as if each bucket were one value.",
+      "Changing the bucket count without retraining."
+    ],
+    triggerPhrases: [
+      "too many categories to one hot",
+      "vocabulary keeps growing",
+      "millions of unique ids",
+      "streaming categorical features",
+      "fixed memory features"
+    ],
+    companionTerms: ["categorical-unknown-level-handling", "out-of-fold-target-encoding"],
+    relatedTerms: ["embedding-representation-learning", "training-serving-skew", "surrogate-key-hashing", "online-vs-batch-inference"],
+    promptRule: "Size hash buckets from expected cardinality (load ≤ ~0.1), hash name=value with a stable seeded function, and keep train/serve parity.",
+    promptAvoid: "process-salted hash() or tiny bucket counts for huge vocabularies.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Pick a data shape: a fixed 40-country list wants one-hot, streaming URLs want hashing, and a large ad catalog with lots of traffic per ID can afford learned embeddings with an OOV bucket.",
+      axes: ["Bounded memory", "Handles unseen values", "Collision-free signal", "Interpretability", "Low maintenance"],
+      options: [
+        { id: "onehot", label: "Fixed vocabulary one-hot", scores: [30, 25, 95, 90, 50], bestFor: "Small, stable category sets.", avoidWhen: "New values appear daily or cardinality is in the millions." },
+        { id: "hash-small", label: "Hashing, 2^18 buckets", scores: [95, 95, 55, 20, 90], bestFor: "Huge streaming vocabularies where memory is tight.", avoidWhen: "Distinct values far exceed 2^18 and rare values matter." },
+        { id: "hash-large", label: "Hashing, 2^24 buckets", scores: [75, 95, 85, 20, 90], bestFor: "Very high cardinality with enough memory for a low load factor.", avoidWhen: "Serving memory is constrained." },
+        { id: "embed-oov", label: "Learned embeddings + OOV bucket", scores: [60, 60, 90, 35, 45], bestFor: "IDs with plenty of traffic each and a deep model.", avoidWhen: "Most IDs are rare or new." }
+      ],
+      presets: [
+        { id: "countries", label: "40 countries, stable list", recommendedOptionId: "onehot", rationale: "Small and stable; exact columns are cheap and readable." },
+        { id: "urls", label: "Streaming URLs, tight memory", recommendedOptionId: "hash-small", rationale: "Unbounded values, no vocabulary job, fixed memory." },
+        { id: "ad-ids", label: "Ad catalog with heavy traffic per ID", recommendedOptionId: "embed-oov", rationale: "Enough data per ID to learn dense vectors; the OOV bucket absorbs new ads." }
+      ]
+    }
+  },
+  {
+    slug: "categorical-unknown-level-handling",
+    term: "Unseen Category / Cold-Start Level Handling",
+    aka: ["unknown category error", "handle_unknown", "unseen categorical level", "infrequent category bucket"],
+    domain: "machine-learning-deep-learning",
+    short: "New SKUs, browsers or countries must map to an unknown bucket instead of crashing the scorer.",
+    definition: "Encoders fit on training data only know the categories they saw, so the first new SKU, browser version or country at serving time either raises an error or is silently mis-encoded. Robust pipelines reserve an explicit unknown or infrequent bucket, train that bucket on rare categories so it has sensible weights, and monitor how often production traffic falls into it. A rising unknown rate is an early retraining signal.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · Feature Engineering Traps",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML systems concern: serving code must degrade gracefully on inputs the training data never contained."
+    },
+    typicalValues: [
+      "OneHotEncoder(handle_unknown='infrequent_if_exist', min_frequency=…) or OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1)",
+      "Group categories below ~0.1–1% frequency into an infrequent bucket during training",
+      "Alert when more than a few percent of requests hit the unknown bucket"
+    ],
+    implementationNotes: [
+      "Fit encoders with an explicit unknown or infrequent category and serialize them with the model.",
+      "Train on rare categories mapped to that bucket so it has learned weights.",
+      "Log and monitor the unknown-bucket rate per categorical feature.",
+      "Add a contract test that scores rows with never-seen values for every categorical."
+    ],
+    antiPatterns: [
+      "OneHotEncoder() with the default handle_unknown='error' in a production scorer.",
+      "pd.get_dummies at serving time, which produces a different column set than training.",
+      "Mapping unknowns to zeros that collide with a real category's code.",
+      "Catching the exception and returning a default score with no log."
+    ],
+    triggerPhrases: [
+      "valueerror unknown category",
+      "new product not in training data",
+      "model crashes on new values",
+      "get_dummies columns dont match",
+      "new country in production"
+    ],
+    companionTerms: ["high-cardinality-hashing-trick", "cold-start-item-user-hybrid", "training-serving-skew"],
+    relatedTerms: ["schema-evolution-compatibility", "feature-null-spike-fallback", "out-of-fold-target-encoding", "model-rollback-kill-switch"],
+    promptRule: "Fit every categorical encoder with a trained unknown/infrequent bucket and monitor its hit rate in production.",
+    promptAvoid: "handle_unknown='error' or serving-time get_dummies.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "The scorer's feature contract vs. three production surprises. With handle_unknown='error', a new country is a hard failure; mapped to a trained unknown bucket, it is a warning you monitor.",
+      baselineSchema: [
+        { field: "country", type: "category", required: true, constraint: "42 levels seen in training" },
+        { field: "browser", type: "category", required: true, constraint: "infrequent levels → __other__" },
+        { field: "sku_id", type: "category", required: true, constraint: "hashed, 2^20 buckets" },
+        { field: "basket_value", type: "float", required: true, constraint: ">= 0" }
+      ],
+      mutations: [
+        {
+          id: "new-country",
+          label: "country = 'XK' appears (encoder raises)",
+          diffSummary: "Unseen level for an encoder fit with handle_unknown='error'.",
+          severity: "breaking",
+          failingChecks: ["encoder.transform raises ValueError", "scoring endpoint 500s for affected requests"],
+          downstreamImpact: "Every checkout from the new market fails to score until a redeploy."
+        },
+        {
+          id: "new-browser",
+          label: "New browser version string",
+          diffSummary: "Unseen level routed to the trained __other__ bucket.",
+          severity: "warning",
+          failingChecks: ["unknown-bucket rate for browser rises from 0.4% to 6%"],
+          downstreamImpact: "Scores stay sensible; the rising unknown rate flags a retrain."
+        },
+        {
+          id: "new-sku",
+          label: "10k new SKUs launch",
+          diffSummary: "Hashed feature absorbs new IDs with no vocabulary change.",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "No failure; collision rate rises slightly with cardinality."
+        }
+      ]
+    }
+  },
+  {
+    slug: "platt-vs-isotonic-calibration",
+    term: "Post-Hoc Calibration: Platt Scaling vs. Isotonic Regression",
+    aka: ["platt vs isotonic", "post-hoc calibration", "sigmoid calibration", "temperature scaling", "calibratedclassifiercv"],
+    domain: "machine-learning-deep-learning",
+    short: "Refit raw scores into probabilities on held-out data: Platt for small sets, isotonic for large.",
+    definition: "Post-hoc calibration fits a mapping from a trained model's raw scores to observed frequencies on data the model never trained on. Platt scaling fits a two-parameter sigmoid, so it is stable on small calibration sets and suits the S-shaped distortion of boosted trees and SVMs. Isotonic regression fits any monotone step function, correcting odd shapes such as random forests' underconfidence at the extremes, but it overfits below roughly a thousand calibration rows; temperature scaling is the one-parameter neural-network variant.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Evaluation & Calibration",
+      voiceId: "andrew-ng",
+      traditionNote: "An applied ML practice: treat calibration as its own fitting step with its own held-out data, separate from training and from final evaluation."
+    },
+    typicalValues: [
+      "Isotonic needs on the order of 1,000+ calibration rows; use Platt or temperature scaling below that",
+      "Calibration split: 10–20% of labeled data, disjoint from training and test",
+      "Target ECE under ~2 pp on the test split after calibration"
+    ],
+    implementationNotes: [
+      "Use CalibratedClassifierCV(method='sigmoid' or 'isotonic') with cross-validation, or calibrate a frozen model on a dedicated split.",
+      "Pick the method by calibration-set size and the shape of the reliability diagram.",
+      "Evaluate calibration on a third split, not the one used to fit the calibrator.",
+      "Re-calibrate after every retrain, resampling change or significant drift."
+    ],
+    antiPatterns: [
+      "Fitting the calibrator on the training set, which leaves held-out probabilities overconfident.",
+      "Using isotonic regression on 200 calibration rows and shipping its step-function artifacts.",
+      "Calibrating once and reusing the mapping across model retrains.",
+      "Expecting calibration to improve ranking metrics such as AUC; monotone maps cannot."
+    ],
+    triggerPhrases: [
+      "calibrate the model",
+      "probabilities are overconfident",
+      "platt or isotonic",
+      "predict_proba is not a real probability",
+      "fix the reliability curve"
+    ],
+    companionTerms: ["calibration-curve", "brier-score-log-loss-ece"],
+    relatedTerms: ["smote-calibration-distortion", "expected-value-threshold-optimization", "conformal-classification-prediction-sets", "train-val-test-split-hygiene"],
+    promptRule: "Fit Platt (small data) or isotonic (≥1k rows) calibration on a held-out split and verify ECE on a separate test split.",
+    promptAvoid: "calibrating on training data or isotonic on tiny calibration sets.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Overconfident nets bow below the diagonal; random forests bow above it near the extremes. Raising calibration applied pulls either shape back to the diagonal; read ECE before and after.",
+      xLabel: "Predicted probability (%)",
+      yLabel: "Observed frequency (%)",
+      xRange: [0, 100],
+      yRange: [0, 100],
+      formulaId: "calibration-reliability",
+      sliders: [
+        { id: "sharpness", label: "Distortion (k > 1 overconfident, k < 1 underconfident)", min: 0.5, max: 3, step: 0.1, defaultValue: 2.2 },
+        { id: "calibration", label: "Calibration applied", min: 0, max: 1, step: 0.1, defaultValue: 0 }
+      ],
+      presets: [
+        { label: "Raw boosted trees", values: { sharpness: 2.2, calibration: 0 } },
+        { label: "Raw random forest", values: { sharpness: 0.6, calibration: 0 } },
+        { label: "After calibration", values: { sharpness: 2.2, calibration: 1 } }
+      ],
+      readouts: [
+        { id: "ece", label: "Expected calibration error", unit: "pp" },
+        { id: "observedAt90", label: "Observed rate when model says 90%", unit: "%" }
+      ]
+    }
+  },
+  {
+    slug: "brier-score-log-loss-ece",
+    term: "Proper Scoring Rules (Log-Loss, Brier, ECE)",
+    aka: ["proper scoring rule", "log loss", "cross-entropy loss metric", "brier decomposition"],
+    domain: "machine-learning-deep-learning",
+    short: "When decisions use probability size, score with log-loss or Brier, not accuracy or F1 at 0.5.",
+    definition: "A proper scoring rule is minimized only when predicted probabilities equal the true probabilities, so it rewards honesty about uncertainty: log-loss punishes confident mistakes heavily, and the Brier score is the mean squared error of probabilities and decomposes into reliability, resolution and uncertainty. Accuracy and F1 only check which side of a threshold a prediction falls on, so two models with very different probability quality can tie. Expected calibration error is a useful diagnostic but not a proper scoring rule, because binning lets a useless constant predictor score well.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Evaluation & Calibration",
+      voiceId: "andrew-ng",
+      traditionNote: "An ML evaluation principle: choose the metric that matches how predictions will be used, and probabilities used as numbers need probabilistic metrics."
+    },
+    typicalValues: [
+      "Report log-loss or Brier alongside AUC whenever scores feed pricing, budgets or expected value",
+      "Brier skill score vs. a base-rate predictor: 1 − Brier / Brier_baseline (above 0 means better than the base rate)",
+      "ECE with 10–15 bins as a diagnostic, paired with a reliability diagram"
+    ],
+    implementationNotes: [
+      "Compute sklearn log_loss and brier_score_loss on the test split next to ranking metrics.",
+      "Compare against a constant base-rate predictor to get a skill score.",
+      "Decompose Brier into reliability and resolution to tell calibration problems from weak signal.",
+      "Never select models on ECE alone; pair it with a proper score."
+    ],
+    antiPatterns: [
+      "Choosing the model with the best accuracy at 0.5 when its probabilities drive dollar decisions.",
+      "Reporting ECE as the headline metric; a constant prediction at the base rate has near-zero ECE.",
+      "Comparing log-loss across datasets with different base rates without a baseline.",
+      "Clipping probabilities to exact 0 or 1, making log-loss infinite on one mistake."
+    ],
+    triggerPhrases: [
+      "which metric for probabilities",
+      "is accuracy the right metric",
+      "evaluate risk scores",
+      "log loss vs brier",
+      "compare probabilistic models"
+    ],
+    companionTerms: ["calibration-curve", "platt-vs-isotonic-calibration"],
+    relatedTerms: ["crps-probabilistic-scoring", "precision-recall-threshold", "expected-value-threshold-optimization", "class-imbalance-pr-auc"],
+    promptRule: "Score probability models with log-loss or Brier (plus a base-rate skill score) and use ECE only as a diagnostic.",
+    promptAvoid: "accuracy or F1 at 0.5 as the selection metric for probability outputs.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Sharpening scores is a monotone transform: ranking, AUC and the best-threshold F1 do not change, but probabilities get worse. Only a calibration-aware metric moves; slide k and watch ECE.",
+      xLabel: "Predicted probability (%)",
+      yLabel: "Observed frequency (%)",
+      xRange: [0, 100],
+      yRange: [0, 100],
+      formulaId: "calibration-reliability",
+      sliders: [
+        { id: "sharpness", label: "Score sharpening k (ranking unchanged)", min: 1, max: 3, step: 0.1, defaultValue: 1.8 }
+      ],
+      presets: [
+        { label: "Calibrated (k = 1)", values: { sharpness: 1 } },
+        { label: "Overconfident (k = 3)", values: { sharpness: 3 } }
+      ],
+      readouts: [
+        { id: "ece", label: "Expected calibration error", unit: "pp" },
+        { id: "overstatementAt90", label: "Overstatement when model says 90%", unit: "×" }
+      ]
+    }
+  },
+  {
+    slug: "slice-based-error-evaluation",
+    term: "Subgroup / Slice-Based Evaluation",
+    aka: ["slice evaluation", "subgroup evaluation", "per-segment metrics", "worst-slice performance"],
+    domain: "machine-learning-deep-learning",
+    short: "Report metrics per slice; a better overall model can still fail on mobile Safari or new users.",
+    definition: "Aggregate metrics average over traffic, so a model can gain overall while collapsing on a slice that matters, such as one browser, new users or the highest-value tier. Slice-based evaluation fixes a list of business-critical segments before training, reports each one's metric with its sample size, and blocks a release when any critical slice regresses beyond a tolerance. It turns error analysis into a release gate.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Evaluation & Calibration",
+      voiceId: "andrew-ng",
+      traditionNote: "A data-centric evaluation habit: find where the model fails by slicing errors, because averages hide the failures users actually feel."
+    },
+    typicalValues: [
+      "Define 5–20 critical slices up front (platform, tenure, region, value tier)",
+      "Block release if any critical slice drops more than ~2–3 points on the primary metric",
+      "Show a confidence interval per slice; slices under a few hundred examples are noisy"
+    ],
+    implementationNotes: [
+      "Store slice definitions in code next to the evaluation set.",
+      "Report overall and per-slice metrics with counts and confidence intervals for every candidate.",
+      "Gate releases on worst-slice regression as well as the overall metric.",
+      "Mine new slices from error analysis and add them to the gate."
+    ],
+    antiPatterns: [
+      "Shipping on a 0.6-point overall gain without checking per-platform recall.",
+      "Defining slices after seeing results, which invites cherry-picking.",
+      "Reading 40-example slices as precise.",
+      "Fixing a weak slice with a separate hard-coded rule and never revisiting it."
+    ],
+    triggerPhrases: [
+      "model works overall but not for some users",
+      "metrics by segment",
+      "new model is better overall",
+      "fails on mobile",
+      "check fairness across groups"
+    ],
+    companionTerms: ["systematic-error-analysis", "data-centric-ai"],
+    relatedTerms: ["guardrail-metrics-experiment", "yule-simpson-aggregation-check", "label-noise-confident-learning", "offline-online-metric-disconnect"],
+    promptRule: "Report per-slice metrics with counts for predefined critical slices and block releases on worst-slice regressions.",
+    promptAvoid: "shipping on aggregate metrics alone.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Model v2 gains 0.6 points of overall recall, but mobile Safari recall falls from 81% to 55% on 9% of traffic. Drag the recall floor to dim every slice that falls below it.",
+      rowLabels: ["All traffic", "Chrome desktop", "Mobile Safari", "New users (< 7 days)", "Top value tier"],
+      colLabels: ["Recall v1", "Recall v2"],
+      colorScale: "sequential",
+      slider: { id: "recallFloor", label: "Recall floor", min: 50, max: 90, step: 1, defaultValue: 75, unit: "%" },
+      modes: [
+        {
+          id: "recall",
+          label: "Recall by slice",
+          cells: [
+            [{ value: 93.4, display: "93.4%", detail: "Overall recall, v1." }, { value: 94.0, display: "94.0%", detail: "Overall recall, v2: +0.6 pts." }],
+            [{ value: 95.1, display: "95.1%", detail: "Largest slice, v1." }, { value: 97.2, display: "97.2%", detail: "Gains here drive the overall number." }],
+            [{ value: 81.0, display: "81.0%", detail: "Mobile Safari, v1." }, { value: 55.0, display: "55.0%", detail: "A new feature is null on Safari; recall collapses.", state: "warn" }],
+            [{ value: 88.2, display: "88.2%", detail: "New users, v1." }, { value: 86.9, display: "86.9%", detail: "Slight regression." }],
+            [{ value: 96.3, display: "96.3%", detail: "Highest-value customers, v1." }, { value: 96.0, display: "96.0%", detail: "Flat." }]
+          ],
+          summaryReadout: { label: "Worst critical slice, v2", value: "Mobile Safari 55%" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "nested-cross-validation",
+    term: "Nested Cross-Validation",
+    aka: ["nested cv", "double cross-validation", "inner and outer cv loop"],
+    domain: "machine-learning-deep-learning",
+    short: "Tune in an inner CV loop and score in an outer one, so the reported number is not optimistic.",
+    definition: "When the same cross-validation folds are used both to pick hyperparameters and to report performance, the winning configuration's score is biased upward, because it was chosen for doing well on those folds. Nested cross-validation runs the full tuning search inside each outer training fold and scores the tuned model on an outer fold that played no part in tuning. The outer average estimates how the whole procedure, tuning included, will generalize; the final model is then refit with the same search on all data.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Evaluation & Calibration",
+      voiceId: "andrew-ng",
+      traditionNote: "An ML evaluation discipline: any data used to make a modeling choice can no longer give an unbiased estimate of that choice."
+    },
+    typicalValues: [
+      "5 outer × 3–5 inner folds; cost is outer × inner × configurations fits",
+      "Optimism from flat CV grows with search size and shrinks with dataset size",
+      "Use it when data is too small for a separate untouched test set"
+    ],
+    implementationNotes: [
+      "Wrap GridSearchCV or RandomizedSearchCV in cross_val_score so tuning reruns inside every outer fold.",
+      "Keep preprocessing inside the pipeline so it is refit per inner fold.",
+      "Use group or time-aware splitters at both levels when entities or time matter.",
+      "Report the outer-fold mean and spread, then refit the search on all data for the final model."
+    ],
+    antiPatterns: [
+      "Reporting GridSearchCV.best_score_ as expected production performance.",
+      "Selecting features on the full dataset before cross-validation.",
+      "Running nested CV with a random splitter on grouped or temporal data.",
+      "Treating the outer folds' best hyperparameters as one canonical setting."
+    ],
+    triggerPhrases: [
+      "report cross validation score after tuning",
+      "best_score_ from grid search",
+      "small dataset no test set",
+      "tune and evaluate with cv",
+      "is my cv score optimistic"
+    ],
+    companionTerms: ["hyperparameter-tuning-overfit", "cross-validation-stratified-group"],
+    relatedTerms: ["early-stopping-val-leakage", "train-val-test-split-hygiene", "temporal-entity-split-hygiene", "winner-curse-magnitude-error"],
+    promptRule: "Report performance from nested CV (tuning inside each outer training fold), not from the tuning search's best score.",
+    promptAvoid: "GridSearchCV.best_score_ quoted as generalization performance.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Flat CV reuses the tuning folds to report AUC 0.874; nested CV scores on outer folds the search never saw and reports 0.851, the honest number for this procedure.",
+      nodes: [
+        { id: "data", label: "labeled data", layer: "Source" },
+        { id: "outer", label: "outer 5-fold split", layer: "Outer loop" },
+        { id: "inner", label: "inner 3-fold grid search", layer: "Inner loop" },
+        { id: "refit", label: "refit best on outer-train", layer: "Inner loop" },
+        { id: "score", label: "score on outer-test fold", layer: "Outer loop" },
+        { id: "report", label: "reported AUC", layer: "Report" }
+      ],
+      edges: [
+        { from: "data", to: "outer" },
+        { from: "outer", to: "inner" },
+        { from: "inner", to: "refit" },
+        { from: "refit", to: "score" },
+        { from: "outer", to: "score" },
+        { from: "score", to: "report" }
+      ],
+      scenarios: [
+        {
+          id: "flat",
+          label: "Flat CV: tune and report on the same folds",
+          nodeStates: { data: "healthy", outer: "skipped", inner: "healthy", refit: "skipped", score: "failed", report: "degraded" },
+          summaryMetric: { label: "Reported AUC", value: "0.874 (optimistic)" },
+          explanation: "The 240-configuration search picked the setting that happened to score best on these folds, so its score includes selection luck."
+        },
+        {
+          id: "nested",
+          label: "Nested CV",
+          nodeStates: { data: "healthy", outer: "healthy", inner: "healthy", refit: "healthy", score: "healthy", report: "healthy" },
+          summaryMetric: { label: "Reported AUC", value: "0.851 ± 0.012" },
+          explanation: "Each outer test fold is scored by a model whose tuning never saw it, so the mean estimates the whole tune-then-train procedure."
+        }
+      ]
+    }
+  },
+  {
+    slug: "ranking-metrics-ndcg-map-mrr",
+    term: "Ranking Metrics: NDCG@K, MRR & MAP",
+    aka: ["ndcg", "mean average precision", "map at k", "position-discounted metrics", "ranking evaluation metrics"],
+    domain: "machine-learning-deep-learning",
+    short: "Search and recs need position-weighted metrics; a hit at slot 1 beats a hit at slot 40.",
+    definition: "Ranking systems are judged by where relevant items land, because users mostly look at the top few slots. NDCG@K sums graded relevance discounted by log2 of position and normalizes by the ideal ordering; MRR averages one over the rank of the first relevant result; MAP averages precision at each relevant hit. Classification accuracy or AUC over item pairs ignores the cutoff and position, so they can rise while the top of the list gets worse.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · Evaluation & Calibration",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production recommender and search practice: offline metrics must weight positions the way users' attention does."
+    },
+    typicalValues: [
+      "Choose K to match the visible surface: often @5 or @10 for search, @20+ for feeds",
+      "DCG discount 1 / log2(rank + 1): slot 1 weight 1.0, slot 3 weight 0.5",
+      "MRR for single-answer tasks; NDCG for graded relevance; Recall@K for candidate retrieval stages"
+    ],
+    implementationNotes: [
+      "Compute metrics per query, then average; report how many queries had no relevant item.",
+      "Match the metric to the stage: Recall@1000 for retrieval, NDCG@10 for the final ranker.",
+      "Use graded labels (purchase > add-to-cart > click) when available.",
+      "Correct click-based labels for position bias before computing offline metrics."
+    ],
+    antiPatterns: [
+      "Evaluating a recommender with accuracy on clicked vs. not-clicked pairs.",
+      "Averaging NDCG over all impressions instead of per query.",
+      "Using NDCG@100 for a surface that shows five items.",
+      "Comparing NDCG across query sets with different numbers of relevant items."
+    ],
+    triggerPhrases: [
+      "evaluate search results",
+      "measure recommendation quality",
+      "how good is the ranking",
+      "top results are wrong",
+      "offline metric for recommender"
+    ],
+    companionTerms: ["position-bias-propensity-debias", "two-tower-retrieval-vs-ranker"],
+    relatedTerms: ["cross-encoder-reranking", "reciprocal-rank-fusion-rrf", "champion-challenger-interleaving", "offline-online-metric-disconnect"],
+    promptRule: "Evaluate rankers with per-query NDCG@K, MRR or MAP at the surface's visible K, and Recall@K for retrieval stages.",
+    promptAvoid: "classification accuracy or AUC as the ranking metric.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Attention falls off sharply down the list, which is what position discounts encode. Drag the drop-off to see how little weight slot 10 gets compared with slot 1.",
+      xLabel: "Rank position",
+      yLabel: "Relative attention weight (%)",
+      xRange: [1, 20],
+      yRange: [0, 100],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "Rank where attention halves", min: 2, max: 10, step: 0.5, defaultValue: 4 },
+        { id: "steepness", label: "Drop-off steepness", min: -1.5, max: -0.2, step: 0.1, defaultValue: -0.8 }
+      ],
+      presets: [
+        { label: "Mobile search (5 visible)", values: { midpoint: 3, steepness: -1.2 } },
+        { label: "Infinite feed", values: { midpoint: 8, steepness: -0.4 } }
+      ],
+      readouts: [
+        { id: "atMid", label: "Weight at the half-attention rank", unit: "%" },
+        { id: "slopeAtMid", label: "Weight lost per rank at that point", unit: "pp" }
+      ]
+    }
+  },
+  {
+    slug: "offline-online-metric-disconnect",
+    term: "Offline AUC vs. Online Business Lift Disconnect",
+    aka: ["offline online gap", "offline metric does not predict online", "proxy metric mismatch", "auc vs revenue"],
+    domain: "machine-learning-deep-learning",
+    short: "A +0.01 offline AUC often moves online revenue by nothing; only an online test settles it.",
+    definition: "Offline metrics score a model on logged data that the previous model shaped, so they inherit position bias and feedback loops and ignore latency, user adaptation and whether the improved predictions change any decision. A gain concentrated in items or users that never reach the decision boundary moves AUC but not revenue. Treat offline metrics as a filter for which candidates deserve an online test, track how well offline deltas have predicted online deltas historically, and decide launches on the online result.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · Evaluation & Calibration",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML lesson repeated in industry retrospectives: model quality gains and business value are different quantities that must be measured separately."
+    },
+    typicalValues: [
+      "Keep a log of offline delta vs. online delta per launch; a weak correlation means the offline metric is a poor proxy",
+      "Budget the latency of a new model; added serving delay can cancel a small relevance gain",
+      "Promote to online testing only candidates that clear an offline bar and every guardrail"
+    ],
+    implementationNotes: [
+      "Define the online decision metric before training and pick an offline metric that tracks it.",
+      "Use counterfactual or IPS-weighted offline evaluation to reduce logging-policy bias.",
+      "Run interleaving or A/B tests for the final decision, with latency and guardrail metrics.",
+      "Review past launches to calibrate how much offline gain is needed to expect online lift."
+    ],
+    antiPatterns: [
+      "Announcing revenue impact from an offline AUC improvement.",
+      "Optimizing offline log-loss on clicks the old ranker chose to show.",
+      "Shipping a heavier model whose relevance gain is smaller than its latency cost.",
+      "Killing a model that won online because its offline AUC was flat."
+    ],
+    triggerPhrases: [
+      "auc improved but revenue did not",
+      "offline metrics look great",
+      "will this model increase revenue",
+      "model won offline lost online",
+      "should we launch the new model"
+    ],
+    companionTerms: ["champion-challenger-interleaving", "position-bias-propensity-debias"],
+    relatedTerms: ["overall-evaluation-criterion", "feedback-loop-selection-bias", "shadow-deployment-canary-ml", "goodhart-surrogate-metric-drift"],
+    promptRule: "Use offline metrics only to shortlist candidates; decide launches on online tests with latency and guardrails.",
+    promptAvoid: "projecting business lift from offline AUC deltas.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four ways to decide whether a ranker ships. Offline AUC alone is cheap and fast but weakly tied to revenue; counterfactual replay, interleaving and A/B tests buy confidence at rising cost.",
+      axes: ["Speed to decision", "Confidence in business lift", "Low traffic cost", "Captures latency and UX effects"],
+      options: [
+        { id: "offline-auc", label: "Offline AUC on logged data", scores: [95, 20, 100, 5], bestFor: "Filtering obviously worse candidates.", avoidWhen: "Making launch or revenue claims." },
+        { id: "counterfactual", label: "IPS / counterfactual replay", scores: [85, 45, 100, 10], bestFor: "Ranking candidates with logged propensities before going live.", avoidWhen: "Logging propensities are missing or the new policy differs wildly." },
+        { id: "interleave", label: "Interleaving test", scores: [70, 65, 80, 40], bestFor: "Quickly picking the better of two rankers with little traffic.", avoidWhen: "You need the absolute revenue effect." },
+        { id: "ab", label: "Full A/B test", scores: [30, 95, 40, 95], bestFor: "Final launch decisions with business and guardrail metrics.", avoidWhen: "Traffic is too thin to detect the expected lift." }
+      ],
+      presets: [
+        { id: "shortlist", label: "Shortlist 12 candidates", recommendedOptionId: "counterfactual", rationale: "Cheap offline replay with propensities beats raw AUC for choosing what to test." },
+        { id: "two-rankers", label: "Pick between two rankers fast", recommendedOptionId: "interleave", rationale: "Interleaving reaches a preference with far less traffic than an A/B split." },
+        { id: "launch", label: "Launch decision", recommendedOptionId: "ab", rationale: "Only an online A/B measures revenue, latency and guardrails together." }
+      ]
+    }
+  },
+  {
+    slug: "label-noise-confident-learning",
+    term: "Label Noise Auditing (Confident Learning)",
+    aka: ["confident learning", "label errors", "noisy labels", "cleanlab", "mislabeled examples"],
+    domain: "machine-learning-deep-learning",
+    short: "Find mislabeled rows with out-of-fold probabilities and fix them before trying a bigger model.",
+    definition: "Confident learning estimates which examples are probably mislabeled by comparing each row's given label with out-of-fold predicted probabilities and per-class confidence thresholds, producing a joint table of given versus likely true labels. Rows where a confident model disagrees with the label go to human review, ranked by how strong the disagreement is. Audits of widely used benchmark test sets have found label errors in the low single-digit percent, enough to reorder model rankings, so cleaning the eval set often matters more than another architecture search.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Evaluation & Calibration",
+      voiceId: "andrew-ng",
+      traditionNote: "Data-centric AI in practice: systematically improve label consistency, starting with the evaluation set, before iterating on the model."
+    },
+    typicalValues: [
+      "Out-of-fold probabilities from 5-fold cross-validation as input",
+      "Review the top-ranked suspects first; in many business datasets 1–10% of labels are wrong",
+      "Clean the test set before comparing models that differ by less than the estimated noise rate"
+    ],
+    implementationNotes: [
+      "Generate out-of-fold predicted probabilities with any reasonable model.",
+      "Run cleanlab's find_label_issues or an equivalent per-class threshold method to rank suspects.",
+      "Send ranked suspects to reviewers with clear labeling guidelines and track agreement.",
+      "Retrain on corrected labels and re-score on a cleaned test set."
+    ],
+    antiPatterns: [
+      "Auto-deleting every flagged row without review, which also deletes rare but correct cases.",
+      "Using in-sample probabilities, which agree with the noisy labels the model memorized.",
+      "Cleaning training labels but leaving the test set noisy.",
+      "Adding model capacity to chase accuracy the noisy labels cap."
+    ],
+    triggerPhrases: [
+      "labels might be wrong",
+      "model stuck at the same accuracy",
+      "annotators disagree",
+      "find mislabeled data",
+      "clean the training labels"
+    ],
+    companionTerms: ["data-centric-ai", "systematic-error-analysis"],
+    relatedTerms: ["weak-supervision-programmatic", "active-learning-uncertainty", "slice-based-error-evaluation", "golden-dataset-eval-curation"],
+    promptRule: "Rank likely label errors with out-of-fold probabilities (confident learning), review them, and clean the eval set first.",
+    promptAvoid: "auto-deleting flagged rows or scaling the model before auditing labels.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Rows are given ticket labels, columns are the labels a confident out-of-fold model infers. Off-diagonal cells are suspected label errors: 4.1% of rows before review, 0.9% after.",
+      rowLabels: ["given: billing", "given: bug", "given: feature request"],
+      colLabels: ["likely billing", "likely bug", "likely feature request"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "before",
+          label: "Confident joint before review",
+          cells: [
+            [{ value: 3120, display: "3,120", detail: "Agree: billing." }, { value: 41, display: "41", detail: "Refund-failed tickets that describe a payment bug.", state: "warn" }, { value: 12, display: "12", detail: "Pricing-plan requests filed as billing.", state: "warn" }],
+            [{ value: 58, display: "58", detail: "Bug tickets about invoices.", state: "warn" }, { value: 2480, display: "2,480", detail: "Agree: bug." }, { value: 96, display: "96", detail: "Missing features reported as bugs.", state: "warn" }],
+            [{ value: 9, display: "9", detail: "Feature requests about billing settings.", state: "warn" }, { value: 77, display: "77", detail: "Real defects filed as requests.", state: "warn" }, { value: 1400, display: "1,400", detail: "Agree: feature request." }]
+          ],
+          summaryReadout: { label: "Suspected label errors", value: "293 rows (4.1%)" }
+        },
+        {
+          id: "after",
+          label: "After reviewing the top suspects",
+          cells: [
+            [{ value: 3150, display: "3,150", detail: "Agree: billing." }, { value: 9, display: "9", detail: "Remaining genuine ambiguity." }, { value: 3, display: "3", detail: "Remaining." }],
+            [{ value: 14, display: "14", detail: "Remaining." }, { value: 2595, display: "2,595", detail: "Agree: bug." }, { value: 21, display: "21", detail: "Remaining." }],
+            [{ value: 2, display: "2", detail: "Remaining." }, { value: 15, display: "15", detail: "Remaining." }, { value: 1484, display: "1,484", detail: "Agree: feature request." }]
+          ],
+          summaryReadout: { label: "Suspected label errors", value: "64 rows (0.9%)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "expected-value-threshold-optimization",
+    term: "Expected-Value Profit Curve Thresholding",
+    aka: ["profit curve", "expected value threshold", "cost-benefit threshold", "dollar-optimal cutoff"],
+    domain: "machine-learning-deep-learning",
+    short: "Pick the score cutoff that maximizes dollars from true and false positives, not 0.5 or max F1.",
+    definition: "A classifier's threshold is a business decision: acting on a case earns a benefit when it is a true positive and costs money every time it is flagged. With calibrated probabilities, acting pays when p times the benefit exceeds the cost of acting, which gives a threshold of cost divided by benefit in this setup; a profit curve plots total expected value across thresholds so the peak can be read off. The 0.5 default and the F1-maximizing cutoff ignore costs and base rate, so they are almost never the profit-maximizing choice.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Evaluation & Calibration",
+      voiceId: "andrew-ng",
+      traditionNote: "An applied ML habit: connect model outputs to the decision and its costs, then choose the operating point from that, not from a generic metric."
+    },
+    typicalValues: [
+      "Threshold = cost per action ÷ value per true positive when every flagged case costs the same",
+      "Re-derive the threshold whenever costs, base rate or calibration change",
+      "Add capacity limits (e.g. 500 reviews a day) as a constraint on how many cases can be flagged"
+    ],
+    implementationNotes: [
+      "Get unit economics from the business owner: value of a caught positive and cost of acting on any flagged case.",
+      "Calibrate probabilities on held-out data first; thresholds on raw scores drift with every retrain.",
+      "Plot expected value vs. threshold on validation data and choose the peak, subject to capacity.",
+      "Monitor realized value per flagged case after launch."
+    ],
+    antiPatterns: [
+      "Using predict() and its implicit 0.5 cutoff for a 2%-prevalence fraud problem.",
+      "Choosing the threshold that maximizes F1.",
+      "Setting the threshold on uncalibrated scores from a resampled model.",
+      "Ignoring review capacity, so the queue overflows on day one."
+    ],
+    triggerPhrases: [
+      "what threshold should we use",
+      "maximize profit from the model",
+      "cost of false positives",
+      "how many customers to contact",
+      "0.5 cutoff"
+    ],
+    companionTerms: ["precision-recall-threshold", "calibration-curve"],
+    relatedTerms: ["confusion-matrix-cost-sensitive", "platt-vs-isotonic-calibration", "brier-score-log-loss-ece", "churn-propensity-vs-uplift"],
+    promptRule: "Choose the decision threshold that maximizes expected value from calibrated probabilities and real unit costs, within capacity.",
+    promptAvoid: "default 0.5 or F1-max thresholds.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Contacting a customer costs $20 and a saved churner is worth $250 at 15% prevalence. Value peaks at a score cutoff near 0.41, not 0.5; a cheap email moves it to 0.18, a costly call to 0.62.",
+      xLabel: "Decision threshold",
+      yLabel: "Precision / recall (%)",
+      xRange: [0.01, 0.99],
+      yRange: [0, 100],
+      formulaId: "roc-pr-threshold",
+      sliders: [
+        { id: "threshold", label: "Score cutoff", min: 0.05, max: 0.95, step: 0.01, defaultValue: 0.5 },
+        { id: "costFp", label: "Cost per contacted customer", min: 1, max: 100, step: 1, defaultValue: 20, unit: "$" },
+        { id: "valueTp", label: "Value per saved churner", min: 50, max: 1000, step: 10, defaultValue: 250, unit: "$" },
+        { id: "prevalence", label: "Churn base rate", min: 1, max: 40, step: 1, defaultValue: 15, unit: "%" }
+      ],
+      presets: [
+        { label: "Cheap email offer", values: { costFp: 2, valueTp: 250 } },
+        { label: "Costly call-center save", values: { costFp: 80, valueTp: 250 } }
+      ],
+      readouts: [
+        { id: "netValue", label: "Expected value per 100 customers", unit: "$" },
+        { id: "bestThreshold", label: "Value-maximizing score cutoff" },
+        { id: "precision", label: "Precision at threshold", unit: "%" }
+      ]
+    }
+  },
+  {
+    slug: "conformal-classification-prediction-sets",
+    term: "Conformal Prediction Sets (Abstention / Deferral)",
+    aka: ["conformal prediction sets", "prediction sets", "abstain and defer", "selective classification", "split conformal classification"],
+    domain: "machine-learning-deep-learning",
+    short: "Output a set of plausible labels with guaranteed coverage, and route big sets to a human.",
+    definition: "Split conformal prediction computes a nonconformity score, such as one minus the probability of the true class, on a held-out calibration set and takes its ⌈(n+1)(1−α)⌉-th smallest value as a cutoff. At prediction time every label scoring below the cutoff joins the set, which contains the true label with probability at least 1−α on average, whatever the underlying model. Large or empty sets signal uncertainty and can trigger deferral to a reviewer; the guarantee assumes calibration and test data are exchangeable, so it breaks under drift.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · Evaluation & Calibration",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML pattern: systems should know when they do not know and hand those cases to people with a measurable error budget."
+    },
+    typicalValues: [
+      "α of 0.05–0.10 for 90–95% marginal coverage",
+      "Calibration set of 500–2,000 labeled rows held out from training",
+      "Defer to review when the set size exceeds 1, or by a set-size budget the review team can absorb"
+    ],
+    implementationNotes: [
+      "Hold out a calibration split the model never trained on; compute nonconformity scores there.",
+      "Use MAPIE, crepes or a few lines of numpy for the quantile; APS or RAPS scores give more adaptive sets.",
+      "Check coverage per slice; marginal coverage can hide under-coverage on hard subgroups.",
+      "Monitor calibration-vs-live score drift and recalibrate when it shifts."
+    ],
+    antiPatterns: [
+      "Calibrating on training data, which shrinks sets and voids the guarantee.",
+      "Claiming per-example or per-class coverage from a marginal guarantee.",
+      "Keeping an old calibration set after the input distribution moved.",
+      "Treating the top-1 probability as a confidence guarantee instead."
+    ],
+    triggerPhrases: [
+      "when should the model abstain",
+      "send uncertain cases to a human",
+      "confidence guarantee for classifier",
+      "model should say i dont know",
+      "route low confidence predictions"
+    ],
+    companionTerms: ["conformal-prediction-intervals", "platt-vs-isotonic-calibration", "human-in-the-loop-approval"],
+    relatedTerms: ["calibration-curve", "covariate-vs-label-vs-concept-drift", "slice-based-error-evaluation", "deterministic-guardrails"],
+    promptRule: "Use split conformal prediction sets on a held-out calibration split to guarantee 1−α coverage and defer large sets to review.",
+    promptAvoid: "treating top-1 softmax probability as a coverage guarantee.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Calibration-set nonconformity scores set the 90% cutoff. Coverage holds only while live scores look like these; shift them and the KS distance crosses the alert line, meaning recalibrate.",
+      metricLabel: "Nonconformity score (1 − p of true class)",
+      baselineBins: [410, 220, 120, 80, 55, 40, 30, 22, 14, 9],
+      binLabels: ["0–0.1", "0.1–0.2", "0.2–0.3", "0.3–0.4", "0.4–0.5", "0.5–0.6", "0.6–0.7", "0.7–0.8", "0.8–0.9", "0.9–1.0"],
+      sliders: [
+        { id: "meanShift", label: "Live data shift (harder inputs)", min: 0, max: 3, step: 0.25, defaultValue: 0 },
+        { id: "tailInflate", label: "Extra hard cases", min: 0, max: 1, step: 0.1, defaultValue: 0 }
+      ],
+      toggles: [{ id: "showReference", label: "Show calibration scores", defaultChecked: true }],
+      statLabel: "KS",
+      alertThreshold: 0.1
+    }
+  },
+  {
+    slug: "data-augmentation-invariance-check",
+    term: "Label-Preserving Augmentation Invariance",
+    aka: ["label-preserving augmentation", "augmentation invariance", "destructive augmentation", "augmentation sanity check"],
+    domain: "machine-learning-deep-learning",
+    short: "Only augment with transforms that keep the label true; rotating a 6 makes it a 9.",
+    definition: "Data augmentation teaches a model invariances by training on transformed copies of examples, which works only when the transform cannot change the correct label. Rotating digits, flipping text images, mirroring medical scans with left-right meaning, cropping out the object of interest or shifting a time series past its anomaly window all silently create mislabeled training data. Each augmentation should be justified as a real invariance of the task and spot-checked on rendered samples before it enters the pipeline.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Evaluation & Calibration",
+      voiceId: "andrew-ng",
+      traditionNote: "A data-centric AI principle: synthetic or augmented data is only useful when it stays consistent with the label definition."
+    },
+    typicalValues: [
+      "Render and review a few dozen augmented samples per transform before training",
+      "Track validation accuracy with each transform ablated; a gain from removing one flags it",
+      "Bound transform strength (rotation ±15°, crop keeping ≥80% of the object) per task"
+    ],
+    implementationNotes: [
+      "Write down the invariance each transform assumes and check it against the label definition.",
+      "Exclude transforms that interact with label semantics (flips for text and laterality, large rotations for digits).",
+      "Visually review augmented batches and log transform parameters with samples.",
+      "Ablate transforms one at a time on a fixed validation set."
+    ],
+    antiPatterns: [
+      "Copying an ImageNet augmentation recipe with horizontal flips into a road-sign or OCR task.",
+      "Random 180° rotation on handwritten digits.",
+      "Time-shifting sensor windows so the labeled anomaly falls outside the window.",
+      "Augmenting the validation or test set."
+    ],
+    triggerPhrases: [
+      "add data augmentation",
+      "augment the images",
+      "more training data from transforms",
+      "augmentation made accuracy worse",
+      "random flips and rotations"
+    ],
+    companionTerms: ["data-centric-ai", "label-noise-confident-learning"],
+    relatedTerms: ["synthetic-data-distillation", "regularization-l1-l2-dropout", "self-supervised-pretraining", "systematic-error-analysis"],
+    promptRule: "Use only augmentations that are true invariances of the label, and review rendered samples before training.",
+    promptAvoid: "generic flip/rotate recipes on tasks where orientation defines the label.",
+    demoConfig: {
+      archetype: "eval-rubric-grader",
+      caption: "Three augmentations checked by a reviewer who knows the task and by an automated pipeline check that only confirms the transform ran. The pipeline passes all three; two corrupt labels.",
+      cases: [
+        {
+          id: "digits-rot180",
+          prompt: "Handwritten digit '6', augmentation: random rotation up to 180°.",
+          outputExcerpt: "Sample 4411 rotated 176°, still labeled 6; it now reads as 9.",
+          rubricChecks: [
+            { criterion: "Transform applied without error", humanPass: true, judgePass: true },
+            { criterion: "Label still correct after transform", humanPass: false, judgePass: true, failureMode: "6 ↔ 9 flip" },
+            { criterion: "Transform is a real invariance of the task", humanPass: false, judgePass: true, failureMode: "orientation defines the digit" }
+          ]
+        },
+        {
+          id: "sensor-shift",
+          prompt: "Anomaly window labeled positive, augmentation: random time shift ±30 s.",
+          outputExcerpt: "Window shifted 24 s; the spike now sits outside the 20 s labeled window.",
+          rubricChecks: [
+            { criterion: "Transform applied without error", humanPass: true, judgePass: true },
+            { criterion: "Label still correct after transform", humanPass: false, judgePass: true, failureMode: "anomaly shifted out of window" },
+            { criterion: "Transform is a real invariance of the task", humanPass: false, judgePass: true, failureMode: "shift exceeds the label window" }
+          ]
+        },
+        {
+          id: "product-crop",
+          prompt: "Product photo labeled 'sneaker', augmentation: random crop keeping ≥ 80% area, brightness ±20%.",
+          outputExcerpt: "Crop keeps the whole shoe; lighting changes only.",
+          rubricChecks: [
+            { criterion: "Transform applied without error", humanPass: true, judgePass: true },
+            { criterion: "Label still correct after transform", humanPass: true, judgePass: true },
+            { criterion: "Transform is a real invariance of the task", humanPass: true, judgePass: true }
+          ]
+        }
+      ],
+      strictModeToggleLabel: "Strict: block any transform whose rendered samples have not been reviewed"
+    }
+  },
+  {
+    slug: "mixed-precision-bf16-fp16-loss-scale",
+    term: "Mixed Precision (BF16 vs. FP16 & Loss Scaling)",
+    aka: ["mixed precision training", "bf16 vs fp16", "loss scaling", "automatic mixed precision", "gradscaler"],
+    domain: "machine-learning-deep-learning",
+    short: "Prefer BF16 where supported; FP16 needs loss scaling to avoid underflow and NaN blowups.",
+    definition: "Mixed precision runs most matrix math in 16-bit floats while keeping master weights and sensitive reductions in FP32, roughly halving activation memory and using tensor cores. FP16 has a 5-bit exponent, so small gradients underflow to zero and large activations overflow past 65,504, which is why it needs dynamic loss scaling. BF16 keeps FP32's 8-bit exponent with less mantissa, so it rarely overflows or underflows and usually trains without a scaler on hardware that supports it, such as NVIDIA Ampere-generation and newer GPUs and TPUs.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "A first-principles training habit: know what each number format can represent, because numerics failures look like modeling failures."
+    },
+    typicalValues: [
+      "BF16: 8-bit exponent, 7-bit mantissa; FP16: 5-bit exponent, 10-bit mantissa, max ≈ 65,504",
+      "Activation memory roughly halves vs. FP32; matmul throughput rises several-fold on tensor cores",
+      "FP16 with GradScaler: scale starts large and halves on every inf/NaN step"
+    ],
+    implementationNotes: [
+      "Use torch.autocast(device_type='cuda', dtype=torch.bfloat16) where supported; no GradScaler needed.",
+      "On GPUs without BF16 (e.g. V100, T4), use FP16 autocast with torch.amp.GradScaler.",
+      "Keep losses, softmax and normalization statistics in FP32 (autocast does this for listed ops).",
+      "Log the loss-scale value and the count of skipped steps; frequent skips signal overflow."
+    ],
+    antiPatterns: [
+      "Casting the whole model to .half() and training without a scaler.",
+      "Clipping gradients before scaler.unscale_(), so the clip threshold applies to scaled values.",
+      "Running BF16 on hardware that emulates it slowly, then blaming the model for slow training.",
+      "Comparing FP32 and mixed-precision runs that also differ in batch size or seed."
+    ],
+    triggerPhrases: [
+      "loss becomes nan with fp16",
+      "speed up training on gpu",
+      "out of memory during training",
+      "should i use bf16",
+      "enable mixed precision"
+    ],
+    companionTerms: ["gradient-clipping-norm", "activation-checkpointing-memory"],
+    relatedTerms: ["quantization-fp8-int4", "vanishing-exploding-gradients", "gradient-accumulation-effective-batch", "floating-point-vs-numeric-money"],
+    promptRule: "Train with BF16 autocast where supported; use FP16 only with dynamic loss scaling and keep master weights in FP32.",
+    promptAvoid: "model.half() without a scaler or clipping scaled gradients.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Pick the hardware and goal: Ampere-class pretraining favors BF16, older GPUs without BF16 need FP16 with a scaler, and numerics debugging falls back to FP32.",
+      axes: ["Memory saving", "Throughput", "Numerical headroom", "Setup simplicity", "Hardware coverage"],
+      options: [
+        { id: "fp32", label: "FP32 (or TF32 matmuls)", scores: [10, 30, 100, 100, 100], bestFor: "Debugging numerics and small models.", avoidWhen: "Memory or throughput limits training." },
+        { id: "fp16", label: "FP16 + dynamic loss scaling", scores: [80, 85, 45, 55, 90], bestFor: "GPUs without BF16 support.", avoidWhen: "BF16 hardware is available; overflow and scaler tuning add risk." },
+        { id: "bf16", label: "BF16 autocast", scores: [80, 85, 90, 90, 65], bestFor: "Transformer training on Ampere-class or newer GPUs and TPUs.", avoidWhen: "The hardware lacks native BF16." },
+        { id: "fp8", label: "FP8 with per-tensor scaling", scores: [92, 98, 35, 30, 25], bestFor: "Large-scale training on the newest accelerators with mature kernels.", avoidWhen: "The stack lacks tested FP8 recipes or the team cannot monitor scaling." }
+      ],
+      presets: [
+        { id: "ampere", label: "Transformer pretraining on A100/H100-class GPUs", recommendedOptionId: "bf16", rationale: "FP32 range with 16-bit cost and no scaler to tune." },
+        { id: "older", label: "Fine-tuning on V100 or T4", recommendedOptionId: "fp16", rationale: "No native BF16, so FP16 with a GradScaler is the fast option." },
+        { id: "debug", label: "Chasing a loss blow-up at step 3k", recommendedOptionId: "fp32", rationale: "Remove numerics as a suspect before blaming data or architecture." }
+      ]
+    }
+  },
+  {
+    slug: "gradient-accumulation-effective-batch",
+    term: "Gradient Accumulation & Effective Batch Size",
+    aka: ["gradient accumulation", "effective batch size", "accumulation steps", "micro-batching"],
+    domain: "machine-learning-deep-learning",
+    short: "Sum gradients over micro-batches to train a large batch on a small GPU; BatchNorm won't see it.",
+    definition: "Gradient accumulation runs several forward and backward passes on small micro-batches, adds up their gradients and takes one optimizer step, so the effective batch equals micro-batch size times accumulation steps times data-parallel workers. The update matches a large-batch step only if the loss is normalized over the whole effective batch; averaging per micro-batch over variable-length sequences mis-weights tokens. BatchNorm still computes statistics per micro-batch, so small micro-batches give noisy normalization that accumulation does not fix.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "A from-scratch training perspective: the optimizer sees one gradient per step, so reason about exactly which examples and weights produced it."
+    },
+    typicalValues: [
+      "Effective batch = micro_batch × accum_steps × world_size",
+      "Divide the summed token loss by total tokens across all accumulated micro-batches",
+      "When the effective batch grows k×, retune the learning rate (often scaled up with warmup) instead of reusing it"
+    ],
+    implementationNotes: [
+      "Scale each micro-batch loss so the accumulated gradient equals the full-batch mean.",
+      "Under DDP, wrap non-final micro-steps in model.no_sync() to skip redundant all-reduces.",
+      "Step the optimizer, scheduler and zero_grad once per effective batch, and count scheduler steps in optimizer steps.",
+      "Prefer LayerNorm or GroupNorm, or SyncBatchNorm, when micro-batches are tiny."
+    ],
+    antiPatterns: [
+      "Calling optimizer.step() every micro-batch while logging the larger effective batch size.",
+      "Averaging loss per micro-batch on padded sequences, over-weighting short batches.",
+      "Stepping the LR scheduler per micro-batch, finishing warmup and decay too early.",
+      "Expecting accumulation to fix BatchNorm instability from batch size 2."
+    ],
+    triggerPhrases: [
+      "batch size does not fit in memory",
+      "simulate a larger batch",
+      "gradient accumulation steps",
+      "cuda out of memory",
+      "effective batch size"
+    ],
+    companionTerms: ["batch-norm-vs-layer-norm", "cosine-decay-warmup-schedule"],
+    relatedTerms: ["mixed-precision-bf16-fp16-loss-scale", "activation-checkpointing-memory", "gradient-descent-lr-schedule", "chinchilla-scaling-laws"],
+    promptRule: "Accumulate gradients with loss normalized over the full effective batch, step optimizer and scheduler once per effective batch.",
+    promptAvoid: "per-micro-batch scheduler steps or relying on accumulation to fix BatchNorm.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Loss after a fixed number of optimizer steps vs. tokens per step (log2). Accumulation reaches the right side on small GPUs, but past the critical batch each doubling buys less.",
+      xLabel: "Tokens per optimizer step (log2)",
+      yLabel: "Validation loss after 10k steps",
+      xRange: [15, 22],
+      yRange: [1.5, 5],
+      formulaId: "scaling-law",
+      sliders: [
+        { id: "alpha", label: "Return per doubling", min: 0.05, max: 0.2, step: 0.01, defaultValue: 0.12 },
+        { id: "irreducible", label: "Loss floor", min: 1.6, max: 2.4, step: 0.05, defaultValue: 1.9 },
+        { id: "amplitude", label: "Reducible loss scale", min: 0.4, max: 1.2, step: 0.1, defaultValue: 0.8 }
+      ],
+      presets: [
+        { label: "Small model, saturates early", values: { alpha: 0.16, irreducible: 2.2 } },
+        { label: "Large model, keeps gaining", values: { alpha: 0.08, irreducible: 1.7 } }
+      ],
+      readouts: [
+        { id: "lossAtEnd", label: "Loss at 2^22 tokens per step" },
+        { id: "gainLastDecade", label: "Loss gained by the last doubling" }
+      ]
+    }
+  },
+  {
+    slug: "gradient-clipping-norm",
+    term: "Gradient Norm Clipping",
+    aka: ["gradient clipping", "clip grad norm", "max grad norm", "loss spike guard"],
+    domain: "machine-learning-deep-learning",
+    short: "Rescale gradients whose global norm exceeds a cap so one bad batch cannot blow up the weights.",
+    definition: "Gradient norm clipping computes the L2 norm of all gradients together and, if it exceeds a threshold, scales them down to that norm before the optimizer step, keeping the direction but capping the step size. It prevents a single unusual batch, long sequence or numerical spike from throwing the weights into a region where loss jumps or turns NaN. Set the cap too low and every step is shrunk, slowing learning; set it too high and spikes pass through, so log the pre-clip norm and how often clipping fires.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "A practical training habit: instrument gradient norms every step, because they warn of instability before the loss does."
+    },
+    typicalValues: [
+      "max_norm = 1.0 is a common transformer default",
+      "Clipping firing on a small fraction of steps is healthy; firing on most steps means the cap or LR is wrong",
+      "Clip after unscaling when using an FP16 GradScaler"
+    ],
+    implementationNotes: [
+      "Call torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm) after backward and before optimizer.step().",
+      "With a GradScaler, call scaler.unscale_(optimizer) first.",
+      "Log the returned pre-clip total norm and the clip rate every step.",
+      "Investigate persistent spikes (bad data shards, LR too high) instead of only tightening the cap."
+    ],
+    antiPatterns: [
+      "Clipping each parameter's value independently when the intent is norm clipping, which changes gradient direction.",
+      "Clipping scaled FP16 gradients, so the threshold is meaningless.",
+      "Setting max_norm so low that every step is clipped and calling it stable training.",
+      "Not logging gradient norms, then debugging a NaN with no history."
+    ],
+    triggerPhrases: [
+      "loss suddenly spikes",
+      "loss became nan",
+      "training diverges after some steps",
+      "exploding gradients",
+      "set max grad norm"
+    ],
+    companionTerms: ["vanishing-exploding-gradients", "mixed-precision-bf16-fp16-loss-scale"],
+    relatedTerms: ["cosine-decay-warmup-schedule", "gradient-descent-lr-schedule", "weight-decay-adamw-decoupled", "dead-neurons-initialization-scale"],
+    promptRule: "Clip the global gradient norm (unscaled) before each optimizer step and log pre-clip norms and clip rate.",
+    promptAvoid: "per-value clipping, clipping scaled FP16 gradients, or caps that clip every step.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Mapping the clip threshold onto bias and variance: too tight biases every update toward zero, too loose lets spike variance through. Total error bottoms out at a moderate cap.",
+      xLabel: "Clip threshold (log scale, tight → loose)",
+      yLabel: "Training instability / slowdown (relative)",
+      xRange: [0, 10],
+      yRange: [0, 1.4],
+      formulaId: "bias-variance-u",
+      sliders: [
+        { id: "varianceScale", label: "Spike severity (long sequences, dirty shards)", min: 0.3, max: 3, step: 0.1, defaultValue: 1 },
+        { id: "biasScale", label: "Cost of shrinking updates", min: 0.3, max: 2, step: 0.1, defaultValue: 1 }
+      ],
+      presets: [
+        { label: "Clean data", values: { varianceScale: 0.4, biasScale: 1 } },
+        { label: "Spiky long-context data", values: { varianceScale: 2.6, biasScale: 1 } }
+      ],
+      readouts: [
+        { id: "optimalComplexity", label: "Best clip setting (scale position)" },
+        { id: "errorAtMax", label: "Instability with no effective clipping" }
+      ]
+    }
+  },
+  {
+    slug: "weight-decay-adamw-decoupled",
+    term: "Decoupled Weight Decay (AdamW vs. L2 in Adam)",
+    aka: ["adamw", "decoupled weight decay", "l2 vs weight decay", "adam l2 regularization"],
+    domain: "machine-learning-deep-learning",
+    short: "In Adam, L2 penalties get divided by adaptive moments; AdamW decays weights directly.",
+    definition: "With plain SGD, adding an L2 penalty to the loss and shrinking weights each step are the same thing, but in Adam the L2 gradient is divided by each parameter's running gradient scale, so weights with large historical gradients get almost no regularization. AdamW, from Loshchilov and Hutter's decoupled weight decay work, applies the shrinkage directly to the weights outside the adaptive update, restoring uniform regularization. It is the default optimizer for transformers, usually with biases and normalization weights excluded from decay.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "A first-principles optimizer view: write out the update rule, because two regularizers that are identical for SGD diverge under adaptive methods."
+    },
+    typicalValues: [
+      "weight_decay ≈ 0.1 is common for LLM pretraining; 0.01 is common for fine-tuning",
+      "Exclude biases, LayerNorm/RMSNorm weights and often embeddings from decay",
+      "torch.optim.AdamW defaults to weight_decay = 0.01; plain Adam's weight_decay is L2-coupled"
+    ],
+    implementationNotes: [
+      "Use torch.optim.AdamW rather than Adam(weight_decay=…) for transformers.",
+      "Build two parameter groups: decayed matrices and non-decayed biases and norm weights.",
+      "Retune weight decay together with learning rate; the effective shrinkage per step scales with their product.",
+      "Log weight norms per layer group to confirm decay is active."
+    ],
+    antiPatterns: [
+      "Porting an SGD L2 value into Adam(weight_decay=…) and expecting the same regularization.",
+      "Decaying LayerNorm gains and biases toward zero.",
+      "Changing peak LR 10× while keeping weight decay fixed without re-tuning.",
+      "Adding both an explicit L2 loss term and AdamW decay."
+    ],
+    triggerPhrases: [
+      "adam vs adamw",
+      "set weight decay",
+      "regularization with adam",
+      "optimizer for transformer",
+      "model overfits with adam"
+    ],
+    companionTerms: ["regularization-l1-l2-dropout", "cosine-decay-warmup-schedule"],
+    relatedTerms: ["gradient-descent-lr-schedule", "batch-norm-vs-layer-norm", "transfer-learning-fine-tuning", "gradient-clipping-norm"],
+    promptRule: "Use AdamW with decay on weight matrices only (no biases or norm weights) and tune it jointly with the learning rate.",
+    promptAvoid: "Adam(weight_decay=…) treated as equivalent to decoupled decay.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Effective capacity stands in for how well decay is working: L2 inside Adam leaves high-gradient weights unregularized (higher capacity, wider gap); AdamW shrinks them uniformly.",
+      xLabel: "Fine-tuning examples (thousands)",
+      yLabel: "Error",
+      xRange: [1, 10],
+      yRange: [0, 1],
+      formulaId: "learning-curve",
+      sliders: [
+        { id: "capacity", label: "Effective capacity (lower = decoupled decay working)", min: 0.4, max: 2, step: 0.1, defaultValue: 1.8 },
+        { id: "noise", label: "Label noise", min: 0.02, max: 0.2, step: 0.01, defaultValue: 0.08 }
+      ],
+      presets: [
+        { label: "Adam + L2 (coupled)", values: { capacity: 1.8 } },
+        { label: "AdamW (decoupled)", values: { capacity: 1 } }
+      ],
+      readouts: [
+        { id: "gapAtEnd", label: "Train–validation gap at 10k" },
+        { id: "valAtEnd", label: "Validation error at 10k" }
+      ]
+    }
+  },
+  {
+    slug: "cosine-decay-warmup-schedule",
+    term: "Linear Warmup + Cosine LR Decay",
+    aka: ["warmup cosine schedule", "linear warmup", "cosine annealing", "lr warmup steps"],
+    domain: "machine-learning-deep-learning",
+    short: "Ramp LR up for the first steps, then cosine-decay it to a small floor matched to total steps.",
+    definition: "Early in training, Adam's moment estimates are unreliable and weights are far from any good region, so a full learning rate can cause loss spikes or divergence; linear warmup ramps the rate from near zero over the first few hundred to few thousand steps. Cosine decay then lowers it smoothly to a floor, often around a tenth of the peak, so late updates settle into a minimum. The decay length must match the real training length, because a cosine cycle that ends far after the last step leaves the rate too high at the end.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "A practical deep learning recipe: stabilize the start, then anneal, and treat the schedule as a hyperparameter tied to the step budget."
+    },
+    typicalValues: [
+      "Warmup over ~1–5% of total steps, or a few thousand steps for large models",
+      "Decay to ~10% of peak LR at the final step",
+      "Set the cosine length equal to planned total optimizer steps"
+    ],
+    implementationNotes: [
+      "Compute total optimizer steps (after gradient accumulation) before building the schedule.",
+      "Use get_cosine_schedule_with_warmup or a LambdaLR with explicit warmup and floor.",
+      "Log the learning rate every step next to loss and gradient norm.",
+      "Rebuild the schedule when training length changes; do not extend a finished cosine cycle."
+    ],
+    antiPatterns: [
+      "Starting a transformer at peak LR with no warmup.",
+      "Setting cosine length to 1M steps for a 200k-step run, so LR barely decays.",
+      "Stepping the scheduler per micro-batch under gradient accumulation.",
+      "Restarting training from a checkpoint with the schedule reset to step 0."
+    ],
+    triggerPhrases: [
+      "loss spikes at the start of training",
+      "which learning rate schedule",
+      "warmup steps",
+      "learning rate decay",
+      "training unstable early"
+    ],
+    companionTerms: ["gradient-descent-lr-schedule", "weight-decay-adamw-decoupled"],
+    relatedTerms: ["gradient-accumulation-effective-batch", "gradient-clipping-norm", "chinchilla-scaling-laws", "early-stopping-val-leakage"],
+    promptRule: "Use linear warmup then cosine decay to ~10% of peak, with the cycle length equal to total optimizer steps.",
+    promptAvoid: "no warmup on transformers or cosine cycles longer than the run.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Early-step gradient noise limits how high the peak LR can go. Warmup lowers that noise, which moves the best peak LR to the right and lowers total error.",
+      xLabel: "Peak learning rate (log scale, low → high)",
+      yLabel: "Final loss (relative)",
+      xRange: [0, 10],
+      yRange: [0, 1.4],
+      formulaId: "bias-variance-u",
+      sliders: [
+        { id: "varianceScale", label: "Early-step instability (lower with warmup)", min: 0.2, max: 3, step: 0.1, defaultValue: 2 },
+        { id: "biasScale", label: "Under-training at low LR", min: 0.5, max: 2, step: 0.1, defaultValue: 1 }
+      ],
+      presets: [
+        { label: "No warmup", values: { varianceScale: 2.4 } },
+        { label: "2k-step warmup", values: { varianceScale: 0.5 } }
+      ],
+      readouts: [
+        { id: "optimalComplexity", label: "Best peak LR (scale position)" },
+        { id: "minError", label: "Loss at the best peak LR" }
+      ]
+    }
+  },
+  {
+    slug: "early-stopping-val-leakage",
+    term: "Early Stopping Validation Overfit",
+    aka: ["early stopping overfit", "validation set reuse", "best checkpoint selection bias", "patience tuning leakage"],
+    domain: "machine-learning-deep-learning",
+    short: "Picking the best of dozens of early-stopped runs on one validation split overfits that split.",
+    definition: "Early stopping chooses the checkpoint with the best validation score, and every extra run, seed or hyperparameter compared on the same validation split adds another chance to win by luck. After dozens of such choices, the selected run's validation score is the maximum of many noisy estimates, so it regresses when measured on fresh data. Keep an untouched test set for the final number, or use repeated or nested splits, and report how many configurations were compared.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Training Dynamics",
+      voiceId: "andrew-ng",
+      traditionNote: "An ML diagnostics rule: every decision made by looking at a dataset spends some of its value as an unbiased estimate."
+    },
+    typicalValues: [
+      "Patience of 5–20 evaluations; evaluate on a fixed schedule, not whenever loss looks good",
+      "Expect the selected run's test score to sit below its validation score, more so with more runs compared",
+      "Validation sets of a few thousand examples or more keep selection noise small relative to real differences"
+    ],
+    implementationNotes: [
+      "Hold out a test set that is evaluated once per project milestone, not per run.",
+      "Log every configuration tried so the selection count is known.",
+      "Use larger or repeated validation splits when comparing many runs.",
+      "Report test performance of the selected run, alongside its validation score."
+    ],
+    antiPatterns: [
+      "Reporting the best validation score from 60 sweeps as model performance.",
+      "Using the test set as the early-stopping monitor.",
+      "Tuning patience, LR and seed on the same small validation split.",
+      "Re-running with new seeds until validation beats the baseline."
+    ],
+    triggerPhrases: [
+      "best validation score across runs",
+      "early stopping patience",
+      "pick the best checkpoint",
+      "validation better than test",
+      "ran a big hyperparameter sweep"
+    ],
+    companionTerms: ["hyperparameter-tuning-overfit", "nested-cross-validation"],
+    relatedTerms: ["train-val-test-split-hygiene", "winner-curse-magnitude-error", "regression-to-the-mean", "multiple-testing-fdr-bonferroni"],
+    promptRule: "Select checkpoints on validation but report the chosen run on an untouched test set, with the number of runs compared.",
+    promptAvoid: "quoting the best validation score of many runs as expected performance.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Runs selected for scoring above the cutoff on validation regress on a fresh test set; the lower the validation-test agreement, the larger the phantom gain you would have reported.",
+      xLabel: "Run's validation score (z, relative to all runs)",
+      yLabel: "Expected test score (z)",
+      xRange: [-3, 3],
+      yRange: [-3, 3],
+      formulaId: "regression-to-mean",
+      sliders: [
+        { id: "reliability", label: "Validation–test agreement (bigger val set → higher)", min: 0.1, max: 1, step: 0.05, defaultValue: 0.5 },
+        { id: "selectZ", label: "Selection cutoff (keep runs above)", min: 0, max: 2.5, step: 0.1, defaultValue: 1.5 }
+      ],
+      presets: [
+        { label: "Small val set, big sweep", values: { reliability: 0.3, selectZ: 2 } },
+        { label: "Large val set", values: { reliability: 0.9, selectZ: 2 } }
+      ],
+      readouts: [
+        { id: "groupMeanAtSelection", label: "Selected runs on validation (z)" },
+        { id: "groupMeanAtRetest", label: "Same runs on test (z)" },
+        { id: "phantomChange", label: "Phantom gain that vanishes (z)" }
+      ]
+    }
+  },
+  {
+    slug: "dead-neurons-initialization-scale",
+    term: "Weight Initialization & Activation Saturation",
+    aka: ["weight initialization", "initial loss sanity check", "dead relu", "activation saturation", "kaiming initialization"],
+    domain: "machine-learning-deep-learning",
+    short: "Step-0 loss should be −ln(1/C); oversized init saturates activations and wastes early training.",
+    definition: "A freshly initialized classifier should be maximally unsure, so its initial cross-entropy should be close to −ln(1/C) for C classes, about 2.30 for ten. A much higher starting loss means the final layer emits large confident logits, and the first stretch of training is spent undoing that instead of learning. Badly scaled hidden weights also push tanh or sigmoid units into flat saturated regions and leave ReLUs permanently off, which stalls gradients; variance-preserving schemes such as Kaiming or Xavier initialization and a small final-layer scale prevent both.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "Karpathy's neural-net training recipe treats verifying the loss at initialization as one of the first sanity checks before any real training."
+    },
+    typicalValues: [
+      "Initial loss ≈ −ln(1/C): 0.69 for 2 classes, 2.30 for 10, about 10.8 for a 50k-token vocabulary",
+      "Kaiming (He) init for ReLU-family layers; Xavier (Glorot) for tanh and linear",
+      "Fraction of ReLUs that never activate on a batch should be small; tanh units near ±1 indicate saturation"
+    ],
+    implementationNotes: [
+      "Print loss on the first batch before any optimizer step and compare it with −ln(1/C).",
+      "Scale down final-layer weights and set its bias to the log class prior for imbalanced targets.",
+      "Plot activation histograms per layer at init and after a few hundred steps.",
+      "Use torch.nn.init.kaiming_normal_ or xavier_uniform_ deliberately rather than relying on defaults for custom layers."
+    ],
+    antiPatterns: [
+      "Launching a long run without checking the initial loss.",
+      "Initializing a custom layer with standard-normal weights, multiplying activation scale every layer.",
+      "Blaming the learning rate when a large share of ReLUs are dead from step 0.",
+      "Leaving the output bias at zero for a 1%-positive task, so early training only learns the base rate."
+    ],
+    triggerPhrases: [
+      "initial loss is very high",
+      "loss is flat at the start",
+      "dead relu",
+      "network not learning",
+      "how to initialize weights"
+    ],
+    companionTerms: ["vanishing-exploding-gradients", "overfit-single-batch-sanity-check"],
+    relatedTerms: ["batch-norm-vs-layer-norm", "gradient-clipping-norm", "mixed-precision-bf16-fp16-loss-scale", "gradient-descent-lr-schedule"],
+    promptRule: "Verify initial loss ≈ −ln(1/C), use Kaiming/Xavier init, and shrink the final layer before training.",
+    promptAvoid: "unscaled normal init or skipping the step-0 loss check.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Histogram of tanh activations in layer 3 at step 0. Good init keeps most units in the responsive middle; raising the init scale piles them at ±1 where gradients vanish.",
+      metricLabel: "tanh activation value at initialization",
+      baselineBins: [10, 40, 110, 210, 260, 210, 110, 40, 10],
+      binLabels: ["−1.0", "−0.75", "−0.5", "−0.25", "0", "0.25", "0.5", "0.75", "1.0"],
+      sliders: [
+        { id: "spread", label: "Init scale (× Xavier)", min: 0.5, max: 4, step: 0.25, defaultValue: 3 }
+      ],
+      toggles: [{ id: "showReference", label: "Show Xavier-scaled reference", defaultChecked: true }],
+      statLabel: "KS",
+      alertThreshold: 0.15
+    }
+  },
+  {
+    slug: "overfit-single-batch-sanity-check",
+    term: "Overfit-One-Batch Sanity Check",
+    aka: ["overfit one batch", "single batch overfit test", "memorize a tiny batch", "training loop smoke test"],
+    domain: "machine-learning-deep-learning",
+    short: "Before a long GPU run, prove the model can drive loss near zero on one tiny batch.",
+    definition: "A model with enough capacity should be able to memorize a handful of examples, so repeatedly training on a single small batch should push the loss close to zero within a few hundred steps. If it cannot, the problem is in the code, not the data or the scale: labels misaligned with inputs, a mask that hides every target, a detached graph, a frozen layer or a broken loss. The check costs minutes and catches bugs that would otherwise surface after hours of expensive training.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "Karpathy's training recipe recommends overfitting a single batch as an early check that the full loop can learn at all."
+    },
+    typicalValues: [
+      "2–32 examples, augmentation and dropout off",
+      "Loss should approach zero (or the label-noise floor) within ~100–500 steps",
+      "Also confirm that shuffling labels prevents fast memorization of a larger set"
+    ],
+    implementationNotes: [
+      "Fix one batch, disable augmentation and regularization, and train for a few hundred steps.",
+      "Assert final loss below a small threshold in a CI smoke test.",
+      "If loss plateaus, inspect label alignment, masks, requires_grad flags and loss reduction.",
+      "Visualize the exact tensors entering the loss for that batch."
+    ],
+    antiPatterns: [
+      "Starting a multi-day run with no smoke test.",
+      "Calling a plateau at the class-prior loss a hard problem when targets are masked out.",
+      "Running the check with heavy dropout and augmentation on.",
+      "Skipping the check after refactoring the data loader."
+    ],
+    triggerPhrases: [
+      "loss is not decreasing",
+      "model does not learn anything",
+      "sanity check training loop",
+      "before launching training",
+      "debug training code"
+    ],
+    companionTerms: ["dead-neurons-initialization-scale", "baseline-heuristic-first"],
+    relatedTerms: ["systematic-error-analysis", "vanishing-exploding-gradients", "bias-variance-tradeoff", "gradient-clipping-norm"],
+    promptRule: "Overfit one tiny batch to near-zero loss before any full training run; treat failure as a code bug.",
+    promptAvoid: "launching long runs without a single-batch memorization check.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Loss on one fixed 16-example batch, starting near ln(10) ≈ 2.3. A working loop collapses it within ~150 steps; a masked-label bug leaves almost no learning signal and the curve barely moves.",
+      xLabel: "Steps on the same batch",
+      yLabel: "Training loss",
+      xRange: [0, 400],
+      yRange: [0, 2.5],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "steepness", label: "Learning signal (near 0 = bug)", min: -0.1, max: -0.002, step: 0.002, defaultValue: -0.05 },
+        { id: "midpoint", label: "Step where loss halves", min: 40, max: 300, step: 10, defaultValue: 100 },
+        { id: "ceiling", label: "Starting loss", min: 0.7, max: 2.4, step: 0.1, defaultValue: 2.3 }
+      ],
+      presets: [
+        { label: "Healthy loop", values: { steepness: -0.05, midpoint: 100 } },
+        { label: "Labels masked out", values: { steepness: -0.002, midpoint: 300 } }
+      ],
+      readouts: [
+        { id: "atMid", label: "Loss at the halving step" },
+        { id: "slopeAtMid", label: "Loss change per step at the halving point" }
+      ]
+    }
+  },
+  {
+    slug: "catastrophic-forgetting-replay",
+    term: "Catastrophic Forgetting & Data Replay Mix",
+    aka: ["catastrophic forgetting", "replay buffer mix", "capability regression after fine-tuning", "rehearsal data"],
+    domain: "machine-learning-deep-learning",
+    short: "Fine-tuning on a narrow task can erase general skills; mix in replay data and bound the drift.",
+    definition: "Gradient updates on a narrow fine-tuning set move shared weights toward that task with nothing to hold earlier capabilities in place, so a model can gain on the new task while losing general reasoning, other languages or safety behavior. Mixing a slice of the original or general-purpose data into every batch, lowering the learning rate, training fewer steps, or penalizing divergence from the base model with a KL term all limit the damage. Parameter-efficient methods such as LoRA tend to forget less, though they also learn less.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "A pretraining-to-post-training view: later stages should add behavior on top of the base model without overwriting what pretraining paid for."
+    },
+    typicalValues: [
+      "Replay share of 5–30% general data per batch is a common starting range",
+      "Fine-tuning LR roughly an order of magnitude below the pretraining peak",
+      "Track a fixed general-capability eval suite before and after every fine-tune"
+    ],
+    implementationNotes: [
+      "Build a frozen regression suite of general tasks and run it on every candidate checkpoint.",
+      "Sample replay data into each batch at a fixed ratio rather than appending it at the end.",
+      "Sweep replay share and LR against both the target-task and regression scores.",
+      "Consider LoRA or a KL penalty to the base model when regressions persist."
+    ],
+    antiPatterns: [
+      "Evaluating a fine-tuned model only on the target task.",
+      "Fine-tuning at the pretraining learning rate for many epochs on a few thousand examples.",
+      "Sequentially fine-tuning task after task with no replay.",
+      "Adding replay data only in a final epoch, after the damage is done."
+    ],
+    triggerPhrases: [
+      "model got worse at other tasks after fine tuning",
+      "fine tuning broke general ability",
+      "keep base model capabilities",
+      "continual learning",
+      "mix in original data"
+    ],
+    companionTerms: ["transfer-learning-fine-tuning", "lora-qlora-peft"],
+    relatedTerms: ["sft-instruction-tuning", "continual-learning-retrain-cadence", "rlhf-dpo-preference-alignment", "golden-dataset-eval-curation"],
+    promptRule: "Mix replay data into every fine-tuning batch, use a low LR, and gate checkpoints on a general-capability regression suite.",
+    promptAvoid: "target-task-only evaluation after fine-tuning.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Share of general-benchmark score retained after fine-tuning, by replay share. Retention climbs steeply over the first few percent of replay, then saturates.",
+      xLabel: "Replay share of each batch (%)",
+      yLabel: "General capability retained (%)",
+      xRange: [0, 40],
+      yRange: [0, 100],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "Replay share for half retention", min: 1, max: 15, step: 0.5, defaultValue: 5 },
+        { id: "steepness", label: "Retention gain per point of replay", min: 0.1, max: 1, step: 0.05, defaultValue: 0.35 }
+      ],
+      presets: [
+        { label: "High LR, many epochs", values: { midpoint: 12, steepness: 0.2 } },
+        { label: "Low LR + LoRA", values: { midpoint: 2, steepness: 0.6 } }
+      ],
+      readouts: [
+        { id: "x90", label: "Replay share to retain 90%", unit: "%" },
+        { id: "slopeAtMid", label: "Retention per replay point at midpoint", unit: "pp" }
+      ]
+    }
+  },
+  {
+    slug: "activation-checkpointing-memory",
+    term: "Gradient / Activation Checkpointing",
+    aka: ["activation checkpointing", "gradient checkpointing", "activation recomputation", "rematerialization"],
+    domain: "machine-learning-deep-learning",
+    short: "Recompute activations during backward to cut activation memory for about a third more compute.",
+    definition: "Backpropagation needs every layer's forward activations, and storing them all dominates memory for long sequences and deep models. Activation checkpointing keeps only selected activations, typically at layer boundaries, and recomputes the rest during the backward pass, which costs about one extra forward pass, often 20–35% more step time. Selective recomputation of only the cheap but memory-heavy parts, such as attention internals, recovers most of the savings at lower cost.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Training Dynamics",
+      voiceId: "andrej-karpathy",
+      traditionNote: "A systems-aware training view: memory, compute and batch size trade against each other, and the best setting comes from measuring all three."
+    },
+    typicalValues: [
+      "Full per-layer checkpointing: roughly one extra forward pass, ~20–35% slower steps",
+      "Activation memory falls from growing with every layer to roughly one layer plus the stored boundaries",
+      "Spend the freed memory on longer context or larger micro-batches, then measure throughput"
+    ],
+    implementationNotes: [
+      "Use torch.utils.checkpoint around transformer blocks, or model.gradient_checkpointing_enable() in Hugging Face.",
+      "Try selective checkpointing (attention only) before full-layer recomputation.",
+      "Measure tokens per second and peak memory before and after; keep it only if the freed memory buys more throughput or context.",
+      "Make random ops such as dropout reproduce identically during recomputation (the default preserve_rng_state handles this)."
+    ],
+    antiPatterns: [
+      "Enabling checkpointing on a small model that already fits, losing throughput for nothing.",
+      "Checkpointing every tiny op, so overhead dominates.",
+      "Leaving use_cache=True on a Hugging Face model while training with gradient checkpointing, a combination the library warns about.",
+      "Judging the change by memory alone without measuring tokens per second."
+    ],
+    triggerPhrases: [
+      "cuda out of memory with long sequences",
+      "fit a bigger model on my gpu",
+      "reduce activation memory",
+      "enable gradient checkpointing",
+      "train longer context"
+    ],
+    companionTerms: ["mixed-precision-bf16-fp16-loss-scale", "gradient-accumulation-effective-batch"],
+    relatedTerms: ["kv-cache-prompt-caching", "transformer-self-attention", "lora-qlora-peft", "quantization-fp8-int4"],
+    promptRule: "Use selective or per-block activation checkpointing when memory-bound, and keep it only if measured throughput or context improves.",
+    promptAvoid: "blanket checkpointing on models that already fit.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four ways to fit a long-context fine-tune on one GPU. Selective checkpointing is usually the cheapest first move; full recomputation and CPU offload trade more speed for memory.",
+      axes: ["Activation memory saved", "Step speed", "Implementation effort (low = good)", "Max context reachable"],
+      options: [
+        { id: "none", label: "No checkpointing", scores: [0, 100, 100, 25], bestFor: "Models and contexts that already fit.", avoidWhen: "Activations exceed GPU memory." },
+        { id: "selective", label: "Selective (attention internals)", scores: [60, 90, 75, 65], bestFor: "Long-context transformers where attention activations dominate.", avoidWhen: "Your framework lacks a tested selective path." },
+        { id: "full", label: "Full per-block recomputation", scores: [85, 72, 85, 85], bestFor: "Maximum context or micro-batch on fixed hardware.", avoidWhen: "Throughput matters more than memory." },
+        { id: "offload", label: "CPU activation offload", scores: [90, 35, 50, 90], bestFor: "Extreme memory limits where slow is acceptable.", avoidWhen: "Host-device bandwidth is the bottleneck." }
+      ],
+      presets: [
+        { id: "fits", label: "7B LoRA at 4k context, fits already", recommendedOptionId: "none", rationale: "Recomputing would cost speed for no gain." },
+        { id: "long", label: "Same model at 32k context", recommendedOptionId: "selective", rationale: "Attention activations dominate; selective recompute frees most memory cheaply." },
+        { id: "max", label: "Squeeze the largest micro-batch", recommendedOptionId: "full", rationale: "Per-block recompute frees the most memory at a known compute cost." }
+      ]
+    }
+  },
+  {
+    slug: "covariate-vs-label-vs-concept-drift",
+    term: "Covariate Shift vs. Label Shift vs. Concept Drift",
+    aka: ["label shift", "prior probability shift", "p(x) vs p(y|x) shift", "dataset shift types"],
+    domain: "machine-learning-deep-learning",
+    short: "Name which distribution moved, P(X), P(Y) or P(Y given X), before choosing a fix.",
+    definition: "Covariate shift means the input mix P(X) changed while the relationship P(Y given X) held, so the model is still right where it has data but may be weak in newly common regions. Label shift means the class balance P(Y) changed while P(X given Y) held, which recalibrating priors can often fix without retraining. Concept drift means P(Y given X) itself changed, so the same inputs now deserve different predictions and only fresh labels and retraining help; input monitors cannot see it.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML monitoring lesson: each kind of distribution shift has a different detector and a different remedy, so diagnose before retraining."
+    },
+    typicalValues: [
+      "Covariate shift: PSI/KS on inputs; remedy reweighting, targeted labels or retraining with recent data",
+      "Label shift: watch predicted vs. observed class rates; remedy prior correction such as black-box shift estimation",
+      "Concept drift: only visible in labeled performance; remedy fresh labels and retraining"
+    ],
+    implementationNotes: [
+      "Monitor input distributions, prediction distributions and delayed labeled performance separately.",
+      "When performance drops, check which monitors moved to classify the shift.",
+      "For label shift, re-estimate class priors and adjust outputs before retraining.",
+      "Keep a labeled sample stream so concept drift is detectable at all."
+    ],
+    antiPatterns: [
+      "Retraining on a schedule without checking what shifted.",
+      "Declaring the model healthy because input PSI is green while P(Y given X) changed.",
+      "Treating a seasonal change in class balance as concept drift and retraining from scratch.",
+      "Monitoring only inputs when labels arrive weekly."
+    ],
+    triggerPhrases: [
+      "model performance dropped",
+      "what kind of drift is this",
+      "should we retrain",
+      "inputs look the same but accuracy fell",
+      "class balance changed"
+    ],
+    companionTerms: ["concept-drift", "psi-ks-jensen-shannon-drift", "delayed-ground-truth-monitoring"],
+    relatedTerms: ["continual-learning-retrain-cadence", "calibration-curve", "distribution-anomaly-monitor", "drift-triggered-retraining-ts"],
+    promptRule: "Classify drift as covariate, label or concept shift using input, prediction and labeled monitors, then apply the matching fix.",
+    promptAvoid: "blind retraining or input-only monitors as proof of health.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Concept shift is on: baskets look exactly like training, PSI reads 0 and live accuracy still falls. Slide covariate shift instead and PSI fires. Input monitors only see the second case.",
+      metricLabel: "Basket value at checkout ($)",
+      baselineBins: [140, 260, 310, 220, 120, 60, 25],
+      binLabels: ["0–20", "20–40", "40–60", "60–80", "80–100", "100–150", "150+"],
+      sliders: [
+        { id: "meanShift", label: "Covariate shift (customers spend more)", min: 0, max: 3, step: 0.25, defaultValue: 0 }
+      ],
+      toggles: [
+        { id: "conceptShift", label: "Concept shift: same baskets, new fraud pattern", defaultChecked: true },
+        { id: "showReference", label: "Show training distribution", defaultChecked: true }
+      ],
+      statLabel: "PSI",
+      alertThreshold: 0.2
+    }
+  },
+  {
+    slug: "psi-ks-jensen-shannon-drift",
+    term: "PSI, KS-Test & Jensen-Shannon Drift Detectors",
+    aka: ["psi thresholds", "ks test drift", "jensen-shannon distance", "drift detector thresholds"],
+    domain: "machine-learning-deep-learning",
+    short: "On big data, KS p-values always fire; alert on effect-size distances like PSI or JS instead.",
+    definition: "Drift detectors compare a reference window with a current window. The Kolmogorov-Smirnov test returns a p-value that shrinks with sample size, so on millions of rows a trivial shift is significant and alerts never stop; the KS statistic itself, PSI and Jensen-Shannon distance measure how far apart the distributions are, which is what alerting needs. Pick the distance per feature type, set thresholds from historical week-over-week variation, and alert on sustained breaches of important features rather than any single feature.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production monitoring principle: alerts must track meaningful change, not statistical detectability, or teams learn to ignore them."
+    },
+    typicalValues: [
+      "PSI rule of thumb: < 0.1 stable, 0.1–0.25 moderate shift, > 0.25 significant shift",
+      "Jensen-Shannon distance (base 2) lies in [0, 1]; thresholds near 0.1 are common starting points",
+      "Use the KS statistic D, not its p-value, when windows hold more than ~10k rows"
+    ],
+    implementationNotes: [
+      "Fix reference bins from training data (deciles for numeric, top-k plus other for categorical).",
+      "Backtest each metric on historical windows to set thresholds that page a few times a quarter.",
+      "Weight alerts by feature importance and require persistence over consecutive windows.",
+      "Pair drift alerts with a check of prediction distribution and, when available, labeled performance."
+    ],
+    antiPatterns: [
+      "Alerting on KS p < 0.05 for a feature with 5M rows a day.",
+      "Recomputing bin edges from each new window, which hides the shift.",
+      "Treating every drift alert as a retraining trigger.",
+      "Applying one PSI threshold to sparse categorical and dense numeric features alike."
+    ],
+    triggerPhrases: [
+      "drift alerts every day",
+      "how to detect data drift",
+      "psi threshold",
+      "ks test p value is always significant",
+      "monitor feature distributions"
+    ],
+    companionTerms: ["covariate-vs-label-vs-concept-drift", "concept-drift"],
+    relatedTerms: ["distribution-anomaly-monitor", "statistical-threshold-vs-static-rule", "p-value-vs-effect-size", "feature-null-spike-fallback"],
+    promptRule: "Alert on effect-size drift distances (PSI, JS, KS statistic) with backtested thresholds and persistence, not on p-values.",
+    promptAvoid: "KS p-value alerts on large windows or per-window rebinning.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "A reference decile histogram for account age. A quarter-bin shift is real but harmless and stays under PSI 0.1; a full-bin shift crosses the 0.25 action line.",
+      metricLabel: "Account age decile (training reference)",
+      baselineBins: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+      binLabels: ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10"],
+      sliders: [
+        { id: "meanShift", label: "Shift toward newer accounts", min: -2, max: 2, step: 0.25, defaultValue: 0.25 },
+        { id: "spread", label: "Spread change", min: 0.5, max: 1.5, step: 0.1, defaultValue: 1 }
+      ],
+      toggles: [{ id: "showReference", label: "Show reference deciles", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 0.25
+    }
+  },
+  {
+    slug: "delayed-ground-truth-monitoring",
+    term: "Delayed Ground-Truth Feedback Monitoring",
+    aka: ["delayed labels", "label maturity", "label latency", "proxy metrics for delayed outcomes"],
+    domain: "machine-learning-deep-learning",
+    short: "When fraud or churn labels land 30–90 days late, monitor proxies and only score mature cohorts.",
+    definition: "Many outcomes arrive long after the prediction: chargebacks, loan defaults and churn can take weeks or months to be known, so performance measured on recent predictions looks artificially good because most positives have not arrived yet. Monitoring has to compare cohorts at equal label maturity, use a maturity curve to know when a cohort is complete enough to score, and watch early proxies such as first-payment default, disputes opened or usage drop. Labeled performance then confirms or refutes what the proxies suggested.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML monitoring practice: label latency defines how fast you can learn about a model, so design monitoring around it."
+    },
+    typicalValues: [
+      "Score a cohort only after its maturity curve shows ~95% of eventual positives have arrived",
+      "Compare cohorts at the same age (e.g. 30-day recall for every weekly cohort)",
+      "Track 1–3 early proxies with a measured correlation to the final label"
+    ],
+    implementationNotes: [
+      "Build a label maturity curve: share of eventual positives observed by days since prediction.",
+      "Report metrics per prediction cohort at fixed ages, never on everything labeled so far.",
+      "Validate each proxy against matured labels before using it for alerts.",
+      "Exclude immature rows from retraining labels or mark them as censored."
+    ],
+    antiPatterns: [
+      "Computing last week's fraud precision while most chargebacks are still in flight.",
+      "Training on recent rows where unlabeled means negative.",
+      "Comparing a 90-day-old cohort to a 10-day-old cohort.",
+      "Using a proxy that was never checked against the real outcome."
+    ],
+    triggerPhrases: [
+      "labels arrive weeks later",
+      "chargebacks take months",
+      "how do we monitor a churn model",
+      "recent performance looks too good",
+      "no ground truth yet"
+    ],
+    companionTerms: ["covariate-vs-label-vs-concept-drift", "late-arriving-data"],
+    relatedTerms: ["right-censoring-bias", "kaplan-meier-survival-curve", "cohort-retention", "feedback-loop-selection-bias"],
+    promptRule: "Evaluate delayed-label models on cohorts past their maturity point, compared at equal age, with validated early proxies in between.",
+    promptAvoid: "scoring immature cohorts or treating not-yet-labeled as negative.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Chargeback arrival treated as late data: the marker is the label-maturity cutoff. With a 30-day median delay, scoring at day 45 sees about 75% of the fraud; 95% maturity takes about 80 days.",
+      xLabel: "Days since prediction",
+      yLabel: "Share of eventual chargebacks arrived (%)",
+      xRange: [0, 180],
+      yRange: [0, 100],
+      formulaId: "lateness-cdf",
+      sliders: [
+        { id: "medianLag", label: "Median chargeback delay", min: 5, max: 60, step: 1, defaultValue: 30, unit: "days" },
+        { id: "spread", label: "Delay spread (log scale)", min: 0.3, max: 1.2, step: 0.05, defaultValue: 0.6 },
+        { id: "watermark", label: "Score cohort at day", min: 7, max: 180, step: 1, defaultValue: 45 }
+      ],
+      presets: [
+        { label: "Card fraud", values: { medianLag: 30, spread: 0.6 } },
+        { label: "Subscription churn", values: { medianLag: 14, spread: 0.4 } }
+      ],
+      readouts: [
+        { id: "completeness", label: "Labels matured at scoring day", unit: "%" },
+        { id: "delayFor95", label: "Days until 95% mature", unit: "days" }
+      ]
+    }
+  },
+  {
+    slug: "feature-null-spike-fallback",
+    term: "Serving-Time Feature Null & Timeout Fallback",
+    aka: ["feature timeout default", "silent default zeros", "missing online features", "feature fetch fallback"],
+    domain: "machine-learning-deep-learning",
+    short: "When a feature lookup times out and fills zeros, the model scores garbage unless you fall back.",
+    definition: "Online scoring pulls features from caches and stores under tight deadlines, and when a lookup times out, many serving paths quietly substitute a default such as zero or the training mean. The model then receives vectors it rarely saw in training, for example zero purchases for a loyal customer, and returns confident but wrong scores with no error raised. Robust services track per-feature null and default rates per request, train with the same missing-value semantics used at serving time, and route requests missing critical features to a fallback rule or cached score.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML systems lesson: the most common model failures are data plumbing failures that return valid-looking numbers."
+    },
+    typicalValues: [
+      "Per-feature default/null rate on served requests, alerting at a few times the trailing baseline",
+      "Feature fetch timeouts sized from p99 store latency with headroom",
+      "Define a critical-feature set; any request missing one goes to the fallback path"
+    ],
+    implementationNotes: [
+      "Return explicit missing markers from the feature client instead of silent zeros.",
+      "Log served feature vectors with a flag per defaulted feature.",
+      "Use identical missing semantics in training (NaN plus indicator) and serving.",
+      "Implement a deterministic fallback (rule or last good score) for requests missing critical features, and count its usage."
+    ],
+    antiPatterns: [
+      "dict.get(feature, 0) in the serving path.",
+      "Monitoring only endpoint latency and error rate, which stay green while features default.",
+      "Training on complete offline features when serving often lacks them.",
+      "Letting the fallback run for weeks without anyone seeing its usage climb."
+    ],
+    triggerPhrases: [
+      "scores look strange in production",
+      "feature store timeout",
+      "redis returned empty",
+      "model outputs all the same score",
+      "fallback when features are missing"
+    ],
+    companionTerms: ["training-serving-skew", "model-rollback-kill-switch", "null-rate-spike-detection"],
+    relatedTerms: ["feature-store-point-in-time", "missingness-indicator-mnar", "circuit-breaker-data-pipeline", "batch-precompute-vs-ondemand-p99"],
+    promptRule: "Mark missing or timed-out serving features explicitly, monitor default rates per feature, and route critical gaps to a fallback.",
+    promptAvoid: "silent zero or mean fills in the online feature path.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "The online feature contract vs. three failure modes. A timeout that fills zeros is breaking even though nothing errors; an explicit missing marker routed to the fallback is only a warning.",
+      baselineSchema: [
+        { field: "purchases_90d", type: "int", required: true, constraint: "from feature store, timeout 15 ms" },
+        { field: "avg_basket_90d", type: "float", required: true, constraint: "nullable → is_missing flag" },
+        { field: "account_age_days", type: "int", required: true, constraint: ">= 0" },
+        { field: "device_risk", type: "float", required: false, constraint: "0–1, default null" }
+      ],
+      mutations: [
+        {
+          id: "zero-fill",
+          label: "Redis timeout → purchases_90d = 0",
+          diffSummary: "Client substitutes 0 on timeout with no flag.",
+          severity: "breaking",
+          failingChecks: ["purchases_90d zero-rate rises from 6% to 41%", "score distribution shifts toward the new-customer mode"],
+          downstreamImpact: "Loyal customers scored as brand-new; offers and fraud holds misfire with no errors logged."
+        },
+        {
+          id: "flagged-missing",
+          label: "Timeout → explicit missing marker",
+          diffSummary: "Feature arrives as null with is_missing = 1; request routed to fallback rule.",
+          severity: "warning",
+          failingChecks: ["fallback usage 0.3% → 4.8%"],
+          downstreamImpact: "Scores stay sane; on-call sees the fallback rate climb and fixes the store."
+        },
+        {
+          id: "optional-null",
+          label: "device_risk missing for app clients",
+          diffSummary: "Optional feature null; model trained with native missing-value handling.",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Handled by design; tree splits route missing values as in training."
+        }
+      ]
+    }
+  },
+  {
+    slug: "model-registry-lineage-repro",
+    term: "Model Artifact, Data Snapshot & Seed Reproducibility",
+    aka: ["model registry", "model lineage", "training reproducibility", "model versioning"],
+    domain: "machine-learning-deep-learning",
+    short: "Tie each deployed model to its data snapshot, code SHA, lockfile and seed for instant rollback.",
+    definition: "A model artifact is only reproducible and auditable if the registry records exactly what produced it: the training data snapshot or table version, the feature code commit, the dependency lockfile, hyperparameters and random seeds, plus the evaluation report it passed. With that lineage, a bad release rolls back to a known version in minutes and any prediction can be traced to the data and code behind it. Without it, retraining the same model next month is guesswork.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML systems discipline: models are build artifacts and need the same versioning, provenance and rollback as code."
+    },
+    typicalValues: [
+      "Register: data snapshot ID, git SHA, lockfile hash, config, seeds, eval report, model signature",
+      "Rollback target: previous production version restorable in minutes",
+      "Retraining from registered inputs should reproduce metrics within run-to-run noise"
+    ],
+    implementationNotes: [
+      "Train from immutable inputs: table snapshots or versioned files, never a moving latest view.",
+      "Log run metadata to a registry such as MLflow and promote versions through stages with approvals.",
+      "Pin seeds and enable deterministic algorithms where the cost is acceptable; record what remains nondeterministic.",
+      "Store the serving container or environment digest with the model version."
+    ],
+    antiPatterns: [
+      "Saving model.pkl to a shared bucket named final_v2_really_final.",
+      "Training on SELECT * FROM features_latest with no snapshot ID.",
+      "Rolling back the model but not the feature code it was trained with.",
+      "Claiming reproducibility without pinning dependency versions."
+    ],
+    triggerPhrases: [
+      "which data was this model trained on",
+      "roll back the model",
+      "reproduce last month's model",
+      "track model versions",
+      "audit a prediction"
+    ],
+    companionTerms: ["model-rollback-kill-switch", "audit-reproducibility-snapshot"],
+    relatedTerms: ["time-travel-snapshots", "feature-store-point-in-time", "shadow-deployment-canary-ml", "continual-learning-retrain-cadence"],
+    promptRule: "Register every model with data snapshot ID, code SHA, lockfile, config, seeds and eval report; train only from immutable inputs.",
+    promptAvoid: "untracked pickles or training on moving latest tables.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "When v14 misbehaves, a registry with full lineage restores v13 and its exact feature code in minutes. Without the snapshot and SHA, the team cannot even rebuild v13.",
+      nodes: [
+        { id: "snapshot", label: "data snapshot", layer: "Inputs" },
+        { id: "code", label: "feature code @ SHA", layer: "Inputs" },
+        { id: "env", label: "lockfile + seed", layer: "Inputs" },
+        { id: "train", label: "training run", layer: "Build" },
+        { id: "registry", label: "model registry", layer: "Registry" },
+        { id: "serve", label: "production endpoint", layer: "Serve" }
+      ],
+      edges: [
+        { from: "snapshot", to: "train" },
+        { from: "code", to: "train" },
+        { from: "env", to: "train" },
+        { from: "train", to: "registry" },
+        { from: "registry", to: "serve" }
+      ],
+      scenarios: [
+        {
+          id: "untracked",
+          label: "Untracked artifact",
+          nodeStates: { snapshot: "failed", code: "degraded", env: "failed", train: "skipped", registry: "failed", serve: "degraded" },
+          summaryMetric: { label: "Time to restore last good model", value: "days, maybe never" },
+          explanation: "The last good pickle exists, but its training table was overwritten and its dependency versions are unknown, so nobody can rebuild or trust it."
+        },
+        {
+          id: "lineage",
+          label: "Registered with full lineage",
+          nodeStates: { snapshot: "healthy", code: "healthy", env: "healthy", train: "replaying", registry: "healthy", serve: "healthy" },
+          summaryMetric: { label: "Time to restore last good model", value: "≈ 10 minutes" },
+          explanation: "Registry promotes v13 back to production with its feature SHA; a rebuild from the same snapshot reproduces its metrics."
+        }
+      ]
+    }
+  },
+  {
+    slug: "champion-challenger-interleaving",
+    term: "Champion-Challenger & Team-Draft Interleaving",
+    aka: ["team-draft interleaving", "interleaving experiment", "interleaved ranking test", "ranker preference test"],
+    domain: "machine-learning-deep-learning",
+    short: "Interleave two rankers' results in one list per user to pick a winner with far less traffic.",
+    definition: "Team-draft interleaving merges results from the champion and challenger rankers into a single list, alternating picks like team captains and remembering which model contributed each item. Clicks are credited to the contributing model, so every user compares both rankers directly, which removes between-user variance and lets a preference emerge with much less traffic than a split A/B test; published industry reports cite gains of one to two orders of magnitude in sensitivity. Interleaving says which ranker users prefer, not how much revenue changes, so the winner still graduates to an A/B test.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production recommender practice: use a fast, sensitive within-user test to prune candidates and reserve slow A/B tests for final decisions."
+    },
+    typicalValues: [
+      "Credit only clicks within the top K both lists could have shown",
+      "Randomize which ranker picks first on each query",
+      "Use interleaving to prune many candidates, then A/B the winner for business impact"
+    ],
+    implementationNotes: [
+      "Implement team-draft merging with per-query randomization of first pick.",
+      "Log the contributing ranker for every displayed item.",
+      "Compute per-user or per-query preference and test it with a sign or bootstrap test.",
+      "Graduate winners to an A/B test with revenue and guardrail metrics."
+    ],
+    antiPatterns: [
+      "Reporting an interleaving win as revenue lift.",
+      "Always letting the champion pick first, biasing credit to it.",
+      "Interleaving rankers whose result sets differ in length or filtering.",
+      "Running a full A/B test for every ranking tweak when traffic is thin."
+    ],
+    triggerPhrases: [
+      "compare two ranking models",
+      "a b test takes too long",
+      "not enough traffic to test the ranker",
+      "champion challenger test",
+      "test search changes faster"
+    ],
+    companionTerms: ["offline-online-metric-disconnect", "ranking-metrics-ndcg-map-mrr"],
+    relatedTerms: ["shadow-deployment-canary-ml", "statistical-power-mde", "multi-armed-bandit", "position-bias-propensity-debias"],
+    promptRule: "Use team-draft interleaving to choose between rankers quickly, then A/B test the winner for business metrics.",
+    promptAvoid: "treating interleaving preference as revenue impact.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "A split A/B test for a 2% relative CTR change at a 12% base rate needs far more traffic than this surface gets in 4 weeks. That gap is why interleaving prunes candidates first.",
+      calculatorId: "sample-size-power",
+      sliders: [
+        { id: "baselineRate", label: "Search CTR", min: 2, max: 40, step: 1, defaultValue: 12, unit: "%" },
+        { id: "mde", label: "Relative CTR lift to detect", min: 1, max: 20, step: 0.5, defaultValue: 2, unit: "%" },
+        { id: "dailyTraffic", label: "Searchers per variant per day", min: 1000, max: 200000, step: 1000, defaultValue: 20000 },
+        { id: "maxDays", label: "Days available", min: 7, max: 56, step: 7, defaultValue: 28 }
+      ],
+      verdictLabels: { pass: "A/B can resolve this in time", fail: "A/B too slow: interleave first, A/B the winner" }
+    }
+  },
+  {
+    slug: "position-bias-propensity-debias",
+    term: "Position Bias & Inverse Propensity Scoring (IPS)",
+    aka: ["position bias", "inverse propensity scoring", "unbiased learning to rank", "click propensity", "examination bias"],
+    domain: "machine-learning-deep-learning",
+    short: "Top slots get clicks because they are seen; reweight clicks by examination propensity first.",
+    definition: "Users click higher-ranked results partly because they look at them, so click logs mix relevance with position, and a model trained on raw clicks learns to keep ranking whatever the old system put on top. Inverse propensity scoring weights each click by one over the estimated probability that its position was examined, which in expectation recovers relevance as if every slot were seen equally. Propensities come from small randomization experiments, such as swapping adjacent results, or from intervention harvesting across rankers, and weights are clipped to control variance.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ranking lesson: logged feedback reflects what the previous system showed, so training data must be corrected for exposure."
+    },
+    typicalValues: [
+      "Estimate propensities with randomized swaps on a small share of traffic",
+      "Clip IPS weights (e.g. at 10–20×) and report the variance trade-off",
+      "Propensity at rank 1 normalized to 1.0, falling steeply over the first several slots"
+    ],
+    implementationNotes: [
+      "Log display position and the ranker version with every impression and click.",
+      "Run a small randomized-swap experiment to estimate examination propensity by position and device.",
+      "Train with clipped IPS-weighted loss, or add position as a training-only feature set to a fixed value at serving.",
+      "Evaluate offline with the same propensities to reduce logging bias."
+    ],
+    antiPatterns: [
+      "Training a ranker on raw click-through labels from the current ranker.",
+      "Using unclipped IPS weights, letting a few deep-slot clicks dominate.",
+      "Including position as a serving-time feature, which leaks the old ranking.",
+      "Assuming one propensity curve fits mobile and desktop."
+    ],
+    triggerPhrases: [
+      "top results get all the clicks",
+      "train ranker on click data",
+      "rich get richer in recommendations",
+      "click bias",
+      "debias implicit feedback"
+    ],
+    companionTerms: ["ranking-metrics-ndcg-map-mrr", "feedback-loop-selection-bias"],
+    relatedTerms: ["inverse-probability-weighting-ipw", "contextual-bandit-exploration", "offline-online-metric-disconnect", "champion-challenger-interleaving"],
+    promptRule: "Correct click training data for position bias with clipped IPS from randomized-swap propensities.",
+    promptAvoid: "raw clicks as relevance labels or position as a serving feature.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Estimated examination propensity by slot. A click at slot 8 is worth several clicks at slot 1 once weighted by 1 / propensity; adjust the drop-off to see where clipping matters.",
+      xLabel: "Display slot",
+      yLabel: "Examination propensity (% of slot 1)",
+      xRange: [1, 15],
+      yRange: [0, 100],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "Slot where examination halves", min: 2, max: 10, step: 0.5, defaultValue: 5 },
+        { id: "steepness", label: "Drop-off steepness", min: -1.5, max: -0.2, step: 0.1, defaultValue: -0.6 }
+      ],
+      presets: [
+        { label: "Mobile list", values: { midpoint: 3, steepness: -1 } },
+        { label: "Desktop grid", values: { midpoint: 7, steepness: -0.4 } }
+      ],
+      readouts: [
+        { id: "atMid", label: "Propensity at the half-examination slot", unit: "%" },
+        { id: "slopeAtMid", label: "Propensity lost per slot at that point", unit: "pp" }
+      ]
+    }
+  },
+  {
+    slug: "cold-start-item-user-hybrid",
+    term: "Cold-Start Routing (Content + Collaborative Hybrid)",
+    aka: ["cold start recommendations", "new item cold start", "new user cold start", "hybrid recommender fallback"],
+    domain: "machine-learning-deep-learning",
+    short: "Route new users and SKUs with no history to content features or bandits, not empty ID vectors.",
+    definition: "Collaborative filtering learns from interaction history, so a brand-new user or item has an untrained or empty ID embedding and gets near-random or never-shown recommendations. A hybrid system detects cold entities and routes them to signals that exist on day one, such as item text and image embeddings, category popularity, onboarding answers or context, often with a bandit that explores new items deliberately. As interactions accumulate, traffic shifts to the collaborative model on a defined threshold.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production recommender pattern: design explicit paths for entities the main model cannot yet represent, instead of letting them fail silently."
+    },
+    typicalValues: [
+      "Define cold as fewer than ~5–20 interactions, tuned per surface",
+      "Reserve a small exploration share of slots for new items",
+      "Track new-item exposure and click rate separately from catalog-wide metrics"
+    ],
+    implementationNotes: [
+      "Compute content embeddings for every item at creation so retrieval works before any clicks.",
+      "Add a router that checks interaction counts and picks the content, popularity or collaborative path.",
+      "Use ID dropout or feature-based towers so the main model degrades gracefully for sparse IDs.",
+      "Monitor how long new items take to reach their first impressions and conversions."
+    ],
+    antiPatterns: [
+      "Serving new users the global top-10 forever.",
+      "Letting new SKUs get zero impressions because their ID embedding scores low.",
+      "Evaluating the recommender only on warm users and items.",
+      "Hard-switching from content to collaborative at one interaction."
+    ],
+    triggerPhrases: [
+      "recommendations for new users",
+      "new products never get shown",
+      "no history for this customer",
+      "cold start problem",
+      "recommend new items"
+    ],
+    companionTerms: ["two-tower-retrieval-vs-ranker", "categorical-unknown-level-handling"],
+    relatedTerms: ["contextual-bandit-exploration", "embedding-representation-learning", "cold-start-new-product-forecast", "feedback-loop-selection-bias"],
+    promptRule: "Route cold users and items to content, popularity or bandit paths and hand off to collaborative models past an interaction threshold.",
+    promptAvoid: "empty or random ID embeddings for new entities.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Which path should serve an entity depends on how much history it has. Pick a scenario to see why content features win on day one and collaborative models win later.",
+      axes: ["Works with zero history", "Personalization quality", "Exploration of new items", "Serving simplicity"],
+      options: [
+        { id: "popularity", label: "Category popularity", scores: [100, 20, 15, 95], bestFor: "Anonymous first sessions.", avoidWhen: "Any user or item signal exists." },
+        { id: "content", label: "Content embeddings (text, image, attributes)", scores: [90, 55, 50, 70], bestFor: "New items and users with onboarding signals.", avoidWhen: "Rich interaction history is available." },
+        { id: "bandit", label: "Contextual bandit exploration", scores: [80, 50, 95, 45], bestFor: "Getting fair exposure for new items.", avoidWhen: "Exploration cost is high and the catalog is static." },
+        { id: "collab", label: "Collaborative ID embeddings", scores: [5, 95, 20, 70], bestFor: "Warm users and items with many interactions.", avoidWhen: "The entity has little or no history." }
+      ],
+      presets: [
+        { id: "new-sku", label: "SKU launched an hour ago", recommendedOptionId: "content", rationale: "Attributes and images exist now; interactions do not." },
+        { id: "new-catalog-drop", label: "200 new items need fair exposure", recommendedOptionId: "bandit", rationale: "Deliberate exploration collects clicks without starving new items." },
+        { id: "loyal", label: "Customer with 300 orders", recommendedOptionId: "collab", rationale: "History carries the strongest personal signal." }
+      ]
+    }
+  },
+  {
+    slug: "batch-precompute-vs-ondemand-p99",
+    term: "p99 Tail-Latency SLA & Feature Fan-Out Budget",
+    aka: ["p99 latency budget", "tail latency", "feature fan-out", "real-time scoring sla"],
+    domain: "machine-learning-deep-learning",
+    short: "Synchronous multi-hop feature lookups blow a 100 ms p99; precompute or parallelize them.",
+    definition: "A real-time scorer's latency is set by its slowest dependency, and every additional synchronous feature lookup multiplies the chance a request hits a slow one: if one call in a hundred is slow, a request fanning out to 100 calls hits at least one slow call about 63% of the time. Teams therefore budget the p99, not the average, across fetch, transform and inference, precompute slowly changing features in batch, run remaining lookups in parallel with timeouts and hedged requests, and leave headroom before utilization makes queues explode.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML systems principle: latency is a product requirement, and model design must fit inside the serving budget."
+    },
+    typicalValues: [
+      "Typical real-time ranking or fraud budgets: tens of ms to ~100 ms p99 end to end",
+      "P(at least one slow call) = 1 − (1 − p)^n: 1% slow calls × 100 fan-out ≈ 63%",
+      "Keep serving utilization below ~70% to stay off the steep part of the queueing curve"
+    ],
+    implementationNotes: [
+      "Write a latency budget per stage (fetch, transform, model, post-processing) at p99.",
+      "Move features that change hourly or slower into batch precompute keyed by entity.",
+      "Issue remaining lookups in parallel with per-call timeouts and a fallback for missing values.",
+      "Load-test at peak traffic and watch p99 as utilization rises."
+    ],
+    antiPatterns: [
+      "Chaining sequential lookups (user → orders → items → prices) inside the request.",
+      "Reporting mean latency against a p99 SLA.",
+      "Computing a 90-day aggregate on the fly per request.",
+      "Running scoring nodes at 90% utilization to save cost."
+    ],
+    triggerPhrases: [
+      "model endpoint is too slow",
+      "p99 latency spikes",
+      "real time scoring under 100ms",
+      "feature lookups add latency",
+      "precompute features or compute on request"
+    ],
+    companionTerms: ["online-vs-batch-inference", "feature-null-spike-fallback"],
+    relatedTerms: ["feature-store-point-in-time", "gpu-utilization-batching-throughput", "ttft-vs-tpot-latency", "two-tower-retrieval-vs-ranker"],
+    promptRule: "Budget p99 latency per stage, precompute slow-changing features, and parallelize remaining lookups with timeouts.",
+    promptAvoid: "sequential multi-hop feature fetches or mean-latency reporting against p99 SLAs.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Queueing view of a scoring node: latency stays flat until utilization nears capacity, then explodes past the 100 ms SLA. Cutting per-request fetch time buys more headroom than adding a few replicas.",
+      xLabel: "Requests per second per node",
+      yLabel: "End-to-end latency (ms)",
+      xRange: [0, 120],
+      yRange: [0, 400],
+      formulaId: "queue-saturation",
+      sliders: [
+        { id: "inputRate", label: "Traffic per node", min: 10, max: 115, step: 5, defaultValue: 70, unit: "req/s" },
+        { id: "serviceMs", label: "Per-request work (fetch + model)", min: 5, max: 60, step: 1, defaultValue: 35, unit: "ms" },
+        { id: "capacity", label: "Node capacity", min: 40, max: 120, step: 5, defaultValue: 100, unit: "req/s" },
+        { id: "sloMs", label: "Latency SLA", min: 50, max: 300, step: 10, defaultValue: 100, unit: "ms" }
+      ],
+      presets: [
+        { label: "Sequential lookups", values: { serviceMs: 45 } },
+        { label: "Precomputed + parallel", values: { serviceMs: 15 } }
+      ],
+      readouts: [
+        { id: "latencyAtRate", label: "Latency at current traffic", unit: "ms" },
+        { id: "utilization", label: "Utilization", unit: "%" },
+        { id: "maxRateAtSlo", label: "Max traffic within SLA", unit: "req/s" }
+      ]
+    }
+  },
+  {
+    slug: "continual-learning-retrain-cadence",
+    term: "Scheduled vs. Drift-Triggered Retraining",
+    aka: ["retraining cadence", "drift-triggered retraining", "scheduled retraining", "continual training"],
+    domain: "machine-learning-deep-learning",
+    short: "Retrain on a schedule or a drift trigger, trading compute for freshness, behind an eval gate.",
+    definition: "Models decay as the world changes, but retraining has costs: compute, review time and the risk of shipping a worse model or one trained on its own feedback. Scheduled retraining is simple and predictable; drift-triggered retraining reacts to measured shifts but needs trustworthy monitors; many teams combine a regular cadence with an emergency trigger. Whatever the trigger, every candidate is compared against the current champion on fresh held-out data and promoted only if it wins, and training data is checked for contamination by the model's own past decisions.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML systems view: retraining frequency is an engineering trade-off to be measured, not a fixed habit."
+    },
+    typicalValues: [
+      "Measure freshness value by backtesting models trained on data that is 1, 7 and 30 days stale",
+      "Promotion gate: challenger beats champion on the latest held-out window and passes slice and guardrail checks",
+      "Keep a rollback-ready champion for every promotion"
+    ],
+    implementationNotes: [
+      "Backtest how much performance decays per week of staleness to choose a cadence.",
+      "Automate the pipeline end to end: snapshot, train, evaluate, compare, register.",
+      "Add drift or performance triggers for out-of-cycle retrains, with human approval if risky.",
+      "Hold out exploration or randomized traffic so retraining data is not purely the model's own choices."
+    ],
+    antiPatterns: [
+      "Auto-promoting every nightly retrain without a champion comparison.",
+      "Retraining daily when backtests show weekly is as good, burning compute.",
+      "Retraining only on outcomes of items the model chose to show.",
+      "Triggering retrains from noisy drift alerts with no persistence rule."
+    ],
+    triggerPhrases: [
+      "how often should we retrain",
+      "automate model retraining",
+      "retrain when drift happens",
+      "model gets stale",
+      "continuous training pipeline"
+    ],
+    companionTerms: ["covariate-vs-label-vs-concept-drift", "model-registry-lineage-repro"],
+    relatedTerms: ["feedback-loop-selection-bias", "drift-triggered-retraining-ts", "model-rollback-kill-switch", "catastrophic-forgetting-replay"],
+    promptRule: "Choose retraining cadence from measured staleness decay, add drift triggers, and promote only challengers that beat the champion.",
+    promptAvoid: "auto-promoting retrains or retraining on purely self-selected feedback.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Two retraining loops. Blind nightly auto-promotion ships a model trained on its own feedback; a gated loop compares against the champion and holds the regression back.",
+      nodes: [
+        { id: "trigger", label: "schedule or drift trigger", layer: "Trigger" },
+        { id: "snapshot", label: "fresh labeled snapshot", layer: "Data" },
+        { id: "train", label: "train challenger", layer: "Train" },
+        { id: "gate", label: "champion vs challenger gate", layer: "Evaluate" },
+        { id: "registry", label: "register + promote", layer: "Deploy" },
+        { id: "serve", label: "production", layer: "Deploy" }
+      ],
+      edges: [
+        { from: "trigger", to: "snapshot" },
+        { from: "snapshot", to: "train" },
+        { from: "train", to: "gate" },
+        { from: "gate", to: "registry" },
+        { from: "registry", to: "serve" }
+      ],
+      scenarios: [
+        {
+          id: "blind",
+          label: "Nightly retrain, auto-promote",
+          nodeStates: { trigger: "healthy", snapshot: "degraded", train: "healthy", gate: "skipped", registry: "degraded", serve: "failed" },
+          summaryMetric: { label: "Holdout AUC after promotion", value: "0.79 → 0.74" },
+          explanation: "Training labels came only from items the previous model showed; with no gate, the narrower model went straight to production."
+        },
+        {
+          id: "gated",
+          label: "Weekly + drift trigger, gated",
+          nodeStates: { trigger: "healthy", snapshot: "healthy", train: "healthy", gate: "healthy", registry: "skipped", serve: "healthy" },
+          summaryMetric: { label: "Holdout AUC in production", value: "0.79 kept (challenger 0.76 rejected)" },
+          explanation: "The gate compared both models on a fresh window including exploration traffic and kept the champion."
+        }
+      ]
+    }
+  },
+  {
+    slug: "two-tower-retrieval-vs-ranker",
+    term: "Multi-Stage Retrieval → Pre-Rank → Full Ranker",
+    aka: ["two-tower retrieval", "candidate generation", "multi-stage ranking", "retrieval and ranking funnel", "pre-ranking"],
+    domain: "machine-learning-deep-learning",
+    short: "Narrow millions of items with cheap retrieval before a heavy ranker scores a few hundred.",
+    definition: "Scoring an entire catalog with a feature-rich ranking model per request is far too slow, so production recommenders and search systems use a funnel. A two-tower model embeds users and items separately so approximate nearest-neighbor search retrieves a few thousand candidates in milliseconds; a light pre-ranker trims them to a few hundred; a heavy ranker with cross features orders those; and a final pass applies business rules and diversity. Each stage is evaluated by its own metric, such as recall@K for retrieval and NDCG for ranking.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production recommender architecture: spend compute where it changes the outcome, so cheap models filter and expensive models decide."
+    },
+    typicalValues: [
+      "Catalog of millions → ~1,000–5,000 retrieved → ~100–500 pre-ranked → top ~10–50 shown",
+      "Retrieval judged by recall@K of items the ranker would place on top",
+      "Heavy ranker latency budget covers only the pre-ranked set"
+    ],
+    implementationNotes: [
+      "Train a two-tower model and index item embeddings in an ANN index refreshed on a schedule.",
+      "Measure recall@K of retrieval against the full ranker's top results on a sample.",
+      "Add a light pre-ranker when the heavy ranker cannot afford the retrieved set within latency.",
+      "Log each stage's output so losses can be attributed to retrieval or ranking."
+    ],
+    antiPatterns: [
+      "Running a cross-feature GBDT over every catalog item per request.",
+      "Tuning the ranker while retrieval never surfaces the items users want.",
+      "Evaluating only end-to-end NDCG, hiding which stage dropped relevant items.",
+      "Training retrieval on ranker-shown items only, narrowing the catalog over time."
+    ],
+    triggerPhrases: [
+      "recommend from millions of items",
+      "ranking model too slow for the catalog",
+      "candidate generation",
+      "two tower model",
+      "design a recommender system"
+    ],
+    companionTerms: ["ranking-metrics-ndcg-map-mrr", "batch-precompute-vs-ondemand-p99"],
+    relatedTerms: ["cross-encoder-reranking", "embedding-representation-learning", "cold-start-item-user-hybrid", "rag-chunking-hybrid-search"],
+    promptRule: "Build a retrieval → pre-rank → rank funnel and evaluate each stage (recall@K for retrieval, NDCG for ranking).",
+    promptAvoid: "scoring the full catalog with the heavy ranker at request time.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "Item counts per stage for one request. The single-stage design asks the heavy ranker to score all 2M items; the funnel hands it 400 and still keeps 96% of the items it would have ranked top-10.",
+      modes: [
+        {
+          id: "single-stage",
+          label: "Heavy ranker on the whole catalog",
+          steps: [
+            { label: "Catalog", count: 2000000, pctOfStart: 100 },
+            { label: "Heavy ranker scores", count: 2000000, pctOfStart: 100, dropoffNote: "≈ minutes of compute per request" },
+            { label: "Shown", count: 20, pctOfStart: 0.001 }
+          ],
+          headlineMetric: { label: "Items scored by the heavy model", value: "2,000,000 (blows the SLA)" }
+        },
+        {
+          id: "funnel",
+          label: "Retrieve → pre-rank → rank",
+          steps: [
+            { label: "Catalog", count: 2000000, pctOfStart: 100 },
+            { label: "Two-tower ANN retrieval", count: 3000, pctOfStart: 0.15, dropoffNote: "recall@3000 of ranker top-10: 96%" },
+            { label: "Light pre-ranker", count: 400, pctOfStart: 0.02, dropoffNote: "cheap features only" },
+            { label: "Heavy ranker", count: 400, pctOfStart: 0.02, dropoffNote: "cross features, fits the budget" },
+            { label: "Shown after rules and diversity", count: 20, pctOfStart: 0.001 }
+          ],
+          headlineMetric: { label: "Items scored by the heavy model", value: "400" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "model-rollback-kill-switch",
+    term: "Automated Model Rollback & Heuristic Kill-Switch",
+    aka: ["model kill switch", "automated rollback", "heuristic fallback", "prediction guardrail rollback"],
+    domain: "machine-learning-deep-learning",
+    short: "When live guardrails breach, flip to the last good model or a rule baseline automatically.",
+    definition: "A deployed model can fail suddenly from bad features, a broken artifact or a shift its training never covered, and waiting for a human to notice costs money every minute. A kill-switch watches online guardrails such as prediction distribution, positive rate, fallback rate and business metrics, and when they breach thresholds it routes traffic to the previous registered model or to a deterministic rule baseline. The switch is tested regularly, its thresholds are set from normal variation, and every trip pages someone.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production ML reliability practice: every model needs a safe, tested way to stop trusting it."
+    },
+    typicalValues: [
+      "Guardrails: positive rate, score mean and percentiles, null/fallback rate, latency, a downstream business metric",
+      "Trip thresholds from several weeks of normal variation, with a short persistence window",
+      "Fail over to the last good registry version or a rule baseline within minutes"
+    ],
+    implementationNotes: [
+      "Keep the rule baseline or previous model deployed and warm behind a feature flag.",
+      "Define guardrail thresholds and persistence windows, and automate the flip.",
+      "Run game days that trip the switch on purpose and verify traffic moves.",
+      "Page on every trip and require a post-incident review before re-enabling."
+    ],
+    antiPatterns: [
+      "Having no fallback, so the only option during an incident is to keep serving the bad model.",
+      "A kill-switch nobody has tested, which fails when needed.",
+      "Thresholds so tight that normal weekday swings trip it.",
+      "Rolling back the model but not the feature pipeline change that broke it."
+    ],
+    triggerPhrases: [
+      "model went bad in production",
+      "how to roll back a model",
+      "fallback if the model fails",
+      "kill switch for ml",
+      "guardrails for a deployed model"
+    ],
+    companionTerms: ["model-registry-lineage-repro", "baseline-heuristic-first", "feature-null-spike-fallback"],
+    relatedTerms: ["shadow-deployment-canary-ml", "deterministic-guardrails", "circuit-breaker-data-pipeline", "data-incident-severity-runbook"],
+    promptRule: "Deploy every model with automated guardrail-triggered rollback to the last good version or a rule baseline, tested regularly.",
+    promptAvoid: "deployments without a warm, tested fallback path.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A feature bug makes v9 flag 18% of orders instead of 2%. With guardrails and a warm fallback, traffic moves to v8 within minutes; without them, the bad model runs until someone notices.",
+      nodes: [
+        { id: "features", label: "online features", layer: "Inputs" },
+        { id: "v9", label: "model v9 (current)", layer: "Model" },
+        { id: "guard", label: "guardrail monitor", layer: "Guardrails" },
+        { id: "fallback", label: "v8 / rule baseline (warm)", layer: "Fallback" },
+        { id: "decision", label: "order decisions", layer: "Output" }
+      ],
+      edges: [
+        { from: "features", to: "v9" },
+        { from: "v9", to: "guard" },
+        { from: "guard", to: "decision" },
+        { from: "features", to: "fallback" },
+        { from: "fallback", to: "decision" }
+      ],
+      scenarios: [
+        {
+          id: "no-switch",
+          label: "No kill-switch",
+          nodeStates: { features: "degraded", v9: "failed", guard: "skipped", fallback: "skipped", decision: "failed" },
+          summaryMetric: { label: "Orders wrongly held before a human reacts", value: "≈ 6 hours of 18% flag rate" },
+          explanation: "Endpoint health stays green, so nothing pages; customer complaints eventually surface the problem."
+        },
+        {
+          id: "auto-rollback",
+          label: "Guardrail-triggered rollback",
+          nodeStates: { features: "degraded", v9: "skipped", guard: "healthy", fallback: "healthy", decision: "healthy" },
+          summaryMetric: { label: "Time to fail over", value: "≈ 4 minutes" },
+          explanation: "Flag rate breached its 3× threshold for two windows, traffic flipped to the warm fallback, and on-call was paged."
+        }
+      ]
+    }
+  },
+  {
+    slug: "gpu-utilization-batching-throughput",
+    term: "Dynamic Inference Batching & GPU Utilization",
+    aka: ["dynamic batching", "inference batching", "gpu utilization", "max queue delay", "triton dynamic batcher"],
+    domain: "machine-learning-deep-learning",
+    short: "Batch-size-1 serving idles the GPU; dynamic batching trades a few ms of queueing for speed.",
+    definition: "GPUs are efficient when they process many inputs at once, so serving requests one at a time can leave most of the hardware idle while costs accrue. Dynamic batching holds incoming requests for a short maximum delay and runs them together, raising throughput several-fold at the price of a small added wait; LLM servers go further with continuous batching that adds and removes sequences every decoding step. The tuning knobs are maximum batch size and queue delay, chosen against the latency SLA under realistic traffic.",
+    voiceLineage: {
+      primaryVoice: "Chip Huyen · MLOps & Monitoring",
+      voiceId: "huyen-husain-yan-liu",
+      traditionNote: "A production inference practice: serving cost is driven by utilization, so batching policy is as important as model size."
+    },
+    typicalValues: [
+      "Max queue delay of a few ms for interactive endpoints; larger for offline jobs",
+      "Throughput gains of several times over batch size 1 are common on GPU models",
+      "Size replicas so peak utilization leaves headroom against the p99 SLA"
+    ],
+    implementationNotes: [
+      "Enable the server's dynamic batcher (e.g. Triton max_queue_delay_microseconds, preferred batch sizes) or continuous batching for LLMs.",
+      "Load-test throughput and p99 latency across batch sizes and delays at realistic traffic shapes.",
+      "Autoscale on queue depth or GPU utilization, not CPU.",
+      "Consider CPU or smaller GPUs when traffic is too low to fill batches."
+    ],
+    antiPatterns: [
+      "One request per forward pass on a large GPU at a few percent utilization.",
+      "Setting max delay so long that interactive p99 breaks.",
+      "Autoscaling GPU pods on CPU metrics.",
+      "Benchmarking at batch size 64 but serving traffic that never fills a batch."
+    ],
+    triggerPhrases: [
+      "gpu utilization is low",
+      "inference costs too much",
+      "increase model throughput",
+      "batch requests on the server",
+      "serve the model cheaper"
+    ],
+    companionTerms: ["online-vs-batch-inference", "batch-precompute-vs-ondemand-p99"],
+    relatedTerms: ["ttft-vs-tpot-latency", "quantization-fp8-int4", "model-compression-distillation", "kv-cache-prompt-caching"],
+    promptRule: "Enable dynamic or continuous batching with a max queue delay tuned against the p99 SLA under realistic load.",
+    promptAvoid: "batch-size-1 GPU serving or autoscaling GPUs on CPU metrics.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Dynamic batching raises effective capacity per GPU. At the same 300 req/s, batch-1 serving is near saturation and blows the SLA; batching triples capacity and latency stays flat.",
+      xLabel: "Requests per second per GPU",
+      yLabel: "End-to-end latency (ms)",
+      xRange: [0, 1000],
+      yRange: [0, 300],
+      formulaId: "queue-saturation",
+      sliders: [
+        { id: "capacity", label: "Capacity (rises with dynamic batching)", min: 200, max: 1000, step: 20, defaultValue: 320, unit: "req/s" },
+        { id: "inputRate", label: "Traffic", min: 50, max: 950, step: 10, defaultValue: 300, unit: "req/s" },
+        { id: "serviceMs", label: "Per-batch compute + max queue delay", min: 5, max: 40, step: 1, defaultValue: 12, unit: "ms" },
+        { id: "sloMs", label: "Latency SLA", min: 50, max: 250, step: 10, defaultValue: 100, unit: "ms" }
+      ],
+      presets: [
+        { label: "Batch size 1", values: { capacity: 320, serviceMs: 10 } },
+        { label: "Dynamic batching, 5 ms delay", values: { capacity: 960, serviceMs: 15 } }
+      ],
+      readouts: [
+        { id: "utilization", label: "GPU utilization", unit: "%" },
+        { id: "latencyAtRate", label: "Latency at current traffic", unit: "ms" },
+        { id: "maxRateAtSlo", label: "Max traffic within SLA", unit: "req/s" }
+      ]
+    }
+  }
 ];
