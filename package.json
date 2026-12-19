@@ -13,7 +13,8 @@
     "test": "npm run prepare:bundle && vitest run",
     "dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
-    "build:index": "node scripts/run-ts.mjs scripts/build-index.ts"
+    "build:index": "node scripts/run-ts.mjs scripts/build-index.ts",
+    "ci:check": "npm run build --silent && node scripts/ci-guards.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

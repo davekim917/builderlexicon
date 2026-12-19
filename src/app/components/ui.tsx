@@ -59,12 +59,15 @@ export function CopyButton({
   copiedLabel = 'Copied',
   className = 'btn btn-primary',
   ariaLabel,
+  disabled = false,
 }: {
   text: string | (() => string);
   label: ReactNode;
   copiedLabel?: string;
   className?: string;
   ariaLabel?: string;
+  /** e.g. while saved terms are still loading — never copy a partial prompt. */
+  disabled?: boolean;
 }) {
   const { state, copy } = useCopy();
   return (
@@ -73,6 +76,7 @@ export function CopyButton({
       className={`${className} press copy-btn`}
       data-state={state}
       aria-label={ariaLabel}
+      disabled={disabled}
       onClick={() => copy(typeof text === 'function' ? text() : text)}
     >
       <span className="morph">

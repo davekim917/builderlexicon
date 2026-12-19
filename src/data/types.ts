@@ -48,6 +48,10 @@ export interface Voice {
   practitioners: string;
   /** Original one-line summary of the conceptual tradition (never a quote). */
   tradition: string;
+  /** Domain group the voice sits under in the Voice filter (v3 spec §1.3). */
+  primaryDomain: DomainSlug;
+  /** Short plain-English descriptor shown under the name in the Voice filter (v3 spec §1.3, verbatim). */
+  descriptor: string;
 }
 
 export interface Domain {

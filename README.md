@@ -19,10 +19,11 @@ MCP tools (deterministic, read-only, no key): `list_domains`, `search_terms`, `g
 
 | Route | What |
 | --- | --- |
-| `/`, `/domains/:slug`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD; `/?studio=<slug>` opens the Live Studio drawer; ⌘K quick search |
+| `/`, `/domains/:slug`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD; `/?studio=<slug>` opens the Live Studio drawer; `/?domain=<id>&voice=<id>` (and `/domains/:slug?voice=<id>`) server-render filtered views; the grid renders 36 cards, then "Show more terms"; ⌘K quick search |
 | `/api/domains.json` | 12 domains, term counts, canonical voices |
-| `/api/terms.json` | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` |
-| `/api/terms/:slug.json` | one term; 404 includes suggestions |
+| `/api/search-index.json` | compact client index: `{ version, count, entries: [{ s, t, a, d, v, sh }], syn }` (~42 KiB gzip at 384 terms); the browser's only catalog source |
+| `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` |
+| `/api/terms/:slug.json` | one full term (incl. `demoConfig`, resolved `promptRule` / `promptAvoid`); 404 includes suggestions |
 | `/SKILL.md` (`/skill.md` → 301) | verbatim spec §4 skill (≤ 60 lines, CI-gated) |
 | `/cli/datalexicon.mjs` | `node datalexicon.mjs search|get|domains|reframe|sharpen [--json]` |
 | `POST /mcp` | MCP Streamable HTTP (JSON responses, stateless) |
@@ -32,11 +33,12 @@ All links are built from the request origin, so `*.workers.dev` previews self-re
 ## Source of truth
 
 - `src/data/types.ts` + `src/data/schema.ts`: `LexiconTerm`, `VoiceLineage`, the 14-archetype `DemoConfig` union and its Zod mirror (with engine-id refinements)
-- `src/data/domains.ts`, `src/data/voices.ts`: 12 domains (accent tokens, canonical voices) and the 15-voice registry
+- `src/data/domains.ts`, `src/data/voices.ts`: 12 domains (accent tokens, canonical voices) and the 15-voice registry (primary domain + descriptor for the grouped Voice filter)
 - `src/data/domains/<domain>.ts`: terms per domain, aggregated by `src/data/terms.ts` (plus slug aliases)
 - `src/data/catalog.ts`: the 384-slug spec §6 plan (domain, voice tag, archetype) every live term must match
 - `src/data/synonyms.ts`, `src/data/auditRules.ts`: symptom map, concept rules and anti-pattern signatures
-- `scripts/build-index.ts`: validates all terms, compiles the BM25F index (`src/generated/lexiconIndex.ts`) and the client Cmd+K index (`src/generated/searchIndex.ts`)
+- `scripts/build-index.ts`: validates all terms, compiles the BM25F index (`src/generated/lexiconIndex.ts`) and the compact client index (`src/generated/searchIndex.ts`, served at `/api/search-index.json`)
+- Browser data flow: `src/app/catalog.ts` (compact index → cards, filters, voice counts), `src/app/termStore.ts` (full records seeded by SSR or fetched per slug), `src/lib/voiceFilter.ts` (Domain × Voice rules); `src/client.tsx` must never import `src/data/terms.ts` (test + CI guarded)
 - `src/components/demos/`: `DemoRenderer` + 14 archetypes (`archetypes/`) over pure engines (`engines/`); `fixtures.ts` holds the spec §3 sample configs
 - `src/lib/lexicon.ts` (search, reframe, sharpen, JSON-LD, SKILL.md, CLI), `src/router.ts`, `src/worker.ts`, `src/mcp/server.ts`
 
@@ -47,6 +49,7 @@ npm install
 npm run typecheck
 npm test
 npm run build      # search index → vite client → inlined into src/generated/clientBundle.ts → esbuild → dist/worker.js
+npm run ci:check   # build + scripts/ci-guards.mjs: slugs vs scripts/v2-slugs.json, archetypes, voice taxonomy, SKILL.md, index/SSR budgets, guardrails, client bundle
 npm run dev        # build + wrangler dev on :8787
 ```
 

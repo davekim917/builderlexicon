@@ -7,6 +7,9 @@
 import { BRAND, originUrls } from './config/brand';
 import { DOMAINS, getDomain, isDomainId } from './data/domains';
 import { isVoiceId, VOICE_IDS } from './data/voices';
+import type { DomainSlug, VoiceId } from './data/types';
+import { buildVoiceMatrix, normalizeFilters } from './lib/voiceFilter';
+import { SEARCH_INDEX } from './generated/searchIndex';
 import { TERMS, getTerm, resolveSlug } from './data/terms';
 import {
   buildCliScript,
@@ -18,6 +21,7 @@ import {
   domainsToApi,
   searchPage,
   termToApi,
+  termToFullApi,
   termsAsText,
 } from './lib/lexicon';
 import { handleMcp } from './mcp/server';
@@ -73,10 +77,26 @@ function memoPage(key: string, render: () => string): string {
   return html;
 }
 
-function homeHtml(origin: string, studio?: string) {
+/** Domain × voice counts over the live catalog, for validating ?domain= / ?voice= deep links. */
+const MATRIX = buildVoiceMatrix(TERMS.map((t) => ({ d: t.domain, v: t.voiceLineage.voiceId })));
+/** GET /api/search-index.json body: the compact client index, serialized once per isolate (no pretty-printing). */
+let searchIndexBody: string | undefined;
+
+interface ListFilters {
+  domain?: DomainSlug;
+  voice?: VoiceId;
+}
+
+/** Untrusted ?domain= / ?voice= → valid filters; unknown values drop and a 0-result pair drops the voice. */
+function listFilters(params: URLSearchParams, fixedDomain?: DomainSlug): ListFilters {
+  const f = normalizeFilters(MATRIX, params.get('domain'), params.get('voice'), fixedDomain);
+  return { ...(f.domain !== 'all' && !fixedDomain ? { domain: f.domain } : {}), ...(f.voice !== 'all' ? { voice: f.voice } : {}) };
+}
+
+function homeHtml(origin: string, studio?: string, filters: ListFilters = {}) {
   const u = originUrls(origin);
   return renderPage(
-    { route: { kind: 'home', ...(studio ? { studio } : {}) }, origin },
+    { route: { kind: 'home', ...(studio ? { studio } : {}), ...filters }, origin, ...(studio ? { seed: [getTerm(studio)!] } : {}) },
     {
       title: `${BRAND.name} — ${BRAND.tagline}`,
       description: BRAND.description,
@@ -91,7 +111,7 @@ function termHtml(origin: string, slug: string) {
   const u = originUrls(origin);
   const domain = DOMAINS.find((d) => d.id === t.domain)!;
   return renderPage(
-    { route: { kind: 'term', slug }, origin },
+    { route: { kind: 'term', slug }, origin, seed: [t] },
     {
       title: `${t.term} — ${BRAND.name}`,
       description: `${t.definition} Live demo, typical values and agent anti-patterns.`,
@@ -112,11 +132,11 @@ function termHtml(origin: string, slug: string) {
   );
 }
 
-function domainHtml(origin: string, id: string) {
+function domainHtml(origin: string, id: string, voice?: VoiceId) {
   const d = getDomain(id)!;
   const u = originUrls(origin);
   return renderPage(
-    { route: { kind: 'domain', domain: d.id }, origin },
+    { route: { kind: 'domain', domain: d.id, ...(voice ? { voice } : {}) }, origin },
     {
       title: `${d.name} — ${BRAND.name}`,
       description: `${d.description} Live demos, voice lineage and agent anti-patterns for every term.`,
@@ -184,7 +204,8 @@ export async function handle(request: Request): Promise<Response> {
   if (path === '/') {
     const studioParam = url.searchParams.get('studio');
     const studio = studioParam ? resolveSlug(studioParam) : undefined;
-    return respond(memoPage(`${origin}|home|${studio ?? ''}`, () => homeHtml(origin, studio)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+    const f = listFilters(url.searchParams);
+    return respond(memoPage(`${origin}|home|${studio ?? ''}|${f.domain ?? ''}|${f.voice ?? ''}`, () => homeHtml(origin, studio, f)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
   const termMatch = path.match(/^\/terms\/([^/]+?)(\/)?$/);
   if (termMatch) {
@@ -200,8 +221,9 @@ export async function handle(request: Request): Promise<Response> {
     const raw = decodeURIComponent(domainMatch[1]);
     const id = raw.toLowerCase();
     if (!isDomainId(id)) return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
-    if (id !== raw || domainMatch[2]) return redirect(`/domains/${id}`);
-    return respond(memoPage(`${origin}|domain|${id}`, () => domainHtml(origin, id)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+    if (id !== raw || domainMatch[2]) return redirect(`/domains/${id}${url.search}`);
+    const { voice } = listFilters(url.searchParams, id);
+    return respond(memoPage(`${origin}|domain|${id}|${voice ?? ''}`, () => domainHtml(origin, id, voice)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
 
   // ── API ──
@@ -209,7 +231,11 @@ export async function handle(request: Request): Promise<Response> {
     const domains = domainsToApi(origin);
     return json({ version: BRAND.version, count: domains.length, domains });
   }
-  if (path === '/api/terms.json') {
+  if (path === '/api/search-index.json') {
+    searchIndexBody ??= JSON.stringify(SEARCH_INDEX);
+    return respond(searchIndexBody, { type: 'application/json; charset=utf-8', cors: true });
+  }
+  if (path === '/api/terms.json' || path === '/api/terms' || path === '/api/terms/') {
     const p = url.searchParams;
     const domain = p.get('domain');
     const voice = p.get('voice');
@@ -245,7 +271,7 @@ export async function handle(request: Request): Promise<Response> {
     const raw = decodeURIComponent(apiTerm[1]);
     const slug = resolveSlug(raw);
     if (!slug) return json({ error: 'not_found', slug: raw, suggestions: closestSlugs(raw, 3) }, 404);
-    return json({ ...termToApi(getTerm(slug)!, origin), ...(slug !== raw ? { resolvedFrom: raw } : {}) });
+    return json({ ...termToFullApi(getTerm(slug)!, origin), ...(slug !== raw ? { resolvedFrom: raw } : {}) });
   }
 
   // ── agent surfaces ──
