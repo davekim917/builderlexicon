@@ -1,6 +1,6 @@
 import type { LexiconTerm } from '../types';
 
-/** Product & Behavior Analytics (32 of 32). */
+/** Product & Behavior Analytics (60 of 60). */
 export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "funnel-conversion-window",
@@ -128,7 +128,9 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "sessions",
       "session stitching",
       "inactivity timeout",
-      "visit grouping"
+      "visit grouping",
+      "inactivity-timeout-session",
+      "30-min-session-window"
     ],
     domain: "product-behavior-analytics",
     short: "Group events into visits by starting a new session after an inactivity gap (commonly 30 min).",
@@ -773,7 +775,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "growth-accounting-quick-ratio",
     term: "Growth Accounting (New, Retained, Resurrected, Churned)",
-    aka: ["growth accounting", "user quick ratio", "MAU decomposition", "new retained resurrected churned", "active user bridge"],
+    aka: ["mau-waterfall", "user quick ratio", "MAU decomposition", "new-retained-resurrected-churned", "active user bridge"],
     domain: "product-behavior-analytics",
     short: "Split the change in active users into new, retained, resurrected and churned, and summarize it with the quick ratio.",
     definition: "Growth accounting decomposes the change in active users between two periods into new users, resurrected users who were dormant and came back, retained users and churned users, so that actives now = actives before + new + resurrected − churned. The quick ratio, (new + resurrected) ÷ churned, summarizes growth efficiency: two products with identical net growth can be in very different health if one must replace a large churned base every period. The same identity extends to revenue by adding expansion and contraction.",
@@ -1115,7 +1117,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "identity-stitching-anon-auth",
     term: "Cross-Device Identity Stitching (Anonymous → Authenticated)",
-    aka: ["identity stitching", "anonymous to known merge", "user stitching", "identify call", "anonymous_id mapping"],
+    aka: ["alias-merge-graph", "anonymous to known merge", "retroactive-user-stitching", "identify call", "anonymous_id mapping"],
     domain: "product-behavior-analytics",
     short: "Map anonymous device ids to the authenticated user so pre-signup and cross-device events roll up to one person.",
     definition: "Identity stitching links events captured under an anonymous device or cookie id to the authenticated user id once the person signs up or logs in, so pre-signup behavior and activity across devices roll up to one person. It is usually implemented as an identity map from every anonymous_id to a canonical user id, applied retroactively at model time. Without stitching, unique-user counts are inflated, pre-signup funnel steps are orphaned and cross-device journeys look like separate people.",
@@ -2762,6 +2764,2119 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       ],
       toggles: [{ id: "adjust", label: "Compare within prior-engagement strata", defaultChecked: false }],
       verdictLabels: { pass: "Estimate isolates the feature's effect", fail: "Self-selection inflates the feature's effect" }
+    }
+  },
+  {
+    slug: "n-day-vs-unbounded-vs-bracket-retention",
+    term: "N-Day vs. Unbounded (Rolling) vs. Bracket Retention",
+    aka: ["day-n retention", "unbounded retention", "on-or-after retention", "bracket retention", "classic vs rolling retention"],
+    domain: "product-behavior-analytics",
+    short: "Exact Day-N, Day-N-or-later and week-bracket retention are different metrics; name which one.",
+    definition: "N-day retention counts users active on exactly day N after signup, unbounded (rolling) retention counts users active on day N or any later day, and bracket retention counts users active at least once inside a window such as days 7–13. For the same cohort the three give very different numbers: exact-day is the lowest and noisiest for products used less than daily, while unbounded is the highest and keeps rising until the cohort has fully aged. A retention figure without its definition, window and maturity rule cannot be compared across tools, teams or benchmarks.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Retention practice in the growth tradition treats the retention definition as part of the metric, choosing exact-day, bracket or unbounded counting to match how often the product is naturally used."
+    },
+    typicalValues: [
+      "For one cohort and one N: exact Day-N ≤ bracket ≤ unbounded, always",
+      "Daily-use products can report exact Day-N; weekly or monthly products should use brackets sized to their natural cadence",
+      "Unbounded retention for a young cohort is provisional until the cohort ages past the reporting horizon"
+    ],
+    implementationNotes: [
+      "Name the definition in the metric itself: d7_exact, d7_14_bracket or d7_plus_unbounded, never just d7_retention.",
+      "Size brackets to the natural usage interval (weekly brackets for a weekly product) so one missed day does not count as churn.",
+      "Freeze unbounded retention at a fixed horizon (for example day 90) so older cohorts are not favored by extra observation time.",
+      "Mask cells whose window has not closed instead of showing them as 0%."
+    ],
+    antiPatterns: [
+      "Comparing an Amplitude unbounded Day-30 figure with a warehouse exact Day-30 figure and reporting a retention drop.",
+      "Using exact Day-7 for a weekly product, so a user active on days 6 and 8 counts as churned.",
+      "Benchmarking against a public retention number without knowing whether it was exact, bracket or unbounded.",
+      "Showing unbounded retention for last week's cohort next to last quarter's as if both were final."
+    ],
+    triggerPhrases: [
+      "what is our day 7 retention",
+      "d30 retention is different in amplitude and sql",
+      "is our week 1 retention good",
+      "retention numbers don't match between tools",
+      "rolling retention vs classic retention",
+      "how should we define retention"
+    ],
+    companionTerms: ["cohort-retention", "day-0-eligibility-maturity-filter", "natural-usage-frequency"],
+    relatedTerms: ["retention-flattening-asymptote", "cohort-vs-calendar-aggregation", "habit-loop-inter-event-cadence", "cohort-triangle-retention-matrix", "right-censoring-bias"],
+    promptRule: "State whether retention is exact Day-N, bracket or unbounded, with its window and cohort maturity rule, before comparing any two retention numbers.",
+    promptAvoid: "unlabeled d7 or d30 retention compared across tools or benchmarks.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Same four weekly cohorts, three definitions. Week-1 Day-28 retention reads 7% exact, 19% bracket and 26% unbounded. Dashes mark windows that have not closed; unbounded cells for young cohorts are still rising.",
+      rowLabels: ["Week-1 cohort", "Week-2 cohort", "Week-3 cohort", "Week-4 cohort"],
+      colLabels: ["Day 1", "Day 7", "Day 14", "Day 28"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "exact",
+          label: "Exact Day-N",
+          cells: [
+            [
+              { value: 32, display: "32%", detail: "Active on exactly day 1" },
+              { value: 12, display: "12%", detail: "Active on exactly day 7; misses users active on days 6 or 8" },
+              { value: 9, display: "9%", detail: "Active on exactly day 14" },
+              { value: 7, display: "7%", detail: "Active on exactly day 28" }
+            ],
+            [
+              { value: 30, display: "30%", detail: "Active on exactly day 1" },
+              { value: 11, display: "11%", detail: "Active on exactly day 7" },
+              { value: 8, display: "8%", detail: "Active on exactly day 14" },
+              { value: 7, display: "7%", detail: "Active on exactly day 28" }
+            ],
+            [
+              { value: 33, display: "33%", detail: "Active on exactly day 1" },
+              { value: 12, display: "12%", detail: "Active on exactly day 7" },
+              { value: 9, display: "9%", detail: "Active on exactly day 14" },
+              { value: 0, display: "—", detail: "Cohort is younger than 28 days: excluded, not 0%", state: "pruned" }
+            ],
+            [
+              { value: 31, display: "31%", detail: "Active on exactly day 1" },
+              { value: 11, display: "11%", detail: "Active on exactly day 7" },
+              { value: 0, display: "—", detail: "Cohort is younger than 14 days: excluded, not 0%", state: "pruned" },
+              { value: 0, display: "—", detail: "Cohort is younger than 28 days: excluded, not 0%", state: "pruned" }
+            ]
+          ],
+          summaryReadout: { label: "Week-1 cohort, Day 28", value: "7%" }
+        },
+        {
+          id: "bracket",
+          label: "Bracket (day N to N+6)",
+          cells: [
+            [
+              { value: 32, display: "32%", detail: "Day-1 bracket is the single day 1" },
+              { value: 27, display: "27%", detail: "Active at least once on days 7–13" },
+              { value: 23, display: "23%", detail: "Active at least once on days 14–20" },
+              { value: 19, display: "19%", detail: "Active at least once on days 28–34" }
+            ],
+            [
+              { value: 30, display: "30%", detail: "Day-1 bracket is the single day 1" },
+              { value: 25, display: "25%", detail: "Active at least once on days 7–13" },
+              { value: 21, display: "21%", detail: "Active at least once on days 14–20" },
+              { value: 18, display: "18%", detail: "Active at least once on days 28–34" }
+            ],
+            [
+              { value: 33, display: "33%", detail: "Day-1 bracket is the single day 1" },
+              { value: 27, display: "27%", detail: "Active at least once on days 7–13" },
+              { value: 22, display: "22%", detail: "Active at least once on days 14–20" },
+              { value: 0, display: "—", detail: "Days 28–34 have not all elapsed: excluded", state: "pruned" }
+            ],
+            [
+              { value: 31, display: "31%", detail: "Day-1 bracket is the single day 1" },
+              { value: 26, display: "26%", detail: "Active at least once on days 7–13" },
+              { value: 0, display: "—", detail: "Days 14–20 have not all elapsed: excluded", state: "pruned" },
+              { value: 0, display: "—", detail: "Days 28–34 have not all elapsed: excluded", state: "pruned" }
+            ]
+          ],
+          summaryReadout: { label: "Week-1 cohort, Day 28", value: "19%" }
+        },
+        {
+          id: "unbounded",
+          label: "Unbounded (day N or later)",
+          cells: [
+            [
+              { value: 48, display: "48%", detail: "Active on day 1 or any later day" },
+              { value: 36, display: "36%", detail: "Active on day 7 or any later day" },
+              { value: 31, display: "31%", detail: "Active on day 14 or any later day" },
+              { value: 26, display: "26%", detail: "Active on day 28 or any later day (frozen at day 42)" }
+            ],
+            [
+              { value: 46, display: "46%", detail: "Active on day 1 or any later day" },
+              { value: 34, display: "34%", detail: "Active on day 7 or any later day" },
+              { value: 29, display: "29%", detail: "Active on day 14 or any later day" },
+              { value: 24, display: "24%", detail: "Active on day 28 or later; still rising as late returners arrive", state: "warn" }
+            ],
+            [
+              { value: 44, display: "44%", detail: "Active on day 1 or later; still rising", state: "warn" },
+              { value: 33, display: "33%", detail: "Active on day 7 or later; still rising", state: "warn" },
+              { value: 26, display: "26%", detail: "Active on day 14 or later; still rising", state: "warn" },
+              { value: 0, display: "—", detail: "Day 28 not reached yet: excluded", state: "pruned" }
+            ],
+            [
+              { value: 40, display: "40%", detail: "Active on day 1 or later; still rising", state: "warn" },
+              { value: 29, display: "29%", detail: "Active on day 7 or later; still rising", state: "warn" },
+              { value: 0, display: "—", detail: "Day 14 not reached yet: excluded", state: "pruned" },
+              { value: 0, display: "—", detail: "Day 28 not reached yet: excluded", state: "pruned" }
+            ]
+          ],
+          summaryReadout: { label: "Week-1 cohort, Day 28", value: "26%" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "account-level-vs-seat-level-retention",
+    term: "B2B Account-Level vs. User/Seat-Level Retention",
+    aka: ["account retention", "seat retention", "user-level churn in b2b", "logo vs user retention", "seat rotation"],
+    domain: "product-behavior-analytics",
+    short: "In B2B, users rotate inside retained accounts; report account, seat and user retention apart.",
+    definition: "B2B products are bought by accounts but used by people, and people leave jobs, change teams and hand seats to colleagues while the account keeps paying. User-level retention therefore reads as heavy churn even when every customer renews, whereas account-level retention can hide a shrinking active footprint inside each customer. Report account (logo) retention, net active seats per account and user retention as separate lines, and pick the unit that matches the decision.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth practice for B2B products separates the buyer unit from the user unit, since retention loops run through accounts that pay and through people who build the habit."
+    },
+    typicalValues: [
+      "Account active in a period = at least one qualified active seat in that period",
+      "Expect user-level retention well below account-level retention in B2B with normal staff turnover",
+      "Track net active seats per retained account as the leading signal of contraction"
+    ],
+    implementationNotes: [
+      "Model account_id on every event (via the user-to-account membership table) so both grains come from one source.",
+      "Compute account retention as any qualified seat active in both periods, not as the same users active.",
+      "Report net active seats per account (period 2 ÷ period 1) alongside logo retention to surface contraction.",
+      "Handle users who belong to several accounts explicitly instead of letting a join fan them out."
+    ],
+    antiPatterns: [
+      "Flagging a B2B product as failing on user churn while every account renewed with new seat holders.",
+      "Reporting 100% account retention while active seats per account halved.",
+      "Joining users to accounts without handling multi-account users, double-counting their activity.",
+      "Applying consumer DAU/MAU benchmarks to a seat-based workplace tool."
+    ],
+    triggerPhrases: [
+      "user churn is high but accounts renew",
+      "b2b retention definition",
+      "should we measure retention by account or user",
+      "seats keep changing inside accounts",
+      "enterprise customers look like they churn",
+      "account level retention sql"
+    ],
+    companionTerms: ["logo-vs-net-dollar-retention", "qualified-active-user-definition", "usage-based-seat-utilization-curve"],
+    relatedTerms: ["cohort-retention", "expansion-contraction-mrr", "table-grain", "customer-health-score"],
+    promptRule: "Report B2B retention at account, net-seat and user grain separately and say which grain the decision needs.",
+    promptAvoid: "judging a seat-based B2B product on individual user churn alone.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Eight seats across three accounts. Same people retained: 16.7%. Net active seats: 50%. Accounts with any active seat: 66.7%. Acme swapped both seat holders and still renewed.",
+      leftTable: {
+        name: "seat_activity",
+        columns: ["account_id", "user_id", "active_jan", "active_apr"],
+        rows: [
+          ["acme", "u1", 1, 0],
+          ["acme", "u2", 1, 0],
+          ["acme", "u3", 0, 1],
+          ["acme", "u4", 0, 1],
+          ["beta", "u5", 1, 1],
+          ["beta", "u6", 1, 0],
+          ["corvo", "u7", 1, 0],
+          ["corvo", "u8", 1, 0]
+        ]
+      },
+      modes: [
+        {
+          id: "user",
+          label: "User-level retention",
+          sqlSnippet: "SELECT COUNT(*) FILTER (WHERE active_jan = 1 AND active_apr = 1)::numeric\n     / COUNT(*) FILTER (WHERE active_jan = 1) AS user_retention\nFROM seat_activity;",
+          outputColumns: ["jan_users", "retained_users", "user_retention"],
+          outputRows: [[6, 1, "16.7%"]],
+          status: "warn",
+          metricReadout: { label: "User retention", value: "16.7%", delta: "Reads as heavy churn" }
+        },
+        {
+          id: "seats",
+          label: "Net active seats per account",
+          sqlSnippet: "SELECT account_id,\n       SUM(active_jan) AS seats_jan,\n       SUM(active_apr) AS seats_apr\nFROM seat_activity\nGROUP BY account_id;",
+          outputColumns: ["account_id", "seats_jan", "seats_apr"],
+          outputRows: [["acme", 2, 2], ["beta", 2, 1], ["corvo", 2, 0]],
+          status: "warn",
+          metricReadout: { label: "Net seat retention", value: "50%", delta: "3 of 6 seats" },
+          highlightRows: [1]
+        },
+        {
+          id: "account",
+          label: "Account-level retention",
+          sqlSnippet: "WITH acct AS (\n  SELECT account_id, MAX(active_jan) AS jan, MAX(active_apr) AS apr\n  FROM seat_activity GROUP BY account_id\n)\nSELECT SUM(jan * apr)::numeric / SUM(jan) AS account_retention FROM acct;",
+          outputColumns: ["jan_accounts", "retained_accounts", "account_retention"],
+          outputRows: [[3, 2, "66.7%"]],
+          status: "ok",
+          metricReadout: { label: "Account retention", value: "66.7%", delta: "Only corvo churned" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "rolling-28d-vs-calendar-mau",
+    term: "Rolling 28-Day Active vs. Calendar-Month MAU",
+    aka: ["rolling 28-day actives", "calendar month mau", "28-day mau", "february dip", "days-in-month bias"],
+    domain: "product-behavior-analytics",
+    short: "Calendar months run 28–31 days, so MAU and monthly sums dip in February; use fixed windows.",
+    definition: "Calendar-month MAU counts distinct users active in a month whose length varies from 28 to 31 days, so February mechanically shows fewer actives and roughly 9.7% fewer events or sessions (28 ÷ 31) than a 31-day month with identical behavior. Distinct users dip less than sums because frequent users are caught in any window, but monthly-cadence products still lose reach in short months. A rolling 28-day active count (L28) has a fixed length and always contains four of each weekday, which removes both the day-count and the weekday-mix artifacts from trend lines.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Engagement measurement in the growth tradition prefers fixed-length activity windows so that trend changes reflect user behavior rather than calendar arithmetic."
+    },
+    typicalValues: [
+      "Summed monthly metrics: February is about 9.7% below a 31-day month by day count alone (28 ÷ 31)",
+      "28-day windows contain exactly four of every weekday; calendar months do not",
+      "Use L28 (or L7 for weekly products) for trends; keep calendar MAU only for finance-aligned reporting"
+    ],
+    implementationNotes: [
+      "Compute L28 actives from a date spine: distinct users with a qualified action in the 28 days ending on each date.",
+      "When calendar MAU is required, also show it normalized per day or alongside L28 for the month's last day.",
+      "Compare months year over year (February to February) when only calendar figures exist.",
+      "Annotate leap years: February 2028 has 29 days and shifts the comparison base."
+    ],
+    antiPatterns: [
+      "Escalating a February MAU decline that disappears in March with no product change.",
+      "Comparing summed monthly sessions across months of different lengths without normalizing per day.",
+      "Mixing a rolling 30-day definition in one tool with calendar months in another.",
+      "Computing DAU/MAU with calendar MAU, so stickiness rises every February."
+    ],
+    triggerPhrases: [
+      "mau dropped in february",
+      "monthly actives dip every february",
+      "rolling 28 day vs calendar month",
+      "why is mau lower this month",
+      "should mau be calendar month",
+      "monthly sessions down but daily flat"
+    ],
+    companionTerms: ["dau-wau-mau-stickiness", "cohort-vs-calendar-aggregation", "qualified-active-user-definition"],
+    relatedTerms: ["period-over-period-calendar-parity", "date-spine-gap-filling", "l-ness-histogram-stickiness-shape", "natural-usage-frequency"],
+    promptRule: "Trend active users on fixed-length rolling windows such as L28 and normalize any calendar-month figure for days in the month.",
+    promptAvoid: "reporting a February calendar-MAU dip as a behavior change.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Distinct actives accumulate as the window widens. In the monthly-use preset reach still climbs past day 31, so a 28-day February counts fewer actives with no behavior change; fixed 28-day windows remove it.",
+      xLabel: "Counting window (days)",
+      yLabel: "Distinct actives seen (% of long-run reach)",
+      xRange: [1, 35],
+      yRange: [0, 100],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "Days to see half of reach", min: 2, max: 20, step: 1, defaultValue: 8, unit: "days" },
+        { id: "steepness", label: "Accumulation speed", min: 0.06, max: 0.6, step: 0.02, defaultValue: 0.2 }
+      ],
+      presets: [
+        { label: "Daily-habit product", values: { midpoint: 3, steepness: 0.5 } },
+        { label: "Weekly-use product", values: { midpoint: 8, steepness: 0.2 } },
+        { label: "Monthly-use product", values: { midpoint: 14, steepness: 0.1 } }
+      ],
+      readouts: [
+        { id: "x90", label: "Window needed to see 90% of reach", unit: "days" },
+        { id: "slopeAtMid", label: "Reach added per extra day at the midpoint", unit: "pp" }
+      ]
+    }
+  },
+  {
+    slug: "qualified-active-user-definition",
+    term: "Qualified Active User (Core Action vs. Passive Open)",
+    aka: ["qualified active", "core action active", "meaningful active user", "passive open", "login-only active"],
+    domain: "product-behavior-analytics",
+    short: "Count a user active only after a value-creating core action, not opens, pings or refreshes.",
+    definition: "A qualified active user is someone who performed at least one core action that delivers the product's value in the period, such as creating a document or completing a task, rather than anyone who fired any event. Push-notification opens, background refreshes, token renewals and login-only sessions inflate DAU and retention while measuring no value received. The qualifying action list should be explicit, versioned and shared by every DAU, retention and stickiness metric.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth practice anchors engagement on the core value action, so active-user metrics track value received instead of app traffic."
+    },
+    typicalValues: [
+      "Exclude system-initiated events (background refresh, token renewal, silent push) from every active definition",
+      "Qualified DAU commonly lands well below any-event DAU; a large gap is the signal, not a bug",
+      "Keep the core-action list short (one to five events) and versioned"
+    ],
+    implementationNotes: [
+      "Tag each event in the tracking plan as core, supporting, passive or system.",
+      "Define active as any core event in the window, and publish that definition in the semantic layer.",
+      "Backfill history with the new definition and show both series for one overlap period when switching.",
+      "Review the core-action list when the product's value proposition changes."
+    ],
+    antiPatterns: [
+      "Counting COUNT(DISTINCT user_id) over every event as DAU.",
+      "Treating a notification open that bounces in two seconds as an active day.",
+      "Letting each team pick its own qualifying events, producing incomparable retention curves.",
+      "Adding a new auto-fired event and watching DAU jump with no change in usage."
+    ],
+    triggerPhrases: [
+      "dau looks inflated",
+      "what counts as an active user",
+      "push notifications boost dau",
+      "users open the app but do nothing",
+      "define active user",
+      "dau went up but nothing changed"
+    ],
+    companionTerms: ["dau-wau-mau-stickiness", "event-taxonomy-object-action", "metric-gaming-goodharts-law"],
+    relatedTerms: ["activation-aha-moment", "bot-traffic-telemetry-filtering", "micro-vs-macro-conversions", "metric-registry"],
+    promptRule: "Define active users by an explicit, versioned list of core value actions and exclude passive and system-initiated events.",
+    promptAvoid: "counting any event, open or ping as active usage.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Six users fired events today. Only two did something valuable. Dropping system events alone still counts u4's login-only visit; the core-action list is what makes DAU honest.",
+      leftTable: {
+        name: "events_today",
+        columns: ["user_id", "event_name", "initiated_by"],
+        rows: [
+          ["u1", "app_opened", "push"],
+          ["u1", "project_created", "user"],
+          ["u2", "app_opened", "push"],
+          ["u3", "feed_refreshed", "system"],
+          ["u4", "logged_in", "user"],
+          ["u5", "report_shared", "user"],
+          ["u6", "app_opened", "push"]
+        ]
+      },
+      modes: [
+        {
+          id: "any-event",
+          label: "Any event",
+          sqlSnippet: "SELECT COUNT(DISTINCT user_id) AS dau\nFROM events_today;",
+          outputColumns: ["dau", "users"],
+          outputRows: [[6, "u1, u2, u3, u4, u5, u6"]],
+          status: "error",
+          metricReadout: { label: "DAU", value: "6", delta: "Includes pushes and refreshes" }
+        },
+        {
+          id: "user-initiated",
+          label: "User-initiated only",
+          sqlSnippet: "SELECT COUNT(DISTINCT user_id) AS dau\nFROM events_today\nWHERE initiated_by = 'user';",
+          outputColumns: ["dau", "users"],
+          outputRows: [[3, "u1, u4, u5"]],
+          status: "warn",
+          metricReadout: { label: "DAU", value: "3", delta: "u4 only logged in" }
+        },
+        {
+          id: "qualified",
+          label: "Qualified (core action)",
+          sqlSnippet: "SELECT COUNT(DISTINCT user_id) AS qualified_dau\nFROM events_today\nWHERE event_name IN ('project_created', 'report_shared', 'task_completed');",
+          outputColumns: ["qualified_dau", "users"],
+          outputRows: [[2, "u1, u5"]],
+          status: "ok",
+          metricReadout: { label: "Qualified DAU", value: "2", delta: "−67% vs any-event" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "day-0-eligibility-maturity-filter",
+    term: "Cohort Maturity & Right-Edge Eligibility Filter",
+    aka: ["cohort maturity filter", "right-edge eligibility", "immature cohort exclusion", "eligible denominator", "day-0 eligibility"],
+    domain: "product-behavior-analytics",
+    short: "Only users who have had the full N days belong in a Day-N retention or conversion denominator.",
+    definition: "A Day-N metric is only defined for users whose signup is at least N days before the as-of date; recent signups have not had the chance to return or convert yet and count as failures if left in the denominator. Including them drags the latest cohorts and blended averages down and makes every product improvement look like a decline at the right edge of the chart. The eligibility filter signup_date ≤ as_of_date − N belongs in every Day-N retention, activation and conversion query.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Cohort analysis in the growth tradition compares users only once they have had equal time to show the behavior being measured."
+    },
+    typicalValues: [
+      "Eligibility rule: signup_date ≤ as_of_date − N days (plus any data-latency buffer)",
+      "Add a one- to three-day buffer when late-arriving mobile events are common",
+      "Blended Day-30 figures without the filter understate retention whenever signups are growing"
+    ],
+    implementationNotes: [
+      "Parameterize the filter by N and the as-of date so every Day-N metric shares it.",
+      "Show immature cells as blank in cohort tables rather than as 0%.",
+      "Report the eligible denominator next to the rate so readers see how many users qualify.",
+      "Apply the same rule to conversion-window funnels: exclude users whose window is still open."
+    ],
+    antiPatterns: [
+      "AVG(returned_by_day_30) over all signups including last week's.",
+      "Concluding that the newest cohort retains worse when it simply has not aged.",
+      "Comparing a growing month's blended Day-30 rate with a flat month's.",
+      "Filling immature cohort cells with 0 so the heatmap looks complete."
+    ],
+    triggerPhrases: [
+      "recent cohorts look worse",
+      "day 30 retention keeps dropping",
+      "latest cohort retention is low",
+      "should new signups be in the denominator",
+      "right edge of the retention chart dips",
+      "conversion rate dropped for this month's signups"
+    ],
+    companionTerms: ["cohort-retention", "n-day-vs-unbounded-vs-bracket-retention", "funnel-conversion-window"],
+    relatedTerms: ["right-censoring-bias", "time-to-convert-survival-funnel", "survivorship-bias", "late-arriving-data"],
+    promptRule: "Restrict every Day-N denominator to users whose signup is at least N days before the as-of date.",
+    promptAvoid: "counting not-yet-eligible recent signups as non-retained.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "As of 2026-03-31, three March signups have not reached day 30 yet but count as failures in the naive query. Filtering to eligible users moves Day-30 retention from 42.9% to 75.0%.",
+      leftTable: {
+        name: "signups",
+        columns: ["user_id", "signup_date", "returned_by_day_30"],
+        rows: [
+          ["u1", "2026-01-10", 1],
+          ["u2", "2026-01-22", 0],
+          ["u3", "2026-02-05", 1],
+          ["u4", "2026-02-20", 1],
+          ["u5", "2026-03-08", 0],
+          ["u6", "2026-03-15", 0],
+          ["u7", "2026-03-25", 0]
+        ]
+      },
+      modes: [
+        {
+          id: "naive",
+          label: "All signups",
+          sqlSnippet: "SELECT COUNT(*) AS users,\n       AVG(returned_by_day_30) AS d30_retention\nFROM signups;",
+          outputColumns: ["users", "d30_retention"],
+          outputRows: [[7, "42.9%"]],
+          status: "error",
+          metricReadout: { label: "Day-30 retention", value: "42.9%", delta: "Includes 3 ineligible users" }
+        },
+        {
+          id: "eligible",
+          label: "Eligible (aged ≥ 30 days)",
+          sqlSnippet: "SELECT COUNT(*) AS users,\n       AVG(returned_by_day_30) AS d30_retention\nFROM signups\nWHERE signup_date <= DATE '2026-03-31' - 30;",
+          outputColumns: ["users", "d30_retention"],
+          outputRows: [[4, "75.0%"]],
+          status: "ok",
+          metricReadout: { label: "Day-30 retention", value: "75.0%", delta: "+32.1 pp" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "l-ness-histogram-stickiness-shape",
+    term: "L28 / L30 Histogram & Bimodal Usage Shape",
+    aka: ["l28 histogram", "lness", "days active histogram", "bimodal engagement", "smile curve usage"],
+    domain: "product-behavior-analytics",
+    short: "Plot users by days active out of 28; one DAU/MAU average can hide casual and power modes.",
+    definition: "An L28 histogram buckets monthly actives by how many of the last 28 days they were active, from 1 to 28. DAU/MAU equals the mean of that distribution divided by 28, so a product with a casual majority and a dedicated power-user tail can share a stickiness ratio with a product where everyone uses it about half the time. The shape decides the strategy: a smile (bimodal) curve calls for separate casual and power-user plays, while a single hump calls for moving the whole distribution.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Engagement analysis in the growth tradition reads the whole distribution of active days rather than one ratio, because different user modes need different growth levers."
+    },
+    typicalValues: [
+      "DAU/MAU = mean(L28) ÷ 28, so the ratio cannot reveal the shape",
+      "Use L7 for weekly-cadence products and L28 for daily or monthly ones",
+      "Track the share in the top buckets (for example 20+ of 28 days) as a power-user KPI"
+    ],
+    implementationNotes: [
+      "Compute days_active over the trailing 28 days per monthly active user from qualified actions only.",
+      "Bucket into 28 bars (or 4-day groups) and plot share of monthly actives.",
+      "Compare histograms across segments and cohorts instead of comparing DAU/MAU alone.",
+      "Alert on shape change (PSI or KS) as well as on the mean."
+    ],
+    antiPatterns: [
+      "Reporting stable DAU/MAU while casual users churn and power users intensify.",
+      "Setting one engagement target for a product whose users fall into two distinct modes.",
+      "Building the histogram from any-event activity, so background pings fill the top buckets.",
+      "Comparing L28 shapes across products with very different natural usage cadence."
+    ],
+    triggerPhrases: [
+      "dau mau is flat but something changed",
+      "how sticky is our product",
+      "are we a daily or weekly product",
+      "power users vs casual users",
+      "distribution of days active",
+      "stickiness ratio is misleading"
+    ],
+    companionTerms: ["power-user-curve-l7", "dau-wau-mau-stickiness", "qualified-active-user-definition"],
+    relatedTerms: ["natural-usage-frequency", "habit-loop-inter-event-cadence", "mean-vs-median-skewed", "distribution-anomaly-monitor"],
+    promptRule: "Show the L28 (or L7) days-active histogram alongside DAU/MAU and act on its shape, not the average alone.",
+    promptAvoid: "treating one DAU/MAU ratio as a full description of engagement.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Squeeze the spread to turn a casual-plus-power-user smile into one hump. The mean, and so DAU/MAU, barely moves while PSI flags a completely different user mix.",
+      metricLabel: "Share of monthly actives",
+      baselineBins: [34, 12, 7, 5, 6, 11, 25],
+      binLabels: ["1–4 days", "5–8", "9–12", "13–16", "17–20", "21–24", "25–28"],
+      sliders: [
+        { id: "spread", label: "Spread around the average user", min: 0.3, max: 1, step: 0.1, defaultValue: 1 }
+      ],
+      statLabel: "PSI",
+      alertThreshold: 0.25
+    }
+  },
+  {
+    slug: "feature-retention-lift-propensity",
+    term: "Feature Retention Lift (Controlled for Activity Bias)",
+    aka: ["feature retention lift", "feature usage lift", "activity-adjusted lift", "power-user activity bias", "matched feature lift"],
+    domain: "product-behavior-analytics",
+    short: "Feature retention lift counts only with prior activity held fixed; power users adopt more.",
+    definition: "Feature retention lift compares retention of users who adopted a feature with comparable users who did not, where comparable means matched or stratified on activity before adoption. Heavy users discover and adopt more features and also retain better regardless, so the raw adopter gap mostly measures who adopts. The reportable lift is the within-stratum (or matched, or randomized) difference; the raw gap belongs in the report only as the upper bound it is.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Retention & Engagement",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Experimentation and causal practice treat adoption as self-assigned treatment, so the effect is estimated by intervention or by adjustment for the pre-adoption activity that drives both adoption and retention."
+    },
+    typicalValues: [
+      "Stratify or match on pre-period activity (for example L28 days active and tenure) measured before first exposure",
+      "Report raw gap, adjusted lift and the share of the gap explained by activity mix",
+      "Treat any lift that vanishes within activity strata as zero until a test says otherwise"
+    ],
+    implementationNotes: [
+      "Fix an index date per user (first eligible exposure) and compute activity covariates in the 28 days before it.",
+      "Bucket users into activity strata, compute adopter vs non-adopter retention within each, and weight by the population mix.",
+      "Validate with a staged rollout or holdout before using the lift for roadmap sizing.",
+      "Check the pre-period: adopters should not already differ in retention before they adopted."
+    ],
+    antiPatterns: [
+      "Users who use Feature X retain 3× better, so Feature X drives retention.",
+      "Matching on activity measured after adoption, which absorbs part of the feature's effect.",
+      "Forecasting company-wide retention gains by forcing the feature on light users.",
+      "Ranking features by raw adopter lift, which simply ranks features by how popular they are with power users."
+    ],
+    triggerPhrases: [
+      "users of feature x retain 3x better",
+      "which features drive retention",
+      "feature retention correlation",
+      "should we push this feature in onboarding",
+      "feature impact analysis",
+      "rank features by retention lift"
+    ],
+    companionTerms: ["self-selection-feature-usage", "propensity-score-matching", "correlation-vs-causation-aha"],
+    relatedTerms: ["confounding-backdoor-criterion", "do-calculus-intervention", "bad-control-post-treatment", "holdback-long-term-validation"],
+    promptRule: "Estimate feature retention lift within pre-adoption activity strata or by randomized exposure, and report the raw gap only as an upper bound.",
+    promptAvoid: "crediting a feature with the raw adopter vs non-adopter retention gap.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "Adopters retain about 15.8 pp better, but the feature is worth 1.0 pp: power users are 57% of adopters vs 8% of non-adopters. Toggle adjustment to hold the power-user mix at its population share.",
+      calculatorId: "do-intervention",
+      sliders: [
+        { id: "heavyShare", label: "Power users in the population", min: 5, max: 60, step: 5, defaultValue: 25, unit: "%" },
+        { id: "exposureGap", label: "Adoption gap, power vs light users", min: 0, max: 90, step: 10, defaultValue: 60, unit: "pp" },
+        { id: "effect", label: "True retention effect of the feature", min: -3, max: 6, step: 0.5, defaultValue: 1, unit: "pp" },
+        { id: "heavyLift", label: "Power-user retention advantage", min: 0, max: 40, step: 5, defaultValue: 30, unit: "pp" }
+      ],
+      toggles: [{ id: "adjust", label: "Adjust for prior activity (power vs light)", defaultChecked: false }],
+      verdictLabels: { pass: "Lift isolates the feature's effect", fail: "Activity bias inflates the feature's lift" }
+    }
+  },
+  {
+    slug: "habit-loop-inter-event-cadence",
+    term: "Inter-Event Time Distribution (Natural Cadence Discovery)",
+    aka: ["inter-event time", "time between repeat actions", "repeat gap distribution", "usage cadence discovery", "return interval histogram"],
+    domain: "product-behavior-analytics",
+    short: "Measure gaps between repeat core actions to find the real cadence before choosing DAU or WAU.",
+    definition: "The inter-event time distribution is the histogram of gaps between consecutive core actions by the same user, measured across retained users. Its median and upper percentiles reveal whether the product is naturally used daily, weekly or monthly, which should set the active-user window, the retention bracket and the habit target. Guessing the cadence instead (usually daily) makes healthy weekly users look disengaged and sends teams chasing the wrong engagement goal.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth practice derives a product's natural frequency from observed repeat behavior and then aligns engagement metrics and habit loops to that frequency."
+    },
+    typicalValues: [
+      "Median repeat gap under 2 days: daily product (DAU, L28); 4–10 days: weekly (WAU, L7 brackets); 20+ days: monthly",
+      "Use the 80th–90th percentile gap to size the inactivity threshold for dormancy or churn",
+      "Measure on users with at least two core actions, and report how many qualify"
+    ],
+    implementationNotes: [
+      "Compute LAG(event_ts) OVER (PARTITION BY user_id ORDER BY event_ts) on core actions only and take the differences.",
+      "Collapse repeats within one session (or one day) so bursts do not dominate the short-gap bins.",
+      "Plot the gap histogram on a log or bucketed axis and read the median and P80/P90.",
+      "Re-run per segment: admins and contributors in the same product often have different cadences."
+    ],
+    antiPatterns: [
+      "Defaulting to DAU for a product people use weekly by design.",
+      "Including passive events, so a daily push open masks a weekly core cadence.",
+      "Measuring gaps only among the most active users, which biases cadence toward daily.",
+      "Ignoring right-censoring: the last gap for each user is still open and is not zero."
+    ],
+    triggerPhrases: [
+      "how often do users come back",
+      "should we track dau or wau",
+      "what is our natural usage frequency",
+      "time between purchases or sessions",
+      "users look inactive but still retained",
+      "when should we call a user dormant"
+    ],
+    companionTerms: ["natural-usage-frequency", "n-day-vs-unbounded-vs-bracket-retention", "dau-wau-mau-stickiness"],
+    relatedTerms: ["repeat-purchase-rate-interpurchase", "l-ness-histogram-stickiness-shape", "reactivation-lapsed-definition", "right-censoring-bias"],
+    promptRule: "Derive the active window and retention brackets from the measured median and P80–P90 gap between repeat core actions.",
+    promptAvoid: "assuming a daily cadence without measuring repeat-action gaps.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "The median repeat gap falls in the 4–7 day bin: a weekly product, so WAU and weekly brackets fit, not DAU. Shift the cadence to see how far the average gap moves before the active window should change.",
+      metricLabel: "Share of repeat core actions",
+      baselineBins: [6, 9, 15, 30, 18, 10, 7, 5],
+      binLabels: ["< 1 d", "1–2 d", "2–4 d", "4–7 d", "7–10 d", "10–14 d", "14–21 d", "21–30 d"],
+      sliders: [
+        { id: "meanShift", label: "Cadence shift (bins, + = slower)", min: -3, max: 3, step: 0.5, defaultValue: 0, unit: "bins" }
+      ],
+      statLabel: "Mean Shift %",
+      alertThreshold: 15
+    }
+  },
+  {
+    slug: "event-idempotency-uuid-dedup",
+    term: "Client Event UUID Deduplication",
+    aka: ["event uuid dedup", "client event id", "sdk retry duplicates", "insert_id dedup", "duplicate events from retries"],
+    domain: "product-behavior-analytics",
+    short: "Give each client event a UUID at creation and dedup on it; SDK retries otherwise double-count.",
+    definition: "Mobile and web SDKs resend batches when an upload times out, even if the server already stored them, so the same checkout or signup can land two or three times. Generating a UUID per event on the device at creation, and deduplicating on that id downstream, removes retries without collapsing genuine repeats. Deduplicating on business fields such as user, event name and minute instead silently deletes real repeat purchases while still missing retries that straddle the boundary.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Behavioral instrumentation practice treats each tracked event as a uniquely identified fact so that counts survive the at-least-once delivery of client SDKs."
+    },
+    typicalValues: [
+      "Event id: UUIDv4 (or v7 for time ordering) generated client-side when the event is created, not at send time",
+      "Dedup window: keep the first received copy per event_id; most retries arrive within minutes, offline batches within days",
+      "Track duplicate rate (raw rows ÷ distinct event_id) per platform and SDK version"
+    ],
+    implementationNotes: [
+      "Generate event_id when the event is created and persist it with the queued event so retries reuse it.",
+      "Deduplicate with QUALIFY ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY received_at) = 1 in staging.",
+      "Make the dedup lookback at least as long as the SDK's offline retention period.",
+      "Alert when the duplicate rate for a platform or SDK version jumps."
+    ],
+    antiPatterns: [
+      "SELECT DISTINCT user_id, event_name, which erases a user's second genuine purchase.",
+      "Generating the event id at upload time, so every retry gets a fresh id.",
+      "Deduplicating within one daily partition only, missing retries that cross midnight.",
+      "Counting revenue from raw clickstream rows instead of deduplicated events or the billing system."
+    ],
+    triggerPhrases: [
+      "duplicate events in clickstream",
+      "checkout events counted twice",
+      "signups higher than in the database",
+      "sdk retries duplicate events",
+      "how to dedupe analytics events",
+      "event counts inflated on mobile"
+    ],
+    companionTerms: ["mobile-background-batch-events", "qualify-deduplication", "idempotency"],
+    relatedTerms: ["webhook-deduplication-window", "client-vs-server-side-tracking", "exactly-once-semantics", "client-clock-skew-event-timestamp"],
+    promptRule: "Deduplicate client events on a device-generated event UUID, keeping the first received copy, before counting anything.",
+    promptAvoid: "deduplicating on user, event name or timestamp fields.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Two retried uploads and one genuine repeat purchase. Raw rows say 4 checkouts; deduping on user and event says 2; deduping on the client event_id gives the true 3.",
+      leftTable: {
+        name: "raw_events",
+        columns: ["event_id", "user_id", "event_name", "client_ts", "received_at"],
+        rows: [
+          ["e-91a", "u1", "checkout_completed", "10:02:11", "10:02:12"],
+          ["e-91a", "u1", "checkout_completed", "10:02:11", "10:02:41"],
+          ["e-77c", "u2", "signup", "10:05:00", "10:05:01"],
+          ["e-77c", "u2", "signup", "10:05:00", "10:07:30"],
+          ["e-12f", "u3", "checkout_completed", "10:09:40", "10:09:41"],
+          ["e-55d", "u1", "checkout_completed", "10:15:02", "10:15:03"]
+        ]
+      },
+      modes: [
+        {
+          id: "raw",
+          label: "Raw rows",
+          sqlSnippet: "SELECT COUNT(*) AS checkouts\nFROM raw_events\nWHERE event_name = 'checkout_completed';",
+          outputColumns: ["checkouts"],
+          outputRows: [[4]],
+          status: "error",
+          metricReadout: { label: "Checkouts", value: "4", delta: "+1 from a retry" }
+        },
+        {
+          id: "business-key",
+          label: "DISTINCT user + event",
+          sqlSnippet: "SELECT COUNT(*) AS checkouts\nFROM (SELECT DISTINCT user_id, event_name FROM raw_events) d\nWHERE event_name = 'checkout_completed';",
+          outputColumns: ["checkouts"],
+          outputRows: [[2]],
+          status: "error",
+          metricReadout: { label: "Checkouts", value: "2", delta: "Drops u1's real second purchase" }
+        },
+        {
+          id: "event-id",
+          label: "Dedup on event_id",
+          sqlSnippet: "SELECT COUNT(*) AS checkouts\nFROM raw_events\nWHERE event_name = 'checkout_completed'\nQUALIFY ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY received_at) = 1;",
+          outputColumns: ["checkouts"],
+          outputRows: [[3]],
+          status: "ok",
+          metricReadout: { label: "Checkouts", value: "3", delta: "Correct" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "retroactive-identity-stitching-drift",
+    term: "Retroactive Identity Merge & Historical Metric Shift",
+    aka: ["identity merge restatement", "unique visitors changed overnight", "historical metric shift", "retroactive merge drift", "restated uniques"],
+    domain: "product-behavior-analytics",
+    short: "Merging anonymous ids into users rewrites history, so past unique counts drop after the fact.",
+    definition: "When an anonymous visitor later logs in or signs up, identity resolution maps that device id, and often other devices, to one user id and applies the mapping to past events. Every historical metric counted at the person grain is then recomputed with fewer distinct people, so yesterday's unique visitors, new users and funnel entries drop after the fact. The shift is correct, but it must be expected, versioned and explained, or it reads as data loss and breaks any report that froze the earlier number.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Behavioral analytics practice models identity as an evolving graph, so person-level history is restated whenever new evidence links ids together."
+    },
+    typicalValues: [
+      "Expect recent-day unique counts to fall for days or weeks as visitors authenticate",
+      "Publish person-level metrics with an as-of timestamp, or freeze them after a settling window",
+      "Track the restatement size (published vs current) per day as a data-quality metric"
+    ],
+    implementationNotes: [
+      "Keep the identity map (anonymous_id → user_id, merged_at) as its own versioned table and join at model time.",
+      "Snapshot published KPIs with their as-of date so later restatements are visible, not silent.",
+      "Define a settling window (for example 14 days) before person-level numbers are treated as final.",
+      "Label dashboards that recompute history so readers know the past can move."
+    ],
+    antiPatterns: [
+      "Investigating yesterday's lower unique-visitor count as a pipeline failure.",
+      "Comparing a figure exported last month with today's recomputation of the same period.",
+      "Writing resolved user ids into raw event rows, destroying the ability to re-resolve.",
+      "Reporting new users from the anonymous grain, then from the merged grain, in one trend line."
+    ],
+    triggerPhrases: [
+      "unique visitors changed for past days",
+      "yesterday's numbers went down",
+      "historical data changed in amplitude",
+      "user counts restated",
+      "why did last week's users decrease",
+      "identity merge changed metrics"
+    ],
+    companionTerms: ["identity-stitching-anon-auth", "shared-device-identity-collision", "audit-reproducibility-snapshot"],
+    relatedTerms: ["late-arriving-data", "idempotent-snapshot-capture", "time-travel-snapshots", "bi-temporal-modeling"],
+    promptRule: "Treat person-level history as restatable after identity merges: version the identity map and publish metrics with an as-of date.",
+    promptAvoid: "treating a post-merge drop in past unique counts as data loss.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Four anonymous visitors on Mar 1. On Mar 2, a1 and a3 log in as the same person and a2 signs up. Recomputing Mar 1 now gives 3 unique people instead of the 4 published yesterday.",
+      leftTable: {
+        name: "events_mar_01",
+        columns: ["anonymous_id", "user_id_at_capture", "event_date"],
+        rows: [
+          ["a1", "NULL", "2026-03-01"],
+          ["a2", "NULL", "2026-03-01"],
+          ["a3", "NULL", "2026-03-01"],
+          ["a4", "NULL", "2026-03-01"]
+        ]
+      },
+      rightTable: {
+        name: "identity_map",
+        columns: ["anonymous_id", "user_id", "merged_at"],
+        rows: [
+          ["a1", "u100", "2026-03-02"],
+          ["a3", "u100", "2026-03-02"],
+          ["a2", "u200", "2026-03-02"]
+        ]
+      },
+      modes: [
+        {
+          id: "published",
+          label: "Published Mar 1 (before merge)",
+          sqlSnippet: "SELECT COUNT(DISTINCT COALESCE(user_id_at_capture, anonymous_id)) AS unique_visitors\nFROM events_mar_01;",
+          outputColumns: ["unique_visitors"],
+          outputRows: [[4]],
+          status: "ok",
+          metricReadout: { label: "Mar 1 unique visitors", value: "4" }
+        },
+        {
+          id: "recomputed",
+          label: "Recomputed Mar 2 (after merge)",
+          sqlSnippet: "SELECT COUNT(DISTINCT COALESCE(m.user_id, e.anonymous_id)) AS unique_visitors\nFROM events_mar_01 e\nLEFT JOIN identity_map m USING (anonymous_id);",
+          outputColumns: ["unique_visitors"],
+          outputRows: [[3]],
+          status: "warn",
+          metricReadout: { label: "Mar 1 unique visitors", value: "3", delta: "−25% restated" }
+        },
+        {
+          id: "audit",
+          label: "Restatement log",
+          sqlSnippet: "SELECT metric_date, published_value, current_value,\n       current_value - published_value AS restatement\nFROM kpi_snapshots\nWHERE metric = 'unique_visitors';",
+          outputColumns: ["metric_date", "published_value", "current_value", "restatement"],
+          outputRows: [["2026-03-01", 4, 3, -1]],
+          status: "ok",
+          metricReadout: { label: "Restatement", value: "−1 visitor", delta: "Explained by merge" },
+          highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "shared-device-identity-collision",
+    term: "Shared-Device Identity Collapse Trap",
+    aka: ["shared device collapse", "kiosk device merge", "super-profile", "household device identity", "device-based merge explosion"],
+    domain: "product-behavior-analytics",
+    short: "Device-based merging collapses everyone on a kiosk, family or QA device into one super-profile.",
+    definition: "Identity resolution that merges every user id seen on one device into a single person works for personal phones but fails on shared devices such as household tablets, retail kiosks, call-center desktops and QA test phones. One device can then glue dozens of unrelated accounts into a super-profile whose events, purchases and attributes corrupt LTV, segmentation and personalization. Guard merges with a cap on distinct authenticated users per device, never merge two different authenticated ids, and flag shared devices so their events attach to the logged-in user only.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Behavioral instrumentation practice treats identity merges as irreversible operations that need explicit rules, because a single bad merge contaminates every downstream user metric."
+    },
+    typicalValues: [
+      "Never merge two different authenticated user ids; only anonymous ids merge into a known user",
+      "Flag a device as shared once it has seen more than a small number (for example 3) of distinct logins",
+      "Audit the largest profiles weekly; real people rarely have dozens of devices or hundreds of sessions a day"
+    ],
+    implementationNotes: [
+      "Count distinct authenticated user ids per device_id and mark devices above the cap as shared.",
+      "On shared devices, attribute events to the user id at capture time and skip device-based merging.",
+      "Maintain a denylist of internal QA, demo and kiosk device ids.",
+      "Make merges reversible (keep the identity graph, not just the merged result) so a bad merge can be undone."
+    ],
+    antiPatterns: [
+      "Merging on device_id alone, so one store kiosk becomes a customer with 50 orders a day.",
+      "Letting QA phones accumulate test accounts into one profile that skews funnel metrics.",
+      "Using the biggest profile's LTV as evidence of a whale segment.",
+      "Overwriting raw events with merged ids so the collapse cannot be unwound."
+    ],
+    triggerPhrases: [
+      "one user has hundreds of orders",
+      "profile with many emails merged",
+      "kiosk users merged together",
+      "identity resolution created a giant profile",
+      "shared family tablet tracking",
+      "qa devices polluting analytics"
+    ],
+    companionTerms: ["identity-stitching-anon-auth", "retroactive-identity-stitching-drift", "bot-traffic-telemetry-filtering"],
+    relatedTerms: ["customer-heterogeneity-whale", "data-quality-dimensions", "fanout-join"],
+    promptRule: "Cap distinct authenticated users per device, never merge two known user ids, and attribute shared-device events to the logged-in user only.",
+    promptAvoid: "merging every user seen on one device into one profile.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Follow logins from a device into the profile store. A personal phone merges cleanly; a store kiosk without a merge guard fuses 50 shoppers into one super-profile and corrupts every downstream metric.",
+      nodes: [
+        { id: "device", label: "Device id seen", layer: "Capture" },
+        { id: "logins", label: "Authenticated logins on device", layer: "Capture" },
+        { id: "guard", label: "Merge guard (distinct users per device ≤ 3)", layer: "Identity" },
+        { id: "graph", label: "Identity graph merge", layer: "Identity" },
+        { id: "profiles", label: "Person profiles", layer: "Warehouse" },
+        { id: "metrics", label: "LTV, segments, personalization", layer: "Consumers" }
+      ],
+      edges: [
+        { from: "device", to: "logins" },
+        { from: "logins", to: "guard" },
+        { from: "guard", to: "graph" },
+        { from: "graph", to: "profiles" },
+        { from: "profiles", to: "metrics" }
+      ],
+      scenarios: [
+        {
+          id: "personal",
+          label: "Personal phone, one user",
+          nodeStates: { device: "healthy", logins: "healthy", guard: "healthy", graph: "healthy", profiles: "healthy", metrics: "healthy" },
+          summaryMetric: { label: "People merged into the profile", value: "1" },
+          explanation: "Anonymous pre-login events on the phone merge into the one user who logs in; history and attribution stay correct."
+        },
+        {
+          id: "kiosk-unguarded",
+          label: "Store kiosk, no merge guard",
+          nodeStates: { device: "healthy", logins: "healthy", guard: "skipped", graph: "failed", profiles: "failed", metrics: "degraded" },
+          summaryMetric: { label: "People merged into the profile", value: "50" },
+          explanation: "Every shopper who logs in at the kiosk is merged through the shared device id, creating one profile with 50 people's orders that inflates LTV and pollutes segments."
+        },
+        {
+          id: "kiosk-guarded",
+          label: "Store kiosk, guard trips at 4th user",
+          nodeStates: { device: "healthy", logins: "healthy", guard: "degraded", graph: "healthy", profiles: "healthy", metrics: "healthy" },
+          summaryMetric: { label: "People merged into the profile", value: "1 each (device flagged shared)" },
+          explanation: "After the fourth distinct login the device is flagged shared; events attach to the user logged in at capture time and no device-based merge happens."
+        },
+        {
+          id: "qa-phone",
+          label: "QA test phone with 30 test accounts",
+          nodeStates: { device: "degraded", logins: "healthy", guard: "skipped", graph: "failed", profiles: "degraded", metrics: "degraded" },
+          summaryMetric: { label: "Test accounts in one profile", value: "30" },
+          explanation: "Internal QA devices not on the denylist fuse test accounts and inflate funnel completions; denylist internal device ids at capture."
+        }
+      ]
+    }
+  },
+  {
+    slug: "client-clock-skew-event-timestamp",
+    term: "Client Clock Skew vs. Server Receipt Timestamp",
+    aka: ["client clock skew", "device clock wrong", "future-dated events", "negative session duration", "sent_at offset correction"],
+    domain: "product-behavior-analytics",
+    short: "Device clocks lie; correct client timestamps by the server receipt offset before using them.",
+    definition: "Client timestamps come from the device clock, which users and devices can set hours or days wrong, so raw client_ts produces future-dated events and negative durations when mixed with server-side events. Server receipt time is trustworthy but loses ordering inside batched uploads and can lag event time by days. The standard correction estimates the clock offset per batch as received_at minus client_sent_at and applies it to every client timestamp in that batch.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Behavioral instrumentation practice records both device and server time on every event, since neither alone can place user actions correctly on a timeline."
+    },
+    typicalValues: [
+      "Capture three times per event: client_ts (created), client_sent_at (batch upload), received_at (server)",
+      "Corrected event time = client_ts + (received_at − client_sent_at)",
+      "Flag events whose corrected time is still in the future or before install as invalid"
+    ],
+    implementationNotes: [
+      "Have the SDK stamp client_sent_at on each batch at upload time, using the same device clock as client_ts.",
+      "Compute the offset per batch and apply it to every client event in the batch during staging.",
+      "Order mixed client and server events by corrected time, not by raw client_ts or received_at.",
+      "Monitor the share of events with large offsets by platform and app version."
+    ],
+    antiPatterns: [
+      "Computing session duration as MAX(client_ts) − MIN(client_ts) across client and server events.",
+      "Partitioning daily metrics by raw client date, so skewed devices land in next week.",
+      "Using received_at alone, so a three-day offline batch looks like one burst of activity.",
+      "Filtering out negative durations instead of fixing the timestamps that cause them."
+    ],
+    triggerPhrases: [
+      "negative session duration",
+      "events with future timestamps",
+      "time to purchase is negative",
+      "mobile event timestamps are wrong",
+      "events out of order",
+      "device time vs server time"
+    ],
+    companionTerms: ["mobile-background-batch-events", "event-time-vs-processing-time", "event-idempotency-uuid-dedup"],
+    relatedTerms: ["sessionization", "late-arriving-data", "watermarking", "utm-midnight-session-split-trap"],
+    promptRule: "Correct client timestamps by the per-batch offset received_at − client_sent_at before ordering events or computing durations.",
+    promptAvoid: "raw device timestamps mixed with server timestamps.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "u7's phone clock is 26 hours fast. Raw client time puts the purchase 25h 57m before the first view; receipt time scrambles the order; offset-corrected time gives a real 2m 9s path to purchase.",
+      leftTable: {
+        name: "u7_events",
+        columns: ["event", "source", "client_ts", "client_sent_at", "received_at"],
+        rows: [
+          ["product_viewed", "client", "2026-03-11 15:00:00", "2026-03-11 15:04:30", "2026-03-10 13:04:31"],
+          ["added_to_cart", "client", "2026-03-11 15:01:30", "2026-03-11 15:04:30", "2026-03-10 13:04:31"],
+          ["purchase_confirmed", "server", "NULL", "NULL", "2026-03-10 13:02:10"]
+        ]
+      },
+      modes: [
+        {
+          id: "raw-client",
+          label: "Raw client time",
+          sqlSnippet: "SELECT event, COALESCE(client_ts, received_at) AS event_time\nFROM u7_events ORDER BY event_time;",
+          outputColumns: ["event", "event_time"],
+          outputRows: [["purchase_confirmed", "2026-03-10 13:02:10"], ["product_viewed", "2026-03-11 15:00:00"], ["added_to_cart", "2026-03-11 15:01:30"]],
+          status: "error",
+          metricReadout: { label: "View → purchase", value: "−25h 57m 50s", delta: "Views dated tomorrow" },
+          highlightRows: [1, 2]
+        },
+        {
+          id: "receipt",
+          label: "Server receipt time",
+          sqlSnippet: "SELECT event, received_at AS event_time\nFROM u7_events ORDER BY event_time;",
+          outputColumns: ["event", "event_time"],
+          outputRows: [["purchase_confirmed", "2026-03-10 13:02:10"], ["product_viewed", "2026-03-10 13:04:31"], ["added_to_cart", "2026-03-10 13:04:31"]],
+          status: "warn",
+          metricReadout: { label: "View → purchase", value: "−2m 21s", delta: "Batch arrival scrambles order" }
+        },
+        {
+          id: "corrected",
+          label: "Offset-corrected",
+          sqlSnippet: "SELECT event,\n       COALESCE(client_ts + (received_at - client_sent_at), received_at) AS event_time\nFROM u7_events ORDER BY event_time;",
+          outputColumns: ["event", "event_time"],
+          outputRows: [["product_viewed", "2026-03-10 13:00:01"], ["added_to_cart", "2026-03-10 13:01:31"], ["purchase_confirmed", "2026-03-10 13:02:10"]],
+          status: "ok",
+          metricReadout: { label: "View → purchase", value: "2m 9s", delta: "Correct ordering" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "utm-midnight-session-split-trap",
+    term: "Midnight & Campaign-UTM Session Splitting",
+    aka: ["midnight session split", "utm session restart", "campaign change new session", "session splitting", "inflated session count"],
+    domain: "product-behavior-analytics",
+    short: "Restarting sessions at midnight or on new UTMs inflates sessions and breaks in-session funnels.",
+    definition: "Some analytics tools, notably legacy Universal Analytics, end a session at midnight and start a new one whenever the campaign source changes, in addition to the inactivity timeout. A late-evening shopper who crosses midnight, or a visitor who clicks a second ad or returns from a payment redirect with new parameters, becomes two sessions: session counts rise, session-scoped conversion falls and the purchase is credited to the wrong source. Know your tool's split rules, sessionize in the warehouse on inactivity only where possible, and keep payment and auth redirects from restarting sessions.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Behavioral instrumentation practice treats session boundaries as a modeling decision that should follow user intent, not calendar or campaign bookkeeping."
+    },
+    typicalValues: [
+      "Default boundary set to audit: 30-minute inactivity, midnight in the property time zone, campaign or source change",
+      "Warehouse sessionization on inactivity alone avoids the midnight and campaign splits",
+      "Watch for sessions with zero landing pageview, a common symptom of a forced split"
+    ],
+    implementationNotes: [
+      "Document which split rules each tool applies and in which time zone.",
+      "Rebuild sessions in the warehouse from events with an inactivity gap only, and carry the first touch of the session forward.",
+      "Exclude payment and SSO domains from referral so returns from them do not count as new campaigns.",
+      "Compare tool sessions with warehouse sessions per day and alert when the ratio moves."
+    ],
+    antiPatterns: [
+      "Reading a session-conversion drop as a checkout problem when a redirect started new sessions.",
+      "Comparing session counts between tools with different split rules.",
+      "Using the tool's per-session source for a purchase that began in an earlier session.",
+      "Tagging internal links with UTM parameters, which restarts the session mid-visit."
+    ],
+    triggerPhrases: [
+      "session count jumped",
+      "sessions split at midnight",
+      "checkout conversion by session dropped",
+      "utm on internal links",
+      "new session after payment redirect",
+      "tool sessions higher than warehouse sessions"
+    ],
+    companionTerms: ["sessionization", "payment-gateway-self-referral", "unique-user-vs-session-funnel-grain"],
+    relatedTerms: ["funnel-conversion-window", "multi-touch-attribution-mta", "tumbling-hopping-session-windows", "client-clock-skew-event-timestamp"],
+    promptRule: "Sessionize on inactivity only and keep midnight, campaign changes and payment redirects from splitting sessions.",
+    promptAvoid: "session funnels built on tool sessions that split at midnight or on new UTMs.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "The same 10,000 visits. Forced splits at midnight and on campaign change inflate sessions to 12,400 and strand purchases in follow-on sessions, so session conversion falls from 8.2% to 4.9%.",
+      modes: [
+        {
+          id: "forced-splits",
+          label: "Split at midnight + new UTM",
+          steps: [
+            { label: "Sessions with product view", count: 12400, pctOfStart: 100 },
+            { label: "Added to cart", count: 3100, pctOfStart: 25 },
+            { label: "Started checkout", count: 1400, pctOfStart: 11.3 },
+            { label: "Purchased in same session", count: 610, pctOfStart: 4.9, dropoffNote: "Purchases after a redirect land in a new session" }
+          ],
+          headlineMetric: { label: "Session conversion", value: "4.9%" }
+        },
+        {
+          id: "inactivity-only",
+          label: "30-min inactivity only",
+          steps: [
+            { label: "Sessions with product view", count: 10000, pctOfStart: 100 },
+            { label: "Added to cart", count: 3000, pctOfStart: 30 },
+            { label: "Started checkout", count: 1350, pctOfStart: 13.5 },
+            { label: "Purchased in same session", count: 820, pctOfStart: 8.2 }
+          ],
+          headlineMetric: { label: "Session conversion", value: "8.2%" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "payment-gateway-self-referral",
+    term: "Payment-Gateway & Auth Self-Referral Exclusion",
+    aka: ["referral exclusion list", "self-referral", "checkout.stripe.com referral", "sso redirect referral", "payment gateway referral"],
+    domain: "product-behavior-analytics",
+    short: "Exclude payment and SSO domains from referrals, or they overwrite the source that won the sale.",
+    definition: "When a buyer leaves for a hosted payment page or an SSO provider and is redirected back, the return hit carries that domain as its referrer. Without a referral exclusion, analytics tools start a new session sourced to the gateway, so the purchase is credited to something like referral / checkout.stripe.com instead of the paid search or email visit that produced it. Every payment, 3-D Secure, auth and own-domain hostname belongs on the exclusion list, verified by auditing the referral report for those domains.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Acquisition analytics in the growth tradition depends on preserving the true entry source through every hop of the user journey, including third-party redirects."
+    },
+    typicalValues: [
+      "Exclusion list: payment gateways, 3-D Secure and bank challenge pages, SSO and identity providers, own subdomains",
+      "Healthy state: payment and auth domains carry zero conversions in the referral report",
+      "Re-audit after adding any new payment method or login provider"
+    ],
+    implementationNotes: [
+      "Add gateway, 3-D Secure, SSO and own-domain hostnames to the tool's referral exclusion or unwanted-referral list.",
+      "Use return URLs without new UTM parameters so the original campaign persists.",
+      "Attribute purchases from server-side order data joined to the session that started checkout, not the post-redirect hit.",
+      "Monitor referral conversions by hostname and alert on any payment or auth domain."
+    ],
+    antiPatterns: [
+      "Reporting a payment provider as a top referral channel by revenue.",
+      "Cutting paid search budget because its attributed purchases collapsed after a checkout redesign added a redirect.",
+      "Excluding the gateway in one tool but not in the warehouse attribution model.",
+      "Appending UTM parameters to the return URL from the gateway."
+    ],
+    triggerPhrases: [
+      "stripe showing as a referral source",
+      "paypal referral traffic",
+      "conversions attributed to checkout domain",
+      "paid search conversions dropped after new checkout",
+      "sso login shows as referral",
+      "referral exclusion list"
+    ],
+    companionTerms: ["utm-midnight-session-split-trap", "multi-touch-attribution-mta", "client-vs-server-side-tracking"],
+    relatedTerms: ["sessionization", "cart-abandonment-checkout-funnel", "omnichannel-bopis-attribution", "plg-sales-assist-attribution"],
+    promptRule: "Exclude payment, 3-D Secure, SSO and own domains from referral attribution and verify they carry zero conversions.",
+    promptAvoid: "purchases credited to a payment gateway or login provider as referral.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "900 purchases start from paid search. Without an exclusion list, the return hit from the hosted payment page re-sources 760 of them to referral, so paid search shows 0.7% conversion instead of 4.5%.",
+      modes: [
+        {
+          id: "no-exclusion",
+          label: "No referral exclusion",
+          steps: [
+            { label: "Paid-search visits", count: 20000, pctOfStart: 100 },
+            { label: "Started checkout", count: 1800, pctOfStart: 9 },
+            { label: "Completed purchase", count: 900, pctOfStart: 4.5 },
+            { label: "Purchase credited to paid search", count: 140, pctOfStart: 0.7, dropoffNote: "760 re-credited to referral / checkout.stripe.com" }
+          ],
+          headlineMetric: { label: "Paid-search conversion (credited)", value: "0.7%" }
+        },
+        {
+          id: "exclusion",
+          label: "Gateway + SSO excluded",
+          steps: [
+            { label: "Paid-search visits", count: 20000, pctOfStart: 100 },
+            { label: "Started checkout", count: 1800, pctOfStart: 9 },
+            { label: "Completed purchase", count: 900, pctOfStart: 4.5 },
+            { label: "Purchase credited to paid search", count: 900, pctOfStart: 4.5 }
+          ],
+          headlineMetric: { label: "Paid-search conversion (credited)", value: "4.5%" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "ad-blocker-itp-client-signal-loss",
+    term: "Ad-Blocker & ITP Cookie Expiration Signal Loss",
+    aka: ["itp cookie cap", "safari 7-day cookie", "ad blocker data loss", "returning users counted as new", "client-side signal loss"],
+    domain: "product-behavior-analytics",
+    short: "Safari ITP and ad blockers turn returning visitors into new users in client-only analytics.",
+    definition: "Safari's Intelligent Tracking Prevention caps cookies written by JavaScript at seven days (24 hours after some tracker-decorated links), so a visitor who returns more than a week after their last visit gets a fresh anonymous id and is counted as a new user. Ad and tracker blockers go further and drop client-side analytics requests entirely for a share of visitors, often skewed toward technical audiences. Client-only analytics therefore inflates new users, deflates returning-visitor retention and undercounts conversions, unevenly by browser and audience.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Behavioral instrumentation practice assumes browser-side signals are lossy by design and anchors identity and key events on first-party server data."
+    },
+    typicalValues: [
+      "Safari ITP: cookies set via document.cookie expire 7 days after the last write; each visit refreshes the 7 days",
+      "Returns after a gap longer than 7 days on Safari look like new users in client-only tools",
+      "Quantify loss by comparing server-side orders or logins with client-tracked ones per browser"
+    ],
+    implementationNotes: [
+      "Set the first-party visitor id from your server in an HTTP response, and tie it to the user id at login.",
+      "Send revenue, signup and login events server-side so they do not depend on the browser.",
+      "Report new vs returning and retention split by browser family to expose the Safari gap.",
+      "Reconcile client-tracked conversions against the order database and publish the coverage ratio."
+    ],
+    antiPatterns: [
+      "Celebrating rising new-user share that is really Safari returners losing their cookie.",
+      "Computing returning-visitor retention for a monthly-use site from client cookies alone.",
+      "Treating client-tracked revenue as complete when blockers drop a share of requests.",
+      "Comparing conversion rates across browsers without correcting for tracking coverage."
+    ],
+    triggerPhrases: [
+      "new users spiking on safari",
+      "returning visitors look like new users",
+      "analytics undercounts conversions",
+      "ad blockers missing data",
+      "itp cookie expiration",
+      "client side tracking data loss"
+    ],
+    companionTerms: ["client-vs-server-side-tracking", "identity-stitching-anon-auth", "bot-traffic-telemetry-filtering"],
+    relatedTerms: ["retroactive-identity-stitching-drift", "survivorship-bias", "view-through-vs-click-through", "data-quality-dimensions"],
+    promptRule: "Treat client-only visitor ids as lossy: split new vs returning by browser and anchor identity and conversions on server-side data.",
+    promptAvoid: "client-cookie new-user counts treated as true acquisition.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Return gaps for Safari visitors. A 7-day cookie cap (default) erases every return after day 7, here 32% of returning visits, which reappear as new users. KS reads that misclassified share; slide to 0 for the uncapped truth.",
+      metricLabel: "Share of returning visits",
+      baselineBins: [30, 22, 16, 12, 10, 6, 4],
+      binLabels: ["Same day", "1–3 d", "4–7 d", "8–14 d", "15–30 d", "31–60 d", "60+ d"],
+      sliders: [
+        { id: "truncateAbove", label: "Return-gap buckets lost to cookie expiry", min: 0, max: 4, step: 1, defaultValue: 4, unit: "buckets" }
+      ],
+      toggles: [{ id: "showReference", label: "Show uncapped distribution", defaultChecked: true }],
+      statLabel: "KS",
+      alertThreshold: 0.1
+    }
+  },
+  {
+    slug: "schema-less-property-type-drift",
+    term: "Event Property Type & Enum Casing Drift",
+    aka: ["property type drift", "enum casing drift", "event property drift", "cross-platform property mismatch", "tracking plan violation"],
+    domain: "product-behavior-analytics",
+    short: "iOS sends 'Pro', web 'pro', Android plan_tier: 2; one property fragments into three segments.",
+    definition: "Schema-less event pipelines accept whatever each client sends, so the same property drifts across platforms and releases in casing, type and name. One platform sends plan: 'Pro', another plan: 'pro', and a third renames it to plan_tier with an integer, and every funnel or segment grouped by plan silently splits into fragments with no error raised. A tracking plan enforced as a contract at ingestion, with types, required fields and accepted values, catches the drift before it reaches dashboards.",
+    voiceLineage: {
+      primaryVoice: "Chad Sanderson · Instrumentation & Identity",
+      voiceId: "chad-sanderson",
+      traditionNote: "Data contract practice moves event schema validation to the producer, so clients cannot ship property changes that silently break downstream consumers."
+    },
+    typicalValues: [
+      "Enforce accepted values for every enum property used in grouping (plan, platform, country)",
+      "Normalize casing at the SDK or contract layer, not ad hoc in each dashboard",
+      "Track the violation rate per event, platform and app version"
+    ],
+    implementationNotes: [
+      "Define each event in a tracking plan with property names, types, required flags and accepted values.",
+      "Validate events at ingestion and quarantine or flag violations instead of loading them silently.",
+      "Run contract checks in client CI so a renamed property fails the build, not the dashboard.",
+      "Add a dbt accepted_values test on enum columns in staging as a second line of defense."
+    ],
+    antiPatterns: [
+      "Fixing casing with LOWER() in one dashboard while every other query still splits.",
+      "Letting a mobile release rename plan to plan_tier without a migration or alias.",
+      "Grouping a funnel by a property with values Pro, pro and 2 and reading three plans.",
+      "Accepting any JSON payload because the warehouse column is VARIANT."
+    ],
+    triggerPhrases: [
+      "same plan shows up twice in the chart",
+      "ios and android send different properties",
+      "funnel broken after app release",
+      "property values have different casing",
+      "event property changed type",
+      "tracking plan enforcement"
+    ],
+    companionTerms: ["event-tracking-plan-governance", "data-contract", "event-taxonomy-object-action"],
+    relatedTerms: ["schema-registry-enforcement", "breaking-vs-non-breaking-change", "schema-inference-drift-trap", "unique-not-null-tests"],
+    promptRule: "Validate event properties against a tracking-plan contract with types and accepted values at ingestion and in client CI.",
+    promptAvoid: "ad hoc LOWER() or CASE fixes for cross-platform property drift.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "The contract for subscription_started. Ship each platform's change and see which checks fail: casing and renames fragment every plan-level funnel, while a new optional property is safe.",
+      baselineSchema: [
+        { field: "user_id", type: "string", required: true },
+        { field: "platform", type: "string", required: true, constraint: "accepted: ios | android | web" },
+        { field: "plan", type: "string", required: true, constraint: "accepted: free | pro | enterprise (lowercase)" },
+        { field: "seats", type: "integer", required: false, constraint: ">= 1" }
+      ],
+      mutations: [
+        {
+          id: "ios-casing",
+          label: "iOS sends plan: 'Pro'",
+          diffSummary: "plan value 'Pro' is outside accepted values (case-sensitive)",
+          severity: "breaking",
+          failingChecks: ["accepted_values(plan)"],
+          downstreamImpact: "Funnels grouped by plan show a separate 'Pro' segment; pro conversion is understated."
+        },
+        {
+          id: "android-rename",
+          label: "Android sends plan_tier: 2",
+          diffSummary: "required field plan missing; unknown integer field plan_tier added",
+          severity: "breaking",
+          failingChecks: ["required(plan)", "no_unknown_fields"],
+          downstreamImpact: "Android subscriptions drop out of every plan breakdown and appear as null plan."
+        },
+        {
+          id: "web-new-enum",
+          label: "Web adds plan: 'team'",
+          diffSummary: "new plan value 'team' not yet in accepted values",
+          severity: "warning",
+          failingChecks: ["accepted_values(plan)"],
+          downstreamImpact: "Legitimate new plan; update the contract and dashboards before release."
+        },
+        {
+          id: "optional-field",
+          label: "Add optional trial_days (integer)",
+          diffSummary: "new optional field trial_days",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "No existing consumer affected."
+        }
+      ]
+    }
+  },
+  {
+    slug: "unique-user-vs-session-funnel-grain",
+    term: "User-Scoped vs. Session-Scoped Funnel Grain",
+    aka: ["funnel grain", "user-scoped funnel", "session-scoped funnel", "funnel counting unit", "per-user vs per-session conversion"],
+    domain: "product-behavior-analytics",
+    short: "A user-scoped funnel counts Monday view, Wednesday buy as converted; session-scoped does not.",
+    definition: "A user-scoped funnel counts each person once and marks them converted if they complete the steps in order within the conversion window, across any number of sessions. A session-scoped funnel requires all steps inside one session, so a user who views on Monday and buys on Wednesday counts as a drop-off, and the denominator counts every session rather than every person. Both are legitimate, but they answer different questions (did the person convert vs did the visit convert) and their rates can differ several-fold.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnels & PLG",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Funnel analysis in the growth tradition fixes the counting unit and window first, since conversion only has meaning relative to who is counted and over what span."
+    },
+    typicalValues: [
+      "Considered purchases and B2B: user-scoped with a multi-day window",
+      "Landing-page and checkout UX tests: session-scoped isolates single-visit friction",
+      "Label every funnel with its grain and window, for example user · 7-day"
+    ],
+    implementationNotes: [
+      "Decide the question first: person-level conversion or visit-level conversion.",
+      "For user scope, take each user's first step-1 event and look for later steps within the window across sessions.",
+      "For session scope, require all steps to share a session_id and count sessions in the denominator.",
+      "Never compare rates computed at different grains, even inside one tool."
+    ],
+    antiPatterns: [
+      "Reporting a session-scoped 2.9% next to a user-scoped 9.0% benchmark as underperformance.",
+      "Using session scope for a product with multi-day consideration and calling cross-session buyers drop-offs.",
+      "Counting a user who enters step 1 many times as many funnel entries in a user-scoped funnel.",
+      "Switching a dashboard's grain silently when migrating tools."
+    ],
+    triggerPhrases: [
+      "conversion rate different in two tools",
+      "user conversion vs session conversion",
+      "people buy on a later visit",
+      "should the funnel be per session",
+      "funnel conversion seems too low",
+      "multi-session conversion"
+    ],
+    companionTerms: ["funnel-conversion-window", "sessionization", "strict-vs-loose-funnel-order"],
+    relatedTerms: ["table-grain", "utm-midnight-session-split-trap", "time-to-convert-survival-funnel", "micro-vs-macro-conversions"],
+    promptRule: "State the funnel grain (user or session) and window, and compare only funnels built at the same grain.",
+    promptAvoid: "mixing user-scoped and session-scoped conversion rates.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "One week of traffic. Counted per user with a 7-day window, 9.0% of viewers buy; counted per session, only 2.9% of sessions with a product view include a purchase, because most buyers return on a later visit.",
+      modes: [
+        {
+          id: "user",
+          label: "User-scoped, 7-day window",
+          steps: [
+            { label: "Viewed product", count: 8000, pctOfStart: 100 },
+            { label: "Added to cart", count: 2000, pctOfStart: 25 },
+            { label: "Purchased", count: 720, pctOfStart: 9, dropoffNote: "Includes buyers who returned days later" }
+          ],
+          headlineMetric: { label: "Users converted", value: "9.0%" }
+        },
+        {
+          id: "session",
+          label: "Session-scoped",
+          steps: [
+            { label: "Viewed product", count: 14000, pctOfStart: 100 },
+            { label: "Added to cart", count: 2300, pctOfStart: 16.4 },
+            { label: "Purchased", count: 410, pctOfStart: 2.9, dropoffNote: "Cross-session buyers count as drop-offs" }
+          ],
+          headlineMetric: { label: "Sessions converted", value: "2.9%" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "backwards-funnel-step-exclusion",
+    term: "Exclusion-Step & Branching Funnel Logic",
+    aka: ["exclusion step", "funnel exclusion", "branching funnel", "converted without step", "negative funnel filter"],
+    domain: "product-behavior-analytics",
+    short: "Exclusion steps measure paths like converted without support or without a coupon, explicitly.",
+    definition: "An exclusion step removes users who performed a specified event between two funnel steps, so the funnel describes a path such as purchased without contacting support or converted without applying a coupon. Branching logic does the same for alternatives (step 2 is A or B) instead of forcing one linear path. Because exclusion changes both numerator and denominator, the excluded-path rate is a description of a subpopulation, not the causal effect of the excluded event.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnels & PLG",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Funnel analysis in the growth tradition models real multi-path journeys explicitly, so each path's conversion is measured on the population that actually took it."
+    },
+    typicalValues: [
+      "Report the excluded population's size next to its conversion rate",
+      "Exclude only events between the bounding steps, within the funnel window",
+      "Compare excluded-path and full-funnel rates descriptively; test causally with an experiment"
+    ],
+    implementationNotes: [
+      "Define the exclusion event and the step pair it applies between (for example between checkout start and purchase).",
+      "Implement with NOT EXISTS on the excluded event in the window between the two step timestamps for each user.",
+      "Model alternatives as OR branches with each branch's share reported.",
+      "Show all variants (all users, excluding X, only X) side by side."
+    ],
+    antiPatterns: [
+      "Concluding support contacts hurt conversion because the funnel excluding them converts better.",
+      "Filtering out coupon users anywhere in history instead of between the funnel steps.",
+      "Hiding how many users the exclusion removed.",
+      "Forcing a linear funnel on a product with two equally valid paths, so one path reads as drop-off."
+    ],
+    triggerPhrases: [
+      "conversion without using a coupon",
+      "funnel excluding support tickets",
+      "users who converted without step x",
+      "branching funnel analysis",
+      "full price conversion rate",
+      "funnel with optional steps"
+    ],
+    companionTerms: ["strict-vs-loose-funnel-order", "path-analysis-sankey", "unique-user-vs-session-funnel-grain"],
+    relatedTerms: ["funnel-conversion-window", "selection-bias-truncation", "not-in-null-empty-set-trap", "cart-abandonment-checkout-funnel"],
+    promptRule: "Implement exclusion steps between named step pairs, report the excluded population size, and treat excluded-path rates as descriptive.",
+    promptAvoid: "reading an exclusion funnel's rate as the causal effect of the excluded event.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "Same checkout, three populations. Excluding the 700 users who contacted support barely moves conversion (42.0% to 44.2%); excluding coupon users drops it to 34.7%, revealing how much full-price conversion depends on discounts.",
+      modes: [
+        {
+          id: "all",
+          label: "All checkout starters",
+          steps: [
+            { label: "Started checkout", count: 5000, pctOfStart: 100 },
+            { label: "Entered payment", count: 3200, pctOfStart: 64 },
+            { label: "Purchased", count: 2100, pctOfStart: 42 }
+          ],
+          headlineMetric: { label: "Checkout conversion", value: "42.0%" }
+        },
+        {
+          id: "no-support",
+          label: "Excluding support contact",
+          steps: [
+            { label: "Started checkout", count: 4300, pctOfStart: 100, dropoffNote: "700 contacted support between steps" },
+            { label: "Entered payment", count: 2700, pctOfStart: 62.8 },
+            { label: "Purchased", count: 1900, pctOfStart: 44.2 }
+          ],
+          headlineMetric: { label: "Checkout conversion", value: "44.2%" }
+        },
+        {
+          id: "no-coupon",
+          label: "Excluding coupon applied",
+          steps: [
+            { label: "Started checkout", count: 3600, pctOfStart: 100, dropoffNote: "1,400 applied a coupon between steps" },
+            { label: "Entered payment", count: 2200, pctOfStart: 61.1 },
+            { label: "Purchased", count: 1250, pctOfStart: 34.7 }
+          ],
+          headlineMetric: { label: "Checkout conversion", value: "34.7%" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "time-to-convert-survival-funnel",
+    term: "Time-to-Convert Distribution & Window Sizing",
+    aka: ["time to convert distribution", "conversion lag", "window sizing", "p95 conversion time", "conversion latency curve"],
+    domain: "product-behavior-analytics",
+    short: "Size the funnel window at the P90–P95 time-to-convert, not an arbitrary 1- or 30-day default.",
+    definition: "The time-to-convert distribution shows how long eventual converters take from the first funnel step to the last, and it is usually long-tailed. A window shorter than its 90th–95th percentile throws away real converters and makes conversion look lower, while a much longer window delays every readout and leaves recent cohorts immature for longer. Measuring the distribution on fully matured cohorts, then setting the window near P90–P95, makes the window an evidence-based choice that can be revisited as the product changes.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnels & PLG",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Funnel practice in the growth tradition derives the conversion window from observed time-to-convert, so the window fits the product's real decision cycle."
+    },
+    typicalValues: [
+      "Set the window near the P90–P95 of time-to-convert measured on matured cohorts",
+      "Measure on cohorts old enough that late converters have arrived (several times the candidate window)",
+      "Report the share of converters captured by the chosen window"
+    ],
+    implementationNotes: [
+      "Take users who entered step 1 at least 60–90 days ago and compute time from step 1 to the final step for converters.",
+      "Plot the CDF and read P50, P90 and P95.",
+      "Set the funnel window at roughly P90–P95 and record the captured share in the metric definition.",
+      "Re-measure after pricing, onboarding or sales-process changes that alter the decision cycle."
+    ],
+    antiPatterns: [
+      "Keeping a tool's 1-day default for a product with a multi-week decision cycle.",
+      "Measuring time-to-convert on recent cohorts, which truncates the slow tail.",
+      "Comparing conversion rates across segments with very different time-to-convert under one short window.",
+      "Choosing a 90-day window and reporting conversion for last month's cohort."
+    ],
+    triggerPhrases: [
+      "what conversion window should we use",
+      "how long do users take to convert",
+      "time to purchase distribution",
+      "funnel window 1 day or 30 days",
+      "slow converters missing",
+      "conversion lag analysis"
+    ],
+    companionTerms: ["funnel-conversion-window", "day-0-eligibility-maturity-filter", "time-to-value-ttv"],
+    relatedTerms: ["kaplan-meier-survival-curve", "right-censoring-bias", "unique-user-vs-session-funnel-grain", "mean-vs-median-skewed"],
+    promptRule: "Set the funnel conversion window near the P90–P95 of time-to-convert measured on matured cohorts and state the captured share.",
+    promptAvoid: "arbitrary default conversion windows.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Time to convert for eventual converters. Each slider step shortens the window by one bucket: a 1-day window (default) drops 52% of converters, while 30 days keeps 95%, the P95. KS reads the share each window throws away.",
+      metricLabel: "Share of eventual converters",
+      baselineBins: [22, 14, 12, 16, 13, 10, 8, 5],
+      binLabels: ["< 1 h", "1–6 h", "6–24 h", "1–3 d", "3–7 d", "7–14 d", "14–30 d", "30–60 d"],
+      sliders: [
+        { id: "truncateAbove", label: "Buckets cut by a shorter window (5 = 1 day)", min: 0, max: 6, step: 1, defaultValue: 5, unit: "buckets" }
+      ],
+      toggles: [{ id: "showReference", label: "Show full distribution", defaultChecked: true }],
+      statLabel: "KS",
+      alertThreshold: 0.1
+    }
+  },
+  {
+    slug: "workspace-viral-invite-loop",
+    term: "B2B Team-Expansion & Invite-Loop Funnel",
+    aka: ["invite loop funnel", "team expansion funnel", "inviter to invitee conversion", "collaborator activation", "bottom-up expansion"],
+    domain: "product-behavior-analytics",
+    short: "Track invites sent to activated collaborators per inviter to measure bottom-up team expansion.",
+    definition: "The invite-loop funnel follows invitations from an activated user through acceptance, signup and the invitee's first collaborative core action, and on to the invitee sending invites of their own. Its output, activated collaborators per inviter, measures how well a multiplayer product expands inside a team, which is the engine of bottom-up B2B adoption. Counting invites sent or invitee signups instead overstates the loop, because invitees who never collaborate create no value and no further loop turns.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnels & PLG",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth loop thinking measures how each cohort of users produces the next, so invite flows are judged by activated collaborators rather than invitations sent."
+    },
+    typicalValues: [
+      "Headline: activated invitees per activated inviter over a fixed window (for example 30 days)",
+      "Define invitee activation as a collaborative core action in the shared workspace, not signup",
+      "Track the second turn: share of activated invitees who invite others"
+    ],
+    implementationNotes: [
+      "Log invite_sent with inviter_id, invite_id and workspace_id, and carry invite_id through acceptance and signup.",
+      "Attribute each invitee to the inviter and workspace via invite_id, not by email-domain guessing.",
+      "Report the funnel by invite surface (email, share link, in-context mention).",
+      "Compare loop output for invites into a populated workspace vs an empty one."
+    ],
+    antiPatterns: [
+      "Celebrating invite volume driven by bulk-invite prompts that invitees ignore.",
+      "Counting invitee signups as activated collaborators.",
+      "Treating the B2B invite loop like consumer k-factor without workspace context.",
+      "Losing invite attribution when the invitee signs up on a different device."
+    ],
+    triggerPhrases: [
+      "how many people do users invite",
+      "is our invite loop working",
+      "team expansion metrics",
+      "bottom-up adoption in accounts",
+      "invitees don't activate",
+      "multiplayer growth loop"
+    ],
+    companionTerms: ["viral-coefficient-k-factor", "growth-loops-vs-funnels", "activation-aha-moment"],
+    relatedTerms: ["product-qualified-lead-pql", "usage-based-seat-utilization-curve", "account-level-vs-seat-level-retention", "network-effects-sutva"],
+    promptRule: "Measure invite loops as activated collaborators per activated inviter, carrying invite ids from send to the invitee's first collaborative action.",
+    promptAvoid: "invite volume or invitee signups reported as loop strength.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "3,000 invites from 1,000 inviters. Invites into a blank workspace yield 0.48 activated collaborators per inviter; inviting into a shared project nearly doubles it to 0.90 and lifts second-turn invites from 90 to 210.",
+      modes: [
+        {
+          id: "blank",
+          label: "Invite into blank workspace",
+          steps: [
+            { label: "Invites sent", count: 3000, pctOfStart: 100 },
+            { label: "Invite accepted", count: 1350, pctOfStart: 45 },
+            { label: "Invitee signed up", count: 1050, pctOfStart: 35 },
+            { label: "Invitee collaborated (core action)", count: 480, pctOfStart: 16 },
+            { label: "Invitee sent own invites", count: 90, pctOfStart: 3 }
+          ],
+          headlineMetric: { label: "Activated collaborators per inviter", value: "0.48" }
+        },
+        {
+          id: "shared-project",
+          label: "Invite into shared project",
+          steps: [
+            { label: "Invites sent", count: 3000, pctOfStart: 100 },
+            { label: "Invite accepted", count: 1650, pctOfStart: 55 },
+            { label: "Invitee signed up", count: 1380, pctOfStart: 46 },
+            { label: "Invitee collaborated (core action)", count: 900, pctOfStart: 30 },
+            { label: "Invitee sent own invites", count: 210, pctOfStart: 7 }
+          ],
+          headlineMetric: { label: "Activated collaborators per inviter", value: "0.90" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "reverse-trial-vs-freemium-cohort",
+    term: "Reverse-Trial vs. Opt-In Trial Conversion Framing",
+    aka: ["reverse trial", "opt-in trial conversion", "trial denominator", "freemium trial framing", "premium-first trial"],
+    domain: "product-behavior-analytics",
+    short: "Reverse trials enroll every signup; opt-in trials a self-selected few. Compare paid per signup.",
+    definition: "In a reverse trial every new signup gets the premium tier for a limited time and is downgraded to free unless they pay, while an opt-in trial is started only by users who choose to. Trial-to-paid rates from the two designs have different denominators: all signups vs a self-selected, higher-intent slice, so opt-in rates look far higher even when they produce fewer paying customers per signup. Compare designs on paid conversion per signup and on retention of the downgraded free base, never on raw trial-to-paid rates.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnels & PLG",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Product-led growth practice judges monetization designs on outcomes per signup, since trial denominators change with who is allowed to enter the trial."
+    },
+    typicalValues: [
+      "Per-signup paid conversion = trial-start rate × trial-to-paid rate",
+      "Reverse-trial denominators are all signups; opt-in denominators are trial starters only",
+      "Track the post-downgrade free cohort's retention as a second outcome of a reverse trial"
+    ],
+    implementationNotes: [
+      "Define the cohort at signup for both designs and compute paid conversion per signup at fixed horizons.",
+      "Report trial-start rate and trial-to-paid rate separately so the denominator is explicit.",
+      "Measure retention of downgraded users against never-trialed free users.",
+      "Test the designs against each other with randomized assignment at signup."
+    ],
+    antiPatterns: [
+      "Declaring opt-in trials better because their trial-to-paid rate is several times the reverse trial's.",
+      "Benchmarking a reverse trial against published opt-in trial conversion rates.",
+      "Ignoring that downgraded reverse-trial users may retain differently from regular free users.",
+      "Switching designs mid-quarter and comparing blended trial conversion."
+    ],
+    triggerPhrases: [
+      "reverse trial vs free trial",
+      "trial conversion rate dropped after reverse trial",
+      "should we do an opt-in trial",
+      "trial to paid benchmark",
+      "freemium vs trial",
+      "everyone starts on premium"
+    ],
+    companionTerms: ["freemium-paywall-conversion", "product-qualified-lead-pql", "activation-aha-moment"],
+    relatedTerms: ["selection-bias-truncation", "cohort-retention", "retention-flattening-asymptote", "intention-to-treat-vs-per-protocol"],
+    promptRule: "Compare reverse and opt-in trials on paid conversion per signup at fixed horizons, with trial-start and trial-to-paid rates shown separately.",
+    promptAvoid: "comparing raw trial-to-paid rates across trial designs.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Share still paying or on premium by week. The opt-in preset's starters settle far higher than the reverse-trial cohort, which includes every signup. Multiply the opt-in curve by its trial-start rate before calling it better.",
+      xLabel: "Weeks since trial start",
+      yLabel: "Still on premium or paying (% of cohort)",
+      xRange: [0, 26],
+      yRange: [0, 100],
+      formulaId: "power-law-retention",
+      sliders: [
+        { id: "decay", label: "Drop-off speed after trial", min: 0.2, max: 1.6, step: 0.1, defaultValue: 0.9 },
+        { id: "floor", label: "Long-run paying share", min: 0, max: 40, step: 1, defaultValue: 22, unit: "%" }
+      ],
+      presets: [
+        { label: "Opt-in trial (trial starters only)", values: { decay: 0.9, floor: 22 } },
+        { label: "Reverse trial (all signups)", values: { decay: 1.2, floor: 7 } }
+      ],
+      readouts: [
+        { id: "m3", label: "Week 3", unit: "%" },
+        { id: "atEnd", label: "Week 26", unit: "%" }
+      ]
+    }
+  },
+  {
+    slug: "usage-based-seat-utilization-curve",
+    term: "Seat Utilization & Expansion Headroom",
+    aka: ["seat utilization", "active seats ratio", "expansion headroom", "shelfware risk", "license utilization"],
+    domain: "product-behavior-analytics",
+    short: "Active ÷ purchased seats per account flags expansion near capacity and churn risk when low.",
+    definition: "Seat utilization is the share of purchased seats held by qualified active users in a period, computed per account. Accounts near full utilization are expansion candidates because new users have nowhere to go, while accounts with mostly idle seats (shelfware) are renewal risks because the buyer is paying for value nobody receives. Thresholds such as above 85% for expansion and below 35% for risk are useful starting points, but they should be calibrated against the account's own renewal and expansion history.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnels & PLG",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Product-led growth practice reads usage inside paying accounts as the leading signal for both expansion and churn, ahead of the commercial calendar."
+    },
+    typicalValues: [
+      "Utilization = qualified active seats in the last 28 days ÷ purchased seats, per account",
+      "Starting heuristics: above about 85% = expansion conversation; below about 35% = renewal risk",
+      "Calibrate thresholds on your own renewal and expansion outcomes before automating plays"
+    ],
+    implementationNotes: [
+      "Join purchased seats from billing to qualified active seats from product events at account grain.",
+      "Use a trailing window that matches natural cadence (L28 for most workplace tools).",
+      "Fit renewal and expansion rates against utilization bands on past renewals to set thresholds.",
+      "Route low-utilization accounts to adoption plays well before the renewal date."
+    ],
+    antiPatterns: [
+      "Counting provisioned or logged-in seats as active.",
+      "Averaging utilization across accounts, which hides the shelfware tail.",
+      "Treating the 85% and 35% heuristics as universal benchmarks.",
+      "Measuring utilization only in the month before renewal, when it is too late to act."
+    ],
+    triggerPhrases: [
+      "which accounts are ready to expand",
+      "unused licenses",
+      "seat utilization rate",
+      "accounts paying for seats nobody uses",
+      "renewal risk signals",
+      "shelfware"
+    ],
+    companionTerms: ["account-level-vs-seat-level-retention", "qualified-active-user-definition", "expansion-contraction-mrr"],
+    relatedTerms: ["customer-health-score", "product-qualified-lead-pql", "workspace-viral-invite-loop", "logo-vs-net-dollar-retention"],
+    promptRule: "Compute qualified active seats ÷ purchased seats per account and calibrate expansion and risk thresholds on past renewals.",
+    promptAvoid: "logged-in or provisioned seats counted as utilization.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Illustrative renewal curve over seat utilization. With these defaults, renewal likelihood reaches 90% of its ceiling near 62% utilization and falls away fast below 40%. Fit midpoint and steepness on your own renewal history.",
+      xLabel: "Seat utilization (active ÷ purchased, %)",
+      yLabel: "Renewal likelihood (%)",
+      xRange: [0, 100],
+      yRange: [0, 100],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "Utilization at half renewal likelihood", min: 20, max: 70, step: 5, defaultValue: 40, unit: "%" },
+        { id: "steepness", label: "Curve steepness", min: 0.04, max: 0.3, step: 0.02, defaultValue: 0.1 }
+      ],
+      readouts: [
+        { id: "x90", label: "Utilization for 90% of max renewal", unit: "%" },
+        { id: "slopeAtMid", label: "Renewal gained per utilization point at midpoint", unit: "pp" }
+      ]
+    }
+  },
+  {
+    slug: "plg-sales-assist-attribution",
+    term: "Self-Serve vs. Sales-Assisted Touch Attribution",
+    aka: ["sales-assist attribution", "self-serve vs sales-led credit", "hybrid plg attribution", "sales touch rule", "plg revenue over-credit"],
+    domain: "product-behavior-analytics",
+    short: "Explicit touch rules split hybrid PLG revenue so self-serve and sales do not both claim it.",
+    definition: "In hybrid product-led companies, many paying accounts both used the product self-serve and had some contact with sales, so each team's dashboard can claim the same revenue. Without an explicit rule, self-serve reports count every product conversion, sales reports count every account with any logged CRM activity, and the totals exceed actual revenue. A written touch rule, for example a human sales interaction within 30 days before purchase, assigns each conversion to exactly one motion and makes the split auditable.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnels & PLG",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Product-led growth practice requires one ledger for revenue credit, so product and sales motions are evaluated on mutually exclusive outcomes."
+    },
+    typicalValues: [
+      "Qualifying touch: a human interaction (meeting, call, custom quote) within a fixed lookback before purchase",
+      "Automated sequences and marketing emails do not qualify as sales touches",
+      "Credited totals across motions must sum to 100% of actual conversions"
+    ],
+    implementationNotes: [
+      "Write the touch rule down: touch types, lookback window and who owns edge cases.",
+      "Join CRM activities to product conversion events at account grain with timestamps.",
+      "Assign each conversion one motion label in a single attribution table that both teams use.",
+      "Reconcile credited totals to billing every reporting period."
+    ],
+    antiPatterns: [
+      "Letting self-serve and sales dashboards each count shared conversions, so credited revenue exceeds actual.",
+      "Counting an automated nurture email as a sales touch.",
+      "Crediting sales for accounts whose touch happened after the purchase.",
+      "Changing the touch rule mid-year without restating prior periods."
+    ],
+    triggerPhrases: [
+      "sales and product both claim the same revenue",
+      "how to attribute plg revenue",
+      "self serve vs sales assisted",
+      "credited revenue exceeds actual",
+      "pql handoff attribution",
+      "hybrid sales motion metrics"
+    ],
+    companionTerms: ["product-qualified-lead-pql", "multi-touch-attribution-mta", "metric-registry"],
+    relatedTerms: ["payment-gateway-self-referral", "cac-blended-vs-paid-incremental", "raci-producer-consumer-ownership", "reconciliation-control-total"],
+    promptRule: "Assign each hybrid PLG conversion to exactly one motion with a written touch rule, and reconcile credited totals to actual revenue.",
+    promptAvoid: "overlapping self-serve and sales credit for the same conversions.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "1,200 paid conversions. With no rule, any CRM activity counts, so sales claims 600 while self-serve claims all 1,200: 150% credited. A 30-day human-touch rule assigns 440 to sales and 760 to self-serve, summing to 100%.",
+      modes: [
+        {
+          id: "no-rule",
+          label: "No touch rule",
+          steps: [
+            { label: "Paid conversions", count: 1200, pctOfStart: 100 },
+            { label: "Any sales activity logged", count: 600, pctOfStart: 50 },
+            { label: "Credited to sales", count: 600, pctOfStart: 50, dropoffNote: "Self-serve still claims all 1,200" }
+          ],
+          headlineMetric: { label: "Total credited", value: "1,800 (150% of actual)" }
+        },
+        {
+          id: "touch-rule",
+          label: "Human touch ≤ 30 days before purchase",
+          steps: [
+            { label: "Paid conversions", count: 1200, pctOfStart: 100 },
+            { label: "Any sales activity logged", count: 600, pctOfStart: 50 },
+            { label: "Credited to sales", count: 440, pctOfStart: 36.7, dropoffNote: "160 had only automated emails" }
+          ],
+          headlineMetric: { label: "Total credited", value: "1,200 (440 assisted + 760 self-serve)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "feature-adoption-cannibalization",
+    term: "Feature Adoption Substitution vs. Incremental Lift",
+    aka: ["feature cannibalization", "adoption substitution", "incremental feature adoption", "net-new usage", "workflow substitution"],
+    domain: "product-behavior-analytics",
+    short: "High adoption can be users switching from an old path; measure total workflow completions.",
+    definition: "A new feature's adoption rate counts users who touched it, but many of them may simply have moved from an older way of doing the same job. The value question is whether total completions of the underlying workflow, or the outcomes it drives, increased compared with a counterfactual. Measure the workflow across all paths, and use a holdout or staged rollout to separate incremental lift from substitution and from the background trend.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Funnels & PLG",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Experimentation practice judges a launch by its incremental effect on the outcome metric against a controlled counterfactual, not by usage of the new surface."
+    },
+    typicalValues: [
+      "Primary metric: completions of the job across all paths (old and new), not new-feature usage",
+      "Report substitution share: new-feature users who previously used the old path",
+      "Use a holdout of a few percent of users to measure incremental workflow completions"
+    ],
+    implementationNotes: [
+      "Define the job (for example exporting a report) and instrument every path that completes it.",
+      "Compare total job completions between a holdout without the feature and the exposed group.",
+      "Tag each new-feature user with their prior path to quantify substitution.",
+      "Check downstream outcomes (retention, revenue) for the incremental users only."
+    ],
+    antiPatterns: [
+      "Announcing 30% adoption as product impact when the old tab lost the same users.",
+      "Comparing workflow completions before and after launch without a holdout, crediting seasonality to the feature.",
+      "Removing the old path and calling the forced migration adoption.",
+      "Measuring only the new feature's events and never the old path's."
+    ],
+    triggerPhrases: [
+      "new feature adoption is high",
+      "did the feature increase usage",
+      "is the new feature cannibalizing the old one",
+      "feature launch impact",
+      "users switched from old tab to new feature",
+      "incremental feature usage"
+    ],
+    companionTerms: ["feature-adoption-breadth-depth", "holdback-long-term-validation", "feature-flag-exposure-logging"],
+    relatedTerms: ["halo-effect-cannibalization", "self-selection-feature-usage", "overall-evaluation-criterion", "metric-gaming-goodharts-law"],
+    promptRule: "Evaluate a feature by incremental completions of the underlying job across all paths against a holdout, and report substitution share.",
+    promptAvoid: "reporting new-feature adoption as incremental impact.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "Smart Export reaches 30% adoption in a month. The workflow view shows 2,900 of its 3,000 users already exported via the old tab; weekly exporters rose by only 100 (4,200 to 4,300).",
+      modes: [
+        {
+          id: "adoption",
+          label: "Feature adoption view",
+          steps: [
+            { label: "Weekly active users", count: 10000, pctOfStart: 100 },
+            { label: "Used Smart Export", count: 3000, pctOfStart: 30 }
+          ],
+          headlineMetric: { label: "Feature adoption", value: "30%" }
+        },
+        {
+          id: "workflow",
+          label: "Total workflow view",
+          steps: [
+            { label: "Weekly active users", count: 10000, pctOfStart: 100 },
+            { label: "Exported by any path", count: 4300, pctOfStart: 43, dropoffNote: "Was 4,200 before launch" },
+            { label: "Exported via Smart Export", count: 3000, pctOfStart: 30, dropoffNote: "2,900 previously used the old tab" },
+            { label: "New to exporting", count: 100, pctOfStart: 1 }
+          ],
+          headlineMetric: { label: "Net change in weekly exporters", value: "+100 (+2.4%)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "exposure-event-bucketing-parity",
+    term: "Assignment vs. Exposure Event Logging",
+    aka: ["exposure logging point", "assignment vs exposure", "log exposure at render", "counterfactual exposure logging", "experiment dilution"],
+    domain: "product-behavior-analytics",
+    short: "Log exposure when the variant is actually shown, in both arms, not at assignment or startup.",
+    definition: "Assignment decides which variant a user would get; exposure is the moment the user actually encounters the changed experience. Logging exposure at app startup or at assignment puts every assigned user in the analysis, most of whom never reached the change, which dilutes the effect and sharply raises the sample needed for the same power. Exposure must also be logged at the same point in control (the counterfactual moment the change would have appeared), or the arms are filtered differently and sample ratio mismatch follows.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Telemetry",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Trustworthy experimentation practice triggers analysis on the users who could be affected and requires identical trigger logic in every arm."
+    },
+    typicalValues: [
+      "If only a fraction p of assigned users reach the change, the measured effect shrinks by about p and required sample grows by about 1 ÷ p²",
+      "Log exposure in control at the counterfactual point with the same code path",
+      "Run an SRM check on exposed users, not only on assigned users"
+    ],
+    implementationNotes: [
+      "Fire the exposure event from the component that renders the variant, at render time.",
+      "In control, fire the same event where the treatment would have rendered.",
+      "Analyze exposed users with intention-to-treat inside the triggered population.",
+      "Monitor the exposed-to-assigned ratio per arm; a gap between arms signals asymmetric logging."
+    ],
+    antiPatterns: [
+      "Logging exposure on app start for a test of a checkout page that 12% of users reach.",
+      "Firing exposure only in the treatment branch, so control is never triggered the same way.",
+      "Analyzing only exposed treatment users against all control users.",
+      "Logging exposure from the feature-flag SDK evaluation call instead of the render."
+    ],
+    triggerPhrases: [
+      "experiment has no power",
+      "test effect is tiny",
+      "when should we log the exposure event",
+      "assignment vs exposure",
+      "sample ratio mismatch after exposure filter",
+      "experiment dilution"
+    ],
+    companionTerms: ["feature-flag-exposure-logging", "triggered-analysis-dilution", "sample-ratio-mismatch-srm"],
+    relatedTerms: ["statistical-power-mde", "flicker-variant-reassignment-bug", "intention-to-treat-vs-per-protocol", "aa-test-calibration"],
+    promptRule: "Log experiment exposure at the render of the variant, at the identical counterfactual point in control, and analyze the exposed population.",
+    promptAvoid: "exposure logged at assignment or app startup, or in one arm only.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A checkout test where 12% of assigned users ever reach checkout. Compare logging exposure at app start, at render in both arms, and at render in treatment only.",
+      nodes: [
+        { id: "assign", label: "Hash user into variant", layer: "Assignment" },
+        { id: "app_start", label: "App start", layer: "Client" },
+        { id: "checkout_render", label: "Checkout renders variant", layer: "Client" },
+        { id: "exposure", label: "Exposure event", layer: "Telemetry" },
+        { id: "population", label: "Analysis population", layer: "Analysis" },
+        { id: "readout", label: "Effect estimate and SRM check", layer: "Analysis" }
+      ],
+      edges: [
+        { from: "assign", to: "app_start" },
+        { from: "app_start", to: "checkout_render" },
+        { from: "checkout_render", to: "exposure" },
+        { from: "exposure", to: "population" },
+        { from: "population", to: "readout" }
+      ],
+      scenarios: [
+        {
+          id: "at-startup",
+          label: "Exposure logged at app start",
+          nodeStates: { assign: "healthy", app_start: "healthy", checkout_render: "skipped", exposure: "degraded", population: "degraded", readout: "degraded" },
+          summaryMetric: { label: "Analyzed users who saw checkout", value: "12%" },
+          explanation: "88% of the analyzed users never reached checkout, so the effect is diluted to about 12% of its size and roughly 1 ÷ 0.12² ≈ 70× more users are needed for the same power."
+        },
+        {
+          id: "render-both",
+          label: "Logged at render in both arms",
+          nodeStates: { assign: "healthy", app_start: "healthy", checkout_render: "healthy", exposure: "healthy", population: "healthy", readout: "healthy" },
+          summaryMetric: { label: "Analyzed users who saw checkout", value: "100%" },
+          explanation: "Treatment logs at the new checkout's render and control logs at the old checkout's render through the same code path, so both arms are triggered identically."
+        },
+        {
+          id: "treatment-only",
+          label: "Logged at render in treatment only",
+          nodeStates: { assign: "healthy", app_start: "healthy", checkout_render: "healthy", exposure: "failed", population: "failed", readout: "failed" },
+          summaryMetric: { label: "Arms compared", value: "Exposed treatment vs all control" },
+          explanation: "Control has no exposure event, so the analysis compares triggered treatment users with every assigned control user; the populations differ and the ratio check fails."
+        }
+      ]
+    }
+  },
+  {
+    slug: "flicker-variant-reassignment-bug",
+    term: "Variant Flicker & Mid-Test Reassignment Bug",
+    aka: ["variant flicker", "mid-test reassignment", "cross-device bucketing bug", "contaminated experiment users", "multiple variant exposure"],
+    domain: "product-behavior-analytics",
+    short: "Users who see both control and treatment across devices or login contaminate the test.",
+    definition: "Variant flicker happens when one person is exposed to more than one arm of an experiment, typically because bucketing keys on a device or anonymous id that changes at login, on a second device or after cookie loss. Contaminated users dilute the measured effect and, if contamination rates differ by arm, bias it. Detect them by counting distinct variants per canonical user, report the contamination rate by arm, and fix the bucketing key rather than quietly dropping the affected users.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Experiment Telemetry",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Trustworthy experimentation practice treats each randomization unit as receiving exactly one treatment, and audits telemetry for violations before trusting any result."
+    },
+    typicalValues: [
+      "Contamination rate (users with more than one variant) should be near zero",
+      "Compare contamination rates across arms; unequal rates bias the estimate",
+      "Bucket on a stable id (logged-in user id) for experiments spanning login or devices"
+    ],
+    implementationNotes: [
+      "Resolve exposures to the canonical user id and count distinct variants per user.",
+      "Report contamination rate per arm, platform and entry point as an experiment health check.",
+      "Bucket logged-in experiences on user_id and keep anonymous-to-user assignment sticky at login.",
+      "If contamination is balanced and small, analyze by first exposure (intention-to-treat); otherwise fix and restart."
+    ],
+    antiPatterns: [
+      "Assigning users to their last-seen variant, rewarding whichever arm appears after login.",
+      "Dropping contaminated users without checking whether contamination differs by arm.",
+      "Bucketing on device id for a test of a logged-in, multi-device workflow.",
+      "Ignoring a visible flash of the control UI before the treatment loads."
+    ],
+    triggerPhrases: [
+      "users saw both variants",
+      "experiment users in both groups",
+      "variant changed after login",
+      "cross device experiment assignment",
+      "control ui flashes before treatment",
+      "experiment contamination"
+    ],
+    companionTerms: ["exposure-event-bucketing-parity", "sample-ratio-mismatch-srm", "identity-stitching-anon-auth"],
+    relatedTerms: ["network-effects-sutva", "intention-to-treat-vs-per-protocol", "feature-flag-exposure-logging", "carryover-effect-re-randomization"],
+    promptRule: "Count distinct variants per canonical user, report contamination by arm, and fix the bucketing key before analyzing.",
+    promptAvoid: "silently dropping or last-variant-assigning users who saw multiple arms.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "u1 saw treatment on a phone and control on a laptop; u2 was re-bucketed at login. Last-variant counting hides them, the audit finds 2 of 6 users contaminated, and the per-arm check shows it is balanced but far too high.",
+      leftTable: {
+        name: "exposures",
+        columns: ["user_id", "device_id", "variant", "exposed_at"],
+        rows: [
+          ["u1", "d1", "treatment", "09:00"],
+          ["u1", "d2", "control", "12:10"],
+          ["u2", "d3", "control", "08:00"],
+          ["u2", "d3", "treatment", "08:05"],
+          ["u3", "d4", "treatment", "10:30"],
+          ["u4", "d5", "control", "11:15"],
+          ["u5", "d6", "treatment", "13:40"],
+          ["u6", "d7", "control", "14:05"]
+        ]
+      },
+      modes: [
+        {
+          id: "last-variant",
+          label: "Last variant per user",
+          sqlSnippet: "SELECT variant, COUNT(*) AS users\nFROM exposures\nQUALIFY ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY exposed_at DESC) = 1\nGROUP BY variant;",
+          outputColumns: ["variant", "users"],
+          outputRows: [["control", 3], ["treatment", 3]],
+          status: "error",
+          metricReadout: { label: "Contamination visible", value: "None", delta: "u1 and u2 hidden" }
+        },
+        {
+          id: "audit",
+          label: "Contamination audit",
+          sqlSnippet: "SELECT user_id, COUNT(DISTINCT variant) AS variants_seen\nFROM exposures\nGROUP BY user_id\nHAVING COUNT(DISTINCT variant) > 1;",
+          outputColumns: ["user_id", "variants_seen"],
+          outputRows: [["u1", 2], ["u2", 2]],
+          status: "warn",
+          metricReadout: { label: "Contaminated users", value: "2 of 6", delta: "33.3%" }
+        },
+        {
+          id: "by-arm",
+          label: "Contamination by first arm",
+          sqlSnippet: "WITH per_user AS (\n  SELECT user_id,\n         MIN_BY(variant, exposed_at) AS first_arm,\n         COUNT(DISTINCT variant) > 1 AS contaminated\n  FROM exposures GROUP BY user_id\n)\nSELECT first_arm, COUNT(*) AS users, COUNT_IF(contaminated) AS contaminated\nFROM per_user GROUP BY first_arm;",
+          outputColumns: ["first_arm", "users", "contaminated"],
+          outputRows: [["control", 3, 1], ["treatment", 3, 1]],
+          status: "warn",
+          metricReadout: { label: "Per-arm contamination", value: "33% vs 33%", delta: "Balanced, but fix bucketing" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "counter-metric-anti-gaming-pair",
+    term: "Primary + Counter-Metric Pairing",
+    aka: ["counter-metric", "kpi counterweight", "anti-gaming metric", "quality counterweight", "metric pairing"],
+    domain: "product-behavior-analytics",
+    short: "Pair each speed or volume KPI with a quality counter-metric so gaming one shows in the other.",
+    definition: "A counter-metric is a quality or downstream measure reported with a primary KPI so that improving the primary by cutting corners becomes visible immediately. Ticket close time pairs with reopen rate, signups with Day-7 activation, notification sends with opt-out rate. Pairing keeps a team's target simple while making the most likely gaming behavior show up in the paired number, which is cheaper and clearer than a composite index.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Experiment Telemetry",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth practice sets team goals as metric pairs so that optimizing one number cannot quietly degrade the user value it was meant to represent."
+    },
+    typicalValues: [
+      "One counter-metric per primary KPI, chosen for the most likely gaming behavior",
+      "Examples: close time + reopen rate; signups + Day-7 activation; sends + opt-out rate",
+      "Review both together; a primary win with a counter-metric loss is not a win"
+    ],
+    implementationNotes: [
+      "For each KPI, ask how a team could hit the target while making users worse off, and measure that.",
+      "Display the pair side by side in every scorecard and experiment readout.",
+      "Set an explicit tolerance for the counter-metric (for example no worse than baseline).",
+      "Revisit pairs when the primary metric's definition or incentive changes."
+    ],
+    antiPatterns: [
+      "Rewarding support speed alone and watching tickets get closed unresolved.",
+      "Rolling primary and counter into one weighted index that nobody can interpret.",
+      "Choosing a counter-metric that the gaming behavior does not move.",
+      "Showing the counter-metric only in a separate quarterly review."
+    ],
+    triggerPhrases: [
+      "team is gaming the metric",
+      "kpi improved but quality dropped",
+      "how to prevent metric gaming",
+      "what metric to pair with this kpi",
+      "faster close times but more complaints",
+      "balanced scorecard for product teams"
+    ],
+    companionTerms: ["metric-gaming-goodharts-law", "guardrail-metrics-experiment", "north-star-metric-input-tree"],
+    relatedTerms: ["overall-evaluation-criterion", "goodhart-surrogate-metric-drift", "qualified-active-user-definition", "dashboard-metric-lineage-contract"],
+    promptRule: "Report every speed or volume KPI with a paired quality counter-metric chosen for the most likely gaming behavior.",
+    promptAvoid: "single-number targets with no counterweight.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four ways to set a team target. A single KPI is fast but easy to game; a primary plus counter-metric resists gaming while staying readable. Pick a scenario to see the recommended design.",
+      axes: ["Gaming resistance", "Decision speed", "Interpretability", "Long-term alignment"],
+      options: [
+        { id: "single", label: "Primary KPI only", scores: [15, 90, 90, 25], bestFor: "Short diagnostic sprints with no incentive attached", avoidWhen: "The number is tied to goals, bonuses or launch decisions" },
+        { id: "pair", label: "Primary + counter-metric", scores: [80, 75, 80, 80], bestFor: "Team goals where one specific shortcut is the main risk", avoidWhen: "No measurable quality signal exists for the shortcut" },
+        { id: "guardrail", label: "Primary + guardrail threshold", scores: [70, 80, 80, 70], bestFor: "Experiments and launches with a hard do-no-harm limit", avoidWhen: "Quality should be improved, not just held above a floor" },
+        { id: "composite", label: "Weighted composite index", scores: [55, 60, 30, 60], bestFor: "Executive summaries over many stable inputs", avoidWhen: "Teams need to see which input moved and why" }
+      ],
+      presets: [
+        { id: "support", label: "Support: ticket close time", recommendedOptionId: "pair", rationale: "Closing tickets unresolved is the obvious shortcut; reopen rate exposes it directly." },
+        { id: "notifications", label: "Growth: notification-driven engagement", recommendedOptionId: "guardrail", rationale: "Engagement can be bought with more sends; cap opt-out and unsubscribe rates as a hard limit." },
+        { id: "diagnostic", label: "One-week funnel diagnostic", recommendedOptionId: "single", rationale: "No incentive is attached, so a single clear metric gives the fastest read." }
+      ]
+    }
+  },
+  {
+    slug: "dashboard-metric-lineage-contract",
+    term: "Single-Source KPI Definition in BI & Product Tools",
+    aka: ["single-source kpi", "three different dau numbers", "warehouse-native product analytics", "governed metric sync", "kpi definition drift"],
+    domain: "product-behavior-analytics",
+    short: "Bind product-tool and BI KPIs to one warehouse definition so DAU means one number everywhere.",
+    definition: "Product analytics tools, BI dashboards and spreadsheets often compute the same KPI from different inputs: the product tool from its own SDK ingestion, BI from warehouse tables with bot filtering, the board deck from an export. Each applies its own identity rules, filters and time zones, so DAU shows three values and meetings turn into reconciliation sessions. Defining the KPI once in the warehouse or semantic layer, and feeding product tools from it (warehouse-native analytics or synced cohorts and metrics), makes every surface show one governed number with visible lineage.",
+    voiceLineage: {
+      primaryVoice: "Tristan Handy / dbt · Experiment Telemetry",
+      voiceId: "tristan-handy-dbt",
+      traditionNote: "Analytics engineering practice defines each metric once in version-controlled code upstream of every consuming tool, so numbers agree by construction rather than by reconciliation."
+    },
+    typicalValues: [
+      "One owner and one versioned definition per KPI, with the definition linked from every surface",
+      "Product tools read warehouse-modeled events or synced metrics instead of re-deriving them",
+      "Reconcile any remaining tool-native metric to the governed value daily and alert on drift"
+    ],
+    implementationNotes: [
+      "Define DAU (qualifying events, identity grain, bot filter, time zone) in the semantic layer or a governed dbt model.",
+      "Point product analytics at the warehouse model (warehouse-native mode or metric sync) rather than raw SDK streams.",
+      "Version definitions and announce changes with a restatement note and effective date.",
+      "Add a reconciliation check between any tool-native figure and the governed figure."
+    ],
+    antiPatterns: [
+      "Letting the product tool, BI and the exec deck each compute DAU independently.",
+      "Fixing a definition in BI while the product tool keeps the old filters.",
+      "Changing the bot filter without versioning, so trend lines break silently.",
+      "Answering which number is right with whichever is highest."
+    ],
+    triggerPhrases: [
+      "amplitude and looker show different dau",
+      "three different numbers for the same metric",
+      "product analytics doesn't match the warehouse",
+      "which dau number is correct",
+      "metrics differ between tools",
+      "single source of truth for kpis"
+    ],
+    companionTerms: ["semantic-layer", "metric-registry", "metric-drift-bi-sprawl"],
+    relatedTerms: ["qualified-active-user-definition", "headless-bi", "metric-certification-tiers", "column-level-lineage", "counter-metric-anti-gaming-pair"],
+    promptRule: "Define each product KPI once in the warehouse or semantic layer and feed product tools, BI and decks from that definition.",
+    promptAvoid: "tool-by-tool KPI definitions reconciled after the fact.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Trace DAU from SDK events to three surfaces. Without a governed definition each surface computes its own number; with one, all three read the same value, and an unversioned change shows up as tools drifting apart.",
+      nodes: [
+        { id: "sdk", label: "SDK events", layer: "Capture" },
+        { id: "staging", label: "Warehouse staging (dedup, identity)", layer: "Warehouse" },
+        { id: "metric", label: "Governed DAU definition", layer: "Semantic layer" },
+        { id: "product_tool", label: "Product analytics tool", layer: "Surfaces" },
+        { id: "bi", label: "BI dashboard", layer: "Surfaces" },
+        { id: "deck", label: "Exec deck", layer: "Surfaces" }
+      ],
+      edges: [
+        { from: "sdk", to: "staging" },
+        { from: "staging", to: "metric" },
+        { from: "metric", to: "product_tool" },
+        { from: "metric", to: "bi" },
+        { from: "metric", to: "deck" }
+      ],
+      scenarios: [
+        {
+          id: "three-definitions",
+          label: "Each surface defines DAU itself",
+          nodeStates: { sdk: "healthy", staging: "healthy", metric: "skipped", product_tool: "degraded", bi: "degraded", deck: "degraded" },
+          summaryMetric: { label: "DAU values in circulation", value: "3" },
+          explanation: "The product tool counts any SDK event, BI filters bots from warehouse tables and the deck uses a monthly export, so the same day shows three DAU numbers."
+        },
+        {
+          id: "governed",
+          label: "One governed definition",
+          nodeStates: { sdk: "healthy", staging: "healthy", metric: "healthy", product_tool: "healthy", bi: "healthy", deck: "healthy" },
+          summaryMetric: { label: "DAU values in circulation", value: "1" },
+          explanation: "All surfaces read the semantic-layer DAU (qualified actions, bot-filtered, one time zone), so they agree by construction and link to the definition."
+        },
+        {
+          id: "unversioned-change",
+          label: "Bot filter changed, sync lags",
+          nodeStates: { sdk: "healthy", staging: "healthy", metric: "degraded", product_tool: "replaying", bi: "healthy", deck: "degraded" },
+          summaryMetric: { label: "DAU values in circulation", value: "2 until the sync and restatement land" },
+          explanation: "BI picks up the new filter immediately while the product tool backfills and the deck keeps last week's figure; version the change and publish a restatement note."
+        }
+      ]
     }
   }
 ];

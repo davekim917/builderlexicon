@@ -39,7 +39,7 @@ describe('HTTP routes', () => {
   it('domains.json lists 12 domains with counts and canonical voices', async () => {
     const body = await (await get('/api/domains.json')).json();
     expect(body.count).toBe(12);
-    expect(body.domains.map((d: { termCount: number }) => d.termCount)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 32, 32, 32]);
+    expect(body.domains.map((d: { termCount: number }) => d.termCount)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60]);
     expect(body.domains[0]).toMatchObject({ id: 'data-engineering', slug: 'data-engineering', accent: '#B45309', url: `${ORIGIN}/domains/data-engineering` });
     expect(body.domains[2]).toMatchObject({ id: 'analytics-engineering', accent: '#1D4ED8', canonicalVoices: [{ id: 'tristan-handy-dbt' }] });
   });
@@ -47,7 +47,7 @@ describe('HTTP routes', () => {
   it('terms.json supports full catalog, ?domain=, ?q= and rejects bad params', async () => {
     const all = await (await get('/api/terms.json')).json();
     // v2 contract: version 2.0.0, catalog order = domain order, pagination fields.
-    expect(all).toMatchObject({ version: '2.0.0', count: 50, total: 746, offset: 0, limit: 50, hasMore: true });
+    expect(all).toMatchObject({ version: '2.0.0', count: 50, total: 825, offset: 0, limit: 50, hasMore: true });
     expect(all.terms[0].url).toBe(`${ORIGIN}/terms/idempotency`);
     const ml = await (await get('/api/terms.json?domain=machine-learning-deep-learning')).json();
     expect([ml.count, ml.total, ml.hasMore]).toEqual([50, 75, true]); // v3 PR 4: 75 ML & DL terms → default limit 50 truncates
@@ -96,14 +96,14 @@ describe('HTTP routes', () => {
     expect(js).not.toContain('__DATALEXICON_');
   });
 
-  it('/ renders SSR HTML with a DefinedTermSet of all 746 terms, hydration data, and no consulting block', async () => {
+  it('/ renders SSR HTML with a DefinedTermSet of all 825 terms, hydration data, and no consulting block', async () => {
     const res = await get('/');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     const html = await res.text();
     const [set] = jsonLd(html);
     expect(set['@type']).toBe('DefinedTermSet');
-    expect(set.hasDefinedTerm).toHaveLength(746);
+    expect(set.hasDefinedTerm).toHaveLength(825);
     expect(html).toContain('family=JetBrains+Mono');
     expect(html).toContain('Plus+Jakarta+Sans');
     expect(html).toContain('<h1 id="hero-title">Every data &amp; AI term, shown live.</h1>');
@@ -127,7 +127,7 @@ describe('HTTP routes', () => {
     // cross-section, 3 per domain — instead of 6-per-domain previews (72 cards).
     const slugs = [...html.matchAll(/class="term-card"[^>]*data-slug="([^"]+)"/g)].map((m) => m[1]);
     expect(slugs).toHaveLength(36);
-    expect(html).toContain('Showing <!-- -->36<!-- --> of <!-- -->746');
+    expect(html).toContain('Showing <!-- -->36<!-- --> of <!-- -->825');
     expect(html).toContain('Show more terms');
   });
 
@@ -182,13 +182,13 @@ describe('HTTP routes', () => {
 
   it('terms.json paginates and filters by voice; rejects bad limit/offset/voice', async () => {
     const p1 = await (await get('/api/terms.json?limit=10&offset=0')).json();
-    const p4 = await (await get('/api/terms.json?limit=10&offset=743')).json();
-    expect([p1.count, p1.total, p1.hasMore]).toEqual([10, 746, true]);
+    const p4 = await (await get('/api/terms.json?limit=10&offset=822')).json();
+    expect([p1.count, p1.total, p1.hasMore]).toEqual([10, 825, true]);
     expect([p4.count, p4.hasMore]).toEqual([3, false]);
     expect(new Set([...p1.terms, ...p4.terms].map((t: { slug: string }) => t.slug)).size).toBe(13);
     const v = await (await get('/api/terms.json?voice=rob-hyndman')).json();
     // v3 PR 3: Rob Hyndman spans 63 terms (60 forecasting + 3 retail), so the default limit of 50 truncates.
-    expect([v.terms.length, v.total, v.hasMore]).toEqual([50, 63, true]);
+    expect([v.terms.length, v.total, v.hasMore]).toEqual([50, 67, true]);
     expect(v.terms.map((t: { slug: string }) => t.slug)).toEqual(expect.arrayContaining(['prediction-interval', 'walk-forward-validation']));
     expect(v.terms[0].voiceLineage.voiceId).toBe('rob-hyndman');
     const qv = await (await get('/api/terms.json?q=forecast&voice=kohavi-pearl')).json();
@@ -219,7 +219,7 @@ describe('HTTP routes', () => {
   it('sitemap lists /, all 12 domain pages and every term page', async () => {
     const xml = await (await get('/sitemap.xml')).text();
     const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toHaveLength(1 + 12 + 746);
+    expect(locs).toHaveLength(1 + 12 + 825);
     expect(locs[0]).toBe(`${ORIGIN}/`);
     expect(locs.filter((l) => l.includes('/domains/'))).toHaveLength(12);
     expect(locs).toContain(`${ORIGIN}/terms/fanout-join`);
@@ -259,7 +259,7 @@ describe('HTTP routes', () => {
     const body = await (await get('/api/search-index.json')).text();
     expect(body).toBe(JSON.stringify(SEARCH_INDEX));
     const idx = JSON.parse(body);
-    expect(idx.count).toBe(746);
+    expect(idx.count).toBe(825);
     // Contract change (v3 PR 2): every alias ships (cap = schema max 8), so Cmd+K matches the server's aliases.
     expect(idx.entries[0]).toEqual({ s: 'idempotency', t: TERMS[0].term, a: TERMS[0].aka, d: 'data-engineering', v: TERMS[0].voiceLineage.voiceId, sh: TERMS[0].short });
     expect(idx.entries[0].a).toHaveLength(7);
@@ -270,7 +270,7 @@ describe('HTTP routes', () => {
     const a = await (await get('/api/terms?limit=50&offset=50')).json();
     const b = await (await get('/api/terms.json?limit=50&offset=50')).json();
     expect(a).toEqual(b);
-    expect([a.count, a.offset, a.total, a.hasMore]).toEqual([50, 50, 746, true]);
+    expect([a.count, a.offset, a.total, a.hasMore]).toEqual([50, 50, 825, true]);
   });
 
   it('/api/terms/:slug.json carries the full record the browser drawer and Prompt Builder need', async () => {
