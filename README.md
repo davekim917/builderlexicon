@@ -48,7 +48,7 @@ All links are built from the request origin, so `*.workers.dev` previews self-re
 npm install
 npm run typecheck
 npm test
-npm run build      # search index → vite client → inlined into src/generated/clientBundle.ts → esbuild → dist/worker.js
+npm run build      # search index → vite client → Workers Static Assets (dist/client) → esbuild → dist/worker.js
 npm run ci:check   # build + scripts/ci-guards.mjs: slugs vs scripts/v2-slugs.json, archetypes, voice taxonomy, SKILL.md, index/SSR budgets, guardrails, client bundle
 npm run dev        # build + wrangler dev on :8787
 ```

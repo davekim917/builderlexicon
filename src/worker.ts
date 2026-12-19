@@ -1,10 +1,10 @@
 /** Cloudflare Worker entry. Only a default export: workerd treats named exports as entrypoints. */
-import { handle } from './router';
+import { handle, type WorkerEnv } from './router';
 
 export default {
-  async fetch(request: Request): Promise<Response> {
+  async fetch(request: Request, env?: WorkerEnv): Promise<Response> {
     try {
-      const res = await handle(request);
+      const res = await handle(request, env);
       if (request.method.toUpperCase() === 'HEAD') return new Response(null, { status: res.status, headers: res.headers });
       return res;
     } catch (err) {

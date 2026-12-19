@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 .wrangler/
 src/generated/clientBundle.ts
