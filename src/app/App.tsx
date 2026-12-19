@@ -3,7 +3,7 @@ import { getDomain } from '../data/domains';
 import { getVoice } from '../data/voices';
 import type { DomainSlug, LexiconTerm, VoiceId } from '../data/types';
 import { applyDomainChange, applyVoicePick, filterQuery, type VoiceChoice } from '../lib/voiceFilter';
-import { BROWSE_ORDER, ENTRIES, MATRIX, domainCount, getEntry, type CompactEntry } from './catalog';
+import { BROWSE_ORDER, ENTRIES, MATRIX, getEntry, type CompactEntry } from './catalog';
 import { clientSearch } from './search';
 import { useHearts } from './hooks';
 import { cachedTerm, seedTerms, useFullTerm } from './termStore';
@@ -100,14 +100,13 @@ function TermPage({ slug, origin, heartsApi }: { slug: string; origin: string; h
 
 function DomainHero({ domain }: { domain: DomainSlug }) {
   const d = getDomain(domain)!;
-  const count = domainCount(domain);
   return (
     <section className="domain-hero wrap" style={domainStyle(domain)} aria-labelledby="domain-title">
       <nav className="breadcrumb small" aria-label="Breadcrumb">
         <a href="/">Lexicon</a> <span aria-hidden="true">/</span> <span>{d.shortName}</span>
       </nav>
       <p className="eyebrow mono">
-        DOMAIN · <span className="tabular">{count}</span> {count === 1 ? 'TERM' : 'TERMS'} · LIVE DEMOS
+        DOMAIN · LIVE DEMOS
       </p>
       <h1 id="domain-title">
         <span className="dot" aria-hidden="true" />
