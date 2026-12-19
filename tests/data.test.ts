@@ -85,10 +85,10 @@ describe('domains & voices', () => {
 
 describe('spec §6 master catalog', () => {
   // Contract change (v3 PR 2): the catalog gains the 129 v3 spec §3.3 rows for Domains 1–3 (+48, +33, +48).
-  it('indexes 513 unique slugs (80 · 65 · 80 · 9×32), all mapped to a known archetype', () => {
-    expect(CATALOG).toHaveLength(513);
-    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(513);
-    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 32, 32, 32, 32, 32, 32, 32, 32, 32]);
+  it('indexes 607 unique slugs (80 · 65 · 80 · 60 · 70 · 60 · 6×32), all mapped to a known archetype', () => {
+    expect(CATALOG).toHaveLength(607);
+    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(607);
+    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 60, 70, 60, 32, 32, 32, 32, 32, 32]);
     for (const e of CATALOG) expect(ARCHETYPE_FIXTURES[e.archetype], e.slug).toBeDefined();
   });
 
@@ -119,12 +119,12 @@ const V1_SLUGS = [
         'deterministic-guardrails', 'agent-loop-budget',
 ];
 
-describe('live catalog (v3 PR 2: Domains 1–3 expanded, 513 terms)', () => {
-  // Contract change (v3 PR 2): Domains 1–3 grow to 80 / 65 / 80 (v3 spec §3.2); Domains 4–12 stay at 32 until PRs 3–5.
-  it('ships all 513 terms: Domains 1–3 at 80 / 65 / 80, Domains 4–12 at 32; every domain is wired', () => {
-    expect(TERMS).toHaveLength(513);
-    expect(slugs.size).toBe(513);
-    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 32, 32, 32, 32, 32, 32, 32, 32, 32]);
+describe('live catalog (v3 PR 3: Domains 1–6 expanded, 607 terms)', () => {
+  // Contract change (v3 PR 3): Domains 4–6 grow to 60 / 70 / 60 (v3 spec §3.2); Domains 7–12 stay at 32 until PRs 4–5.
+  it('ships all 607 terms: Domains 1–6 at 80 / 65 / 80 / 60 / 70 / 60, Domains 7–12 at 32; every domain is wired', () => {
+    expect(TERMS).toHaveLength(607);
+    expect(slugs.size).toBe(607);
+    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 60, 70, 60, 32, 32, 32, 32, 32, 32]);
     expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));
     // Domains 1–3 hold exactly their catalog rows (v2 §6 + v3 §3.3), in catalog order.
     for (const d of DOMAINS.slice(0, 3)) expect(TERMS_BY_DOMAIN[d.id].map((t) => t.slug), d.id).toEqual(CATALOG.filter((e) => e.domain === d.id).map((e) => e.slug));
