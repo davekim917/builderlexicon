@@ -2936,6 +2936,15 @@ span[data-tone='ok'] {
   padding: 8px 14px;
   border-top: 1px solid var(--border);
 }
+.search-mark {
+  background: color-mix(in srgb, var(--accent, var(--ink)) 16%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.palette-aka {
+  color: var(--ink-2, var(--ink-3));
+}
 
 @media (max-width: 960px) {
   .hero {

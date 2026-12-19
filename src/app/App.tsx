@@ -148,6 +148,7 @@ function Catalog({
   const { hearts } = heartsApi;
   const basePath = domainPage ? `/domains/${domainPage}` : '/';
   const [query, setQuery] = useState('');
+  const queryHydrated = useRef(false);
   const [filter, setFilter] = useState<Filter>(domainPage ?? initialDomain ?? 'all');
   const [voice, setVoice] = useState<VoiceFilter>(initialVoice ?? 'all');
   /** 1-line status after a filter rule changed something the user did not click directly. */
@@ -163,13 +164,24 @@ function Catalog({
 
   // Deep links: ?studio=<slug> (SSR-open) → canonical /terms/<slug> URL. ?domain= / ?voice= arrive
   // pre-validated in the SSR props, so the first client render already matches the server.
+  // ?q= is read on mount (client-side) so SSR cache keys stay bounded and hydration never mismatches.
   useEffect(() => {
     setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
+    const urlQ = new URLSearchParams(window.location.search).get('q')?.trim() ?? '';
+    if (urlQ) setQuery(urlQ);
+    queryHydrated.current = true;
     if (initialStudio) window.history.replaceState({ studio: initialStudio }, '', `/terms/${initialStudio}`);
   }, [initialStudio]);
 
-  /** Shareable URL for the current filters (?domain=&voice=); the domain lives in the path on /domains/:slug. */
-  const listUrl = basePath + filterQuery({ domain: filter, voice }, !domainPage);
+  /** Shareable URL for the current filters (?domain=&voice=&q=); the domain lives in the path on /domains/:slug. */
+  const listUrl = (() => {
+    const baseQs = filterQuery({ domain: filter, voice }, !domainPage);
+    const trimmedQ = query.trim();
+    if (!trimmedQ) return basePath + baseQs;
+    const params = new URLSearchParams(baseQs.startsWith('?') ? baseQs.slice(1) : '');
+    params.set('q', trimmedQ);
+    return `${basePath}?${params.toString()}`;
+  })();
   const listUrlRef = useRef(listUrl);
   listUrlRef.current = listUrl;
 
@@ -207,19 +219,21 @@ function Catalog({
   );
   const closeStudioFromSheet = useCallback(() => closeStudio(false), [closeStudio]);
 
-  // Keep ?domain=&voice= in sync for shareable links (never while the drawer owns the URL). Runs on
+  // Keep ?domain=&voice=&q= in sync for shareable links (never while the drawer owns the URL). Runs on
   // load too, so dropped (invalid / 0-result) params leave the address bar; other params (utm…) stay.
   useEffect(() => {
-    if (studioOpen.current) return;
+    if (studioOpen.current || !queryHydrated.current) return;
     const current = new URLSearchParams(window.location.search);
     const next = new URLSearchParams();
     if (!domainPage && filter !== 'all' && filter !== 'saved') next.set('domain', filter);
     if (voice !== 'all') next.set('voice', voice);
-    for (const [k, v] of current) if (k !== 'domain' && k !== 'voice') next.append(k, v);
+    const trimmedQ = query.trim();
+    if (trimmedQ) next.set('q', trimmedQ);
+    for (const [k, v] of current) if (k !== 'domain' && k !== 'voice' && k !== 'q') next.append(k, v);
     const qs = next.toString();
     if (qs === current.toString()) return;
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
-  }, [filter, voice, domainPage]);
+  }, [filter, voice, query, domainPage]);
 
   // A voice picked from "Other domains" on a /domains/:slug page navigates home; show its status line here.
   useEffect(() => {

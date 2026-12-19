@@ -4,7 +4,7 @@
  * Everything heavy (tokenizing documents, IDF, lengths) happened at build time.
  */
 import type { Bm25Index as SerializedIndex } from './bm25';
-import { STOPWORDS, containsPhrase, normalize, stem, stemmedSeq, wordTokens } from './text';
+import { STOPWORDS, containsPhrase, damerauLevenshtein, indexTokens, normalize, stem, stemmedSeq, wordTokens } from './text';
 
 export interface DocHit {
   doc: number;
@@ -13,6 +13,18 @@ export interface DocHit {
   fields: string[];
   /** Matched via the synonym / symptom map. */
   synonym: boolean;
+  /** Matched via edit-distance typo fallback. */
+  fuzzy?: boolean;
+}
+
+export interface NameEntry {
+  slug: string;
+  term: string;
+  aka: string;
+  /** Individual normalized aliases for exact-alias boosts. */
+  akaList?: readonly string[];
+  /** Leading or parenthetical acronym token of the canonical term (e.g. "mer", "rrf", "cdc"). */
+  acronyms?: readonly string[];
 }
 
 export interface SearchOptions {
@@ -21,22 +33,47 @@ export interface SearchOptions {
   /** Restrict to these doc indices. */
   filter?: (doc: number) => boolean;
   /** Names/aliases per doc (normalized), for exact and phrase boosts. */
-  names?: ReadonlyArray<{ slug: string; term: string; aka: string }>;
+  names?: ReadonlyArray<NameEntry>;
 }
 
 export const BM25_K1 = 1.2;
 export const BM25_B = 0.75;
 
 /** A serialized index plus load-time derived lookups (sorted vocabulary, split synonym phrases). */
-export type Bm25Index = SerializedIndex & { vocab: string[]; synSeqs: string[][] };
+export type Bm25Index = SerializedIndex & {
+  vocab: string[];
+  synSeqs: string[][];
+  /** Deduplicated non-stopword stems per synonym phrase for bag-of-words symptom matching. */
+  synContent: string[][];
+  /** Vocabulary bucketed by token length for fast bounded edit-distance lookup. */
+  vocabByLen: Map<number, string[]>;
+};
 
 /** Derive load-time lookups once per isolate (vocab is not serialized: JS orders integer-like keys first). */
-export function hydrateIndex<T extends SerializedIndex>(index: T): T & { vocab: string[]; synSeqs: string[][] } {
-  return { ...index, vocab: Object.keys(index.postings).sort(), synSeqs: index.synonyms.map((s) => s.seq.split(' ')) };
+export function hydrateIndex<T extends SerializedIndex>(index: T): T & { vocab: string[]; synSeqs: string[][]; synContent: string[][]; vocabByLen: Map<number, string[]> } {
+  const vocab = Object.keys(index.postings).sort();
+  const vocabByLen = new Map<number, string[]>();
+  for (const v of vocab) {
+    if (v.length < 3) continue;
+    let bucket = vocabByLen.get(v.length);
+    if (!bucket) {
+      bucket = [];
+      vocabByLen.set(v.length, bucket);
+    }
+    bucket.push(v);
+  }
+  return {
+    ...index,
+    vocab,
+    synSeqs: index.synonyms.map((s) => s.seq.split(' ')),
+    synContent: index.synonyms.map((s) => [...new Set(indexTokens(s.phrase))]),
+    vocabByLen,
+  };
 }
 
-const SYNONYM_BOOST = 6;
+const SYNONYM_BOOST = 8;
 const MAX_PREFIX_EXPANSIONS = 24;
+const MAX_FUZZY_EXPANSIONS = 6;
 
 /** Lower bound in the sorted vocabulary (binary search). */
 function lowerBound(vocab: readonly string[], key: string): number {
@@ -58,6 +95,69 @@ export function synonymHits(index: Bm25Index, seq: readonly string[]): Map<numbe
     for (const d of s.docs) if (!out.has(d)) out.set(d, s.phrase);
   });
   return out;
+}
+
+/**
+ * Scored synonym matches for ranked search: exact contiguous phrase match gets full boost;
+ * multi-word symptom phrases whose non-stopword stems all appear in the query get a token-set boost.
+ * Priority order within `s.docs` applies a gentle decay so primary targets rank ahead of secondary ones
+ * consistently across both server and client indexes.
+ */
+function synonymScores(index: Bm25Index, seq: readonly string[], queryStems: ReadonlySet<string>): Map<number, number> {
+  const out = new Map<number, number>();
+  index.synonyms.forEach((s, i) => {
+    const synSeq = index.synSeqs[i];
+    let strength = 0;
+    if (containsPhrase(seq, synSeq)) {
+      strength = synSeq.length > 1 ? 2.0 : 1.0;
+    } else {
+      const content = index.synContent[i];
+      if (content.length >= 2 && content.every((t) => queryStems.has(t))) {
+        strength = 1.6;
+      }
+    }
+    if (!strength) return;
+    s.docs.forEach((d, pos) => {
+      const boost = SYNONYM_BOOST * strength * Math.max(0.95, 1 - pos * 0.01);
+      const prev = out.get(d) ?? 0;
+      if (boost > prev) out.set(d, boost);
+    });
+  });
+  return out;
+}
+
+/** Fast bounded Damerau-Levenshtein lookup over the sorted vocabulary for a misspelled token. */
+function fuzzyExpand(index: Bm25Index, word: string, maxDist: number): Array<{ tok: string; dist: number }> {
+  const st = stem(word);
+  const targets = st === word ? [word] : [st, word];
+  const best: Array<{ tok: string; dist: number; idf: number }> = [];
+
+  const minLen = Math.max(3, Math.min(...targets.map((t) => t.length)) - maxDist);
+  const maxLen = Math.max(...targets.map((t) => t.length)) + maxDist;
+  for (let len = minLen; len <= maxLen; len++) {
+    const bucket = index.vocabByLen.get(len);
+    if (!bucket) continue;
+    for (let vi = 0; vi < bucket.length; vi++) {
+      const v = bucket[vi];
+      let d = maxDist + 1;
+      for (let ti = 0; ti < targets.length; ti++) {
+        const t = targets[ti];
+        if (Math.abs(len - t.length) > maxDist) continue;
+        const cand = damerauLevenshtein(t, v, maxDist);
+        if (cand < d) d = cand;
+      }
+      if (d <= maxDist) {
+        best.push({ tok: v, dist: d, idf: index.idf[v] ?? 0 });
+      }
+    }
+  }
+  if (!best.length) return [];
+  best.sort((a, b) => a.dist - b.dist || b.idf - a.idf || (a.tok < b.tok ? -1 : 1));
+  const minDist = best[0].dist;
+  return best
+    .filter((b) => b.dist === minDist)
+    .slice(0, MAX_FUZZY_EXPANSIONS)
+    .map(({ tok, dist }) => ({ tok, dist }));
 }
 
 /** Score `queryTokens` (already stemmed) with BM25F. Returns per-doc score and the fields hit. */
@@ -108,35 +208,83 @@ export function parseQuery(query: string): ParsedQuery {
 
 /**
  * Ranked search over the index. Each query word matches whole stemmed tokens; only the last
- * word (the one being typed) also expands as a prefix ("fano" → fanout), so "late" never hits
- * "later". Exact slug/name and multi-word name/alias phrases get large boosts; symptom-map
- * phrases add a fixed boost. Documents matching more query words rank higher. Ties break on
- * catalog order.
+ * word (the one being typed) also expands as a prefix ("fano" → fanout), with reduced weight
+ * when an exact token already exists so acronyms like "MER" or "RAG" never lose to "merge"/"ragged".
+ * Unmatched query words (typos) fall back to bounded Damerau-Levenshtein over the vocabulary.
+ * Exact slug/name/alias matches and multi-word name/alias phrases get large boosts; symptom-map
+ * phrases add a priority-weighted boost. Ties break on catalog order.
  */
 export function searchIndex(index: Bm25Index, query: string, opts: SearchOptions = {}): DocHit[] {
   const q = parseQuery(query);
   if (!q.normalized || !q.words.length) return [];
-  const qTokens: Array<{ tok: string; weight: number; word: number }> = [];
+
+  const qTokens: Array<{ tok: string; weight: number; word: number; fuzzy?: boolean }> = [];
+  const queryStems = new Set<string>();
+  let usedFuzzy = false;
+
   q.words.forEach((w, wi) => {
     const st = stem(w);
-    if (index.postings[st]) qTokens.push({ tok: st, weight: 1, word: wi });
+    const hasExact = Boolean(index.postings[st]);
+    let matchedWord = false;
+    if (hasExact) {
+      qTokens.push({ tok: st, weight: 1, word: wi });
+      queryStems.add(st);
+      matchedWord = true;
+    }
     const isLast = wi === q.words.length - 1 && opts.prefixLast !== false && w.length >= 2;
     if (isLast) {
+      // Lower prefix weight when the exact token already exists so "mer" doesn't lose to "merge".
+      const prefixWeight = hasExact ? 0.2 : 0.8;
       let i = lowerBound(index.vocab, w);
       let n = 0;
       while (i < index.vocab.length && index.vocab[i].startsWith(w) && n < MAX_PREFIX_EXPANSIONS) {
-        if (index.vocab[i] !== st) qTokens.push({ tok: index.vocab[i], weight: 0.8, word: wi });
+        if (index.vocab[i] !== st) {
+          qTokens.push({ tok: index.vocab[i], weight: prefixWeight, word: wi });
+          matchedWord = true;
+        }
         i++;
         n++;
       }
     }
+    // Per-word edit-distance fallback on short queries (≤ 3 words) when a word (len >= 4) had 0 postings.
+    if (!matchedWord && w.length >= 4 && q.words.length <= 3) {
+      const maxDist = w.length >= 7 ? 2 : 1;
+      const fuzzy = fuzzyExpand(index, w, maxDist);
+      for (const f of fuzzy) {
+        qTokens.push({ tok: f.tok, weight: f.dist === 1 ? 0.75 : 0.45, word: wi, fuzzy: true });
+        queryStems.add(f.tok);
+        usedFuzzy = true;
+      }
+    }
   });
+
+  // Zero-hit rescue when nothing matched at all (covers 3-char typos and longer typo-only queries).
+  if (!qTokens.length) {
+    q.words.forEach((w, wi) => {
+      if (w.length < 3) return;
+      const fuzzy = fuzzyExpand(index, w, w.length >= 7 ? 2 : 1);
+      for (const f of fuzzy) {
+        qTokens.push({ tok: f.tok, weight: 0.7, word: wi, fuzzy: true });
+        queryStems.add(f.tok);
+        usedFuzzy = true;
+      }
+    });
+  }
+
   const scored = bm25f(index, qTokens, opts.filter);
   // Coverage counts query *words*, not expanded tokens.
   const wordsMatched = new Map<number, Set<number>>();
-  for (const [doc, v] of scored) wordsMatched.set(doc, new Set([...v.matched].map((qi) => qTokens[qi].word)));
+  const docFuzzy = new Set<number>();
+  for (const [doc, v] of scored) {
+    const ws = new Set<number>();
+    for (const qi of v.matched) {
+      ws.add(qTokens[qi].word);
+      if (qTokens[qi].fuzzy) docFuzzy.add(doc);
+    }
+    wordsMatched.set(doc, ws);
+  }
 
-  const syn = synonymHits(index, q.seq);
+  const syn = synonymScores(index, q.seq, queryStems);
   const docs = new Set<number>([...scored.keys(), ...[...syn.keys()].filter((d) => !opts.filter || opts.filter(d))]);
   const slugQ = q.normalized.replace(/\s+/g, '-');
   const phraseQ = q.normalized.replace(/-/g, ' ');
@@ -147,16 +295,24 @@ export function searchIndex(index: Bm25Index, query: string, opts: SearchOptions
     const name = opts.names?.[doc];
     if (name) {
       if (name.slug === slugQ || name.term === q.normalized) score += 100;
+      else if (q.words.length === 1 && name.acronyms?.includes(q.normalized)) score += name.akaList?.includes(q.normalized) ? 98 : 95;
+      else if (name.akaList?.includes(q.normalized)) score += 80;
       else if (q.words.length > 1 && name.term.replace(/-/g, ' ').includes(phraseQ)) score += 30;
       else if (q.words.length > 1 && name.aka.replace(/-/g, ' ').includes(phraseQ)) score += 24;
     }
-    const synPhrase = syn.get(doc);
-    if (synPhrase) score += SYNONYM_BOOST * (synPhrase.includes(' ') ? 2 : 1);
-    const coverage = syn.has(doc) ? 1 : (wordsMatched.get(doc)?.size ?? 0) / q.words.length;
+    const synBoost = syn.get(doc);
+    if (synBoost) score += synBoost;
+    const coverage = synBoost ? 1 : (wordsMatched.get(doc)?.size ?? 0) / q.words.length;
     score *= 0.5 + 0.5 * coverage;
     if (score <= 0) continue;
     const fields = index.fields.filter((_, fi) => ((s?.fieldMask ?? 0) >> fi) & 1);
-    hits.push({ doc, score: Math.round(score * 100) / 100, fields, synonym: syn.has(doc) });
+    hits.push({
+      doc,
+      score: Math.round(score * 100) / 100,
+      fields,
+      synonym: Boolean(synBoost),
+      ...(usedFuzzy && docFuzzy.has(doc) ? { fuzzy: true } : {}),
+    });
   }
   hits.sort((a, b) => b.score - a.score || a.doc - b.doc);
   return hits;
@@ -173,11 +329,31 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 export function matchReason(hit: DocHit): string {
-  const labels = [...new Set([...(hit.synonym ? ['symptom map'] : []), ...hit.fields.map((f) => FIELD_LABEL[f] ?? f)])];
+  const labels = [
+    ...new Set([
+      ...(hit.synonym ? ['symptom map'] : []),
+      ...(hit.fuzzy ? ['typo correction'] : []),
+      ...hit.fields.map((f) => FIELD_LABEL[f] ?? f),
+    ]),
+  ];
   return labels.length ? `Matched ${labels.slice(0, 3).join(', ')}` : 'Matched';
 }
 
 /** Names table for exact/phrase boosts, computed once per index. */
-export function namesFor(entries: ReadonlyArray<{ slug: string; term: string; aka: readonly string[] }>) {
-  return entries.map((e) => ({ slug: e.slug, term: normalize(e.term), aka: normalize(e.aka.join(' ; ')) }));
+export function namesFor(entries: ReadonlyArray<{ slug: string; term: string; aka: readonly string[] }>): NameEntry[] {
+  return entries.map((e) => {
+    const term = normalize(e.term);
+    const akaList = e.aka.map((a) => normalize(a)).filter(Boolean);
+    const acronyms: string[] = [];
+    const lead = term.split(/[\s(:-]+/)[0];
+    if (lead && lead.length >= 2 && lead.length <= 6) acronyms.push(lead);
+    const paren = e.term.match(/\(([A-Za-z0-9/\-]{2,8})\)/g);
+    if (paren) {
+      for (const m of paren) {
+        const inner = normalize(m.slice(1, -1));
+        if (inner && !acronyms.includes(inner)) acronyms.push(inner);
+      }
+    }
+    return { slug: e.slug, term, aka: akaList.join(' ; '), akaList, acronyms };
+  });
 }

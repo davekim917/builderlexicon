@@ -62,4 +62,16 @@ export const SYNONYMS: readonly SynonymEntry[] = [
   { phrases: ['are we retaining customers', 'customers leaving', 'retention dashboard', 'churn dashboard'], slugs: ['cohort-retention', 'logo-vs-net-dollar-retention', 'survivorship-bias'] },
   { phrases: ['best customers', 'segment customers', 'vip customers', 'high value customers'], slugs: ['rfm-segmentation', 'customer-heterogeneity-whale', 'clustering-kmeans-behavioral'] },
   { phrases: ['where should we spend ad budget', 'marketing roi', 'channel roi', 'which channel works'], slugs: ['adstock-diminishing-returns', 'marketing-mix-modeling-mmm', 'incrementality-geo-lift', 'marginal-roas-vs-blended-roas'] },
+  // Track 2 IR symptom-ring expansions (concise everyday phrasing + acronym parity)
+  { phrases: ['doubled after join', 'numbers doubled'], slugs: ['fanout-join', 'chasm-trap', 'table-grain'] },
+  { phrases: ['metric disagrees', 'disagrees with finance'], slugs: ['metric-registry', 'semantic-layer', 'metric-drift-bi-sprawl'] },
+  { phrases: ['calling wrong tool', 'wrong tool'], slugs: ['tool-calling-schema', 'tool-use-ergonomics-aci', 'structured-outputs-constrained'] },
+  { phrases: ['great on train fails', 'train fails in prod'], slugs: ['walk-forward-validation', 'data-leakage', 'training-serving-skew', 'concept-drift'] },
+  { phrases: ['accuracy degraded'], slugs: ['concept-drift', 'training-serving-skew', 'data-leakage'] },
+  { phrases: ['every segment improved', 'segment improved'], slugs: ['simpsons-paradox', 'yule-simpson-aggregation-check'] },
+  { phrases: ['column rename broke', 'rename broke pipeline'], slugs: ['data-contract', 'breaking-vs-non-breaking-change', 'schema-evolution-compatibility'] },
+  { phrases: ['llm prompts better', 'prompts getting better'], slugs: ['eval-harness', 'llm-as-a-judge', 'golden-dataset-eval-curation'] },
+  { phrases: ['only active users', 'ignoring canceled'], slugs: ['survivorship-bias', 'selection-bias-truncation'] },
+  { phrases: ['hallucinates column', 'nonexistent column'], slugs: ['schema-linking-text-to-sql', 'semantic-layer', 'golden-queries'] },
+  { phrases: ['repeating same tool', 'repeating tool call'], slugs: ['agent-loop-budget', 'doom-loop-repetition-detector', 'verification-loops'] },
 ];

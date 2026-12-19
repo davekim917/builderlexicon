@@ -81,3 +81,55 @@ export function levenshtein(a: string, b: string): number {
   }
   return dp[b.length];
 }
+
+/**
+ * Optimal String Alignment (restricted Damerau-Levenshtein) distance with optional `maxDist` early exit.
+ * Treats adjacent transpositions (e.g. "fanuot" ↔ "fanout", "chrun" ↔ "churn") as 1 edit.
+ */
+let dlBufSize = 64;
+let dlPrevPrev = new Int32Array(dlBufSize);
+let dlPrev = new Int32Array(dlBufSize);
+let dlCurr = new Int32Array(dlBufSize);
+
+export function damerauLevenshtein(a: string, b: string, maxDist = Infinity): number {
+  const al = a.length;
+  const bl = b.length;
+  if (Math.abs(al - bl) > maxDist) return maxDist + 1;
+  if (a === b) return 0;
+  if (al === 0) return bl;
+  if (bl === 0) return al;
+
+  if (bl + 1 > dlBufSize) {
+    dlBufSize = Math.max(64, bl + 1);
+    dlPrevPrev = new Int32Array(dlBufSize);
+    dlPrev = new Int32Array(dlBufSize);
+    dlCurr = new Int32Array(dlBufSize);
+  }
+  let prevPrev = dlPrevPrev;
+  let prev = dlPrev;
+  let curr = dlCurr;
+  for (let j = 0; j <= bl; j++) prev[j] = j;
+
+  for (let i = 1; i <= al; i++) {
+    curr[0] = i;
+    let rowMin = i;
+    const ai = a.charCodeAt(i - 1);
+    for (let j = 1; j <= bl; j++) {
+      const bj = b.charCodeAt(j - 1);
+      const cost = ai === bj ? 0 : 1;
+      let v = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === bj) {
+        const trans = prevPrev[j - 2] + 1;
+        if (trans < v) v = trans;
+      }
+      curr[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prevPrev;
+    prevPrev = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[bl];
+}

@@ -1,11 +1,13 @@
 /**
- * Compact client search index (v3 spec §4.1): one `{ s, t, a, d, v, sh }` entry per live term plus
- * the resolved symptom map. It is the browser's only catalog source (cards, filters, voice counts,
- * Cmd+K) and is served verbatim at GET /api/search-index.json. BM25F postings, IDF and lengths are
- * rebuilt in the browser at load (a few ms) instead of being shipped. Full term records (definition,
- * demo config, notes) are fetched per slug from /api/terms/<slug>.json only when a term is opened.
+ * Compact client search index schema and browser-side BM25F hydrator.
+ *
+ * The Worker embeds and serves `SEARCH_INDEX` at /api/search-index.json (< 100 KB gzip budget at
+ * the full 825-term v3 catalog). The browser rebuilds the BM25F inverted index from this slim
+ * entry list once at load (< 15 ms), keeping wire payload small while sharing the exact same
+ * BM25F scorer (engine.ts) as MCP search_terms.
  */
 import type { DomainSlug, VoiceId } from '../../data/types';
+import { getVoice } from '../../data/voices';
 import { buildBm25, fieldText, type FieldSpec } from './bm25';
 import { hydrateIndex } from './engine';
 import { stemmedSeq } from './text';
@@ -49,6 +51,7 @@ export const CLIENT_FIELDS: readonly FieldSpec<CompactEntry>[] = [
   { name: 'term', weight: 4.0, text: (e) => fieldText.term(e.t, e.s) },
   { name: 'aka', weight: 3.0, text: (e) => fieldText.aka(e.a) },
   { name: 'short', weight: 1.5, text: (e) => e.sh },
+  { name: 'voice', weight: 1.2, text: (e) => getVoice(e.v)?.practitioners ?? '' },
 ];
 
 /** Rebuild the searchable BM25F index from the compact serialized form. */
