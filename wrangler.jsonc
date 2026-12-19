@@ -1,6 +1,6 @@
 {
-  // DataLexicon — single-module Worker (dist/worker.js) with the client bundle inlined.
-  // Build first: `npm run build`, then `wrangler deploy` (or upload dist/worker.js via the API).
+  // DataLexicon — Cloudflare Worker (dist/worker.js) + Workers Static Assets (dist/client).
+  // Build first: `npm run build`, then `wrangler deploy`.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "datalexicon",
   "main": "dist/worker.js",
@@ -8,6 +8,12 @@
   "workers_dev": true,
   // dist/worker.js is already bundled by scripts/build-worker.mjs.
   "no_bundle": true,
+  // Serve /assets/app.{js,css} and /api/search-index.json directly from Cloudflare Static Assets
+  // (0 Worker CPU, 0 cold start for static assets; dynamic routes fall through to dist/worker.js).
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS"
+  },
   "observability": { "enabled": true },
   "routes": [
     { "pattern": "datalexicon.dev", "custom_domain": true },

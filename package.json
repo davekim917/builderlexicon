@@ -8,7 +8,7 @@
     "prepare:bundle": "node scripts/ensure-client-bundle.mjs && npm run build:index --silent",
     "build:client": "vite build",
     "build:worker": "node scripts/build-worker.mjs",
-    "build": "npm run build:index && npm run build:client && node scripts/embed-client.mjs && npm run build:worker",
+    "build": "npm run build:index && npm run build:client && node scripts/prepare-assets.mjs && npm run build:worker",
     "typecheck": "npm run prepare:bundle && tsc --noEmit -p tsconfig.json",
     "test": "npm run prepare:bundle && vitest run",
     "dev": "npm run build && wrangler dev",

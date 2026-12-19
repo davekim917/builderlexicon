@@ -166,10 +166,14 @@ describe('HTTP routes', () => {
     expect(await miss.text()).toContain('href="/terms/fanout-join"');
   });
 
-  it('serves the inlined client bundle (503 from the stub, never an empty 200) and misc files', async () => {
-    const { IS_STUB } = await import('../src/generated/clientBundle');
-    const js = await get('/assets/app.js');
+  it('serves client bundle via Workers Static Assets (503 from the stub, never an empty 200) and misc files', async () => {
+    const { BUNDLE_HASH, IS_STUB } = await import('../src/generated/clientBundle');
+    const fakeAssets = { fetch: async () => new Response('/* app.js */', { status: 200 }) };
+    const js = await handle(new Request(`${ORIGIN}/assets/app.js?v=${BUNDLE_HASH}`), { ASSETS: fakeAssets });
     expect(js.status).toBe(IS_STUB ? 503 : 200);
+    if (!IS_STUB) expect(js.headers.get('cache-control')).toContain('immutable');
+    const noBinding = await get('/assets/app.js');
+    expect(noBinding.status).toBe(503);
     expect((await get('/robots.txt')).status).toBe(200);
     expect(await (await get('/sitemap.xml')).text()).toContain(`${ORIGIN}/terms/walk-forward-validation`);
     expect((await get('/nope')).status).toBe(404);

@@ -26,7 +26,11 @@ import {
 } from './lib/lexicon';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
-import { APP_CSS, APP_JS, BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
+import { BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
+
+export interface WorkerEnv {
+  ASSETS?: { fetch(request: Request): Promise<Response> };
+}
 
 /** /api/terms.json pagination (spec §5.2: default 50). */
 export const TERMS_PAGE_DEFAULT = 50;
@@ -78,7 +82,10 @@ function memoPage(key: string, render: () => string): string {
 }
 
 /** Domain × voice counts over the live catalog, for validating ?domain= / ?voice= deep links. */
-const MATRIX = buildVoiceMatrix(TERMS.map((t) => ({ d: t.domain, v: t.voiceLineage.voiceId })));
+let cachedMatrix: ReturnType<typeof buildVoiceMatrix> | undefined;
+function getMatrix() {
+  return (cachedMatrix ??= buildVoiceMatrix(TERMS.map((t) => ({ d: t.domain, v: t.voiceLineage.voiceId }))));
+}
 /** GET /api/search-index.json body: the compact client index, serialized once per isolate (no pretty-printing). */
 let searchIndexBody: string | undefined;
 
@@ -89,7 +96,7 @@ interface ListFilters {
 
 /** Untrusted ?domain= / ?voice= → valid filters; unknown values drop and a 0-result pair drops the voice. */
 function listFilters(params: URLSearchParams, fixedDomain?: DomainSlug): ListFilters {
-  const f = normalizeFilters(MATRIX, params.get('domain'), params.get('voice'), fixedDomain);
+  const f = normalizeFilters(getMatrix(), params.get('domain'), params.get('voice'), fixedDomain);
   return { ...(f.domain !== 'all' && !fixedDomain ? { domain: f.domain } : {}), ...(f.voice !== 'all' ? { voice: f.voice } : {}) };
 }
 
@@ -176,17 +183,26 @@ function llmsTxt(origin: string) {
   return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the ${DOMAINS.length}-domain index and the on-demand lookup loop\n- [Terms JSON](${u.termsJson}): ${TERMS.length} live terms (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): ${DOMAINS.length} domains with counts and canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — list_domains, search_terms, get_term, reframe_request, sharpen_spec\n`;
 }
 
-function assetResponse(body: string, type: string, version: string | null) {
+async function staticAssetResponse(request: Request, env: WorkerEnv | undefined, type: string, version: string | null): Promise<Response> {
   if (IS_STUB) {
     // Fail loud: never serve an empty bundle as if it were the app.
     return respond('client bundle not built — run `npm run build`', { status: 503, type: 'text/plain; charset=utf-8', cache: 'no-store' });
   }
+  if (!env?.ASSETS) {
+    return respond('static ASSETS binding unavailable', { status: 503, type: 'text/plain; charset=utf-8', cache: 'no-store' });
+  }
+  const assetRes = await env.ASSETS.fetch(request);
+  if (!assetRes.ok) return assetRes;
+  const headers = new Headers(assetRes.headers);
+  for (const [k, v] of Object.entries({ ...SECURITY, ...CORS })) headers.set(k, v);
+  headers.set('Content-Type', type);
   // Only the exact current hash is immutable; any other ?v= gets a short cache so a stale page
   // never pins mismatched code at the edge.
-  return respond(body, { type, cache: version === BUNDLE_HASH ? CACHE_IMMUTABLE : 'public, max-age=60', cors: true });
+  headers.set('Cache-Control', version === BUNDLE_HASH ? CACHE_IMMUTABLE : 'public, max-age=60');
+  return new Response(assetRes.body, { status: assetRes.status, headers });
 }
 
-export async function handle(request: Request): Promise<Response> {
+export async function handle(request: Request, env?: WorkerEnv): Promise<Response> {
   const url = new URL(request.url);
   if (url.hostname === 'www.datalexicon.dev') {
     return redirect(BRAND.productionOrigin + url.pathname + url.search, 301);
@@ -232,6 +248,16 @@ export async function handle(request: Request): Promise<Response> {
     return json({ version: BRAND.version, count: domains.length, domains });
   }
   if (path === '/api/search-index.json') {
+    if (env?.ASSETS) {
+      const assetRes = await env.ASSETS.fetch(request);
+      if (assetRes.ok) {
+        const headers = new Headers(assetRes.headers);
+        for (const [k, v] of Object.entries({ ...SECURITY, ...CORS })) headers.set(k, v);
+        headers.set('Content-Type', 'application/json; charset=utf-8');
+        headers.set('Cache-Control', CACHE_PUBLIC);
+        return new Response(assetRes.body, { status: assetRes.status, headers });
+      }
+    }
     searchIndexBody ??= JSON.stringify(SEARCH_INDEX);
     return respond(searchIndexBody, { type: 'application/json; charset=utf-8', cors: true });
   }
@@ -285,8 +311,8 @@ export async function handle(request: Request): Promise<Response> {
   if (path === '/llms.txt') return respond(llmsTxt(origin), { type: 'text/plain; charset=utf-8', cors: true });
 
   // ── static ──
-  if (path === '/assets/app.js') return assetResponse(APP_JS, 'text/javascript; charset=utf-8', url.searchParams.get('v'));
-  if (path === '/assets/app.css') return assetResponse(APP_CSS, 'text/css; charset=utf-8', url.searchParams.get('v'));
+  if (path === '/assets/app.js') return staticAssetResponse(request, env, 'text/javascript; charset=utf-8', url.searchParams.get('v'));
+  if (path === '/assets/app.css') return staticAssetResponse(request, env, 'text/css; charset=utf-8', url.searchParams.get('v'));
   if (path === '/favicon.svg' || path === '/favicon.ico') return respond(FAVICON, { type: 'image/svg+xml', cache: CACHE_IMMUTABLE });
   if (path === '/robots.txt') return respond(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`, { type: 'text/plain; charset=utf-8' });
   if (path === '/sitemap.xml') return respond(sitemap(origin), { type: 'application/xml; charset=utf-8' });

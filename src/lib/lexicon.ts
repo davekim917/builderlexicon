@@ -5,7 +5,8 @@ import { getVoice } from '../data/voices';
 import { ANTI_PATTERN_SIGNATURES, AUDIT_RULES, type Severity } from '../data/auditRules';
 import type { Domain, DomainSlug, LexiconTerm, VoiceId } from '../data/types';
 import { ARCHETYPE_LABELS } from '../components/demos/labels';
-import { LEXICON_INDEX } from '../generated/lexiconIndex';
+import { getLexiconIndex } from '../generated/lexiconIndex';
+import type { ServerIndex } from './search/compile';
 import { SKILL_MD_PRODUCTION_ORIGIN, SKILL_MD_TEMPLATE } from '../content/skillMd';
 import { bm25f, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits } from './search/engine';
 import { containsPhrase, levenshtein, stem, stemmedSeq } from './search/text';
@@ -13,13 +14,30 @@ import { CLI_SOURCE } from './cliSource';
 
 // ───────────────────────────── Precompiled index (build time) ─────────────────────────────
 
-const INDEX = hydrateIndex(LEXICON_INDEX);
-// Fail loud on a stale index: postings are addressed by catalog position.
-if (INDEX.slugs.length !== TERMS.length || INDEX.slugs.some((s, i) => s !== TERMS[i].slug)) {
-  throw new Error('[datalexicon] src/generated/lexiconIndex.ts is stale — run `npm run build:index`');
+type PhraseEntry = { doc: number; kind: 0 | 1; seq: string[]; phrase: string };
+let cachedIndex: ReturnType<typeof hydrateIndex<ServerIndex>> | undefined;
+let cachedNames: ReturnType<typeof namesFor> | undefined;
+let cachedPhrases: PhraseEntry[] | undefined;
+
+function getSearchIndex() {
+  if (!cachedIndex) {
+    const idx = hydrateIndex(getLexiconIndex());
+    // Fail loud on a stale index: postings are addressed by catalog position.
+    if (idx.slugs.length !== TERMS.length || idx.slugs.some((s, i) => s !== TERMS[i].slug)) {
+      throw new Error('[datalexicon] src/generated/lexiconIndex.ts is stale — run `npm run build:index`');
+    }
+    cachedIndex = idx;
+  }
+  return cachedIndex;
 }
-const NAMES = namesFor(TERMS);
-const PHRASES = INDEX.phrases.map(([doc, kind, seq, phrase]) => ({ doc, kind, seq: seq.split(' '), phrase }));
+
+function getNames() {
+  return (cachedNames ??= namesFor(TERMS));
+}
+
+function getPhrases(): PhraseEntry[] {
+  return (cachedPhrases ??= getSearchIndex().phrases.map(([doc, kind, seq, phrase]) => ({ doc, kind, seq: seq.split(' '), phrase })));
+}
 
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
@@ -48,7 +66,7 @@ export function searchAll(query: string, opts: SearchOpts = {}): SearchHit[] {
   const filter = filterFor(opts);
   // Truly empty query → whole (filtered) catalog; a non-empty query with no searchable characters → no hits.
   if (!query.trim()) return TERMS.filter((_, i) => !filter || filter(i)).map((term) => ({ term, score: 0, matchReason: 'catalog order' }));
-  return searchIndex(INDEX, query, { filter, names: NAMES }).map((h) => ({ term: TERMS[h.doc], score: h.score, matchReason: matchReason(h) }));
+  return searchIndex(getSearchIndex(), query, { filter, names: getNames() }).map((h) => ({ term: TERMS[h.doc], score: h.score, matchReason: matchReason(h) }));
 }
 
 /** Ranked search with optional domain / voice filter and offset + limit pagination. */
@@ -201,10 +219,11 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
   const maxTerms = Math.min(12, Math.max(3, Math.floor(opts.maxTerms ?? 6)));
   const seq = stemmedSeq(request);
   const q = parseQuery(request);
-  const bm = bm25f(INDEX, [...new Set(q.words.map(stem))].map((tok) => ({ tok, weight: 1 })));
-  const syn = synonymHits(INDEX, seq);
+  const idx = getSearchIndex();
+  const bm = bm25f(idx, [...new Set(q.words.map(stem))].map((tok) => ({ tok, weight: 1 })));
+  const syn = synonymHits(idx, seq);
   const scored = TERMS.map((t, i) => ({ t, i, s: W_BM25 * (bm.get(i)?.score ?? 0), matched: [] as string[] }));
-  for (const p of PHRASES) {
+  for (const p of getPhrases()) {
     if (!containsPhrase(seq, p.seq)) continue;
     const x = scored[p.doc];
     x.s += (p.kind === 0 ? W_TRIGGER : W_AKA) * (p.seq.length > 1 ? 1.25 : 1);
@@ -381,16 +400,31 @@ function affirmed(re: RegExp, sentences: readonly string[], negation = NEGATION)
   return null;
 }
 
-/** Per term: canonical names first, then aliases, each with its stemmed token sequence (built once). */
-const TRIGGER_PHRASES_BY_DOC = TERMS.map((_, i) => PHRASES.filter((p) => p.doc === i && p.kind === 0 && p.seq.length > 1));
+/** Per term: canonical names first, then aliases, each with its stemmed token sequence (built lazily on first sharpenSpec). */
+let cachedTriggerPhrasesByDoc: PhraseEntry[][] | undefined;
+function getTriggerPhrasesByDoc(): PhraseEntry[][] {
+  if (!cachedTriggerPhrasesByDoc) {
+    const out: PhraseEntry[][] = Array.from({ length: TERMS.length }, () => []);
+    for (const p of getPhrases()) if (p.kind === 0 && p.seq.length > 1) out[p.doc].push(p);
+    cachedTriggerPhrasesByDoc = out;
+  }
+  return cachedTriggerPhrasesByDoc;
+}
 
-const MENTION_PHRASES = TERMS.map((t) => {
-  const canonical = [t.term, t.slug, t.slug.replace(/-/g, ' ')];
-  return [...canonical, ...t.aka].map((p) => ({ p, lower: p.toLowerCase(), seq: stemmedSeq(p), strong: canonical.includes(p) }));
-});
+type MentionEntry = { p: string; lower: string; seq: string[]; strong: boolean };
+let cachedMentionPhrases: MentionEntry[][] | undefined;
+function getMentionPhrases(): MentionEntry[][] {
+  if (!cachedMentionPhrases) {
+    cachedMentionPhrases = TERMS.map((t) => {
+      const canonical = [t.term, t.slug, t.slug.replace(/-/g, ' ')];
+      return [...canonical, ...t.aka].map((p) => ({ p, lower: p.toLowerCase(), seq: stemmedSeq(p), strong: canonical.includes(p) }));
+    });
+  }
+  return cachedMentionPhrases;
+}
 
 function mentionEvidence(termIndex_: number, text: string, seq: string[]): { evidence: string; strong: boolean } | null {
-  for (const m of MENTION_PHRASES[termIndex_]) {
+  for (const m of getMentionPhrases()[termIndex_]) {
     // Short aliases (e.g. "RAG", "CDC") must match as whole tokens, longer ones as phrases.
     if ((m.lower.length > 6 && text.includes(m.lower)) || containsPhrase(seq, m.seq)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
   }
@@ -422,7 +456,7 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   const matchedTerms: SharpenResult['matchedTerms'] = [];
   for (const [i, t] of TERMS.entries()) {
     const phrases: string[] = [];
-    for (const p of TRIGGER_PHRASES_BY_DOC[i]) {
+    for (const p of getTriggerPhrasesByDoc()[i]) {
       if (containsPhrase(affirmedSeq, p.seq)) {
         phrases.push(p.phrase);
         if (phrases.length >= 4) break;
