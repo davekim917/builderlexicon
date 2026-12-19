@@ -5,6 +5,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const specPath = process.argv[2];
+// The catalog now also carries v3 rows (scripts/extract-catalog-v3.mjs); rewriting it from the v2 spec alone
+// would silently drop them. Re-append them with extract-catalog-v3.mjs after running this with --force.
+const current = readFileSync(new URL('../src/data/catalog.ts', import.meta.url), 'utf8').match(/^ {2}\["/gm)?.length ?? 0;
+if (current > 384 && !process.argv.includes('--force')) {
+  throw new Error(`src/data/catalog.ts has ${current} rows (v3 rows present); pass --force, then re-run scripts/extract-catalog-v3.mjs`);
+}
 if (!specPath) throw new Error('usage: node scripts/extract-catalog.mjs <spec.md>');
 const spec = readFileSync(specPath, 'utf8');
 const section = spec.slice(spec.indexOf('## 6. Complete 12-Domain Master Catalog'), spec.indexOf('## 7. Phased'));

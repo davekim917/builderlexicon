@@ -17,6 +17,10 @@ export const SYNONYMS: readonly SynonymEntry[] = [
   { phrases: ['numbers dont match across dashboards', 'different numbers in different dashboards', 'conflicting metrics', 'metric definitions disagree'], slugs: ['metric-registry', 'semantic-layer', 'metric-drift-bi-sprawl'] },
   { phrases: ['ai ready warehouse', 'make our warehouse ai ready', 'ai-ready data'], slugs: ['semantic-layer', 'metric-registry', 'golden-queries', 'data-contract', 'ai-data-access-governance'] },
   { phrases: ['history changed', 'old reports changed', 'customer moved region', 'point in time attributes'], slugs: ['scd-type-2', 'bi-temporal-modeling', 'asof-join'] },
+  // Aliases whose exact query a more literal title would otherwise outrank, plus aliases past a term's aka limit.
+  { phrases: ['join explosion'], slugs: ['fanout-join'] },
+  { phrases: ['valid from valid to'], slugs: ['scd-type-2'] },
+  { phrases: ['additivity', 'non additive measure', 'snapshot measures'], slugs: ['semi-additive-facts'] },
   // Pipelines
   { phrases: ['missing late events', 'late events', 'data arrives late', 'offline sync', 'events missing from yesterday'], slugs: ['late-arriving-data', 'incremental-lookback-window', 'watermarking'] },
   { phrases: ['stale data', 'dashboard not updating', 'data is old', 'pipeline stalled'], slugs: ['freshness-sla', 'data-observability-five-pillars', 'volume-anomaly-detection'] },
@@ -24,6 +28,7 @@ export const SYNONYMS: readonly SynonymEntry[] = [
   { phrases: ['deleted rows still showing', 'hard deletes', 'sync database to warehouse', 'replicate postgres'], slugs: ['change-data-capture', 'cdc-log-vs-query-polling', 'outbox-pattern'] },
   { phrases: ['query too slow', 'warehouse bill too high', 'full table scan', 'expensive queries'], slugs: ['partition-pruning', 'clustering-z-ordering', 'query-cost-attribution'] },
   { phrases: ['upstream schema change broke', 'column renamed upstream', 'pipeline broke after deploy', 'breaking change'], slugs: ['data-contract', 'breaking-vs-non-breaking-change', 'schema-evolution-compatibility'] },
+  { phrases: ['debezium'], slugs: ['change-data-capture'] },
   // Statistics & experimentation
   { phrases: ['only looking at active customers', 'excluding churned', 'only successful companies'], slugs: ['survivorship-bias', 'selection-bias-truncation'] },
   { phrases: ['overall rate dropped but every segment improved', 'mix shift', 'segment reversal'], slugs: ['simpsons-paradox', 'confounding-backdoor-criterion'] },

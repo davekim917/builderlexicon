@@ -13,6 +13,10 @@ export default defineConfig({
     sourcemap: false,
     target: 'es2022',
     modulePreload: false,
+    // app.js is one chunk by design (embedded into the Worker; code-splitting is rejected by
+    // embed-client.mjs) and carries the compact search index, whose own budget is < 100 KiB gzip
+    // (ci-guards). 557.8 kB at 513 terms; the limit leaves room for the 825-term v3 catalog.
+    chunkSizeWarningLimit: 800,
     rolldownOptions: {
       input: 'src/client.tsx',
       output: {

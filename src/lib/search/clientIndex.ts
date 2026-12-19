@@ -10,8 +10,11 @@ import { buildBm25, fieldText, type FieldSpec } from './bm25';
 import { hydrateIndex } from './engine';
 import { stemmedSeq } from './text';
 
-/** Aliases kept per term in the client index ("short aka"); the server index keeps all of them. */
-export const CLIENT_AKA_MAX = 4;
+/**
+ * Aliases kept per term in the client index. Equal to the schema's aka maximum (8) so Cmd+K and
+ * server/MCP search match on the same aliases; a smaller cap silently hides later aliases from Cmd+K.
+ */
+export const CLIENT_AKA_MAX = 8;
 /** `sh` (one-liner) hard cap; build-index fails loud above it. */
 export const CLIENT_SHORT_MAX = 125;
 /** Exact public key set of one entry (CI guards this). */

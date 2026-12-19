@@ -9,9 +9,12 @@ import { CARD_ARCHETYPES, SEARCH_INDEX } from '../src/generated/searchIndex';
 import { clientSearch } from '../src/app/search';
 import { reframeRequest, searchTerms, sharpenSpec } from '../src/lib/lexicon';
 
-/** Spec §7 Batch 5 launch budget for the Cmd+K index, enforced from Batch 2 on. */
-const CLIENT_INDEX_GZ_BUDGET = 45 * 1024;
-const FULL_CATALOG = 384;
+/**
+ * Contract change (v3 PR 2): v3 spec §4.1 budget for the Cmd+K index is < 100 KB gzip at the full
+ * 825-term v3 catalog (was 45 KB at the 384-term v2 catalog).
+ */
+const CLIENT_INDEX_GZ_BUDGET = 100 * 1024;
+const FULL_CATALOG = 825;
 const gz = (s: string) => gzipSync(s, { level: 9 }).length;
 
 describe('build-time search index', () => {
@@ -72,10 +75,10 @@ describe('slim client index (spec §5.1 Cmd+K budget)', () => {
     }
   });
 
-  it(`gzips under 45 KB now and projects under 45 KB at ${FULL_CATALOG} terms`, () => {
+  it(`gzips under 100 KiB now and projects under 100 KiB at ${FULL_CATALOG} terms`, () => {
     const bytes = gz(file);
     expect(bytes).toBeLessThan(CLIENT_INDEX_GZ_BUDGET);
-    // Linear per-term projection (gzip is sub-linear, so this overestimates the 384-term size).
+    // Linear per-term projection (gzip is sub-linear, so this overestimates the full-catalog size).
     const synonymBytes = gz(JSON.stringify(SEARCH_INDEX.syn));
     const perTerm = (bytes - synonymBytes) / TERMS.length;
     expect(perTerm * FULL_CATALOG + synonymBytes * 2).toBeLessThan(CLIENT_INDEX_GZ_BUDGET);
