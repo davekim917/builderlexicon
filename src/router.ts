@@ -1,0 +1,266 @@
+/**
+ * DataLexicon request router: SSR pages, REST API, SKILL.md, CLI, and the remote MCP server.
+ * Every link is built from the request origin, so *.workers.dev previews and datalexicon.dev both work.
+ * (Kept separate from src/worker.ts because workerd treats every named export of the entry module
+ * as an entrypoint.)
+ */
+import { BRAND, originUrls } from './config/brand';
+import { DOMAINS, getDomain, isDomainId } from './data/domains';
+import { isVoiceId, VOICE_IDS } from './data/voices';
+import { TERMS, getTerm, resolveSlug } from './data/terms';
+import {
+  buildCliScript,
+  buildSkillMd,
+  closestSlugs,
+  definedTermJsonLd,
+  definedTermSetJsonLd,
+  domainTermSetJsonLd,
+  domainsToApi,
+  searchPage,
+  termToApi,
+  termsAsText,
+} from './lib/lexicon';
+import { handleMcp } from './mcp/server';
+import { renderPage } from './ssr/document';
+import { APP_CSS, APP_JS, BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
+
+/** /api/terms.json pagination (spec §5.2: default 50). */
+export const TERMS_PAGE_DEFAULT = 50;
+export const TERMS_PAGE_MAX = 200;
+
+export const CACHE_PUBLIC = 'public, max-age=300, stale-while-revalidate=86400';
+const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
+/** HTML references hashed assets; keep it short-lived so a deploy never pairs old markup with new JS for long. */
+const CACHE_HTML = 'public, max-age=60, must-revalidate';
+
+const CORS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Accept',
+};
+
+const SECURITY: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
+
+function respond(body: string | null, init: { status?: number; type?: string; cache?: string; cors?: boolean; headers?: Record<string, string> } = {}) {
+  const headers: Record<string, string> = { ...SECURITY, ...(init.headers ?? {}) };
+  if (init.type) headers['Content-Type'] = init.type;
+  headers['Cache-Control'] = init.cache ?? CACHE_PUBLIC;
+  if (init.cors) Object.assign(headers, CORS);
+  return new Response(body, { status: init.status ?? 200, headers });
+}
+
+const json = (data: unknown, status = 200) => respond(JSON.stringify(data, null, 2), { status, type: 'application/json; charset=utf-8', cors: true });
+
+function redirect(location: string, status = 301) {
+  return new Response(null, { status, headers: { Location: location, 'Cache-Control': CACHE_PUBLIC, ...CORS } });
+}
+
+/**
+ * Page HTML depends only on (origin, route), so cache renders per isolate to keep SSR well
+ * under the Workers free-tier CPU budget. Bounded; oldest entry evicted first.
+ */
+const PAGE_CACHE_MAX = 128;
+const pageCache = new Map<string, string>();
+function memoPage(key: string, render: () => string): string {
+  const hit = pageCache.get(key);
+  if (hit !== undefined) return hit;
+  const html = render();
+  if (pageCache.size >= PAGE_CACHE_MAX) pageCache.delete(pageCache.keys().next().value as string);
+  pageCache.set(key, html);
+  return html;
+}
+
+function homeHtml(origin: string, studio?: string) {
+  const u = originUrls(origin);
+  return renderPage(
+    { route: { kind: 'home', ...(studio ? { studio } : {}) }, origin },
+    {
+      title: `${BRAND.name} — ${BRAND.tagline}`,
+      description: BRAND.description,
+      canonical: studio ? u.term(studio) : `${u.origin}/`,
+      jsonLd: [definedTermSetJsonLd(origin)],
+    },
+  );
+}
+
+function termHtml(origin: string, slug: string) {
+  const t = getTerm(slug)!;
+  const u = originUrls(origin);
+  const domain = DOMAINS.find((d) => d.id === t.domain)!;
+  return renderPage(
+    { route: { kind: 'term', slug }, origin },
+    {
+      title: `${t.term} — ${BRAND.name}`,
+      description: `${t.definition} Live demo, typical values and agent anti-patterns.`,
+      canonical: u.term(slug),
+      jsonLd: [
+        definedTermJsonLd(t, origin),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: BRAND.name, item: `${u.origin}/` },
+            { '@type': 'ListItem', position: 2, name: domain.name, item: `${u.origin}/domains/${domain.id}` },
+            { '@type': 'ListItem', position: 3, name: t.term, item: u.term(slug) },
+          ],
+        },
+      ],
+    },
+  );
+}
+
+function domainHtml(origin: string, id: string) {
+  const d = getDomain(id)!;
+  const u = originUrls(origin);
+  return renderPage(
+    { route: { kind: 'domain', domain: d.id }, origin },
+    {
+      title: `${d.name} — ${BRAND.name}`,
+      description: `${d.description} Live demos, voice lineage and agent anti-patterns for every term.`,
+      canonical: `${u.origin}/domains/${d.id}`,
+      jsonLd: [
+        domainTermSetJsonLd(d, origin),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: BRAND.name, item: `${u.origin}/` },
+            { '@type': 'ListItem', position: 2, name: d.name, item: `${u.origin}/domains/${d.id}` },
+          ],
+        },
+      ],
+    },
+  );
+}
+
+function notFoundHtml(origin: string, path: string, suggestions: string[]) {
+  const links = suggestions.map((s) => `<li><a href="/terms/${s}">${getTerm(s)!.term}</a></li>`).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found — ${BRAND.name}</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/assets/app.css?v=${BUNDLE_HASH}"></head><body><main class="wrap-narrow" style="padding:64px 20px"><p class="eyebrow mono">404</p><h1 style="margin:10px 0 14px">No page at ${path.replace(/[<>&"]/g, '')}</h1>${links ? `<p>Did you mean:</p><ul>${links}</ul>` : ''}<p><a href="/">← Back to the ${BRAND.name} lexicon</a> · <a href="${originUrls(origin).termsJson}">/api/terms.json</a></p></main></body></html>`;
+}
+
+const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><rect width="22" height="22" rx="5" fill="#F7F5F0"/>${[0, 1, 2]
+  .flatMap((r) => [0, 1, 2].map((c) => `<rect x="${2.5 + c * 6}" y="${2.5 + r * 6}" width="5" height="5" rx="1" fill="${r === 1 && c === 1 ? '#161618' : 'none'}" stroke="#161618" stroke-width="1.1"/>`))
+  .join('')}</svg>`;
+
+function sitemap(origin: string) {
+  const u = originUrls(origin);
+  const urls = [`${u.origin}/`, ...DOMAINS.map((d) => `${u.origin}/domains/${d.id}`), ...TERMS.map((t) => u.term(t.slug))];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((l) => `  <url><loc>${l}</loc></url>`).join('\n')}\n</urlset>\n`;
+}
+
+function llmsTxt(origin: string) {
+  const u = originUrls(origin);
+  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the ${DOMAINS.length}-domain index and the on-demand lookup loop\n- [Terms JSON](${u.termsJson}): ${TERMS.length} live terms (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): ${DOMAINS.length} domains with counts and canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — list_domains, search_terms, get_term, reframe_request, sharpen_spec\n`;
+}
+
+function assetResponse(body: string, type: string, version: string | null) {
+  if (IS_STUB) {
+    // Fail loud: never serve an empty bundle as if it were the app.
+    return respond('client bundle not built — run `npm run build`', { status: 503, type: 'text/plain; charset=utf-8', cache: 'no-store' });
+  }
+  // Only the exact current hash is immutable; any other ?v= gets a short cache so a stale page
+  // never pins mismatched code at the edge.
+  return respond(body, { type, cache: version === BUNDLE_HASH ? CACHE_IMMUTABLE : 'public, max-age=60', cors: true });
+}
+
+export async function handle(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.hostname === 'www.datalexicon.dev') {
+    return redirect(BRAND.productionOrigin + url.pathname + url.search, 301);
+  }
+  const origin = url.hostname.endsWith('.workers.dev') ? BRAND.productionOrigin : url.origin;
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  if (path === '/mcp' || path === '/mcp/') return handleMcp(request, origin);
+
+  if (method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'Access-Control-Max-Age': '86400' } });
+  if (method !== 'GET' && method !== 'HEAD') return respond(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, type: 'application/json', cors: true, headers: { Allow: 'GET, HEAD, OPTIONS' } });
+
+  // ── pages ──
+  if (path === '/') {
+    const studioParam = url.searchParams.get('studio');
+    const studio = studioParam ? resolveSlug(studioParam) : undefined;
+    return respond(memoPage(`${origin}|home|${studio ?? ''}`, () => homeHtml(origin, studio)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+  }
+  const termMatch = path.match(/^\/terms\/([^/]+?)(\/)?$/);
+  if (termMatch) {
+    const raw = decodeURIComponent(termMatch[1]);
+    const slug = resolveSlug(raw);
+    if (!slug) return respond(notFoundHtml(origin, path, closestSlugs(raw)), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+    if (slug !== raw || termMatch[2]) return redirect(`/terms/${slug}`);
+    return respond(memoPage(`${origin}|term|${slug}`, () => termHtml(origin, slug)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+  }
+
+  const domainMatch = path.match(/^\/domains\/([^/]+?)(\/)?$/);
+  if (domainMatch) {
+    const raw = decodeURIComponent(domainMatch[1]);
+    const id = raw.toLowerCase();
+    if (!isDomainId(id)) return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+    if (id !== raw || domainMatch[2]) return redirect(`/domains/${id}`);
+    return respond(memoPage(`${origin}|domain|${id}`, () => domainHtml(origin, id)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+  }
+
+  // ── API ──
+  if (path === '/api/domains.json') {
+    const domains = domainsToApi(origin);
+    return json({ version: BRAND.version, count: domains.length, domains });
+  }
+  if (path === '/api/terms.json') {
+    const p = url.searchParams;
+    const domain = p.get('domain');
+    const voice = p.get('voice');
+    const q = p.get('q') ?? '';
+    const format = p.get('format');
+    const limitRaw = p.get('limit');
+    const offsetRaw = p.get('offset');
+    if (domain && !isDomainId(domain)) return json({ error: 'invalid_domain', domain, allowed: DOMAINS.map((d) => d.id) }, 400);
+    if (voice && !isVoiceId(voice)) return json({ error: 'invalid_voice', voice, allowed: VOICE_IDS }, 400);
+    if (format && format !== 'text' && format !== 'json') return json({ error: 'invalid_format', format, allowed: ['json', 'text'] }, 400);
+    const limit = limitRaw === null ? TERMS_PAGE_DEFAULT : Number(limitRaw);
+    const offset = offsetRaw === null ? 0 : Number(offsetRaw);
+    if (!Number.isInteger(limit) || limit < 1 || limit > TERMS_PAGE_MAX) return json({ error: 'invalid_limit', limit: limitRaw, allowed: `integer 1–${TERMS_PAGE_MAX}` }, 400);
+    if (!Number.isInteger(offset) || offset < 0) return json({ error: 'invalid_offset', offset: offsetRaw, allowed: 'integer ≥ 0' }, 400);
+    const page = searchPage(q, { domain: domain && isDomainId(domain) ? domain : undefined, voiceId: voice && isVoiceId(voice) ? voice : undefined, limit, offset });
+    const terms = page.hits.map((h) => h.term);
+    if (format === 'text') return respond(termsAsText(terms, origin), { type: 'text/plain; charset=utf-8', cors: true });
+    return json({
+      version: BRAND.version,
+      count: terms.length,
+      total: page.totalMatches,
+      offset,
+      limit,
+      hasMore: page.hasMore,
+      ...(q.trim() ? { query: q } : {}),
+      ...(domain ? { domain } : {}),
+      ...(voice ? { voice } : {}),
+      terms: terms.map((t) => termToApi(t, origin)),
+    });
+  }
+  const apiTerm = path.match(/^\/api\/terms\/([^/]+)\.json$/);
+  if (apiTerm) {
+    const raw = decodeURIComponent(apiTerm[1]);
+    const slug = resolveSlug(raw);
+    if (!slug) return json({ error: 'not_found', slug: raw, suggestions: closestSlugs(raw, 3) }, 404);
+    return json({ ...termToApi(getTerm(slug)!, origin), ...(slug !== raw ? { resolvedFrom: raw } : {}) });
+  }
+
+  // ── agent surfaces ──
+  if (path === '/SKILL.md') return respond(buildSkillMd(origin), { type: 'text/markdown; charset=utf-8', cors: true });
+  if (path === '/skill.md') return redirect('/SKILL.md');
+  if (path === `/cli/${BRAND.cliFile}`) return respond(buildCliScript(origin), { type: 'text/javascript; charset=utf-8', cors: true });
+  if (path === '/llms.txt') return respond(llmsTxt(origin), { type: 'text/plain; charset=utf-8', cors: true });
+
+  // ── static ──
+  if (path === '/assets/app.js') return assetResponse(APP_JS, 'text/javascript; charset=utf-8', url.searchParams.get('v'));
+  if (path === '/assets/app.css') return assetResponse(APP_CSS, 'text/css; charset=utf-8', url.searchParams.get('v'));
+  if (path === '/favicon.svg' || path === '/favicon.ico') return respond(FAVICON, { type: 'image/svg+xml', cache: CACHE_IMMUTABLE });
+  if (path === '/robots.txt') return respond(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`, { type: 'text/plain; charset=utf-8' });
+  if (path === '/sitemap.xml') return respond(sitemap(origin), { type: 'application/xml; charset=utf-8' });
+
+  if (path.startsWith('/api/')) return json({ error: 'not_found', path }, 404);
+  return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+}

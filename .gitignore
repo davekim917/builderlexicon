@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wrangler/
+src/generated/clientBundle.ts
+*.log
+.DS_Store
+.dev.vars
+src/generated/lexiconIndex.ts
+src/generated/searchIndex.ts

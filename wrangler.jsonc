@@ -1,0 +1,16 @@
+{
+  // DataLexicon — single-module Worker (dist/worker.js) with the client bundle inlined.
+  // Build first: `npm run build`, then `wrangler deploy` (or upload dist/worker.js via the API).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "datalexicon",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // dist/worker.js is already bundled by scripts/build-worker.mjs.
+  "no_bundle": true,
+  "observability": { "enabled": true },
+  "routes": [
+    { "pattern": "datalexicon.dev", "custom_domain": true },
+    { "pattern": "www.datalexicon.dev", "custom_domain": true }
+  ]
+}
