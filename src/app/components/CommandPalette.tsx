@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { getDomain } from '../../data/domains';
-import type { DomainSlug } from '../../data/types';
-import { TERMS, getTerm } from '../../data/terms';
+import { getVoice } from '../../data/voices';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
+import { ENTRIES, archetypeOf } from '../catalog';
 import { clientSearch, type ClientHit } from '../search';
 import { Kbd, domainStyle } from './ui';
 
 const MAX_RESULTS = 8;
 /** Shown before the user types: the first terms in catalog order. */
-const SUGGESTED: ClientHit[] = TERMS.slice(0, MAX_RESULTS).map((t) => ({ slug: t.slug, term: t.term, domain: t.domain, aka: t.aka, short: t.short, voiceId: t.voiceLineage.voiceId }));
+const SUGGESTED: readonly ClientHit[] = ENTRIES.slice(0, MAX_RESULTS);
 
 /**
  * Cmd+K quick search: a 0ms modal combobox over the prebuilt client index. Arrow keys move the
@@ -51,7 +51,7 @@ export function CommandPalette({ open, onClose, onPick }: { open: boolean; onClo
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const r = results[clamped];
-      if (r) pick(r.slug);
+      if (r) pick(r.s);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -92,21 +92,21 @@ export function CommandPalette({ open, onClose, onPick }: { open: boolean; onClo
         <ul id={listId} role="listbox" className="palette-list" aria-label={query.trim() ? `${results.length} results` : 'Suggested terms'}>
           {results.map((r, i) => (
             <li
-              key={r.slug}
+              key={r.s}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === clamped}
               className="palette-item"
-              style={domainStyle(r.domain as DomainSlug)}
+              style={domainStyle(r.d)}
               onMouseMove={() => setActive(i)}
-              onClick={() => pick(r.slug)}
+              onClick={() => pick(r.s)}
             >
               <span className="dot" aria-hidden="true" />
-              <span className="palette-term">{r.term}</span>
+              <span className="palette-term">{r.t}</span>
               <span className="palette-meta mono tiny">
-                {getDomain(r.domain)?.shortName} · {ARCHETYPE_LABELS[getTerm(r.slug)!.demoConfig.archetype]}
+                {getDomain(r.d)?.shortName} · {getVoice(r.v)?.label} · {ARCHETYPE_LABELS[archetypeOf(r.s)!]}
               </span>
-              <span className="palette-short small muted">{r.short}</span>
+              <span className="palette-short small muted">{r.sh}</span>
             </li>
           ))}
           {!results.length && <li className="palette-empty small muted">No terms match “{query}”. Try a symptom like “double count” or “agent loops”.</li>}

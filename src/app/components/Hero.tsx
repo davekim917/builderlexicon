@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { BRAND, originUrls } from '../../config/brand';
 import { DOMAINS } from '../../data/domains';
-import { TERMS } from '../../data/terms';
-import { buildPrompt } from '../../lib/prompt';
+import { formatPrompt } from '../../lib/promptCore';
+import { TOTAL_TERMS } from '../catalog';
+import { useFullTerms } from '../termStore';
 import { CopyButton, domainStyle } from './ui';
+import { PromptLoadStatus } from './HeartTray';
 
 type Tab = 'prompt' | 'mcp';
 
@@ -22,12 +24,14 @@ function CommandRow({ label, command }: { label: string; command: string }) {
 export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
   const [tab, setTab] = useState<Tab>('prompt');
   const u = originUrls(origin);
-  const prompt = buildPrompt(hearts, 'build', origin);
+  const saved = useFullTerms(hearts);
+  const prompt = formatPrompt(saved.terms, 'build', origin);
+  const loading = saved.pending.length + saved.failed.length > 0;
   return (
     <section className="hero wrap" aria-labelledby="hero-title">
       <div className="hero-copy">
         <p className="eyebrow mono">
-          DATA &amp; AI LEXICON · {DOMAINS.length} DOMAINS · {TERMS.length} TERMS · 100% LIVE DEMOS · FREE MCP
+          DATA &amp; AI LEXICON · {DOMAINS.length} DOMAINS · {TOTAL_TERMS} TERMS · 100% LIVE DEMOS · FREE MCP
         </p>
         <h1 id="hero-title">{BRAND.tagline}</h1>
         <p className="hero-sub">
@@ -74,8 +78,9 @@ export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
             <pre className="prompt-preview mono" tabIndex={0} aria-label="Prompt preview">
               {prompt}
             </pre>
+            <PromptLoadStatus state={saved} />
             <div className="connect-foot">
-              <CopyButton text={prompt} label={hearts.length ? `Copy for your agent (${hearts.length})` : 'Copy for your agent'} />
+              <CopyButton text={prompt} disabled={loading} label={hearts.length ? `Copy for your agent (${hearts.length})` : 'Copy for your agent'} />
               <span className="muted small">No API key · No sign-up</span>
             </div>
           </div>

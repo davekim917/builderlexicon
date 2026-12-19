@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
-import { getDomain, isDomainId } from '../data/domains';
+import { getDomain } from '../data/domains';
 import { getVoice } from '../data/voices';
-import type { DomainSlug, LexiconTerm } from '../data/types';
+import type { DomainSlug, LexiconTerm, VoiceId } from '../data/types';
+import { applyDomainChange, applyVoicePick, filterQuery, type VoiceChoice } from '../lib/voiceFilter';
+import { BROWSE_ORDER, ENTRIES, MATRIX, domainCount, getEntry, type CompactEntry } from './catalog';
 import { clientSearch } from './search';
 import { useHearts } from './hooks';
+import { cachedTerm, seedTerms, useFullTerm } from './termStore';
 import { ConsultingBlock, Footer, Header } from './components/Chrome';
 import { Hero } from './components/Hero';
 import { FilterBar, TermGrid, type Filter, type VoiceFilter } from './components/Lexicon';
@@ -14,12 +16,19 @@ import { HeartTray } from './components/HeartTray';
 import { CommandPalette } from './components/CommandPalette';
 import { DomainPill, domainStyle } from './components/ui';
 
-export type Route = { kind: 'home'; studio?: string } | { kind: 'term'; slug: string } | { kind: 'domain'; domain: DomainSlug };
+export type Route =
+  | { kind: 'home'; studio?: string; domain?: DomainSlug; voice?: VoiceId }
+  | { kind: 'term'; slug: string }
+  | { kind: 'domain'; domain: DomainSlug; voice?: VoiceId };
 
 export interface AppProps {
   route: Route;
   origin: string;
+  /** Full records shipped with the page (/terms/:slug, ?studio=); every other term loads per slug. */
+  seed?: LexiconTerm[];
 }
+
+const NOTICE_KEY = 'datalexicon:filter-notice';
 
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
@@ -48,11 +57,12 @@ function usePaletteHotkey(open: () => void) {
   }, [open]);
 }
 
-export function App({ route, origin }: AppProps) {
+export function App({ route, origin, seed }: AppProps) {
+  seedTerms(seed);
   const heartsApi = useHearts();
   if (route.kind === 'term') return <TermPage slug={route.slug} origin={origin} heartsApi={heartsApi} />;
-  if (route.kind === 'domain') return <Catalog origin={origin} heartsApi={heartsApi} domainPage={route.domain} />;
-  return <Catalog origin={origin} initialStudio={route.studio} heartsApi={heartsApi} />;
+  if (route.kind === 'domain') return <Catalog origin={origin} heartsApi={heartsApi} domainPage={route.domain} initialVoice={route.voice} />;
+  return <Catalog origin={origin} initialStudio={route.studio} heartsApi={heartsApi} initialDomain={route.domain} initialVoice={route.voice} />;
 }
 
 function TermPage({ slug, origin, heartsApi }: { slug: string; origin: string; heartsApi: ReturnType<typeof useHearts> }) {
@@ -60,8 +70,8 @@ function TermPage({ slug, origin, heartsApi }: { slug: string; origin: string; h
   const [palette, setPalette] = useState(false);
   const openPalette = useCallback(() => setPalette(true), []);
   usePaletteHotkey(openPalette);
-  const term = getTerm(slug);
-  if (!term) throw new Error(`Unknown term ${slug}`);
+  const term = cachedTerm(slug);
+  if (!term) throw new Error(`[datalexicon] term page ${slug} rendered without its seeded record`);
   const d = getDomain(term.domain)!;
   return (
     <>
@@ -90,7 +100,7 @@ function TermPage({ slug, origin, heartsApi }: { slug: string; origin: string; h
 
 function DomainHero({ domain }: { domain: DomainSlug }) {
   const d = getDomain(domain)!;
-  const count = termsInDomain(domain).length;
+  const count = domainCount(domain);
   return (
     <section className="domain-hero wrap" style={domainStyle(domain)} aria-labelledby="domain-title">
       <nav className="breadcrumb small" aria-label="Breadcrumb">
@@ -124,17 +134,24 @@ function Catalog({
   initialStudio,
   heartsApi,
   domainPage,
+  initialDomain,
+  initialVoice,
 }: {
   origin: string;
   initialStudio?: string;
   heartsApi: ReturnType<typeof useHearts>;
   domainPage?: DomainSlug;
+  /** Validated by the router from ?domain= / ?voice= (never a 0-result pair). */
+  initialDomain?: DomainSlug;
+  initialVoice?: VoiceId;
 }) {
   const { hearts } = heartsApi;
   const basePath = domainPage ? `/domains/${domainPage}` : '/';
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>(domainPage ?? 'all');
-  const [voice, setVoice] = useState<VoiceFilter>('all');
+  const [filter, setFilter] = useState<Filter>(domainPage ?? initialDomain ?? 'all');
+  const [voice, setVoice] = useState<VoiceFilter>(initialVoice ?? 'all');
+  /** 1-line status after a filter rule changed something the user did not click directly. */
+  const [notice, setNotice] = useState<string | null>(null);
   const [studio, setStudio] = useState<string | null>(initialStudio ?? null);
   const [palette, setPalette] = useState(false);
   /** Last open/close was keyboard-initiated → the drawer skips its animation. */
@@ -144,14 +161,17 @@ function Catalog({
   /** How the drawer's URL entry was created, so closing restores the right history state. */
   const studioEntry = useRef<'push' | 'replace' | null>(initialStudio ? 'replace' : null);
 
-  // Deep links: ?studio=<slug> (SSR-open) → canonical /terms/<slug> URL; ?domain=<id> → filter.
+  // Deep links: ?studio=<slug> (SSR-open) → canonical /terms/<slug> URL. ?domain= / ?voice= arrive
+  // pre-validated in the SSR props, so the first client render already matches the server.
   useEffect(() => {
     setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
-    const params = new URLSearchParams(window.location.search);
-    const d = params.get('domain');
-    if (!domainPage && d && isDomainId(d)) setFilter(d);
     if (initialStudio) window.history.replaceState({ studio: initialStudio }, '', `/terms/${initialStudio}`);
-  }, [initialStudio, domainPage]);
+  }, [initialStudio]);
+
+  /** Shareable URL for the current filters (?domain=&voice=); the domain lives in the path on /domains/:slug. */
+  const listUrl = basePath + filterQuery({ domain: filter, voice }, !domainPage);
+  const listUrlRef = useRef(listUrl);
+  listUrlRef.current = listUrl;
 
   const openStudio = useCallback((slug: string, _trigger?: HTMLElement, viaKeyboard = false) => {
     setStudioInstant(viaKeyboard);
@@ -180,12 +200,87 @@ function Catalog({
         window.history.back();
       } else {
         studioEntry.current = null;
-        window.history.replaceState(null, '', basePath);
+        window.history.replaceState(null, '', listUrlRef.current);
       }
     },
-    [basePath],
+    [],
   );
   const closeStudioFromSheet = useCallback(() => closeStudio(false), [closeStudio]);
+
+  // Keep ?domain=&voice= in sync for shareable links (never while the drawer owns the URL). Runs on
+  // load too, so dropped (invalid / 0-result) params leave the address bar; other params (utm…) stay.
+  useEffect(() => {
+    if (studioOpen.current) return;
+    const current = new URLSearchParams(window.location.search);
+    const next = new URLSearchParams();
+    if (!domainPage && filter !== 'all' && filter !== 'saved') next.set('domain', filter);
+    if (voice !== 'all') next.set('voice', voice);
+    for (const [k, v] of current) if (k !== 'domain' && k !== 'voice') next.append(k, v);
+    const qs = next.toString();
+    if (qs === current.toString()) return;
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  }, [filter, voice, domainPage]);
+
+  // A voice picked from "Other domains" on a /domains/:slug page navigates home; show its status line here.
+  useEffect(() => {
+    try {
+      const carried = window.sessionStorage.getItem(NOTICE_KEY);
+      if (!carried) return;
+      window.sessionStorage.removeItem(NOTICE_KEY);
+      const { voice: v, notice: n } = JSON.parse(carried) as { voice: string; notice: string };
+      if (v === initialVoice && !domainPage) setNotice(n);
+    } catch (e) {
+      console.error('[datalexicon] could not read the carried filter notice', e);
+    }
+  }, [initialVoice, domainPage]);
+
+  const changeDomain = useCallback(
+    (f: Filter) => {
+      setNotice(null);
+      if (f === 'saved') {
+        setFilter('saved');
+        return;
+      }
+      const next = applyDomainChange(MATRIX, { domain: filter === 'saved' ? 'all' : filter, voice }, f);
+      setFilter(next.domain);
+      if (next.voiceReset) setVoice('all');
+    },
+    [filter, voice],
+  );
+
+  const changeVoice = useCallback(
+    (v: VoiceChoice, switchesDomain: boolean) => {
+      if (domainPage && switchesDomain) {
+        // The domain lives in the path here: "switch to all domains" means the home catalog.
+        const { notice: n } = applyVoicePick(MATRIX, { domain: domainPage, voice }, v);
+        try {
+          if (n) window.sessionStorage.setItem(NOTICE_KEY, JSON.stringify({ voice: v, notice: n }));
+        } catch (e) {
+          console.error('[datalexicon] sessionStorage unavailable — the filter notice will not carry over', e);
+        }
+        window.location.assign(`/${filterQuery({ domain: 'all', voice: v })}`);
+        return;
+      }
+      const cur = filter === 'saved' ? 'all' : filter;
+      const next = applyVoicePick(MATRIX, { domain: cur, voice }, v);
+      setVoice(next.voice);
+      if (filter !== 'saved') setFilter(next.domain);
+      setNotice(next.notice);
+    },
+    [filter, voice, domainPage],
+  );
+
+  const changeQuery = useCallback((q: string) => {
+    setQuery(q);
+    setNotice(null);
+  }, []);
+
+  const resetFilters = useCallback(() => {
+    setQuery('');
+    setVoice('all');
+    if (!domainPage) setFilter('all');
+    setNotice(null);
+  }, [domainPage]);
 
   const openPalette = useCallback(() => {
     if (studioOpen.current) closeStudio(true);
@@ -197,7 +292,8 @@ function Catalog({
   useEffect(() => {
     const onPop = () => {
       const m = window.location.pathname.match(/^\/terms\/([^/]+)\/?$/);
-      const slug = m ? resolveSlug(decodeURIComponent(m[1])) : undefined;
+      const raw = m ? decodeURIComponent(m[1]) : undefined;
+      const slug = raw && getEntry(raw) ? raw : undefined;
       setStudioInstant(false);
       if (slug) {
         studioEntry.current = 'push';
@@ -252,21 +348,24 @@ function Catalog({
     return () => window.removeEventListener('keydown', onKey);
   }, [studio, query, closeStudio]);
 
-  const visible = useMemo<LexiconTerm[]>(() => {
+  const visible = useMemo<readonly CompactEntry[]>(() => {
     const domain = filter !== 'all' && filter !== 'saved' ? filter : undefined;
     const voiceId = voice !== 'all' ? voice : undefined;
-    let list = query.trim()
-      ? clientSearch(query, { domain, voiceId }).map((h) => getTerm(h.slug)!)
-      : TERMS.filter((t) => (!domain || t.domain === domain) && (!voiceId || t.voiceLineage.voiceId === voiceId));
-    if (filter === 'saved') list = list.filter((t) => hearts.includes(t.slug));
+    let list: readonly CompactEntry[];
+    if (query.trim()) list = clientSearch(query, { domain, voiceId });
+    else if (!domain && !voiceId && filter !== 'saved') list = BROWSE_ORDER;
+    else list = ENTRIES.filter((e) => (!domain || e.d === domain) && (!voiceId || e.v === voiceId));
+    if (filter === 'saved') list = list.filter((e) => hearts.includes(e.s));
     return list;
   }, [query, filter, voice, hearts]);
 
-  const studioTerm = studio ? getTerm(studio) : undefined;
-  // Keep rendering the last term while the drawer plays its exit transition.
-  const lastStudioTerm = useRef(studioTerm);
-  if (studioTerm) lastStudioTerm.current = studioTerm;
-  const shownTerm = studioTerm ?? lastStudioTerm.current;
+  const studioState = useFullTerm(studio);
+  // Keep rendering the last slug while the drawer plays its exit transition.
+  const lastStudio = useRef(studio);
+  if (studio) lastStudio.current = studio;
+  const shownSlug = studio ?? lastStudio.current;
+  const shownTerm = shownSlug ? (studioState.term ?? cachedTerm(shownSlug)) : undefined;
+  const activeFilters = Number(filter !== 'all' && !domainPage) + Number(voice !== 'all') + Number(Boolean(query.trim()));
   const emptyMessage =
     filter === 'saved' && !hearts.length
       ? 'No saved terms yet — tap ♥ on any card to add it to your prompt.'
@@ -286,21 +385,31 @@ function Catalog({
         <FilterBar
           ref={searchRef}
           query={query}
-          onQuery={setQuery}
+          onQuery={changeQuery}
           filter={filter}
-          onFilter={setFilter}
+          onFilter={changeDomain}
           voice={voice}
-          onVoice={setVoice}
+          onVoice={changeVoice}
           savedCount={hearts.length}
           resultCount={visible.length}
           isMac={isMac}
           onOpenPalette={openPalette}
           domainPage={domainPage}
         />
+        <div className="wrap result-bar" data-testid="result-bar">
+          <p className="result-count small tabular" aria-live="polite">
+            <strong>{visible.length}</strong> {visible.length === 1 ? 'term' : 'terms'}
+            {notice && <span className="result-notice"> · {notice}</span>}
+          </p>
+          {activeFilters >= 2 && (
+            <button type="button" className="link-btn reset-filters press" onClick={resetFilters}>
+              Reset filters
+            </button>
+          )}
+        </div>
         <TermGrid
           key={`${query}|${filter}|${voice}`}
-          terms={visible}
-          grouped={!query.trim() && filter === 'all' && voice === 'all'}
+          entries={visible}
           hearts={hearts}
           onToggleHeart={heartsApi.toggle}
           onOpen={openStudio}
@@ -309,7 +418,10 @@ function Catalog({
       </main>
       <Footer origin={origin} />
       <HeartTray hearts={hearts} origin={origin} onRemove={heartsApi.remove} onClear={heartsApi.clear} />
-      <Sheet open={Boolean(studioTerm)} onClose={closeStudioFromSheet} labelledBy="studio-title" kind="studio" initiallyOpen={Boolean(initialStudio)} instant={studioInstant}>
+      <Sheet open={Boolean(studio)} onClose={closeStudioFromSheet} labelledBy="studio-title" kind="studio" initiallyOpen={Boolean(initialStudio)} instant={studioInstant}>
+        {shownSlug && !shownTerm && (
+          <StudioPlaceholder slug={shownSlug} error={studio ? studioState.error : undefined} onRetry={studioState.retry} closeButton={<CloseButton onClose={closeStudioFromSheet} />} />
+        )}
         {shownTerm && (
           <div className="studio-scroll" key={shownTerm.slug}>
             <TermDetail
@@ -333,5 +445,39 @@ function Catalog({
       </Sheet>
       <CommandPalette open={palette} onClose={() => setPalette(false)} onPick={(s) => openStudio(s, undefined, true)} />
     </>
+  );
+}
+
+/** Drawer body while a term's full record loads (or failed to): the heading comes from the compact index. */
+function StudioPlaceholder({ slug, error, onRetry, closeButton }: { slug: string; error?: string; onRetry: () => void; closeButton: React.ReactNode }) {
+  const e = getEntry(slug);
+  return (
+    <div className="studio-scroll" style={e ? domainStyle(e.d) : undefined}>
+      <div className="term-detail" data-variant="drawer">
+        <header className="detail-head">
+          <div className="detail-head-row">
+            {e && <DomainPill domain={e.d} />}
+            <div className="detail-actions">{closeButton}</div>
+          </div>
+          <h2 id="studio-title" className="detail-title">
+            {e?.t ?? slug}
+          </h2>
+          {e && <p className="detail-def">{e.sh}</p>}
+        </header>
+        {error ? (
+          <p className="studio-status" role="alert">
+            Couldn’t load the live demo ({error}).{' '}
+            <button type="button" className="link-btn" onClick={onRetry}>
+              Retry
+            </button>{' '}
+            or open the <a href={`/terms/${slug}`}>full page</a>.
+          </p>
+        ) : (
+          <p className="studio-status muted" aria-live="polite">
+            Loading live demo…
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

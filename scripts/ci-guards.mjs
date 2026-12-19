@@ -1,0 +1,234 @@
+// CI guards (v3 spec §4.4): catalog integrity, voice taxonomy, payload budgets, SSR pagination and
+// public-copy guardrails, checked against the real router and the built client bundle.
+// Usage: npm run ci:check  (builds first; this script refuses to run against the stub bundle).
+import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const root = process.cwd();
+const ORIGIN = 'https://datalexicon.dev';
+const BUDGET = { indexGz: 100 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
+/** v3 spec §1.3 taxonomy, verbatim — the independent contract src/data/voices.ts must match. */
+const SPEC_TAXONOMY = {
+  'joe-reis': ['data-engineering', 'Data lifecycle & pipelines'],
+  'martin-kleppmann': ['data-engineering', 'Distributed streams & storage'],
+  'kimball-inmon-linstedt': ['data-modeling-architecture', 'Star schema, 3NF & Data Vault'],
+  'tristan-handy-dbt': ['analytics-engineering', 'SQL models & semantic layers'],
+  'chad-sanderson': ['data-governance-contracts-quality', 'Data contracts & shift-left'],
+  'kohavi-pearl': ['statistics-experimentation-causal', 'A/B tests & causal DAGs'],
+  'rob-hyndman': ['forecasting-time-series', 'Forecasting & time series'],
+  'andrew-ng': ['machine-learning-deep-learning', 'Data-centric ML & error analysis'],
+  'andrej-karpathy': ['ai-engineering-llms', 'LLMs, tokenization & context'],
+  'huyen-husain-yan-liu': ['ai-engineering-llms', 'ML systems, RAG & AI evals'],
+  'harness-engineering': ['agentic-systems-evals', 'Skills, hooks & agent loops'],
+  'context-security-practitioners': ['agentic-systems-evals', 'Context isolation & prompt security'],
+  'brian-balfour-reforge': ['product-behavior-analytics', 'Growth loops, retention & funnels'],
+  'peter-fader': ['customer-segmentation-churn-clv', 'Customer base audits & CLV'],
+  'sharp-binet': ['ecommerce-retail-marketing-analytics', 'Brand growth, MMM & attribution'],
+};
+// Built by concatenation so the repo-wide guardrail scans never match this file.
+const FORBIDDEN = [new RegExp(['madison', 'reed'].join('[\\s-]?'), 'i'), new RegExp(['illy', 'sium'].join(''), 'i')];
+const WRONG_NAME = new RegExp(['Dav', 'id Kim'].join(''), 'i');
+const PRICING = [
+  /\$\s?\d[\d,.]*k?\s*(\/|per)\s*(hr|hour|day|week|mo|month|yr|year|seat|user)\b/i,
+  /\$\/(hr|hour|mo|month)\b/i,
+  /\b(hourly|daily|day|monthly) rate\b/i,
+  /\b(our|see|view) pricing\b|\bpricing (page|tables?|tiers?)\b/i,
+  /\b(starting|starts) at \$\d/i,
+  /\b(retainer|package|engagement) (from|at|for) \$\d/i,
+];
+
+const generated = readFileSync(resolve(root, 'src/generated/clientBundle.ts'), 'utf8');
+if (/IS_STUB = true/.test(generated)) {
+  console.error('[ci-guards] src/generated/clientBundle.ts is the stub — run `npm run build` first (npm run ci:check does).');
+  process.exit(1);
+}
+
+const entry = `
+export { TERMS } from './src/data/terms';
+export { VOICES, VOICE_TAXONOMY_ORDER } from './src/data/voices';
+export { DOMAINS, DOMAIN_IDS } from './src/data/domains';
+export { LexiconTermSchema } from './src/data/schema';
+export { ARCHETYPE_LABELS } from './src/components/demos/labels';
+export { COMPACT_ENTRY_KEYS, CLIENT_SHORT_MAX } from './src/lib/search/clientIndex';
+export { handle } from './src/router';
+`;
+const dir = resolve(root, 'node_modules/.cache/ci-guards');
+mkdirSync(dir, { recursive: true });
+const outfile = resolve(dir, `guards-${process.pid}.mjs`);
+await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, outfile, bundle: true, platform: 'node', format: 'esm', target: 'node20', packages: 'external', logLevel: 'warning', jsx: 'automatic' });
+const mod = await import(pathToFileURL(outfile).href);
+rmSync(outfile, { force: true });
+const { TERMS, VOICES, VOICE_TAXONOMY_ORDER, DOMAINS, DOMAIN_IDS, LexiconTermSchema, ARCHETYPE_LABELS, COMPACT_ENTRY_KEYS, CLIENT_SHORT_MAX, handle } = mod;
+
+let failures = 0;
+const results = [];
+function check(name, fn) {
+  const problems = [];
+  let detail = '';
+  try {
+    detail = fn((msg) => problems.push(msg)) ?? '';
+  } catch (e) {
+    problems.push(`threw: ${e instanceof Error ? e.stack : e}`);
+  }
+  failures += problems.length ? 1 : 0;
+  results.push(`${problems.length ? '✗' : '✓'} ${name}${detail ? ` — ${detail}` : ''}`);
+  for (const p of problems.slice(0, 20)) results.push(`    ${p}`);
+  if (problems.length > 20) results.push(`    … ${problems.length - 20} more`);
+}
+const get = async (path) => handle(new Request(`${ORIGIN}${path}`));
+const gz = (s) => gzipSync(s, { level: 9 }).length;
+const kb = (n) => `${(n / 1024).toFixed(1)} KiB`;
+
+// 1. Slugs: unique, and every frozen v2 slug still live (0 deleted URLs).
+const v2 = JSON.parse(readFileSync(resolve(root, 'scripts/v2-slugs.json'), 'utf8'));
+check('unique slugs + 0 deleted v2 slugs', (fail) => {
+  const seen = new Set();
+  for (const t of TERMS) {
+    if (seen.has(t.slug)) fail(`duplicate slug ${t.slug}`);
+    seen.add(t.slug);
+  }
+  if (v2.length !== 384) fail(`v2 baseline has ${v2.length} slugs (expected 384)`);
+  for (const s of v2) if (!seen.has(s)) fail(`v2 slug deleted: ${s}`);
+  return `${TERMS.length} live, ${v2.length}/${v2.length} v2 slugs intact`;
+});
+
+// 2. Demo archetypes: every config validates against the Zod contract and uses one of the 14 archetypes.
+check('demo archetype enum (14) + schema', (fail) => {
+  const allowed = Object.keys(ARCHETYPE_LABELS);
+  if (allowed.length !== 14) fail(`archetype registry has ${allowed.length} entries (expected 14)`);
+  const used = new Set();
+  for (const t of TERMS) {
+    const a = t.demoConfig?.archetype;
+    if (!allowed.includes(a)) fail(`${t.slug}: unknown archetype ${a}`);
+    used.add(a);
+    const r = LexiconTermSchema.safeParse(t);
+    if (!r.success) for (const i of r.error.issues) fail(`${t.slug}: ${i.path.join('.')}: ${i.message}`);
+  }
+  for (const a of allowed) if (!used.has(a)) fail(`archetype ${a} has no live term`);
+  return `${used.size}/14 archetypes in use`;
+});
+
+// 3. Voice taxonomy: 15 voices, spec §1.3 primaryDomain + descriptor verbatim, counts sum to the catalog, no orphans.
+check('voice taxonomy completeness + sum', (fail) => {
+  const ids = VOICES.map((v) => v.id);
+  if (ids.length !== 15) fail(`${ids.length} voices (expected 15)`);
+  if (JSON.stringify([...VOICE_TAXONOMY_ORDER].sort()) !== JSON.stringify([...ids].sort())) fail('VOICE_TAXONOMY_ORDER does not list exactly the registered voices');
+  for (const v of VOICES) {
+    const spec = SPEC_TAXONOMY[v.id];
+    if (!spec) fail(`${v.id}: not in the spec §1.3 table`);
+    else {
+      if (v.primaryDomain !== spec[0]) fail(`${v.id}: primaryDomain ${v.primaryDomain} ≠ spec ${spec[0]}`);
+      if (v.descriptor !== spec[1]) fail(`${v.id}: descriptor "${v.descriptor}" ≠ spec "${spec[1]}"`);
+    }
+    if (!DOMAIN_IDS.includes(v.primaryDomain)) fail(`${v.id}: primaryDomain ${v.primaryDomain} is not a domain`);
+    // Spec text says "2–4 words", but two of its own verbatim descriptors have 5 ("Star schema, 3NF & Data Vault",
+    // "ML systems, RAG & AI evals"); the verbatim table wins, so the bound here is 2–5 words, "&" not counted.
+    const words = (v.descriptor ?? '').split(/\s+/).filter((w) => w && w !== '&').length;
+    if (words < 2 || words > 5) fail(`${v.id}: descriptor has ${words} words`);
+  }
+  const counts = new Map(ids.map((id) => [id, 0]));
+  for (const t of TERMS) {
+    const id = t.voiceLineage.voiceId;
+    if (!counts.has(id)) fail(`${t.slug}: unregistered voiceId ${id}`);
+    else counts.set(id, counts.get(id) + 1);
+  }
+  const sum = [...counts.values()].reduce((a, b) => a + b, 0);
+  if (sum !== TERMS.length) fail(`voice counts sum to ${sum}, catalog has ${TERMS.length}`);
+  for (const [id, n] of counts) if (!n) fail(`orphaned voice ${id} (0 terms)`);
+  return `15 voices · Σ ${sum} = ${TERMS.length} terms · 0 orphans`;
+});
+
+// 4–7 need HTTP responses.
+const skill = await (await get('/SKILL.md')).text();
+check('/SKILL.md ≤ 60 lines', (fail) => {
+  const lines = skill.replace(/\n$/, '').split('\n').length;
+  if (lines > BUDGET.skillLines) fail(`${lines} lines`);
+  return `${lines} lines`;
+});
+
+const indexRes = await get('/api/search-index.json');
+const indexBody = await indexRes.text();
+check('/api/search-index.json compact schema + gzip budget', (fail) => {
+  if (indexRes.status !== 200) fail(`status ${indexRes.status}`);
+  if (!/application\/json/.test(indexRes.headers.get('content-type') ?? '')) fail('not application/json');
+  const idx = JSON.parse(indexBody);
+  if (idx.count !== TERMS.length || idx.entries?.length !== TERMS.length) fail(`count ${idx.count} / entries ${idx.entries?.length} ≠ ${TERMS.length}`);
+  for (const [i, e] of (idx.entries ?? []).entries()) {
+    if (JSON.stringify(Object.keys(e)) !== JSON.stringify(COMPACT_ENTRY_KEYS)) fail(`entry ${i}: keys ${Object.keys(e)}`);
+    if (typeof e.sh !== 'string' || e.sh.length > CLIENT_SHORT_MAX) fail(`${e.s}: sh ${e.sh?.length} chars > ${CLIENT_SHORT_MAX}`);
+    if (e.s !== TERMS[i].slug) fail(`entry ${i}: ${e.s} out of catalog order`);
+  }
+  const raw = Buffer.byteLength(indexBody);
+  const g = gz(indexBody);
+  if (g >= BUDGET.indexGz) fail(`${kb(g)} gzip ≥ ${kb(BUDGET.indexGz)}`);
+  return `${kb(raw)} raw · ${kb(g)} gzip (budget < ${kb(BUDGET.indexGz)})`;
+});
+
+const home = await (await get('/')).text();
+check('homepage SSR: ≤ 36 cards, < 150 KB gzip, "by Dave Kim"', (fail) => {
+  const cards = (home.match(/class="term-card"/g) ?? []).length;
+  if (cards > BUDGET.homeCards || cards === 0) fail(`${cards} cards`);
+  const g = gz(home);
+  if (g >= BUDGET.ssrGz) fail(`${kb(g)} gzip`);
+  if (!/by (<!-- -->)?Dave Kim/.test(home)) fail('"by Dave Kim" byline missing');
+  if (/"definition"/.test(home)) fail('home HTML embeds full term records');
+  return `${cards} cards · ${kb(Buffer.byteLength(home))} raw · ${kb(g)} gzip`;
+});
+
+let termPages = 0;
+const deep = [];
+for (const t of TERMS) {
+  const r = await get(`/terms/${t.slug}`);
+  if (r.status !== 200) deep.push(`/terms/${t.slug} → ${r.status}`);
+  else termPages++;
+  const j = await get(`/api/terms/${t.slug}.json`);
+  if (j.status !== 200) deep.push(`/api/terms/${t.slug}.json → ${j.status}`);
+  else if (!(await j.json()).demoConfig) deep.push(`/api/terms/${t.slug}.json lacks demoConfig`);
+}
+const filtered = await (await get('/?domain=forecasting-time-series&voice=rob-hyndman')).text();
+const sitemap = await (await get('/sitemap.xml')).text();
+const pageRes = await get('/api/terms?limit=50&offset=0');
+check('deep links, filtered SSR, sitemap, /api/terms pagination', (fail) => {
+  for (const d of deep) fail(d);
+  if (!/"voice":"rob-hyndman"/.test(filtered) || !/Voice: (<!-- -->)?<strong>Rob Hyndman<\/strong>/.test(filtered)) fail('?domain=&voice= deep link not server-rendered');
+  const locs = (sitemap.match(/<loc>/g) ?? []).length;
+  if (locs !== 1 + DOMAINS.length + TERMS.length) fail(`sitemap has ${locs} URLs`);
+  if (pageRes.status !== 200) fail(`/api/terms → ${pageRes.status}`);
+  return `${termPages}/${TERMS.length} term pages · sitemap ${locs} URLs`;
+});
+
+// 8. Repo-wide public-copy guardrails (tracked + untracked, not ignored).
+const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
+  .split('\n')
+  .filter((f) => f && existsSync(f) && !/\.(png|jpe?g|gif|ico|woff2?)$/.test(f) && f !== 'package-lock.json');
+check('guardrails: 0 wrong author name, 0 confidential names, 0 public pricing', (fail) => {
+  for (const f of files) {
+    const text = readFileSync(f, 'utf8');
+    if (WRONG_NAME.test(text)) fail(`wrong author name in ${f}`);
+    for (const re of FORBIDDEN) if (re.test(text)) fail(`confidential name ${re} in ${f}`);
+    if (f.startsWith('src/')) for (const re of PRICING) if (re.test(text)) fail(`pricing ${re} in ${f}`);
+  }
+  for (const [name, body] of [['/', home], ['/SKILL.md', skill]]) {
+    if (WRONG_NAME.test(body)) fail(`wrong author name in ${name}`);
+    for (const re of [...FORBIDDEN, ...PRICING]) if (re.test(body)) fail(`${re} in ${name}`);
+  }
+  return `${files.length} files + rendered / and /SKILL.md`;
+});
+
+// 9. Client bundle: no full catalog in the module graph or the built artifact.
+const meta = await build({ entryPoints: [resolve(root, 'src/client.tsx')], bundle: true, write: false, metafile: true, format: 'esm', jsx: 'automatic', loader: { '.css': 'empty' }, outdir: dir, logLevel: 'error' });
+const appJs = readFileSync(resolve(root, 'dist/client/assets/app.js'), 'utf8');
+check('client bundle excludes the full catalog', (fail) => {
+  const banned = /src\/data\/(terms\.ts|catalog\.ts|domains\/)|src\/generated\/lexiconIndex|src\/lib\/lexicon\.ts|src\/data\/auditRules/;
+  for (const input of Object.keys(meta.metafile.inputs)) if (banned.test(input)) fail(`client graph imports ${input}`);
+  for (const t of [TERMS[0], TERMS[TERMS.length - 1]]) if (appJs.includes(t.definition.slice(0, 60))) fail(`dist app.js embeds the definition of ${t.slug}`);
+  return `dist app.js ${kb(Buffer.byteLength(appJs))} raw · ${kb(gz(appJs))} gzip`;
+});
+
+console.log(results.join('\n'));
+console.log(failures ? `[ci-guards] ${failures} check(s) failed` : '[ci-guards] all checks passed');
+process.exit(failures ? 1 : 0);

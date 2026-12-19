@@ -1,5 +1,9 @@
+import { gzipSync } from 'node:zlib';
 import { handle } from '../src/router';
 import { CATALOG } from '../src/data/catalog';
+import { TERMS, getTerm, promptAvoid, promptRule } from '../src/data/terms';
+import { SEARCH_INDEX } from '../src/generated/searchIndex';
+import { termFromApi } from '../src/app/termStore';
 import worker from '../src/worker';
 
 const ORIGIN = 'https://datalexicon.dev';
@@ -18,6 +22,8 @@ describe('HTTP routes', () => {
     ['/api/terms.json?domain=machine-learning-deep-learning', 'application/json'],
     ['/api/terms.json?format=text', 'text/plain'],
     ['/api/terms/fanout-join.json', 'application/json'],
+    ['/api/search-index.json', 'application/json'],
+    ['/api/terms?limit=50&offset=0', 'application/json'],
     ['/SKILL.md', 'text/markdown'],
     ['/cli/datalexicon.mjs', 'text/javascript'],
   ])('GET %s → 200, CORS *, edge cache', async (path, type) => {
@@ -105,8 +111,12 @@ describe('HTTP routes', () => {
     expect(footer).toMatch(/Built by (<!-- -->)?Dave Kim/);
     expect(footer).toContain('data-testid="footer-badge"');
     expect(footer).toContain('href="https://davekim.dev/work"');
-    // Batch 2: the home grid previews ≤ 6 cards per domain (PREVIEW_PER_DOMAIN): 6 × 3 complete domains + 22 across the other 9.
-    expect((html.match(/class="term-card"/g) ?? []).length).toBe(72);
+    // Contract change (v3 spec §4.1): the home grid is paginated to 36 cards (PAGE_SIZE) — a round-robin
+    // cross-section, 3 per domain — instead of 6-per-domain previews (72 cards).
+    const slugs = [...html.matchAll(/class="term-card"[^>]*data-slug="([^"]+)"/g)].map((m) => m[1]);
+    expect(slugs).toHaveLength(36);
+    expect(html).toContain('Showing <!-- -->36<!-- --> of <!-- -->384');
+    expect(html).toContain('Show more terms');
   });
 
   it('/?studio=<slug> server-renders the Studio drawer open', async () => {
@@ -227,5 +237,55 @@ describe('HTTP routes', () => {
     const head = await worker.fetch(new Request(`${ORIGIN}/api/domains.json`, { method: 'HEAD' }));
     expect(head.status).toBe(200);
     expect(await head.text()).toBe('');
+  });
+
+  // v3 spec §4: the split compact index, the full single-term payload and paginated SSR.
+  it('/api/search-index.json serves the compact {s,t,a,d,v,sh} index unpretty, under 100 KB gzip', async () => {
+    const body = await (await get('/api/search-index.json')).text();
+    expect(body).toBe(JSON.stringify(SEARCH_INDEX));
+    const idx = JSON.parse(body);
+    expect(idx.count).toBe(384);
+    expect(idx.entries[0]).toEqual({ s: 'idempotency', t: TERMS[0].term, a: TERMS[0].aka.slice(0, 4), d: 'data-engineering', v: TERMS[0].voiceLineage.voiceId, sh: TERMS[0].short });
+    expect(gzipSync(body).length).toBeLessThan(100 * 1024);
+  });
+
+  it('/api/terms (no .json) is the same paginated listing as /api/terms.json', async () => {
+    const a = await (await get('/api/terms?limit=50&offset=50')).json();
+    const b = await (await get('/api/terms.json?limit=50&offset=50')).json();
+    expect(a).toEqual(b);
+    expect([a.count, a.offset, a.total, a.hasMore]).toEqual([50, 50, 384, true]);
+  });
+
+  it('/api/terms/:slug.json carries the full record the browser drawer and Prompt Builder need', async () => {
+    const body = await (await get('/api/terms/scd-type-2.json')).json();
+    const t = getTerm('scd-type-2')!;
+    expect(body.demoConfig).toEqual(t.demoConfig);
+    expect(termFromApi('scd-type-2', body)).toEqual({ ...t, promptRule: promptRule(t), promptAvoid: promptAvoid(t) });
+    expect(() => termFromApi('fanout-join', body)).toThrow(/malformed/);
+  });
+
+  it('?domain= / ?voice= deep links server-render the filtered grid; invalid or 0-result params are dropped', async () => {
+    const html = await (await get('/?domain=data-engineering&voice=joe-reis')).text();
+    expect((html.match(/class="term-card"/g) ?? []).length).toBe(18);
+    expect(html).toMatch(/Voice: (<!-- -->)?<strong>Joe Reis<\/strong>/);
+    expect(html).toContain('"route":{"kind":"home","domain":"data-engineering","voice":"joe-reis"}');
+    const dead = await (await get('/?domain=forecasting-time-series&voice=chad-sanderson')).text();
+    expect(dead).toContain('"route":{"kind":"home","domain":"forecasting-time-series"}');
+    expect((dead.match(/class="term-card"/g) ?? []).length).toBe(32);
+    expect(await (await get('/?domain=nope&voice=nobody')).text()).toContain('"route":{"kind":"home"}');
+    const dom = await (await get('/domains/data-governance-contracts-quality?voice=chad-sanderson')).text();
+    expect((dom.match(/class="term-card"/g) ?? []).length).toBe(13);
+  });
+
+  it('homepage SSR stays far under 150 KB gzip: cards from the compact index, slim DefinedTermSet nodes, no full records', async () => {
+    const html = await (await get('/')).text();
+    expect(gzipSync(html).length).toBeLessThan(150 * 1024);
+    const [set] = jsonLd(html);
+    expect(Object.keys(set.hasDefinedTerm[0]).sort()).toEqual(['@id', '@type', 'name', 'termCode', 'url']);
+    expect(html).not.toContain(TERMS[0].definition);
+    expect(html).not.toContain('"seed"');
+    // Term pages keep the full DefinedTerm description.
+    const [term] = jsonLd(await (await get('/terms/fanout-join')).text());
+    expect(term.description).toBe(getTerm('fanout-join')!.definition);
   });
 });

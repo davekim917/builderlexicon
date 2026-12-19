@@ -121,6 +121,15 @@ export function termToApi(t: LexiconTerm, origin?: string) {
   };
 }
 
+/**
+ * Full single-term record for GET /api/terms/<slug>.json: the list/MCP shape plus the complete
+ * demo config and the resolved prompt rule/avoid clauses — everything the browser needs to render
+ * the Live Studio drawer and the Prompt Builder without the monolithic catalog.
+ */
+export function termToFullApi(t: LexiconTerm, origin?: string) {
+  return { ...termToApi(t, origin), demoConfig: t.demoConfig, promptRule: promptRule(t), promptAvoid: promptAvoid(t) };
+}
+
 export function canonicalVoices(d: Domain) {
   return d.canonicalVoices.map((id) => ({ id, label: getVoice(id)?.label ?? id }));
 }
@@ -554,8 +563,15 @@ export function definedTermSetJsonLd(origin?: string) {
     url: `${u.origin}/`,
     inLanguage: 'en',
     creator: creator(),
-    hasDefinedTerm: TERMS.map((t) => definedTermNode(t, origin, false)),
+    // Slim nodes (name, code, url): every term stays listed, while full descriptions live on each
+    // /terms/:slug page's own DefinedTerm — keeps homepage SSR far under the 150 KB gzip budget.
+    hasDefinedTerm: TERMS.map((t) => slimTermNode(t, origin)),
   };
+}
+
+function slimTermNode(t: LexiconTerm, origin: string | undefined) {
+  const u = originUrls(origin);
+  return { '@type': 'DefinedTerm', '@id': `${u.term(t.slug)}#term`, name: t.term, termCode: t.slug, url: u.term(t.slug) };
 }
 
 /** One DefinedTermSet per domain (/domains/:slug), nested in the lexicon-wide set. */

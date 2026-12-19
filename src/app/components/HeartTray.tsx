@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { getTerm } from '../../data/terms';
-import { buildPrompt, type PromptMode } from '../../lib/prompt';
+import { formatPrompt, type PromptMode } from '../../lib/promptCore';
+import { getEntry } from '../catalog';
+import { useFullTerms, type TermsState } from '../termStore';
 import { Sheet } from './Sheet';
 import { CopyButton, HeartIcon, domainStyle } from './ui';
 
@@ -18,7 +19,9 @@ export function HeartTray({
   const [mode, setMode] = useState<PromptMode>('build');
   const [builderOpen, setBuilderOpen] = useState(false);
   const count = hearts.length;
-  const prompt = buildPrompt(hearts, mode, origin);
+  const saved = useFullTerms(hearts);
+  const prompt = formatPrompt(saved.terms, mode, origin);
+  const loading = saved.pending.length + saved.failed.length > 0;
   const shown = count > 0;
 
   return (
@@ -29,7 +32,7 @@ export function HeartTray({
             <HeartIcon filled /> <span className="tabular">{count}</span> {count === 1 ? 'term' : 'terms'} saved
           </span>
           <div className="tray-actions">
-            <CopyButton text={() => buildPrompt(hearts, mode, origin)} label={<>Copy<span className="hide-xs"> for your agent</span></>} className="btn btn-primary btn-sm" />
+            <CopyButton text={prompt} disabled={loading} label={<>Copy<span className="hide-xs"> for your agent</span></>} className="btn btn-primary btn-sm" />
             <button type="button" className="btn btn-ghost btn-sm press" onClick={() => setBuilderOpen(true)} aria-haspopup="dialog">
               <span className="hide-xs">Prompt </span>Builder <span aria-hidden="true">↑</span>
             </button>
@@ -66,13 +69,13 @@ export function HeartTray({
           </p>
           <div className="chips builder-chips" aria-label="Saved terms">
             {hearts.map((slug) => {
-              const t = getTerm(slug);
+              const t = getEntry(slug);
               if (!t) return null;
               return (
-                <span key={slug} className="chip chip-removable" style={domainStyle(t.domain)}>
+                <span key={slug} className="chip chip-removable" style={domainStyle(t.d)}>
                   <span className="dot" aria-hidden="true" />
-                  {t.term}
-                  <button type="button" className="chip-x press" aria-label={`Remove ${t.term}`} onClick={() => onRemove(slug)}>
+                  {t.t}
+                  <button type="button" className="chip-x press" aria-label={`Remove ${t.t}`} onClick={() => onRemove(slug)}>
                     ×
                   </button>
                 </span>
@@ -82,12 +85,36 @@ export function HeartTray({
           <pre className="prompt-preview mono builder-prompt" tabIndex={0} aria-label="Generated prompt">
             {prompt}
           </pre>
+          <PromptLoadStatus state={saved} />
           <div className="builder-foot">
-            <CopyButton text={prompt} label="Copy prompt" />
+            <CopyButton text={prompt} disabled={loading} label="Copy prompt" />
             <span className="muted small tabular">{prompt.length.toLocaleString('en-US')} chars · Markdown</span>
           </div>
         </div>
       </Sheet>
     </>
   );
+}
+
+/** Loud loading / failure line for prompts built from saved terms (records load per slug). */
+export function PromptLoadStatus({ state }: { state: TermsState }) {
+  if (state.failed.length) {
+    return (
+      <p className="prompt-status small" role="alert">
+        Couldn’t load {state.failed.length} saved {state.failed.length === 1 ? 'term' : 'terms'} — the prompt above omits{' '}
+        {state.failed.map((s) => getEntry(s)?.t ?? s).join(', ')}.{' '}
+        <button type="button" className="link-btn" onClick={state.retry}>
+          Retry
+        </button>
+      </p>
+    );
+  }
+  if (state.pending.length) {
+    return (
+      <p className="prompt-status small muted" aria-live="polite">
+        Loading {state.pending.length} saved {state.pending.length === 1 ? 'term' : 'terms'}…
+      </p>
+    );
+  }
+  return null;
 }

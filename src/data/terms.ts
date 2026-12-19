@@ -81,7 +81,4 @@ export function termsByVoice(voiceId: VoiceId): LexiconTerm[] {
   return TERMS.filter((t) => t.voiceLineage.voiceId === voiceId);
 }
 
-/** Compact "do X" prompt standard; falls back to the first implementation note. */
-export const promptRule = (t: LexiconTerm) => t.promptRule ?? t.implementationNotes[0];
-/** Compact "Avoid: Y" clause; falls back to the first anti-pattern. */
-export const promptAvoid = (t: LexiconTerm) => t.promptAvoid ?? t.antiPatterns[0];
+export { promptAvoid, promptRule } from '../lib/promptCore';

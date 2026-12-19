@@ -1,5 +1,5 @@
 import { DOMAINS } from '../src/data/domains';
-import { VOICES, voiceIdForLineage } from '../src/data/voices';
+import { VOICES, VOICE_TAXONOMY_ORDER, voiceIdForLineage } from '../src/data/voices';
 import { TERMS, TERMS_BY_DOMAIN, SLUG_ALIASES, resolveSlug } from '../src/data/terms';
 import { CATALOG, catalogEntry, isCatalogSlug } from '../src/data/catalog';
 import { AUDIT_RULES, ANTI_PATTERN_SIGNATURES } from '../src/data/auditRules';
@@ -49,6 +49,37 @@ describe('domains & voices', () => {
     expect(VOICES).toHaveLength(15);
     const ids = new Set(VOICES.map((v) => v.id));
     for (const d of DOMAINS) for (const v of d.canonicalVoices) expect(ids.has(v), `${d.id} → ${v}`).toBe(true);
+  });
+
+  // v3 spec §1.3: each voice sits under one primary domain with a verbatim plain-English descriptor.
+  it('maps every voice to its v3 §1.3 primary domain and descriptor; counts sum to the catalog with 0 orphans', () => {
+    expect(Object.fromEntries(VOICES.map((v) => [v.id, [v.primaryDomain, v.descriptor]]))).toEqual({
+      'joe-reis': ['data-engineering', 'Data lifecycle & pipelines'],
+      'martin-kleppmann': ['data-engineering', 'Distributed streams & storage'],
+      'kimball-inmon-linstedt': ['data-modeling-architecture', 'Star schema, 3NF & Data Vault'],
+      'tristan-handy-dbt': ['analytics-engineering', 'SQL models & semantic layers'],
+      'chad-sanderson': ['data-governance-contracts-quality', 'Data contracts & shift-left'],
+      'kohavi-pearl': ['statistics-experimentation-causal', 'A/B tests & causal DAGs'],
+      'rob-hyndman': ['forecasting-time-series', 'Forecasting & time series'],
+      'andrew-ng': ['machine-learning-deep-learning', 'Data-centric ML & error analysis'],
+      'andrej-karpathy': ['ai-engineering-llms', 'LLMs, tokenization & context'],
+      'huyen-husain-yan-liu': ['ai-engineering-llms', 'ML systems, RAG & AI evals'],
+      'harness-engineering': ['agentic-systems-evals', 'Skills, hooks & agent loops'],
+      'context-security-practitioners': ['agentic-systems-evals', 'Context isolation & prompt security'],
+      'brian-balfour-reforge': ['product-behavior-analytics', 'Growth loops, retention & funnels'],
+      'peter-fader': ['customer-segmentation-churn-clv', 'Customer base audits & CLV'],
+      'sharp-binet': ['ecommerce-retail-marketing-analytics', 'Brand growth, MMM & attribution'],
+    });
+    // Filter order groups by primary domain in canonical domain order.
+    const domainIdx = (id: string) => DOMAINS.findIndex((d) => d.id === VOICES.find((v) => v.id === id)!.primaryDomain);
+    const order = VOICE_TAXONOMY_ORDER.map(domainIdx);
+    expect([...VOICE_TAXONOMY_ORDER].sort()).toEqual(VOICES.map((v) => v.id).sort());
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // Every voice has terms in its own primary domain (so it is pinned there), and the counts tile the catalog.
+    const counts = VOICES.map((v) => TERMS.filter((t) => t.voiceLineage.voiceId === v.id).length);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(TERMS.length);
+    expect(counts.every((n) => n > 0)).toBe(true);
+    for (const v of VOICES) expect(TERMS.some((t) => t.voiceLineage.voiceId === v.id && t.domain === v.primaryDomain), v.id).toBe(true);
   });
 });
 

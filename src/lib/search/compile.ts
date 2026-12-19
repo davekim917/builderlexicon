@@ -3,11 +3,12 @@
  * deterministic: scripts/build-index.ts serializes its output into src/generated/, and
  * tests/search-index.test.ts recompiles to prove the generated files are fresh.
  */
-import type { LexiconTerm } from '../../data/types';
+import type { DemoArchetypeId, LexiconTerm } from '../../data/types';
+import { BRAND } from '../../config/brand';
 import type { SynonymEntry } from '../../data/synonyms';
 import { isCatalogSlug } from '../../data/catalog';
 import { buildBm25, fieldText, type Bm25Index, type CompiledSynonym, type FieldSpec } from './bm25';
-import { CLIENT_AKA_MAX, type ClientIndex } from './clientIndex';
+import { CLIENT_AKA_MAX, CLIENT_SHORT_MAX, type ClientIndex } from './clientIndex';
 import { stemmedSeq } from './text';
 
 export { BM25_B, BM25_K1 } from './engine';
@@ -53,16 +54,24 @@ export function compileServerIndex(terms: readonly LexiconTerm[], synonyms: read
   return { ...buildBm25(terms, SERVER_FIELDS), synonyms: compileSynonyms(terms, synonyms), slugs: terms.map((t) => t.slug), phrases };
 }
 
-/** Slim client index: display fields + resolved symptom map only (BM25 is rebuilt in the browser). */
+/** Compact client index `{ s, t, a, d, v, sh }` + resolved symptom map (BM25 is rebuilt in the browser). Throws on an over-long one-liner. */
 export function compileClientIndex(terms: readonly LexiconTerm[], synonyms: readonly SynonymEntry[]): ClientIndex {
-  const domains = [...new Set(terms.map((t) => t.domain))];
-  const voices = [...new Set(terms.map((t) => t.voiceLineage.voiceId))];
+  const tooLong = terms.filter((t) => t.short.length > CLIENT_SHORT_MAX);
+  if (tooLong.length) throw new Error(`[build-index] short > ${CLIENT_SHORT_MAX} chars (client index budget): ${tooLong.map((t) => `${t.slug} (${t.short.length})`).join(', ')}`);
   return {
-    domains,
-    voices,
-    entries: terms.map((t) => [t.slug, t.term, domains.indexOf(t.domain), voices.indexOf(t.voiceLineage.voiceId), t.aka.slice(0, CLIENT_AKA_MAX), t.short]),
-    synonyms: compileSynonyms(terms, synonyms).map((s) => [s.phrase, s.docs]),
+    version: BRAND.version,
+    count: terms.length,
+    entries: terms.map((t) => ({ s: t.slug, t: t.term, a: t.aka.slice(0, CLIENT_AKA_MAX), d: t.domain, v: t.voiceLineage.voiceId, sh: t.short })),
+    syn: compileSynonyms(terms, synonyms).map((s) => [s.phrase, s.docs]),
   };
+}
+
+/**
+ * Card sidecar: each entry's demo archetype (same order as the client index), so cards keep their
+ * instrument badge without widening the public `{ s, t, a, d, v, sh }` schema.
+ */
+export function compileCardArchetypes(terms: readonly LexiconTerm[]): DemoArchetypeId[] {
+  return terms.map((t) => t.demoConfig.archetype);
 }
 
 /** Synonym targets that are planned in the catalog but not live yet (reported by the build). */

@@ -5,24 +5,46 @@ import type { Voice, VoiceId } from './types';
  * every tradition line is an original summary, never a quote.
  */
 export const VOICES: readonly Voice[] = [
-  { id: 'joe-reis', label: 'Joe Reis', practitioners: 'Joe Reis & Matt Housley', tradition: 'Data engineering lifecycle and its undercurrents; fit-for-purpose (mixed-model) data modeling.' },
-  { id: 'andrew-ng', label: 'Andrew Ng', practitioners: 'Andrew Ng', tradition: 'Data-centric AI, ML/DL fundamentals, systematic error analysis and agentic design patterns.' },
-  { id: 'andrej-karpathy', label: 'Andrej Karpathy', practitioners: 'Andrej Karpathy', tradition: 'LLMs from first principles: tokenization, the pretraining → post-training pipeline, context engineering, Software 3.0.' },
-  { id: 'kimball-inmon-linstedt', label: 'Kimball · Inmon · Linstedt', practitioners: 'Ralph Kimball, Bill Inmon, Dan Linstedt', tradition: 'Dimensional modeling, the enterprise warehouse (3NF / CIF) and Data Vault.' },
-  { id: 'martin-kleppmann', label: 'Martin Kleppmann', practitioners: 'Martin Kleppmann', tradition: 'Distributed data systems: event logs, CDC, stream processing, replication and consistency.' },
-  { id: 'tristan-handy-dbt', label: 'Tristan Handy / dbt', practitioners: 'Tristan Handy / dbt Labs', tradition: 'Analytics engineering: modular SQL DAGs, software practices for SQL, the semantic layer.' },
-  { id: 'chad-sanderson', label: 'Chad Sanderson', practitioners: 'Chad Sanderson', tradition: 'Data contracts and shift-left governance between producers and consumers.' },
-  { id: 'kohavi-pearl', label: 'Kohavi · Pearl', practitioners: 'Ron Kohavi & Judea Pearl', tradition: 'Trustworthy online controlled experiments and causal inference with DAGs.' },
-  { id: 'rob-hyndman', label: 'Rob Hyndman', practitioners: 'Rob Hyndman', tradition: 'Forecasting principles: decomposition, ETS/ARIMA, time-series CV, reconciliation and honest intervals.' },
-  { id: 'huyen-husain-yan-liu', label: 'Huyen · Husain · Yan · Liu', practitioners: 'Chip Huyen, Hamel Husain, Eugene Yan, Jason Liu', tradition: 'Production ML and LLM systems: retrieval, structured outputs, error-analysis-first evals.' },
-  { id: 'harness-engineering', label: 'Harness Engineering', practitioners: 'Barry Zhang (Anthropic), Boris Cherny, Thariq, Lauren Tan', tradition: 'Agent harness engineering: progressive disclosure, skills, hooks, subagents and verification loops.' },
-  { id: 'context-security-practitioners', label: 'Willison · Martin', practitioners: 'Simon Willison & Lance Martin', tradition: 'Context engineering (write, select, compress, isolate) and prompt-injection trust boundaries.' },
-  { id: 'peter-fader', label: 'Peter Fader', practitioners: 'Peter Fader', tradition: 'Customer centricity, the customer-base audit and probabilistic CLV models.' },
-  { id: 'brian-balfour-reforge', label: 'Brian Balfour / Reforge', practitioners: 'Brian Balfour / Reforge', tradition: 'Growth loops, activation and habit moments, retention curves, behavioral instrumentation.' },
-  { id: 'sharp-binet', label: 'Sharp · Binet', practitioners: 'Byron Sharp & Les Binet', tradition: 'Evidence-based marketing effectiveness: availability, brand vs. activation, share of voice, MMM.' },
+  { id: 'joe-reis', label: 'Joe Reis', practitioners: 'Joe Reis & Matt Housley', tradition: 'Data engineering lifecycle and its undercurrents; fit-for-purpose (mixed-model) data modeling.', primaryDomain: 'data-engineering', descriptor: 'Data lifecycle & pipelines' },
+  { id: 'andrew-ng', label: 'Andrew Ng', practitioners: 'Andrew Ng', tradition: 'Data-centric AI, ML/DL fundamentals, systematic error analysis and agentic design patterns.', primaryDomain: 'machine-learning-deep-learning', descriptor: 'Data-centric ML & error analysis' },
+  { id: 'andrej-karpathy', label: 'Andrej Karpathy', practitioners: 'Andrej Karpathy', tradition: 'LLMs from first principles: tokenization, the pretraining → post-training pipeline, context engineering, Software 3.0.', primaryDomain: 'ai-engineering-llms', descriptor: 'LLMs, tokenization & context' },
+  { id: 'kimball-inmon-linstedt', label: 'Kimball · Inmon · Linstedt', practitioners: 'Ralph Kimball, Bill Inmon, Dan Linstedt', tradition: 'Dimensional modeling, the enterprise warehouse (3NF / CIF) and Data Vault.', primaryDomain: 'data-modeling-architecture', descriptor: 'Star schema, 3NF & Data Vault' },
+  { id: 'martin-kleppmann', label: 'Martin Kleppmann', practitioners: 'Martin Kleppmann', tradition: 'Distributed data systems: event logs, CDC, stream processing, replication and consistency.', primaryDomain: 'data-engineering', descriptor: 'Distributed streams & storage' },
+  { id: 'tristan-handy-dbt', label: 'Tristan Handy / dbt', practitioners: 'Tristan Handy / dbt Labs', tradition: 'Analytics engineering: modular SQL DAGs, software practices for SQL, the semantic layer.', primaryDomain: 'analytics-engineering', descriptor: 'SQL models & semantic layers' },
+  { id: 'chad-sanderson', label: 'Chad Sanderson', practitioners: 'Chad Sanderson', tradition: 'Data contracts and shift-left governance between producers and consumers.', primaryDomain: 'data-governance-contracts-quality', descriptor: 'Data contracts & shift-left' },
+  { id: 'kohavi-pearl', label: 'Kohavi · Pearl', practitioners: 'Ron Kohavi & Judea Pearl', tradition: 'Trustworthy online controlled experiments and causal inference with DAGs.', primaryDomain: 'statistics-experimentation-causal', descriptor: 'A/B tests & causal DAGs' },
+  { id: 'rob-hyndman', label: 'Rob Hyndman', practitioners: 'Rob Hyndman', tradition: 'Forecasting principles: decomposition, ETS/ARIMA, time-series CV, reconciliation and honest intervals.', primaryDomain: 'forecasting-time-series', descriptor: 'Forecasting & time series' },
+  { id: 'huyen-husain-yan-liu', label: 'Huyen · Husain · Yan · Liu', practitioners: 'Chip Huyen, Hamel Husain, Eugene Yan, Jason Liu', tradition: 'Production ML and LLM systems: retrieval, structured outputs, error-analysis-first evals.', primaryDomain: 'ai-engineering-llms', descriptor: 'ML systems, RAG & AI evals' },
+  { id: 'harness-engineering', label: 'Harness Engineering', practitioners: 'Barry Zhang (Anthropic), Boris Cherny, Thariq, Lauren Tan', tradition: 'Agent harness engineering: progressive disclosure, skills, hooks, subagents and verification loops.', primaryDomain: 'agentic-systems-evals', descriptor: 'Skills, hooks & agent loops' },
+  { id: 'context-security-practitioners', label: 'Willison · Martin', practitioners: 'Simon Willison & Lance Martin', tradition: 'Context engineering (write, select, compress, isolate) and prompt-injection trust boundaries.', primaryDomain: 'agentic-systems-evals', descriptor: 'Context isolation & prompt security' },
+  { id: 'peter-fader', label: 'Peter Fader', practitioners: 'Peter Fader', tradition: 'Customer centricity, the customer-base audit and probabilistic CLV models.', primaryDomain: 'customer-segmentation-churn-clv', descriptor: 'Customer base audits & CLV' },
+  { id: 'brian-balfour-reforge', label: 'Brian Balfour / Reforge', practitioners: 'Brian Balfour / Reforge', tradition: 'Growth loops, activation and habit moments, retention curves, behavioral instrumentation.', primaryDomain: 'product-behavior-analytics', descriptor: 'Growth loops, retention & funnels' },
+  { id: 'sharp-binet', label: 'Sharp · Binet', practitioners: 'Byron Sharp & Les Binet', tradition: 'Evidence-based marketing effectiveness: availability, brand vs. activation, share of voice, MMM.', primaryDomain: 'ecommerce-retail-marketing-analytics', descriptor: 'Brand growth, MMM & attribution' },
 ];
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as VoiceId[];
+
+/**
+ * Voice filter order (v3 spec §1.3 table): grouped by primary domain in canonical domain order,
+ * then the table's within-group order. Kept separate so VOICES (and API error payloads) keep their order.
+ */
+export const VOICE_TAXONOMY_ORDER: readonly VoiceId[] = [
+  'joe-reis',
+  'martin-kleppmann',
+  'kimball-inmon-linstedt',
+  'tristan-handy-dbt',
+  'chad-sanderson',
+  'kohavi-pearl',
+  'rob-hyndman',
+  'andrew-ng',
+  'andrej-karpathy',
+  'huyen-husain-yan-liu',
+  'harness-engineering',
+  'context-security-practitioners',
+  'brian-balfour-reforge',
+  'peter-fader',
+  'sharp-binet',
+];
 
 const byId = new Map(VOICES.map((v) => [v.id, v]));
 

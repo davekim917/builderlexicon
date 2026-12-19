@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { getTerm } from '../../data/terms';
 import { getVoice } from '../../data/voices';
 import type { Term } from '../../data/types';
-import { buildPrompt } from '../../lib/prompt';
+import { formatPrompt } from '../../lib/promptCore';
+import { getEntry } from '../catalog';
 import { DemoRenderer } from '../../components/demos/DemoRenderer';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import { CopyButton, DomainPill, HeartButton, domainStyle } from './ui';
@@ -37,7 +37,7 @@ export function TermDetail({
           <DomainPill domain={term.domain} />
           <div className="detail-actions">
             <HeartButton active={hearted} onToggle={onToggleHeart} label={term.term} />
-            <CopyButton text={() => buildPrompt([term.slug], 'build', origin)} label="Copy prompt" className="btn btn-mini" ariaLabel={`Copy a prompt for ${term.term}`} />
+            <CopyButton text={() => formatPrompt([term], 'build', origin)} label="Copy prompt" className="btn btn-mini" ariaLabel={`Copy a prompt for ${term.term}`} />
             {closeButton}
           </div>
         </div>
@@ -111,7 +111,7 @@ export function TermDetail({
         </h3>
         <div className="chips">
           {term.relatedTerms.map((slug) => {
-            const r = getTerm(slug);
+            const r = getEntry(slug);
             // Planned catalog term not authored yet (later batch): show the slug, no dead link.
             if (!r) {
               return (
@@ -125,7 +125,7 @@ export function TermDetail({
                 key={slug}
                 href={`/terms/${slug}`}
                 className="chip press"
-                style={domainStyle(r.domain)}
+                style={domainStyle(r.d)}
                 onClick={(e) => {
                   if (!onRelated || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                   e.preventDefault();
@@ -133,7 +133,7 @@ export function TermDetail({
                 }}
               >
                 <span className="dot" aria-hidden="true" />
-                {r.term}
+                {r.t}
               </a>
             );
           })}

@@ -1,18 +1,19 @@
 import { forwardRef, useState } from 'react';
 import { DOMAINS, getDomain } from '../../data/domains';
-import { TERMS, termsInDomain } from '../../data/terms';
-import { VOICES } from '../../data/voices';
-import type { DomainSlug, LexiconTerm, VoiceId } from '../../data/types';
+import { getVoice } from '../../data/voices';
+import type { DomainSlug, VoiceId } from '../../data/types';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
+import type { DomainChoice, VoiceChoice } from '../../lib/voiceFilter';
+import { MATRIX, TOTAL_TERMS, archetypeOf, domainCount, type CompactEntry } from '../catalog';
+import { prefetchTerm } from '../termStore';
 import { DomainPill, HeartButton, HeartIcon, Kbd, domainStyle } from './ui';
+import { VoiceFilter as VoicePicker } from './VoiceFilter';
 
 export type Filter = 'all' | 'saved' | DomainSlug;
 export type VoiceFilter = 'all' | VoiceId;
 
-/** Cards per domain in the grouped "All" view; the rest live on /domains/:slug. */
-export const PREVIEW_PER_DOMAIN = 6;
-/** Flat (search / filtered) view renders in pages of this size ("Show more"). */
-export const PAGE_SIZE = 48;
+/** Initial DOM budget (v3 spec §4.1: 24–36 cards) and the "Show more terms" step, SSR and client alike. */
+export const PAGE_SIZE = 36;
 
 interface FilterBarProps {
   query: string;
@@ -20,7 +21,8 @@ interface FilterBarProps {
   filter: Filter;
   onFilter: (f: Filter) => void;
   voice: VoiceFilter;
-  onVoice: (v: VoiceFilter) => void;
+  /** `switchesDomain` = picked from the "Other domains" section. */
+  onVoice: (v: VoiceChoice, switchesDomain: boolean) => void;
   savedCount: number;
   resultCount: number;
   isMac: boolean;
@@ -29,12 +31,11 @@ interface FilterBarProps {
   domainPage?: DomainSlug;
 }
 
-const VOICE_COUNTS = new Map(VOICES.map((v) => [v.id, TERMS.filter((t) => t.voiceLineage.voiceId === v.id).length]));
-
 export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function FilterBar(
   { query, onQuery, filter, onFilter, voice, onVoice, savedCount, resultCount, isMac, onOpenPalette, domainPage },
   ref,
 ) {
+  const urlVoice = voice !== 'all' ? `?voice=${voice}` : '';
   return (
     <div className="filter-bar" role="search">
       <div className="wrap filter-inner">
@@ -70,37 +71,27 @@ export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function F
               {query ? `${resultCount} terms match` : ''}
             </span>
           </label>
-          <label className="voice-filter">
-            <span className="voice-label">Voice</span>
-            <select value={voice} onChange={(e) => onVoice(e.target.value as VoiceFilter)} aria-label="Filter by practitioner voice">
-              <option value="all">All voices</option>
-              {VOICES.map((v) => (
-                <option key={v.id} value={v.id} disabled={!VOICE_COUNTS.get(v.id)}>
-                  {v.label} ({VOICE_COUNTS.get(v.id)})
-                </option>
-              ))}
-            </select>
-          </label>
+          <VoicePicker matrix={MATRIX} domain={menuDomain(filter, domainPage)} voice={voice} onPick={onVoice} />
         </div>
         <div className="pills" role="toolbar" aria-label="Filter by domain">
           {domainPage ? (
-            <a className="pill press" href="/">
-              All <span className="tabular">({TERMS.length})</span>
+            <a className="pill press" href={`/${urlVoice}`}>
+              All <span className="tabular">({TOTAL_TERMS})</span>
             </a>
           ) : (
             <button type="button" className="pill press" aria-pressed={filter === 'all'} onClick={() => onFilter('all')}>
-              All <span className="tabular">({TERMS.length})</span>
+              All <span className="tabular">({TOTAL_TERMS})</span>
             </button>
           )}
           {DOMAINS.map((d) => {
             const label = (
               <>
                 <span className="dot" aria-hidden="true" />
-                {d.shortName} <span className="tabular muted">({termsInDomain(d.id).length})</span>
+                {d.shortName} <span className="tabular muted">({domainCount(d.id)})</span>
               </>
             );
             return domainPage ? (
-              <a key={d.id} className="pill press" style={domainStyle(d.id)} href={`/domains/${d.id}`} aria-current={d.id === domainPage ? 'page' : undefined} title={d.name}>
+              <a key={d.id} className="pill press" style={domainStyle(d.id)} href={`/domains/${d.id}${urlVoice && MATRIX.cell.get(`${d.id}|${voice}`) ? urlVoice : ''}`} aria-current={d.id === domainPage ? 'page' : undefined} title={d.name}>
                 {label}
               </a>
             ) : (
@@ -132,30 +123,39 @@ function DemoBadge({ label }: { label: string }) {
 
 type OpenFn = (slug: string, trigger: HTMLElement, viaKeyboard?: boolean) => void;
 
-export function TermCard({ term, hearted, onToggleHeart, onOpen }: { term: LexiconTerm; hearted: boolean; onToggleHeart: () => void; onOpen: OpenFn }) {
+/** Domain the voice menu scopes to (the Saved view uses global counts). */
+export function menuDomain(filter: Filter, domainPage?: DomainSlug): DomainChoice {
+  if (domainPage) return domainPage;
+  return filter === 'all' || filter === 'saved' ? 'all' : filter;
+}
+
+/** Card from the compact index entry — identical markup on the server and in the browser. */
+export function TermCard({ entry, hearted, onToggleHeart, onOpen }: { entry: CompactEntry; hearted: boolean; onToggleHeart: () => void; onOpen: OpenFn }) {
   const open = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     // detail === 0 → activated from the keyboard (Enter): open in 0ms.
-    onOpen(term.slug, e.currentTarget, e.detail === 0);
+    onOpen(entry.s, e.currentTarget, e.detail === 0);
   };
+  const warm = () => prefetchTerm(entry.s);
+  const archetype = archetypeOf(entry.s);
   return (
-    <article className="term-card" style={domainStyle(term.domain)} data-slug={term.slug}>
+    <article className="term-card" style={domainStyle(entry.d)} data-slug={entry.s}>
       <div className="card-top">
-        <DomainPill domain={term.domain} short />
-        <HeartButton active={hearted} onToggle={onToggleHeart} label={term.term} />
+        <DomainPill domain={entry.d} short />
+        <HeartButton active={hearted} onToggle={onToggleHeart} label={entry.t} />
       </div>
       <h3 className="card-title">
-        <a href={`/terms/${term.slug}`} className="card-title-link" onClick={open}>
-          {term.term}
+        <a href={`/terms/${entry.s}`} className="card-title-link" onClick={open} onPointerEnter={warm} onFocus={warm}>
+          {entry.t}
         </a>
       </h3>
-      <p className="card-slug mono">{term.slug}</p>
-      <p className="card-short">{term.short}</p>
-      <p className="card-voice mono">{term.voiceLineage.primaryVoice}</p>
+      <p className="card-slug mono">{entry.s}</p>
+      <p className="card-short">{entry.sh}</p>
+      <p className="card-voice mono">{getVoice(entry.v)?.label}</p>
       <div className="card-foot">
-        <DemoBadge label={ARCHETYPE_LABELS[term.demoConfig.archetype]} />
-        <a href={`/terms/${term.slug}`} className="see-live press" data-card-link aria-label={`See ${term.term} live`} onClick={open}>
+        {archetype && <DemoBadge label={ARCHETYPE_LABELS[archetype]} />}
+        <a href={`/terms/${entry.s}`} className="see-live press" data-card-link aria-label={`See ${entry.t} live`} onClick={open} onPointerEnter={warm} onFocus={warm}>
           See it live <span aria-hidden="true">→</span>
         </a>
       </div>
@@ -163,72 +163,50 @@ export function TermCard({ term, hearted, onToggleHeart, onOpen }: { term: Lexic
   );
 }
 
+/**
+ * Paginated card grid: the first PAGE_SIZE cards render (server and initial client render), then
+ * "Show more terms" adds PAGE_SIZE at a time. Callers key it by the active filters, so any filter
+ * change resets it to page 1.
+ */
 export function TermGrid({
-  terms,
-  grouped,
+  entries,
   hearts,
   onToggleHeart,
   onOpen,
   emptyMessage,
 }: {
-  terms: readonly LexiconTerm[];
-  grouped: boolean;
+  entries: readonly CompactEntry[];
   hearts: string[];
   onToggleHeart: (slug: string) => void;
   onOpen: OpenFn;
   emptyMessage: string;
 }) {
   const [shown, setShown] = useState(PAGE_SIZE);
-  if (!terms.length) {
+  if (!entries.length) {
     return (
       <div className="empty wrap">
         <p>{emptyMessage}</p>
       </div>
     );
   }
-  const card = (t: LexiconTerm) => <TermCard key={t.slug} term={t} hearted={hearts.includes(t.slug)} onToggleHeart={() => onToggleHeart(t.slug)} onOpen={onOpen} />;
-  if (!grouped) {
-    const visible = terms.slice(0, shown);
-    return (
-      <div className="wrap">
-        <div className="grid">{visible.map(card)}</div>
-        {terms.length > visible.length && (
-          <div className="show-more">
-            <button type="button" className="btn btn-ghost press" onClick={() => setShown((n) => n + PAGE_SIZE)}>
-              Show more <span className="mono tabular">({terms.length - visible.length} left)</span>
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
+  const visible = entries.slice(0, shown);
   return (
     <div className="wrap">
-      {DOMAINS.map((d) => {
-        const inDomain = terms.filter((t) => t.domain === d.id);
-        if (!inDomain.length) return null;
-        return (
-          <section key={d.id} className="domain-group" aria-labelledby={`dg-${d.id}`} style={domainStyle(d.id)}>
-            <header className="domain-head">
-              <h2 id={`dg-${d.id}`}>
-                <a href={`/domains/${d.id}`} className="domain-link">
-                  <span className="dot" aria-hidden="true" />
-                  {d.name}
-                </a>
-              </h2>
-              <p className="muted">{d.description}</p>
-            </header>
-            <div className="grid">{inDomain.slice(0, PREVIEW_PER_DOMAIN).map(card)}</div>
-            {inDomain.length > PREVIEW_PER_DOMAIN && (
-              <p className="domain-more">
-                <a href={`/domains/${d.id}`}>
-                  All {inDomain.length} {d.name} terms →
-                </a>
-              </p>
-            )}
-          </section>
-        );
-      })}
+      <div className="grid">
+        {visible.map((e) => (
+          <TermCard key={e.s} entry={e} hearted={hearts.includes(e.s)} onToggleHeart={() => onToggleHeart(e.s)} onOpen={onOpen} />
+        ))}
+      </div>
+      <div className="show-more">
+        <p className="show-more-count small muted tabular" data-testid="showing-count">
+          Showing {visible.length} of {entries.length}
+        </p>
+        {entries.length > visible.length && (
+          <button type="button" className="btn btn-ghost press" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+            Show more terms <span className="mono tabular">(+{Math.min(PAGE_SIZE, entries.length - visible.length)})</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

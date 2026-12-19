@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BRAND } from '../config/brand';
-import { getTerm } from '../data/terms';
+import { getEntry } from './catalog';
 
 const HEART_EVENT = 'datalexicon:hearts';
 /** Used only when localStorage is unavailable (private mode, quota, sandboxed iframe). */
@@ -12,7 +12,7 @@ function readHearts(): string[] {
     const raw = window.localStorage.getItem(BRAND.heartsStorageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string' && Boolean(getTerm(s))) : [];
+    return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string' && Boolean(getEntry(s))) : [];
   } catch {
     return [];
   }
