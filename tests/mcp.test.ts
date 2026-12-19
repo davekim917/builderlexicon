@@ -1,3 +1,6 @@
+import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020.js';
+import { TERMS } from '../src/data/terms';
+import { DOMAINS } from '../src/data/domains';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { handle } from '../src/router';
@@ -223,6 +226,219 @@ describe('MCP via the official SDK client', () => {
       const res = await client.callTool({ name: t.name, arguments: args[t.name] });
       expect(res.isError, t.name).toBeFalsy();
       expect(res.structuredContent, t.name).toBeTruthy();
+    }
+    await client.close();
+  });
+});
+
+// ───────────────────────── outputSchema contract (MCP 2025-06-18+) ─────────────────────────
+
+describe('MCP tool outputSchema contract', () => {
+  type Tool = { name: string; outputSchema?: { type?: string; description?: string; oneOf?: Array<Record<string, unknown>> } };
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  const validators = new Map<string, ValidateFunction>();
+  let tools: Tool[] = [];
+
+  beforeAll(async () => {
+    tools = (await rpc({ jsonrpc: '2.0', id: nextId++, method: 'tools/list' })).body.result.tools;
+    for (const tool of tools) if (tool.outputSchema) validators.set(tool.name, ajv.compile(tool.outputSchema));
+  });
+
+  /** Asserts a tools/call structuredContent validates against the tool's advertised outputSchema. */
+  async function expectConforms(name: string, args: unknown, label = '') {
+    const { body } = await call(name, args);
+    const result = body.result;
+    expect(result, name + ' ' + label).toBeTruthy();
+    expect(result.structuredContent, name + ' ' + label + ' structuredContent').toBeTypeOf('object');
+    const validate = validators.get(name)!;
+    const ok = validate(result.structuredContent);
+    expect(ok, name + ' ' + label + ' ' + JSON.stringify(args) + ': ' + ajv.errorsText(validate.errors)).toBe(true);
+    // The text content mirrors structuredContent, so both views agree.
+    expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
+    return result;
+  }
+
+  it('advertises a valid object outputSchema on all 5 tools and keeps resources deferred', async () => {
+    expect(tools.map((t) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'reframe_request', 'sharpen_spec']);
+    for (const tool of tools) {
+      const schema = tool.outputSchema;
+      expect(schema, tool.name).toBeTruthy();
+      expect(schema!.type, tool.name).toBe('object');
+      expect(schema!.oneOf?.length, tool.name).toBeGreaterThanOrEqual(2);
+      for (const variant of schema!.oneOf!) {
+        expect(variant.type, tool.name).toBe('object');
+        expect(Object.keys((variant.properties ?? {}) as object).length, tool.name).toBeGreaterThan(0);
+        expect(Array.isArray(variant.required) && (variant.required as unknown[]).length > 0, tool.name).toBe(true);
+      }
+      expect(ajv.validateSchema(schema as object), tool.name + ': ' + ajv.errorsText(ajv.errors)).toBe(true);
+      expect(validators.get(tool.name), tool.name).toBeTypeOf('function');
+      // Standing rule: no volatile catalog counts in agent-readable schema text.
+      expect(JSON.stringify(schema), tool.name).not.toMatch(/\b\d+\s+(terms|domains)\b|\b(384|825)\b/);
+    }
+    const init = await rpc({ jsonrpc: '2.0', id: nextId++, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } });
+    expect(init.body.result.capabilities.resources).toBeUndefined();
+    expect((await rpc({ jsonrpc: '2.0', id: nextId++, method: 'resources/read' })).body.error.code).toBe(-32601);
+  });
+
+  it('list_domains structuredContent conforms', async () => {
+    const r = await expectConforms('list_domains', {});
+    expect(r.structuredContent.domains).toHaveLength(DOMAINS.length);
+  });
+
+  it('search_terms structuredContent conforms across hits, typos, acronyms, filters, empty pages and offsets', async () => {
+    const cases: Array<Record<string, unknown>> = [
+      { query: 'double count', limit: 3 },
+      { query: 'MER' },
+      { query: 'CLV' },
+      { query: 'SCD2' },
+      { query: 'fanuot' },
+      { query: 'chrun' },
+      { query: 'idempontent' },
+      { query: 'zzqxv nonsense' },
+      { query: 'agent', voiceId: 'harness-engineering' },
+      { query: 'agent', voiceId: 'harness-engineering', domain: 'data-engineering' },
+      { query: 'data', limit: 25, offset: 3 },
+      { query: 'data', offset: 10000 },
+    ];
+    for (const args of cases) await expectConforms('search_terms', args);
+    const empty = (await call('search_terms', { query: 'data', offset: 10000 })).body.result.structuredContent;
+    expect(empty.results).toEqual([]);
+  });
+
+  it('get_term structuredContent conforms for every live term, alias resolution, secondaryVoice, and not_found', async () => {
+    let secondary = 0;
+    for (const term of TERMS) {
+      const r = await expectConforms('get_term', { slug: term.slug });
+      if (r.structuredContent.voiceLineage.secondaryVoice) secondary++;
+    }
+    expect(secondary).toBeGreaterThan(0);
+    const alias = await expectConforms('get_term', { slug: 'lookahead-bias' }, 'alias');
+    expect(alias.structuredContent).toMatchObject({ slug: 'data-leakage', resolvedFrom: 'lookahead-bias' });
+    const upper = await expectConforms('get_term', { slug: TERMS[0].slug.toUpperCase() }, 'case');
+    expect(upper.structuredContent.resolvedFrom).toBe(TERMS[0].slug.toUpperCase());
+    for (const slug of ['fanout-jion', 'semantic-layr', 'zzzz-qqqq']) {
+      const miss = await expectConforms('get_term', { slug }, 'not_found');
+      expect(miss.isError).toBe(true);
+      expect(miss.structuredContent).toMatchObject({ error: 'not_found' });
+      expect(miss.structuredContent.suggestions).toHaveLength(3);
+    }
+  });
+
+  it('reframe_request structuredContent conforms, including requests with no matches', async () => {
+    const requests = [
+      'build a churn dashboard and forecast revenue',
+      'our AI analyst keeps hallucinating SQL',
+      'make our warehouse AI-ready',
+      'fix double counting in revenue, forecast demand and stop the agent burning tokens',
+      'qqq zzz wwww',
+    ];
+    for (const request of requests) for (const maxTerms of [undefined, 3, 12]) await expectConforms('reframe_request', maxTerms ? { request, maxTerms } : { request });
+    const none = (await call('reframe_request', { request: 'qqq zzz wwww' })).body.result.structuredContent;
+    expect(none.recommendedTerms).toEqual([]);
+  });
+
+  it('sharpen_spec structuredContent conforms across findings, negation, companions, focusDomain and truncation', async () => {
+    const specs = [
+      'Write an incremental SQL model joining orders to order_items for daily revenue.',
+      'Forecast weekly demand. Walk-forward validation and prediction intervals are deferred to v2.',
+      'Daily revenue model: SELECT DISTINCT over orders joined to order_items, then INSERT INTO the target table.',
+      'We will add an LLM-as-a-Judge step to grade our support answers.',
+      'Incremental SQL model joining orders to order_items for daily revenue, plus a churn model and a RAG agent with tools.',
+      'A RAG agent over our docs with vector search and tool calls that retries until it succeeds.',
+      'qqqq zzzz wwww vvvv uuuu',
+    ];
+    for (const spec of specs) {
+      for (const extra of [{}, { maxFindings: 1 }, { maxFindings: 20 }, { focusDomain: 'forecasting-time-series' }]) await expectConforms('sharpen_spec', { spec, ...extra });
+    }
+    const focused = (await call('sharpen_spec', { spec: specs[0], focusDomain: 'forecasting-time-series' })).body.result.structuredContent;
+    expect(focused.focusDomain).toBe('forecasting-time-series');
+    const capped = (await call('sharpen_spec', { spec: specs[4], maxFindings: 1 })).body.result.structuredContent;
+    expect(capped.truncated).toBe(true);
+    const anti = (await call('sharpen_spec', { spec: specs[2] })).body.result.structuredContent;
+    expect(anti.antiPatternFindings.length).toBeGreaterThan(0);
+    const companion = (await call('sharpen_spec', { spec: specs[3] })).body.result.structuredContent;
+    expect(companion.missingCompanions.length).toBeGreaterThan(0);
+  });
+
+  it('argument-validation errors (isError: true) still conform to every tool outputSchema', async () => {
+    const bad: Record<string, unknown> = {
+      list_domains: { bogus: 1 },
+      search_terms: { query: 'x', limit: 99 },
+      get_term: { slug: 'x', verbose: true },
+      reframe_request: { request: 'hi' },
+      sharpen_spec: { draftSpec: 'A RAG agent over our docs with vector search.' },
+    };
+    for (const [name, args] of Object.entries(bad)) {
+      const r = await expectConforms(name, args, 'invalid_arguments');
+      expect(r.isError, name).toBe(true);
+      expect(r.structuredContent.error, name).toBe('invalid_arguments');
+    }
+  });
+
+  it('rejects drift: missing required fields, wrong types, and undeclared properties fail validation', async () => {
+    const sample = async (name: string, args: unknown) => structuredClone((await call(name, args)).body.result.structuredContent);
+    const search = await sample('search_terms', { query: 'double count' });
+    const term = await sample('get_term', { slug: 'fanout-join' });
+    const sharpen = await sample('sharpen_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' });
+    const domains = await sample('list_domains', {});
+    const v = (name: string) => validators.get(name)!;
+
+    const missing = structuredClone(search);
+    delete missing.totalMatches;
+    expect(v('search_terms')(missing)).toBe(false);
+
+    const wrongType = structuredClone(search);
+    wrongType.hasMore = 'yes';
+    expect(v('search_terms')(wrongType)).toBe(false);
+
+    const nested = structuredClone(search);
+    delete nested.results[0].matchReason;
+    expect(v('search_terms')(nested)).toBe(false);
+
+    const extra = structuredClone(term);
+    extra.brandNewField = 1;
+    expect(v('get_term')(extra)).toBe(false);
+
+    const nestedExtra = structuredClone(term);
+    nestedExtra.demo.unexpected = true;
+    expect(v('get_term')(nestedExtra)).toBe(false);
+
+    const badEnum = structuredClone(sharpen);
+    badEnum.missingCriticalTerms[0].severity = 'blocker';
+    expect(v('sharpen_spec')(badEnum)).toBe(false);
+
+    const badFocus = structuredClone(sharpen);
+    badFocus.focusDomain = 42;
+    expect(v('sharpen_spec')(badFocus)).toBe(false);
+
+    const badDomainItem = structuredClone(domains);
+    badDomainItem.domains[0].canonicalVoices[0].label = null;
+    expect(v('list_domains')(badDomainItem)).toBe(false);
+
+    expect(v('get_term')({ error: 'not_found', slug: 'x', message: 'm' })).toBe(false); // suggestions required on not_found
+  });
+
+  it('official SDK client validates structuredContent against outputSchema for success and error results', async () => {
+    const transport = new StreamableHTTPClientTransport(new URL(ORIGIN + '/mcp'), {
+      fetch: (input, init) => handle(new Request(input as string | URL, init)),
+    });
+    const client = new Client({ name: 'vitest-output-schema', version: '1.0.0' });
+    await client.connect(transport);
+    const { tools: listed } = await client.listTools();
+    for (const t of listed) expect((t as { outputSchema?: { type?: string } }).outputSchema?.type, t.name).toBe('object');
+    const calls: Array<[string, Record<string, unknown>]> = [
+      ['list_domains', {}],
+      ['search_terms', { query: 'MER' }],
+      ['get_term', { slug: 'fanout-join' }],
+      ['get_term', { slug: 'fanout-jion' }],
+      ['get_term', { slug: 'x', verbose: true }],
+      ['reframe_request', { request: 'make our warehouse AI-ready' }],
+      ['sharpen_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' }],
+      ['sharpen_spec', { bogus: true }],
+    ];
+    for (const [name, args] of calls) {
+      const res = await client.callTool({ name, arguments: args });
+      expect(res.structuredContent, name).toBeTruthy();
     }
     await client.close();
   });

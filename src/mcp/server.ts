@@ -10,6 +10,7 @@ import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
 import type { DomainSlug, VoiceId } from '../data/types';
 import { canonicalVoices, closestSlugs, reframeRequest, searchPage, sharpenSpec, termSummary, termToApi } from '../lib/lexicon';
+import { getTermOutputSchema, listDomainsOutputSchema, reframeRequestOutputSchema, searchTermsOutputSchema, sharpenSpecOutputSchema } from './outputSchemas';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
 /** Per the transport spec, a request without MCP-Protocol-Version is assumed to be 2025-03-26. */
@@ -33,6 +34,8 @@ interface ToolDef {
   title: string;
   description: string;
   inputSchema: JsonSchema;
+  /** JSON Schema for the structuredContent this tool returns (MCP 2025-06-18+). */
+  outputSchema: Record<string, unknown>;
   run: (args: Record<string, unknown>, origin: string) => { result: unknown; isError?: boolean };
 }
 
@@ -43,6 +46,7 @@ const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: t
 export const TOOLS: ToolDef[] = [
   {
     name: 'list_domains',
+    outputSchema: listDomainsOutputSchema,
     title: 'List lexicon domains',
     description: `List the ${DOMAINS.length} ${BRAND.name} domains with term counts, canonical practitioner voices and up to 3 sample term slugs.`,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -62,6 +66,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'search_terms',
+    outputSchema: searchTermsOutputSchema,
     title: 'Search terms',
     description:
       'Search data & AI terms by keyword, symptom, or alias (e.g. "double count", "lookahead", "churn"). Returns compact summaries (pass slugs to get_term) with totalMatches and hasMore for pagination.',
@@ -96,6 +101,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_term',
+    outputSchema: getTermOutputSchema,
     title: 'Get a term',
     description:
       'Get the full record for one term: definition, voiceLineage, typical values, implementation notes, agent anti-patterns and related terms. Unknown slugs return not_found with the 3 closest suggestions.',
@@ -117,6 +123,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'reframe_request',
+    outputSchema: reframeRequestOutputSchema,
     title: 'Reframe a vague request',
     description:
       'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready") to precise domain terms across domains, with implementation notes, anti-patterns and a ready-to-paste reframed prompt. Deterministic; no LLM.',
@@ -133,6 +140,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'sharpen_spec',
+    outputSchema: sharpenSpecOutputSchema,
     title: 'Sharpen a draft spec',
     description:
       'Audit a draft spec, SQL snippet, PRD or agent design against the lexicon: negation-aware term coverage, trigger phrases, anti-pattern signatures, missing critical and companion terms, and a Markdown hardening checklist. Deterministic; no LLM.',
@@ -153,7 +161,7 @@ export const TOOLS: ToolDef[] = [
 ];
 
 export function toolsListPayload() {
-  return TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema, annotations: { title: t.title, ...readOnly } }));
+  return TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema, outputSchema: t.outputSchema, annotations: { title: t.title, ...readOnly } }));
 }
 
 /** Validates arguments against the tool's (deliberately small) JSON Schema subset. Returns error strings. */
@@ -202,7 +210,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data & AI vocabulary with implementation notes and agent anti-patterns. For a vague request call reframe_request first and adopt its terms as constraints; before handing back a plan or PR, call sharpen_spec on it. Look up details with get_term. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data & AI vocabulary with implementation notes and agent anti-patterns. For a vague request call reframe_request first and adopt its terms as constraints; before handing back a plan or PR, call sharpen_spec on it. Look up details with get_term. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
