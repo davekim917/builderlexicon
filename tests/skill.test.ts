@@ -37,6 +37,13 @@ describe('/SKILL.md length & frontmatter gate', () => {
     expect(fields.description.length).toBeGreaterThan(40);
   });
 
+  // The domain index is hand-maintained text (v3 spec §4.1: counts change as batches land); it must state live counts.
+  it('states the live total and per-domain term counts in the 12-domain index', () => {
+    const counts = DOMAINS.map((d) => md.match(new RegExp(`^\\d+\\. \`${d.id}\` — .+ \\((\\d+)\\)$`, 'm'))?.[1]);
+    expect(counts.map(Number)).toEqual(DOMAINS.map((d) => TERMS.filter((t) => t.domain === d.id).length));
+    expect(md).toContain(`## 12-Domain Index (${TERMS.length} Terms)`);
+  });
+
   it('indexes the 12 domains and the lookup loop, but dumps no term content inline', () => {
     for (const d of DOMAINS) expect(md, d.id).toContain(`\`${d.id}\``);
     for (const tool of ['reframe_request', 'get_term', 'search_terms', 'sharpen_spec']) expect(md).toContain(tool);

@@ -1,6 +1,6 @@
 # DataLexicon
 
-**Every data & AI term, shown live.** v2: 12 domains wired end-to-end on 14 parameterized demo archetypes, each term with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. Batch 1 migrated the 35 v1 terms; Batch 2 completed the Core Data Stack (Data Engineering, Data Modeling & Architecture, Analytics Engineering: 32 each, 118 live). Batches 3–5 author the rest of the 384-term catalog (`src/data/catalog.ts`). Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
+**Every data & AI term, shown live.** v2: 12 domains wired end-to-end on 14 parameterized demo archetypes, each term with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. v3 PR 2 expanded the Core Data & SQL Foundation to 513 live terms (Data Engineering 80, Data Modeling & Architecture 65, Analytics Engineering 80; the other 9 domains hold 32 each). v3 PRs 3–5 grow the catalog to 825 terms (`src/data/catalog.ts`). Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
 
 Production: <https://datalexicon.dev>
 
@@ -21,7 +21,7 @@ MCP tools (deterministic, read-only, no key): `list_domains`, `search_terms`, `g
 | --- | --- |
 | `/`, `/domains/:slug`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD; `/?studio=<slug>` opens the Live Studio drawer; `/?domain=<id>&voice=<id>` (and `/domains/:slug?voice=<id>`) server-render filtered views; the grid renders 36 cards, then "Show more terms"; ⌘K quick search |
 | `/api/domains.json` | 12 domains, term counts, canonical voices |
-| `/api/search-index.json` | compact client index: `{ version, count, entries: [{ s, t, a, d, v, sh }], syn }` (~42 KiB gzip at 384 terms); the browser's only catalog source |
+| `/api/search-index.json` | compact client index: `{ version, count, entries: [{ s, t, a, d, v, sh }], syn }` (~57.5 KiB gzip at 513 terms; budget < 100 KiB at 825); the browser's only catalog source |
 | `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` |
 | `/api/terms/:slug.json` | one full term (incl. `demoConfig`, resolved `promptRule` / `promptAvoid`); 404 includes suggestions |
 | `/SKILL.md` (`/skill.md` → 301) | verbatim spec §4 skill (≤ 60 lines, CI-gated) |
@@ -35,7 +35,7 @@ All links are built from the request origin, so `*.workers.dev` previews self-re
 - `src/data/types.ts` + `src/data/schema.ts`: `LexiconTerm`, `VoiceLineage`, the 14-archetype `DemoConfig` union and its Zod mirror (with engine-id refinements)
 - `src/data/domains.ts`, `src/data/voices.ts`: 12 domains (accent tokens, canonical voices) and the 15-voice registry (primary domain + descriptor for the grouped Voice filter)
 - `src/data/domains/<domain>.ts`: terms per domain, aggregated by `src/data/terms.ts` (plus slug aliases)
-- `src/data/catalog.ts`: the 384-slug spec §6 plan (domain, voice tag, archetype) every live term must match
+- `src/data/catalog.ts`: the slug plan (v2 spec §6 + v3 spec §3.3 rows: domain, voice tag, archetype) every live term must match
 - `src/data/synonyms.ts`, `src/data/auditRules.ts`: symptom map, concept rules and anti-pattern signatures
 - `scripts/build-index.ts`: validates all terms, compiles the BM25F index (`src/generated/lexiconIndex.ts`) and the compact client index (`src/generated/searchIndex.ts`, served at `/api/search-index.json`)
 - Browser data flow: `src/app/catalog.ts` (compact index → cards, filters, voice counts), `src/app/termStore.ts` (full records seeded by SSR or fetched per slug), `src/lib/voiceFilter.ts` (Domain × Voice rules); `src/client.tsx` must never import `src/data/terms.ts` (test + CI guarded)
