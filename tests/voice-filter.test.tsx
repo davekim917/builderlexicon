@@ -156,7 +156,7 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
   it('trigger reads "All voices" + total; ArrowDown opens in 0ms and focuses the active option', async () => {
     await render(<Harness />);
     const trigger = $('.vf-trigger')!;
-    expect(trigger.textContent).toBe('All voices825');
+    expect(trigger.textContent).toBe('All voices') /* polish: unfiltered trigger no longer quotes the catalog total */;
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     trigger.focus();
     await key('ArrowDown', trigger);
@@ -269,33 +269,33 @@ describe('catalog integration (App home route)', () => {
   const pill = (label: string) => $$('.pill').find((p) => p.textContent!.startsWith(label))!;
 
   it('renders 36 cards, "Show more terms" adds 36, and any filter change resets to page 1', async () => {
-    await render(<App route={{ kind: 'home' }} origin="https://datalexicon.dev" />);
+    await render(<App route={{ kind: 'home' }} origin="https://builderlexicon.com" />);
     expect(cards()).toBe(36);
-    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36 of 825');
+    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36');
     await click($$('.show-more button').find((b) => b.textContent!.startsWith('Show more terms'))!);
     expect(cards()).toBe(72);
-    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 72 of 825');
+    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 72');
     await click(pill('ML & DL'));
     expect(cards()).toBe(36); // v3 PR 4: 75 ML & DL terms → first 36-card page (reset from 72)
-    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36 of 75');
+    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36');
     await click(pill('All'));
     expect(cards()).toBe(36);
   });
 
   it('clicking a Domain pill with no terms for the active voice resets the voice (never 0 results) and syncs the URL', async () => {
-    await render(<App route={{ kind: 'home', voice: 'chad-sanderson' }} origin="https://datalexicon.dev" />);
+    await render(<App route={{ kind: 'home', voice: 'chad-sanderson' }} origin="https://builderlexicon.com" />);
     expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson23');
     await click(pill('Governance'));
     expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson22'); // 22 intersect → kept
     expect(window.location.search).toBe('?domain=data-governance-contracts-quality&voice=chad-sanderson');
     await click(pill('Forecasting'));
-    expect($('.vf-trigger')!.textContent).toBe('All voices60');
+    expect($('.vf-trigger')!.textContent).toBe('All voices') /* polish: unfiltered trigger no longer quotes the domain total */;
     expect(cards()).toBe(36); // 60 forecasting terms → first 36-card page
     expect(window.location.search).toBe('?domain=forecasting-time-series');
   });
 
   it('a voice from "Other domains" switches to All domains, applies the voice and shows the inline status line', async () => {
-    await render(<App route={{ kind: 'home', domain: 'data-engineering' }} origin="https://datalexicon.dev" />);
+    await render(<App route={{ kind: 'home', domain: 'data-engineering' }} origin="https://builderlexicon.com" />);
     await click($('.vf-trigger'));
     await click($('[role="option"][data-voice="rob-hyndman"]'));
     expect(pill('All').getAttribute('aria-pressed')).toBe('true');
@@ -314,21 +314,21 @@ describe('catalog integration (App home route)', () => {
   it('on load, drops invalid or 0-result filter params from the address bar and keeps unrelated params', async () => {
     window.history.replaceState(null, '', '/?domain=forecasting-time-series&voice=chad-sanderson&utm_source=x');
     // The router already normalized the pair (voice dropped) into the SSR props.
-    await render(<App route={{ kind: 'home', domain: 'forecasting-time-series' }} origin="https://datalexicon.dev" />);
+    await render(<App route={{ kind: 'home', domain: 'forecasting-time-series' }} origin="https://builderlexicon.com" />);
     expect(window.location.search).toBe('?domain=forecasting-time-series&utm_source=x');
   });
 
   it('shows "Reset filters" only when ≥ 2 filters are active, and it clears them all', async () => {
-    await render(<App route={{ kind: 'home', domain: 'data-engineering' }} origin="https://datalexicon.dev" />);
+    await render(<App route={{ kind: 'home', domain: 'data-engineering' }} origin="https://builderlexicon.com" />);
     expect($('.reset-filters')).toBeNull(); // one filter
     await click($('.vf-trigger'));
     await click($('[role="option"][data-voice="joe-reis"]'));
     expect(cards()).toBe(36); // Joe Reis × Data Engineering = 48: first page of 36
-    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36 of 48');
+    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36');
     expect($('.reset-filters')).not.toBeNull(); // domain + voice
     await click($('.reset-filters'));
     expect($('.reset-filters')).toBeNull();
-    expect($('.vf-trigger')!.textContent).toBe('All voices825');
+    expect($('.vf-trigger')!.textContent).toBe('All voices') /* polish: unfiltered trigger no longer quotes the catalog total */;
     expect(pill('All').getAttribute('aria-pressed')).toBe('true');
     expect(cards()).toBe(36);
     expect(window.location.search).toBe('');

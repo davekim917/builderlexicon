@@ -78,7 +78,7 @@ export function loadTerm(slug: string): Promise<LexiconTerm> {
       },
       (e: unknown) => {
         const msg = e instanceof Error ? e.message : String(e);
-        console.error(`[datalexicon] could not load term ${slug}`, e);
+        console.error(`[builderlexicon] could not load term ${slug}`, e);
         errors.set(slug, msg);
         inflight.delete(slug);
         emit();

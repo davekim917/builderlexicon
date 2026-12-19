@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { handle } from '../src/router';
 
-const ORIGIN = 'https://datalexicon.dev';
+const ORIGIN = 'https://builderlexicon.com';
 let nextId = 1;
 async function rpc(body: unknown, headers: Record<string, string> = {}) {
   const res = await handle(
@@ -20,12 +20,12 @@ async function rpc(body: unknown, headers: Record<string, string> = {}) {
 const call = (name: string, args: unknown) => rpc({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } });
 
 describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
-  it('initialize negotiates the protocol version and identifies the server as datalexicon', async () => {
+  it('initialize negotiates the protocol version and identifies the server as builderlexicon', async () => {
     const { res, body } = await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } });
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/json');
     expect(res.headers.get('mcp-protocol-version')).toBe('2025-06-18');
-    expect(body.result).toMatchObject({ protocolVersion: '2025-06-18', serverInfo: { name: 'datalexicon' }, capabilities: { tools: {} } });
+    expect(body.result).toMatchObject({ protocolVersion: '2025-06-18', serverInfo: { name: 'builderlexicon' }, capabilities: { tools: {} } });
     const unknown = await rpc({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01', capabilities: {}, clientInfo: { name: 't', version: '0' } } });
     expect(unknown.body.result.protocolVersion).toBe('2025-11-25');
   });
@@ -212,7 +212,7 @@ describe('MCP via the official SDK client', () => {
     });
     const client = new Client({ name: 'vitest', version: '1.0.0' });
     await client.connect(transport);
-    expect(client.getServerVersion()?.name).toBe('datalexicon');
+    expect(client.getServerVersion()?.name).toBe('builderlexicon');
     const { tools } = await client.listTools();
     expect(tools).toHaveLength(5);
     const args: Record<string, Record<string, unknown>> = {

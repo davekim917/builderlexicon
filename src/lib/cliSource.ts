@@ -1,12 +1,12 @@
 /**
- * Source of the zero-dependency CLI served at /cli/datalexicon.mjs.
- * Placeholders (__DATALEXICON_*__) are replaced per request with the serving origin, so a
+ * Source of the zero-dependency CLI served at /cli/builderlexicon.mjs.
+ * Placeholders (__BUILDERLEXICON_*__) are replaced per request with the serving origin, so a
  * preview deployment's CLI talks to that preview. Written without backticks or "${" so it
  * can live inside a template literal.
  */
 export const CLI_SOURCE = String.raw`#!/usr/bin/env node
-// __DATALEXICON_NAME__ CLI v__DATALEXICON_VERSION__ — zero dependencies, Node 18+.
-// Usage: node __DATALEXICON_FILE__ <command> [args] [--json] [--origin <url>]
+// __BUILDERLEXICON_NAME__ CLI v__BUILDERLEXICON_VERSION__ — zero dependencies, Node 18+.
+// Usage: node __BUILDERLEXICON_FILE__ <command> [args] [--json] [--origin <url>]
 //   search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]
 //   get <slug>
 //   domains
@@ -14,7 +14,7 @@ export const CLI_SOURCE = String.raw`#!/usr/bin/env node
 //   sharpen <file.md | -> [--domain <id>] [--max <n>]   (reads the draft from a file or stdin)
 import { readFileSync } from 'node:fs';
 
-const DEFAULT_ORIGIN = '__DATALEXICON_ORIGIN__';
+const DEFAULT_ORIGIN = '__BUILDERLEXICON_ORIGIN__';
 
 function parseArgs(argv) {
   const out = { _: [], json: false };
@@ -29,11 +29,11 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const ORIGIN = (args.origin || process.env.DATALEXICON_ORIGIN || DEFAULT_ORIGIN).replace(/\/+$/, '');
+const ORIGIN = (args.origin || process.env.BUILDERLEXICON_ORIGIN || DEFAULT_ORIGIN).replace(/\/+$/, '');
 
 function usage(code) {
   const lines = [
-    '__DATALEXICON_NAME__ CLI — every data & AI term, shown live (' + ORIGIN + ')',
+    '__BUILDERLEXICON_NAME__ CLI — every data & AI term, shown live (' + ORIGIN + ')',
     '',
     'Commands:',
     '  search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]   Search terms',
@@ -74,7 +74,7 @@ async function mcp(message) {
 async function callTool(name, toolArgs) {
   if (!protocolVersion) {
     // MCP lifecycle: initialize → notifications/initialized → requests with the negotiated version.
-    const init = await mcp({ jsonrpc: '2.0', id: ++rpcId, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: '__DATALEXICON_FILE__', version: '__DATALEXICON_VERSION__' } } });
+    const init = await mcp({ jsonrpc: '2.0', id: ++rpcId, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: '__BUILDERLEXICON_FILE__', version: '__BUILDERLEXICON_VERSION__' } } });
     protocolVersion = init.protocolVersion;
     await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' });
   }

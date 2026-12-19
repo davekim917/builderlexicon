@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const root = process.cwd();
-const ORIGIN = 'https://datalexicon.dev';
+const ORIGIN = 'https://builderlexicon.com';
 const BUDGET = { indexGz: 100 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
 /** v3 spec §1.3 taxonomy, verbatim — the independent contract src/data/voices.ts must match. */
 const SPEC_TAXONOMY = {
@@ -298,6 +298,34 @@ check('no drift-prone term counts in agent-readable text or static UI copy', (fa
   return `${SOURCE_SURFACES.length} source surfaces + /SKILL.md, /llms.txt, MCP tools/list & initialize + ${DRIFT_PAGES.length} pages (${eyebrows} eyebrows)`;
 });
 
+
+// 11. Clean-cutover brand guard: zero stray legacy brand strings outside the explicit
+// legacy-host 301 redirect config, Wrangler custom-domain routes, and its redirect test.
+const LEGACY_BRAND_RE = new RegExp(['data', 'lexicon'].join(''), 'i');
+const LEGACY_BRAND_ALLOWLIST = [
+  { file: 'src/config/brand.ts', lineMatch: /legacyDomains:/ },
+  { file: 'wrangler.jsonc', lineMatch: /custom_domain": true/ },
+  { file: 'tests/routes.test.ts', lineMatch: new RegExp('(redirects www\\.builderlexicon\\.com|https://(www\\.)?' + ['data', 'lexicon'].join('') + '\\.dev/)') },
+];
+check('no stray legacy brand strings outside legacy-host 301 redirect', (fail) => {
+  const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  let checked = 0;
+  let allowed = 0;
+  for (const file of tracked) {
+    if (file === 'package-lock.json' || !existsSync(file)) continue;
+    const text = readFileSync(file, 'utf8');
+    checked++;
+    if (!LEGACY_BRAND_RE.test(text)) continue;
+    const lines = text.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      if (!LEGACY_BRAND_RE.test(lines[i])) continue;
+      const ok = LEGACY_BRAND_ALLOWLIST.some((r) => r.file === file && r.lineMatch.test(lines[i]));
+      if (ok) allowed++;
+      else fail(`stray legacy brand string in ${file}:${i + 1}: ${lines[i].trim()}`);
+    }
+  }
+  return `${checked} tracked files clean (${allowed} explicit redirect-allowlisted line(s))`;
+});
 console.log(results.join('\n'));
 console.log(failures ? `[ci-guards] ${failures} check(s) failed` : '[ci-guards] all checks passed');
 process.exit(failures ? 1 : 0);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BRAND } from '../config/brand';
 import { getEntry } from './catalog';
 
-const HEART_EVENT = 'datalexicon:hearts';
+const HEART_EVENT = 'builderlexicon:hearts';
 /** Used only when localStorage is unavailable (private mode, quota, sandboxed iframe). */
 let memoryHearts: string[] | null = null;
 
@@ -19,7 +19,7 @@ function readHearts(): string[] {
 }
 
 /**
- * Hearted slugs persisted to localStorage (`datalexicon:hearted:v1`). Starts empty on both
+ * Hearted slugs persisted to localStorage (`builderlexicon:hearted:v1`). Starts empty on both
  * server and client so hydration matches, then loads after mount and stays in sync across
  * components (custom event) and tabs (storage event).
  */
@@ -48,7 +48,7 @@ export function useHearts() {
       memoryHearts = null;
     } catch (e) {
       // Keep working for this page view; surface the failure instead of silently losing hearts.
-      console.error('[datalexicon] localStorage unavailable — saved terms will not persist across reloads', e);
+      console.error('[builderlexicon] localStorage unavailable — saved terms will not persist across reloads', e);
       memoryHearts = next;
     }
     setHearts(next);
@@ -103,7 +103,7 @@ export function useCopy(resetMs = 1600) {
         await writeClipboard(text);
         setState('copied');
       } catch (e) {
-        console.error('[datalexicon] copy failed', e);
+        console.error('[builderlexicon] copy failed', e);
         setState('failed');
       }
       timer.current = window.setTimeout(() => setState('idle'), resetMs);

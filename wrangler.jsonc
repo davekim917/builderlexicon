@@ -1,8 +1,8 @@
 {
-  // DataLexicon — Cloudflare Worker (dist/worker.js) + Workers Static Assets (dist/client).
+  // BuilderLexicon — Cloudflare Worker (dist/worker.js) + Workers Static Assets (dist/client).
   // Build first: `npm run build`, then `wrangler deploy`.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "datalexicon",
+  "name": "builderlexicon",
   "main": "dist/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
@@ -16,6 +16,9 @@
   },
   "observability": { "enabled": true },
   "routes": [
+    { "pattern": "builderlexicon.com", "custom_domain": true },
+    { "pattern": "www.builderlexicon.com", "custom_domain": true },
+    // Legacy host 301 redirect to https://builderlexicon.com
     { "pattern": "datalexicon.dev", "custom_domain": true },
     { "pattern": "www.datalexicon.dev", "custom_domain": true }
   ]

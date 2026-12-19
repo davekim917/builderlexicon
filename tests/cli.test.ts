@@ -25,8 +25,8 @@ beforeAll(async () => {
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   const addr = server.address();
   origin = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
-  dir = mkdtempSync(join(tmpdir(), 'datalexicon-cli-'));
-  cli = join(dir, 'datalexicon.mjs');
+  dir = mkdtempSync(join(tmpdir(), 'builderlexicon-cli-'));
+  cli = join(dir, 'builderlexicon.mjs');
   writeFileSync(cli, buildCliScript(origin));
 });
 afterAll(() => {
@@ -43,7 +43,7 @@ function run(args: string[], input?: string): Promise<{ code: number; stdout: st
   });
 }
 
-describe('/cli/datalexicon.mjs against a live server', () => {
+describe('/cli/builderlexicon.mjs against a live server', () => {
   it('search / get / domains (human + --json), with not-found suggestions', async () => {
     const s = await run(['search', 'fanout', '--json']);
     expect(s.code).toBe(0);

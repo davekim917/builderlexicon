@@ -1,5 +1,5 @@
 /**
- * DataLexicon v2 data contracts (spec §2, §3, §6). The Zod mirror in ./schema.ts validates
+ * BuilderLexicon v2 data contracts (spec §2, §3, §6). The Zod mirror in ./schema.ts validates
  * every term and demo config at test and build time; a compile-time check there keeps the
  * two definitions identical.
  */
