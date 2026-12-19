@@ -210,7 +210,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data & AI vocabulary with implementation notes and agent anti-patterns. For a vague request call reframe_request first and adopt its terms as constraints; before handing back a plan or PR, call sharpen_spec on it. Look up details with get_term. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data & AI vocabulary with implementation notes and agent anti-patterns. For a vague request call reframe_request first and adopt its terms as constraints; before handing back a plan or PR, call sharpen_spec on it. Look up details with get_term. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
