@@ -1,6 +1,6 @@
 import type { LexiconTerm } from '../types';
 
-/** E-Commerce, Retail & Marketing Analytics (32 of 32). */
+/** E-Commerce, Retail & Marketing Analytics (60 of 60). */
 export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "adstock-diminishing-returns",
@@ -124,7 +124,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "marketing-mix-modeling-mmm",
     term: "Marketing Mix Modeling (MMM)",
-    aka: ["media mix model", "econometric marketing model", "top-down marketing measurement", "Bayesian MMM"],
+    aka: ["media mix model", "econometric marketing model", "top-down marketing measurement", "Bayesian MMM", "meridian"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "A regression of sales on transformed media, price, promos and seasonality that yields each channel's contribution and curve.",
     definition: "Marketing mix modeling regresses aggregate sales (weekly, by region where possible) on transformed media spend plus price, promotions, distribution, seasonality and macro controls, so each channel gets a contribution and a response curve without user-level tracking. Media enters through an adstock transform for carryover and a saturation transform for diminishing returns, which is why the curve, not a single coefficient, is the deliverable. Modern Bayesian implementations put priors on decay and saturation and calibrate them against lift tests, because two to three years of weekly data rarely pin down a dozen correlated channels on their own.",
@@ -2376,6 +2376,2030 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       toggles: [{ id: "showReference", label: "Show current assortment", defaultChecked: true }],
       statLabel: "KS",
       alertThreshold: 0.05
+    }
+  },
+  {
+    slug: "mmm-lift-test-prior-calibration",
+    term: "Geo-Lift Calibrated Bayesian MMM Priors",
+    aka: ["lift-calibrated MMM", "experiment-calibrated priors", "MMM calibration", "ROI priors from lift tests"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Geo-lift and holdout results set as MMM priors so collinear channels stop trading credit.",
+    definition: "Observational MMM cannot separate channels whose spend always moves together, so the fit splits their joint effect almost arbitrarily and can hand brand search the credit earned by video. Calibration converts a geo-lift or holdout result into a prior on the tested channel's ROI or response curve (or a likelihood term on its contribution during the test window), so the posterior has to agree with the experiment. Untested channels still borrow from the anchored ones, which is why a few well-chosen tests move the whole decomposition.",
+    voiceLineage: {
+      primaryVoice: "Les Binet · Attribution & MMM",
+      voiceId: "sharp-binet",
+      traditionNote: "Extends the effectiveness tradition of judging media by modeled sales contribution with the newer practice of disciplining that model with experiments instead of trusting the regression alone."
+    },
+    typicalValues: [
+      "Prior shape: lognormal on channel ROI centered on the lift-test estimate, with its spread set from the test's standard error rather than a guess.",
+      "Recalibrate when a new test's interval excludes the current posterior mean, or every 6–12 months for each major channel.",
+      "A test anchors the curve near the spend level it ran at; ROI far above the tested spend range is still prior-driven."
+    ],
+    implementationNotes: [
+      "Run geo-lift or holdout tests on the largest and most collinear channels first; record lift, interval, test window and spend level.",
+      "Convert each lift into ROI (incremental revenue ÷ test spend) and encode it as a channel prior or calibration input: ROI priors in Meridian, lift-test measurements in PyMC-Marketing, calibration_input in Robyn.",
+      "Refit and compare posterior contributions before and after; the tested channel should land inside the test interval.",
+      "Label every MMM readout with which channels are experiment-anchored and which remain purely observational."
+    ],
+    antiPatterns: [
+      "Running lift tests and then reporting them beside the MMM instead of feeding them into it.",
+      "Setting tight priors from platform-attributed ROAS, which bakes over-counting into the model.",
+      "Calibrating on a test run at low spend and applying that ROI at triple the spend.",
+      "Using flat priors on a dozen correlated channels and calling the resulting split data-driven."
+    ],
+    triggerPhrases: [
+      "MMM and lift test disagree",
+      "calibrate the media mix model",
+      "use experiments as priors",
+      "MMM gives search all the credit",
+      "Bayesian priors for channel ROI"
+    ],
+    companionTerms: ["marketing-mix-modeling-mmm", "incrementality-geo-lift", "hierarchical-bayesian-shrinkage"],
+    relatedTerms: ["adstock-diminishing-returns", "multicollinearity-vif", "synthetic-control", "geo-experiment-market-matching"],
+    promptRule: "Encode geo-lift or holdout results as ROI priors or calibration terms in the MMM, and label which channels are experiment-anchored.",
+    promptAvoid: "uncalibrated MMM credit splits between channels that always flight together.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "One channel at $100k of weekly spend. The MMM-only fit reads 3.14x ROAS; anchoring its ceiling and half-saturation to a geo-lift result cuts that to 1.62x, and the next dollar returns 0.49x instead of 0.64x.",
+      xLabel: "Weekly channel spend ($k)",
+      yLabel: "Incremental revenue ($k)",
+      xRange: [0, 200],
+      yRange: [0, 400],
+      formulaId: "adstock-hill",
+      sliders: [
+        { id: "maxResponse", label: "Response ceiling", min: 120, max: 400, step: 20, defaultValue: 360, unit: "k" },
+        { id: "halfSat", label: "Half-saturation spend", min: 20, max: 160, step: 10, defaultValue: 60, unit: "k" }
+      ],
+      presets: [
+        { label: "MMM only", values: { maxResponse: 360, halfSat: 60 } },
+        { label: "Lift-calibrated", values: { maxResponse: 200, halfSat: 80 } }
+      ],
+      readouts: [
+        { id: "roas", label: "ROAS at $100k", unit: "x" },
+        { id: "mroas", label: "Marginal ROAS at $100k", unit: "x" }
+      ]
+    }
+  },
+  {
+    slug: "platform-roas-overcounting-sum",
+    term: "Platform Self-Attribution Over-Counting (>100% Sum)",
+    aka: ["platform over-attribution", "summed platform conversions", "self-attributed conversions", "walled-garden attribution overlap"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Each ad platform claims every order it touched, so summed platform claims exceed real orders.",
+    definition: "Meta, Google, TikTok and other ad platforms each attribute conversions with their own window and their own view of touchpoints, and each credits itself in full for any order its ads touched. A customer who saw a TikTok video, clicked a Meta ad and then searched on Google is counted once by each, so platform totals routinely sum to well over 100% of actual orders. Reconcile against first-party order counts and allocate budget on de-duplicated or incremental measures, never on the summed claims.",
+    voiceLineage: {
+      primaryVoice: "Les Binet · Attribution & MMM",
+      voiceId: "sharp-binet",
+      traditionNote: "Reflects the effectiveness tradition's skepticism of tracked, self-reported credit and its insistence that total marketing claims reconcile to actual sales."
+    },
+    typicalValues: [
+      "Over-claim ratio = Σ platform-reported conversions ÷ backend orders for the same dates; anything above 1.0 proves overlap, and it grows with each added platform and longer view windows.",
+      "Defaults differ (Meta 7-day click plus 1-day view, Google Ads 30-day click), so platform numbers are not on one basis.",
+      "Show platform ROAS only next to an incrementality-adjusted or MMM figure, never summed across platforms."
+    ],
+    implementationNotes: [
+      "Pull platform-reported conversions and revenue daily and compare their sum with backend orders and net revenue for the same dates.",
+      "Track the over-claim ratio weekly as a standing finance check, annotated with window or platform-mix changes.",
+      "Use one de-duplicated view (first-party multi-touch, MMM or holdout-based incrementality factors) for allocation.",
+      "Apply lift-test incrementality factors to each platform's claims before comparing channels."
+    ],
+    antiPatterns: [
+      "Adding Meta, Google and TikTok reported revenue to get total marketing-driven revenue.",
+      "Ranking channels on platform ROAS when each uses a different window and view-through rule.",
+      "Treating rising platform conversion counts as growth while backend orders are flat.",
+      "Dividing summed platform revenue by spend to report a blended ROAS above total revenue ÷ spend."
+    ],
+    triggerPhrases: [
+      "platforms report more sales than we had",
+      "attributed revenue exceeds total revenue",
+      "add up ROAS from all channels",
+      "Meta and Google both claim the sale",
+      "platform numbers don't match Shopify"
+    ],
+    companionTerms: ["multi-touch-attribution-mta", "mer-marketing-efficiency-ratio", "incrementality-geo-lift"],
+    relatedTerms: ["view-through-vs-click-through", "attribution-lookback-window-bias", "reconciliation-control-total", "marginal-roas-vs-blended-roas"],
+    promptRule: "Reconcile summed platform-reported conversions to backend orders and allocate on de-duplicated or incremental measures.",
+    promptAvoid: "adding self-reported conversions or revenue across ad platforms.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "The backend shows 1,000 orders; platforms claim 1,620. Only 940 unique orders had any paid touch, and holdouts put 310 as incremental. Longer view windows lift claims to 2,150 with no new orders.",
+      modes: [
+        {
+          id: "default-windows",
+          label: "Default windows",
+          steps: [
+            { label: "Platform-claimed conversions, summed", count: 1620, pctOfStart: 100, dropoffNote: "backend recorded 1,000 orders in the same week" },
+            { label: "Unique orders claimed by at least one platform", count: 940, pctOfStart: 58, dropoffNote: "680 claims were the same order counted by two or more platforms" },
+            { label: "Incremental orders (holdout-based)", count: 310, pctOfStart: 19.1, dropoffNote: "the rest would have happened without the ads" }
+          ],
+          headlineMetric: { label: "Claims ÷ backend orders", value: "1.62x" }
+        },
+        {
+          id: "long-view-windows",
+          label: "28-day view windows",
+          steps: [
+            { label: "Platform-claimed conversions, summed", count: 2150, pctOfStart: 100, dropoffNote: "same 1,000 backend orders" },
+            { label: "Unique orders claimed by at least one platform", count: 980, pctOfStart: 45.6, dropoffNote: "1,170 duplicate claims" },
+            { label: "Incremental orders (holdout-based)", count: 310, pctOfStart: 14.4, dropoffNote: "unchanged: the window adds credit, not orders" }
+          ],
+          headlineMetric: { label: "Claims ÷ backend orders", value: "2.15x" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "mer-marketing-efficiency-ratio",
+    term: "MER & aMER (Acquisition Marketing Efficiency Ratio)",
+    aka: ["aMER", "acquisition MER", "new-customer MER", "media efficiency ratio"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Total revenue ÷ total paid spend (MER) and new-customer revenue ÷ acquisition spend (aMER).",
+    definition: "MER divides total business revenue by total paid marketing spend for the same period, and aMER divides first-order revenue from new customers by acquisition-focused spend. Both use backend revenue rather than platform claims, so no attribution model or pixel can inflate them, which makes them a finance guardrail beside channel metrics. They are averages that also absorb organic growth, seasonality and repeat demand, so they show whether the whole system is efficient but cannot say which channel to scale.",
+    voiceLineage: {
+      primaryVoice: "Les Binet · Attribution & MMM",
+      voiceId: "sharp-binet",
+      traditionNote: "Echoes the effectiveness tradition's preference for top-down measures that reconcile to the profit and loss statement over channel-level tracked credit."
+    },
+    typicalValues: [
+      "MER = total net revenue ÷ total paid media spend; aMER = new-customer first-order revenue ÷ prospecting or acquisition spend.",
+      "Break-even aMER ≈ 1 ÷ first-order contribution margin before marketing; at a 40% margin, aMER below 2.5x loses money on the first order.",
+      "Fix the revenue basis (net of returns, tax excluded) and the spend basis (media only or media plus fees) once and keep it."
+    ],
+    implementationNotes: [
+      "Build a daily table of backend net revenue split by new vs returning customers, joined to total paid spend from every ad platform.",
+      "Compute MER and aMER on trailing 7- and 28-day windows to smooth lumpy spend.",
+      "Show them beside marginal ROAS from MMM or lift tests so the averages are never used to scale a channel.",
+      "Split MER moves into new and returning revenue so organic or repeat growth is not read as media efficiency."
+    ],
+    antiPatterns: [
+      "Using MER to decide which channel gets the next dollar.",
+      "Mixing gross revenue in one month and net revenue in another, or including sales tax.",
+      "Celebrating a rising MER in peak season when spend was flat and demand rose on its own.",
+      "Computing aMER with retention and brand spend in the denominator."
+    ],
+    triggerPhrases: [
+      "total revenue over ad spend",
+      "blended efficiency across all channels",
+      "new customer revenue vs acquisition spend",
+      "finance-friendly marketing metric",
+      "is our marketing getting less efficient"
+    ],
+    companionTerms: ["marginal-roas-vs-blended-roas", "platform-roas-overcounting-sum", "gross-to-net-revenue-waterfall"],
+    relatedTerms: ["cac-blended-vs-paid-incremental", "new-to-brand-vs-repeat-roas", "contribution-margin-unit-econ", "ltv-to-cac-ratio-payback"],
+    promptRule: "Compute MER and aMER from backend net revenue and total paid spend as guardrails, and allocate budget on marginal returns.",
+    promptAvoid: "MER or aMER used as a channel scaling rule.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Spend rises 40% over four weeks. Summed platform ROAS climbs to 5.43x, but MER falls from 4.10x to 3.25x and aMER from 2.00x to 1.20x, under the 2.5x break-even at a 40% first-order margin.",
+      leftTable: {
+        name: "weekly_marketing",
+        columns: ["week", "net_revenue", "new_cust_revenue", "total_spend", "acq_spend", "platform_revenue"],
+        rows: [
+          ["W1", 410000, 120000, 100000, 60000, 520000],
+          ["W2", 430000, 118000, 110000, 66000, 590000],
+          ["W3", 440000, 112000, 125000, 78000, 680000],
+          ["W4", 455000, 108000, 140000, 90000, 760000]
+        ]
+      },
+      modes: [
+        {
+          id: "platform-roas",
+          label: "Summed platform ROAS",
+          sqlSnippet: "SELECT week, ROUND(platform_revenue / total_spend, 2) AS platform_roas\nFROM weekly_marketing ORDER BY week;",
+          outputColumns: ["week", "platform_roas"],
+          outputRows: [["W1", "5.20x"], ["W2", "5.36x"], ["W3", "5.44x"], ["W4", "5.43x"]],
+          status: "warn",
+          metricReadout: { label: "W4 platform ROAS", value: "5.43x", delta: "+0.23 vs W1" }
+        },
+        {
+          id: "mer",
+          label: "MER",
+          sqlSnippet: "SELECT week, ROUND(net_revenue / total_spend, 2) AS mer\nFROM weekly_marketing ORDER BY week;",
+          outputColumns: ["week", "mer"],
+          outputRows: [["W1", "4.10x"], ["W2", "3.91x"], ["W3", "3.52x"], ["W4", "3.25x"]],
+          status: "ok",
+          metricReadout: { label: "W4 MER", value: "3.25x", delta: "−0.85 vs W1" }
+        },
+        {
+          id: "amer",
+          label: "aMER",
+          sqlSnippet: "SELECT week, ROUND(new_cust_revenue / acq_spend, 2) AS amer\nFROM weekly_marketing ORDER BY week;",
+          outputColumns: ["week", "amer"],
+          outputRows: [["W1", "2.00x"], ["W2", "1.79x"], ["W3", "1.44x"], ["W4", "1.20x"]],
+          status: "error",
+          metricReadout: { label: "W4 aMER", value: "1.20x", delta: "break-even 2.50x" },
+          highlightRows: [2, 3]
+        }
+      ]
+    }
+  },
+  {
+    slug: "mmm-endogeneity-spend-seasonality",
+    term: "MMM Spend-Seasonality Endogeneity Bias",
+    aka: ["spend endogeneity", "seasonal spend confounding", "Q4 spend bias", "demand-driven spend"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Spend rises with demand, so MMM without demand controls credits seasonality to the ads.",
+    definition: "Media budgets are planned around expected demand: more spend in Q4, during launches and in growing regions. Regressing sales on spend then mixes the ad effect with the demand surge that caused the spend, inflating ROI for exactly the channels flighted into peaks. The model needs explicit seasonality, holiday and demand proxies (category search volume, market indices), or an experiment or instrument that moves spend independently of demand.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Attribution & MMM",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Applies causal-graph reasoning, in which a common cause of treatment and outcome opens a backdoor path that must be blocked, to media budgets planned around anticipated demand."
+    },
+    typicalValues: [
+      "Warning sign: channel ROI that collapses once holiday flags or a category-demand index enter the model.",
+      "Controls to include: holiday and event flags, Fourier seasonality terms, trend, promotions and an organic demand proxy.",
+      "Strongest fix: a geo or time holdout where spend varies on a schedule unrelated to demand."
+    ],
+    implementationNotes: [
+      "Draw the DAG: expected demand drives both planned spend and sales, so any unmodeled demand driver is a confounder.",
+      "Add seasonality, holidays, promotions and a demand proxy as regressors before reading channel coefficients.",
+      "Compare channel ROI with and without the controls; a large drop means the uncontrolled fit was absorbing demand.",
+      "Calibrate the most seasonal channels with experiments run inside peak periods, not only in quiet months."
+    ],
+    antiPatterns: [
+      "Fitting sales on spend alone and reporting that Q4 media has the highest ROI.",
+      "Treating budgets set from last year's sales as if they were randomly assigned.",
+      "Controlling for brand search, which the ads themselves drive, and blocking part of the true effect.",
+      "Validating the model on in-sample fit, which seasonal confounding makes look excellent."
+    ],
+    triggerPhrases: [
+      "MMM says Q4 ads have huge ROI",
+      "spend and sales both spike in holidays",
+      "is the model crediting seasonality to media",
+      "media ROI looks too high in peak",
+      "reverse causality in marketing spend"
+    ],
+    companionTerms: ["marketing-mix-modeling-mmm", "confounding-backdoor-criterion", "holiday-moving-event-windows"],
+    relatedTerms: ["fourier-terms-multi-seasonality", "bad-control-post-treatment", "instrumental-variables", "mmm-lift-test-prior-calibration", "spurious-time-series-correlation"],
+    promptRule: "Control MMM for seasonality, holidays and a demand proxy, or use experiments, before reading channel ROI.",
+    promptAvoid: "regressing sales on spend that was planned around expected demand.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Treated line = heavy-spend markets, control = light-spend markets. The true ad effect is 3; an uncontrolled 0.5-unit weekly demand ramp in the heavy-spend markets makes the estimate 9.25. Set the ramp to 0 to recover 3.",
+      xLabel: "Week",
+      yLabel: "Weekly sales index",
+      xRange: [0, 24],
+      yRange: [90, 170],
+      formulaId: "did-parallel-trends",
+      sliders: [
+        { id: "trendGap", label: "Uncontrolled demand ramp in heavy-spend markets", min: 0, max: 1, step: 0.05, defaultValue: 0.5, unit: "/wk" },
+        { id: "effect", label: "True ad effect", min: 0, max: 10, step: 0.5, defaultValue: 3 }
+      ],
+      presets: [
+        { label: "No seasonal control", values: { trendGap: 0.5 } },
+        { label: "Demand controlled", values: { trendGap: 0 } }
+      ],
+      readouts: [
+        { id: "didEstimate", label: "Estimated ad effect" },
+        { id: "trueEffect", label: "True ad effect" },
+        { id: "bias", label: "Bias from uncontrolled demand" }
+      ]
+    }
+  },
+  {
+    slug: "post-purchase-survey-triangulation",
+    term: "Post-Purchase Attribution Survey Triangulation (HDYHAU)",
+    aka: ["HDYHAU", "how did you hear about us", "post-purchase survey", "self-reported attribution", "zero-party attribution"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Asking new buyers where they heard of you to catch podcast, creator and word-of-mouth demand.",
+    definition: "A post-purchase survey asks each new customer how they first heard about the brand, capturing podcasts, creators, word of mouth, TV and private sharing that leave no click or UTM. Answers lean toward memorable and recent channels and suffer from non-response, so the survey is one signal to triangulate with MMM, lift tests and click attribution, not a replacement for them. The useful output is each channel's share among respondents, weighted to the full new-customer base and compared over time and against spend changes.",
+    voiceLineage: {
+      primaryVoice: "Les Binet · Attribution & MMM",
+      voiceId: "sharp-binet",
+      traditionNote: "Fits the effectiveness tradition's view that much advertising works through memory and word of mouth that tracking cannot see, so measurement has to combine several imperfect lenses."
+    },
+    typicalValues: [
+      "Ask once, right after the first purchase: single choice, randomized option order, plus an Other free-text field.",
+      "Track response rate and compare respondents with all new customers on order value, region and channel before extrapolating.",
+      "A channel whose survey share far exceeds its click-attributed share (podcast, creator, TV) is one tracking misses."
+    ],
+    implementationNotes: [
+      "Add a one-question survey to the order confirmation page or first email, logging order id, timestamp and answer.",
+      "Map free-text answers to the channel taxonomy weekly and keep the option list in sync with active channels.",
+      "Join answers to orders and weight channel shares to the full new-customer base.",
+      "Compare survey, click-attribution and MMM shares, and use lift tests to settle large disagreements."
+    ],
+    antiPatterns: [
+      "Allocating budget directly on survey shares without correcting for recall and non-response bias.",
+      "Listing channels in a fixed order so the first option collects excess picks.",
+      "Surveying returning customers, whose answers describe their latest touch rather than discovery.",
+      "Dismissing the survey because it disagrees with pixel attribution, when that gap is the signal."
+    ],
+    triggerPhrases: [
+      "how did you hear about us survey",
+      "podcast ads don't show in attribution",
+      "measure word of mouth",
+      "dark social attribution",
+      "influencer sales not tracked"
+    ],
+    companionTerms: ["multi-touch-attribution-mta", "marketing-mix-modeling-mmm", "platform-roas-overcounting-sum"],
+    relatedTerms: ["selection-bias-truncation", "view-through-vs-click-through", "voice-of-customer-topic-coding", "incrementality-geo-lift"],
+    promptRule: "Triangulate weighted post-purchase survey shares with click attribution, MMM and lift tests to size untracked channels.",
+    promptAvoid: "treating click attribution or raw survey shares alone as channel truth.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "Of 2,000 new customers, 640 answered; 180 (28.1% of respondents) named a podcast or creator, and only 36 of them had a tracked click. Click attribution credits those channels with 40 orders, 2.0%.",
+      modes: [
+        {
+          id: "survey",
+          label: "Survey view",
+          steps: [
+            { label: "New customers", count: 2000, pctOfStart: 100 },
+            { label: "Answered the survey", count: 640, pctOfStart: 32, dropoffNote: "68% non-response: weight before extrapolating" },
+            { label: "Named a podcast or creator", count: 180, pctOfStart: 9, dropoffNote: "28.1% of respondents" },
+            { label: "Of those, had any tracked click", count: 36, pctOfStart: 1.8, dropoffNote: "144 discoveries invisible to UTMs" }
+          ],
+          headlineMetric: { label: "Podcast and creator share", value: "28.1% of respondents" }
+        },
+        {
+          id: "clicks",
+          label: "Click-attribution view",
+          steps: [
+            { label: "New customers", count: 2000, pctOfStart: 100 },
+            { label: "Had a tracked paid click", count: 1120, pctOfStart: 56 },
+            { label: "Last click on podcast or creator links", count: 40, pctOfStart: 2, dropoffNote: "promo codes and vanity URLs catch only a fraction" }
+          ],
+          headlineMetric: { label: "Podcast and creator share", value: "2.0% of orders" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "attribution-lookback-window-bias",
+    term: "Click/View Lookback Window Sensitivity",
+    aka: ["attribution lookback", "view-through window", "1-day click window", "attribution setting sensitivity"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Longer click or view windows credit more existing buyers to ads without adding a single order.",
+    definition: "Platforms credit a conversion to an ad when it happens within a lookback window after a click or view, from 1-day click up to multi-week view windows. Widening the window credits more of the purchases customers were going to make anyway, so retargeting and prospecting ROAS rise while orders do not move. Choose each window from the channel's realistic consideration lag, hold it constant across comparisons, and decide incrementality with holdouts, not with whichever window flatters the channel.",
+    voiceLineage: {
+      primaryVoice: "Les Binet · Attribution & MMM",
+      voiceId: "sharp-binet",
+      traditionNote: "Draws on the effectiveness tradition's caution that tracked attribution measures how close ads sit to sales, not causation, so its settings can manufacture apparent returns."
+    },
+    typicalValues: [
+      "Settings run from 1-day click to 7-day click plus 1-day view, with longer view windows in some tools; compare channels on one shared setting.",
+      "Sensitivity check: report ROAS at 1-day click and at the default; conversions that appear only in the longer window are unproven.",
+      "Size a window from the time-to-purchase of a holdout's incremental buyers, not of all buyers."
+    ],
+    implementationNotes: [
+      "Export platform conversions under at least two window settings for the same campaigns and dates.",
+      "Plot cumulative attributed conversions by days since touch to see how much credit arrives late.",
+      "Fix one window per channel type in the reporting layer and label it on every ROAS figure.",
+      "Run a holdout to measure how many window-credited conversions are incremental."
+    ],
+    antiPatterns: [
+      "Switching a campaign to a longer view window and reporting the ROAS jump as optimization.",
+      "Comparing a 28-day-view channel with a 1-day-click channel.",
+      "Assuming conversions credited late in the window are as incremental as next-day ones.",
+      "Letting each platform's default define the window in a cross-channel dashboard."
+    ],
+    triggerPhrases: [
+      "ROAS jumped after changing attribution settings",
+      "1-day click vs 7-day click",
+      "which attribution window should we use",
+      "view-through conversions inflate ROAS",
+      "retargeting ROAS too good to be true"
+    ],
+    companionTerms: ["view-through-vs-click-through", "retargeting-organic-capture-trap", "incrementality-geo-lift"],
+    relatedTerms: ["platform-roas-overcounting-sum", "funnel-conversion-window", "late-arriving-data", "holdout-ghost-ads"],
+    promptRule: "Fix and label one lookback window per channel type, report window sensitivity, and judge incrementality with holdouts.",
+    promptAvoid: "ROAS gains created by lengthening the attribution window.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Buyers who would purchase anyway, a median 5 days after their last ad touch. A 1-day window credits 5.4% of them to the ad, 7 days 63.2%, 28 days 95.8%: the same orders earn many times the credit.",
+      xLabel: "Lookback window (days since last ad touch)",
+      yLabel: "Exposed buyers credited to ads (%)",
+      xRange: [0, 30],
+      yRange: [0, 100],
+      formulaId: "lateness-cdf",
+      sliders: [
+        { id: "watermark", label: "Lookback window", min: 1, max: 30, step: 1, defaultValue: 7, unit: "days" },
+        { id: "medianLag", label: "Median days from touch to purchase", min: 1, max: 14, step: 1, defaultValue: 5, unit: "days" }
+      ],
+      presets: [
+        { label: "1-day click", values: { watermark: 1 } },
+        { label: "7-day click", values: { watermark: 7 } },
+        { label: "28-day view", values: { watermark: 28 } }
+      ],
+      readouts: [
+        { id: "completeness", label: "Exposed buyers credited", unit: "%" },
+        { id: "droppedPct", label: "Not credited", unit: "%" }
+      ]
+    }
+  },
+  {
+    slug: "retargeting-organic-capture-trap",
+    term: "Retargeting High-Intent Organic Capture Trap",
+    aka: ["retargeting incrementality", "cart abandoner retargeting bias", "remarketing capture", "intent capture"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Retargeting reaches people about to buy anyway: platform ROAS soars, holdout lift is tiny.",
+    definition: "Retargeting audiences are built from cart abandoners, product viewers and past buyers, the users with the highest chance of purchasing without any ad. Attribution credits the ad for those purchases, so retargeting often posts the best platform ROAS in the account while holdout tests show little incremental lift. The causal question is how many conversions disappear when the ads are switched off for a random slice of the same audience.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Attribution & MMM",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Comes from the controlled-experiment tradition, which treats a randomized holdout of the very audience being targeted as the only trustworthy measure of what an ad changes."
+    },
+    typicalValues: [
+      "Holdout design: randomly withhold 10–20% of the retargeting audience (ghost ads or PSA ads) for 2–4 weeks.",
+      "Incremental ROAS = (revenue per treated user − revenue per holdout user) × treated users ÷ spend.",
+      "Compare incremental ROAS with the margin-implied break-even, not with platform ROAS."
+    ],
+    implementationNotes: [
+      "Define the audience before randomizing and log both arms, including treated users never served an ad.",
+      "Use ghost-ad or intent-to-treat comparisons so the holdout matches the treated arm on intent.",
+      "Report incremental conversions, revenue per user and incremental ROAS beside platform ROAS.",
+      "Shift budget toward prospecting if incremental ROAS stays below break-even."
+    ],
+    antiPatterns: [
+      "Scaling retargeting because it has the best platform ROAS.",
+      "Comparing retargeted buyers with non-retargeted visitors, who differ in intent.",
+      "Comparing users who saw an ad with treated-arm users who did not.",
+      "Running the holdout for only a few days so delayed purchases look like lost sales."
+    ],
+    triggerPhrases: [
+      "retargeting has 10x ROAS",
+      "cart abandonment ads",
+      "are retargeting ads incremental",
+      "remarketing performance",
+      "should we cut retargeting"
+    ],
+    companionTerms: ["holdout-ghost-ads", "incrementality-geo-lift", "do-calculus-intervention"],
+    relatedTerms: ["attribution-lookback-window-bias", "paid-search-brand-cannibalization", "selection-bias-truncation", "intention-to-treat-vs-per-protocol"],
+    promptRule: "Measure retargeting with a randomized holdout of the same audience and allocate on incremental ROAS.",
+    promptAvoid: "platform ROAS for audiences already likely to buy.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "High intent here means cart abandoners: 10% of the audience but 50% of those retargeting reaches. Exposed users convert 14.9 points more, yet the ad causes 0.3. Toggle the fixed intent mix to see what a holdout measures.",
+      calculatorId: "do-intervention",
+      sliders: [
+        { id: "heavyShare", label: "Cart abandoners (% of audience)", min: 5, max: 40, step: 5, defaultValue: 10, unit: "%" },
+        { id: "exposureGap", label: "Retargeting reach gap, abandoners vs others", min: 0, max: 90, step: 5, defaultValue: 80, unit: "pp" },
+        { id: "effect", label: "True incremental lift from retargeting", min: 0, max: 3, step: 0.1, defaultValue: 0.3, unit: "pp" },
+        { id: "heavyLift", label: "Baseline conversion gap, abandoners vs others", min: 0, max: 40, step: 5, defaultValue: 30, unit: "pp" }
+      ],
+      toggles: [{ id: "adjust", label: "Hold the intent mix fixed (what a holdout estimates)", defaultChecked: false }],
+      verdictLabels: { pass: "Estimate matches the causal lift", fail: "Observed gap is mostly purchase intent, not ad effect" }
+    }
+  },
+  {
+    slug: "geo-experiment-market-matching",
+    term: "Geo-Lift Market Matching & Power Sizing",
+    aka: ["market matching", "geo power analysis", "synthetic control market selection", "DMA pairing"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Picking test and control markets by pre-period fit, and sizing power, before a geo test runs.",
+    definition: "A geo test has tens of units, not millions, so randomly splitting states or DMAs leaves treatment and control with different sizes and trends and buries the effect in noise. Market matching pairs or weights control markets so they track the treated markets in the pre-period (stratified pairs, synthetic control or regression on pre-period sales), and power analysis runs placebo tests on history to find the detectable lift for a given number of markets, test length and spend change. The design is frozen before launch, because matching chosen after seeing results invites forking paths.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Attribution & MMM",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Carries the controlled-experiment discipline of pre-registered design and power analysis into market-level tests, where randomization units are few and heterogeneous."
+    },
+    typicalValues: [
+      "Pre-period fit: aim for a correlation of 0.9 or more between treated and control (or synthetic control) sales, with low pre-period RMSPE.",
+      "Pre-period length: at least 3–4 times the test length, covering a full seasonal cycle where possible.",
+      "Adjusting for pre-period sales keeps about (1 − ρ²) of the variance, so ρ = 0.9 needs roughly a fifth of the market-weeks.",
+      "Drop markets with known shocks (store openings, regional promotions) from both arms."
+    ],
+    implementationNotes: [
+      "Assemble at least a year of weekly sales by geo and drop geos with structural breaks.",
+      "Run placebo tests on history: assign fake treatments, estimate effects and record the minimum detectable lift per design.",
+      "Pick treated markets by randomizing within matched pairs, or fix synthetic control weights on the pre-period only.",
+      "Freeze the design, test length and analysis method before launch, then report the effect with placebo-based intervals."
+    ],
+    antiPatterns: [
+      "Splitting markets alphabetically or by region, so control follows a different trend.",
+      "Choosing control markets after looking at post-period data.",
+      "Running a 2-week test on 6 markets and calling a null result proof of no effect.",
+      "Putting the largest metro in treatment with no comparable control market."
+    ],
+    triggerPhrases: [
+      "which markets should be test and control",
+      "how many DMAs do we need",
+      "geo test power",
+      "pick markets for a lift test",
+      "design a matched market test"
+    ],
+    companionTerms: ["incrementality-geo-lift", "synthetic-control", "statistical-power-mde"],
+    relatedTerms: ["stratified-randomization", "cluster-randomized-experiment", "cuped-variance-reduction", "mmm-lift-test-prior-calibration"],
+    promptRule: "Match geo test markets on pre-period sales, size power with placebo tests on history, and freeze the design before launch.",
+    promptAvoid: "naive random state splits or controls chosen after the test.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "Read the sample as market-weeks per arm. Matching markets on pre-period sales at ρ = 0.9 removes 81% of the variance: 380 market-weeks instead of 2,000 from a random state split. Lower ρ to mimic a poor match.",
+      calculatorId: "cuped-variance",
+      sliders: [
+        { id: "rho", label: "Pre-period correlation, treated vs control (ρ)", min: 0, max: 0.95, step: 0.05, defaultValue: 0.9 },
+        { id: "mde", label: "Target detectable lift", min: 1, max: 10, step: 0.5, defaultValue: 3, unit: "%" },
+        { id: "baselineN", label: "Market-weeks per arm, random split", min: 100, max: 4000, step: 100, defaultValue: 2000 }
+      ],
+      toggles: [{ id: "enableCuped", label: "Match and adjust on pre-period sales", defaultChecked: true }],
+      verdictLabels: { pass: "Matching cuts required market-weeks by 20% or more", fail: "Little variance reduction: add markets, weeks or a better match" }
+    }
+  },
+  {
+    slug: "upper-funnel-lagged-adstock-carryover",
+    term: "Long-Term Brand Adstock vs. Short-Term Conversion",
+    aka: ["brand carryover", "long-term advertising effect", "lagged brand effect", "upper-funnel payback"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Brand and video effects pay back over weeks or months; a 7-day click window sees the start.",
+    definition: "Upper-funnel media such as video, CTV, audio and brand social builds memory that converts over weeks or months, so its effect decays slowly, while performance channels mostly capture demand that already exists. A 7-day click window or a short MMM adstock prior sees only the first slice of that effect, which makes brand spend look unprofitable and pushes budget toward short-term activation. Measuring it takes long adstock or explicit long-term terms in MMM, holdouts long enough to see carryover, and brand metrics that lead sales.",
+    voiceLineage: {
+      primaryVoice: "Les Binet · Attribution & MMM",
+      voiceId: "sharp-binet",
+      traditionNote: "Rests on the long-and-short-term line of effectiveness research, which separates fast-decaying sales activation from brand building whose effects accumulate and persist."
+    },
+    typicalValues: [
+      "Weekly adstock priors: brand video, CTV and audio often 0.5–0.8; paid search 0–0.2.",
+      "90% of a geometric adstock effect arrives within ln(0.1) ÷ ln(λ) weeks: about 3 weeks at λ 0.5 and 10 at λ 0.8.",
+      "Run brand holdouts for at least 8–12 weeks and keep measuring after spend stops."
+    ],
+    implementationNotes: [
+      "Give upper-funnel channels their own adstock priors in MMM and test whether longer decay improves out-of-time fit.",
+      "Run brand holdouts long enough to cover the carryover horizon and measure the post-period.",
+      "Track leading brand indicators (branded search, direct traffic, aided awareness) next to sales.",
+      "Report short-window ROAS and carryover-inclusive ROAS side by side for brand campaigns."
+    ],
+    antiPatterns: [
+      "Cutting video because its 7-day click ROAS trails search.",
+      "Forcing one short adstock decay on every channel.",
+      "Ending a brand test after 2 weeks and reading no lift as no effect.",
+      "Crediting the branded searches that brand media generated to the search channel."
+    ],
+    triggerPhrases: [
+      "brand ads don't convert",
+      "video ROAS is terrible",
+      "should we cut upper funnel",
+      "long term effect of advertising",
+      "brand campaign payback"
+    ],
+    companionTerms: ["adstock-diminishing-returns", "brand-vs-performance-split", "marketing-mix-modeling-mmm"],
+    relatedTerms: ["share-of-voice-esov", "paid-search-brand-cannibalization", "attribution-lookback-window-bias", "holdback-long-term-validation"],
+    promptRule: "Measure brand media with channel-specific long adstock and holdouts that cover the carryover horizon, and report carryover-inclusive ROAS.",
+    promptAvoid: "judging upper-funnel spend on short click-window ROAS.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "At $40k of weekly spend, assuming no carryover (λ 0, roughly what a short click window credits) gives 2.23x ROAS. With brand-like λ 0.8 the steady-state return is 7.31x and the effect takes 10.3 weeks to decay 90%.",
+      xLabel: "Weekly spend ($k)",
+      yLabel: "Incremental revenue incl. carryover ($k)",
+      xRange: [0, 200],
+      yRange: [0, 400],
+      formulaId: "adstock-hill",
+      sliders: [
+        { id: "decay", label: "Adstock decay λ (weekly)", min: 0, max: 0.9, step: 0.05, defaultValue: 0.8 },
+        { id: "evalSpend", label: "Weekly spend", min: 10, max: 200, step: 10, defaultValue: 40, unit: "k" }
+      ],
+      presets: [
+        { label: "No carryover (short window)", values: { decay: 0 } },
+        { label: "Paid social λ 0.4", values: { decay: 0.4 } },
+        { label: "Brand video λ 0.8", values: { decay: 0.8 } }
+      ],
+      readouts: [
+        { id: "roas", label: "ROAS incl. carryover", unit: "x" },
+        { id: "carryoverWeeks", label: "90% carryover horizon", unit: "wks" }
+      ]
+    }
+  },
+  {
+    slug: "promo-baseline-vs-incremental-lift",
+    term: "Promo Decomposition: Baseline, Incremental, Pull-Forward & Halo",
+    aka: ["promo lift decomposition", "promotional baseline", "post-promo dip", "net promo lift"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Splitting promo sales into baseline, true lift, pull-forward and halo instead of all-on-sale.",
+    definition: "Sales during a promotion include baseline units that would have sold at full price, incremental units the discount created, units pulled forward from later weeks, and units shifted from sibling products (cannibalization) or added to them (halo). Gross lift counts everything above last week or above zero, while net lift subtracts the modeled baseline, the post-promo dip and cannibalized sibling sales. Promo profit is net incremental margin minus the discount given away on baseline units.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Pricing & Promotions",
+      voiceId: "peter-fader",
+      traditionNote: "Reflects the customer-centric view that a promotion is worth only the genuinely new purchasing it creates, not the discounts handed to customers who would have bought anyway."
+    },
+    typicalValues: [
+      "Baseline: a forecast from non-promo weeks with seasonality, trend and price, never just the prior week.",
+      "Post-promo dip window: measure 2–6 weeks after the event for stockpilable goods.",
+      "Promo profit = net incremental units × promo unit margin − discount × baseline units − cannibalized margin + halo margin."
+    ],
+    implementationNotes: [
+      "Fit a weekly SKU-store baseline model that excludes promo weeks and includes seasonality, price and distribution.",
+      "Measure the post-promo dip against baseline for the following weeks and subtract it from lift.",
+      "Estimate cannibalization and halo on sibling SKUs and adjacent categories over the same window.",
+      "Report gross lift, net lift and promo profit side by side for every event."
+    ],
+    antiPatterns: [
+      "Calling every unit sold on promotion promo lift.",
+      "Using the week before the promo as baseline when sales already dipped in anticipation.",
+      "Ignoring the post-promo dip, so stockpiling looks like growth.",
+      "Reporting revenue lift without the margin given away on baseline units."
+    ],
+    triggerPhrases: [
+      "did the promotion work",
+      "promo lift analysis",
+      "how much of the sale was incremental",
+      "sales dropped after the promotion",
+      "promo ROI"
+    ],
+    companionTerms: ["halo-effect-cannibalization", "promotional-pantry-loading", "exogenous-regressors-arimax"],
+    relatedTerms: ["markdown-cadence-price-anchoring", "contribution-margin-unit-econ", "sku-cannibalization-cross-effect", "price-elasticity-of-demand"],
+    promptRule: "Decompose promo sales into modeled baseline, incremental, pull-forward and halo or cannibalization, and report promo profit.",
+    promptAvoid: "counting all discounted units as promo lift.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "10,000 units sold on promotion. A last-week comparison reports 7,000 units of lift; against a modeled baseline, minus an 1,800-unit post-promo dip and net cannibalization, true incremental units are 3,400.",
+      modes: [
+        {
+          id: "decomposed",
+          label: "Decomposed",
+          steps: [
+            { label: "Units sold during the promo", count: 10000, pctOfStart: 100 },
+            { label: "Above modeled baseline (gross lift)", count: 6000, pctOfStart: 60, dropoffNote: "4,000 units would have sold at full price" },
+            { label: "Net of post-promo dip", count: 4200, pctOfStart: 42, dropoffNote: "1,800 units pulled forward from the next 4 weeks" },
+            { label: "Net of cannibalization and halo", count: 3400, pctOfStart: 34, dropoffNote: "1,200 units taken from siblings, 400 halo units added" }
+          ],
+          headlineMetric: { label: "Net incremental units", value: "3,400 (34% of promo sales)" }
+        },
+        {
+          id: "naive",
+          label: "Naive vs last week",
+          steps: [
+            { label: "Units sold during the promo", count: 10000, pctOfStart: 100 },
+            { label: "Above the prior week", count: 7000, pctOfStart: 70, dropoffNote: "the prior week had already dipped as shoppers waited" },
+            { label: "Reported promo lift", count: 7000, pctOfStart: 70, dropoffNote: "no dip, cannibalization or halo adjustment" }
+          ],
+          headlineMetric: { label: "Reported lift", value: "7,000 units" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "cross-price-elasticity-substitution",
+    term: "Cross-Price Elasticity & Good-Better-Best Tiering",
+    aka: ["substitution matrix", "good-better-best", "price tier ladder", "diversion ratio", "trade-down"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "How a price change on one SKU moves demand to sibling tiers versus out of the brand.",
+    definition: "Cross-price elasticity is the percentage change in one product's units for a 1% change in another product's price: positive means substitutes, negative means complements. In a good-better-best ladder, raising the middle tier's price sends some buyers down, some up and some to competitors, and only the last group is lost to the brand. Pricing needs the full own- and cross-elasticity matrix (or a choice model) so revenue gained on one tier is netted against volume moved between tiers and volume lost outright.",
+    voiceLineage: {
+      primaryVoice: "Byron Sharp · Pricing & Promotions",
+      voiceId: "sharp-binet",
+      traditionNote: "Draws on marketing-science evidence that buyers switch among substitutes in predictable proportions, so price effects have to be read across the whole repertoire rather than item by item."
+    },
+    typicalValues: [
+      "Own-price elasticities for branded consumer goods often fall between −1 and −3; cross-elasticities between close tiers are positive and smaller.",
+      "Diversion ratio = units gained by a sibling ÷ units lost by the repriced SKU; whatever is not diverted left the brand.",
+      "Estimate from price variation not driven by demand (tests, regional price differences), never from clearance periods."
+    ],
+    implementationNotes: [
+      "Fit log-log demand per SKU on own and sibling prices, or a multinomial logit across the tier set, on weekly store data.",
+      "Report the elasticity matrix and diversion ratios, not only own-price elasticity.",
+      "Simulate a price change on one tier and net the margin change across all tiers plus volume lost to the category.",
+      "Validate with a regional or store-level price test before a national change."
+    ],
+    antiPatterns: [
+      "Pricing each SKU on its own elasticity as if siblings did not exist.",
+      "Counting trade-down to the cheaper tier as lost sales.",
+      "Estimating elasticities from markdown periods where price fell because demand was weak.",
+      "Raising the best tier and reporting its margin gain without the volume that moved down."
+    ],
+    triggerPhrases: [
+      "if we raise the price where do customers go",
+      "good better best pricing",
+      "price ladder",
+      "customers trading down",
+      "cross elasticity between products"
+    ],
+    companionTerms: ["price-elasticity-of-demand", "halo-effect-cannibalization", "dynamic-pricing-demand-censorship"],
+    relatedTerms: ["sku-cannibalization-cross-effect", "double-jeopardy-law", "sku-rationalization-long-tail", "market-basket-affinity-lift"],
+    promptRule: "Price tiers on the own- and cross-elasticity matrix and net volume diverted between tiers against volume lost to the brand.",
+    promptAvoid: "single-SKU elasticity that treats all lost units as lost to the brand.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Rows: the tier whose price rises 10%. Diagonal cells show that tier's own unit change; the rest show where its lost units go. Raising Better loses 15% of its units, yet 55% of them stay in the brand. The naive view counts all as lost.",
+      rowLabels: ["Good +10%", "Better +10%", "Best +10%"],
+      colLabels: ["Good", "Better", "Best", "Left the brand"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "diversion",
+          label: "Where lost units go",
+          cells: [
+            [
+              { value: -18, display: "−18% units", detail: "Own-price elasticity about −1.8." },
+              { value: 25, display: "25%", detail: "A quarter of Good's lost buyers trade up to Better." },
+              { value: 5, display: "5%", detail: "Few jump two tiers." },
+              { value: 70, display: "70%", detail: "Entry-tier buyers are the most price-driven and leave.", state: "warn" }
+            ],
+            [
+              { value: 40, display: "40%", detail: "Trade-down to Good keeps the customer at a lower margin." },
+              { value: -15, display: "−15% units", detail: "Own-price elasticity about −1.5." },
+              { value: 15, display: "15%", detail: "Some buyers trade up to Best." },
+              { value: 45, display: "45%", detail: "Lost to competitors or to not buying.", state: "warn" }
+            ],
+            [
+              { value: 10, display: "10%", detail: "A small share drops two tiers." },
+              { value: 55, display: "55%", detail: "Most of Best's lost buyers trade down one tier." },
+              { value: -12, display: "−12% units", detail: "Own-price elasticity about −1.2." },
+              { value: 35, display: "35%", detail: "Premium buyers are the least likely to leave.", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Better +10%: lost units kept in the brand", value: "55%" }
+        },
+        {
+          id: "naive",
+          label: "Naive own-price view",
+          cells: [
+            [
+              { value: -18, display: "−18% units", detail: "Same own-price response." },
+              { value: 0, display: "0%", detail: "Substitution ignored." },
+              { value: 0, display: "0%", detail: "Substitution ignored." },
+              { value: 100, display: "100%", detail: "Every lost unit counted as lost revenue.", state: "warn" }
+            ],
+            [
+              { value: 0, display: "0%", detail: "Trade-down ignored." },
+              { value: -15, display: "−15% units", detail: "Same own-price response." },
+              { value: 0, display: "0%", detail: "Trade-up ignored." },
+              { value: 100, display: "100%", detail: "Overstates the loss by more than double.", state: "warn" }
+            ],
+            [
+              { value: 0, display: "0%", detail: "Trade-down ignored." },
+              { value: 0, display: "0%", detail: "Trade-down ignored." },
+              { value: -12, display: "−12% units", detail: "Same own-price response." },
+              { value: 100, display: "100%", detail: "Makes a premium price rise look far riskier than it is.", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Better +10%: lost units kept in the brand", value: "0% (assumed)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "free-shipping-threshold-aov-bimodal",
+    term: "Free-Shipping Threshold AOV Optimization",
+    aka: ["free shipping threshold", "free shipping minimum", "threshold bunching", "basket-builder threshold"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Setting the free-shipping minimum just above typical baskets, judged on margin after shipping.",
+    definition: "A free-shipping threshold nudges customers just below it to add items, so the order-value distribution bunches just above the threshold and thins just below it. Set too low, the business pays shipping on orders that would have cleared anyway; set too high, few customers stretch and some abandon. Judge the threshold on contribution per session after shipping cost and on conversion, not on AOV alone, since filler items are often low-margin or returned.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Pricing & Promotions",
+      voiceId: "peter-fader",
+      traditionNote: "Reflects the customer-centric habit of judging a commercial lever by its effect on profit per customer and on purchase behavior rather than by a headline average."
+    },
+    typicalValues: [
+      "Starting heuristic: test thresholds about 15–25% above the median order value of orders placed without a threshold.",
+      "Watch the share of orders landing just above the threshold and their return rate; returned filler items erode the gain.",
+      "Contribution per session = conversion × (AOV × margin % − shipping cost absorbed)."
+    ],
+    implementationNotes: [
+      "Plot the order-value histogram in narrow bins around the current and candidate thresholds.",
+      "A/B test two or three thresholds on conversion, AOV, margin after shipping and returns.",
+      "Tag items added to cross the threshold and track their margin and return rate.",
+      "Re-test after carrier rate changes, since shipping cost moves the break-even."
+    ],
+    antiPatterns: [
+      "Choosing the threshold that maximizes AOV while conversion falls.",
+      "Ignoring orders already above the threshold, on which shipping is now given away.",
+      "Reading the AOV rise after the change as customer growth.",
+      "Using one threshold for regions with very different shipping costs."
+    ],
+    triggerPhrases: [
+      "what should our free shipping threshold be",
+      "raise the free shipping minimum",
+      "orders bunching around one amount",
+      "increase AOV with free shipping",
+      "shipping cost eating margin"
+    ],
+    companionTerms: ["average-order-value-vs-units", "contribution-margin-unit-econ", "cart-abandonment-checkout-funnel"],
+    relatedTerms: ["mean-vs-median-skewed", "bundle-attach-rate-margin-check", "cm1-cm2-cm3-contribution-tiers", "return-rate-net-demand"],
+    promptRule: "Test free-shipping thresholds on conversion and contribution per session after shipping and returns, not on AOV.",
+    promptAvoid: "picking the threshold that maximizes AOV.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Order mix in $15 bands. Baskets building toward a threshold one band up (slider 1) give PSI 0.40, past the 0.25 major-shift line; half a band gives 0.06. A shifted mix is the cue to recheck margin after shipping, not to celebrate AOV.",
+      metricLabel: "Share of orders by order value",
+      baselineBins: [6, 12, 16, 20, 14, 10, 8, 6, 5, 3],
+      binLabels: ["$0–15", "$15–30", "$30–45", "$45–60", "$60–75", "$75–90", "$90–105", "$105–120", "$120–150", "$150+"],
+      sliders: [
+        { id: "meanShift", label: "Basket build toward the threshold (bands)", min: 0, max: 2, step: 0.25, defaultValue: 1 }
+      ],
+      toggles: [{ id: "showReference", label: "Show orders before the threshold", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 0.25
+    }
+  },
+  {
+    slug: "bundle-attach-rate-margin-check",
+    term: "Bundle Attach Rate & Margin-Dilution Audit",
+    aka: ["bundle margin dilution", "bundle attach rate", "bundle cannibalization", "bundle profitability audit"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Checking that bundles add contribution per order, not discount items already bought together.",
+    definition: "A bundle discounts a set of items sold together, which pays only if it raises the attach rate enough to cover the discount given to customers who would have bought the same set at full price. If most bundle buyers already bought the items together, the bundle mainly dilutes margin; if it turns single-item buyers into multi-item buyers, it adds contribution. The audit compares the pre-launch co-purchase rate, bundle take rate and contribution per order for bundle and control orders, ideally from a randomized test.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Pricing & Promotions",
+      voiceId: "peter-fader",
+      traditionNote: "Applies the customer-centric focus on incremental behavior and profit per customer to bundling, asking which buyers actually changed what they purchased."
+    },
+    typicalValues: [
+      "Baseline co-purchase rate: the share of orders containing the bundle items together before the bundle existed.",
+      "Break-even: discount × all bundle orders ≤ margin on the extra items sold through new attaches.",
+      "Compare contribution per order, not revenue per order, between bundle and control."
+    ],
+    implementationNotes: [
+      "Measure the pre-launch co-purchase rate for the bundle items from order lines.",
+      "Launch the bundle to a random share of traffic or regions and log exposure.",
+      "Compare attach rate and contribution per order in test vs control after discounts and shipping.",
+      "Retire bundles whose contribution change is negative even when revenue per order rose."
+    ],
+    antiPatterns: [
+      "Bundling items that already sell together most of the time.",
+      "Reporting higher gross revenue per order without subtracting the discount on items customers would have bought.",
+      "Counting every bundle sale as incremental.",
+      "Pricing the bundle against list prices that rarely apply because the items are often on promotion."
+    ],
+    triggerPhrases: [
+      "are bundles profitable",
+      "bundle discount",
+      "frequently bought together offer",
+      "bundle raised AOV but margin fell",
+      "should we bundle these products"
+    ],
+    companionTerms: ["market-basket-affinity-lift", "contribution-margin-unit-econ", "promo-baseline-vs-incremental-lift"],
+    relatedTerms: ["average-order-value-vs-units", "halo-effect-cannibalization", "free-shipping-threshold-aov-bimodal", "multi-product-cross-sell-lift"],
+    promptRule: "Judge bundles on contribution per order versus a control, net of the discount given on baseline co-purchases.",
+    promptAvoid: "gross AOV or bundle unit counts as proof a bundle works.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Same traffic, randomized. The bundle lifts attach rate from 30% to 36% and gross AOV 5%, but $10 off also goes to 3,000 orders that already bought both items, so contribution per order falls from $30.00 to $27.90.",
+      leftTable: {
+        name: "bundle_test",
+        columns: ["arm", "orders", "orders_with_both", "gross_revenue", "bundle_discount", "cogs"],
+        rows: [
+          ["control", 10000, 3000, 600000, 0, 300000],
+          ["bundle", 10000, 3600, 630000, 36000, 315000]
+        ]
+      },
+      modes: [
+        {
+          id: "gross-aov",
+          label: "Gross AOV",
+          sqlSnippet: "SELECT arm, gross_revenue / orders AS gross_aov\nFROM bundle_test;",
+          outputColumns: ["arm", "gross_aov"],
+          outputRows: [["control", "$60.00"], ["bundle", "$63.00"]],
+          status: "warn",
+          metricReadout: { label: "Bundle gross AOV", value: "$63.00", delta: "+5.0%" }
+        },
+        {
+          id: "attach",
+          label: "Attach rate",
+          sqlSnippet: "SELECT arm, orders_with_both * 100.0 / orders AS attach_pct\nFROM bundle_test;",
+          outputColumns: ["arm", "attach_pct"],
+          outputRows: [["control", "30.0%"], ["bundle", "36.0%"]],
+          status: "ok",
+          metricReadout: { label: "Attach lift", value: "+6.0 pp", delta: "600 extra attaches" }
+        },
+        {
+          id: "contribution",
+          label: "Contribution per order",
+          sqlSnippet: "SELECT arm,\n  (gross_revenue - bundle_discount - cogs) / orders AS contribution_per_order\nFROM bundle_test;",
+          outputColumns: ["arm", "contribution_per_order"],
+          outputRows: [["control", "$30.00"], ["bundle", "$27.90"]],
+          status: "error",
+          metricReadout: { label: "Bundle contribution per order", value: "$27.90", delta: "−$2.10 vs control" },
+          highlightRows: [1]
+        }
+      ]
+    }
+  },
+  {
+    slug: "markdown-cadence-price-anchoring",
+    term: "Promotional Conditioning & Reference-Price Erosion",
+    aka: ["promotional conditioning", "reference price erosion", "discount dependency", "full-price erosion"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Frequent discounting trains buyers to wait for deals and resets the price they see as normal.",
+    definition: "Customers anchor on the prices they see most often, so a brand that runs sitewide promotions most weeks resets its reference price to the discounted level and teaches buyers to wait. The symptoms are a rising share of revenue sold on promotion, falling full-price sell-through and conversion that sags between events, even when each promotion looks profitable on its own. Watch the quarterly trend in promo share of units and in full-price conversion, not the lift of the latest event.",
+    voiceLineage: {
+      primaryVoice: "Byron Sharp · Pricing & Promotions",
+      voiceId: "sharp-binet",
+      traditionNote: "Draws on marketing-science findings that price promotions mostly reward existing buyers and rarely build lasting sales, so heavy discounting risks training the customer base instead of growing it."
+    },
+    typicalValues: [
+      "Track the share of units and of revenue sold at a discount by month; a steady quarterly rise is the early warning.",
+      "Compare full-price conversion in non-promo weeks year over year to see whether shoppers are waiting.",
+      "The shorter the gap between events, the faster the reference price resets."
+    ],
+    implementationNotes: [
+      "Tag every order line with list price, paid price and promo id so discount share is exact.",
+      "Plot promo share of units and full-price sell-through by quarter and category.",
+      "Measure the demand dip in the weeks before habitual or announced events.",
+      "Test fewer, deeper or targeted promotions in some regions and compare full-price demand."
+    ],
+    antiPatterns: [
+      "Judging each promotion by its own lift while total full-price demand erodes.",
+      "Adding an event every time the revenue plan falls behind.",
+      "Dismissing the dip before predictable sales as noise.",
+      "Calling rising promo share healthy because revenue is up."
+    ],
+    triggerPhrases: [
+      "customers only buy on sale",
+      "too many promotions",
+      "full price sales declining",
+      "shoppers wait for the next sale",
+      "are we over-discounting"
+    ],
+    companionTerms: ["promo-baseline-vs-incremental-lift", "markdown-optimization-clearance", "price-elasticity-of-demand"],
+    relatedTerms: ["discount-hunter-adverse-selection", "promotional-pantry-loading", "mental-physical-availability", "double-jeopardy-law"],
+    promptRule: "Track promo share of units and full-price conversion over quarters before adding promotional events.",
+    promptAvoid: "approving promotions on single-event lift alone.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Illustrative curve. Once 40% of weeks carry a sitewide promotion, half of units sell discounted; by 67% of weeks, 90% do. A conditioned base (midpoint 25%) reaches 90% at 52% of weeks.",
+      xLabel: "Weeks with a sitewide promotion (%)",
+      yLabel: "Units sold on discount (%)",
+      xRange: [0, 100],
+      yRange: [0, 100],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "Conditioning point (promo weeks)", min: 10, max: 80, step: 5, defaultValue: 40, unit: "%" },
+        { id: "steepness", label: "Conditioning speed", min: 0.02, max: 0.2, step: 0.01, defaultValue: 0.08 }
+      ],
+      presets: [
+        { label: "Disciplined calendar", values: { midpoint: 55 } },
+        { label: "Current", values: { midpoint: 40 } },
+        { label: "Conditioned base", values: { midpoint: 25 } }
+      ],
+      readouts: [
+        { id: "atMid", label: "Units on discount at the conditioning point", unit: "%" },
+        { id: "x90", label: "Promo-week share where 90% of units sell discounted", unit: "%" }
+      ]
+    }
+  },
+  {
+    slug: "dynamic-pricing-demand-censorship",
+    term: "Price-Test Interference & Historical Price Variance",
+    aka: ["price endogeneity", "observational elasticity bias", "clearance price confounding", "price test leakage"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "History-based elasticity fails when prices rarely moved or only fell in weak-demand weeks.",
+    definition: "Elasticity estimated from historical sales needs price variation unrelated to demand, yet most retail price changes are clearance markdowns timed to weak demand or promotions timed to peaks. Regressing units on price then mixes the price effect with the demand state that triggered the change, and SKUs whose price barely moved give estimates dominated by noise. Credible elasticity comes from randomized or staggered price tests by region, store or time block, from instruments such as cost shocks, or from models that control the demand state, and tests must stop customers from seeing or switching to the other arm's price.",
+    voiceLineage: {
+      primaryVoice: "Judea Pearl · Pricing & Promotions",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Treats a price change as an intervention whose effect is identifiable only once the backdoor path through the demand conditions that triggered it is blocked."
+    },
+    typicalValues: [
+      "Few price changes per SKU over the history, or changes only during clearance, mean the data cannot identify elasticity.",
+      "Randomize at a unit customers cannot easily cross (region, store cluster or time block) and check online-to-store leakage.",
+      "Plausibility check: own-price elasticity is negative for almost all goods; positive or near-zero estimates usually signal confounding."
+    ],
+    implementationNotes: [
+      "Audit price history per SKU: how often price changed, by how much, and whether changes coincided with stock or season events.",
+      "Model clearance periods separately and add demand-state controls (season, stock level, lifecycle stage).",
+      "Run randomized price tests by region or time block, with guardrails for cross-arm leakage.",
+      "Compare observational and test-based elasticities before letting either set prices."
+    ],
+    antiPatterns: [
+      "Fitting log units on log price across all history, clearance included, and calling it elasticity.",
+      "Reporting an elasticity for a SKU whose price changed twice in three years.",
+      "Testing a price online while nearby stores show the control price, then ignoring cross-channel switching.",
+      "Reading a positive elasticity as prestige pricing instead of confounding."
+    ],
+    triggerPhrases: [
+      "price elasticity from historical data",
+      "elasticity looks wrong",
+      "lower prices didn't increase sales",
+      "should we A/B test prices",
+      "dynamic pricing model"
+    ],
+    companionTerms: ["price-elasticity-of-demand", "confounding-backdoor-criterion", "switchback-experiment"],
+    relatedTerms: ["cross-price-elasticity-substitution", "instrumental-variables", "network-effects-sutva", "stockout-censored-demand", "markdown-optimization-clearance"],
+    promptRule: "Estimate price elasticity from randomized or demand-independent price variation, with demand-state controls and leakage checks.",
+    promptAvoid: "regressing units on historical prices that moved only with clearance or promotions.",
+    demoConfig: {
+      archetype: "ab-stat-calculator",
+      caption: "Read pp as % change in units for a 10% price cut. The true response is 12; past cuts landed in weeks with 9 points weaker demand, so history shows 3, implying elasticity −0.3 instead of −1.2. Toggle the adjustment.",
+      calculatorId: "confounder-adjustment",
+      sliders: [
+        { id: "trueEffect", label: "True unit lift from a 10% price cut", min: 0, max: 30, step: 1, defaultValue: 12, unit: "pp" },
+        { id: "confounding", label: "Share of past cuts timed to weak demand", min: 0, max: 1, step: 0.1, defaultValue: 1 },
+        { id: "confounderGap", label: "Demand gap in those weeks", min: -20, max: 0, step: 1, defaultValue: -9, unit: "pp" }
+      ],
+      toggles: [{ id: "adjust", label: "Control for demand state (or randomize price)", defaultChecked: false }],
+      verdictLabels: { pass: "Estimate matches the true price response", fail: "Historical prices are confounded with demand" }
+    }
+  },
+  {
+    slug: "open-to-buy-otb-budget",
+    term: "Open-to-Buy (OTB) Inventory Planning",
+    aka: ["open to buy", "OTB", "merchandise purchase budget", "receipt plan"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Buying budget = planned sales + markdowns + target end stock − start stock − stock on order.",
+    definition: "Open-to-buy is the merchandise budget still available for a period: planned sales plus planned markdowns plus planned ending inventory, minus beginning inventory and stock already on order, usually all at retail value. It ties purchasing to the sales forecast and the inventory turn target, so buyers neither overbuy into markdowns nor starve top sellers. Every input is a forecast, so OTB is re-planned as actual sales and receipts land and is carried with a range, not one number.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Inventory & Merchandising",
+      voiceId: "rob-hyndman",
+      traditionNote: "Connects merchandise planning to the forecasting tradition, where a purchase budget is only as good as the probabilistic sales forecast and regular re-forecasting behind it."
+    },
+    typicalValues: [
+      "OTB at retail = planned sales + planned markdowns + planned end-of-month inventory − beginning inventory − on order.",
+      "OTB at cost = OTB at retail × (1 − planned initial markup %).",
+      "Re-plan monthly, or weekly in season, and hold part of the budget back for reorders of proven sellers."
+    ],
+    implementationNotes: [
+      "Pull the sales forecast by category and month, with interval bounds, from the demand planning model.",
+      "Set target ending inventory from the weeks-of-supply or turn goal.",
+      "Subtract beginning inventory and open purchase orders at the same valuation, retail or cost.",
+      "Recompute as actuals land and flag categories whose OTB went negative (overbought)."
+    ],
+    antiPatterns: [
+      "Ignoring open purchase orders, so the same budget is spent twice.",
+      "Mixing retail and cost valuations in one formula.",
+      "Leaving planned markdowns out, so ending inventory is overstated.",
+      "Treating a point forecast as certain and committing the whole budget pre-season."
+    ],
+    triggerPhrases: [
+      "how much inventory should we buy",
+      "open to buy",
+      "merchandise budget",
+      "buying plan for next season",
+      "we overbought"
+    ],
+    companionTerms: ["sell-through-rate-weeks-supply", "inventory-turnover-vs-dio", "prediction-interval"],
+    relatedTerms: ["markdown-optimization-clearance", "safety-stock-reorder-point", "gmroi-inventory-productivity", "hierarchical-reconciliation"],
+    promptRule: "Compute open-to-buy from forecast sales, planned markdowns and target ending stock minus on-hand and on-order, at one valuation.",
+    promptAvoid: "purchase budgets that ignore open orders or planned markdowns.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "$1.5M of planned sales, markdowns and ending stock, minus $800k on hand and $300k on order, leaves $400k OTB at retail ($180k at cost). Forgetting open POs inflates it to $315k at cost; a 15% softer forecast cuts it to $119k.",
+      modes: [
+        {
+          id: "plan",
+          label: "Plan",
+          steps: [
+            { label: "Planned sales + markdowns + ending stock ($ retail)", count: 1500000, pctOfStart: 100, dropoffNote: "$900k sales, $100k markdowns, $500k ending inventory" },
+            { label: "Minus beginning inventory", count: 700000, pctOfStart: 46.7, dropoffNote: "$800k on hand" },
+            { label: "Minus open purchase orders (OTB at retail)", count: 400000, pctOfStart: 26.7, dropoffNote: "$300k already on order" },
+            { label: "OTB at cost (55% initial markup)", count: 180000, pctOfStart: 12, dropoffNote: "valued at cost, not retail" }
+          ],
+          headlineMetric: { label: "OTB at cost", value: "$180,000" }
+        },
+        {
+          id: "ignore-on-order",
+          label: "Open POs ignored",
+          steps: [
+            { label: "Planned sales + markdowns + ending stock ($ retail)", count: 1500000, pctOfStart: 100 },
+            { label: "Minus beginning inventory", count: 700000, pctOfStart: 46.7 },
+            { label: "Open purchase orders not subtracted", count: 700000, pctOfStart: 46.7, dropoffNote: "$300k of stock bought twice" },
+            { label: "OTB at cost (55% initial markup)", count: 315000, pctOfStart: 21 }
+          ],
+          headlineMetric: { label: "OTB at cost", value: "$315,000 (overbuys $135,000)" }
+        },
+        {
+          id: "soft-forecast",
+          label: "Forecast −15%",
+          steps: [
+            { label: "Planned sales + markdowns + ending stock ($ retail)", count: 1365000, pctOfStart: 100, dropoffNote: "planned sales cut to $765k" },
+            { label: "Minus beginning inventory", count: 565000, pctOfStart: 41.4 },
+            { label: "Minus open purchase orders (OTB at retail)", count: 265000, pctOfStart: 19.4 },
+            { label: "OTB at cost (55% initial markup)", count: 119250, pctOfStart: 8.7 }
+          ],
+          headlineMetric: { label: "OTB at cost", value: "$119,250" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "inventory-turnover-vs-dio",
+    term: "Inventory Turnover & Days Inventory Outstanding (DIO)",
+    aka: ["inventory turns", "stock turn", "days inventory outstanding", "inventory days on hand"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "COGS ÷ average inventory at cost, and its inverse in days, read by category, never blended.",
+    definition: "Inventory turnover is cost of goods sold for a period divided by average inventory at cost, and DIO states the same thing in days (365 ÷ annual turns): how long cash sits on the shelf before it sells. A single company number blends fast basics with slow seasonal and long-tail stock, so categories at stockout risk (very high turns, thin cover) and dead-stock traps (very low turns) cancel out. Compute turns at cost on average rather than ending inventory, and read them with gross margin (GMROI) and in-stock rate.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Inventory & Merchandising",
+      voiceId: "peter-fader",
+      traditionNote: "Applies the customer-base-audit habit of breaking a healthy-looking average into very different segments to inventory, where blended turns hide both stockouts and dead stock."
+    },
+    typicalValues: [
+      "Turns = annual COGS ÷ average inventory at cost; DIO = 365 ÷ turns.",
+      "Average inventory = mean of monthly or weekly snapshots, not (start + end) ÷ 2, for seasonal businesses.",
+      "Flag categories whose DIO is shorter than replenishment lead time (stockout risk) and stock older than a full season (dead stock)."
+    ],
+    implementationNotes: [
+      "Build monthly inventory snapshots at cost by category and SKU.",
+      "Compute trailing-12-month COGS and average inventory per category.",
+      "Plot turns against gross margin and in-stock rate to separate efficient categories from starved ones.",
+      "Age inventory and isolate units past a set age as dead-stock candidates."
+    ],
+    antiPatterns: [
+      "Computing turns from sales at retail over inventory at cost.",
+      "Using year-end inventory for a business that stocks up before peak.",
+      "Celebrating higher turns that come from stockouts.",
+      "Reporting one company-wide DIO that hides a dead-stock category."
+    ],
+    triggerPhrases: [
+      "inventory turnover",
+      "how fast does our stock sell",
+      "cash tied up in inventory",
+      "dead stock",
+      "days of inventory by category"
+    ],
+    companionTerms: ["gmroi-inventory-productivity", "sell-through-rate-weeks-supply", "stockout-lost-sales-rate"],
+    relatedTerms: ["abc-xyz-sku-classification", "open-to-buy-otb-budget", "semi-additive-facts", "periodic-snapshot-fact"],
+    promptRule: "Compute turns and DIO at cost on average inventory by category, read with margin and in-stock rate.",
+    promptAvoid: "one blended turnover figure, or turns on ending inventory.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Blended turns of 5.3 hide basics at 12 turns with an 82% in-stock rate (stockouts) and long-tail SKUs at 304 days of inventory (dead stock). Year-end inventory flatters every category: blended turns read 7.5.",
+      rowLabels: ["Basics", "Seasonal apparel", "Accessories", "Long-tail SKUs"],
+      colLabels: ["Turns", "DIO (days)", "In-stock rate", "Gross margin"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "average",
+          label: "Average inventory",
+          cells: [
+            [
+              { value: 12, display: "12.0", detail: "$6.0M COGS on $0.5M average inventory." },
+              { value: 30, display: "30", detail: "About a month of cover." },
+              { value: 82, display: "82%", detail: "High turns here come from running out.", state: "warn" },
+              { value: 38, display: "38%", detail: "Lowest margin, highest velocity." }
+            ],
+            [
+              { value: 4, display: "4.0", detail: "$4.0M COGS on $1.0M average inventory." },
+              { value: 91, display: "91", detail: "One season of cover." },
+              { value: 95, display: "95%", detail: "Healthy availability." },
+              { value: 55, display: "55%", detail: "Full-price margin before markdowns." }
+            ],
+            [
+              { value: 5.2, display: "5.2", detail: "$2.6M COGS on $0.5M average inventory." },
+              { value: 70, display: "70", detail: "About ten weeks of cover." },
+              { value: 96, display: "96%", detail: "Healthy availability." },
+              { value: 62, display: "62%", detail: "Best margin in the range." }
+            ],
+            [
+              { value: 1.2, display: "1.2", detail: "$0.6M COGS on $0.5M average inventory." },
+              { value: 304, display: "304", detail: "Ten months of cover: dead-stock risk.", state: "warn" },
+              { value: 99, display: "99%", detail: "Always in stock because it rarely sells." },
+              { value: 45, display: "45%", detail: "Margin will fall once it is cleared." }
+            ]
+          ],
+          summaryReadout: { label: "Blended turns (DIO)", value: "5.3 (69 days)" }
+        },
+        {
+          id: "year-end",
+          label: "Year-end inventory",
+          cells: [
+            [
+              { value: 15, display: "15.0", detail: "Year-end stock $0.4M after the holiday sell-down." },
+              { value: 24, display: "24", detail: "Looks leaner than it runs." },
+              { value: 82, display: "82%", detail: "Same stockouts.", state: "warn" },
+              { value: 38, display: "38%", detail: "Unchanged." }
+            ],
+            [
+              { value: 8, display: "8.0", detail: "Year-end stock $0.5M, half the average." },
+              { value: 46, display: "46", detail: "Halves the apparent cover." },
+              { value: 95, display: "95%", detail: "Unchanged." },
+              { value: 55, display: "55%", detail: "Unchanged." }
+            ],
+            [
+              { value: 6.5, display: "6.5", detail: "Year-end stock $0.4M." },
+              { value: 56, display: "56", detail: "Two weeks shorter than reality." },
+              { value: 96, display: "96%", detail: "Unchanged." },
+              { value: 62, display: "62%", detail: "Unchanged." }
+            ],
+            [
+              { value: 1.3, display: "1.3", detail: "Year-end stock $0.46M." },
+              { value: 280, display: "280", detail: "Still dead stock.", state: "warn" },
+              { value: 99, display: "99%", detail: "Unchanged." },
+              { value: 45, display: "45%", detail: "Unchanged." }
+            ]
+          ],
+          summaryReadout: { label: "Blended turns (DIO)", value: "7.5 (49 days), overstated" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "size-color-broken-assortment",
+    term: "Broken-Size / Assortment Fragmentation Penalty",
+    aka: ["broken size run", "broken assortment", "size run fragmentation", "core size stockout"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "A style with units left can still lose most of its sales once the core sizes sell out.",
+    definition: "Apparel and footwear demand is spread across a size curve with most of it in the core sizes, so a style with plenty of total units is effectively out of stock once the middle sizes sell through and only fringe sizes remain. Style-level in-stock and weeks-of-supply metrics hide this, and the lost sales are censored: the style simply stops selling and looks like fading demand. Plan with availability weighted by the size curve, consolidate broken runs across locations, and forecast and replenish by size.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Inventory & Merchandising",
+      voiceId: "rob-hyndman",
+      traditionNote: "Draws on the forecasting view that recorded sales are demand censored by availability, so planning has to model what was missed at the level where stockouts actually happen."
+    },
+    typicalValues: [
+      "Size-weighted availability = Σ over sizes of (size share of demand × in-stock flag).",
+      "Treat a style as broken once size-weighted availability falls below an agreed bar, even with units on hand.",
+      "Derive the size curve from periods of full size availability, by category and region."
+    ],
+    implementationNotes: [
+      "Estimate each category's size curve from unconstrained sales periods.",
+      "Compute size-weighted availability daily per style and location.",
+      "Flag broken runs and consolidate fringe sizes to fewer locations or move them to markdown.",
+      "Correct lost sales during broken periods before using the history to forecast."
+    ],
+    antiPatterns: [
+      "Reporting a style as in stock because it has 40 units left.",
+      "Reading the sales drop after core sizes sell out as declining demand.",
+      "Buying next season with flat size ratios instead of the observed curve.",
+      "Marking down the whole style when only fringe sizes remain."
+    ],
+    triggerPhrases: [
+      "we have stock but sales dropped",
+      "only small and XL left",
+      "size curve",
+      "broken sizes",
+      "style looks in stock but isn't selling"
+    ],
+    companionTerms: ["stockout-censored-demand", "stockout-lost-sales-rate", "sell-through-rate-weeks-supply"],
+    relatedTerms: ["markdown-optimization-clearance", "abc-xyz-sku-classification", "safety-stock-reorder-point", "hierarchical-reconciliation"],
+    promptRule: "Measure availability weighted by the size curve and correct censored sales during broken-size periods.",
+    promptAvoid: "style-level unit counts treated as availability.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "M and L carry 70% of this style's demand. With them sold out, 40 units remain in XS, S, XL and XXL, yet size-weighted availability is 30%: the style loses 70% of its sales while showing stock.",
+      rowLabels: ["XS", "S", "M", "L", "XL", "XXL"],
+      colLabels: ["Demand share", "Units on hand", "Demand served"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "full-run",
+          label: "Full run",
+          cells: [
+            [{ value: 8, display: "8%", detail: "Fringe size." }, { value: 6, display: "6", detail: "Stocked to the curve." }, { value: 8, display: "8%", detail: "All demand served." }],
+            [{ value: 12, display: "12%", detail: "Near-core size." }, { value: 10, display: "10", detail: "Stocked to the curve." }, { value: 12, display: "12%", detail: "All demand served." }],
+            [{ value: 35, display: "35%", detail: "Core size." }, { value: 24, display: "24", detail: "Deepest buy." }, { value: 35, display: "35%", detail: "All demand served." }],
+            [{ value: 35, display: "35%", detail: "Core size." }, { value: 24, display: "24", detail: "Deepest buy." }, { value: 35, display: "35%", detail: "All demand served." }],
+            [{ value: 6, display: "6%", detail: "Fringe size." }, { value: 8, display: "8", detail: "Slightly over-bought." }, { value: 6, display: "6%", detail: "All demand served." }],
+            [{ value: 4, display: "4%", detail: "Fringe size." }, { value: 4, display: "4", detail: "Stocked to the curve." }, { value: 4, display: "4%", detail: "All demand served." }]
+          ],
+          summaryReadout: { label: "Size-weighted availability", value: "100% (76 units)" }
+        },
+        {
+          id: "broken-run",
+          label: "Broken run",
+          cells: [
+            [{ value: 8, display: "8%", detail: "Fringe size." }, { value: 12, display: "12", detail: "Leftover depth." }, { value: 8, display: "8%", detail: "Served." }],
+            [{ value: 12, display: "12%", detail: "Near-core size." }, { value: 10, display: "10", detail: "Leftover depth." }, { value: 12, display: "12%", detail: "Served." }],
+            [{ value: 35, display: "35%", detail: "Core size." }, { value: 0, display: "0", detail: "Sold out.", state: "warn" }, { value: 0, display: "0%", detail: "35% of demand lost and unrecorded.", state: "warn" }],
+            [{ value: 35, display: "35%", detail: "Core size." }, { value: 0, display: "0", detail: "Sold out.", state: "warn" }, { value: 0, display: "0%", detail: "35% of demand lost and unrecorded.", state: "warn" }],
+            [{ value: 6, display: "6%", detail: "Fringe size." }, { value: 10, display: "10", detail: "Leftover depth." }, { value: 6, display: "6%", detail: "Served." }],
+            [{ value: 4, display: "4%", detail: "Fringe size." }, { value: 8, display: "8", detail: "Leftover depth." }, { value: 4, display: "4%", detail: "Served." }]
+          ],
+          summaryReadout: { label: "Size-weighted availability", value: "30% (40 units on hand)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "stockout-lost-sales-rate",
+    term: "In-Stock Rate (Weighted by Demand Velocity)",
+    aka: ["demand-weighted in-stock", "weighted availability", "on-shelf availability", "lost sales rate"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "In-stock % weighted by each SKU's demand, so a hero stockout counts more than a dead SKU.",
+    definition: "Unweighted in-stock rate counts the share of SKU-locations with stock, so a dead SKU that is always available counts as much as a hero SKU that is out for a week. Weighting each SKU-location by its expected demand (forecast or unconstrained sales rate) turns the metric into the share of demand that found stock, and its complement estimates the lost-sales rate. Expected demand during a stockout must come from a forecast or the pre-stockout rate, because recorded sales during the gap are zero.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Inventory & Merchandising",
+      voiceId: "rob-hyndman",
+      traditionNote: "Reflects the forecasting practice of weighting accuracy and service metrics by volume so the items that matter most dominate the score."
+    },
+    typicalValues: [
+      "Weighted in-stock = Σ (expected demand × in-stock flag) ÷ Σ expected demand, by day and SKU-location.",
+      "Lost units ≈ expected demand on out-of-stock days; lost-sales rate = lost units ÷ total expected demand.",
+      "Report both versions; a wide gap means stockouts are concentrated in fast movers."
+    ],
+    implementationNotes: [
+      "Build a daily SKU × location table with on-hand, an in-stock flag and expected demand from the forecast.",
+      "Exclude intentionally discontinued SKUs, which should not count as out of stock.",
+      "Compute weighted in-stock and estimated lost units, then roll up to category and region.",
+      "Alert on the hero SKUs contributing most to lost sales."
+    ],
+    antiPatterns: [
+      "Reporting 97% in stock while the top 20 SKUs were out for days.",
+      "Weighting by recorded sales during the stockout, which are zero.",
+      "Counting discontinued or not-yet-launched SKUs in the denominator.",
+      "Averaging store in-stock rates without weighting by store demand."
+    ],
+    triggerPhrases: [
+      "in-stock rate looks great but we lost sales",
+      "measure stockouts",
+      "weighted in stock",
+      "on shelf availability",
+      "lost sales from stockouts"
+    ],
+    companionTerms: ["stockout-censored-demand", "safety-stock-reorder-point", "size-color-broken-assortment"],
+    relatedTerms: ["avg-of-averages-simpson-sql", "abc-xyz-sku-classification", "inventory-turnover-vs-dio", "semi-additive-facts"],
+    promptRule: "Weight in-stock rate by expected demand per SKU-location and report estimated lost units.",
+    promptAvoid: "unweighted SKU in-stock percentages.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Eight SKUs over one week. Counting SKU-days, 89.3% are in stock. Weighted by expected demand, only 63.4% of demand found stock: the two hero SKUs lost 320 of 875 expected units.",
+      leftTable: {
+        name: "sku_week_availability",
+        columns: ["sku", "expected_units", "in_stock_days", "days"],
+        rows: [
+          ["HERO-01", 420, 3, 7],
+          ["HERO-02", 280, 5, 7],
+          ["CORE-11", 140, 7, 7],
+          ["TAIL-31", 7, 7, 7],
+          ["TAIL-32", 7, 7, 7],
+          ["TAIL-33", 7, 7, 7],
+          ["TAIL-34", 7, 7, 7],
+          ["TAIL-35", 7, 7, 7]
+        ]
+      },
+      modes: [
+        {
+          id: "unweighted",
+          label: "Unweighted SKU-days",
+          sqlSnippet: "SELECT SUM(in_stock_days) * 100.0 / SUM(days) AS in_stock_pct\nFROM sku_week_availability;",
+          outputColumns: ["in_stock_pct"],
+          outputRows: [["89.3%"]],
+          status: "warn",
+          metricReadout: { label: "In-stock rate", value: "89.3%" }
+        },
+        {
+          id: "weighted",
+          label: "Demand-weighted",
+          sqlSnippet: "SELECT SUM(expected_units * in_stock_days / days) * 100.0\n       / SUM(expected_units) AS weighted_in_stock_pct\nFROM sku_week_availability;",
+          outputColumns: ["weighted_in_stock_pct"],
+          outputRows: [["63.4%"]],
+          status: "error",
+          metricReadout: { label: "Weighted in-stock", value: "63.4%", delta: "−25.9 pp vs unweighted" }
+        },
+        {
+          id: "lost-units",
+          label: "Lost units by SKU",
+          sqlSnippet: "SELECT sku, expected_units * (days - in_stock_days) / days AS lost_units\nFROM sku_week_availability\nORDER BY lost_units DESC LIMIT 3;",
+          outputColumns: ["sku", "lost_units"],
+          outputRows: [["HERO-01", 240], ["HERO-02", 80], ["CORE-11", 0]],
+          status: "warn",
+          metricReadout: { label: "Lost units", value: "320 of 875", delta: "36.6% of demand" },
+          highlightRows: [0, 1]
+        }
+      ]
+    }
+  },
+  {
+    slug: "new-item-launch-analog-curve",
+    term: "New-Product Launch Analog & Ramp Curve",
+    aka: ["launch ramp curve", "new SKU forecast", "analog launch matching", "like-for-like launch curve"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Forecasting a new SKU from similar past launches, then rescaling fast on week 1–2 sales.",
+    definition: "A new SKU has no history, so its forecast borrows the shape and scale of analog launches matched on attributes such as category, price tier, channel and season. The analogs give a ramp curve (cumulative share of season sales by week since launch) and a volume range, and the first one or two weeks of actual sales rescale it quickly, since early weeks say a lot about level and little about shape. Planning should carry the analog spread as an interval and agree in advance which early reads trigger a reorder or a markdown.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Inventory & Merchandising",
+      voiceId: "rob-hyndman",
+      traditionNote: "Extends the forecasting tradition's use of related series and judgmental analogs for items with no history, paired with honest intervals and rapid updating."
+    },
+    typicalValues: [
+      "Choose 3–10 analogs on category, price band, launch season and channel; use their median curve and the spread as the interval.",
+      "Rescale after week 1–2: level = actual cumulative units ÷ the analog's cumulative share at the same week.",
+      "Weight analogs by similarity and recency, and drop launches distorted by stockouts."
+    ],
+    implementationNotes: [
+      "Store past launch curves as cumulative share of first-season units by week since launch, with item attributes.",
+      "Select analogs by attribute match or a similarity model, excluding stockout-censored launches.",
+      "Forecast with the analog median curve times a pre-launch volume estimate, carrying the analog spread.",
+      "Re-forecast after each early week and apply the agreed reorder or markdown rule."
+    ],
+    antiPatterns: [
+      "Forecasting a new item from the category average with no ramp shape.",
+      "Using one hand-picked analog as if it were certain.",
+      "Extrapolating week-1 sales flat across the season.",
+      "Ignoring that the analog sold out early, which censors its curve."
+    ],
+    triggerPhrases: [
+      "forecast a new product",
+      "no sales history",
+      "how much should we order for the launch",
+      "launch curve",
+      "similar products to forecast from"
+    ],
+    companionTerms: ["cold-start-new-product-forecast", "prediction-interval", "stockout-censored-demand"],
+    relatedTerms: ["open-to-buy-otb-budget", "global-vs-local-forecast-models", "hierarchical-bayesian-shrinkage", "sell-through-rate-weeks-supply"],
+    promptRule: "Forecast new SKUs from several attribute-matched analog launch curves with an interval, and rescale on early weeks.",
+    promptAvoid: "category averages or a single analog treated as certain.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Cumulative share of first-season units by week since launch. The matched analog reaches 90% at week 14.3; a trend-item analog gets there by week 8.7 and a core basic by week 19.8, so the analog choice sets reorder timing.",
+      xLabel: "Weeks since launch",
+      yLabel: "Cumulative share of season units (%)",
+      xRange: [0, 26],
+      yRange: [0, 100],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "Week reaching half of season units", min: 2, max: 16, step: 1, defaultValue: 8, unit: "wks" },
+        { id: "steepness", label: "Ramp speed", min: 0.1, max: 1, step: 0.05, defaultValue: 0.35 }
+      ],
+      presets: [
+        { label: "Matched analog", values: { midpoint: 8, steepness: 0.35 } },
+        { label: "Trend item", values: { midpoint: 5, steepness: 0.6 } },
+        { label: "Core basic", values: { midpoint: 11, steepness: 0.25 } }
+      ],
+      readouts: [
+        { id: "x90", label: "Week reaching 90% of season units", unit: "wks" },
+        { id: "slopeAtMid", label: "Peak weekly share", unit: "%" }
+      ]
+    }
+  },
+  {
+    slug: "return-bracketing-sizing-abuse",
+    term: "Wardrobing / Size-Bracketing Return Rate",
+    aka: ["bracketing", "size bracketing", "wardrobing", "serial returners", "multi-size ordering"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Separating bracketing and wear-and-return from defect returns so fit isn't misread as quality.",
+    definition: "Bracketing is ordering one style in several sizes or colors intending to return all but one, and wardrobing is wearing an item and then returning it; both raise return rates without saying anything about product quality. Mixing them with defect returns makes a style with an unclear size chart look defective and hides a small group of customers who drive a large share of returns. Classify returns by order pattern (several sizes of one style in one order), reason code and customer return history before diagnosing products or setting policy.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Inventory & Merchandising",
+      voiceId: "peter-fader",
+      traditionNote: "Follows the customer-centric practice of examining how behavior is distributed across customers, where a minority often drives a disproportionate share of a cost."
+    },
+    typicalValues: [
+      "Bracketed order = an order with 2+ sizes or colors of the same style where all but one come back.",
+      "Profile the top decile of customers by return rate separately; their returns follow different rules.",
+      "Product signal: defect and not-as-described reasons rising for a style, net of bracketing returns."
+    ],
+    implementationNotes: [
+      "Flag order lines that share a style with another size or color in the same order.",
+      "Classify each return as bracket, fit, defect, changed mind or wear-and-return from reason codes plus order pattern.",
+      "Compute style return rates net of bracket returns and compare them with defect rates.",
+      "Test fit tools, size advice or targeted return policies on the serial-returner tail, not on everyone."
+    ],
+    antiPatterns: [
+      "Flagging a style as defective when most of its returns are bracketing.",
+      "Tightening return policy for all customers because of a small serial-returner tail.",
+      "Counting a bracketed order's returned sizes as lost sales of those sizes.",
+      "Building size curves from gross orders that include bracketed sizes."
+    ],
+    triggerPhrases: [
+      "customers order multiple sizes",
+      "return rate too high on this item",
+      "serial returners",
+      "quality problem or fit problem",
+      "people wear it and return it"
+    ],
+    companionTerms: ["return-rate-net-demand", "reverse-logistics-net-recovery", "customer-heterogeneity-whale"],
+    relatedTerms: ["size-color-broken-assortment", "free-shipping-threshold-aov-bimodal", "power-law-heavy-tail-clt", "voice-of-customer-topic-coding"],
+    promptRule: "Classify returns by order pattern, reason and customer history, and net bracketing out before judging product quality.",
+    promptAvoid: "reading raw style return rates as defect rates.",
+    demoConfig: {
+      archetype: "distribution-drift-lab",
+      caption: "Defect returns spread across all customers; bracketing piles into the top return-rate bands. Tripling the two highest bands (slider 1) gives PSI 0.125, past the 0.1 alert; doubling them (0.5) gives 0.042.",
+      metricLabel: "Share of customers by personal return rate",
+      baselineBins: [38, 22, 14, 9, 6, 4, 4, 3],
+      binLabels: ["0–10%", "10–20%", "20–30%", "30–40%", "40–50%", "50–60%", "60–70%", "70%+"],
+      sliders: [
+        { id: "tailInflate", label: "Growth of serial bracketers (top two bands)", min: 0, max: 2, step: 0.25, defaultValue: 1 }
+      ],
+      toggles: [{ id: "showReference", label: "Show last season's customers", defaultChecked: true }],
+      statLabel: "PSI",
+      alertThreshold: 0.1
+    }
+  },
+  {
+    slug: "reverse-logistics-net-recovery",
+    term: "Reverse Logistics Cost & Restock Recovery Rate",
+    aka: ["reverse logistics", "return recovery rate", "restock rate", "returns net recovery", "cost per return"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "The real cost of a return: shipping, handling and refurbishment, minus what can be resold.",
+    definition: "A returned item costs return shipping, receiving and inspection labor, cleaning or refurbishment and repackaging, and only part of the units come back sellable at full price while the rest go to open-box, outlet, liquidation or write-off. Net recovery is the value regained after those costs, and it can sit far below the refunded amount, so SKU margins that subtract only the refund overstate profit on high-return items. Unit economics should carry a returns cost per order by category that includes the disposition mix.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Inventory & Merchandising",
+      voiceId: "peter-fader",
+      traditionNote: "Applies customer-level profitability thinking to returns, counting every cost a returning customer generates rather than only the refund."
+    },
+    typicalValues: [
+      "Net recovery % = (resale value of returned units − return processing costs) ÷ refunded value.",
+      "Disposition mix: share restocked as new, sold open-box or outlet, liquidated, and written off.",
+      "Cost per return = return label + receiving and inspection + refurbishment + repackaging, measured by category."
+    ],
+    implementationNotes: [
+      "Join returns to warehouse disposition records and carrier return-label costs.",
+      "Estimate processing cost per return from labor studies or the 3PL invoice, by category.",
+      "Compute net recovery per SKU and fold returns cost into contribution margin.",
+      "Prioritize fixes (size guidance, packaging, product content) on SKUs with the worst net recovery."
+    ],
+    antiPatterns: [
+      "Treating every returned unit as restocked at full value.",
+      "Ignoring return shipping when the policy offers free returns.",
+      "Using one company-wide return cost for apparel and electronics.",
+      "Leaving write-offs and liquidation losses out of SKU margin."
+    ],
+    triggerPhrases: [
+      "true cost of returns",
+      "returns processing cost",
+      "how much do we recover from returns",
+      "free returns profitability",
+      "returned items written off"
+    ],
+    companionTerms: ["return-rate-net-demand", "cm1-cm2-cm3-contribution-tiers", "return-bracketing-sizing-abuse"],
+    relatedTerms: ["contribution-margin-unit-econ", "gross-to-net-revenue-waterfall", "landed-cost-cogs-allocation", "gmroi-inventory-productivity"],
+    promptRule: "Cost returns with shipping, handling, refurbishment and the disposition mix, and fold net recovery into SKU margin.",
+    promptAvoid: "assuming returned units are fully restocked at no cost.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "1,000 returned units refunded at $60,000. Resale recovers $45,000, return labels cost $7,000 and handling $5,000, so net recovery is 55.0%. Raising the restockable share to 80% lifts it to 66.0%.",
+      modes: [
+        {
+          id: "current",
+          label: "Current disposition",
+          steps: [
+            { label: "Refunded value of returned units ($)", count: 60000, pctOfStart: 100 },
+            { label: "Value recovered at resale", count: 45000, pctOfStart: 75, dropoffNote: "65% restocked as new, 20% open-box at half value, 15% liquidated or written off" },
+            { label: "After return shipping labels", count: 38000, pctOfStart: 63.3, dropoffNote: "$7 label on each of 1,000 units" },
+            { label: "After receiving, inspection and refurbishment", count: 33000, pctOfStart: 55, dropoffNote: "$5 handling on each unit" }
+          ],
+          headlineMetric: { label: "Net recovery", value: "55.0% of refunded value" }
+        },
+        {
+          id: "better-condition",
+          label: "Packaging and inspection fixes",
+          steps: [
+            { label: "Refunded value of returned units ($)", count: 60000, pctOfStart: 100 },
+            { label: "Value recovered at resale", count: 51600, pctOfStart: 86, dropoffNote: "80% restocked as new, 12% open-box, 8% liquidated" },
+            { label: "After return shipping labels", count: 44600, pctOfStart: 74.3 },
+            { label: "After receiving, inspection and refurbishment", count: 39600, pctOfStart: 66 }
+          ],
+          headlineMetric: { label: "Net recovery", value: "66.0% of refunded value" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "cm1-cm2-cm3-contribution-tiers",
+    term: "Contribution Margin Tiers (CM1 / CM2 / CM3)",
+    aka: ["contribution tier mixing", "CM tier definitions", "governed contribution tiers", "cost-to-tier mapping"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "One governed cost-to-tier map for CM1, CM2 and CM3, so no query mixes contribution tiers.",
+    definition: "CM1, CM2 and CM3 help only if every team draws the tier lines in the same place: CM1 after landed COGS, CM2 after order-variable operating costs (pick-pack, shipping, payment fees, returns processing), CM3 after variable marketing such as performance media and affiliate commissions. In practice dashboards label different subtotals as contribution margin, skip a cost block, or allocate shipping per unit in one model and per order in another, so payback, LTV to CAC and channel decisions quietly disagree. The tiers belong in one governed cost-to-tier mapping in the metric layer, with every query naming the tier it reports and tier totals reconciled to the P&L.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Unit Economics & Marketplaces",
+      voiceId: "peter-fader",
+      traditionNote: "Rooted in the customer-centric view that profitability has to be measured after every cost a customer or order causes, not at gross margin."
+    },
+    typicalValues: [
+      "CM1 = net revenue − landed COGS; CM2 = CM1 − fulfillment, shipping, payment fees and returns cost; CM3 = CM2 − variable marketing.",
+      "Report each tier per order and as % of net revenue; CM3 per order feeds payback and LTV to CAC.",
+      "Fixed costs (salaries, rent, brand media treated as fixed) sit below CM3, not inside the tiers."
+    ],
+    implementationNotes: [
+      "Define the cost-to-tier mapping in one governed model and document edge cases (gift wrap, shipping subsidies).",
+      "Allocate order-level costs such as shipping and payment fees to order lines on a stated basis.",
+      "Expose CM1, CM2 and CM3 as separate metrics and retire any generic contribution margin field.",
+      "Reconcile tier totals to the P&L monthly."
+    ],
+    antiPatterns: [
+      "Calling gross margin contribution margin and using it for payback.",
+      "Subtracting marketing in one dashboard's contribution and not in another's.",
+      "Allocating shipping per unit for some SKUs and per order for others.",
+      "Treating CM3 as profit while fixed costs remain."
+    ],
+    triggerPhrases: [
+      "contribution margin definition",
+      "CM2 vs CM3",
+      "unit economics after shipping",
+      "profit per order after marketing",
+      "our margins don't match finance"
+    ],
+    companionTerms: ["contribution-margin-unit-econ", "landed-cost-cogs-allocation", "metric-registry"],
+    relatedTerms: ["first-order-profitability-vs-payback", "gross-to-net-revenue-waterfall", "reverse-logistics-net-recovery", "gross-margin-adjusted-clv", "header-line-allocation-grain"],
+    promptRule: "Report contribution as named CM1, CM2 and CM3 tiers from one governed cost-to-tier mapping.",
+    promptAvoid: "an unlabeled contribution margin that mixes tiers.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "One $80 order. Governed tiers give CM1 $44, CM2 $26 and CM3 $12. A growth dashboard that subtracts marketing but skips fulfillment reports $30 of contribution, finance reports $26: three numbers under one label.",
+      modes: [
+        {
+          id: "standard",
+          label: "Standard order",
+          steps: [
+            { label: "Net revenue per order ($)", count: 80, pctOfStart: 100 },
+            { label: "CM1 after landed COGS", count: 44, pctOfStart: 55, dropoffNote: "landed COGS $36" },
+            { label: "CM2 after fulfillment, shipping, payment and returns", count: 26, pctOfStart: 32.5, dropoffNote: "pick-pack $4, shipping $8, payment $2.40, returns $3.60" },
+            { label: "CM3 after variable marketing", count: 12, pctOfStart: 15, dropoffNote: "performance media and affiliates $14" }
+          ],
+          headlineMetric: { label: "CM3 per order", value: "$12.00 (15.0%)" }
+        },
+        {
+          id: "growth-dashboard",
+          label: "Growth dashboard",
+          steps: [
+            { label: "Net revenue per order ($)", count: 80, pctOfStart: 100 },
+            { label: "After landed COGS (CM1)", count: 44, pctOfStart: 55 },
+            { label: "After variable marketing, fulfillment skipped", count: 30, pctOfStart: 37.5, dropoffNote: "$18 of fulfillment, payment and returns never subtracted" }
+          ],
+          headlineMetric: { label: "Reported contribution", value: "$30.00 (matches no tier)" }
+        },
+        {
+          id: "finance-pack",
+          label: "Finance pack",
+          steps: [
+            { label: "Net revenue per order ($)", count: 80, pctOfStart: 100 },
+            { label: "After landed COGS (CM1)", count: 44, pctOfStart: 55 },
+            { label: "After fulfillment, shipping, payment and returns (CM2)", count: 26, pctOfStart: 32.5, dropoffNote: "marketing excluded, so this is CM2 labeled as contribution" }
+          ],
+          headlineMetric: { label: "Reported contribution", value: "$26.00 (CM2)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "landed-cost-cogs-allocation",
+    term: "Fully-Loaded Landed Cost (Freight, Duties & Shrink)",
+    aka: ["landed cost", "fully loaded COGS", "landed COGS", "freight and duty allocation"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Unit cost including inbound freight, duties, tariffs and shrink, not just the factory invoice.",
+    definition: "Landed cost is what a unit really costs once it sits sellable in the warehouse: supplier price plus inbound freight, insurance, customs duties and tariffs, brokerage, inbound handling and an allowance for shrink and damage. Using invoice cost as COGS overstates gross margin, and the gap differs by product (bulky or high-duty items carry far more), so SKU rankings and pricing change once costs are fully loaded. Freight and duty arrive on separate invoices at shipment level and must be allocated to units on a defensible basis such as cube, weight or customs value.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Unit Economics & Marketplaces",
+      voiceId: "peter-fader",
+      traditionNote: "Carries the customer-centric insistence on true unit profitability down to the product cost line, where partial costs and averages mislead decisions."
+    },
+    typicalValues: [
+      "Landed cost per unit = (supplier cost + allocated freight + insurance + duty + brokerage + inbound handling) ÷ units received, plus a shrink allowance.",
+      "Allocate freight by cube or weight for mixed containers, and duty by customs value and tariff code.",
+      "Shrink allowance from cycle counts: (book units − counted units) ÷ units received, by category."
+    ],
+    implementationNotes: [
+      "Ingest freight, duty and brokerage invoices with shipment or container ids and link them to purchase order lines.",
+      "Allocate shipment-level costs to SKUs on the chosen basis and store landed cost per receipt.",
+      "Value inventory and COGS at landed cost, using the same costing method as finance.",
+      "Recompute margins by SKU and flag items whose rank changes materially."
+    ],
+    antiPatterns: [
+      "Computing gross margin from the factory invoice price.",
+      "Spreading freight evenly per unit across bulky and tiny items.",
+      "Ignoring tariff changes until the next annual cost update.",
+      "Leaving shrink out, so margins assume every received unit sells."
+    ],
+    triggerPhrases: [
+      "true product cost",
+      "margin after freight and duties",
+      "tariff impact on margin",
+      "landed cost per unit",
+      "our gross margin is overstated"
+    ],
+    companionTerms: ["cm1-cm2-cm3-contribution-tiers", "gmroi-inventory-productivity", "header-line-allocation-grain"],
+    relatedTerms: ["contribution-margin-unit-econ", "bridge-table-weighting-factor", "fx-currency-conversion-grain", "inventory-turnover-vs-dio"],
+    promptRule: "Compute COGS at landed cost, allocating freight by cube or weight and duty by customs value, plus shrink.",
+    promptAvoid: "gross margin from invoice cost or per-unit freight averages.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A $3,000 container split by cube, plus duty and 2% shrink: the lamp's margin falls from 66.1% on invoice cost to 39.5% landed, the candle's from 78.6% to 73.4%. Spreading freight per unit hides much of the lamp's gap.",
+      leftTable: {
+        name: "po_receipt_lines",
+        columns: ["sku", "units", "invoice_cost", "cube_ft3_per_unit", "duty_rate", "selling_price"],
+        rows: [
+          ["LAMP-BIG", 200, 20, 2, 0.25, 59],
+          ["CANDLE-SM", 2000, 3, 0.1, 0.05, 14]
+        ]
+      },
+      modes: [
+        {
+          id: "invoice",
+          label: "Invoice cost",
+          sqlSnippet: "SELECT sku, invoice_cost AS unit_cost,\n  1 - invoice_cost / selling_price AS gross_margin\nFROM po_receipt_lines;",
+          outputColumns: ["sku", "unit_cost", "gross_margin"],
+          outputRows: [["LAMP-BIG", "$20.00", "66.1%"], ["CANDLE-SM", "$3.00", "78.6%"]],
+          status: "warn",
+          metricReadout: { label: "Lamp margin", value: "66.1%" }
+        },
+        {
+          id: "per-unit-freight",
+          label: "Freight spread per unit",
+          sqlSnippet: "-- $3,000 freight ÷ 2,200 units = $1.36 each\nSELECT sku,\n  (invoice_cost * (1 + duty_rate) + 3000.0 / 2200) * 1.02 AS unit_cost\nFROM po_receipt_lines;",
+          outputColumns: ["sku", "unit_cost", "gross_margin"],
+          outputRows: [["LAMP-BIG", "$26.89", "54.4%"], ["CANDLE-SM", "$4.60", "67.1%"]],
+          status: "warn",
+          metricReadout: { label: "Lamp margin", value: "54.4%", delta: "candle overcharged" }
+        },
+        {
+          id: "landed-by-cube",
+          label: "Landed, freight by cube",
+          sqlSnippet: "-- $3,000 ÷ 600 ft3 = $5 per ft3 of cube\nSELECT sku,\n  (invoice_cost * (1 + duty_rate) + 5 * cube_ft3_per_unit) * 1.02 AS unit_cost\nFROM po_receipt_lines;",
+          outputColumns: ["sku", "unit_cost", "gross_margin"],
+          outputRows: [["LAMP-BIG", "$35.70", "39.5%"], ["CANDLE-SM", "$3.72", "73.4%"]],
+          status: "ok",
+          metricReadout: { label: "Lamp margin", value: "39.5%", delta: "−26.6 pp vs invoice" },
+          highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "gmv-vs-net-revenue-take-rate",
+    term: "Marketplace GMV vs. Net Revenue (Take Rate)",
+    aka: ["take rate", "gross merchandise value", "marketplace net revenue", "rake"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "GMV is sellers' sales passing through; marketplace revenue is GMV × take rate.",
+    definition: "Gross merchandise value is the total value of goods sold through a marketplace, most of which belongs to third-party sellers and passes through to them. The marketplace's own revenue is its take (commissions, fees, payments and advertising), so net revenue equals GMV times the take rate, and where the platform acts as an agent under revenue-recognition rules only that portion is recognized as revenue. Valuation multiples, growth rates and margin ratios belong on net revenue, while GMV is a scale and liquidity indicator.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Unit Economics & Marketplaces",
+      voiceId: "peter-fader",
+      traditionNote: "Applies the customer-centric discipline of valuing a business on the economics it actually captures rather than on headline volume."
+    },
+    typicalValues: [
+      "Take rate = marketplace net revenue ÷ GMV, reported with its parts (commission, fees, ads, payments).",
+      "First-party sales count as revenue at full value; third-party sales contribute only the take.",
+      "Growth check: when GMV and net revenue growth diverge, the take rate or the category mix moved."
+    ],
+    implementationNotes: [
+      "Split order lines into first-party and third-party and model fees and commissions on each third-party line.",
+      "Compute GMV, net revenue and take rate by category and period in the metric layer.",
+      "Apply revenue multiples and margin ratios to net revenue only.",
+      "Separate take-rate changes from fee changes and from mix shifts between categories."
+    ],
+    antiPatterns: [
+      "Applying a revenue multiple to GMV.",
+      "Expressing marketing as % of GMV and comparing it with retailers' % of revenue.",
+      "Mixing first-party revenue and third-party GMV in one revenue line.",
+      "Celebrating GMV growth while the take rate falls."
+    ],
+    triggerPhrases: [
+      "GMV vs revenue",
+      "marketplace take rate",
+      "what is our real revenue",
+      "valuation on GMV",
+      "commission revenue"
+    ],
+    companionTerms: ["gross-to-net-revenue-waterfall", "metric-registry", "marketplace-supply-demand-liquidity"],
+    relatedTerms: ["cm1-cm2-cm3-contribution-tiers", "derived-vs-ratio-metric-order", "channel-mix-shift-aov-illusion", "contribution-margin-unit-econ"],
+    promptRule: "Report marketplace revenue as GMV × take rate and compute growth, margins and multiples on net revenue.",
+    promptAvoid: "GMV presented or valued as company revenue.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "$10M of GMV yields $1.3M of net revenue at a 13% take rate and $0.9M after payments and support. Cutting fees lifts GMV 20% to $12M, yet net revenue falls to $1.26M and contribution to $0.78M.",
+      modes: [
+        {
+          id: "current-fees",
+          label: "Current fees",
+          steps: [
+            { label: "GMV ($)", count: 10000000, pctOfStart: 100, dropoffNote: "seller proceeds pass through" },
+            { label: "Net revenue (take)", count: 1300000, pctOfStart: 13, dropoffNote: "commission 10%, fees 1.5%, ads 1.5% of GMV" },
+            { label: "After payment processing and support", count: 900000, pctOfStart: 9, dropoffNote: "payments 2.9% of GMV, support $110,000" }
+          ],
+          headlineMetric: { label: "Take rate", value: "13.0%" }
+        },
+        {
+          id: "fee-cut",
+          label: "Fee cut, GMV +20%",
+          steps: [
+            { label: "GMV ($)", count: 12000000, pctOfStart: 100 },
+            { label: "Net revenue (take)", count: 1260000, pctOfStart: 10.5, dropoffNote: "take rate cut to 10.5%" },
+            { label: "After payment processing and support", count: 780000, pctOfStart: 6.5, dropoffNote: "payments 2.9% of GMV, support $132,000" }
+          ],
+          headlineMetric: { label: "Take rate", value: "10.5% (net revenue −3%)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "first-order-profitability-vs-payback",
+    term: "First-Order Contribution vs. Cohort Payback Window",
+    aka: ["first-order profitability", "cohort payback", "payback window", "first-order CM3"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Whether a new customer must pay back on the first order or within a 60–180 day repeat window.",
+    definition: "A brand can require each new customer to be profitable on the first order after acquisition cost (first-order CM3 at or above zero), or accept a first-order loss that repeat purchases recover within a payback window. Longer windows allow more aggressive acquisition but tie up cash and rest on repeat behavior that varies by cohort and channel, so the window should follow cash runway, cost of capital and how reliable the observed repeat curves are. Measure payback on contribution net of returns, cumulatively per acquisition cohort, against fully loaded CAC.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Unit Economics & Marketplaces",
+      voiceId: "peter-fader",
+      traditionNote: "Comes from the customer-centric practice of valuing acquisition on the forecast future behavior of each cohort rather than on the first transaction alone."
+    },
+    typicalValues: [
+      "First-order CM3 = first-order CM2 − CAC; payback day = first day cumulative CM2 per acquired customer reaches CAC.",
+      "Report payback at 30, 60, 90 and 180 days by acquisition channel and month.",
+      "Use shorter windows when cash is tight or curves are young, longer only when several cohorts confirm the repeat rate."
+    ],
+    implementationNotes: [
+      "Build an acquisition-cohort table with fully loaded CAC per channel and month.",
+      "Accumulate contribution per customer by days since first order, net of returns.",
+      "Find each cohort's payback day, compare it with the policy window, and forecast young cohorts with BG/NBD-style models.",
+      "Set channel bid caps from the first-order loss the window allows."
+    ],
+    antiPatterns: [
+      "Computing payback on revenue instead of contribution.",
+      "Using blended CAC that includes organic customers.",
+      "Assuming last year's repeat curve for a cohort bought through a new discount-heavy channel.",
+      "Approving a 12-month payback with a 6-month cash runway."
+    ],
+    triggerPhrases: [
+      "should first orders be profitable",
+      "CAC payback period",
+      "how long to recoup acquisition cost",
+      "we lose money on the first order",
+      "acceptable payback for new customers"
+    ],
+    companionTerms: ["ltv-to-cac-ratio-payback", "cm1-cm2-cm3-contribution-tiers", "cac-blended-vs-paid-incremental"],
+    relatedTerms: ["bg-nbd-buy-til-you-die", "cohort-quality-degradation", "repeat-purchase-rate-interpurchase", "discount-hunter-adverse-selection"],
+    promptRule: "Set acquisition limits from first-order CM3 or a cohort payback window on cumulative contribution against fully loaded CAC.",
+    promptAvoid: "payback measured on revenue or blended CAC.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "Cumulative contribution per customer as % of CAC. With a long-run 200% and half reached at day 90, the cohort pays back at day 90. A weak-repeat cohort (120%, midpoint day 120) has recovered only 60% of CAC at day 120.",
+      xLabel: "Days since first order",
+      yLabel: "Cumulative CM2 per customer (% of CAC)",
+      xRange: [0, 365],
+      yRange: [0, 250],
+      formulaId: "sigmoid-response",
+      sliders: [
+        { id: "midpoint", label: "Day reaching half of long-run value", min: 30, max: 200, step: 5, defaultValue: 90, unit: "days" },
+        { id: "ceiling", label: "Long-run contribution", min: 60, max: 250, step: 10, defaultValue: 200, unit: "% of CAC" },
+        { id: "steepness", label: "Repeat ramp speed", min: 0.01, max: 0.1, step: 0.005, defaultValue: 0.03 }
+      ],
+      presets: [
+        { label: "Base cohort", values: { midpoint: 90, ceiling: 200 } },
+        { label: "Strong repeat", values: { midpoint: 75, ceiling: 240 } },
+        { label: "Weak repeat", values: { midpoint: 120, ceiling: 120 } }
+      ],
+      readouts: [
+        { id: "atMid", label: "Recovered by the midpoint day", unit: "% of CAC" },
+        { id: "x90", label: "Day reaching 90% of long-run value", unit: "days" }
+      ]
+    }
+  },
+  {
+    slug: "channel-mix-shift-aov-illusion",
+    term: "Channel / Category Mix-Shift Illusion",
+    aka: ["channel mix dilution", "rate vs mix decomposition", "AOV mix shift", "mix-adjusted AOV"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Blended AOV or margin falls because a cheap channel grew faster, not because a segment fell.",
+    definition: "A blended metric such as AOV, margin or conversion is a weighted average of segment rates, so it moves when segment weights change even if every segment's rate is flat or rising. When a lower-AOV channel (marketplace, app promotions, a new low-price category) grows faster than the rest, overall AOV falls with no decline inside any segment. A rate-versus-mix decomposition splits the change into the part from segment rates and the part from segment shares before anyone diagnoses pricing or merchandising.",
+    voiceLineage: {
+      primaryVoice: "Byron Sharp · Unit Economics & Marketplaces",
+      voiceId: "sharp-binet",
+      traditionNote: "Uses the marketing-science habit of reading aggregate brand metrics as composites of buyer and channel segments whose shifting weights drive the totals."
+    },
+    typicalValues: [
+      "Rate effect = Σ (new rate − old rate) × old share; mix effect = Σ (new share − old share) × new rate; they sum to the total change.",
+      "Decompose any blended AOV, margin or conversion change larger than its normal week-to-week noise before reporting it.",
+      "Mix-adjusted rate: hold segment shares at the prior period's values."
+    ],
+    implementationNotes: [
+      "Compute the metric by segment (channel, category, device) for both periods, with each segment's share of orders.",
+      "Split the total change into rate and mix effects with the formulas above.",
+      "Show mix-adjusted AOV next to blended AOV on dashboards.",
+      "Investigate pricing or merchandising only for the rate component."
+    ],
+    antiPatterns: [
+      "Blaming a price change for an AOV drop driven by marketplace growth.",
+      "Comparing blended conversion across periods with different device mixes.",
+      "Averaging segment AOVs without weighting by orders.",
+      "Targeting blended margin while the growth plan shifts mix toward low-margin channels."
+    ],
+    triggerPhrases: [
+      "AOV dropped but nothing changed",
+      "margin fell overall but not in any category",
+      "why did average order value fall",
+      "channel growth diluting AOV",
+      "is it mix or rate"
+    ],
+    companionTerms: ["simpsons-paradox", "average-order-value-vs-units", "avg-of-averages-simpson-sql"],
+    relatedTerms: ["yule-simpson-aggregation-check", "ecological-fallacy", "gmv-vs-net-revenue-take-rate", "cohort-vs-calendar-aggregation"],
+    promptRule: "Decompose blended AOV, margin or conversion changes into rate and mix effects by segment before diagnosing them.",
+    promptAvoid: "explaining blended metric moves without a mix decomposition.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Blended AOV falls 10.8%, from $81.00 to $72.29, while AOV rose 2.2% in both channels. Marketplace orders tripled, so the mix effect (−$10.51) swamps the rate effect (+$1.80).",
+      leftTable: {
+        name: "orders_by_channel",
+        columns: ["quarter", "channel", "orders", "revenue"],
+        rows: [
+          ["Q1", "web", 8000, 720000],
+          ["Q1", "marketplace", 2000, 90000],
+          ["Q2", "web", 8000, 736000],
+          ["Q2", "marketplace", 6000, 276000]
+        ]
+      },
+      modes: [
+        {
+          id: "blended",
+          label: "Blended AOV",
+          sqlSnippet: "SELECT quarter, SUM(revenue) / SUM(orders) AS aov\nFROM orders_by_channel GROUP BY quarter;",
+          outputColumns: ["quarter", "aov"],
+          outputRows: [["Q1", "$81.00"], ["Q2", "$72.29"]],
+          status: "error",
+          metricReadout: { label: "Blended AOV", value: "$72.29", delta: "−10.8%" }
+        },
+        {
+          id: "by-channel",
+          label: "AOV by channel",
+          sqlSnippet: "SELECT channel,\n  SUM(revenue) FILTER (WHERE quarter = 'Q1') / SUM(orders) FILTER (WHERE quarter = 'Q1') AS q1_aov,\n  SUM(revenue) FILTER (WHERE quarter = 'Q2') / SUM(orders) FILTER (WHERE quarter = 'Q2') AS q2_aov\nFROM orders_by_channel GROUP BY channel;",
+          outputColumns: ["channel", "q1_aov", "q2_aov"],
+          outputRows: [["web", "$90.00", "$92.00"], ["marketplace", "$45.00", "$46.00"]],
+          status: "ok",
+          metricReadout: { label: "Within-channel AOV", value: "+2.2% in each channel" }
+        },
+        {
+          id: "rate-mix",
+          label: "Rate vs mix",
+          sqlSnippet: "-- rate = Σ (q2_aov − q1_aov) × q1_share\n-- mix  = Σ (q2_share − q1_share) × q2_aov\nSELECT component, effect FROM aov_bridge;",
+          outputColumns: ["component", "effect"],
+          outputRows: [["Rate effect", "+$1.80"], ["Mix effect", "−$10.51"], ["Total change", "−$8.71"]],
+          status: "ok",
+          metricReadout: { label: "Mix effect", value: "−$10.51", delta: "rate +$1.80" },
+          highlightRows: [1]
+        }
+      ]
+    }
+  },
+  {
+    slug: "marketplace-supply-demand-liquidity",
+    term: "Marketplace Search-to-Fill Liquidity & Zero-Result Rate",
+    aka: ["marketplace liquidity", "search-to-fill rate", "zero-result rate", "supply-constrained market"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Share of searches that end in a match, by geo and category, to tell supply from demand limits.",
+    definition: "Liquidity is the probability that a buyer's search or request finds a suitable listing and converts (search-to-fill), with the zero-result rate as its sharpest failure signal. Measured by geography and category, it shows whether growth is supply-constrained (many searches, few results, listings that book quickly) or demand-constrained (plenty of listings, low utilization, idle supply). Aggregate GMV hides this, because one dense metro can mask dozens of thin markets where buyers churn after empty searches.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Unit Economics & Marketplaces",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Follows the growth-loop tradition of treating a marketplace as two linked loops, where the constrained side in each geo and category decides which investment compounds."
+    },
+    typicalValues: [
+      "Search-to-fill = searches ending in a transaction within a window ÷ searches; zero-result rate = searches with no results ÷ searches.",
+      "Pair with supply utilization (share of listings or providers that transacted) to find the constrained side.",
+      "Read by geo × category cell weighted by search volume, not as one global rate."
+    ],
+    implementationNotes: [
+      "Log every search with geo, category, result count and session outcome.",
+      "Compute zero-result rate, search-to-fill and listing utilization per geo × category each week.",
+      "Classify cells: high zero-result with high utilization is supply-constrained; low utilization with low fill is demand-constrained.",
+      "Route supply acquisition or demand marketing by cell and re-measure."
+    ],
+    antiPatterns: [
+      "Buying demand in markets where many searches return nothing.",
+      "Reporting one global conversion rate that hides thin markets.",
+      "Counting a search with irrelevant results as filled.",
+      "Recruiting more sellers into markets where existing listings already sit idle."
+    ],
+    triggerPhrases: [
+      "are we supply or demand constrained",
+      "searches with no results",
+      "buyers can't find listings",
+      "which markets need more sellers",
+      "marketplace growth stalled in some cities"
+    ],
+    companionTerms: ["gmv-vs-net-revenue-take-rate", "growth-loops-vs-funnels", "network-effects-sutva"],
+    relatedTerms: ["funnel-conversion-window", "path-analysis-sankey", "cohort-vs-calendar-aggregation", "channel-mix-shift-aov-illusion"],
+    promptRule: "Measure search-to-fill, zero-result rate and supply utilization per geo × category to pick the constrained side.",
+    promptAvoid: "one global marketplace conversion rate.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Same marketplace, two lenses. Five geo × category cells return nothing on 15%+ of searches while 82–95% of their listings book: add supply there. Three tutoring cells book under 35% of listings: they need demand.",
+      rowLabels: ["Metro A", "Metro B", "Suburb C", "Rural D"],
+      colLabels: ["Home repair", "Cleaning", "Tutoring"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "zero-result",
+          label: "Zero-result rate",
+          cells: [
+            [
+              { value: 3, display: "3%", detail: "Dense supply." },
+              { value: 5, display: "5%", detail: "Dense supply." },
+              { value: 8, display: "8%", detail: "Results exist but rarely book (see utilization)." }
+            ],
+            [
+              { value: 6, display: "6%", detail: "Healthy." },
+              { value: 18, display: "18%", detail: "Searches outrun listings.", state: "warn" },
+              { value: 4, display: "4%", detail: "Plenty of listings." }
+            ],
+            [
+              { value: 22, display: "22%", detail: "Too few providers for the searches.", state: "warn" },
+              { value: 9, display: "9%", detail: "Borderline." },
+              { value: 30, display: "30%", detail: "Severe supply gap.", state: "warn" }
+            ],
+            [
+              { value: 41, display: "41%", detail: "Buyers churn after empty searches.", state: "warn" },
+              { value: 35, display: "35%", detail: "Severe supply gap.", state: "warn" },
+              { value: 12, display: "12%", detail: "Supply exists but demand is thin." }
+            ]
+          ],
+          summaryReadout: { label: "Supply-constrained cells (zero-result 15%+)", value: "5 of 12" }
+        },
+        {
+          id: "utilization",
+          label: "Listing utilization",
+          cells: [
+            [
+              { value: 48, display: "48%", detail: "Balanced." },
+              { value: 38, display: "38%", detail: "Some idle supply." },
+              { value: 22, display: "22%", detail: "Idle tutors: demand-constrained.", state: "pruned" }
+            ],
+            [
+              { value: 55, display: "55%", detail: "Balanced." },
+              { value: 82, display: "82%", detail: "Listings book fast: supply is tight.", state: "warn" },
+              { value: 30, display: "30%", detail: "Idle tutors: demand-constrained.", state: "pruned" }
+            ],
+            [
+              { value: 88, display: "88%", detail: "Nearly every provider booked.", state: "warn" },
+              { value: 60, display: "60%", detail: "Balanced." },
+              { value: 91, display: "91%", detail: "Nearly every tutor booked.", state: "warn" }
+            ],
+            [
+              { value: 95, display: "95%", detail: "Fully booked supply.", state: "warn" },
+              { value: 90, display: "90%", detail: "Fully booked supply.", state: "warn" },
+              { value: 25, display: "25%", detail: "Idle tutors: demand-constrained.", state: "pruned" }
+            ]
+          ],
+          summaryReadout: { label: "Demand-constrained cells (utilization under 35%)", value: "3 of 12" }
+        }
+      ]
     }
   }
 ];

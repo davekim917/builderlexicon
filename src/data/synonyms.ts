@@ -36,6 +36,10 @@ export const SYNONYMS: readonly SynonymEntry[] = [
   { phrases: ['bm25-plus-dense'], slugs: ['rag-chunking-hybrid-search'] },
   { phrases: ['multi-run-consistency'], slugs: ['pass-at-k-vs-pass-power-k'] },
   { phrases: ['scratchpad-file-offload', 'subagent-clean-context'], slugs: ['context-offloading-isolation'] },
+  { phrases: ['fader-hardie-clv'], slugs: ['bg-nbd-buy-til-you-die'] },
+  { phrases: ['persuadables-targeting'], slugs: ['churn-propensity-vs-uplift'] },
+  { phrases: ['pymc-marketing', 'robyn'], slugs: ['marketing-mix-modeling-mmm'] },
+  { phrases: ['incremental-roas', 'iroas'], slugs: ['marginal-roas-vs-blended-roas'] },
   // Statistics & experimentation
   { phrases: ['only looking at active customers', 'excluding churned', 'only successful companies'], slugs: ['survivorship-bias', 'selection-bias-truncation'] },
   { phrases: ['overall rate dropped but every segment improved', 'mix shift', 'segment reversal'], slugs: ['simpsons-paradox', 'confounding-backdoor-criterion'] },
