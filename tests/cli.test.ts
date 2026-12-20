@@ -30,8 +30,8 @@ describe('/cli/builderlexicon.mjs against a live server', () => {
     const g = await run(['get', 'scd-type-2']);
     expect(g.stdout).toContain('Agent anti-patterns:');
     const d = await run(['domains']);
-    // v2 contract: 12 domains.
-    expect(d.stdout.trim().split('\n')).toHaveLength(12);
+    // v2 contract: 12 domains. Contract change (PR A): +product-management domain (18 terms, 2 voices): 13.
+    expect(d.stdout.trim().split('\n')).toHaveLength(13);
     const miss = await run(['get', 'fanout-jion']);
     expect(miss.code).toBe(1);
     expect(miss.stderr).toMatch(/did you mean: fanout-join/);

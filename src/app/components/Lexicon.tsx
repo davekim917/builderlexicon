@@ -1,4 +1,4 @@
-import { forwardRef, useState } from 'react';
+import { forwardRef, useRef, useState } from 'react';
 import { DOMAINS, getDomain } from '../../data/domains';
 import { getVoice } from '../../data/voices';
 import type { DomainSlug, VoiceId } from '../../data/types';
@@ -7,6 +7,7 @@ import { getCardCtaLabel } from '../../components/demos/cardCta';
 import type { DomainChoice, VoiceChoice } from '../../lib/voiceFilter';
 import { MATRIX, archetypeOf, type CompactEntry } from '../catalog';
 import { prefetchTerm } from '../termStore';
+import { usePillStrip } from '../pillStrip';
 import { DomainPill, HeartButton, HeartIcon, Kbd, domainStyle } from './ui';
 import { VoiceFilter as VoicePicker } from './VoiceFilter';
 
@@ -37,6 +38,8 @@ export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function F
   ref,
 ) {
   const urlVoice = voice !== 'all' ? `?voice=${voice}` : '';
+  const pillsRef = useRef<HTMLDivElement>(null);
+  const strip = usePillStrip(pillsRef, domainPage ?? filter);
   return (
     <div className="filter-bar" role="search">
       <div className="wrap filter-inner">
@@ -74,41 +77,63 @@ export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function F
           </label>
           <VoicePicker matrix={MATRIX} domain={menuDomain(filter, domainPage)} voice={voice} onPick={onVoice} />
         </div>
-        <div className="pills" role="toolbar" aria-label="Filter by domain">
-          {domainPage ? (
-            <a className="pill press" href={`/${urlVoice}`}>
-              All
-            </a>
-          ) : (
-            <button type="button" className="pill press" aria-pressed={filter === 'all'} onClick={() => onFilter('all')}>
-              All
+        <div className="pills-wrap">
+          {/* Mouse affordance for the overflowing strip (CSS shows it on fine pointers only); keyboard
+              users Tab through the pills, so the buttons stay out of the tab order. */}
+          {(strip.fade === 'start' || strip.fade === 'both') && (
+            <button type="button" className="pills-nav pills-nav-prev" aria-label="Scroll domains left" tabIndex={-1} onClick={() => strip.step(-1)}>
+              <Chevron dir="left" />
             </button>
           )}
-          {DOMAINS.map((d) => {
-            const label = (
-              <>
-                <span className="dot" aria-hidden="true" />
-                {d.shortName}
-              </>
-            );
-            return domainPage ? (
-              <a key={d.id} className="pill press" style={domainStyle(d.id)} href={`/domains/${d.id}${urlVoice && MATRIX.cell.get(`${d.id}|${voice}`) ? urlVoice : ''}`} aria-current={d.id === domainPage ? 'page' : undefined} title={d.name}>
-                {label}
+          {(strip.fade === 'end' || strip.fade === 'both') && (
+            <button type="button" className="pills-nav pills-nav-next" aria-label="Scroll domains right" tabIndex={-1} onClick={() => strip.step(1)}>
+              <Chevron dir="right" />
+            </button>
+          )}
+          <div className="pills" role="toolbar" aria-label="Filter by domain" ref={pillsRef}>
+            {domainPage ? (
+              <a className="pill press" href={`/${urlVoice}`}>
+                All
               </a>
             ) : (
-              <button type="button" key={d.id} className="pill press" style={domainStyle(d.id)} aria-pressed={filter === d.id} onClick={() => onFilter(filter === d.id ? 'all' : d.id)} title={d.name}>
-                {label}
+              <button type="button" className="pill press" aria-pressed={filter === 'all'} onClick={() => onFilter('all')}>
+                All
               </button>
-            );
-          })}
-          <button type="button" className="pill press pill-saved" aria-pressed={filter === 'saved'} onClick={() => onFilter(filter === 'saved' ? 'all' : 'saved')}>
-            <HeartIcon filled={savedCount > 0} /> Saved <span className="tabular">({savedCount})</span>
-          </button>
+            )}
+            {DOMAINS.map((d) => {
+              const label = (
+                <>
+                  <span className="dot" aria-hidden="true" />
+                  {d.shortName}
+                </>
+              );
+              return domainPage ? (
+                <a key={d.id} className="pill press" style={domainStyle(d.id)} href={`/domains/${d.id}${urlVoice && MATRIX.cell.get(`${d.id}|${voice}`) ? urlVoice : ''}`} aria-current={d.id === domainPage ? 'page' : undefined} title={d.name}>
+                  {label}
+                </a>
+              ) : (
+                <button type="button" key={d.id} className="pill press" style={domainStyle(d.id)} aria-pressed={filter === d.id} onClick={() => onFilter(filter === d.id ? 'all' : d.id)} title={d.name}>
+                  {label}
+                </button>
+              );
+            })}
+            <button type="button" className="pill press pill-saved" aria-pressed={filter === 'saved'} onClick={() => onFilter(filter === 'saved' ? 'all' : 'saved')}>
+              <HeartIcon filled={savedCount > 0} /> Saved <span className="tabular">({savedCount})</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
   );
 });
+
+function Chevron({ dir }: { dir: 'left' | 'right' }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 function DemoBadge({ label }: { label: string }) {
   return (

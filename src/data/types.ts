@@ -18,7 +18,8 @@ export type DomainSlug =
   | 'agentic-systems-evals'
   | 'product-behavior-analytics'
   | 'customer-segmentation-churn-clv'
-  | 'ecommerce-retail-marketing-analytics';
+  | 'ecommerce-retail-marketing-analytics'
+  | 'product-management';
 
 /** Back-compat alias used throughout the app. */
 export type DomainId = DomainSlug;
@@ -38,7 +39,9 @@ export type VoiceId =
   | 'context-security-practitioners'
   | 'peter-fader'
   | 'brian-balfour-reforge'
-  | 'sharp-binet';
+  | 'sharp-binet'
+  | 'rachitsky-saarinen'
+  | 'torres-singer';
 
 export interface Voice {
   id: VoiceId;

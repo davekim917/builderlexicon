@@ -20,7 +20,8 @@ function contrast(a: string, b: string) {
 }
 
 describe('domains & voices', () => {
-  it('ships the 12 spec domains in order with the spec §5.1 accent tokens', () => {
+  // Contract change (PR A): +product-management domain (18 terms, 2 voices): appended 13th with a fuchsia accent.
+  it('ships the 12 spec domains in order with the spec §5.1 accent tokens, then product-management', () => {
     expect(DOMAINS.map((d) => [d.id, d.accent])).toEqual([
       ['data-engineering', '#B45309'],
       ['data-modeling-architecture', '#9A3412'],
@@ -34,6 +35,7 @@ describe('domains & voices', () => {
       ['product-behavior-analytics', '#047857'],
       ['customer-segmentation-churn-clv', '#15803D'],
       ['ecommerce-retail-marketing-analytics', '#A16207'],
+      ['product-management', '#A21CAF'],
     ]);
   });
 
@@ -45,8 +47,8 @@ describe('domains & voices', () => {
     }
   });
 
-  it('registers the 15 canonical voices and every domain names only registered voices', () => {
-    expect(VOICES).toHaveLength(15);
+  it('registers the 17 canonical voices and every domain names only registered voices', () => {
+    expect(VOICES).toHaveLength(17); // Contract change (PR A): +product-management domain (18 terms, 2 voices)
     const ids = new Set(VOICES.map((v) => v.id));
     for (const d of DOMAINS) for (const v of d.canonicalVoices) expect(ids.has(v), `${d.id} → ${v}`).toBe(true);
   });
@@ -69,6 +71,9 @@ describe('domains & voices', () => {
       'brian-balfour-reforge': ['product-behavior-analytics', 'Growth loops, retention & funnels'],
       'peter-fader': ['customer-segmentation-churn-clv', 'Customer base audits & CLV'],
       'sharp-binet': ['ecommerce-retail-marketing-analytics', 'Brand growth, MMM & attribution'],
+      // Contract change (PR A): +product-management domain (18 terms, 2 voices) (approved registry entries; not in the v3 §1.3 table).
+      'rachitsky-saarinen': ['product-management', 'Product leadership & craft shipping'],
+      'torres-singer': ['product-management', 'Continuous discovery & Shape Up'],
     });
     // Filter order groups by primary domain in canonical domain order.
     const domainIdx = (id: string) => DOMAINS.findIndex((d) => d.id === VOICES.find((v) => v.id === id)!.primaryDomain);
@@ -85,10 +90,11 @@ describe('domains & voices', () => {
 
 describe('spec §6 master catalog', () => {
   // Contract change (v3 PR 2): the catalog gains the 129 v3 spec §3.3 rows for Domains 1–3 (+48, +33, +48).
-  it('indexes 825 unique slugs (80 · 65 · 80 · 60 · 70 · 60 · 75 · 80 · 80 · 60 · 55 · 60), all mapped to a known archetype', () => {
-    expect(CATALOG).toHaveLength(825);
-    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(825);
-    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60]);
+  // Contract change (PR A): +product-management domain (18 terms, 2 voices): 18 hand-authored rows appended.
+  it('indexes 843 unique slugs (80 · 65 · 80 · 60 · 70 · 60 · 75 · 80 · 80 · 60 · 55 · 60 · 18), all mapped to a known archetype', () => {
+    expect(CATALOG).toHaveLength(843);
+    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(843);
+    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 18]);
     for (const e of CATALOG) expect(ARCHETYPE_FIXTURES[e.archetype], e.slug).toBeDefined();
   });
 
@@ -122,10 +128,13 @@ const V1_SLUGS = [
 describe('live catalog (v3 PR 5: all 12 domains expanded, 825 terms)', () => {
   // Contract change (v3 PR 3): Domains 4–6 grow to 60 / 70 / 60 (v3 spec §3.2).
   // Contract change (v3 PR 4): Domains 7–9 grow to 75 / 80 / 80; Domains 10–12 stay at 32 until PR 5.
-  it('ships all 825 terms: Domains 1–9 at 80 / 65 / 80 / 60 / 70 / 60 / 75 / 80 / 80, Domains 10–12 at 60 / 55 / 60; every domain is wired', () => {
-    expect(TERMS).toHaveLength(825);
-    expect(slugs.size).toBe(825);
-    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60]);
+  // Contract change (PR A): +product-management domain (18 terms, 2 voices).
+  it('ships all 843 terms: Domains 1–9 at 80 / 65 / 80 / 60 / 70 / 60 / 75 / 80 / 80, Domains 10–12 at 60 / 55 / 60, Domain 13 at 18; every domain is wired', () => {
+    expect(TERMS).toHaveLength(843);
+    expect(slugs.size).toBe(843);
+    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 18]);
+    // Hand-authored post-v3 domain: live terms equal its catalog rows, in order.
+    expect(TERMS_BY_DOMAIN['product-management'].map((t) => t.slug)).toEqual(CATALOG.filter((e) => e.domain === 'product-management').map((e) => e.slug));
     expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));
     // Domains 1–3 hold exactly their catalog rows (v2 §6 + v3 §3.3), in catalog order.
     for (const d of DOMAINS.slice(0, 3)) expect(TERMS_BY_DOMAIN[d.id].map((t) => t.slug), d.id).toEqual(CATALOG.filter((e) => e.domain === d.id).map((e) => e.slug));

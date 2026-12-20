@@ -48,7 +48,7 @@ export const TOOLS: ToolDef[] = [
     name: 'list_domains',
     outputSchema: listDomainsOutputSchema,
     title: 'List lexicon domains',
-    description: `List the ${DOMAINS.length} ${BRAND.name} domains with term counts, canonical practitioner voices and up to 3 sample term slugs.`,
+    description: `List every ${BRAND.name} domain with term counts, canonical practitioner voices and up to 3 sample term slugs.`,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => ({
       result: {

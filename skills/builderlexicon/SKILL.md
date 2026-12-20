@@ -1,15 +1,16 @@
 ---
 name: builderlexicon
-description: Look up exact data, analytics, ML, and AI engineering vocabulary, interactive specs, and agent anti-patterns from builderlexicon.com before designing, building, or auditing data/AI work.
+description: Look up exact data, analytics, ML, and AI engineering vocabulary, plus product management terms, interactive specs, and agent anti-patterns from builderlexicon.com before designing, building, or auditing data, AI, or product work.
 ---
 
 # BuilderLexicon (builderlexicon.com)
 
-Use exact practitioner vocabulary instead of vague descriptions when building or reviewing pipelines, data models, metrics, experiments, forecasts, ML systems, or AI agents. **Never dump the catalog into context** — query on demand.
+Use exact practitioner vocabulary instead of vague descriptions when building or reviewing pipelines, data models, metrics, experiments, forecasts, ML systems, AI agents, or product specs. **Never dump the catalog into context** — query on demand.
 
 ## When to Trigger
 - Before designing or coding SQL models, dbt DAGs, data pipelines, data contracts, metrics, A/B tests, forecasts, ML pipelines, RAG systems, or AI agents.
-- When a user request uses vague phrasing ("fix double counting", "predict churn", "make our warehouse AI-ready", "reduce hallucinations").
+- Before writing discovery plans, roadmaps, prioritization calls, PR/FAQs, PMF assessments, or AI/data product specs.
+- When a user request uses vague phrasing ("fix double counting", "predict churn", "reduce hallucinations", "do we have product-market fit?").
 - When reviewing a PR, schema, or agent architecture for silent failure modes.
 - Skip for simple, off-domain, or already-specific prompts.
 
@@ -33,8 +34,9 @@ Use exact practitioner vocabulary instead of vague descriptions when building or
 10. `product-behavior-analytics` — Product & Behavior Analytics
 11. `customer-segmentation-churn-clv` — Customer Segmentation, Churn & CLV
 12. `ecommerce-retail-marketing-analytics` — E-commerce, Retail & Marketing Analytics
+13. `product-management` — Product Management & Data Products
 
-The founding domains cover data and AI work; BuilderLexicon is expanding into software engineering, system design, product, and UX. Need live term counts? Call `list_domains`.
+Domains span data, AI, and product management; software engineering, system design, and UX are next. Need live term counts? Call `list_domains`.
 
 ## On-Demand Lookup Loop
 1. **Reframe first:** Call `reframe_request({ request, maxTerms: 6 })` on any vague user ask to map symptoms to exact term slugs.

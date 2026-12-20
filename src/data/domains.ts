@@ -1,7 +1,7 @@
 import type { Domain, DomainSlug } from './types';
 
 /**
- * The 12 v2 domains (spec §1 / §5.1), in catalog order. Accents are the spec's WCAG-AA
+ * Domains in catalog order: the 12 v2 domains (spec §1 / §5.1), then post-v3 additions appended. Accents are the spec's WCAG-AA
  * tokens (≥ 4.5:1 on #FFFFFF and #F7F5F0); dark accents are ≥ 4.5:1 on the dark card.
  * tests/schema.test.ts enforces both contrast floors.
  */
@@ -137,6 +137,17 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FEFCE8',
     accentDark: '#FACC15',
     canonicalVoices: ['sharp-binet', 'peter-fader'],
+  },
+  {
+    id: 'product-management',
+    slug: 'product-management',
+    name: 'Product Management & Data Products',
+    shortName: 'Product Mgmt',
+    description: 'Discovery, prioritization, shaping and shipping — where roadmaps fill with output that never moves an outcome.',
+    accent: '#A21CAF',
+    tint: '#FDF4FF',
+    accentDark: '#F0ABFC',
+    canonicalVoices: ['rachitsky-saarinen', 'torres-singer', 'chad-sanderson', 'brian-balfour-reforge'],
   },
 ];
 

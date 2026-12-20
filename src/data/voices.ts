@@ -20,6 +20,8 @@ export const VOICES: readonly Voice[] = [
   { id: 'peter-fader', label: 'Peter Fader', practitioners: 'Peter Fader', tradition: 'Customer centricity, the customer-base audit and probabilistic CLV models.', primaryDomain: 'customer-segmentation-churn-clv', descriptor: 'Customer base audits & CLV' },
   { id: 'brian-balfour-reforge', label: 'Brian Balfour / Reforge', practitioners: 'Brian Balfour / Reforge', tradition: 'Growth loops, activation and habit moments, retention curves, behavioral instrumentation.', primaryDomain: 'product-behavior-analytics', descriptor: 'Growth loops, retention & funnels' },
   { id: 'sharp-binet', label: 'Sharp · Binet', practitioners: 'Byron Sharp & Les Binet', tradition: 'Evidence-based marketing effectiveness: availability, brand vs. activation, share of voice, MMM.', primaryDomain: 'ecommerce-retail-marketing-analytics', descriptor: 'Brand growth, MMM & attribution' },
+  { id: 'rachitsky-saarinen', label: 'Lenny Rachitsky · Karri Saarinen', practitioners: 'Lenny Rachitsky & Karri Saarinen', tradition: 'Modern product leadership: outcome-first strategy, small teams shipping opinionated high-craft software, and building products in the AI era.', primaryDomain: 'product-management', descriptor: 'Product leadership & craft shipping' },
+  { id: 'torres-singer', label: 'Teresa Torres · Ryan Singer', practitioners: 'Teresa Torres & Ryan Singer', tradition: 'Continuous discovery through weekly customer touchpoints and opportunity solution trees, paired with fixed-time appetites, shaping and betting.', primaryDomain: 'product-management', descriptor: 'Continuous discovery & Shape Up' },
 ];
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as VoiceId[];
@@ -44,6 +46,8 @@ export const VOICE_TAXONOMY_ORDER: readonly VoiceId[] = [
   'brian-balfour-reforge',
   'peter-fader',
   'sharp-binet',
+  'rachitsky-saarinen',
+  'torres-singer',
 ];
 
 const byId = new Map(VOICES.map((v) => [v.id, v]));
@@ -85,6 +89,10 @@ const PERSON_TO_VOICE: Readonly<Record<string, VoiceId>> = {
   'Brian Balfour': 'brian-balfour-reforge',
   'Byron Sharp': 'sharp-binet',
   'Les Binet': 'sharp-binet',
+  'Lenny Rachitsky': 'rachitsky-saarinen',
+  'Karri Saarinen': 'rachitsky-saarinen',
+  'Teresa Torres': 'torres-singer',
+  'Ryan Singer': 'torres-singer',
 };
 
 /**
