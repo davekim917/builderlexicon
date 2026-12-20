@@ -218,7 +218,7 @@ const sitemap = await (await get('/sitemap.xml')).text();
 const pageRes = await get('/api/terms?limit=50&offset=0');
 check('deep links, filtered SSR, sitemap, /api/terms pagination', (fail) => {
   for (const d of deep) fail(d);
-  if (!/"voice":"rob-hyndman"/.test(filtered) || !/Voice: (<!-- -->)?<strong>Rob Hyndman<\/strong>/.test(filtered)) fail('?domain=&voice= deep link not server-rendered');
+  if (!/"voice":"rob-hyndman"/.test(filtered) || !/Source: (<!-- -->)?Rob Hyndman/.test(filtered)) fail('?domain=&voice= deep link not server-rendered');
   const locs = (sitemap.match(/<loc>/g) ?? []).length;
   if (locs !== 1 + DOMAINS.length + TERMS.length) fail(`sitemap has ${locs} URLs`);
   if (pageRes.status !== 200) fail(`/api/terms → ${pageRes.status}`);

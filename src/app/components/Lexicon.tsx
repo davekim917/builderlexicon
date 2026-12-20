@@ -9,7 +9,6 @@ import { MATRIX, archetypeOf, type CompactEntry } from '../catalog';
 import { prefetchTerm } from '../termStore';
 import { usePillStrip } from '../pillStrip';
 import { DomainPill, HeartButton, HeartIcon, Kbd, domainStyle } from './ui';
-import { VoiceFilter as VoicePicker } from './VoiceFilter';
 
 export type Filter = 'all' | 'saved' | DomainSlug;
 export type VoiceFilter = 'all' | VoiceId;
@@ -75,7 +74,16 @@ export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function F
               {query ? `${resultCount} terms match` : ''}
             </span>
           </label>
-          <VoicePicker matrix={MATRIX} domain={menuDomain(filter, domainPage)} voice={voice} onPick={onVoice} />
+          {voice !== 'all' && (
+            <button
+              type="button"
+              className="pill press active-source-chip"
+              onClick={() => onVoice('all', false)}
+              aria-label={`Clear source filter ${getVoice(voice)?.label ?? voice}`}
+            >
+              Source: {getVoice(voice)?.label ?? voice} ×
+            </button>
+          )}
         </div>
         <div className="pills-wrap">
           {/* Mouse affordance for the overflowing strip (CSS shows it on fine pointers only); keyboard
@@ -179,7 +187,6 @@ export function TermCard({ entry, hearted, onToggleHeart, onOpen }: { entry: Com
       </h3>
       <p className="card-slug mono">{entry.s}</p>
       <p className="card-short">{entry.sh}</p>
-      <p className="card-voice mono">{getVoice(entry.v)?.label}</p>
       <div className="card-foot">
         {archetype && <DemoBadge label={ARCHETYPE_LABELS[archetype]} />}
         <a

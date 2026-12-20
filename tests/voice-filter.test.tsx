@@ -294,33 +294,25 @@ describe('catalog integration (App home route)', () => {
     expect(cards()).toBe(36);
   });
 
-  it('clicking a Domain pill with no terms for the active voice resets the voice (never 0 results) and syncs the URL', async () => {
+  it('hides the top-level voice picker in default domain browse, and shows a dismissible Source chip for legacy ?voice= deep links', async () => {
+    await render(<App route={{ kind: 'home' }} origin="https://builderlexicon.com" />);
+    expect($('.vf-trigger')).toBeNull();
+    expect($('.card-voice')).toBeNull();
+
+    if (root) await act(async () => root!.unmount());
+    host?.remove();
+    root = null;
+    host = null;
+
     await render(<App route={{ kind: 'home', voice: 'chad-sanderson' }} origin="https://builderlexicon.com" />);
-    expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson24'); // Contract change (PR A): +product-management domain (18 terms, 2 voices)
+    expect($('.active-source-chip')!.textContent).toContain('Chad Sanderson');
     await click(pill('Governance'));
-    expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson22'); // 22 intersect → kept
+    expect($('.active-source-chip')!.textContent).toContain('Chad Sanderson'); // intersects → kept
     expect(window.location.search).toBe('?domain=data-governance-contracts-quality&voice=chad-sanderson');
     await click(pill('Forecasting'));
-    expect($('.vf-trigger')!.textContent).toBe('All voices') /* polish: unfiltered trigger no longer quotes the domain total */;
-    expect(cards()).toBe(36); // 60 forecasting terms → first 36-card page
+    expect($('.active-source-chip')).toBeNull(); // non-intersecting voice auto-cleared
+    expect(cards()).toBe(36);
     expect(window.location.search).toBe('?domain=forecasting-time-series');
-  });
-
-  it('a voice from "Other domains" switches to All domains, applies the voice and shows the inline status line', async () => {
-    await render(<App route={{ kind: 'home', domain: 'data-engineering' }} origin="https://builderlexicon.com" />);
-    await click($('.vf-trigger'));
-    await click($('[role="option"][data-voice="rob-hyndman"]'));
-    expect(pill('All').getAttribute('aria-pressed')).toBe('true');
-    expect($('.result-count')!.textContent).toBe('67 terms · Showing all 67 Rob Hyndman terms across all domains');
-    expect(cards()).toBe(36); // 63 terms → first 36-card page
-    expect(window.location.search).toBe('?voice=rob-hyndman');
-    // The status line describes that pick only; a new search clears it.
-    const input = $('input[type="search"]') as HTMLInputElement;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'seasonal');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    expect($('.result-count')!.textContent).not.toContain('Showing all');
   });
 
   it('on load, drops invalid or 0-result filter params from the address bar and keeps unrelated params', async () => {
@@ -330,17 +322,12 @@ describe('catalog integration (App home route)', () => {
     expect(window.location.search).toBe('?domain=forecasting-time-series&utm_source=x');
   });
 
-  it('shows "Reset filters" only when ≥ 2 filters are active, and it clears them all', async () => {
-    await render(<App route={{ kind: 'home', domain: 'data-engineering' }} origin="https://builderlexicon.com" />);
-    expect($('.reset-filters')).toBeNull(); // one filter
-    await click($('.vf-trigger'));
-    await click($('[role="option"][data-voice="joe-reis"]'));
-    expect(cards()).toBe(36); // Joe Reis × Data Engineering = 48: first page of 36
-    expect($('[data-testid="showing-count"]')!.textContent).toBe('Showing 36');
-    expect($('.reset-filters')).not.toBeNull(); // domain + voice
+  it('shows "Reset filters" when >= 2 filters are active and clears domain, source chip, and search', async () => {
+    await render(<App route={{ kind: 'home', domain: 'data-engineering', voice: 'joe-reis' }} origin="https://builderlexicon.com" />);
+    expect($('.reset-filters')).not.toBeNull();
     await click($('.reset-filters'));
     expect($('.reset-filters')).toBeNull();
-    expect($('.vf-trigger')!.textContent).toBe('All voices') /* polish: unfiltered trigger no longer quotes the catalog total */;
+    expect($('.active-source-chip')).toBeNull();
     expect(pill('All').getAttribute('aria-pressed')).toBe('true');
     expect(cards()).toBe(36);
     expect(window.location.search).toBe('');

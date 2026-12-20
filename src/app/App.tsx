@@ -109,7 +109,7 @@ function DomainHero({ domain }: { domain: DomainSlug }) {
         {d.name}
       </h1>
       <p className="hero-sub">{d.description}</p>
-      <ul className="voice-list" aria-label="Canonical voices">
+      <ul className="voice-list" aria-label="Key influences and sources">
         {d.canonicalVoices.map((id) => {
           const v = getVoice(id)!;
           return (
@@ -390,7 +390,7 @@ function Catalog({
       </a>
       <Header />
       <main id="main">
-        {domainPage ? <DomainHero domain={domainPage} /> : <Hero origin={origin} hearts={hearts} />}
+        {domainPage ? <DomainHero domain={domainPage} /> : <Hero origin={origin} hearts={hearts} onOpenTerm={openStudio} />}
         <div id="lexicon" className="lexicon-anchor" />
         <FilterBar
           ref={searchRef}

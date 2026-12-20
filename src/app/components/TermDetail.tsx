@@ -63,10 +63,6 @@ export function TermDetail({
           </p>
         )}
         <p className="detail-def">{term.definition}</p>
-        <p className="lineage mono" title={getVoice(lineage.voiceId)?.practitioners}>
-          <span className="lineage-tag">Lineage</span> {lineageLabel(lineage.primaryVoice, lineage.secondaryVoice)}
-        </p>
-        <p className="lineage-note small muted">{lineage.traditionNote}</p>
       </header>
 
       <section className="demo-stage" aria-label={`Live demo: ${demoLabel}`}>
@@ -115,6 +111,19 @@ export function TermDetail({
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="lineage-section" aria-labelledby={`${headingId}-lin`}>
+        <h3 id={`${headingId}-lin`} className="section-title">
+          Lineage &amp; sources
+        </h3>
+        <p className="lineage mono" title={getVoice(lineage.voiceId)?.practitioners}>
+          <span className="lineage-tag">Lineage</span> {lineageLabel(lineage.primaryVoice, lineage.secondaryVoice)}
+        </p>
+        <p className="lineage-note small muted">{lineage.traditionNote}</p>
+        <p className="lineage-credit small muted">
+          Cites practitioners and literature that shaped this concept; inclusion notes influence, not endorsement.
+        </p>
       </section>
 
       {term.companionTerms.length > 0 && (
