@@ -39,20 +39,54 @@ export interface SearchOptions {
 export const BM25_K1 = 1.2;
 export const BM25_B = 0.75;
 
+function letterMask(s: string): number {
+  let m = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i) - 97;
+    if (c >= 0 && c < 26) m |= 1 << c;
+  }
+  return m;
+}
+
+function popcountSmall(x: number): number {
+  let n = 0;
+  let v = x;
+  while (v) {
+    v &= v - 1;
+    n++;
+  }
+  return n;
+}
+
 /** A serialized index plus load-time derived lookups (sorted vocabulary, split synonym phrases). */
 export type Bm25Index = SerializedIndex & {
   vocab: string[];
   synSeqs: string[][];
   /** Deduplicated non-stopword stems per synonym phrase for bag-of-words symptom matching. */
   synContent: string[][];
-  /** Vocabulary bucketed by token length for fast bounded edit-distance lookup. */
-  vocabByLen: Map<number, string[]>;
+  /** Vocabulary bucketed by token length with precomputed letter bitmasks for fast exact edit-distance prefiltering. */
+  vocabByLen: Map<number, Array<{ tok: string; mask: number }>>;
+  synBySeqTok: Map<string, number[]>;
+  synByContentTok: Map<string, number[]>;
+  /** All stems known across postings and synonym phrases (never rewritten by OOV typo correction). */
+  knownTokens: Set<string>;
 };
 
 /** Derive load-time lookups once per isolate (vocab is not serialized: JS orders integer-like keys first). */
-export function hydrateIndex<T extends SerializedIndex>(index: T): T & { vocab: string[]; synSeqs: string[][]; synContent: string[][]; vocabByLen: Map<number, string[]> } {
+export function hydrateIndex<T extends SerializedIndex>(
+  index: T,
+): T & {
+  vocab: string[];
+  synSeqs: string[][];
+  synContent: string[][];
+  vocabByLen: Map<number, Array<{ tok: string; mask: number }>>;
+  synBySeqTok: Map<string, number[]>;
+  synByContentTok: Map<string, number[]>;
+  knownTokens: Set<string>;
+} {
   const vocab = Object.keys(index.postings).sort();
-  const vocabByLen = new Map<number, string[]>();
+  const knownTokens = new Set<string>(vocab);
+  const vocabByLen = new Map<number, Array<{ tok: string; mask: number }>>();
   for (const v of vocab) {
     if (v.length < 3) continue;
     let bucket = vocabByLen.get(v.length);
@@ -60,14 +94,38 @@ export function hydrateIndex<T extends SerializedIndex>(index: T): T & { vocab: 
       bucket = [];
       vocabByLen.set(v.length, bucket);
     }
-    bucket.push(v);
+    bucket.push({ tok: v, mask: letterMask(v) });
+  }
+  const synSeqs = index.synonyms.map((s) => s.seq.split(' '));
+  const synContent = index.synonyms.map((s) => [...new Set(indexTokens(s.phrase))]);
+  const synBySeqTok = new Map<string, number[]>();
+  const synByContentTok = new Map<string, number[]>();
+  for (let i = 0; i < synSeqs.length; i++) {
+    for (const tok of synSeqs[i]) knownTokens.add(tok);
+    for (const tok of synContent[i]) knownTokens.add(tok);
+    const firstSeq = synSeqs[i][0];
+    if (firstSeq) {
+      let arr = synBySeqTok.get(firstSeq);
+      if (!arr) synBySeqTok.set(firstSeq, (arr = []));
+      arr.push(i);
+    }
+    const content = synContent[i];
+    if (content.length >= 2) {
+      const firstC = content[0];
+      let arr = synByContentTok.get(firstC);
+      if (!arr) synByContentTok.set(firstC, (arr = []));
+      arr.push(i);
+    }
   }
   return {
     ...index,
     vocab,
-    synSeqs: index.synonyms.map((s) => s.seq.split(' ')),
-    synContent: index.synonyms.map((s) => [...new Set(indexTokens(s.phrase))]),
+    synSeqs,
+    synContent,
     vocabByLen,
+    synBySeqTok,
+    synByContentTok,
+    knownTokens,
   };
 }
 
@@ -90,10 +148,16 @@ function lowerBound(vocab: readonly string[], key: string): number {
 /** Synonym entries whose phrase appears in the stemmed query sequence → doc → matched phrase. */
 export function synonymHits(index: Bm25Index, seq: readonly string[]): Map<number, string> {
   const out = new Map<number, string>();
-  index.synonyms.forEach((s, i) => {
-    if (!containsPhrase(seq, index.synSeqs[i])) return;
+  const candidateIdx = new Set<number>();
+  for (let k = 0; k < seq.length; k++) {
+    const list = index.synBySeqTok.get(seq[k]);
+    if (list) for (let j = 0; j < list.length; j++) candidateIdx.add(list[j]);
+  }
+  for (const i of [...candidateIdx].sort((a, b) => a - b)) {
+    if (!containsPhrase(seq, index.synSeqs[i])) continue;
+    const s = index.synonyms[i];
     for (const d of s.docs) if (!out.has(d)) out.set(d, s.phrase);
-  });
+  }
   return out;
 }
 
@@ -105,7 +169,17 @@ export function synonymHits(index: Bm25Index, seq: readonly string[]): Map<numbe
  */
 function synonymScores(index: Bm25Index, seq: readonly string[], queryStems: ReadonlySet<string>): Map<number, number> {
   const out = new Map<number, number>();
-  index.synonyms.forEach((s, i) => {
+  const candidateIdx = new Set<number>();
+  for (let k = 0; k < seq.length; k++) {
+    const list = index.synBySeqTok.get(seq[k]);
+    if (list) for (let j = 0; j < list.length; j++) candidateIdx.add(list[j]);
+  }
+  for (const tok of queryStems) {
+    const list = index.synByContentTok.get(tok);
+    if (list) for (let j = 0; j < list.length; j++) candidateIdx.add(list[j]);
+  }
+  for (const i of candidateIdx) {
+    const s = index.synonyms[i];
     const synSeq = index.synSeqs[i];
     let strength = 0;
     if (containsPhrase(seq, synSeq)) {
@@ -116,33 +190,38 @@ function synonymScores(index: Bm25Index, seq: readonly string[], queryStems: Rea
         strength = 1.6;
       }
     }
-    if (!strength) return;
+    if (!strength) continue;
     s.docs.forEach((d, pos) => {
       const boost = SYNONYM_BOOST * strength * Math.max(0.95, 1 - pos * 0.01);
       const prev = out.get(d) ?? 0;
       if (boost > prev) out.set(d, boost);
     });
-  });
+  }
   return out;
 }
 
 /** Fast bounded Damerau-Levenshtein lookup over the sorted vocabulary for a misspelled token. */
 function fuzzyExpand(index: Bm25Index, word: string, maxDist: number): Array<{ tok: string; dist: number }> {
   const st = stem(word);
-  const targets = st === word ? [word] : [st, word];
+  const targets = st === word ? [{ tok: word, mask: letterMask(word) }] : [
+    { tok: st, mask: letterMask(st) },
+    { tok: word, mask: letterMask(word) },
+  ];
   const best: Array<{ tok: string; dist: number; idf: number }> = [];
 
-  const minLen = Math.max(3, Math.min(...targets.map((t) => t.length)) - maxDist);
-  const maxLen = Math.max(...targets.map((t) => t.length)) + maxDist;
+  const minLen = Math.max(3, Math.min(...targets.map((t) => t.tok.length)) - maxDist);
+  const maxLen = Math.max(...targets.map((t) => t.tok.length)) + maxDist;
   for (let len = minLen; len <= maxLen; len++) {
     const bucket = index.vocabByLen.get(len);
     if (!bucket) continue;
     for (let vi = 0; vi < bucket.length; vi++) {
-      const v = bucket[vi];
+      const { tok: v, mask: vMask } = bucket[vi];
       let d = maxDist + 1;
       for (let ti = 0; ti < targets.length; ti++) {
-        const t = targets[ti];
+        const { tok: t, mask: tMask } = targets[ti];
         if (Math.abs(len - t.length) > maxDist) continue;
+        // Exact lower bound: each edit changes at most 1 distinct letter bit on either side.
+        if (popcountSmall(tMask & ~vMask) > maxDist || popcountSmall(vMask & ~tMask) > maxDist) continue;
         const cand = damerauLevenshtein(t, v, maxDist);
         if (cand < d) d = cand;
       }
@@ -158,6 +237,26 @@ function fuzzyExpand(index: Bm25Index, word: string, maxDist: number): Array<{ t
     .filter((b) => b.dist === minDist)
     .slice(0, MAX_FUZZY_EXPANSIONS)
     .map(({ tok, dist }) => ({ tok, dist }));
+}
+
+/**
+ * Conservative single-token OOV typo correction for grounding/reframing queries.
+ * Only corrects words >= 5 chars that have zero postings in the vocabulary, preferring
+ * edit distance 1 (or distance 2 on words >= 8 chars with matching initial letter) so
+ * everyday off-domain words never falsely snap to domain terms.
+ */
+export function correctOovToken(index: Bm25Index, word: string): string | null {
+  if (word.length < 5 || !/^[a-z]+$/.test(word) || STOPWORDS.has(word)) return null;
+  const st = stem(word);
+  if (index.knownTokens.has(st) || index.knownTokens.has(word)) return null;
+  const maxDist = word.length >= 8 ? 2 : 1;
+  const hits = fuzzyExpand(index, word, maxDist);
+  if (!hits.length) return null;
+  const top = hits[0];
+  if (top.tok.length < 5) return null;
+  if (top.dist === 1) return top.tok;
+  if (top.dist === 2 && word.length >= 8 && top.tok.length >= 6 && word[0] === top.tok[0]) return top.tok;
+  return null;
 }
 
 // postings / idf are plain objects keyed by user-supplied tokens: "constructor" must not hit Object.prototype.

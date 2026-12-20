@@ -344,6 +344,259 @@ const rfm: AuditRequirement = {
   acceptanceCriterion: 'Segments derive from quantile RFM scores with Recency inverted, snapshotted over time.',
 };
 
+// Product Management, Frontend, Backend, Systems & Infra requirements
+const outcomeRoadmap: AuditRequirement = {
+  slug: 'outcome-vs-output-roadmap',
+  severity: 'critical',
+  coveredBy: [/outcome[- ]based|outcome[- ]driven|outcomes? (over|vs) outputs?/, /\b(activation|retention|revenue|conversion) outcomes?\b/, /measurable customer outcome/],
+  riskIfOmitted: 'Shipping by feature count or sprint velocity turns the team into a feature factory with flat business metrics.',
+  constraintToAdd: 'Tie every roadmap bet to a measurable customer or business outcome rather than feature count or story-point velocity.',
+  acceptanceCriterion: 'Each roadmap item declares a target outcome metric and kill/pivot criterion instead of an output quota.',
+};
+
+const opportunityTree: AuditRequirement = {
+  slug: 'opportunity-solution-tree',
+  severity: 'recommended',
+  coveredBy: [/opportunity[- ]solution tree/, /\bost\b.*opportunity/, /map(ped)? customer opportunities/],
+  riskIfOmitted: 'Jumping straight to requested solutions hides higher-leverage customer opportunities.',
+  constraintToAdd: 'Map desired outcomes to customer opportunities before committing to solutions using an Opportunity Solution Tree.',
+  acceptanceCriterion: 'Target opportunities are mapped beneath the desired outcome with competing solution candidates compared.',
+};
+
+const riskiestAssumption: AuditRequirement = {
+  slug: 'assumption-mapping-riskiest-test',
+  severity: 'critical',
+  coveredBy: [/riskiest[- ]assumption/, /assumption (mapping|test)/, /fake[- ]door|prototype test|pre[- ]build validation/],
+  riskIfOmitted: 'Building a multi-month feature before testing demand or feasibility wastes quarters on invalidated assumptions.',
+  constraintToAdd: 'Identify the riskiest value/usability/feasibility assumption and run a small pre-build validation test first.',
+  acceptanceCriterion: 'Riskiest assumptions are listed with pass/fail pre-build experiment thresholds before engineering build.',
+};
+
+const continuousDiscovery: AuditRequirement = {
+  slug: 'continuous-discovery-habits',
+  severity: 'recommended',
+  coveredBy: [/continuous discovery/, /weekly (customer|user) interviews?/, /product trio/],
+  riskIfOmitted: 'Relying on ad-hoc sales anecdotes skews the roadmap toward the loudest requester.',
+  constraintToAdd: 'Anchor feature decisions in ongoing weekly customer discovery interviews with the product trio.',
+  acceptanceCriterion: 'Discovery evidence from target users (not only internal requests) supports the bet.',
+};
+
+const evalAiProductSpec: AuditRequirement = {
+  slug: 'eval-driven-ai-product-spec',
+  severity: 'critical',
+  coveredBy: [/eval[- ]driven ai product spec/, /launch (bar|threshold|gate).*(eval|accuracy|pass)/, /golden (dataset|set).*launch/],
+  riskIfOmitted: 'Non-deterministic AI features shipped without explicit quality thresholds and failure-mode budgets break user trust.',
+  constraintToAdd: 'Define an eval-driven AI product spec with a golden dataset, minimum pass-rate launch bar, latency/cost bounds, and fallback UX.',
+  acceptanceCriterion: 'Launch criteria specify target eval pass rates, failure taxonomy, latency/cost caps, and degraded-mode UX.',
+};
+
+const progressiveRollout: AuditRequirement = {
+  slug: 'progressive-rollout-release-rings',
+  severity: 'critical',
+  coveredBy: [/progressive rollout|release rings?/, /canary (rollout|release|deploy)/, /feature flags?.*(1%|5%|10%|gradual)/, /1%\s*(->|→)\s*10%/],
+  riskIfOmitted: 'A 100% big-bang cutover exposes every paying user to regressions simultaneously with slow rollback.',
+  constraintToAdd: 'Ship behind feature flags using progressive release rings (1% -> 10% -> 50% -> 100%) with automated rollback guardrails.',
+  acceptanceCriterion: 'Rollout progresses through gated rings with automated guardrail rollback triggers.',
+};
+
+const virtualizedList: AuditRequirement = {
+  slug: 'virtualized-list-windowing',
+  severity: 'critical',
+  coveredBy: [/virtualiz(ed|ation)/, /list windowing|windowed list/, /render only visible rows/],
+  riskIfOmitted: 'Mounting thousands of DOM nodes simultaneously stalls main-thread layout, scroll FPS, and INP.',
+  constraintToAdd: 'Use virtualized list windowing so only visible rows plus a small overscan buffer mount in the DOM.',
+  acceptanceCriterion: 'DOM node count stays bounded by viewport height regardless of total dataset size.',
+};
+
+const cwv: AuditRequirement = {
+  slug: 'core-web-vitals-lcp-inp-cls',
+  severity: 'recommended',
+  coveredBy: [/core web vitals|\blcp\b|\binp\b|\bcls\b/, /code[- ]split/, /lazy[- ]load(ed|ing)? (chart|heavy|bundle)/],
+  riskIfOmitted: 'Eagerly loading heavy client bundles and unreserved media regresses LCP, INP, and layout shift.',
+  constraintToAdd: 'Code-split heavy bundles below the fold and enforce LCP, INP, and CLS budgets in CI/RUM.',
+  acceptanceCriterion: 'Non-critical chunks are code-split and Core Web Vitals budgets (LCP <= 2.5s, INP <= 200ms, CLS <= 0.1) pass.',
+};
+
+const uiStateMachines: AuditRequirement = {
+  slug: 'ui-state-machines',
+  severity: 'critical',
+  coveredBy: [/state machine/, /discriminated union/, /\bfsm\b|xstate/],
+  riskIfOmitted: 'Independent boolean flags (isLoading, isError, isSuccess) create impossible UI states and race conditions.',
+  constraintToAdd: 'Model async UI lifecycle as an explicit finite state machine or discriminated union with legal transitions.',
+  acceptanceCriterion: 'Impossible flag combinations are unrepresentable at compile time via a state machine or tagged union.',
+};
+
+const ariaKeyboard: AuditRequirement = {
+  slug: 'aria-landmarks-keyboard-roving',
+  severity: 'critical',
+  coveredBy: [/aria (landmarks?|roles?|attributes?)/, /roving tabindex/, /semantic (button|html|elements?)/, /keyboard (navigation|trapping|focus)/],
+  riskIfOmitted: 'Clickable divs and missing ARIA landmarks lock out keyboard and screen-reader users.',
+  constraintToAdd: 'Use native semantic controls, ARIA landmarks/roles, and roving tabindex or dialog focus trapping.',
+  acceptanceCriterion: 'All interactive flows operate fully via keyboard with valid ARIA roles and screen-reader announcements.',
+};
+
+const accessibleFocus: AuditRequirement = {
+  slug: 'reduced-motion-accessible-focus',
+  severity: 'critical',
+  coveredBy: [/focus[- ]visible|visible (keyboard )?focus rings?/, /prefers-reduced-motion/],
+  riskIfOmitted: 'Removing focus outlines (`outline: none`) and ignoring reduced-motion preferences breaks keyboard accessibility.',
+  constraintToAdd: 'Preserve high-contrast `:focus-visible` rings and respect `prefers-reduced-motion`.',
+  acceptanceCriterion: 'Keyboard tabbing displays visible focus indicators and animations honor `prefers-reduced-motion`.',
+};
+
+const layoutThrashing: AuditRequirement = {
+  slug: 'layout-thrashing-reflow',
+  severity: 'critical',
+  coveredBy: [/batch (dom )?(reads?|writes?)/, /separate (layout )?reads? (from|and) writes?/, /requestanimationframe|transform\/opacity|css transform/],
+  riskIfOmitted: 'Interleaving DOM layout reads (`offsetHeight`) and writes inside scroll loops forces synchronous reflow per element.',
+  constraintToAdd: 'Batch DOM reads before writes inside `requestAnimationFrame`, or animate compositor-only `transform`/`opacity`.',
+  acceptanceCriterion: 'Zero forced synchronous layouts inside scroll or animation frames in profiler traces.',
+};
+
+const apiIdempotency: AuditRequirement = {
+  slug: 'api-idempotency-keys',
+  severity: 'critical',
+  coveredBy: [/idempotency[- ]key/, /unique constraint.*replay|response replay/, /deduplication key/],
+  riskIfOmitted: 'Network timeouts and client retries on mutating POST endpoints double-charge customers or duplicate orders.',
+  constraintToAdd: 'Require a client-generated `Idempotency-Key` persisted in a unique transaction record that replays the original response on retry.',
+  acceptanceCriterion: 'Replaying the same POST request with the same Idempotency-Key executes once and returns the stored response.',
+};
+
+const nPlusOne: AuditRequirement = {
+  slug: 'n-plus-one-query-problem',
+  severity: 'critical',
+  coveredBy: [/dataloader|eager load|batch(ed)? (fetch|load|query)|join fetch/, /where \w+ = any\(/],
+  riskIfOmitted: 'Lazy-loading associations inside loops or GraphQL resolvers issues N+1 round-trips and collapses latency under load.',
+  constraintToAdd: 'Batch child lookups via DataLoader, SQL JOIN, or `WHERE id = ANY(...)` eager loading and assert bounded query count.',
+  acceptanceCriterion: 'Query count stays O(1) per request regardless of list size in automated tests.',
+};
+
+const cursorPagination: AuditRequirement = {
+  slug: 'keyset-cursor-pagination',
+  severity: 'critical',
+  coveredBy: [/keyset|cursor[- ]based|cursor pagination/, /seek method|opaque cursor/],
+  riskIfOmitted: 'Deep `OFFSET` pagination scans and discards O(N) rows and skips or duplicates items under concurrent writes.',
+  constraintToAdd: 'Use keyset (cursor) pagination over an indexed `(created_at, id)` tie-breaker instead of `OFFSET`.',
+  acceptanceCriterion: 'Paginated endpoints accept an opaque cursor and execute indexed range scans with no `OFFSET`.',
+};
+
+const transactionalOutbox: AuditRequirement = {
+  slug: 'transactional-outbox-relay',
+  severity: 'critical',
+  coveredBy: [/outbox/, /same (postgres |db |database )?transaction.*event/, /cdc relay/],
+  riskIfOmitted: 'Dual-writing to a database and a message broker loses or orphans events whenever one side fails.',
+  constraintToAdd: 'Write state changes and the outbox event in the same database transaction and relay asynchronously with idempotent consumers.',
+  acceptanceCriterion: 'Events are persisted atomically with domain rows in an outbox table; no direct broker publish inside the request path.',
+};
+
+const zeroDowntimeMigration: AuditRequirement = {
+  slug: 'zero-downtime-schema-migration',
+  severity: 'critical',
+  coveredBy: [/expand[- ]and[- ]contract/, /zero[- ]downtime (schema )?migration/, /dual[- ]write.*backfill.*drop|lock_timeout/],
+  riskIfOmitted: 'Destructive in-place `ALTER TABLE` renames or drops take ACCESS EXCLUSIVE locks and break running app versions.',
+  constraintToAdd: 'Use expand-and-contract migrations (add nullable column, dual-write, backfill, switch reads, drop later) with explicit `lock_timeout`.',
+  acceptanceCriterion: 'Migration runs backward-compatibly with old and new app versions without blocking production writes.',
+};
+
+const webhookHmac: AuditRequirement = {
+  slug: 'webhook-hmac-replay-protection',
+  severity: 'critical',
+  coveredBy: [/\bhmac\b|signature verification/, /verify.*signature/, /replay (timestamp|window|protection)/],
+  riskIfOmitted: 'Accepting unverified webhook bodies allows forged events and replay attacks.',
+  constraintToAdd: 'Verify webhook HMAC signatures over the raw body with constant-time comparison and enforce a replay timestamp window plus event-ID deduplication.',
+  acceptanceCriterion: 'Invalid signatures, stale timestamps (>5 min), and replayed event IDs are rejected before processing.',
+};
+
+const rateLimiting: AuditRequirement = {
+  slug: 'token-bucket-rate-limiting',
+  severity: 'critical',
+  coveredBy: [/token bucket|leaky bucket|sliding window rate/, /rate limit(ing|er)?/, /429.*retry-after/],
+  riskIfOmitted: 'Unthrottled public endpoints allow burst traffic or abusive clients to exhaust shared backend capacity.',
+  constraintToAdd: 'Enforce per-tenant token-bucket rate limits returning `429 Too Many Requests` with `Retry-After` headers.',
+  acceptanceCriterion: 'Excess requests receive 429 with Retry-After while well-behaved tenants stay unaffected.',
+};
+
+const loadShedding: AuditRequirement = {
+  slug: 'load-shedding-admission-control',
+  severity: 'recommended',
+  coveredBy: [/load shed(ding)?/, /admission control|concurrency limit/, /priority queue.*shed/],
+  riskIfOmitted: 'Without admission control, queues grow unbounded under overload until every request times out.',
+  constraintToAdd: 'Cap in-flight concurrency and shed low-priority traffic early before saturation collapses p99 latency.',
+  acceptanceCriterion: 'Under synthetic overload, critical endpoints preserve p99 SLO while excess traffic sheds cleanly.',
+};
+
+const dbConnectionPool: AuditRequirement = {
+  slug: 'http-db-connection-pooling',
+  severity: 'critical',
+  coveredBy: [/connection pool(ing|er)?|pgbouncer|rds proxy/, /max_connections/],
+  riskIfOmitted: 'Serverless bursts opening direct TCP database connections exhaust `max_connections` and cause cascading outages.',
+  constraintToAdd: 'Route serverless/app traffic through a transaction-mode connection pooler (e.g. PgBouncer/RDS Proxy) with bounded pool size and timeouts.',
+  acceptanceCriterion: 'Active DB connections remain bounded under concurrency spikes via pooled transactions.',
+};
+
+const backoffJitter: AuditRequirement = {
+  slug: 'exponential-backoff-jitter',
+  severity: 'critical',
+  coveredBy: [/exponential backoff.*jitter|full jitter/, /retry budget/],
+  riskIfOmitted: 'Immediate fixed-interval retries synchronize across clients and amplify partial slowdowns into retry storms.',
+  constraintToAdd: 'Use capped exponential backoff with full jitter and a per-client retry budget.',
+  acceptanceCriterion: 'Retries apply jittered exponential delays and stop once the retry budget is exhausted.',
+};
+
+const circuitBreaker: AuditRequirement = {
+  slug: 'service-circuit-breaker-bulkhead',
+  severity: 'critical',
+  coveredBy: [/circuit breaker/, /bulkhead/],
+  riskIfOmitted: 'A degraded downstream dependency ties up caller threads/pools and cascades failure across services.',
+  constraintToAdd: 'Wrap downstream calls in a circuit breaker with bulkhead pool isolation and fast-fail fallback.',
+  acceptanceCriterion: 'Injected downstream timeouts trip the circuit breaker without starving unrelated endpoints.',
+};
+
+const serviceSlo: AuditRequirement = {
+  slug: 'service-slo-error-budget',
+  severity: 'critical',
+  coveredBy: [/\bslo\b.*error budget|availability slo/, /burn[- ]rate alert/],
+  riskIfOmitted: 'Paging on raw CPU or host metrics creates alert fatigue while missing actual user-facing availability impact.',
+  constraintToAdd: 'Define user-facing availability/latency SLOs and page on multi-window error-budget burn rate instead of raw CPU.',
+  acceptanceCriterion: 'Alerts trigger on SLO burn-rate thresholds tied to user-visible errors or latency.',
+};
+
+const cacheStampede: AuditRequirement = {
+  slug: 'cache-stampede-singleflight',
+  severity: 'critical',
+  coveredBy: [/singleflight|request coalesc(ing|e)/, /jittered ttl|probabilistic early expiration/, /prevent(s|ing)? cache stampede/],
+  riskIfOmitted: 'When a hot key expires, thousands of concurrent misses slam the origin database simultaneously.',
+  constraintToAdd: 'Coalesce concurrent cache misses with singleflight locking and add TTL jitter (or stale-while-revalidate).',
+  acceptanceCriterion: 'Simultaneous misses on an expired hot key issue a single origin query.',
+};
+
+const readYourWrites: AuditRequirement = {
+  slug: 'replication-lag-read-your-writes',
+  severity: 'critical',
+  coveredBy: [/read[- ]your[- ]writes/, /route (post[- ]write )?reads to (the )?primary/, /\blsn\b.*(gating|barrier|watermark)/],
+  riskIfOmitted: 'Reading from an async replica right after a primary write serves stale state to the user who just saved it.',
+  constraintToAdd: 'Enforce read-your-writes consistency by routing post-write user reads to the primary or gating on replica LSN.',
+  acceptanceCriterion: 'Users immediately see their own committed updates even under elevated replica lag.',
+};
+
+const gracefulShutdown: AuditRequirement = {
+  slug: 'graceful-shutdown-connection-draining',
+  severity: 'critical',
+  coveredBy: [/graceful shutdown|connection draining/, /readiness[- ]probe removal|drain(ing)? in-flight/],
+  riskIfOmitted: 'Terminating immediately on SIGTERM drops active requests and causes 502 errors during every deploy.',
+  constraintToAdd: 'On SIGTERM, fail readiness probes first, wait for load-balancer deregistration, and drain in-flight requests before exit.',
+  acceptanceCriterion: 'Rolling deploys drop zero in-flight HTTP requests under load tests.',
+};
+
+const noisyNeighbor: AuditRequirement = {
+  slug: 'multi-tenant-noisy-neighbor-isolation',
+  severity: 'critical',
+  coveredBy: [/per[- ]tenant (concurrency )?quotas?/, /fair scheduling|isolated worker pools?/, /tenant isolation/],
+  riskIfOmitted: 'One bursty tenant in a shared unbounded queue starves latency and throughput for every other customer.',
+  constraintToAdd: 'Isolate tenants with per-tenant concurrency quotas, fair-share queuing, or dedicated worker pools.',
+  acceptanceCriterion: 'A single tenant load spike cannot increase p99 latency for other tenants past SLO.',
+};
+
 export const AUDIT_RULES: readonly AuditRule[] = [
   {
     id: 'join-without-grain',
@@ -402,7 +655,7 @@ export const AUDIT_RULES: readonly AuditRule[] = [
   {
     id: 'forecasting',
     concept: 'forecasting',
-    when: [/\bforecast\w*/, /\bpredict\w* (next|future|demand|sales|revenue)/, /\btime[- ]series\b/, /\bnext (quarter|month|week|year)'?s?\b/, /\bprojection/],
+    when: [/\bforecast\w*/, /\bpredict\w* (next|future|demand|sales|revenue)/, /\btime[- ]series\b/, /\bnext (quarter|month|week|year)'?s?\s+(demand|sales|revenue|orders?|volume|traffic|spend|budget|numbers?)\b/, /\bprojection/],
     requires: [walkForward, interval, leakage],
   },
   {
@@ -501,6 +754,148 @@ export const AUDIT_RULES: readonly AuditRule[] = [
     when: [/\bsegment(s|ation)?\b/, /\bbest customers\b|\bvip\b/, /\bat[- ]risk customers\b/, /\bwin[- ]?back\b/],
     requires: [rfm],
   },
+  // Product Management & Data Products
+  {
+    id: 'pm-roadmap',
+    concept: 'product roadmap / delivery metrics',
+    when: [/\bproduct roadmap\b/, /\b(roadmap|prd)\b.*\b(features?|velocity|story points?|outcomes?)\b/, /\bsprint velocity\b/, /\bstory points?\b/, /\boutput counts?\b/],
+    requires: [outcomeRoadmap, opportunityTree],
+  },
+  {
+    id: 'pm-discovery',
+    concept: 'feature discovery / demand validation',
+    when: [/\bfeature prd\b/, /\bvalidate demand\b/, /\bsales reps? requested\b/, /\bproduct discovery\b/, /\bdiscovery (plan|spec)\b/],
+    requires: [riskiestAssumption, continuousDiscovery],
+  },
+  {
+    id: 'pm-ai-product',
+    concept: 'AI product specification',
+    when: [/\bai (product|feature) spec\b/, /\bllm (support|copilot|assistant|feature)\b/, /\brequirements? for (an? )?(llm|ai)\b/],
+    requires: [evalAiProductSpec, evals],
+  },
+  {
+    id: 'pm-rollout',
+    concept: 'production feature rollout',
+    when: [/\blaunch plan\b/, /\bbig[- ]bang (release|launch|rollout|cutover)\b/, /\bcut ?over\b.*\b(customers?|users?|billing)\b/, /\brelease rings?\b/],
+    requires: [progressiveRollout],
+  },
+  // Frontend & UI Engineering
+  {
+    id: 'fe-large-list-perf',
+    concept: 'large DOM list rendering',
+    when: [/\b(thousands?|\d+,\d{3})\b.*\b(rows?|items?)\b.*\b(dom|table|list|div)\b/, /\brender all \d[\d,]*\b.*\b(rows?|items?|nodes?)\b/],
+    requires: [virtualizedList],
+  },
+  {
+    id: 'fe-bundle-cwv',
+    concept: 'frontend bundle & Core Web Vitals',
+    when: [/\binitial page load\b/, /\bcore web vitals\b|\blcp\b.*\binp\b/, /\b(react|frontend|ui) dashboard\b.*\b(load|bundle|chart libraries)\b/],
+    requires: [cwv],
+  },
+  {
+    id: 'fe-async-ui-state',
+    concept: 'async frontend component state',
+    when: [/\b(react|frontend|ui)\b.*\b(form|component)\b.*\bstate\b/, /\bisloading\b/, /\bboolean flag soup\b/, /\b(react|ui|component|form)\b.*\bboolean flags?\b/],
+    requires: [uiStateMachines],
+  },
+  {
+    id: 'fe-interactive-a11y',
+    concept: 'interactive UI accessibility & focus',
+    when: [/\b(modal|dialog|dropdown|popover|combobox)\b.*\b(ui|component|div|focus|aria|keyboard)\b/, /\bclickable div\b/, /\boutline:\s*none\b/],
+    requires: [ariaKeyboard, accessibleFocus],
+  },
+  {
+    id: 'fe-scroll-animation',
+    concept: 'scroll / DOM animation loop',
+    when: [/\bscroll (event|listener)\b/, /\boffsetheight\b|\bgetboundingclientrect\b/, /\bfrontend animation\b/],
+    requires: [layoutThrashing],
+  },
+  // Backend, APIs & Application Architecture
+  {
+    id: 'be-payment-mutations',
+    concept: 'mutating payment / order POST API',
+    when: [/\bpost \/v\d+\/(charges?|payments?|orders?|transfers?)\b/, /\bpayments? (rest )?api\b/, /\bdebits? (the )?(customer|card)\b/],
+    requires: [apiIdempotency],
+  },
+  {
+    id: 'be-orm-resolvers',
+    concept: 'ORM / GraphQL relational queries',
+    when: [/\borm\b/, /\bgraphql\b/, /\blazy load(ing)?\b/, /\bfor loop query\b/],
+    requires: [nPlusOne],
+  },
+  {
+    id: 'be-api-pagination',
+    concept: 'API pagination over large tables',
+    when: [/\bpaginat(ed|ion)\b/, /\blimit \d+\s+offset\b/, /\boffset pagination\b/],
+    requires: [cursorPagination],
+  },
+  {
+    id: 'be-dual-write',
+    concept: 'database + message broker publish',
+    when: [/\bkafka\.send\b/, /\bdual[- ]writ\w*\b/, /\b(postgres|db|database)\b.*\b(kafka|sqs|rabbitmq|outbox)\b/],
+    requires: [transactionalOutbox],
+  },
+  {
+    id: 'be-schema-migration',
+    concept: 'production database schema migration',
+    when: [/\balter table\b/, /\b(database|schema) migration\b/, /\brename column\b/],
+    requires: [zeroDowntimeMigration],
+  },
+  {
+    id: 'be-webhooks',
+    concept: 'inbound webhook endpoint',
+    when: [/\bwebhook (endpoint|handler|spec)\b/, /\bpost \/webhooks\b/, /\bstripe webhook\b/],
+    requires: [webhookHmac],
+  },
+  {
+    id: 'be-public-api-limits',
+    concept: 'public / partner API traffic protection',
+    when: [/\bpublic (rest )?api\b/, /\bexternal partners?\b/, /\bunlimited request rate\b/, /\b(api|endpoint|server)\b.*\brate limit(ing|er)?\b/],
+    requires: [rateLimiting, loadShedding],
+  },
+  {
+    id: 'be-serverless-db',
+    concept: 'serverless database connections',
+    when: [/\b(serverless|lambda)\b.*\b(postgres|mysql|database|db)\b/, /\bdirect tcp connection\b/],
+    requires: [dbConnectionPool],
+  },
+  // Systems Design, Distributed Infra & Reliability
+  {
+    id: 'sys-service-retries',
+    concept: 'downstream service retries & resilience',
+    when: [/\b(microservice|downstream|rpc|http client)\b.*\b(retr(y|ies)|calls?|service)\b/, /\bfixed[- ]interval retr(y|ies)\b/],
+    requires: [backoffJitter, circuitBreaker],
+  },
+  {
+    id: 'sys-sre-alerting',
+    concept: 'production SRE alerting & SLOs',
+    when: [/\b(sre|production) alerting\b/, /\bpage (the )?on[- ]call\b/, /\bavailability slo\b/, /\berror budget\b/],
+    requires: [serviceSlo],
+  },
+  {
+    id: 'sys-caching-layer',
+    concept: 'distributed cache expiry / miss handling',
+    when: [/\bcaching layer\b/, /\b(redis|memcached)\b.*\b(cache|ttl|miss|expir\w*|stampede)\b/, /\bcache (miss|ttl|stampede)\b/],
+    requires: [cacheStampede],
+  },
+  {
+    id: 'sys-read-replicas',
+    concept: 'primary write + async read replica',
+    when: [/\bread replica\b/, /\basync (read )?replica\b/],
+    requires: [readYourWrites],
+  },
+  {
+    id: 'sys-k8s-shutdown',
+    concept: 'container shutdown / SIGTERM handling',
+    when: [/\bsigterm\b/, /\bkubernetes deployment\b/, /\bgraceful shutdown\b/],
+    requires: [gracefulShutdown],
+  },
+  {
+    id: 'sys-multi-tenant',
+    concept: 'multi-tenant shared queues / isolation',
+    when: [/\bmulti[- ]tenant\b.*\b(queue|worker|job|quota|isolat\w*|shared|traffic|rate)\b/, /\benterprise and free[- ]tier\b/, /\bnoisy neighbor\b/],
+    requires: [noisyNeighbor],
+  },
 ];
 
 // ───────────────────────────── Anti-pattern signatures ─────────────────────────────
@@ -548,4 +943,33 @@ export const ANTI_PATTERN_SIGNATURES: readonly AntiPatternSignature[] = [
   { slug: 'survivorship-bias', pattern: /\binner join\b[^.]*\borders\b|only (active|current|retained) (customers|users)/, risk: 'Filtering to survivors drops churned or non-converting entities and inflates averages.', fix: 'Start from the full population (LEFT JOIN from users) and include churned entities.' },
   { slug: 'sessionization', pattern: /group by (date|date_trunc)\(/, requiresAnyRule: ['clickstream'], risk: 'Calendar buckets split real visits at midnight and merge unrelated ones.', fix: 'Sessionize with an inactivity gap (e.g. 30 minutes) using LAG over event time.' },
   { slug: 'adstock-diminishing-returns', pattern: /sales\s*~\s*spend|linear regression (of|on) (sales|revenue) (on|against) spend/, risk: 'A linear spend model assumes no carryover and no saturation.', fix: 'Model geometric adstock and Hill saturation; allocate on marginal ROAS.' },
+  // Product Management, Frontend, Backend, Systems & Infra anti-patterns
+  { slug: 'outcome-vs-output-roadmap', pattern: /measured by sprint velocity|story points delivered|ship \d+ .*features.*on schedule/, risk: 'Measuring roadmap success by feature count or velocity rewards output over customer outcomes.', fix: 'Anchor roadmap bets to measurable customer/business outcomes with clear kill criteria.' },
+  { slug: 'assumption-mapping-riskiest-test', pattern: /validate demand only after|build .* before (validating|testing) demand/, risk: 'Deferring demand validation until after a full build risks months of wasted engineering.', fix: 'Run a riskiest-assumption test (prototype, concierge, or fake-door test) before full build.' },
+  { slug: 'progressive-rollout-release-rings', pattern: /cut ?over 100%|big[- ]bang (release|launch|cutover)/, risk: 'A 100% big-bang cutover exposes all users to regressions simultaneously.', fix: 'Roll out behind feature flags via progressive release rings (1% -> 10% -> 50% -> 100%).' },
+  { slug: 'progressive-rollout-release-rings', pattern: /\bno feature flags\b/, risk: 'Shipping a risky launch without feature flags prevents staged rollout and rapid kill-switching.', fix: 'Gate the launch behind feature flags and progressive release rings.', ignoreNegation: true },
+  { slug: 'virtualized-list-windowing', pattern: /render all \d[\d,]* .*in the dom|mount all \d[\d,]* rows/, risk: 'Rendering thousands of DOM nodes at once stalls layout, scrolling, and INP.', fix: 'Use virtualized list windowing to mount only visible rows.' },
+  { slug: 'ui-state-machines', pattern: /isloading,\s*iserror|separate .*boolean flags|boolean flag soup/, risk: 'Independent boolean flags permit impossible concurrent UI states.', fix: 'Replace boolean flags with a finite state machine or discriminated union.' },
+  { slug: 'reduced-motion-accessible-focus', pattern: /outline:\s*none|focus rings are hidden/, risk: 'Hiding focus rings breaks keyboard navigation accessibility.', fix: 'Keep high-contrast `:focus-visible` outlines and respect `prefers-reduced-motion`.' },
+  { slug: 'layout-thrashing-reflow', pattern: /offsetheight.*style\.height|read\w* offset(height|width|top).*set\w* style/, risk: 'Interleaving DOM layout reads and style writes in a loop forces synchronous reflow per node.', fix: 'Batch reads before writes in `requestAnimationFrame` or use compositor transforms.' },
+  { slug: 'api-idempotency-keys', pattern: /without (any )?(deduplication|idempotency)[- ](key|header)/, risk: 'Retrying mutating POST requests without an idempotency key causes duplicate charges or writes.', fix: 'Require and persist a client-generated `Idempotency-Key` with response replay.', ignoreNegation: true },
+  { slug: 'n-plus-one-query-problem', pattern: /for loop query|inside a for loop.*query|orm lazy load(ing)?/, risk: 'Querying inside a loop or ORM lazy loading triggers N+1 database round-trips.', fix: 'Batch queries with DataLoader, JOINs, or eager loading.' },
+  { slug: 'keyset-cursor-pagination', pattern: /limit \d+\s+offset|offset page \*|offset pagination/, risk: 'Deep SQL OFFSET scans degrade linearly and skip or duplicate rows on concurrent inserts.', fix: 'Switch to indexed keyset (cursor) pagination.' },
+  { slug: 'transactional-outbox-relay', pattern: /directly call kafka\.send|commit .* and then directly (call|publish)/, risk: 'Dual-writing to a DB and broker loses events when either call fails.', fix: 'Write events to an outbox table in the same DB transaction and relay asynchronously.' },
+  { slug: 'zero-downtime-schema-migration', pattern: /alter table \w+ rename column|rename column .* directly in production/, risk: 'In-place column renames lock hot tables and break currently deployed app instances.', fix: 'Use expand-and-contract migrations across two releases.' },
+  { slug: 'webhook-hmac-replay-protection', pattern: /trusts the incoming json body directly/, risk: 'Unverified webhook endpoints accept forged payloads and replay attacks.', fix: 'Verify raw-body HMAC signatures in constant time and reject stale timestamps.' },
+  { slug: 'webhook-hmac-replay-protection', pattern: /without verifying (the )?hmac/, risk: 'Skipping HMAC signature verification allows forged webhook events.', fix: 'Verify raw-body HMAC signatures in constant time and reject stale timestamps.', ignoreNegation: true },
+  { slug: 'token-bucket-rate-limiting', pattern: /unlimited request rate/, risk: 'Unthrottled public APIs let bursty or abusive callers exhaust shared capacity.', fix: 'Enforce per-tenant token-bucket rate limits with 429 + Retry-After.' },
+  { slug: 'token-bucket-rate-limiting', pattern: /no per-tenant throttling/, risk: 'Public endpoints without per-tenant throttling let one caller exhaust shared capacity.', fix: 'Enforce per-tenant token-bucket rate limits with 429 + Retry-After.', ignoreNegation: true },
+  { slug: 'http-db-connection-pooling', pattern: /fresh direct tcp connection/, risk: 'Direct per-invocation DB connections exhaust `max_connections` during serverless spikes.', fix: 'Route serverless DB traffic through PgBouncer or RDS Proxy.' },
+  { slug: 'http-db-connection-pooling', pattern: /without a connection pool/, risk: 'Opening serverless DB connections without a pooler exhausts `max_connections`.', fix: 'Route serverless DB traffic through PgBouncer or RDS Proxy.', ignoreNegation: true },
+  { slug: 'exponential-backoff-jitter', pattern: /immediate fixed-interval retr|fixed[- ]interval retries in a tight loop/, risk: 'Synchronized fixed-interval retries amplify outages into retry storms.', fix: 'Use capped exponential backoff with full jitter and a retry budget.' },
+  { slug: 'service-slo-error-budget', pattern: /page (the )?on[- ]call .* whenever cpu|paging on (raw )?cpu/, risk: 'Paging on raw CPU utilization causes alert fatigue without measuring user impact.', fix: 'Page on multi-window SLO error-budget burn rate instead of host CPU.' },
+  { slug: 'cache-stampede-singleflight', pattern: /every incoming request queries (postgres|the database) directly/, risk: 'Concurrent misses on an expired hot key create a database-crushing cache stampede.', fix: 'Coalesce concurrent misses with singleflight locking and jittered TTLs.' },
+  { slug: 'cache-stampede-singleflight', pattern: /without request coalescing/, risk: 'Cache misses without request coalescing allow concurrent stampedes against origin.', fix: 'Coalesce concurrent misses with singleflight locking and jittered TTLs.', ignoreNegation: true },
+  { slug: 'replication-lag-read-your-writes', pattern: /immediately redirect .* read replica|served from an async read replica/, risk: 'Reading from an async replica right after writing returns stale data to the writer.', fix: 'Route post-write reads to the primary or gate on replica LSN.' },
+  { slug: 'graceful-shutdown-connection-draining', pattern: /kill the http server immediately/, risk: 'Immediate exit on SIGTERM drops active requests and causes 502 errors during deploys.', fix: 'Fail readiness probes first and drain in-flight requests before shutdown.' },
+  { slug: 'graceful-shutdown-connection-draining', pattern: /without draining in-flight/, risk: 'Exiting without draining in-flight requests causes 502 errors during deploys.', fix: 'Fail readiness probes first and drain in-flight requests before shutdown.', ignoreNegation: true },
+  { slug: 'multi-tenant-noisy-neighbor-isolation', pattern: /single unbounded fifo queue/, risk: 'A single bursty tenant in a shared unbounded queue starves all other tenants.', fix: 'Enforce per-tenant concurrency quotas, fair scheduling, or isolated pools.' },
+  { slug: 'multi-tenant-noisy-neighbor-isolation', pattern: /no per-tenant quotas/, risk: 'Shared multi-tenant workers without per-tenant quotas allow noisy neighbors to starve others.', fix: 'Enforce per-tenant concurrency quotas, fair scheduling, or isolated pools.', ignoreNegation: true },
 ];

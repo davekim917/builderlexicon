@@ -204,7 +204,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "deploy broke because old pods used the old column"
     ],
     companionTerms: ["expand-and-contract-migration", "api-versioning-backward-compatibility"],
-    relatedTerms: ["expand-and-contract-migration", "strangler-fig-migration", "graceful-shutdown-connection-draining", "breaking-vs-non-breaking-change"],
+    relatedTerms: ["strangler-fig-migration", "graceful-shutdown-connection-draining", "breaking-vs-non-breaking-change"],
     promptRule: "Make every schema change compatible with both the running and the next app version, split destructive changes across deploys, and use lock-safe DDL with a lock_timeout.",
     promptAvoid: "one-step renames or drops, non-concurrent index builds and unbounded backfills.",
     demoConfig: {
@@ -395,7 +395,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "rate limiter in redis"
     ],
     companionTerms: ["exponential-backoff-jitter", "load-shedding-admission-control"],
-    relatedTerms: ["api-rate-limit-backoff", "load-shedding-admission-control", "multi-tenant-isolation-modeling", "provider-fallback-circuit-breaker"],
+    relatedTerms: ["api-rate-limit-backoff", "multi-tenant-isolation-modeling", "provider-fallback-circuit-breaker"],
     promptRule: "Enforce per-principal token-bucket or GCRA limits atomically in a shared store and reject with 429 plus Retry-After.",
     promptAvoid: "fixed-window counters, per-node local limits behind a load balancer and non-atomic counters.",
     demoConfig: {
@@ -664,7 +664,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "list endpoint gets slower with more items"
     ],
     companionTerms: ["rest-graphql-rpc-tradeoffs", "http-db-connection-pooling"],
-    relatedTerms: ["keyset-cursor-pagination", "rest-graphql-rpc-tradeoffs", "http-db-connection-pooling", "fanout-join"],
+    relatedTerms: ["keyset-cursor-pagination", "fanout-join", "api-versioning-backward-compatibility"],
     promptRule: "Load list relations with joins, IN-query eager loading or request-scoped batching, and test that query count stays constant as rows grow.",
     promptAvoid: "lazy relation access inside loops or per-field resolvers.",
     demoConfig: {
@@ -774,7 +774,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "code is hard to follow across files"
     ],
     companionTerms: ["hexagonal-ports-and-adapters", "strangler-fig-migration"],
-    relatedTerms: ["hexagonal-ports-and-adapters", "cqrs-read-write-separation", "rest-graphql-rpc-tradeoffs", "dry-macros-jinja-hygiene"],
+    relatedTerms: ["cqrs-read-write-separation", "rest-graphql-rpc-tradeoffs", "dry-macros-jinja-hygiene"],
     promptRule: "Design modules with small, common-case interfaces that hide internal decisions, and merge pass-through layers.",
     promptAvoid: "splitting code into many shallow classes or exposing internal knobs to every caller.",
     demoConfig: {
@@ -1378,7 +1378,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "public api design"
     ],
     companionTerms: ["n-plus-one-query-problem", "api-versioning-backward-compatibility"],
-    relatedTerms: ["api-versioning-backward-compatibility", "keyset-cursor-pagination", "deep-modules-information-hiding", "client-cache-stale-while-revalidate"],
+    relatedTerms: ["keyset-cursor-pagination", "deep-modules-information-hiding", "client-cache-stale-while-revalidate"],
     promptRule: "Choose the API style per consumer: REST for public integrations, GraphQL or a BFF for many front-end views, typed RPC for internal service calls.",
     promptAvoid: "one style everywhere by default, or GraphQL without cost limits and resolver batching.",
     demoConfig: {
@@ -1520,7 +1520,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "ports and adapters structure"
     ],
     companionTerms: ["deep-modules-information-hiding", "cqrs-read-write-separation"],
-    relatedTerms: ["deep-modules-information-hiding", "strangler-fig-migration", "cqrs-read-write-separation", "data-product-port-interface"],
+    relatedTerms: ["strangler-fig-migration", "data-product-port-interface", "zero-downtime-schema-migration"],
     promptRule: "Keep domain logic free of framework and I/O imports, define ports in domain terms, and implement them with adapters at real volatility boundaries.",
     promptAvoid: "ORM or HTTP types inside domain logic, and ports wrapped around every class.",
     demoConfig: {

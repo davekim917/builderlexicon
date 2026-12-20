@@ -59,12 +59,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "eval-harness",
       "context-rot"
     ],
-    relatedTerms: [
-      "eval-harness",
-      "context-rot",
-      "llm-as-a-judge",
-      "semantic-layer"
-    ],
+    relatedTerms: ["llm-as-a-judge", "semantic-layer", "semantic-caching"],
     promptRule: "Use hybrid BM25 + vector retrieval fused with RRF (k=60) over structure-aware 300–600-token chunks with metadata.",
     promptAvoid: "fixed-size character chunking and vector-only retrieval.",
     demoConfig: {
@@ -158,12 +153,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "agent-loop-budget",
       "rag-chunking-hybrid-search"
     ],
-    relatedTerms: [
-      "agent-loop-budget",
-      "rag-chunking-hybrid-search",
-      "eval-harness",
-      "tool-calling-schema"
-    ],
+    relatedTerms: ["eval-harness", "tool-calling-schema", "fine-tuning-vs-rag-vs-prompting"],
     promptRule: "Trim tool outputs to counts/schemas/top-N and compact at 50–70% fill while pinning a structured state summary.",
     promptAvoid: "dumping full API/SQL responses into context.",
     demoConfig: {
@@ -1334,7 +1324,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "is prompt engineering enough"
     ],
     companionTerms: ["rag-chunking-hybrid-search", "eval-harness"],
-    relatedTerms: ["context-rot", "query-cost-attribution", "llm-as-a-judge", "tool-calling-schema"],
+    relatedTerms: ["context-rot", "query-cost-attribution", "llm-as-a-judge", "tool-calling-schema", "lora-rank-target-modules"],
     promptRule: "Classify eval failures as knowledge, format or reasoning first, then prompt for behavior, retrieve for changing knowledge and fine-tune for form at volume.",
     promptAvoid: "fine-tuning to inject changing facts and choosing a method without an eval set.",
     demoConfig: {
@@ -1391,7 +1381,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "what k to use for rrf"
     ],
     companionTerms: ["rag-chunking-hybrid-search", "eval-harness"],
-    relatedTerms: ["golden-queries", "precision-recall-threshold", "entity-resolution-mdm"],
+    relatedTerms: ["golden-queries", "precision-recall-threshold", "entity-resolution-mdm", "late-interaction-colbert"],
     promptRule: "Fuse lexical and dense result lists with reciprocal rank fusion (k = 60) over deep candidate lists keyed by chunk ID, and validate recall@k on labeled queries.",
     promptAvoid: "summing raw scores from different retrievers and fusing shallow lists.",
     demoConfig: {
@@ -2434,7 +2424,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "make a cheaper model that acts like the big one"
     ],
     companionTerms: ["data-leakage", "eval-harness"],
-    relatedTerms: ["synthetic-test-data", "llm-as-a-judge", "golden-dataset-certification", "query-cost-attribution"],
+    relatedTerms: ["synthetic-test-data", "llm-as-a-judge", "golden-dataset-certification", "query-cost-attribution", "data-augmentation-invariance-check"],
     promptRule: "Generate synthetic training data from real seed inputs, keep only verified and deduplicated examples, decontaminate against evals and test the student on held-out human-labeled data.",
     promptAvoid: "unfiltered teacher output and students evaluated on same-pipeline synthetic data.",
     demoConfig: {

@@ -56,12 +56,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "freshness-sla",
       "change-data-capture"
     ],
-    relatedTerms: [
-      "freshness-sla",
-      "change-data-capture",
-      "tool-calling-schema",
-      "deterministic-guardrails"
-    ],
+    relatedTerms: ["tool-calling-schema", "deterministic-guardrails", "software-1-2-3"],
     promptRule: "Enforce data contracts in CI; additive nullable changes pass, renames/type changes need a versioned field and deprecation window.",
     promptAvoid: "TRY_CAST/COALESCE masking upstream breaks as zeros.",
     demoConfig: {
@@ -740,7 +735,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "field-level impact of a change"
     ],
     companionTerms: ["impact-analysis-blast-radius", "dbt-dag-ref-lineage", "exposure-downstream-tracking"],
-    relatedTerms: ["breaking-vs-non-breaking-change", "data-observability-five-pillars", "pii-classification-tagging", "shadow-table-deprecation"],
+    relatedTerms: ["breaking-vs-non-breaking-change", "data-observability-five-pillars", "pii-classification-tagging", "shadow-table-deprecation", "shadow-it-spreadsheet-sprawl"],
     promptRule: "Trace changes at column level, including columns used in joins and filters, and list the specific downstream fields and owners affected.",
     promptAvoid: "table-level impact lists and unused-column claims that ignore SELECT * and BI-side logic.",
     demoConfig: {
@@ -931,7 +926,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "build a dq dashboard"
     ],
     companionTerms: ["unique-not-null-tests", "referential-integrity-test", "data-observability-five-pillars"],
-    relatedTerms: ["freshness-sla", "golden-dataset-certification", "producer-consumer-sla", "entity-resolution-mdm"],
+    relatedTerms: ["freshness-sla", "golden-dataset-certification", "producer-consumer-sla", "entity-resolution-mdm", "benfords-law-anomaly-check"],
     promptRule: "Assess and test quality per table across accuracy, completeness, consistency, timeliness, uniqueness and validity, and report unmeasured dimensions explicitly.",
     promptAvoid: "a single blended quality score, or treating not_null and unique tests as full coverage.",
     demoConfig: {
@@ -2627,7 +2622,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "breach investigation which rows were read"
     ],
     companionTerms: ["least-privilege-data-access", "pii-classification-tagging", "ai-data-access-governance"],
-    relatedTerms: ["row-level-security-rls", "dynamic-data-masking", "query-cost-attribution", "append-only-event-log"],
+    relatedTerms: ["row-level-security-rls", "dynamic-data-masking", "query-cost-attribution", "append-only-event-log", "pii-redaction-llm-egress-gateway"],
     promptRule: "Log every data access, including denials, to a security-owned write-once store with a sequence or hash chain, attributed to a distinct identity per tool and agent.",
     promptAvoid: "admin-editable logs, success-only logging and shared service accounts.",
     demoConfig: {

@@ -1,7 +1,7 @@
 {
   "name": "builderlexicon",
   "version": "2.0.0",
-  "description": "Zero-dependency CLI for BuilderLexicon: search precise data, AI and builder vocabulary, fetch term records, reframe vague requests and audit draft specs from your terminal.",
+  "description": "Zero-dependency CLI for BuilderLexicon: search precise data, AI and builder vocabulary, fetch term records, ground vague requests and audit draft specs from your terminal.",
   "keywords": [
     "builderlexicon",
     "cli",

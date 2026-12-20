@@ -52,12 +52,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "cohort-retention",
       "simpsons-paradox"
     ],
-    relatedTerms: [
-      "cohort-retention",
-      "logo-vs-net-dollar-retention",
-      "simpsons-paradox",
-      "data-leakage"
-    ],
+    relatedTerms: ["logo-vs-net-dollar-retention", "data-leakage", "growth-accounting-quick-ratio"],
     promptRule: "Compute per-user metrics from the full starting denominator with LEFT JOINs; never drop churned entities.",
     promptAvoid: "INNER JOINs that silently exclude non-converters.",
     demoConfig: {
@@ -152,12 +147,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "funnel-conversion-window",
       "survivorship-bias"
     ],
-    relatedTerms: [
-      "funnel-conversion-window",
-      "survivorship-bias",
-      "concept-drift",
-      "cohort-retention"
-    ],
+    relatedTerms: ["concept-drift", "cohort-retention", "seasonality-confounded-churn", "comparable-store-sales-comp"],
     promptRule: "Decompose top-line changes into rate vs. mix effects across device, channel, geo before concluding.",
     promptAvoid: "blended percentage changes reported without a mix check.",
     demoConfig: {
@@ -1431,7 +1421,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "observational comparison of adopters"
     ],
     companionTerms: ["causal-dag-structural", "simpsons-paradox", "propensity-score-matching"],
-    relatedTerms: ["do-calculus-intervention", "mediator-vs-confounder", "collider-bias", "instrumental-variables"],
+    relatedTerms: ["do-calculus-intervention", "mediator-vs-confounder", "collider-bias", "instrumental-variables", "feature-retention-lift-propensity"],
     promptRule: "Identify confounders from a causal graph and adjust only for a set that blocks every backdoor path without including post-treatment variables.",
     promptAvoid: "adopter-versus-non-adopter gaps reported as causal effects.",
     demoConfig: {
@@ -2114,7 +2104,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "sophomore slump"
     ],
     companionTerms: ["aa-test-calibration", "twymans-law", "difference-in-differences"],
-    relatedTerms: ["regression-discontinuity", "selection-bias-truncation", "novelty-primacy-effects", "statistical-power-mde"],
+    relatedTerms: ["regression-discontinuity", "selection-bias-truncation", "novelty-primacy-effects", "statistical-power-mde", "creative-fatigue-frequency-cap"],
     promptRule: "Compare extreme-selected groups with a randomized control drawn from the same selection, not with their own earlier values.",
     promptAvoid: "before-after claims on groups chosen for extreme values.",
     demoConfig: {
@@ -2182,7 +2172,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "data only covers responders"
     ],
     companionTerms: ["survivorship-bias", "collider-bias", "stockout-censored-demand"],
-    relatedTerms: ["simpsons-paradox", "regression-to-the-mean", "cohort-retention", "mean-vs-median-skewed"],
+    relatedTerms: ["simpsons-paradox", "regression-to-the-mean", "cohort-retention", "mean-vs-median-skewed", "reverse-trial-vs-freemium-cohort"],
     promptRule: "Start from the full population, state the inclusion filter, and correct for or bound any selection that depends on the outcome.",
     promptAvoid: "estimates from filtered samples presented as population values.",
     demoConfig: {

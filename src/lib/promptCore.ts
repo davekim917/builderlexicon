@@ -24,14 +24,14 @@ export function formatPrompt(terms: readonly PromptTerm[], mode: PromptMode, ori
       ? [
           header,
           '',
-          'Before you design or write code, SQL, pipelines, models or agents for my request: call `reframe_request` with my request, adopt the returned terms as hard constraints, and run `sharpen_spec` on your plan. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms, and avoid every listed anti-pattern.',
+          'Before you design or write code, SQL, pipelines, models, specs, or agents for my request: call `ground_prompt` with my request, adopt the returned terms as hard constraints, and run `audit_spec` on your plan. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms, and avoid every listed anti-pattern.',
           '',
           footer,
         ].join('\n')
       : [
           header,
           '',
-          'Audit the PR, SQL model, pipeline or agent workflow I share: run `sharpen_spec` on it, then report each relevant term as PASS / FAIL / N/A with file:line evidence and flag every matching anti-pattern. Finish with a prioritized fix list.',
+          'Audit the PR, SQL model, pipeline, spec, or agent workflow I share: run `audit_spec` on it, then report each relevant term as PASS / FAIL / N/A with file:line evidence and flag every matching anti-pattern. Finish with a prioritized fix list.',
           '',
           footer,
         ].join('\n');

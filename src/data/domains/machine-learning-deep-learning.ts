@@ -59,12 +59,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "walk-forward-validation",
       "concept-drift"
     ],
-    relatedTerms: [
-      "walk-forward-validation",
-      "scd-type-2",
-      "calibration-curve",
-      "concept-drift"
-    ],
+    relatedTerms: ["scd-type-2", "calibration-curve", "contrastive-learning-triplets"],
     promptRule: "Use point-in-time feature joins (feature_ts <= prediction_ts) and fit all preprocessing inside each training fold.",
     promptAvoid: "fitting scalers before the split or aggregating features past the label date.",
     demoConfig: {
@@ -204,12 +199,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "calibration-curve",
       "eval-harness"
     ],
-    relatedTerms: [
-      "calibration-curve",
-      "data-leakage",
-      "eval-harness",
-      "logo-vs-net-dollar-retention"
-    ],
+    relatedTerms: ["data-leakage", "logo-vs-net-dollar-retention", "base-rate-neglect"],
     promptRule: "Pick the decision threshold from an explicit FP/FN cost matrix on validation data; report precision, recall, PR-AUC.",
     promptAvoid: "threshold = 0.5 and accuracy on imbalanced classes.",
     demoConfig: {
@@ -321,12 +311,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "precision-recall-threshold",
       "prediction-interval"
     ],
-    relatedTerms: [
-      "precision-recall-threshold",
-      "prediction-interval",
-      "data-leakage",
-      "adstock-diminishing-returns"
-    ],
+    relatedTerms: ["data-leakage", "adstock-diminishing-returns", "pinball-vs-winkler-interval-score"],
     promptRule: "Calibrate probabilities (Platt/Isotonic on a held-out split) before using them in expected-value math; report Brier/ECE.",
     promptAvoid: "raw predict_proba() from resampled models multiplied by dollars.",
     demoConfig: {
@@ -443,12 +428,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "walk-forward-validation",
       "prediction-interval"
     ],
-    relatedTerms: [
-      "walk-forward-validation",
-      "data-leakage",
-      "prediction-interval",
-      "eval-harness"
-    ],
+    relatedTerms: ["data-leakage", "eval-harness", "pretraining-next-token-prediction"],
     promptRule: "Monitor input drift (PSI) and realized performance/residual drift; retrain on recent windows on concept drift.",
     promptAvoid: "input-only drift alerts that miss concept drift.",
     demoConfig: {
@@ -2335,7 +2315,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "prune the network"
     ],
     companionTerms: ["concept-drift", "calibration-curve"],
-    relatedTerms: ["query-cost-attribution", "data-leakage", "precision-recall-threshold"],
+    relatedTerms: ["query-cost-attribution", "data-leakage", "precision-recall-threshold", "quantization-calibration-outliers"],
     promptRule: "Fix the serving budget first, then compress by quantization, distillation or structured pruning, benchmarking on target hardware and re-evaluating per slice.",
     promptAvoid: "sparsity claims without sparse kernels and aggregate-only accuracy checks.",
     demoConfig: {

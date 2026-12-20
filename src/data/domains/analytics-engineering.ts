@@ -60,13 +60,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "table-grain",
       "semantic-layer"
     ],
-    relatedTerms: [
-      "table-grain",
-      "semantic-layer",
-      "scd-type-2",
-      "golden-queries",
-      "json-flattening-explode-fanout"
-    ],
+    relatedTerms: ["scd-type-2", "golden-queries", "json-flattening-explode-fanout", "referential-orphan-rate"],
     promptRule: "Aggregate the \"many\" side in a CTE before joining; assert row counts stay stable across 1:1 joins.",
     promptAvoid: "SELECT DISTINCT band-aids or naive LEFT JOIN sums.",
     demoConfig: {
@@ -247,12 +241,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "metric-registry",
       "golden-queries"
     ],
-    relatedTerms: [
-      "metric-registry",
-      "golden-queries",
-      "fanout-join",
-      "tool-calling-schema"
-    ],
+    relatedTerms: ["fanout-join", "tool-calling-schema", "metric-filter-pushdown-scope"],
     promptRule: "Define each metric once (measure SQL, default filters, allowed dimensions) and query it through the semantic layer.",
     promptAvoid: "ad-hoc raw SQL that reinvents metric formulas per question.",
     demoConfig: {
@@ -382,12 +371,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "semantic-layer",
       "golden-queries"
     ],
-    relatedTerms: [
-      "semantic-layer",
-      "golden-queries",
-      "table-grain",
-      "logo-vs-net-dollar-retention"
-    ],
+    relatedTerms: ["table-grain", "logo-vs-net-dollar-retention", "net-promoter-score-nps-limits"],
     promptRule: "Resolve every named KPI against the metric registry (owner, formula, grain, exclusions) or state the assumed definition explicitly.",
     promptAvoid: "silently guessing what \"active user\" or \"net revenue\" means.",
     demoConfig: {
@@ -526,12 +510,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "late-arriving-data",
       "idempotency"
     ],
-    relatedTerms: [
-      "late-arriving-data",
-      "idempotency",
-      "partition-pruning",
-      "backfill"
-    ],
+    relatedTerms: ["partition-pruning", "backfill", "incremental-strategy-merge-vs-delete-insert"],
     promptRule: "Incremental models need a unique_key, a partition filter, and a lookback window sized to p99 arrival lag.",
     promptAvoid: "MAX(created_at) high-water marks with no lookback and no unique_key.",
     demoConfig: {
@@ -672,12 +651,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "eval-harness",
       "semantic-layer"
     ],
-    relatedTerms: [
-      "semantic-layer",
-      "eval-harness",
-      "metric-registry",
-      "llm-as-a-judge"
-    ],
+    relatedTerms: ["metric-registry", "llm-as-a-judge", "canonical-dimension-join-path"],
     promptRule: "Gate analytics/text-to-SQL changes on a golden-query suite graded by result equivalence within tolerance.",
     promptAvoid: "\"it parses\" or exact-SQL-string checks as correctness tests.",
     demoConfig: {
@@ -1539,7 +1513,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "state modified plus selector"
     ],
     companionTerms: ["dbt-dag-ref-lineage", "data-diff-pr-validation", "blue-green-wap-deploy"],
-    relatedTerms: ["sql-unit-testing", "model-contracts-enforced", "query-cost-attribution", "orchestration-dag-scheduling"],
+    relatedTerms: ["sql-unit-testing", "model-contracts-enforced", "query-cost-attribution", "orchestration-dag-scheduling", "macro-determinism-side-effects"],
     promptRule: "Run CI as dbt build --select state:modified+ --defer --state <prod manifest> in a per-PR schema.",
     promptAvoid: "full project builds per PR or state selection without deferral.",
     demoConfig: {
@@ -6567,7 +6541,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "mtd vs last month"
     ],
     companionTerms: ["date-spine-gap-filling", "conditional-aggregation-filter"],
-    relatedTerms: ["calendar-effects-trading-days", "cumulative-metric-grain-window", "semantic-layer", "time-series-decomposition"],
+    relatedTerms: ["calendar-effects-trading-days", "cumulative-metric-grain-window", "semantic-layer", "time-series-decomposition", "rolling-28d-vs-calendar-mau"],
     promptRule: "Normalize period comparisons for day count and weekday mix (or align to 364 days) and label the method.",
     promptAvoid: "Raw MoM/YoY totals across months of unequal length or weekday mix.",
     demoConfig: {

@@ -117,6 +117,42 @@ export function TermDetail({
         </ul>
       </section>
 
+      {term.companionTerms.length > 0 && (
+        <section aria-labelledby={`${headingId}-ct`}>
+          <h3 id={`${headingId}-ct`} className="section-title">
+            Pair with
+          </h3>
+          <div className="chips">
+            {term.companionTerms.map((slug) => {
+              const r = getEntry(slug);
+              if (!r) {
+                return (
+                  <span key={slug} className="chip chip-planned mono" title="Coming in a later batch">
+                    {slug}
+                  </span>
+                );
+              }
+              return (
+                <a
+                  key={slug}
+                  href={`/terms/${slug}`}
+                  className="chip press"
+                  style={domainStyle(r.d)}
+                  onClick={(e) => {
+                    if (!onRelated || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onRelated(slug);
+                  }}
+                >
+                  <span className="dot" aria-hidden="true" />
+                  {r.t}
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section aria-labelledby={`${headingId}-rt`}>
         <h3 id={`${headingId}-rt`} className="section-title">
           Related terms

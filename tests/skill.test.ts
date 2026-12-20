@@ -49,7 +49,7 @@ describe('/SKILL.md length & frontmatter gate', () => {
 
   it('indexes every domain and the lookup loop, but dumps no term content inline', () => {
     for (const d of DOMAINS) expect(md, d.id).toContain(`\`${d.id}\``);
-    for (const tool of ['reframe_request', 'get_term', 'search_terms', 'sharpen_spec']) expect(md).toContain(tool);
+    for (const tool of ['ground_prompt', 'get_term', 'search_terms', 'audit_spec']) expect(md).toContain(tool);
     for (const t of TERMS) {
       expect(md.includes(t.definition), `${t.slug} definition inlined`).toBe(false);
       expect(md.includes(t.antiPatterns[0]), `${t.slug} anti-pattern inlined`).toBe(false);

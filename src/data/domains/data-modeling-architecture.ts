@@ -61,13 +61,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "fanout-join",
       "metric-registry"
     ],
-    relatedTerms: [
-      "fanout-join",
-      "semantic-layer",
-      "scd-type-2",
-      "metric-registry",
-      "header-line-allocation-grain"
-    ],
+    relatedTerms: ["semantic-layer", "scd-type-2", "header-line-allocation-grain"],
     promptRule: "One row per explicit entity; state the grain and enforce it with unique + not_null tests on the surrogate key.",
     promptAvoid: "joining mismatched grains without pre-aggregation.",
     demoConfig: {
@@ -352,13 +346,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "fanout-join",
       "table-grain"
     ],
-    relatedTerms: [
-      "table-grain",
-      "fanout-join",
-      "incremental-materialization",
-      "data-leakage",
-      "effective-date-gap-overlap"
-    ],
+    relatedTerms: ["incremental-materialization", "data-leakage", "effective-date-gap-overlap"],
     promptRule: "Model changing attributes as SCD2 with half-open [valid_from, valid_to) and join facts on the interval, not the key alone.",
     promptAvoid: "key-only joins to history tables and inclusive BETWEEN boundaries.",
     demoConfig: {
@@ -1712,7 +1700,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "allocation weight per group member",
     ],
     companionTerms: ["fanout-join", "table-grain", "fact-vs-dimension-table"],
-    relatedTerms: ["chasm-trap", "factless-fact-table", "semantic-layer", "role-playing-dimension"],
+    relatedTerms: ["chasm-trap", "factless-fact-table", "semantic-layer", "role-playing-dimension", "recursive-cte-cycle-guard"],
     promptRule: "Resolve many-to-many dimensions through a bridge whose allocation weights sum to 1 per group, and label weighted versus impact measures.",
     promptAvoid: "summing unweighted amounts through a bridge join and calling it a total.",
     demoConfig: {
@@ -5076,7 +5064,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "json field became null"
     ],
     companionTerms: ["schema-on-read-vs-write", "data-contract", "model-contracts-enforced"],
-    relatedTerms: ["eav-entity-attribute-value-trap", "nested-struct-array-modeling", "pii-classification-tagging", "schema-evolution-compatibility"],
+    relatedTerms: ["eav-entity-attribute-value-trap", "nested-struct-array-modeling", "pii-classification-tagging", "schema-evolution-compatibility", "unstructured-payload-contract"],
     promptRule: "Promote hot or governed JSON paths into typed columns with cast-failure and NULL-rate tests, keeping the raw payload.",
     promptAvoid: "parsing the same JSON paths in every downstream query.",
     demoConfig: {
@@ -5171,7 +5159,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "embedded analytics security"
     ],
     companionTerms: ["row-level-security-rls", "least-privilege-data-access", "surrogate-vs-natural-key"],
-    relatedTerms: ["rbac-vs-abac", "data-mesh-domain-ownership", "compute-storage-separation", "serving-layer-denormalization"],
+    relatedTerms: ["rbac-vs-abac", "data-mesh-domain-ownership", "compute-storage-separation", "serving-layer-denormalization", "data-residency-sovereignty-routing"],
     promptRule: "Choose pooled, schema-per-tenant or database-per-tenant from isolation, residency and tenant-count requirements, and enforce isolation in the warehouse.",
     promptAvoid: "tenant isolation implemented only as a BI filter.",
     demoConfig: {
