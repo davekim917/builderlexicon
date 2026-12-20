@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { BRAND, originUrls } from '../../config/brand';
-import { DOMAINS } from '../../data/domains';
-import type { DomainSlug } from '../../data/types';
+import { SPOTLIGHT_DOMAINS, domainsByDiscipline } from '../../data/domains';
+import type { Domain, DomainSlug, SynthesisMode } from '../../data/types';
 import { formatPrompt } from '../../lib/promptCore';
 import { useFullTerms } from '../termStore';
 import { CopyButton, domainStyle } from './ui';
@@ -23,7 +23,7 @@ interface GroundApiResponse {
   detectedDomains: DomainSlug[];
   recommendedTerms: GroundApiTerm[];
   reframedPromptScaffold: string;
-  synthesisMode: 'technical-spec' | 'analysis-brief' | 'product-brief';
+  synthesisMode: SynthesisMode;
   synthesisLabel: string;
 }
 
@@ -32,6 +32,63 @@ const EXAMPLE_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
   { label: 'Churn & forecast', prompt: 'Build a churn dashboard and forecast revenue for next quarter' },
   { label: 'PM outcomes', prompt: "Our team ships features every sprint but retention metrics don't move" },
 ];
+
+/** Specialist (non-spotlight) domains grouped by discipline; computed once, identical on server and client. */
+const SPECIALIST_GROUPS = domainsByDiscipline((d) => !d.spotlight);
+
+function HeroDomainLink({ d }: { d: Domain }) {
+  return (
+    <li style={domainStyle(d.id)}>
+      <a href={`/domains/${d.id}`} title={d.name}>
+        <span className="dot" aria-hidden="true" />
+        {d.shortName}
+      </a>
+    </li>
+  );
+}
+
+/**
+ * Hero domain pills: spotlight domains up front, specialist domains behind an "All domains"
+ * disclosure grouped by discipline. Every domain stays searchable and listed in the filter bar.
+ */
+export function HeroDomains() {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="hero-domains-block">
+      <ul className="hero-domains" aria-label="Spotlight domains">
+        {SPOTLIGHT_DOMAINS.map((d) => (
+          <HeroDomainLink key={d.id} d={d} />
+        ))}
+        {SPECIALIST_GROUPS.length > 0 && (
+          <li className="hero-domains-toggle">
+            <button type="button" className="press" aria-expanded={expanded} aria-controls="hero-domains-more" onClick={() => setExpanded((v) => !v)}>
+              {expanded ? 'Fewer domains' : 'All domains'}
+              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={expanded ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </li>
+        )}
+      </ul>
+      {SPECIALIST_GROUPS.length > 0 && (
+        <div id="hero-domains-more" className="hero-domains-more" hidden={!expanded}>
+          {SPECIALIST_GROUPS.map((g) => (
+            <div key={g.discipline.id} className="hero-domains-group">
+              <span className="hero-domains-group-label" id={`hero-discipline-${g.discipline.id}`}>
+                {g.discipline.label}
+              </span>
+              <ul className="hero-domains" aria-labelledby={`hero-discipline-${g.discipline.id}`}>
+                {g.domains.map((d) => (
+                  <HeroDomainLink key={d.id} d={d} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function CommandRow({ label, command }: { label: string; command: string }) {
   return (
@@ -129,16 +186,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
           <em>Opportunity Solution Tree</em> — instead of describing symptoms. Every term ships a live micro-demo, typical values,
           and agent anti-patterns, ready to paste into your prompt or pull over MCP.
         </p>
-        <ul className="hero-domains" aria-label="Domains">
-          {DOMAINS.map((d) => (
-            <li key={d.id} style={domainStyle(d.id)}>
-              <a href={`/domains/${d.id}`}>
-                <span className="dot" aria-hidden="true" />
-                {d.shortName}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <HeroDomains />
       </div>
 
       <div className="connect-card" id="connect">

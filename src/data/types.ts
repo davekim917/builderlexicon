@@ -67,6 +67,25 @@ export interface Voice {
   descriptor: string;
 }
 
+/** Top-level discipline that groups related domains in browse UI, the hero and /SKILL.md. */
+export type DisciplineId = 'ai-agents' | 'software-security' | 'product-design' | 'data-analytics' | 'finance-quant';
+
+export interface Discipline {
+  id: DisciplineId;
+  label: string;
+  /** Compact label for pill-strip group headings. */
+  shortLabel: string;
+  description: string;
+  /** Spotlight disciplines lead the hero and browse order; the rest follow, fully searchable. */
+  spotlight: boolean;
+}
+
+/**
+ * Output shape a grounded rewrite takes (ground-and-rewrite prompt, /api/ground.json). Each domain
+ * declares its own mode, so a new discipline's domains opt into a new shape without touching detection.
+ */
+export type SynthesisMode = 'technical-spec' | 'analysis-brief' | 'product-brief' | 'financial-memo' | 'creative-brief';
+
 export interface Domain {
   id: DomainSlug;
   /** URL-safe slug (identical to id; kept separate for API stability). */
@@ -82,6 +101,12 @@ export interface Domain {
   accentDark: string;
   /** Canonical voices anchoring this domain (spec §6 headers). */
   canonicalVoices: VoiceId[];
+  /** Top-level discipline this domain browses under. */
+  discipline: DisciplineId;
+  /** Core domains shown as hero pills; specialist domains sit behind the hero's "All domains" expander. */
+  spotlight: boolean;
+  /** Rewrite shape used when this domain leads a grounded request. */
+  synthesisMode: SynthesisMode;
 }
 
 export interface VoiceLineage {

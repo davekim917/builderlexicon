@@ -3,7 +3,7 @@ import { DOMAINS, getDomain } from '../data/domains';
 import { TERMS, getTerm, promptAvoid, promptRule, resolveSlug, termIndex, termsInDomain } from '../data/terms';
 import { getVoice } from '../data/voices';
 import { ANTI_PATTERN_SIGNATURES, AUDIT_RULES, type Severity } from '../data/auditRules';
-import type { Domain, DomainSlug, LexiconTerm, VoiceId } from '../data/types';
+import type { Domain, DomainSlug, LexiconTerm, SynthesisMode, VoiceId } from '../data/types';
 import { ARCHETYPE_LABELS } from '../components/demos/labels';
 import { getLexiconIndex } from '../generated/lexiconIndex';
 import type { ServerIndex } from './search/compile';
@@ -207,6 +207,8 @@ export function domainsToApi(origin?: string) {
       accent: d.accent,
       tint: d.tint,
       description: d.description,
+      discipline: d.discipline,
+      spotlight: d.spotlight,
       termCount: terms.length,
       canonicalVoices: canonicalVoices(d),
       sampleTerms: terms.slice(0, 3).map((t) => t.slug),
@@ -455,22 +457,28 @@ function scaffoldFooter(request: string, terms: readonly LexiconTerm[]): string 
   return 'Before implementing, state the key definitions, constraints, and validation plan you will use.';
 }
 
-export type SynthesisMode = 'technical-spec' | 'analysis-brief' | 'product-brief';
+export type { SynthesisMode };
 
-const ANALYSIS_BRIEF_DOMAINS = new Set<DomainSlug>([
-  'statistics-experimentation-causal',
-  'forecasting-time-series',
-  'product-behavior-analytics',
-  'customer-segmentation-churn-clv',
-  'ecommerce-retail-marketing-analytics',
-]);
+/** Display label per mode (ground-and-rewrite prompt heading, /api/ground.json `synthesisLabel`). */
+export const SYNTHESIS_LABELS: Readonly<Record<SynthesisMode, string>> = {
+  'technical-spec': 'Technical Spec',
+  'analysis-brief': 'Analysis / Decision Brief',
+  'product-brief': 'Product / Discovery Brief',
+  'financial-memo': 'Financial / Risk Memo',
+  'creative-brief': 'Design / Creative Brief',
+};
 
+/** Every synthesis mode, derived from the exhaustive label registry so new modes cannot drift out. */
+export const SYNTHESIS_MODES: readonly SynthesisMode[] = Object.keys(SYNTHESIS_LABELS) as SynthesisMode[];
+
+export function isSynthesisMode(mode: unknown): mode is SynthesisMode {
+  return typeof mode === 'string' && (SYNTHESIS_MODES as readonly string[]).includes(mode);
+}
+
+/** The leading detected domain decides the shape; no domain (or an unknown one) falls back to a Technical Spec. */
 export function detectSynthesisMode(detectedDomains: readonly DomainSlug[]): SynthesisMode {
   const primary = detectedDomains[0];
-  if (!primary) return 'technical-spec';
-  if (PM_DOMAINS.has(primary)) return 'product-brief';
-  if (ANALYSIS_BRIEF_DOMAINS.has(primary)) return 'analysis-brief';
-  return 'technical-spec';
+  return (primary && getDomain(primary)?.synthesisMode) || 'technical-spec';
 }
 
 function blockquote(text: string): string {
@@ -481,9 +489,8 @@ function blockquote(text: string): string {
     .join('\n');
 }
 
-const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: string }> = {
+const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { instructions: string }> = {
   'technical-spec': {
-    label: 'Technical Spec',
     instructions: [
       'Rewrite the user request into a crisp, cohesive **Technical Spec** using the grounded terms above as hard constraints:',
       '- **Goal & Boundaries:** What to build, target architecture/interfaces, and explicit non-goals.',
@@ -494,7 +501,6 @@ const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: 
     ].join('\n'),
   },
   'analysis-brief': {
-    label: 'Analysis / Decision Brief',
     instructions: [
       'Rewrite the user request into a crisp, cohesive **Analysis / Decision Brief** using the grounded terms above as hard methodological constraints:',
       '- **Decision & Question:** What decision this analysis informs and the exact target metric(s).',
@@ -505,7 +511,6 @@ const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: 
     ].join('\n'),
   },
   'product-brief': {
-    label: 'Product / Discovery Brief',
     instructions: [
       'Rewrite the user request into a crisp, cohesive **Product / Discovery Brief** using the grounded terms above as hard constraints:',
       '- **Target Outcome vs. Output:** The measurable customer/business outcome this bet moves (not a feature-count target).',
@@ -513,6 +518,26 @@ const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: 
       '- **Scope, Launch Bar & Guardrails:** Appetite/timebox, rollout rings, guardrail metrics (and eval pass bar if AI-powered).',
       '- **Anti-Patterns Forbidden:** Explicitly rule out feature-factory, big-bang, or unvalidated-assumption traps listed above.',
       '- **Open Decisions:** Reversible (two-way) vs. irreversible (one-way) calls that need sign-off.',
+    ].join('\n'),
+  },
+  'financial-memo': {
+    instructions: [
+      'Rewrite the user request into a crisp, cohesive **Financial / Risk Memo** using the grounded terms above as hard methodological constraints:',
+      '- **Decision & Exposure:** The capital, pricing, or risk decision this memo informs and the exact quantity at stake.',
+      '- **Definitions, Horizon & Units:** Exact measure definitions, currency/units, time horizon, and accrual vs. cash basis.',
+      '- **Model, Assumptions & Sensitivities:** Valuation, risk, or quantitative method anchored to the grounded slugs, with key drivers stress-tested.',
+      '- **Controls & Reconciliation:** Tie-outs to source ledgers, backtests or out-of-sample checks, and the risk limits that apply.',
+      '- **Assumptions & Open Questions:** Mark unknown figures as `[ASSUMPTION]` or `[OPEN QUESTION]`; never invent rates, prices, or balances.',
+    ].join('\n'),
+  },
+  'creative-brief': {
+    instructions: [
+      'Rewrite the user request into a crisp, cohesive **Design / Creative Brief** using the grounded terms above as hard constraints:',
+      '- **Audience, Job & Outcome:** Who it is for, the job they are hiring it for, and the measurable outcome it should move.',
+      '- **Principles & Constraints:** Brand, accessibility (WCAG), platform, and content constraints woven from the grounded slugs.',
+      '- **Deliverables & Fidelity:** The concrete artifacts (flows, states, components, assets) and the fidelity each needs.',
+      '- **Anti-Patterns Forbidden:** Explicitly rule out each relevant anti-pattern listed above.',
+      '- **Review Bar & Open Questions:** How the work will be critiqued or tested with users, and what needs a decision before production.',
     ].join('\n'),
   },
 };
@@ -527,7 +552,7 @@ export function buildSynthesisPrompt(
 ) {
   const grounded = reframeRequest(request, { maxTerms: opts.maxTerms, origin: opts.origin });
   const resolvedMode: SynthesisMode = opts.mode && opts.mode !== 'auto' ? opts.mode : detectSynthesisMode(grounded.detectedDomains);
-  const template = SYNTHESIS_TEMPLATES[resolvedMode];
+  const template = { label: SYNTHESIS_LABELS[resolvedMode], ...SYNTHESIS_TEMPLATES[resolvedMode] };
   const parts = [
     `You are rewriting a vague request into an S-tier **${template.label}** grounded in ${BRAND.name} practitioner vocabulary.`,
     '',

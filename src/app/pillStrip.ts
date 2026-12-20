@@ -67,6 +67,25 @@ function isFocusVisible(el: HTMLElement): boolean {
   }
 }
 
+/** Horizontal position and width of `pill` in `strip`'s scroll-content coordinates. */
+function pillBoxInStrip(pill: HTMLElement, strip: HTMLElement): { left: number; width: number } {
+  const stripRect = strip.getBoundingClientRect();
+  const pillRect = pill.getBoundingClientRect();
+  if (stripRect.width > 0 && pillRect.width > 0) {
+    return { left: pillRect.left - stripRect.left - strip.clientLeft + strip.scrollLeft, width: pillRect.width };
+  }
+  // Fallback for layout-less test environments (jsdom) where getBoundingClientRect() returns zeros.
+  let left = 0;
+  let cur: HTMLElement | null = pill;
+  while (cur && cur !== strip) {
+    left += cur.offsetLeft;
+    const parent = cur.offsetParent as HTMLElement | null;
+    if (!parent || (parent !== strip && !strip.contains(parent))) break;
+    cur = parent;
+  }
+  return { left, width: pill.offsetWidth };
+}
+
 /**
  * Keeps `data-fade` (and the returned `fade`) current on the strip, scrolls the active pill into view
  * when `activeKey` changes or the strip starts overflowing, scrolls a focused pill clear of the fades, and
@@ -87,9 +106,11 @@ export function usePillStrip(ref: RefObject<HTMLElement | null>, activeKey: stri
   const reveal = useCallback(
     (pill: HTMLElement | null | undefined) => {
       const el = ref.current;
-      if (!el || !pill || pill.parentElement !== el) return;
+      const target = pill && el?.contains(pill) ? pill.closest<HTMLElement>('a, button') : null;
+      if (!el || !target || !el.contains(target)) return;
       // Horizontal only: Element.scrollIntoView would also scroll the page to the filter bar.
-      const left = pillScrollTarget(pill.offsetLeft, pill.offsetWidth, el.scrollLeft, el.clientWidth, el.scrollWidth, fadeWidth(el));
+      const { left: itemLeft, width: itemWidth } = pillBoxInStrip(target, el);
+      const left = pillScrollTarget(itemLeft, itemWidth, el.scrollLeft, el.clientWidth, el.scrollWidth, fadeWidth(el));
       if (left === null) return;
       el.scrollLeft = left;
       sync(); // no frame with a stale fade while the scroll event is still queued
@@ -116,9 +137,9 @@ export function usePillStrip(ref: RefObject<HTMLElement | null>, activeKey: stri
     // Keyboard focus only: a mousedown focuses the pill before mouseup, and scrolling then would move
     // it out from under the pointer and drop the click. Clicked pills are revealed by the activeKey effect.
     const onFocusIn = (e: FocusEvent) => {
-      const pill = e.target as HTMLElement;
-      if (!isFocusVisible(pill)) return;
-      reveal(pill);
+      const target = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>('a, button') : null;
+      if (!target || !el.contains(target) || !isFocusVisible(target)) return;
+      reveal(target);
     };
     el.addEventListener('scroll', sync, { passive: true });
     el.addEventListener('focusin', onFocusIn);
