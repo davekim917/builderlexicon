@@ -1,7 +1,7 @@
 {
   "name": "builderlexicon",
   "version": "1.0.0",
-  "description": "Precise data & AI vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key.",
+  "description": "Precise data, AI & software engineering vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key.",
   "author": {
     "name": "Dave Kim"
   },
@@ -22,8 +22,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "BuilderLexicon",
-    "shortDescription": "Precise data & AI vocabulary and agent anti-patterns, on demand",
-    "longDescription": "Precise data & AI vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key. Reframe vague requests into exact terms, look up implementation notes and typical values, and sharpen specs before shipping.",
+    "shortDescription": "Precise data, AI & software engineering vocabulary and agent anti-patterns, on demand",
+    "longDescription": "Precise data, AI & software engineering vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key. Reframe vague requests into exact terms, look up implementation notes and typical values, and sharpen specs before shipping.",
     "developerName": "Dave Kim",
     "category": "Coding",
     "capabilities": [

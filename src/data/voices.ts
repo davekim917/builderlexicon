@@ -20,6 +20,13 @@ export const VOICES: readonly Voice[] = [
   { id: 'peter-fader', label: 'Peter Fader', practitioners: 'Peter Fader', tradition: 'Customer centricity, the customer-base audit and probabilistic CLV models.', primaryDomain: 'customer-segmentation-churn-clv', descriptor: 'Customer base audits & CLV' },
   { id: 'brian-balfour-reforge', label: 'Brian Balfour / Reforge', practitioners: 'Brian Balfour / Reforge', tradition: 'Growth loops, activation and habit moments, retention curves, behavioral instrumentation.', primaryDomain: 'product-behavior-analytics', descriptor: 'Growth loops, retention & funnels' },
   { id: 'sharp-binet', label: 'Sharp · Binet', practitioners: 'Byron Sharp & Les Binet', tradition: 'Evidence-based marketing effectiveness: availability, brand vs. activation, share of voice, MMM.', primaryDomain: 'ecommerce-retail-marketing-analytics', descriptor: 'Brand growth, MMM & attribution' },
+  { id: 'abramov-comeau', label: 'Dan Abramov · Josh Comeau', practitioners: 'Dan Abramov & Josh Comeau', tradition: 'UI as a function of state: reconciliation, effects and server/client boundaries, paired with a mental-model-first reading of CSS layout and stacking.', primaryDomain: 'frontend-ui-engineering', descriptor: 'React & CSS mental models' },
+  { id: 'kowalski-freiberg', label: 'Emil Kowalski · Rauno Freiberg', practitioners: 'Emil Kowalski & Rauno Freiberg', tradition: 'Design engineering: purposeful motion, interruptible interactions and the small details of feel that make an interface trustworthy.', primaryDomain: 'frontend-ui-engineering', descriptor: 'Design engineering, motion & craft' },
+  { id: 'addy-osmani', label: 'Addy Osmani', practitioners: 'Addy Osmani', tradition: 'Web performance as a user-experience budget: loading strategy, JavaScript cost, rendering work and field-measured Core Web Vitals.', primaryDomain: 'frontend-ui-engineering', descriptor: 'Web performance & Core Web Vitals' },
+  { id: 'leach-brooker', label: 'Brandur Leach · Marc Brooker', practitioners: 'Brandur Leach & Marc Brooker', tradition: 'Robust service APIs: idempotency keys, Postgres-backed transactional correctness, retries, timeouts and overload behavior under real traffic.', primaryDomain: 'backend-apis-architecture', descriptor: 'APIs, Postgres reliability & overload' },
+  { id: 'ousterhout-fowler', label: 'John Ousterhout · Martin Fowler', practitioners: 'John Ousterhout & Martin Fowler', tradition: 'Software design that manages complexity: deep modules with simple interfaces, continuous refactoring and incremental migration of legacy systems.', primaryDomain: 'backend-apis-architecture', descriptor: 'Deep modules, refactoring & migrations' },
+  { id: 'hightower-google-sre', label: 'Kelsey Hightower · Google SRE', practitioners: 'Kelsey Hightower & Google SRE', tradition: 'Operating infrastructure as a product: declarative platforms, SLOs, error budgets, toil reduction and blameless incident practice.', primaryDomain: 'systems-design-infra', descriptor: 'Cloud infra, SLOs & error budgets' },
+  { id: 'charity-majors', label: 'Charity Majors', practitioners: 'Charity Majors', tradition: 'Observability as the ability to ask new questions of production: wide structured events, high cardinality and debugging from real user impact.', primaryDomain: 'systems-design-infra', descriptor: 'Observability & high-cardinality events' },
 ];
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as VoiceId[];
@@ -44,6 +51,13 @@ export const VOICE_TAXONOMY_ORDER: readonly VoiceId[] = [
   'brian-balfour-reforge',
   'peter-fader',
   'sharp-binet',
+  'abramov-comeau',
+  'kowalski-freiberg',
+  'addy-osmani',
+  'leach-brooker',
+  'ousterhout-fowler',
+  'hightower-google-sre',
+  'charity-majors',
 ];
 
 const byId = new Map(VOICES.map((v) => [v.id, v]));
@@ -85,6 +99,18 @@ const PERSON_TO_VOICE: Readonly<Record<string, VoiceId>> = {
   'Brian Balfour': 'brian-balfour-reforge',
   'Byron Sharp': 'sharp-binet',
   'Les Binet': 'sharp-binet',
+  'Dan Abramov': 'abramov-comeau',
+  'Josh Comeau': 'abramov-comeau',
+  'Emil Kowalski': 'kowalski-freiberg',
+  'Rauno Freiberg': 'kowalski-freiberg',
+  'Addy Osmani': 'addy-osmani',
+  'Brandur Leach': 'leach-brooker',
+  'Marc Brooker': 'leach-brooker',
+  'John Ousterhout': 'ousterhout-fowler',
+  'Martin Fowler': 'ousterhout-fowler',
+  'Kelsey Hightower': 'hightower-google-sre',
+  'Google SRE': 'hightower-google-sre',
+  'Charity Majors': 'charity-majors',
 };
 
 /**

@@ -10,7 +10,9 @@ import { gzipSync } from 'node:zlib';
 
 const root = process.cwd();
 const ORIGIN = 'https://builderlexicon.com';
-const BUDGET = { indexGz: 100 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
+// indexGz: raised from 100 KiB when the catalog grew past the data/AI domains into frontend, backend and
+// systems engineering (plus queued domain PRs); the compact index grows roughly linearly per term.
+const BUDGET = { indexGz: 120 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
 /** v3 spec §1.3 taxonomy, verbatim — the independent contract src/data/voices.ts must match. */
 const SPEC_TAXONOMY = {
   'joe-reis': ['data-engineering', 'Data lifecycle & pipelines'],
@@ -28,6 +30,13 @@ const SPEC_TAXONOMY = {
   'brian-balfour-reforge': ['product-behavior-analytics', 'Growth loops, retention & funnels'],
   'peter-fader': ['customer-segmentation-churn-clv', 'Customer base audits & CLV'],
   'sharp-binet': ['ecommerce-retail-marketing-analytics', 'Brand growth, MMM & attribution'],
+  'abramov-comeau': ['frontend-ui-engineering', 'React & CSS mental models'],
+  'kowalski-freiberg': ['frontend-ui-engineering', 'Design engineering, motion & craft'],
+  'addy-osmani': ['frontend-ui-engineering', 'Web performance & Core Web Vitals'],
+  'leach-brooker': ['backend-apis-architecture', 'APIs, Postgres reliability & overload'],
+  'ousterhout-fowler': ['backend-apis-architecture', 'Deep modules, refactoring & migrations'],
+  'hightower-google-sre': ['systems-design-infra', 'Cloud infra, SLOs & error budgets'],
+  'charity-majors': ['systems-design-infra', 'Observability & high-cardinality events'],
 };
 // Built by concatenation so the repo-wide guardrail scans never match this file.
 const FORBIDDEN = [new RegExp(['madison', 'reed'].join('[\\s-]?'), 'i'), new RegExp(['illy', 'sium'].join(''), 'i')];
@@ -112,10 +121,11 @@ check('demo archetype enum (14) + schema', (fail) => {
   return `${used.size}/14 archetypes in use`;
 });
 
-// 3. Voice taxonomy: 15 voices, spec §1.3 primaryDomain + descriptor verbatim, counts sum to the catalog, no orphans.
+// 3. Voice taxonomy: exactly the SPEC_TAXONOMY voices, primaryDomain + descriptor verbatim, counts sum to the catalog, no orphans.
 check('voice taxonomy completeness + sum', (fail) => {
   const ids = VOICES.map((v) => v.id);
-  if (ids.length !== 15) fail(`${ids.length} voices (expected 15)`);
+  const specCount = Object.keys(SPEC_TAXONOMY).length;
+  if (ids.length !== specCount) fail(`${ids.length} voices (expected ${specCount} from SPEC_TAXONOMY)`);
   if (JSON.stringify([...VOICE_TAXONOMY_ORDER].sort()) !== JSON.stringify([...ids].sort())) fail('VOICE_TAXONOMY_ORDER does not list exactly the registered voices');
   for (const v of VOICES) {
     const spec = SPEC_TAXONOMY[v.id];
@@ -139,7 +149,7 @@ check('voice taxonomy completeness + sum', (fail) => {
   const sum = [...counts.values()].reduce((a, b) => a + b, 0);
   if (sum !== TERMS.length) fail(`voice counts sum to ${sum}, catalog has ${TERMS.length}`);
   for (const [id, n] of counts) if (!n) fail(`orphaned voice ${id} (0 terms)`);
-  return `15 voices · Σ ${sum} = ${TERMS.length} terms · 0 orphans`;
+  return `${ids.length} voices · Σ ${sum} = ${TERMS.length} terms · 0 orphans`;
 });
 
 // 4–7 need HTTP responses.
@@ -248,6 +258,8 @@ const TERM_COUNT_PATTERNS = [
   /\b\d[\d,]*\s+(?:TERMS|ENTRIES)\b/,
   /\(\s*\d[\d,]*\s+terms?\s*\)/i,
 ];
+// Source-only: domain and voice counts drift as domains ship (rendered text may carry computed counts).
+const TAXONOMY_COUNT_PATTERN = /\b\d+[-\s](?:canonical\s+|practitioner\s+|founding\s+)?(?:domains?|voices?)\b/i;
 const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 const SOURCE_SURFACES = files.filter(
   (f) =>
@@ -274,7 +286,7 @@ const driftRendered = {
 };
 const driftPages = {};
 for (const path of DRIFT_PAGES) driftPages[path] = await (await get(path)).text();
-check('no drift-prone term counts in agent-readable text or static UI copy', (fail) => {
+check('no drift-prone term, domain or voice counts in agent-readable text or static UI copy', (fail) => {
   for (const f of SOURCE_SURFACES) {
     const text = /\.(tsx?|mjs|jsx?)$/.test(f) ? stripComments(readFileSync(f, 'utf8')) : readFileSync(f, 'utf8');
     for (const re of TERM_COUNT_PATTERNS) {
@@ -282,6 +294,8 @@ check('no drift-prone term counts in agent-readable text or static UI copy', (fa
       if (m) fail(`term-count literal "${m[0]}" in ${f}`);
     }
     if (f === 'src/content/skillMd.ts' && /— [^\\(]+ \(\d+\)\\n/.test(text)) fail(`per-domain term count in ${f} domain index`);
+    const tm = text.match(TAXONOMY_COUNT_PATTERN);
+    if (tm) fail(`domain/voice-count literal "${tm[0]}" in ${f}`);
   }
   for (const [name, body] of Object.entries(driftRendered)) {
     if (!body || body.length < 50) fail(`rendered ${name} is empty`);

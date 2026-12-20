@@ -63,9 +63,10 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
 
   it('tools/call: list_domains, search_terms, get_term (+ not_found suggestions)', async () => {
     const d = (await call('list_domains', {})).body.result.structuredContent;
-    // v2 contract: 12 domains in spec order, each with canonical voices and ≤ 3 sample terms.
-    expect(d.domains).toHaveLength(12);
-    expect(d.totalTerms).toBe(825); // v3 PR 4: Domains 1–9 at 80 / 65 / 80 / 60 / 70 / 60 / 75 / 80 / 80, Domains 10–12 at 32
+    // v2 contract: domains in spec order, each with canonical voices and ≤ 3 sample terms.
+    // Contract change (PR B): Domains 13–15 (frontend, backend, systems) add 18 terms each.
+    expect(d.domains).toHaveLength(15);
+    expect(d.totalTerms).toBe(879);
     expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 80, canonicalVoices: [{ id: 'joe-reis' }, { id: 'martin-kleppmann' }] });
     expect(d.domains[0].sampleTerms).toEqual(['idempotency', 'backfill', 'change-data-capture']);
     const s = (await call('search_terms', { query: 'double count', limit: 3 })).body.result.structuredContent;
@@ -273,7 +274,7 @@ describe('MCP tool outputSchema contract', () => {
       expect(ajv.validateSchema(schema as object), tool.name + ': ' + ajv.errorsText(ajv.errors)).toBe(true);
       expect(validators.get(tool.name), tool.name).toBeTypeOf('function');
       // Standing rule: no volatile catalog counts in agent-readable schema text.
-      expect(JSON.stringify(schema), tool.name).not.toMatch(/\b\d+\s+(terms|domains)\b|\b(384|825)\b/);
+      expect(JSON.stringify(schema), tool.name).not.toMatch(/\b\d+\s+(terms|domains|voices)\b|\b(384|825|879)\b/);
     }
     const init = await rpc({ jsonrpc: '2.0', id: nextId++, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } });
     expect(init.body.result.capabilities.resources).toBeUndefined();

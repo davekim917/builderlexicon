@@ -1,8 +1,8 @@
 /**
  * Compact client search index schema and browser-side BM25F hydrator.
  *
- * The Worker embeds and serves `SEARCH_INDEX` at /api/search-index.json (< 100 KB gzip budget at
- * the full 825-term v3 catalog). The browser rebuilds the BM25F inverted index from this slim
+ * The Worker embeds and serves `SEARCH_INDEX` at /api/search-index.json (< 120 KiB gzip budget; see
+ * BUDGET.indexGz in scripts/ci-guards.mjs). The browser rebuilds the BM25F inverted index from this slim
  * entry list once at load (< 15 ms), keeping wire payload small while sharing the exact same
  * BM25F scorer (engine.ts) as MCP search_terms.
  */

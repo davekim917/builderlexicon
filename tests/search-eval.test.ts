@@ -21,7 +21,7 @@ describe('50-query golden IR eval (Track 2)', () => {
     expect(summary.merRankServer).toBe(1);
     expect(summary.merRankClient).toBe(1);
     expect(summary.p95Ms).toBeLessThan(2);
-    expect(summary.indexGzKiB).toBeLessThan(100);
+    expect(summary.indexGzKiB).toBeLessThan(120); // contract change (PR B): budget 100 → 120 KiB, matches ci-guards BUDGET.indexGz
   });
 
   it('ranks exact acronyms ahead of prefix matches on both server and client', () => {

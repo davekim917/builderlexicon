@@ -47,7 +47,7 @@ describe('/SKILL.md length & frontmatter gate', () => {
     for (const d of DOMAINS) expect(md, d.id).not.toMatch(new RegExp('^\\d+\\. `' + d.id + '` — .+ \\(\\d+\\)$', 'm'));
   });
 
-  it('indexes the 12 domains and the lookup loop, but dumps no term content inline', () => {
+  it('indexes every domain and the lookup loop, but dumps no term content inline', () => {
     for (const d of DOMAINS) expect(md, d.id).toContain(`\`${d.id}\``);
     for (const tool of ['reframe_request', 'get_term', 'search_terms', 'sharpen_spec']) expect(md).toContain(tool);
     for (const t of TERMS) {

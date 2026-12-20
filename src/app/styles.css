@@ -638,7 +638,7 @@ textarea {
   font-size: 12px;
 }
 .pills {
-  /* Desktop: 14 pills wrap into balanced rows; mobile (< 768px) switches to one scrollable strip. */
+  /* Desktop: domain pills wrap into balanced rows; mobile (< 768px) switches to one scrollable strip. */
   display: flex;
   flex-wrap: wrap;
   gap: 6px;

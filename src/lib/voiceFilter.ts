@@ -56,7 +56,7 @@ export interface VoiceGroup {
 export interface VoiceMenu {
   /** "All voices" row count (domain total when a domain is active). */
   allCount: number;
-  /** domain === 'all': the 12 domain groups (canonical order). Otherwise: one pinned "Voices in <domain>" group. */
+  /** domain === 'all': all domain groups (canonical order). Otherwise: one pinned "Voices in <domain>" group. */
   primary: VoiceGroup[];
   /** Voices with no term in the active domain, grouped by their primary domain; empty when domain === 'all'. */
   other: VoiceGroup[];
