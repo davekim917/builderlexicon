@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { ArchitectureTradeoffDialConfig } from '../../../data/types';
 import { Controls, Panel, Readout, Readouts, Slider, Summary } from '../kit';
 
@@ -137,7 +137,7 @@ export default function ArchitectureTradeoffDial({ config }: { config: Architect
           <Slider key={axis} label={`Priority: ${axis}`} min={0} max={100} step={5} value={weights[i]} onChange={(v) => setWeights((w) => w.map((x, j) => (j === i ? v : x)))} />
         ))}
       </Controls>
-      <div className="tradeoff" role="table" aria-label="Option scores by axis">
+      <div className="tradeoff" role="table" aria-label="Option scores by axis" style={{ '--axes': config.axes.length } as CSSProperties}>
         <div className="to-row to-head" role="row">
           <span role="columnheader">Option</span>
           {config.axes.map((a) => (

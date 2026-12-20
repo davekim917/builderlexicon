@@ -279,12 +279,12 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
             {
               label: "Purchased",
               count: 5520,
-              pctOfStart: 5.7
+              pctOfStart: 5.69
             }
           ],
           headlineMetric: {
             label: "Session conversion",
-            value: "5.7%"
+            value: "5.69%"
           }
         },
         {
@@ -364,7 +364,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "revenue or signups as the North Star and summed multiplicative inputs.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "Switch structures: the additive tree (new + retained + resurrected) reconciles exactly to 48,000 weekly active teams, while the multiplicative tree trips the sum check because its inputs multiply rather than add.",
+      caption: "Switch structures: the additive tree (new + retained + resurrected) sums directly to 48,000 weekly active teams, while the multiplicative tree combines reach × conversion × depth (200,000 × 4% × 5 = 40,000) rather than summing.",
       modes: [
         {
           id: "additive",
@@ -416,7 +416,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
               { label: "Nights per booking", value: "5", badge: "Trip planning" }
             ]
           },
-          reconciliationNote: "These inputs multiply: 200,000 searchers × 4% × 5 nights = 40,000 nights. The sum check fires because adding a count, a rate and a ratio is meaningless; attribute changes with a log or ratio decomposition instead."
+          rollup: "none",
+          reconciliationNote: "These inputs multiply: 200,000 searchers × 4% × 5 nights = 40,000 nights. Additive sum checks do not apply to a count, a rate, and a ratio; attribute changes with a log or ratio decomposition instead."
         }
       ]
     }
@@ -3804,9 +3805,9 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
             { label: "Sessions with product view", count: 12400, pctOfStart: 100 },
             { label: "Added to cart", count: 3100, pctOfStart: 25 },
             { label: "Started checkout", count: 1400, pctOfStart: 11.3 },
-            { label: "Purchased in same session", count: 610, pctOfStart: 4.9, dropoffNote: "Purchases after a redirect land in a new session" }
+            { label: "Purchased in same session", count: 610, pctOfStart: 4.92, dropoffNote: "Purchases after a redirect land in a new session" }
           ],
-          headlineMetric: { label: "Session conversion", value: "4.9%" }
+          headlineMetric: { label: "Session conversion", value: "4.92%" }
         },
         {
           id: "inactivity-only",
@@ -4094,9 +4095,9 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
           steps: [
             { label: "Viewed product", count: 14000, pctOfStart: 100 },
             { label: "Added to cart", count: 2300, pctOfStart: 16.4 },
-            { label: "Purchased", count: 410, pctOfStart: 2.9, dropoffNote: "Cross-session buyers count as drop-offs" }
+            { label: "Purchased", count: 410, pctOfStart: 2.93, dropoffNote: "Cross-session buyers count as drop-offs" }
           ],
-          headlineMetric: { label: "Sessions converted", value: "2.9%" }
+          headlineMetric: { label: "Sessions converted", value: "2.93%" }
         }
       ]
     }

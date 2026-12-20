@@ -5582,7 +5582,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       axes: ["Query cost", "Accuracy", "Mergeable roll-ups", "Auditability"],
       options: [
         { id: "exact", label: "Exact COUNT(DISTINCT) / PERCENTILE_CONT", scores: [20, 100, 10, 100], bestFor: "Billing, finance and regulated counts reconciled to source", avoidWhen: "Exploratory dashboards over billions of rows refreshed frequently" },
-        { id: "approx", label: "APPROX_COUNT_DISTINCT / APPROX_QUANTILES", scores: [90, 80, 20, 40], bestFor: "Ad-hoc and dashboard trends where ~1% error is invisible", avoidWhen: "Figures are invoiced, audited or compared to exact counts" },
+        { id: "approx", label: "APPROX_COUNT_DISTINCT / APPROX_QUANTILES", scores: [90, 80, 20, 60], bestFor: "Ad-hoc and dashboard trends where ~1% error is invisible", avoidWhen: "Figures are invoiced, audited or compared to exact counts" },
         { id: "sketch", label: "Stored HLL / t-digest sketches", scores: [95, 80, 100, 45], bestFor: "Daily, weekly and monthly uniques rolled up from one daily table", avoidWhen: "Nobody owns sketch versioning or the warehouse lacks merge functions" }
       ],
       presets: [

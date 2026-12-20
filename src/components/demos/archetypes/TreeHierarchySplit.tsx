@@ -5,8 +5,12 @@ import { Badge, Controls, Readout, Readouts, Segmented, Summary } from '../kit';
 
 type Root = TreeHierarchySplitConfig['modes'][number]['root'];
 
-/** Roll-up check: do the children sum to their parent? Null when values are not comparable quantities. */
-export function rollup(root: Root): { parent: number; childSum: number; coherent: boolean } | null {
+/** Roll-up check: do the children sum to their parent? Null when non-additive or not comparable quantities. */
+export function rollup(
+  root: Root,
+  modeRollup: 'sum' | 'none' = 'sum',
+): { parent: number; childSum: number; coherent: boolean } | null {
+  if (modeRollup === 'none') return null;
   const parent = parseQuantity(root.value);
   const kids = root.children ?? [];
   if (parent === null || kids.length < 2) return null;
@@ -30,7 +34,7 @@ export default function TreeHierarchySplit({ config }: { config: TreeHierarchySp
   const [modeId, setModeId] = useState(config.modes[0].id);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const mode = config.modes.find((m) => m.id === modeId) ?? config.modes[0];
-  const r = rollup(mode.root);
+  const r = rollup(mode.root, mode.rollup);
   const toggle = (key: string) => setCollapsed((c) => ({ ...c, [key]: !c[key] }));
   const kids = mode.root.children ?? [];
   return (

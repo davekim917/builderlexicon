@@ -2276,12 +2276,12 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     promptAvoid: "stopping size sweeps at the first validation bump.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Only the classical half is drawn: error falls, then variance climbs toward the interpolation threshold at the right edge. Double descent is the second fall past that edge, not drawn here. Fewer training examples steepen the climb.",
+      caption: "Test error falls in the classical regime, peaks near the interpolation threshold (x = 10, params ≈ samples), then descends again in the overparameterized regime. Label noise and fewer examples steepen the peak.",
       xLabel: "Capacity (10 = interpolation threshold, params ≈ samples)",
       yLabel: "Test error",
-      xRange: [0, 10],
-      yRange: [0, 1.6],
-      formulaId: "bias-variance-u",
+      xRange: [0, 20],
+      yRange: [0, 2.6],
+      formulaId: "double-descent",
       sliders: [
         { id: "samples", label: "Training examples", min: 200, max: 5000, step: 100, defaultValue: 1000 },
         { id: "noise", label: "Label-noise floor", min: 0, max: 0.3, step: 0.01, defaultValue: 0.05 }
@@ -2291,9 +2291,9 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
         { label: "Noisy labels, 500 examples", values: { samples: 500, noise: 0.2 } }
       ],
       readouts: [
-        { id: "optimalComplexity", label: "Classical sweet spot" },
-        { id: "minError", label: "Error at sweet spot" },
-        { id: "errorAtMax", label: "Error at the interpolation threshold" }
+        { id: "classicalMin", label: "Classical sweet-spot error" },
+        { id: "peakError", label: "Peak at interpolation threshold" },
+        { id: "overparamError", label: "Overparameterized error (x = 20)" }
       ]
     }
   },

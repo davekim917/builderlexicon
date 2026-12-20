@@ -3801,7 +3801,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       options: [
         { id: "microBatch", label: "Micro-batch (Spark, 30 s trigger)", scores: [50, 85, 75, 90], bestFor: "Minute-level freshness for lakehouse tables and streaming ELT", avoidWhen: "The SLA is under one second" },
         { id: "continuous", label: "Continuous operators (Flink / Kafka Streams)", scores: [95, 75, 40, 35], bestFor: "Fraud scoring, alerting and per-event enrichment under a second", avoidWhen: "Nobody on the team can operate stateful streaming jobs and checkpoints" },
-        { id: "availableNow", label: "Incremental trigger run on a schedule", scores: [25, 90, 85, 90], bestFor: "Streaming state handling at batch cost for 15–60 minute freshness", avoidWhen: "Consumers expect data within a couple of minutes" },
+        { id: "availableNow", label: "Incremental trigger run on a schedule", scores: [30, 96, 85, 90], bestFor: "Streaming state handling at batch cost for 15–60 minute freshness", avoidWhen: "Consumers expect data within a couple of minutes" },
         { id: "scheduledBatch", label: "Scheduled batch every 30 min", scores: [10, 95, 95, 100], bestFor: "Freshness targets of half an hour or more", avoidWhen: "Late or out-of-order events need stateful handling" }
       ],
       presets: [
@@ -4325,7 +4325,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
         { id: "tiny", label: "5 MB row groups", scores: [70, 95, 30, 50], bestFor: "Small lookup files that are always read whole", avoidWhen: "Large scans or wide tables, where per-chunk overhead dominates" },
         { id: "balanced", label: "128 MB row groups + dictionary", scores: [85, 85, 90, 85], bestFor: "Default for Iceberg, Spark, Trino and DuckDB analytic tables", avoidWhen: "Writers run with very little memory per task" },
         { id: "huge", label: "1–2 GB row groups", scores: [40, 25, 85, 85], bestFor: "Rare single-pass sequential HDFS/object-store full scans", avoidWhen: "Readers filter selectively, run DuckDB/Iceberg pruning, or execute many concurrent tasks" },
-        { id: "noDict", label: "Balanced size, dictionary off", scores: [80, 80, 85, 45], bestFor: "Very high-cardinality columns such as UUIDs, where dictionaries fall back anyway", avoidWhen: "Columns are low-cardinality, like status or country" }
+        { id: "noDict", label: "Balanced size, dictionary off", scores: [80, 92, 92, 45], bestFor: "Very high-cardinality columns such as UUIDs, where dictionaries fall back anyway", avoidWhen: "Columns are low-cardinality, like status or country" }
       ],
       presets: [
         { id: "bi", label: "Selective BI filters on a sorted date column", recommendedOptionId: "balanced", rationale: "Mid-sized row groups keep statistics narrow enough to skip while giving vectorized readers long runs." },
@@ -6419,13 +6419,13 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "sizing up to cure queuing, or adding clusters for one slow query.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Pick the scaling move that matches the bottleneck; scores weigh single-query speed, concurrency headroom, credit efficiency and simplicity.",
-      axes: ["Single-query speed", "Concurrency headroom", "Credit efficiency", "Operational simplicity"],
+      caption: "Pick the scaling move that matches the bottleneck; scores weigh single-query speed, concurrency headroom, credit efficiency, simplicity and workload isolation.",
+      axes: ["Single-query speed", "Concurrency headroom", "Credit efficiency", "Operational simplicity", "Workload isolation"],
       options: [
-        { id: "scaleUp", label: "Size up (M → L)", scores: [85, 45, 40, 90], bestFor: "One heavy transform that spills or runs long", avoidWhen: "Many small queries are queuing at once" },
-        { id: "scaleOut", label: "Multi-cluster, auto-scale 1–3", scores: [45, 90, 75, 75], bestFor: "Bursts of short concurrent dashboard queries", avoidWhen: "A single query is slow regardless of load" },
-        { id: "separate", label: "Separate warehouse per workload", scores: [60, 75, 80, 60], bestFor: "ELT and BI contending on one warehouse", avoidWhen: "Nobody owns per-warehouse budgets" },
-        { id: "fixQuery", label: "Fix the query first (pruning, joins)", scores: [75, 60, 95, 70], bestFor: "Queries that scan or shuffle far more than they need", avoidWhen: "The query is already efficient and simply large" }
+        { id: "scaleUp", label: "Size up (M → L)", scores: [85, 45, 40, 90, 20], bestFor: "One heavy transform that spills or runs long", avoidWhen: "Many small queries are queuing at once" },
+        { id: "scaleOut", label: "Multi-cluster, auto-scale 1–3", scores: [45, 90, 75, 75, 35], bestFor: "Bursts of short concurrent dashboard queries", avoidWhen: "A single query is slow regardless of load" },
+        { id: "separate", label: "Separate warehouse per workload", scores: [60, 75, 70, 60, 95], bestFor: "ELT and BI contending on one warehouse", avoidWhen: "Nobody owns per-warehouse budgets" },
+        { id: "fixQuery", label: "Fix the query first (pruning, joins)", scores: [75, 60, 95, 70, 30], bestFor: "Queries that scan or shuffle far more than they need", avoidWhen: "The query is already efficient and simply large" }
       ],
       presets: [
         { id: "peak", label: "BI queries queue for 40 s at 09:00", recommendedOptionId: "scaleOut", rationale: "The queries are small but simultaneous; extra clusters absorb the burst and shut down afterward." },
@@ -6600,13 +6600,13 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "multi-gigabyte single .gz files, or scaling compute to fix a non-splittable load.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Compare file and compression choices for a 60 GB nightly export on read parallelism, ratio, decode speed and tool compatibility.",
-      axes: ["Read parallelism", "Compression ratio", "Decode speed", "Tool compatibility"],
+      caption: "Compare file and compression choices for a 60 GB nightly export on read parallelism, ratio, decode speed, tool compatibility and single-file archival fit.",
+      axes: ["Read parallelism", "Compression ratio", "Decode speed", "Tool compatibility", "Single-file archival fit"],
       options: [
-        { id: "bigGzip", label: "One large .csv.gz", scores: [5, 75, 50, 95], bestFor: "Small exports under a few hundred MB", avoidWhen: "Files reach gigabytes and loads must parallelize" },
-        { id: "splitGzip", label: "Many 100–250 MB .csv.gz files", scores: [85, 75, 50, 95], bestFor: "Warehouse bulk loads from text exports", avoidWhen: "Consumers need column pruning or typed schemas" },
-        { id: "parquetZstd", label: "Parquet + Zstd", scores: [95, 85, 80, 85], bestFor: "Lake tables and repeated analytical reads", avoidWhen: "A legacy consumer can only read CSV" },
-        { id: "bzip2", label: "Single .csv.bz2", scores: [70, 85, 15, 70], bestFor: "Archival text that must stay one file yet remain splittable", avoidWhen: "Decode speed matters" }
+        { id: "bigGzip", label: "One large .csv.gz", scores: [5, 75, 50, 95, 85], bestFor: "Small exports under a few hundred MB", avoidWhen: "Files reach gigabytes and loads must parallelize" },
+        { id: "splitGzip", label: "Many 100–250 MB .csv.gz files", scores: [85, 75, 50, 95, 10], bestFor: "Warehouse bulk loads from text exports", avoidWhen: "Consumers need column pruning or typed schemas" },
+        { id: "parquetZstd", label: "Parquet + Zstd", scores: [95, 85, 80, 85, 15], bestFor: "Lake tables and repeated analytical reads", avoidWhen: "A legacy consumer can only read CSV" },
+        { id: "bzip2", label: "Single .csv.bz2", scores: [70, 85, 15, 70, 95], bestFor: "Archival text that must stay one file yet remain splittable", avoidWhen: "Decode speed matters" }
       ],
       presets: [
         { id: "vendorCsv", label: "Vendor can only send CSV, 60 GB a night", recommendedOptionId: "splitGzip", rationale: "Asking for many 100–250 MB gzip parts keeps their tooling and lets the load run on every core." },
@@ -6755,13 +6755,13 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "routine cross-region or cross-cloud scans of production data.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Compare placements of storage and compute on transfer cost avoided, latency, regional resilience and simplicity.",
-      axes: ["Transfer cost avoided", "Query latency", "Region-outage resilience", "Operational simplicity"],
+      caption: "Compare placements of storage and compute on transfer cost avoided, latency, regional resilience, simplicity and cross-cloud migration flexibility.",
+      axes: ["Transfer cost avoided", "Query latency", "Region-outage resilience", "Operational simplicity", "Cross-cloud migration flexibility"],
       options: [
-        { id: "remoteRead", label: "Compute reads storage in another region", scores: [10, 30, 40, 80], bestFor: "One-off investigations of small datasets", avoidWhen: "Scheduled jobs scan the remote data repeatedly" },
-        { id: "colocated", label: "Storage and compute in one region", scores: [95, 95, 40, 90], bestFor: "Most analytics platforms", avoidWhen: "Regulation requires data to stay in several regions" },
-        { id: "replicated", label: "Replicate into each compute region", scores: [75, 90, 85, 55], bestFor: "Multi-region teams or disaster-recovery requirements", avoidWhen: "Data changes so often that replication traffic exceeds remote reads" },
-        { id: "multiCloud", label: "Storage in one cloud, compute in another", scores: [5, 40, 60, 45], bestFor: "A time-boxed migration between clouds", avoidWhen: "It becomes the steady-state architecture" }
+        { id: "remoteRead", label: "Compute reads storage in another region", scores: [10, 30, 40, 80, 35], bestFor: "One-off investigations of small datasets", avoidWhen: "Scheduled jobs scan the remote data repeatedly" },
+        { id: "colocated", label: "Storage and compute in one region", scores: [95, 95, 40, 90, 10], bestFor: "Most analytics platforms", avoidWhen: "Regulation requires data to stay in several regions" },
+        { id: "replicated", label: "Replicate into each compute region", scores: [75, 90, 85, 55, 65], bestFor: "Multi-region teams or disaster-recovery requirements", avoidWhen: "Data changes so often that replication traffic exceeds remote reads" },
+        { id: "multiCloud", label: "Storage in one cloud, compute in another", scores: [5, 40, 30, 45, 95], bestFor: "A time-boxed migration between clouds", avoidWhen: "It becomes the steady-state architecture" }
       ],
       presets: [
         { id: "default", label: "Single-region analytics team", recommendedOptionId: "colocated", rationale: "Co-location removes transfer fees and network latency with the least moving parts." },

@@ -5354,6 +5354,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
               { label: "is_active_90d", value: "39,900", badge: "flag", children: [{ label: "Definition", value: "login in trailing 90 days" }] }
             ]
           },
+          rollup: "none",
           reconciliationNote: "Same entity, same grain, same dedupe. The three numbers still differ, but by documented flags anyone can read and audit."
         }
       ]

@@ -191,6 +191,11 @@ describe('text normalization & stemmer', () => {
     expect(stem('scroll')).toBe(stem('scrolling'));
     expect(stem('sync')).toBe(stem('synced'));
     expect(stem('sync')).toBe(stem('syncing'));
+    expect(stem('dedup')).toBe('dedup');
+    expect(stem('dedupe')).toBe('dedup');
+    expect(stem('dedupes')).toBe('dedup');
+    expect(stem('deduped')).toBe('dedup');
+    expect(stem('deduping')).toBe('dedup');
     expect(reframeRequest('I controlled for sessions in the regression').recommendedTerms.map((t) => t.slug)).toContain(
       'bad-control-post-treatment',
     );

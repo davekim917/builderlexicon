@@ -3451,7 +3451,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
             { label: "Planned sales + markdowns + ending stock ($ retail)", count: 1365000, pctOfStart: 100, dropoffNote: "planned sales cut to $765k" },
             { label: "Minus beginning inventory", count: 565000, pctOfStart: 41.4 },
             { label: "Minus open purchase orders (OTB at retail)", count: 265000, pctOfStart: 19.4 },
-            { label: "OTB at cost (55% initial markup)", count: 119250, pctOfStart: 8.7 }
+            { label: "OTB at cost (55% initial markup)", count: 119250, pctOfStart: 8.74 }
           ],
           headlineMetric: { label: "OTB at cost", value: "$119,250" }
         }

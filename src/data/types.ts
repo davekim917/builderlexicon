@@ -208,7 +208,8 @@ export type CurveFormulaId =
   | 'tracking-signal'
   | 'level-shift-window'
   | 'cusum-detector'
-  | 'censored-sales';
+  | 'censored-sales'
+  | 'double-descent';
 
 export interface CurveSliderSimConfig extends DemoBase {
   archetype: 'curve-slider-sim';
@@ -358,6 +359,8 @@ export interface TreeHierarchySplitConfig extends DemoBase {
       children?: Array<{ label: string; value: string; badge?: string; children?: Array<{ label: string; value: string }> }>;
     };
     reconciliationNote: string;
+    /** Set 'none' for non-additive trees (overlapping flags, multiplicative inputs, nested spans). */
+    rollup?: 'sum' | 'none';
   }>;
 }
 
