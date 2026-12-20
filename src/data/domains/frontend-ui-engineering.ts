@@ -40,7 +40,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "button doesn't work until the page finishes loading"
     ],
     companionTerms: ["react-server-components-boundary", "code-splitting-tree-shaking"],
-    relatedTerms: ["react-server-components-boundary", "progressive-enhancement-html-first", "core-web-vitals-lcp-inp-cls", "reconciliation-virtual-dom"],
+    relatedTerms: ["progressive-enhancement-html-first", "core-web-vitals-lcp-inp-cls", "reconciliation-virtual-dom"],
     promptRule: "Split SSR pages at Suspense boundaries, stream them, and keep server and client renders deterministic.",
     promptAvoid: "reading window, time or randomness during render, and one monolithic hydration bundle.",
     demoConfig: {
@@ -227,7 +227,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "useoptimistic"
     ],
     companionTerms: ["client-cache-stale-while-revalidate", "ui-state-machines"],
-    relatedTerms: ["client-cache-stale-while-revalidate", "ui-state-machines", "core-web-vitals-lcp-inp-cls", "streaming-sse-perceived-latency"],
+    relatedTerms: ["core-web-vitals-lcp-inp-cls", "streaming-sse-perceived-latency", "optimistic-vs-pessimistic-locking"],
     promptRule: "Apply optimistic updates with a state snapshot, rollback plus inline error on failure, and server reconciliation.",
     promptAvoid: "optimistic writes without rollback, or for irreversible actions.",
     demoConfig: {
@@ -317,7 +317,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "how does the virtual dom diff"
     ],
     companionTerms: ["virtualized-list-windowing", "ui-state-machines"],
-    relatedTerms: ["hydration-selective-hydration", "virtualized-list-windowing", "layout-thrashing-reflow", "interruptible-gesture-transitions"],
+    relatedTerms: ["hydration-selective-hydration", "layout-thrashing-reflow", "interruptible-gesture-transitions"],
     promptRule: "Key list items by stable data ids and keep component types stable across renders.",
     promptAvoid: "index or random keys, and components defined inside render.",
     demoConfig: {
@@ -412,7 +412,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "element shows on top of my modal"
     ],
     companionTerms: ["design-tokens-semantic-theming", "layout-thrashing-reflow"],
-    relatedTerms: ["layout-thrashing-reflow", "virtualized-list-windowing", "design-tokens-semantic-theming", "aria-landmarks-keyboard-roving"],
+    relatedTerms: ["virtualized-list-windowing", "aria-landmarks-keyboard-roving", "reconciliation-virtual-dom"],
     promptRule: "Debug z-index by finding the trapping stacking context, and render overlays in a portal or the top layer.",
     promptAvoid: "escalating z-index values to 9999.",
     demoConfig: {
@@ -509,7 +509,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "recalculate style and layout taking too long"
     ],
     companionTerms: ["core-web-vitals-lcp-inp-cls", "virtualized-list-windowing"],
-    relatedTerms: ["virtualized-list-windowing", "spring-physics-easing-curves", "stacking-context-css-containment", "core-web-vitals-lcp-inp-cls"],
+    relatedTerms: ["spring-physics-easing-curves", "stacking-context-css-containment", "reconciliation-virtual-dom"],
     promptRule: "Batch DOM reads before writes, schedule writes in requestAnimationFrame, and animate only transform and opacity.",
     promptAvoid: "interleaved read/write loops and animating layout properties.",
     demoConfig: {
@@ -591,7 +591,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "ui motion feels off"
     ],
     companionTerms: ["interruptible-gesture-transitions", "reduced-motion-accessible-focus"],
-    relatedTerms: ["interruptible-gesture-transitions", "reduced-motion-accessible-focus", "layout-thrashing-reflow", "design-tokens-semantic-theming"],
+    relatedTerms: ["layout-thrashing-reflow", "design-tokens-semantic-theming", "virtualized-list-windowing"],
     promptRule: "Use ease-out or springs for UI motion, keep durations around 150–300 ms, and match the curve to intent.",
     promptAvoid: "ease-in on UI responses and long default animations.",
     demoConfig: {
@@ -655,7 +655,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "respect reduced motion"
     ],
     companionTerms: ["aria-landmarks-keyboard-roving", "spring-physics-easing-curves"],
-    relatedTerms: ["aria-landmarks-keyboard-roving", "spring-physics-easing-curves", "interruptible-gesture-transitions", "design-tokens-semantic-theming"],
+    relatedTerms: ["interruptible-gesture-transitions", "design-tokens-semantic-theming", "optimistic-ui-updates"],
     promptRule: "Give every movement a prefers-reduced-motion alternative and every control a :focus-visible indicator at 3:1 contrast.",
     promptAvoid: "removing focus outlines, or motion with no reduced-motion branch.",
     demoConfig: {
@@ -741,7 +741,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "reduce unused javascript"
     ],
     companionTerms: ["speculative-prefetching-preloading", "core-web-vitals-lcp-inp-cls"],
-    relatedTerms: ["speculative-prefetching-preloading", "hydration-selective-hydration", "react-server-components-boundary", "progressive-enhancement-html-first"],
+    relatedTerms: ["hydration-selective-hydration", "react-server-components-boundary", "progressive-enhancement-html-first"],
     promptRule: "Split JavaScript per route and heavy interaction with dynamic import, and keep imports tree-shakable under a CI budget.",
     promptAvoid: "whole-library imports and one monolithic bundle.",
     demoConfig: {
@@ -843,7 +843,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "prerender pages"
     ],
     companionTerms: ["code-splitting-tree-shaking", "core-web-vitals-lcp-inp-cls"],
-    relatedTerms: ["code-splitting-tree-shaking", "client-cache-stale-while-revalidate", "core-web-vitals-lcp-inp-cls", "progressive-enhancement-html-first"],
+    relatedTerms: ["client-cache-stale-while-revalidate", "progressive-enhancement-html-first", "optimistic-ui-updates"],
     promptRule: "Preload only critical current-page assets and speculate on next navigations in proportion to their likelihood.",
     promptAvoid: "blanket preloading or prerendering every link.",
     demoConfig: {
@@ -902,7 +902,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "model the ui as a state machine"
     ],
     companionTerms: ["optimistic-ui-updates", "client-cache-stale-while-revalidate"],
-    relatedTerms: ["optimistic-ui-updates", "reconciliation-virtual-dom", "interruptible-gesture-transitions", "state-machine-bounded-autonomy"],
+    relatedTerms: ["reconciliation-virtual-dom", "interruptible-gesture-transitions", "state-machine-bounded-autonomy"],
     promptRule: "Model component state as an explicit status union with a transition table that ignores invalid events.",
     promptAvoid: "independent boolean flags that allow impossible combinations.",
     demoConfig: {
@@ -1015,7 +1015,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "css variables for theming"
     ],
     companionTerms: ["stacking-context-css-containment", "reduced-motion-accessible-focus"],
-    relatedTerms: ["reduced-motion-accessible-focus", "spring-physics-easing-curves", "stacking-context-css-containment", "aria-landmarks-keyboard-roving"],
+    relatedTerms: ["spring-physics-easing-curves", "aria-landmarks-keyboard-roving", "interruptible-gesture-transitions"],
     promptRule: "Reference semantic design tokens in components and remap them per theme with contrast-checked pairs.",
     promptAvoid: "hardcoded hex values or appearance-named tokens in components.",
     demoConfig: {
@@ -1108,7 +1108,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "spa is blank on a slow connection"
     ],
     companionTerms: ["hydration-selective-hydration", "react-server-components-boundary"],
-    relatedTerms: ["hydration-selective-hydration", "aria-landmarks-keyboard-roving", "code-splitting-tree-shaking", "core-web-vitals-lcp-inp-cls"],
+    relatedTerms: ["aria-landmarks-keyboard-roving", "code-splitting-tree-shaking", "core-web-vitals-lcp-inp-cls"],
     promptRule: "Build core flows on native links and form submissions, then enhance them with JavaScript.",
     promptAvoid: "fetch-only forms, div-based links and empty-shell rendering.",
     demoConfig: {
@@ -1178,7 +1178,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "virtualize the list"
     ],
     companionTerms: ["reconciliation-virtual-dom", "layout-thrashing-reflow"],
-    relatedTerms: ["layout-thrashing-reflow", "reconciliation-virtual-dom", "core-web-vitals-lcp-inp-cls", "stacking-context-css-containment"],
+    relatedTerms: ["core-web-vitals-lcp-inp-cls", "stacking-context-css-containment", "keyset-cursor-pagination"],
     promptRule: "Virtualize long lists with overscan and stable keys, and keep list semantics for assistive tech.",
     promptAvoid: "rendering thousands of rows, or virtualizing short lists.",
     demoConfig: {
@@ -1236,7 +1236,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "cache invalidation"
     ],
     companionTerms: ["optimistic-ui-updates", "speculative-prefetching-preloading"],
-    relatedTerms: ["optimistic-ui-updates", "ui-state-machines", "speculative-prefetching-preloading", "read-after-write-consistency"],
+    relatedTerms: ["ui-state-machines", "read-after-write-consistency", "cache-stampede-singleflight"],
     promptRule: "Fetch through a keyed client cache with per-query staleness, background revalidation and mutation invalidation.",
     promptAvoid: "per-component effect fetching with no shared cache or invalidation.",
     demoConfig: {
@@ -1317,7 +1317,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "move data fetching to the server"
     ],
     companionTerms: ["hydration-selective-hydration", "code-splitting-tree-shaking"],
-    relatedTerms: ["hydration-selective-hydration", "code-splitting-tree-shaking", "progressive-enhancement-html-first", "client-cache-stale-while-revalidate"],
+    relatedTerms: ["progressive-enhancement-html-first", "client-cache-stale-while-revalidate", "aria-landmarks-keyboard-roving"],
     promptRule: "Default to Server Components, place the use client boundary at interactive leaves, and pass only serializable props.",
     promptAvoid: "use client on layouts, and functions or class instances as props.",
     demoConfig: {
@@ -1403,7 +1403,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "aria roles for tabs"
     ],
     companionTerms: ["reduced-motion-accessible-focus", "progressive-enhancement-html-first"],
-    relatedTerms: ["reduced-motion-accessible-focus", "progressive-enhancement-html-first", "ui-state-machines", "stacking-context-css-containment"],
+    relatedTerms: ["ui-state-machines", "stacking-context-css-containment", "design-tokens-semantic-theming"],
     promptRule: "Use native elements first, add ARIA only for gaps, and give composite widgets one Tab stop with arrow-key focus.",
     promptAvoid: "clickable divs, positive tabindex and a Tab stop per toolbar item.",
     demoConfig: {
@@ -1490,7 +1490,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "momentum on release"
     ],
     companionTerms: ["spring-physics-easing-curves", "reduced-motion-accessible-focus"],
-    relatedTerms: ["spring-physics-easing-curves", "reduced-motion-accessible-focus", "optimistic-ui-updates", "layout-thrashing-reflow"],
+    relatedTerms: ["optimistic-ui-updates", "layout-thrashing-reflow", "reconciliation-virtual-dom"],
     promptRule: "Make reversible motion interruptible with transitions or springs, and carry gesture velocity into release animations.",
     promptAvoid: "keyframe animations for reversible state, and input blocked during animation.",
     demoConfig: {

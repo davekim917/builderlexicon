@@ -1,25 +1,25 @@
 ---
 name: builderlexicon
-description: Look up exact data, analytics, ML, AI, and software engineering vocabulary, plus product management, specs, and agent anti-patterns from builderlexicon.com before designing, building, or auditing data, AI, product, or full-stack work.
+description: Look up exact data, analytics, ML, AI, and software engineering vocabulary plus product specs and agent anti-patterns from builderlexicon.com before designing, analyzing, or auditing work.
 ---
 
 # BuilderLexicon (builderlexicon.com)
 
-Use exact practitioner vocabulary instead of vague wording when building or reviewing pipelines, data models, metrics, experiments, forecasts, ML systems, AI agents, product specs, UIs, APIs, or distributed systems. **Never dump the catalog into context**; query on demand.
+Replace vague phrasing with exact practitioner vocabulary for pipelines, data models, metrics, experiments, forecasts, ML, AI agents, product specs, UIs, APIs, or distributed systems. **Never dump the catalog into context**; query on demand.
 
 ## When to Trigger
-- Before designing or coding SQL models, dbt DAGs, pipelines, data contracts, metrics, A/B tests, forecasts, ML pipelines, RAG systems, AI agents, frontends, APIs, or service infrastructure.
-- Before writing discovery plans, roadmaps, prioritization calls, PR/FAQs, or PMF and AI/data product specs.
-- When a request uses vague phrasing ("fix double counting", "predict churn", "make our warehouse AI-ready", "reduce hallucinations", "do we have product-market fit?").
-- When reviewing a PR, schema, or agent design for silent failure modes.
-- Skip for simple, off-domain, or specific prompts.
+- Before designing SQL models, dbt DAGs, pipelines, data contracts, metrics, A/B tests, forecasts, ML, RAG, agents, frontends, APIs, or infra.
+- Before writing discovery plans, roadmaps, PR/FAQs, PMF checks, or AI/data product specs.
+- When a request is vague ("fix double counting", "predict churn", "make our warehouse AI-ready", "prevent double charges", "do we have PMF?").
+- Before shipping a spec, brief, PR, schema, or agent design.
+- Skip for simple, off-domain, or already-specific prompts.
 
 ## Connect
 - **Claude Code:** `claude mcp add --transport http builderlexicon https://builderlexicon.com/mcp`
 - **Cursor / Windsurf:** `{"mcpServers":{"builderlexicon":{"url":"https://builderlexicon.com/mcp"}}}`
 - **Codex / Grok Bot:** Streamable HTTP URL `https://builderlexicon.com/mcp`
 - **REST:** `GET https://builderlexicon.com/api/terms.json?q=<query>&limit=10` · `GET /api/terms/<slug>.json`
-- **CLI:** `curl -fsSL https://builderlexicon.com/cli/builderlexicon.mjs -o builderlexicon.mjs && node builderlexicon.mjs search "<query>"`
+- **CLI:** `curl -fsSL https://builderlexicon.com/cli/builderlexicon.mjs -o builderlexicon.mjs && node builderlexicon.mjs ground "<request>"`
 
 ## Domain Index
 1. `data-engineering` — Data Engineering
@@ -41,13 +41,13 @@ Use exact practitioner vocabulary instead of vague wording when building or revi
 
 Need live term counts? Call `list_domains`.
 
-## On-Demand Lookup Loop
-1. **Reframe first:** Call `reframe_request({ request, maxTerms: 6 })` on vague asks to map symptoms to exact term slugs.
-2. **Fetch what you need:** Call `get_term({ slug })` for 2–5 load-bearing terms to pull `implementationNotes`, `typicalValues`, and `antiPatterns`.
-3. **Search narrowly:** Call `search_terms({ query, domain?, limit: 8 })` instead of listing domains.
-4. **Sharpen before shipping:** Call `sharpen_spec({ spec })` on draft specs, SQL, or agent designs to surface missing concepts and anti-pattern risks.
+## Ground -> Rewrite -> Audit Loop
+1. **Ground:** Call `ground_prompt({ request, maxTerms: 6 })` (or prompt `ground-and-rewrite`) to map vague asks to canonical slugs.
+2. **Fetch details:** Call `get_term({ slug })` for 2–5 load-bearing terms (or `search_terms`) for `implementationNotes`, `typicalValues`, and `antiPatterns`.
+3. **Rewrite adaptively:** Draft a **Technical Spec** (engineering/data/AI), **Analysis Brief** (analytics/forecasting/marketing), or **Product Brief** (PM) matching `detectedDomains`.
+4. **Audit:** Call `audit_spec({ spec })` (or prompt `audit-and-harden`) before shipping to catch missing terms and anti-patterns.
 
 ## Rules
-- Cite exact slugs and apply their `antiPatterns` as hard constraints in plans or PR reviews.
+- Cite exact slugs and treat `antiPatterns` as hard constraints; complements meta-prompting harnesses (`pstack`) as the domain-grounding layer.
 - Keep lookups lean: never fetch over 8 full terms per task unless auditing a full architecture.
 - Built by Dave Kim · https://davekim.dev

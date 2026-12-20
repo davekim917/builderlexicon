@@ -8,13 +8,13 @@ import { ARCHETYPE_LABELS } from '../components/demos/labels';
 import { getLexiconIndex } from '../generated/lexiconIndex';
 import type { ServerIndex } from './search/compile';
 import { SKILL_MD_PRODUCTION_ORIGIN, SKILL_MD_TEMPLATE } from '../content/skillMd';
-import { bm25f, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits } from './search/engine';
-import { STOPWORDS, containsPhrase, levenshtein, stem, stemmedSeq } from './search/text';
+import { bm25f, correctOovToken, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits } from './search/engine';
+import { STOPWORDS, containsPhrase, levenshtein, stem, stemmedSeq, tokens } from './search/text';
 import { renderCliScript } from './cliSource';
 
 // ───────────────────────────── Precompiled index (build time) ─────────────────────────────
 
-type PhraseEntry = { doc: number; kind: 0 | 1; seq: string[]; phrase: string; acronymRe?: RegExp };
+type PhraseEntry = { doc: number; kind: 0 | 1; seq: string[]; phrase: string; acronymRe?: RegExp; lowerWordRe?: RegExp; contextCueRe?: RegExp };
 let cachedIndex: ReturnType<typeof hydrateIndex<ServerIndex>> | undefined;
 let cachedNames: ReturnType<typeof namesFor> | undefined;
 let cachedPhrases: PhraseEntry[] | undefined;
@@ -22,11 +22,24 @@ let cachedPhrases: PhraseEntry[] | undefined;
 /** Short English words / code identifiers that collide with uppercase acronyms (DiD, LATE, STR, ATE, MinT, etc.). */
 const AMBIGUOUS_SHORT_ACRONYMS = new Set(['did', 'late', 'ate', 'str', 'iv', 'dd', 'mint', 'cup', 'ped', 'rop']);
 
+/** Domain-specific context cues that allow an ambiguous short acronym to match in lowercase. */
+const ACRONYM_CONTEXT_CUES: Record<string, RegExp> = {
+  did: /\b(?:run|use|using|estimate|apply)\s+did\b|\b(parallel trends|staggered (?:adoption|treatment|did)|twfe|event study|quasi[- ]experiment)\b/i,
+  iv: /\b(estimat\w*|causal|endogen\w*|2sls|two[- ]stage|instrument\w*|elasticity|exogen\w*|wald|complier\w*)\b/i,
+  ate: /\b(treatment|causal|experiment\w*|counterfactual|uplift|cate|itt|rct|a\/b|ab test|variant|control|effect)\b/i,
+  late: /\b(complier\w*|instrument\w*|encouragement|2sls|causal|treatment effect|itt|non[- ]compliance)\b/i,
+  str: /\b(skus?|retail|inventory|wos|weeks of supply|sell[- ]through|merch\w*|assortment|seasonal|markdown|gmroi)\b/i,
+  dd: /\b(double[- ]descent|interpolation|overparam\w*)\b/i,
+  mint: /\b(hierarch\w*|reconcil\w*|forecast\w*|coherent)\b/i,
+  ped: /\b(elasticity|price|demand|pricing|markdown)\b/i,
+  rop: /\b(reorder|inventory|lead time|safety stock|skus?|supply chain)\b/i,
+};
+
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function acronymGuardRegex(phrase: string, seqLen: number): RegExp | undefined {
+function acronymGuard(phrase: string, seqLen: number): { acronymRe: RegExp; lowerWordRe?: RegExp; contextCueRe?: RegExp } | undefined {
   if (seqLen !== 1 || !/[A-Z]/.test(phrase)) return undefined;
   const lower = phrase.toLowerCase();
   if (!STOPWORDS.has(lower) && !AMBIGUOUS_SHORT_ACRONYMS.has(lower) && !(lower.length <= 2 && /^[a-z]+$/.test(lower))) {
@@ -34,7 +47,16 @@ function acronymGuardRegex(phrase: string, seqLen: number): RegExp | undefined {
   }
   const upper = phrase.toUpperCase();
   const alts = upper === phrase ? escapeRegex(phrase) : `${escapeRegex(phrase)}|${escapeRegex(upper)}`;
-  return new RegExp(`(?<![A-Za-z0-9_])(?:${alts})(?![A-Za-z0-9_])`);
+  const acronymRe = new RegExp(`(?<![A-Za-z0-9_])(?:${alts})(?![A-Za-z0-9_])`);
+  const contextCueRe = ACRONYM_CONTEXT_CUES[lower];
+  const lowerWordRe = contextCueRe ? new RegExp(`(?<![A-Za-z0-9_])${escapeRegex(lower)}(?![A-Za-z0-9_])`, 'i') : undefined;
+  return { acronymRe, lowerWordRe, contextCueRe };
+}
+
+function matchesAcronymGuard(rawText: string, g: { acronymRe?: RegExp; lowerWordRe?: RegExp; contextCueRe?: RegExp }): boolean {
+  if (!g.acronymRe) return true;
+  if (g.acronymRe.test(rawText)) return true;
+  return Boolean(g.lowerWordRe && g.contextCueRe && g.lowerWordRe.test(rawText) && g.contextCueRe.test(rawText));
 }
 
 function getSearchIndex() {
@@ -56,8 +78,8 @@ function getNames() {
 function getPhrases(): PhraseEntry[] {
   return (cachedPhrases ??= getSearchIndex().phrases.map(([doc, kind, seqStr, phrase]) => {
     const seq = seqStr.split(' ');
-    const acronymRe = kind === 1 ? acronymGuardRegex(phrase, seq.length) : undefined;
-    return { doc, kind, seq, phrase, acronymRe };
+    const guard = kind === 1 ? acronymGuard(phrase, seq.length) : undefined;
+    return { doc, kind, seq, phrase, ...(guard ?? {}) };
   }));
 }
 
@@ -232,6 +254,44 @@ const W_COMPANION = 1.5;
 const DOMAIN_DIVERSITY = 0.8;
 
 /**
+ * Everyday English single-word stems that appear in legacy triggerPhrases (e.g. "yesterday", "late",
+ * "planning", "safe", "step"). On their own they fire on off-domain prompts; require at least one
+ * non-generic domain hit in the request AND >= 2 distinct BM25F query-token matches on the term
+ * before a generic-only trigger can qualify it.
+ */
+const GENERIC_SINGLE_WORD_TRIGGERS = new Set(
+  [
+    'yesterday',
+    'late',
+    'plan',
+    'planning',
+    'safe',
+    'safety',
+    'step',
+    'steps',
+    'cost',
+    'fresh',
+    'visit',
+    'visits',
+    'history',
+    'historical',
+    'budget',
+    'purchase',
+    'cart',
+    'tv',
+    'alert',
+    'job',
+    'loop',
+    'stuck',
+    'events',
+    'payments',
+    'cancel',
+    'upgrade',
+    'downgrade',
+  ].map(stem),
+);
+
+/**
  * Deterministic request → vocabulary mapping. Scores every term with curated trigger phrases
  * (×4), aliases (×3) and the symptom map (×5), adds BM25F relevance over the precompiled index,
  * boosts companions of the top hits, then picks `maxTerms` greedily with a per-domain decay so
@@ -239,28 +299,46 @@ const DOMAIN_DIVERSITY = 0.8;
  */
 export function reframeRequest(request: string, opts: { maxTerms?: number; origin?: string } = {}): ReframeResult {
   const maxTerms = Math.min(12, Math.max(3, Math.floor(opts.maxTerms ?? 6)));
-  const seq = stemmedSeq(request);
-  const q = parseQuery(request);
   const idx = getSearchIndex();
-  const bm = bm25f(idx, [...new Set(q.words.map(stem))].map((tok) => ({ tok, weight: 1 })));
+  const oovCache = new Map<string, string>();
+  const resolveToken = (w: string) => {
+    let hit = oovCache.get(w);
+    if (hit === undefined) {
+      hit = correctOovToken(idx, w) ?? stem(w);
+      oovCache.set(w, hit);
+    }
+    return hit;
+  };
+  const seq = tokens(request).map(resolveToken);
+  const q = parseQuery(request);
+  const bmTokens = [...new Set(q.words.map(resolveToken))].map((tok) => ({ tok, weight: 1 }));
+  const bm = bm25f(idx, bmTokens);
   const syn = synonymHits(idx, seq);
-  const scored = TERMS.map((t, i) => ({ t, i, s: W_BM25 * (bm.get(i)?.score ?? 0), matched: [] as string[] }));
+  const scored = TERMS.map((t, i) => ({ t, i, s: W_BM25 * (bm.get(i)?.score ?? 0), matched: [] as string[], strongHit: false }));
   for (const p of getPhrases()) {
-    if (p.acronymRe ? !p.acronymRe.test(request) : !containsPhrase(seq, p.seq)) continue;
+    if (p.acronymRe ? !matchesAcronymGuard(request, p) : !containsPhrase(seq, p.seq)) continue;
+    const isGenericSingle = p.kind === 0 && p.seq.length === 1 && GENERIC_SINGLE_WORD_TRIGGERS.has(p.seq[0]);
     const x = scored[p.doc];
     x.s += (p.kind === 0 ? W_TRIGGER : W_AKA) * (p.seq.length > 1 ? 1.25 : 1);
     const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
     if (!x.matched.includes(label)) x.matched.push(label);
+    if (!isGenericSingle) x.strongHit = true;
   }
   for (const [doc, phrase] of syn) {
     scored[doc].s += W_SYNONYM;
     if (!scored[doc].matched.includes(phrase)) scored[doc].matched.push(phrase);
+    scored[doc].strongHit = true;
   }
 
-  // Only terms with at least one curated phrase / alias / symptom hit are eligible; BM25 alone is
-  // too noisy to recommend a term but still ranks among eligible ones.
-  const primary = scored.filter((x) => x.matched.length > 0).sort((a, b) => b.s - a.s || a.i - b.i);
+  // Only terms with at least one non-generic curated phrase / alias / symptom hit qualify directly;
+  // generic single-word triggers only qualify when the request already has a non-generic domain hit
+  // AND the term matches >= 2 distinct BM25F query tokens.
+  const hasDomainSignal = scored.some((x) => x.strongHit);
+  const qualifies = (x: (typeof scored)[number]) =>
+    x.matched.length > 0 && (x.strongHit || (hasDomainSignal && (bm.get(x.i)?.matched.size ?? 0) >= 2));
+  const primary = scored.filter(qualifies).sort((a, b) => b.s - a.s || a.i - b.i);
   for (const top of primary.slice(0, 3)) {
+    if (!top.strongHit) continue;
     for (const c of top.t.companionTerms) {
       const target = scored[termIndex(c)];
       if (!target) continue; // planned companion, not live yet
@@ -273,7 +351,9 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
       }
     }
   }
-  const pool = scored.filter((x) => x.matched.length > 0).sort((a, b) => b.s - a.s || a.i - b.i);
+  const pool = scored
+    .filter((x) => qualifies(x) || x.matched.some((m) => m.startsWith('companion of')))
+    .sort((a, b) => b.s - a.s || a.i - b.i);
   const ranked: typeof pool = [];
   const perDomain = new Map<DomainSlug, number>();
   while (ranked.length < maxTerms && pool.length) {
@@ -344,6 +424,12 @@ const PRODUCT_MARKETING_DOMAINS = new Set<DomainSlug>([
   'customer-segmentation-churn-clv',
   'ecommerce-retail-marketing-analytics',
 ]);
+const PM_DOMAINS = new Set<DomainSlug>(['product-management']);
+const ENGINEERING_DOMAINS = new Set<DomainSlug>([
+  'frontend-ui-engineering',
+  'backend-apis-architecture',
+  'systems-design-infra',
+]);
 const SQL_HINT = /\b(sql|warehouse|dbt|table|join|schema|postgres|snowflake|bigquery|redshift|databricks|iceberg)\b/i;
 
 function scaffoldFooter(request: string, terms: readonly LexiconTerm[]): string {
@@ -360,7 +446,130 @@ function scaffoldFooter(request: string, terms: readonly LexiconTerm[]): string 
   if (domains.every((d) => PRODUCT_MARKETING_DOMAINS.has(d))) {
     return 'Before analyzing or shipping, state the entity definitions, attribution or cohort windows, and validation checks you will use.';
   }
+  if (domains.every((d) => PM_DOMAINS.has(d))) {
+    return 'Before scoping or building, state the target customer outcome, riskiest assumption, and launch/eval criteria you will use.';
+  }
+  if (domains.every((d) => ENGINEERING_DOMAINS.has(d))) {
+    return 'Before coding, state the failure modes, concurrency/latency constraints, and verification plan you will use.';
+  }
   return 'Before implementing, state the key definitions, constraints, and validation plan you will use.';
+}
+
+export type SynthesisMode = 'technical-spec' | 'analysis-brief' | 'product-brief';
+
+const ANALYSIS_BRIEF_DOMAINS = new Set<DomainSlug>([
+  'statistics-experimentation-causal',
+  'forecasting-time-series',
+  'product-behavior-analytics',
+  'customer-segmentation-churn-clv',
+  'ecommerce-retail-marketing-analytics',
+]);
+
+export function detectSynthesisMode(detectedDomains: readonly DomainSlug[]): SynthesisMode {
+  const primary = detectedDomains[0];
+  if (!primary) return 'technical-spec';
+  if (PM_DOMAINS.has(primary)) return 'product-brief';
+  if (ANALYSIS_BRIEF_DOMAINS.has(primary)) return 'analysis-brief';
+  return 'technical-spec';
+}
+
+function blockquote(text: string): string {
+  return text
+    .trim()
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n');
+}
+
+const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: string }> = {
+  'technical-spec': {
+    label: 'Technical Spec',
+    instructions: [
+      'Rewrite the user request into a crisp, cohesive **Technical Spec** using the grounded terms above as hard constraints:',
+      '- **Goal & Boundaries:** What to build, target architecture/interfaces, and explicit non-goals.',
+      '- **Data / State / Failure-Mode Constraints:** Weave the grounded slugs directly into concrete design rules (grain, idempotency, retries, isolation, guardrails, latency/perf budgets).',
+      '- **Anti-Patterns Forbidden:** Explicitly rule out each relevant anti-pattern listed above.',
+      '- **Verification & Acceptance Criteria:** Concrete tests, invariants, or eval checks that prove correctness.',
+      '- **Assumptions & Open Questions:** State what is inferred vs. what needs confirmation before building.',
+    ].join('\n'),
+  },
+  'analysis-brief': {
+    label: 'Analysis / Decision Brief',
+    instructions: [
+      'Rewrite the user request into a crisp, cohesive **Analysis / Decision Brief** using the grounded terms above as hard methodological constraints:',
+      '- **Decision & Question:** What decision this analysis informs and the exact target metric(s).',
+      '- **Unit, Grain & Windows:** Exact entity grain, cohort/attribution/conversion windows, and denominator inclusions (no silent survivorship bias).',
+      '- **Methodology & Bias Guards:** Experimental, causal, forecasting, or statistical design anchored to the grounded slugs above.',
+      '- **Reconciliation & Validation Checks:** Sanity checks, holdout/walk-forward validation, interval coverage, or segment stratification checks.',
+      '- **Assumptions & Open Questions:** Name missing definitions or data caveats explicitly before running queries.',
+    ].join('\n'),
+  },
+  'product-brief': {
+    label: 'Product / Discovery Brief',
+    instructions: [
+      'Rewrite the user request into a crisp, cohesive **Product / Discovery Brief** using the grounded terms above as hard constraints:',
+      '- **Target Outcome vs. Output:** The measurable customer/business outcome this bet moves (not a feature-count target).',
+      '- **Customer Opportunity & Riskiest Assumptions:** Who experiences the pain, competing solution bets, and the smallest pre-build validation test.',
+      '- **Scope, Launch Bar & Guardrails:** Appetite/timebox, rollout rings, guardrail metrics (and eval pass bar if AI-powered).',
+      '- **Anti-Patterns Forbidden:** Explicitly rule out feature-factory, big-bang, or unvalidated-assumption traps listed above.',
+      '- **Open Decisions:** Reversible (two-way) vs. irreversible (one-way) calls that need sign-off.',
+    ].join('\n'),
+  },
+};
+
+/**
+ * Layer 2 synthesis prompt builder (deterministic, $0 server LLM cost). Runs Layer 1 grounding
+ * and returns a ready-to-execute instruction block for the caller's LLM adapted to discipline.
+ */
+export function buildSynthesisPrompt(
+  request: string,
+  opts: { context?: string; mode?: SynthesisMode | 'auto'; maxTerms?: number; origin?: string } = {},
+) {
+  const grounded = reframeRequest(request, { maxTerms: opts.maxTerms, origin: opts.origin });
+  const resolvedMode: SynthesisMode = opts.mode && opts.mode !== 'auto' ? opts.mode : detectSynthesisMode(grounded.detectedDomains);
+  const template = SYNTHESIS_TEMPLATES[resolvedMode];
+  const parts = [
+    `You are rewriting a vague request into an S-tier **${template.label}** grounded in ${BRAND.name} practitioner vocabulary.`,
+    '',
+    '### Original Request',
+    blockquote(request),
+    ...(opts.context?.trim() ? ['', '### Additional Context', opts.context.trim()] : []),
+    '',
+    '### Layer 1 Grounded Vocabulary (Deterministic Lookup)',
+    grounded.reframedPromptScaffold,
+    '',
+    `### Layer 2 Synthesis Instructions (${template.label})`,
+    template.instructions,
+    '',
+    'If you need deeper implementation notes, typical values, or formulas for any slug, call `get_term`. After drafting the brief/spec, run `audit_spec` on your draft before executing.',
+  ];
+  return { mode: resolvedMode, label: template.label, grounded, text: parts.join('\n') };
+}
+
+/**
+ * Layer 2 hardening prompt builder (deterministic, $0 server LLM cost). Runs Layer 1 `audit_spec`
+ * and instructs the caller's LLM to produce a hardened revision with zero invented metrics.
+ */
+export function buildHardenPrompt(spec: string, opts: { focusDomain?: DomainSlug; maxFindings?: number; origin?: string } = {}) {
+  const audited = sharpenSpec(spec, { focusDomain: opts.focusDomain, maxFindings: opts.maxFindings, origin: opts.origin });
+  const parts = [
+    `You are hardening a draft spec/plan using ${BRAND.name}'s deterministic audit findings.`,
+    '',
+    '### Draft Spec',
+    '````markdown',
+    spec.trim(),
+    '````',
+    '',
+    '### Layer 1 Deterministic Audit Findings',
+    audited.sharpenedChecklist,
+    '',
+    '### Layer 2 Hardening Instructions',
+    '- Revise the draft so every **critical missing term** and **anti-pattern finding** above is resolved with concrete, enforceable constraints.',
+    '- Address relevant **recommended** and **companion** items where they apply to the system scope.',
+    '- Do NOT invent fake benchmarks, SLAs, or table names; mark unknowns as explicit `[ASSUMPTION]` or `[OPEN QUESTION]`.',
+    '- Finish with a short diff summary naming each resolved slug (`slug-name`) and call `get_term` for any unfamiliar slug.',
+  ];
+  return { audited, text: parts.join('\n') };
 }
 
 function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: string): string {
@@ -368,14 +577,14 @@ function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: st
   if (!terms.length) {
     return [
       `## Reframed request`,
-      `> ${request.trim()}`,
+      blockquote(request),
       '',
       `No ${BRAND.name} term matched this request. Name the data entities, metrics, pipelines, models or agent behaviors involved, or browse ${u.termsJson} / call \`search_terms\` on ${u.mcp}.`,
     ].join('\n');
   }
   return [
     `## Reframed request`,
-    `> ${request.trim()}`,
+    blockquote(request),
     '',
     `Build this using precise ${BRAND.name} vocabulary (${u.origin}). Treat each line as a hard constraint:`,
     '',
@@ -455,23 +664,38 @@ const SIGNATURE_NEGATION =
 const splitSentences = (text: string) => text.split(/(?<=[.!?;\n])\s+/);
 const CONTRAST_SPLIT = /\b(?:instead of|rather than)\b/i;
 const CLAUSE_SPLIT =
-  /(?=\b(?:and|but|while|whereas)\s+(?:no|not|never|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t|use|using|we|it|they|i|pre-?aggregat\w*)\b|\b(?:without|lacking|with\s+no)\b|,\s+(?:no|not|never|without|lack|lacks|lacking|missing|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not)\b)/i;
+  /(?=\b(?:and|but|while|whereas)\s+(?:no|not|never|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t|use|using|we|it|they|i|pre-?aggregat\w*)\b|\bso\s+(?:that\s+)?(?:(?:[a-z0-9_-]+\s+){0,2})(?:no|not|never|don['’]?t|doesn['’]?t|won['’]?t|will not|no\s+longer)\b|\b(?:without|lacking|with\s+no)\b|,\s+(?:no|not|never|without|lack|lacks|lacking|missing|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not)\b)/i;
 
 /** Mask loop-condition syntax like `while(not done)` so it is not misread as English sentence negation. */
 const stripLoopConditionNot = (s: string) => s.replace(/\bwhile\s*\(?\s*not\s+\w+\)?/gi, 'while(cond)');
+
+/** Clauses stating a failure mode happens ("causes layout thrashing", "has a cache stampede") are problem reports, not mitigation coverage. */
+const PROBLEM_FRAME =
+  /\b(causes?|causing|leads? to|suffers? from|has an?|have an?|prone to|vulnerable to)\b/i;
+
+/** Prohibitions before a "without X" / "no X" clause flip it into a positive rule ("never serve without coalescing"). */
+const PROHIBITION_PREFIX = /\b(never|don['’]?t|do not|must not|cannot|can't|avoid|forbid|prohibit)\b/i;
+
+const POSITIVE_COMMA_RESUME =
+  /,\s+(?=(?:we|it|they|i|our|the|this|outputting|using|with|which|while|enforce|enforcing|emit|emitting|handle|handling|keep|keeping|preserve|preserving|route|routing|add|adding|require|requiring)\b|and\s+(?:we|use|using|handle|handling|emit|emitting|enforce|enforcing|preserve|preserving|route|routing|add|adding)\b)/i;
 
 interface Clause {
   raw: string;
   lower: string;
   negatedByContrast: boolean;
+  precededByProhibition: boolean;
 }
 
 function splitClauses(rawText: string): Clause[] {
   const out: Clause[] = [];
   const pushSubClauses = (text: string) => {
+    let prevProhibition = false;
     for (const sub of text.split(CLAUSE_SPLIT)) {
       const s = sub.trim();
-      if (s) out.push({ raw: s, lower: s.toLowerCase(), negatedByContrast: false });
+      if (!s) continue;
+      const lower = s.toLowerCase();
+      out.push({ raw: s, lower, negatedByContrast: false, precededByProhibition: prevProhibition });
+      prevProhibition = PROHIBITION_PREFIX.test(lower);
     }
   };
   for (const sentence of splitSentences(rawText)) {
@@ -485,19 +709,19 @@ function splitClauses(rawText: string): Clause[] {
         pushSubClauses(p);
         return;
       }
-      // "Instead of X, we use Y" or "X rather than Y, outputting Z": only X/Y before the follow-on clause is contrast-negated.
-      const commaIdx =
-        contrastParts[0].trim() === ''
-          ? p.indexOf(',')
-          : p.search(/,\s+(?=(?:we|it|they|i|our|the|this|outputting|using|with|which|while|and\s+we)\b)/i);
+      // "Instead of A, B, or C, we use D" or "X rather than Y, enforce Z": resume positive polarity
+      // at the comma starting a new subject/verb clause (falling back to the first comma only on
+      // leading "Instead of X, Y" with no subject/verb cue).
+      const resumeIdx = p.search(POSITIVE_COMMA_RESUME);
+      const commaIdx = resumeIdx >= 0 ? resumeIdx : contrastParts[0].trim() === '' ? p.indexOf(',') : -1;
       if (commaIdx >= 0) {
         const negHead = p.slice(0, commaIdx).trim();
         const posTail = p.slice(commaIdx + 1).trim();
-        if (negHead) out.push({ raw: negHead, lower: negHead.toLowerCase(), negatedByContrast: true });
+        if (negHead) out.push({ raw: negHead, lower: negHead.toLowerCase(), negatedByContrast: true, precededByProhibition: false });
         if (posTail) pushSubClauses(posTail);
         return;
       }
-      out.push({ raw: p, lower: p.toLowerCase(), negatedByContrast: true });
+      out.push({ raw: p, lower: p.toLowerCase(), negatedByContrast: true, precededByProhibition: false });
     });
   }
   return out;
@@ -506,8 +730,9 @@ function splitClauses(rawText: string): Clause[] {
 /** True when `re` matches in at least one clause that does not negate it. */
 function affirmed(re: RegExp, clauses: readonly Clause[], negation: RegExp | null = NEGATION): string | null {
   for (const c of clauses) {
-    if (negation && c.negatedByContrast) continue;
+    if (c.negatedByContrast) continue;
     if (!re.test(c.lower)) continue;
+    if (negation === null && c.precededByProhibition && /^(?:without|no|lacking|with\s+no)\b/i.test(c.lower)) continue;
     if (negation && negation.test(stripLoopConditionNot(c.lower))) continue;
     return c.lower;
   }
@@ -525,7 +750,7 @@ function getTriggerPhrasesByDoc(): PhraseEntry[][] {
   return cachedTriggerPhrasesByDoc;
 }
 
-type MentionEntry = { p: string; lower: string; seq: string[]; strong: boolean; acronymRe?: RegExp };
+type MentionEntry = { p: string; lower: string; seq: string[]; strong: boolean; acronymRe?: RegExp; lowerWordRe?: RegExp; contextCueRe?: RegExp };
 let cachedMentionPhrases: MentionEntry[][] | undefined;
 function getMentionPhrases(): MentionEntry[][] {
   if (!cachedMentionPhrases) {
@@ -534,8 +759,8 @@ function getMentionPhrases(): MentionEntry[][] {
       return [...canonical, ...t.aka].map((p) => {
         const seq = stemmedSeq(p);
         const strong = canonical.includes(p);
-        const acronymRe = strong ? undefined : acronymGuardRegex(p, seq.length);
-        return { p, lower: p.toLowerCase(), seq, strong, acronymRe };
+        const guard = strong ? undefined : acronymGuard(p, seq.length);
+        return { p, lower: p.toLowerCase(), seq, strong, ...(guard ?? {}) };
       });
     });
   }
@@ -545,7 +770,7 @@ function getMentionPhrases(): MentionEntry[][] {
 function mentionEvidence(termIndex_: number, rawText: string, lowerText: string, seq: string[]): { evidence: string; strong: boolean } | null {
   for (const m of getMentionPhrases()[termIndex_]) {
     if (m.acronymRe) {
-      if (m.acronymRe.test(rawText)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
+      if (matchesAcronymGuard(rawText, m)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
       continue;
     }
     // Short aliases (e.g. "RAG", "CDC") must match as whole tokens, longer ones as phrases.
@@ -564,9 +789,12 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   const text = draftSpec.toLowerCase();
   const maxFindings = Math.min(20, Math.max(1, Math.floor(opts.maxFindings ?? 8)));
 
-  // Mentions inside a negated clause ("no lookback yet", "instead of walk-forward") don't count as coverage.
+  // Mentions inside a negated clause ("no lookback yet", "instead of walk-forward") or problem-report
+  // clause ("causes layout thrashing", "has a cache stampede") don't count as mitigation coverage.
   const clauses = splitClauses(draftSpec);
-  const affirmedClauses = clauses.filter((c) => !c.negatedByContrast && !NEGATION.test(stripLoopConditionNot(c.lower)));
+  const affirmedClauses = clauses.filter(
+    (c) => !c.negatedByContrast && !NEGATION.test(stripLoopConditionNot(c.lower)) && !PROBLEM_FRAME.test(c.lower),
+  );
   const affirmedRawText = affirmedClauses.map((c) => c.raw).join(' ');
   const affirmedText = affirmedClauses.map((c) => c.lower).join(' ');
   const affirmedSeq = stemmedSeq(affirmedText);
@@ -685,10 +913,10 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
     ...companionsOut.map((c) => `- [ ] **${c.term}** (\`${c.slug}\`, companion of \`${c.companionOf}\`): name how the design handles it.`),
   ];
   const checklist = lines.length
-    ? [`### Hardening checks to add (${BRAND.name} sharpen_spec)`, ...lines, ...(totalFindings > lines.length ? [`_${totalFindings - lines.length} more finding(s) omitted (maxFindings = ${maxFindings})._`] : [])].join('\n')
+    ? [`### Hardening checks to add (${BRAND.name} audit_spec)`, ...lines, ...(totalFindings > lines.length ? [`_${totalFindings - lines.length} more finding(s) omitted (maxFindings = ${maxFindings})._`] : [])].join('\n')
     : concepts.length
-      ? `### ${BRAND.name} sharpen_spec\nAll precision terms required by the detected concepts (${concepts.join(', ')}) are already covered.`
-      : `### ${BRAND.name} sharpen_spec\nNo auditable data/AI concepts detected. Name the tables, joins, pipelines, models or agent tools involved and re-run.`;
+      ? `### ${BRAND.name} audit_spec\nAll precision terms required by the detected concepts (${concepts.join(', ')}) are already covered.`
+      : `### ${BRAND.name} audit_spec\nNo auditable data/AI concepts detected. Name the tables, joins, pipelines, models, APIs, UI flows or rollout plans involved and re-run.`;
 
   return {
     coveredTerms: [...covered.values()].map(({ strong: _strong, ...c }) => c),
@@ -790,5 +1018,9 @@ export function buildSkillMd(origin?: string): string {
 export function buildCliScript(origin?: string): string {
   return renderCliScript(originUrls(origin).origin);
 }
+
+/** Canonical aliases for the renamed MCP/CLI tools (`ground_prompt`, `audit_spec`). */
+export const groundPrompt = reframeRequest;
+export const auditSpec = sharpenSpec;
 
 export { TERMS, DOMAINS, getTerm, resolveSlug };

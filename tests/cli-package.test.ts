@@ -93,6 +93,8 @@ describe('npm binary: help, version, argument errors', () => {
     [['search', 'fanout', '--limit', '999'], 1, 'stderr', /^error: invalid_limit \(allowed: integer 1–\d+\)\n/],
     [['search', 'fanout', '--domain', 'nope'], 1, 'stderr', /^error: invalid_domain \(allowed: [^)]*product-behavior-analytics/],
     // MCP argument-validation errors are one clean line, never the echoed inputSchema.
+    [['ground', 'hi'], 1, 'stderr', /^error: ground_prompt: invalid arguments: "request" must be at least \d+ characters\n/],
+    [['audit', '-'], 1, 'stderr', /^error: audit needs a non-empty draft\n/],
     [['reframe', 'hi'], 1, 'stderr', /^error: reframe_request: invalid arguments: "request" must be at least \d+ characters\n/],
     [['sharpen', '-'], 1, 'stderr', /^error: sharpen needs a non-empty draft\n/],
     [['sharpen', 'missing-draft.md'], 1, 'stderr', /^error: cannot read missing-draft\.md: ENOENT\n/],

@@ -58,12 +58,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "prediction-interval",
       "walk-forward-validation"
     ],
-    relatedTerms: [
-      "prediction-interval",
-      "calibration-curve",
-      "simpsons-paradox",
-      "walk-forward-validation"
-    ],
+    relatedTerms: ["calibration-curve", "simpsons-paradox", "media-saturation-budget-allocation"],
     promptRule: "Model media with geometric adstock + Hill saturation and allocate on marginal ROAS.",
     promptAvoid: "linear sales ~ spend models with no carryover or saturation.",
     demoConfig: {
@@ -433,7 +428,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "competitive media pressure"
     ],
     companionTerms: ["adstock-diminishing-returns", "prediction-interval"],
-    relatedTerms: ["regression-to-the-mean", "survivorship-bias", "conformed-dimension", "simpsons-paradox"],
+    relatedTerms: ["regression-to-the-mean", "survivorship-bias", "conformed-dimension", "simpsons-paradox", "upper-funnel-lagged-adstock-carryover"],
     promptRule: "Set and judge media weight as share of voice relative to share of market, using the category's own ESOV history.",
     promptAvoid: "SOV and SOM computed on different market definitions.",
     demoConfig: {
@@ -1915,7 +1910,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "click vs view attribution"
     ],
     companionTerms: ["funnel-conversion-window", "asof-join"],
-    relatedTerms: ["confounding-backdoor-criterion", "survivorship-bias", "twymans-law", "selection-bias-truncation"],
+    relatedTerms: ["confounding-backdoor-criterion", "survivorship-bias", "twymans-law", "selection-bias-truncation", "post-purchase-survey-triangulation"],
     promptRule: "Report conversions under explicit click and view windows and calibrate each window against holdout-measured incremental conversions.",
     promptAvoid: "long view-through windows treated as ad effect.",
     demoConfig: {
@@ -3415,7 +3410,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "we overbought"
     ],
     companionTerms: ["sell-through-rate-weeks-supply", "inventory-turnover-vs-dio", "prediction-interval"],
-    relatedTerms: ["markdown-optimization-clearance", "safety-stock-reorder-point", "gmroi-inventory-productivity", "hierarchical-reconciliation"],
+    relatedTerms: ["markdown-optimization-clearance", "safety-stock-reorder-point", "gmroi-inventory-productivity", "hierarchical-reconciliation", "new-item-launch-analog-curve"],
     promptRule: "Compute open-to-buy from forecast sales, planned markdowns and target ending stock minus on-hand and on-order, at one valuation.",
     promptAvoid: "purchase budgets that ignore open orders or planned markdowns.",
     demoConfig: {

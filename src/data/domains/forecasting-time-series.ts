@@ -56,12 +56,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "prediction-interval",
       "data-leakage"
     ],
-    relatedTerms: [
-      "data-leakage",
-      "prediction-interval",
-      "concept-drift",
-      "eval-harness"
-    ],
+    relatedTerms: ["concept-drift", "eval-harness", "double-descent-overparameterization"],
     promptRule: "Validate time-ordered models with walk-forward splits plus an embargo gap matching label maturity.",
     promptAvoid: "shuffled K-Fold or random train_test_split on time series.",
     demoConfig: {
@@ -211,12 +206,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "walk-forward-validation",
       "calibration-curve"
     ],
-    relatedTerms: [
-      "walk-forward-validation",
-      "calibration-curve",
-      "adstock-diminishing-returns",
-      "concept-drift"
-    ],
+    relatedTerms: ["adstock-diminishing-returns", "concept-drift", "back-transformation-bias-adjustment"],
     promptRule: "Return P10/P50/P90 (or 80/95%) prediction intervals and backtest their empirical coverage.",
     promptAvoid: "single point forecasts or confidence-of-the-mean bands.",
     demoConfig: {
@@ -543,7 +533,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "baseline forecast for comparison"
     ],
     companionTerms: ["mape-trap-vs-mase-wape", "walk-forward-validation"],
-    relatedTerms: ["forecast-value-added-fva", "time-series-decomposition", "exponential-smoothing-ets"],
+    relatedTerms: ["forecast-value-added-fva", "time-series-decomposition", "exponential-smoothing-ets", "gbdt-trend-extrapolation-failure"],
     promptRule: "Benchmark every forecasting model against naive, seasonal naive, mean and drift on the same rolling-origin backtest and report MASE.",
     promptAvoid: "unbenchmarked accuracy numbers and comparisons against the easiest baseline only.",
     demoConfig: {
@@ -1270,7 +1260,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "smooth seasonal curve for the model"
     ],
     companionTerms: ["time-series-decomposition", "exogenous-regressors-arimax"],
-    relatedTerms: ["arima-sarima", "calendar-effects-trading-days", "lag-and-rolling-features"],
+    relatedTerms: ["arima-sarima", "calendar-effects-trading-days", "lag-and-rolling-features", "mmm-endogeneity-spend-seasonality"],
     promptRule: "Model long or multiple seasonal periods with Fourier terms per period, choose K by AICc, and add holiday dummies for moving events.",
     promptAvoid: "dozens of seasonal dummies and seasonal ARIMA with very long periods.",
     demoConfig: {

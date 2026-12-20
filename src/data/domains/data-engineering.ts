@@ -62,12 +62,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "backfill",
       "late-arriving-data"
     ],
-    relatedTerms: [
-      "backfill",
-      "incremental-materialization",
-      "change-data-capture",
-      "late-arriving-data"
-    ],
+    relatedTerms: ["incremental-materialization", "change-data-capture", "spot-preemption-checkpointing"],
     promptRule: "Make every write idempotent: replace an explicit logical partition or MERGE on a stable key.",
     promptAvoid: "bare INSERT/append writes that duplicate data on retry.",
     demoConfig: {
@@ -211,12 +206,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "idempotency",
       "partition-pruning"
     ],
-    relatedTerms: [
-      "idempotency",
-      "incremental-materialization",
-      "partition-pruning",
-      "freshness-sla"
-    ],
+    relatedTerms: ["incremental-materialization", "freshness-sla", "asset-based-orchestration"],
     promptRule: "Parameterize every pipeline by logical date range and cap backfill concurrency; cascade downstream rebuilds.",
     promptAvoid: "hardcoded CURRENT_DATE - 1 filters that make history unreplayable.",
     demoConfig: {
@@ -347,12 +337,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "idempotency",
       "scd-type-2"
     ],
-    relatedTerms: [
-      "idempotency",
-      "late-arriving-data",
-      "data-contract",
-      "scd-type-2"
-    ],
+    relatedTerms: ["late-arriving-data", "data-contract", "soft-delete-tombstone-modeling"],
     promptRule: "Replicate OLTP tables with log-based CDC, keep op/LSN/ts metadata, dedupe by latest LSN and soft-delete.",
     promptAvoid: "updated_at polling on tables that hard-delete.",
     demoConfig: {
@@ -508,12 +493,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "data-contract",
       "late-arriving-data"
     ],
-    relatedTerms: [
-      "data-contract",
-      "late-arriving-data",
-      "deterministic-guardrails",
-      "backfill"
-    ],
+    relatedTerms: ["deterministic-guardrails", "backfill", "zero-etl-federated-query"],
     promptRule: "Define warn/error freshness SLAs on event timestamps and block stale data with a circuit breaker.",
     promptAvoid: "treating job success (exit code 0) as freshness.",
     demoConfig: {
@@ -667,12 +647,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "incremental-materialization",
       "backfill"
     ],
-    relatedTerms: [
-      "incremental-materialization",
-      "backfill",
-      "late-arriving-data",
-      "idempotency"
-    ],
+    relatedTerms: ["late-arriving-data", "idempotency", "over-partitioning-cardinality"],
     promptRule: "Filter on the bare partition column and transform the literal bound so the engine can prune.",
     promptAvoid: "wrapping partition columns in DATE()/DATE_TRUNC()/TO_CHAR() in WHERE.",
     demoConfig: {
@@ -924,12 +899,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "incremental-materialization",
       "idempotency"
     ],
-    relatedTerms: [
-      "incremental-materialization",
-      "idempotency",
-      "change-data-capture",
-      "freshness-sla"
-    ],
+    relatedTerms: ["change-data-capture", "freshness-sla", "vintage-data-point-in-time-ts"],
     promptRule: "Track event_at and ingested_at; set the incremental lookback ≥ measured p99 arrival lag.",
     promptAvoid: "event_at >= CURRENT_DATE - 1 filters that drop late events forever.",
     demoConfig: {
@@ -3621,7 +3591,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "spark inferschema in production"
     ],
     companionTerms: ["schema-evolution-compatibility", "data-contract", "poison-pill-quarantine"],
-    relatedTerms: ["schema-registry-enforcement", "schema-on-read-vs-write", "breaking-vs-non-breaking-change", "dead-letter-queue"],
+    relatedTerms: ["schema-registry-enforcement", "schema-on-read-vs-write", "breaking-vs-non-breaking-change", "dead-letter-queue", "schema-less-property-type-drift"],
     promptRule: "Declare explicit schemas for raw sources, keep unexpected values in a rescue column, and alert on type or column changes.",
     promptAvoid: "relying on per-batch schema inference or autodetect in production loads.",
     demoConfig: {

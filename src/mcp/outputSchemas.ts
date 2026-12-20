@@ -158,8 +158,8 @@ const getTermNotFound = obj(
 
 export const getTermOutputSchema = withErrors('Full record for one term, or a not_found payload with closest slug suggestions.', getTermSuccess, [getTermNotFound]);
 
-export const reframeRequestOutputSchema = withErrors(
-  'Precise lexicon terms mapped from a vague request, with detected domains and a ready-to-paste reframed prompt.',
+export const groundPromptOutputSchema = withErrors(
+  'Precise lexicon terms grounded from a vague request, with detected domains and a ready-to-paste grounded prompt scaffold.',
   obj(
     {
       request: str('The request as received'),
@@ -189,9 +189,11 @@ export const reframeRequestOutputSchema = withErrors(
   ),
 );
 
+export const reframeRequestOutputSchema = groundPromptOutputSchema;
+
 const slugTerm = { slug: str(), term: str() };
 
-export const sharpenSpecOutputSchema = withErrors(
+export const auditSpecOutputSchema = withErrors(
   'Deterministic audit of a draft spec: covered and matched terms, missing critical terms, anti-pattern findings, missing companions and a Markdown hardening checklist.',
   obj(
     {
@@ -242,3 +244,5 @@ export const sharpenSpecOutputSchema = withErrors(
     ],
   ),
 );
+
+export const sharpenSpecOutputSchema = auditSpecOutputSchema;

@@ -4,8 +4,8 @@
 //   search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]
 //   get <slug>
 //   domains
-//   reframe "<vague request>" [--max <n>]
-//   sharpen <file.md | -> [--domain <id>] [--max <n>]   (reads the draft from a file or stdin)
+//   ground "<vague request>" [--max <n>]       (alias: reframe)
+//   audit <file.md | -> [--domain <id>] [--max <n>]   (alias: sharpen; reads the draft from a file or stdin)
 // Flags: --json  --origin <url>  --help/-h  --version/-v   Env: BUILDERLEXICON_ORIGIN
 import { readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -24,6 +24,8 @@ const COMMAND_FLAGS = Object.assign(Object.create(null), {
   search: ['domain', 'voice', 'limit', 'offset'],
   get: [],
   domains: [],
+  ground: ['max'],
+  audit: ['domain', 'max'],
   reframe: ['max'],
   sharpen: ['domain', 'max'],
 });
@@ -105,8 +107,8 @@ function usageText() {
     '  search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]   Search terms',
     '  get <slug>                                          Full term record',
     '  domains                                             List domains',
-    '  reframe "<request>" [--max <n>]                     Map a vague request to precise terms',
-    '  sharpen <file | -> [--domain <id>] [--max <n>]      Audit a draft spec for missing terms (- reads stdin)',
+    '  ground "<request>" [--max <n>]                      Ground a vague request in precise terms (alias: reframe)',
+    '  audit <file | -> [--domain <id>] [--max <n>]        Audit a draft spec for missing terms (- reads stdin; alias: sharpen)',
     '',
     'Flags:',
     '  --json            Print raw JSON (all commands)',
@@ -218,9 +220,9 @@ function toolErrorMessage(result, text) {
   return text || 'tool call failed';
 }
 
-function readDraft(src) {
+function readDraft(src, cmd) {
   if (!src || src === '-') {
-    if (!src && process.stdin.isTTY) fail('sharpen needs a draft: pass a file path, or "-" and pipe the draft on stdin');
+    if (!src && process.stdin.isTTY) fail(cmd + ' needs a draft: pass a file path, or "-" and pipe the draft on stdin');
     return readFileSync(0, 'utf8');
   }
   try {
@@ -306,23 +308,23 @@ async function main() {
     maxPositionals(cmd, 0);
     const d = await getJson('/api/domains.json');
     print(d, (d) => d.domains.map((x) => x.id.padEnd(30) + ' ' + String(x.termCount).padStart(2) + ' terms  ' + x.name).join('\n'));
-  } else if (cmd === 'reframe') {
+  } else if (cmd === 'ground' || cmd === 'reframe') {
     const request = args._.slice(1).join(' ');
-    if (!request) fail('reframe needs a request');
+    if (!request) fail(cmd + ' needs a request');
     const toolArgs = { request: request };
     const max = intFlag('max');
     if (max !== undefined) toolArgs.maxTerms = max;
-    const r = await callTool('reframe_request', toolArgs);
+    const r = await callTool(cmd === 'ground' ? 'ground_prompt' : 'reframe_request', toolArgs);
     print(r, (r) => r.reframedPromptScaffold);
-  } else if (cmd === 'sharpen') {
+  } else if (cmd === 'audit' || cmd === 'sharpen') {
     maxPositionals(cmd, 1);
     const max = intFlag('max');
-    const draft = readDraft(args._[1]);
-    if (!draft.trim()) fail('sharpen needs a non-empty draft');
+    const draft = readDraft(args._[1], cmd);
+    if (!draft.trim()) fail(cmd + ' needs a non-empty draft');
     const toolArgs = { spec: draft };
     if (args.domain) toolArgs.focusDomain = args.domain;
     if (max !== undefined) toolArgs.maxFindings = max;
-    const r = await callTool('sharpen_spec', toolArgs);
+    const r = await callTool(cmd === 'audit' ? 'audit_spec' : 'sharpen_spec', toolArgs);
     print(r, (r) =>
       [
         'Covered: ' + (r.coveredTerms.map((c) => c.slug).join(', ') || 'none'),

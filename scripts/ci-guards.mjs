@@ -286,6 +286,7 @@ const driftRendered = {
   '/SKILL.md': skill,
   '/llms.txt': await (await get('/llms.txt')).text(),
   'MCP tools/list': await mcpCall(1, 'tools/list'),
+  'MCP prompts/list': await mcpCall(3, 'prompts/list'),
   'MCP initialize': await mcpCall(2, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'ci-guards', version: '0' } }),
 };
 const driftPages = {};

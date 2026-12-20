@@ -56,12 +56,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "survivorship-bias",
       "logo-vs-net-dollar-retention"
     ],
-    relatedTerms: [
-      "logo-vs-net-dollar-retention",
-      "survivorship-bias",
-      "funnel-conversion-window",
-      "rfm-segmentation"
-    ],
+    relatedTerms: ["funnel-conversion-window", "rfm-segmentation", "resurrection-reactivation-rate"],
     promptRule: "Measure retention by signup cohort on the core value action and exclude incomplete periods.",
     promptAvoid: "blended active-user trends presented as retention.",
     demoConfig: {
@@ -192,12 +187,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "cohort-retention",
       "metric-registry"
     ],
-    relatedTerms: [
-      "cohort-retention",
-      "survivorship-bias",
-      "metric-registry",
-      "rfm-segmentation"
-    ],
+    relatedTerms: ["survivorship-bias", "rfm-segmentation", "gamma-gamma-monetary-model"],
     promptRule: "Report Logo Retention, GDR and NDR together on a fixed T0 cohort, excluding new-logo revenue.",
     promptAvoid: "new-customer revenue in the NDR numerator or averaged monthly churn.",
     demoConfig: {
@@ -319,12 +309,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "cohort-retention",
       "logo-vs-net-dollar-retention"
     ],
-    relatedTerms: [
-      "cohort-retention",
-      "logo-vs-net-dollar-retention",
-      "survivorship-bias",
-      "calibration-curve"
-    ],
+    relatedTerms: ["survivorship-bias", "calibration-curve", "non-contractual-lapsed-window-tuning", "decile-concentration-lorenz-gini"],
     promptRule: "Score Recency (inverted) and Monetary with NTILE(5) quantiles on a rolling 12-month window, and bin Frequency with explicit order-count thresholds when ties dominate.",
     promptAvoid: "ascending Recency scores, outlier-skewed averages, and NTILE(5) splitting tied one-time buyers.",
     demoConfig: {
@@ -522,7 +507,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "customer diagnostic before modeling"
     ],
     companionTerms: ["cohort-retention", "rfm-segmentation", "table-grain"],
-    relatedTerms: ["logo-vs-net-dollar-retention", "survivorship-bias", "simpsons-paradox", "semi-additive-facts"],
+    relatedTerms: ["logo-vs-net-dollar-retention", "survivorship-bias", "simpsons-paradox", "semi-additive-facts", "rfm-quintile-tie-breaking"],
     promptRule: "Audit the customer base through additive lenses (period deciles, new/retained/lost bridge, cohort stacks) that reconcile to booked revenue before modeling.",
     promptAvoid: "blended revenue trends and overlapping buckets that double count customers.",
     demoConfig: {

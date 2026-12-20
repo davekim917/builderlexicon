@@ -54,12 +54,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "sessionization",
       "cohort-retention"
     ],
-    relatedTerms: [
-      "sessionization",
-      "cohort-retention",
-      "simpsons-paradox",
-      "survivorship-bias"
-    ],
+    relatedTerms: ["simpsons-paradox", "survivorship-bias", "backwards-funnel-step-exclusion"],
     promptRule: "Bound every funnel by an explicit conversion window and exclude users whose window has not closed.",
     promptAvoid: "unbounded all-history step matching.",
     demoConfig: {
@@ -175,12 +170,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "funnel-conversion-window",
       "table-grain"
     ],
-    relatedTerms: [
-      "funnel-conversion-window",
-      "cohort-retention",
-      "late-arriving-data",
-      "table-grain"
-    ],
+    relatedTerms: ["cohort-retention", "late-arriving-data", "power-user-curve-l7"],
     promptRule: "Sessionize with LAG gaps > a named inactivity timeout (default 30 min) and a cumulative-sum session_id.",
     promptAvoid: "grouping events by calendar day or hour.",
     demoConfig: {
@@ -3520,7 +3510,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "identity merge changed metrics"
     ],
     companionTerms: ["identity-stitching-anon-auth", "shared-device-identity-collision", "audit-reproducibility-snapshot"],
-    relatedTerms: ["late-arriving-data", "idempotent-snapshot-capture", "time-travel-snapshots", "bi-temporal-modeling"],
+    relatedTerms: ["late-arriving-data", "idempotent-snapshot-capture", "time-travel-snapshots", "bi-temporal-modeling", "ad-blocker-itp-client-signal-loss"],
     promptRule: "Treat person-level history as restatable after identity merges: version the identity map and publish metrics with an as-of date.",
     promptAvoid: "treating a post-merge drop in past unique counts as data loss.",
     demoConfig: {

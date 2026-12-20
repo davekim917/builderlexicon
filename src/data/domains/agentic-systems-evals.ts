@@ -60,12 +60,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "llm-as-a-judge",
       "golden-queries"
     ],
-    relatedTerms: [
-      "llm-as-a-judge",
-      "golden-queries",
-      "rag-chunking-hybrid-search",
-      "agent-loop-budget"
-    ],
+    relatedTerms: ["rag-chunking-hybrid-search", "agent-loop-budget", "few-shot-example-selection-drift", "react-reason-act-loop"],
     promptRule: "Gate changes on a versioned eval set from real failures and report Pass^k reliability.",
     promptAvoid: "vibe evals on two happy-path examples.",
     demoConfig: {
@@ -213,12 +208,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "deterministic-guardrails",
       "agent-loop-budget"
     ],
-    relatedTerms: [
-      "deterministic-guardrails",
-      "agent-loop-budget",
-      "semantic-layer",
-      "data-contract"
-    ],
+    relatedTerms: ["semantic-layer", "data-contract", "tokenizer-arithmetic-character-blindness"],
     promptRule: "Give every tool a strict JSON Schema: enums, ISO dates, required fields, additionalProperties: false, actionable errors.",
     promptAvoid: "free-text mega-tools with untyped optional params.",
     demoConfig: {
@@ -343,12 +333,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "eval-harness",
       "golden-queries"
     ],
-    relatedTerms: [
-      "eval-harness",
-      "golden-queries",
-      "deterministic-guardrails",
-      "rag-chunking-hybrid-search"
-    ],
+    relatedTerms: ["deterministic-guardrails", "rag-chunking-hybrid-search", "prompt-versioning-regression-suite"],
     promptRule: "Grade with binary, evidence-first rubrics validated against human labels (κ ≥ 0.7).",
     promptAvoid: "uncalibrated 1–10 quality scores.",
     demoConfig: {
@@ -464,12 +449,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "tool-calling-schema",
       "agent-loop-budget"
     ],
-    relatedTerms: [
-      "tool-calling-schema",
-      "agent-loop-budget",
-      "data-contract",
-      "freshness-sla"
-    ],
+    relatedTerms: ["data-contract", "freshness-sla", "evaluator-optimizer"],
     promptRule: "Enforce read-only roles, LIMITs, timeouts, table allowlists and PII masking in deterministic middleware.",
     promptAvoid: "system-prompt \"please don't\" rules as the only safety boundary.",
     demoConfig: {
@@ -627,12 +607,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "deterministic-guardrails",
       "eval-harness"
     ],
-    relatedTerms: [
-      "deterministic-guardrails",
-      "tool-calling-schema",
-      "context-rot",
-      "eval-harness"
-    ],
+    relatedTerms: ["tool-calling-schema", "context-rot", "agentic-design-patterns-ng"],
     promptRule: "Cap max_steps, wall time and tokens; halt after 2–3 identical failures and return partial progress + blocker.",
     promptAvoid: "unbounded while-not-done loops without retry-signature detection.",
     demoConfig: {
@@ -766,7 +741,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "how do we scale to hundreds of tools",
     ],
     companionTerms: ["context-rot", "agent-loop-budget"],
-    relatedTerms: ["context-rot", "tool-calling-schema", "rag-chunking-hybrid-search", "semantic-layer"],
+    relatedTerms: ["tool-calling-schema", "rag-chunking-hybrid-search", "semantic-layer"],
     promptRule: "Expose capabilities as a short name-plus-description index and load full bodies, schemas and files only when the task selects them.",
     promptAvoid: "preloading every skill body and tool schema into the system prompt.",
     demoConfig: {
@@ -847,7 +822,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "write a skill",
     ],
     companionTerms: ["context-rot", "deterministic-guardrails"],
-    relatedTerms: ["context-rot", "tool-calling-schema", "eval-harness", "agent-loop-budget"],
+    relatedTerms: ["tool-calling-schema", "eval-harness", "agent-loop-budget"],
     promptRule: "Package each repeatable procedure as a skill folder with a trigger-style description, a short body and bundled scripts for exact steps.",
     promptAvoid: "monolithic prompts that inline every procedure and script.",
     demoConfig: {
@@ -951,7 +926,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "the agent ignores my instructions",
     ],
     companionTerms: ["deterministic-guardrails", "agent-loop-budget"],
-    relatedTerms: ["deterministic-guardrails", "tool-calling-schema", "blue-green-wap-deploy", "circuit-breaker-data-pipeline"],
+    relatedTerms: ["tool-calling-schema", "blue-green-wap-deploy", "circuit-breaker-data-pipeline"],
     promptRule: "Enforce must-always rules with pre-tool and post-tool hooks that block or check deterministically and return actionable reasons to the model.",
     promptAvoid: "prompt-only rules for actions that must never or must always happen.",
     demoConfig: {
@@ -1037,7 +1012,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "too many search results in context",
     ],
     companionTerms: ["context-rot", "agent-loop-budget"],
-    relatedTerms: ["context-rot", "rag-chunking-hybrid-search", "orchestration-dag-scheduling", "eval-harness"],
+    relatedTerms: ["rag-chunking-hybrid-search", "orchestration-dag-scheduling", "eval-harness"],
     promptRule: "Delegate token-heavy exploration to subagents with self-contained briefs and take back only structured, evidence-linked summaries.",
     promptAvoid: "streaming subagents' raw transcripts into the lead agent's context.",
     demoConfig: {
@@ -1125,7 +1100,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "the agent keeps shipping bugs",
     ],
     companionTerms: ["sql-unit-testing", "eval-harness"],
-    relatedTerms: ["sql-unit-testing", "slim-ci-state-defer", "data-diff-pr-validation", "deterministic-guardrails", "unique-not-null-tests"],
+    relatedTerms: ["slim-ci-state-defer", "data-diff-pr-validation", "deterministic-guardrails", "unique-not-null-tests"],
     promptRule: "Run the compiler, targeted tests and linters after each change and treat their failures as the next task before declaring done.",
     promptAvoid: "declaring work complete on visual inspection or by weakening failing tests.",
     demoConfig: {
@@ -1199,7 +1174,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "add a reviewer step to the llm",
     ],
     companionTerms: ["llm-as-a-judge", "agent-loop-budget"],
-    relatedTerms: ["llm-as-a-judge", "eval-harness", "golden-queries", "deterministic-guardrails"],
+    relatedTerms: ["eval-harness", "golden-queries", "deterministic-guardrails"],
     promptRule: "Loop a generator and a separately prompted evaluator over an explicit binary checklist, passing back failing criteria, with a 2–4 round cap.",
     promptAvoid: "criteria-free self-critique and uncapped refine loops.",
     demoConfig: {
@@ -1288,7 +1263,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent followed instructions in a file",
     ],
     companionTerms: ["deterministic-guardrails", "least-privilege-data-access"],
-    relatedTerms: ["deterministic-guardrails", "tool-calling-schema", "least-privilege-data-access", "audit-trail-access-logging", "data-contract"],
+    relatedTerms: ["tool-calling-schema", "audit-trail-access-logging", "data-contract"],
     promptRule: "Treat all retrieved and tool-returned text as untrusted data, derive permitted actions only from the user's request, and enforce that in code.",
     promptAvoid: "prompt-level instructions as the defense against embedded instructions.",
     demoConfig: {
@@ -1376,7 +1351,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "privilege separation for llms",
     ],
     companionTerms: ["deterministic-guardrails", "least-privilege-data-access"],
-    relatedTerms: ["deterministic-guardrails", "tool-calling-schema", "least-privilege-data-access", "row-level-security-rls", "audit-trail-access-logging"],
+    relatedTerms: ["tool-calling-schema", "row-level-security-rls", "audit-trail-access-logging"],
     promptRule: "Separate a tool-holding privileged model from a tool-less quarantined model that reads untrusted text, linked only by controller-held variables.",
     promptAvoid: "feeding quarantined output back into the privileged model as text.",
     demoConfig: {
@@ -1467,7 +1442,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent retries the same broken call",
     ],
     companionTerms: ["tool-calling-schema", "agent-loop-budget"],
-    relatedTerms: ["tool-calling-schema", "deterministic-guardrails", "semantic-layer", "data-contract", "context-rot"],
+    relatedTerms: ["deterministic-guardrails", "semantic-layer", "data-contract", "context-rot"],
     promptRule: "Design each tool for a model user: one distinct job, trigger-style description, mistake-proof arguments, concise responses and errors with an example fix.",
     promptAvoid: "one-to-one endpoint wrappers with raw dumps and opaque errors.",
     demoConfig: {
@@ -1556,7 +1531,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "multi-agent system for our process",
     ],
     companionTerms: ["agent-loop-budget", "eval-harness"],
-    relatedTerms: ["agent-loop-budget", "eval-harness", "orchestration-dag-scheduling", "deterministic-guardrails"],
+    relatedTerms: ["orchestration-dag-scheduling", "deterministic-guardrails", "coordinator-vs-swarm-handoff"],
     promptRule: "Use the least autonomy that meets the requirement: single call, then code-defined workflow, and an autonomous agent only for unpredictable steps.",
     promptAvoid: "defaulting to autonomous multi-agent designs for tasks with known steps.",
     demoConfig: {
@@ -1613,7 +1588,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agentic workflow design",
     ],
     companionTerms: ["eval-harness", "agent-loop-budget"],
-    relatedTerms: ["eval-harness", "agent-loop-budget", "llm-as-a-judge", "tool-calling-schema"],
+    relatedTerms: ["llm-as-a-judge", "tool-calling-schema", "deterministic-guardrails"],
     promptRule: "Add agentic patterns in order of predictability (reflection, tool use, planning, multi-agent) and keep each only if it beats the simpler baseline on evals.",
     promptAvoid: "jumping to multi-agent role-play before simpler patterns are measured.",
     demoConfig: {
@@ -1671,7 +1646,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "tool calling agent",
     ],
     companionTerms: ["agent-loop-budget", "tool-calling-schema"],
-    relatedTerms: ["agent-loop-budget", "tool-calling-schema", "eval-harness", "golden-queries"],
+    relatedTerms: ["eval-harness", "golden-queries", "llm-as-a-judge"],
     promptRule: "Alternate an explicit reasoning step, one tool action and a trimmed observation, and cite observations for every claim in the final answer.",
     promptAvoid: "answers from reasoning without tool evidence, or tool calls without stated purpose.",
     demoConfig: {
@@ -1754,7 +1729,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "coordinate several agents",
     ],
     companionTerms: ["agent-loop-budget", "orchestration-dag-scheduling"],
-    relatedTerms: ["orchestration-dag-scheduling", "agent-loop-budget", "eval-harness", "idempotency"],
+    relatedTerms: ["eval-harness", "idempotency", "parallel-fanout-conflict-isolation"],
     promptRule: "Have an orchestrator emit a validated plan of disjoint sub-tasks, dispatch workers, verify each result and test the merged output.",
     promptAvoid: "unbounded worker spawning and blind merges of overlapping edits.",
     demoConfig: {
@@ -1844,7 +1819,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "the bot is slow because of all the checks",
     ],
     companionTerms: ["deterministic-guardrails", "eval-harness"],
-    relatedTerms: ["deterministic-guardrails", "eval-harness", "precision-recall-threshold", "orchestration-dag-scheduling"],
+    relatedTerms: ["precision-recall-threshold", "orchestration-dag-scheduling", "parallel-fanout-conflict-isolation"],
     promptRule: "Route inputs by classified intent with a low-confidence fallback, and run independent checks in parallel merged by an explicit code rule.",
     promptAvoid: "forced routing without a fallback and sequential independent checks.",
     demoConfig: {
@@ -1943,7 +1918,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "do not let the bot issue refunds on its own",
     ],
     companionTerms: ["deterministic-guardrails", "audit-trail-access-logging"],
-    relatedTerms: ["deterministic-guardrails", "audit-trail-access-logging", "agent-loop-budget", "least-privilege-data-access"],
+    relatedTerms: ["agent-loop-budget", "least-privilege-data-access", "conformal-classification-prediction-sets"],
     promptRule: "Gate only irreversible or high-impact actions behind harness-enforced human approval that shows the exact call and evidence, defaulting to deny.",
     promptAvoid: "approval prompts on every step and approvals without evidence.",
     demoConfig: {
@@ -2031,7 +2006,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "lock down what the bot can do",
     ],
     companionTerms: ["least-privilege-data-access", "deterministic-guardrails"],
-    relatedTerms: ["least-privilege-data-access", "rbac-vs-abac", "row-level-security-rls", "dynamic-data-masking", "ai-data-access-governance"],
+    relatedTerms: ["rbac-vs-abac", "row-level-security-rls", "dynamic-data-masking", "ai-data-access-governance"],
     promptRule: "Scope each agent to the minimum tools, credentials, data and egress its task needs, and run code tools in a credential-free sandbox.",
     promptAvoid: "shared admin credentials and full tool catalogs for every agent.",
     demoConfig: {
@@ -2152,7 +2127,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "is this mcp server safe",
     ],
     companionTerms: ["tool-calling-schema", "schema-evolution-compatibility"],
-    relatedTerms: ["tool-calling-schema", "schema-evolution-compatibility", "breaking-vs-non-breaking-change", "data-contract", "schema-registry-enforcement"],
+    relatedTerms: ["breaking-vs-non-breaking-change", "data-contract", "schema-registry-enforcement"],
     promptRule: "Treat MCP tool names, descriptions and schemas as a versioned, security-reviewed contract and return tool failures as readable results.",
     promptAvoid: "unreviewed servers and silent description or signature changes.",
     demoConfig: {
@@ -2248,7 +2223,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "personalize the agent over time",
     ],
     companionTerms: ["context-rot", "right-to-erasure-gdpr"],
-    relatedTerms: ["context-rot", "rag-chunking-hybrid-search", "right-to-erasure-gdpr", "data-retention-lifecycle", "scd-type-2"],
+    relatedTerms: ["rag-chunking-hybrid-search", "data-retention-lifecycle", "scd-type-2"],
     promptRule: "Separate episodic, semantic and procedural memory with explicit write, review and retrieval rules, and load only the slice each turn needs.",
     promptAvoid: "append-everything memory loaded wholesale into every turn.",
     demoConfig: {
@@ -2362,7 +2337,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "look at the traces",
     ],
     companionTerms: ["eval-harness", "llm-as-a-judge"],
-    relatedTerms: ["eval-harness", "llm-as-a-judge", "golden-queries", "data-quality-dimensions"],
+    relatedTerms: ["golden-queries", "data-quality-dimensions", "online-implicit-feedback-signals"],
     promptRule: "Read real traces, open-code the first failure in each, cluster into counted binary failure modes, and only then choose metrics and judges.",
     promptAvoid: "generic metric suites and 1–5 scores adopted before reading traces.",
     demoConfig: {
@@ -2444,7 +2419,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "keep the eval set up to date",
     ],
     companionTerms: ["eval-harness", "golden-queries"],
-    relatedTerms: ["eval-harness", "golden-queries", "golden-dataset-certification", "semantic-versioning-datasets", "sql-unit-testing"],
+    relatedTerms: ["golden-dataset-certification", "semantic-versioning-datasets", "sql-unit-testing"],
     promptRule: "Curate a versioned golden set from real traces, failures, edge cases and adversarial probes, with dated references, and run it on every change.",
     promptAvoid: "static synthetic happy-path sets with stale reference answers.",
     demoConfig: {
@@ -2520,7 +2495,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "measure agreement with human reviewers",
     ],
     companionTerms: ["llm-as-a-judge", "precision-recall-threshold"],
-    relatedTerms: ["llm-as-a-judge", "precision-recall-threshold", "eval-harness", "calibration-curve"],
+    relatedTerms: ["eval-harness", "calibration-curve", "pairwise-vs-pointwise-llm-judge"],
     promptRule: "Validate every LLM judge against expert labels on a held-out split and report TPR, TNR and kappa before using its scores.",
     promptAvoid: "raw percent agreement on imbalanced labels as proof of judge quality.",
     demoConfig: {
@@ -2616,7 +2591,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent eval beyond final answer",
     ],
     companionTerms: ["eval-harness", "agent-loop-budget"],
-    relatedTerms: ["eval-harness", "agent-loop-budget", "deterministic-guardrails", "llm-as-a-judge"],
+    relatedTerms: ["deterministic-guardrails", "llm-as-a-judge", "simulated-user-multi-turn-eval"],
     promptRule: "Grade agents on a code-checked end state plus a few binary trajectory checks for safety, grounding and efficiency.",
     promptAvoid: "final-answer-only grading and exact-path matching.",
     demoConfig: {
@@ -2694,7 +2669,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "consistency of llm answers",
     ],
     companionTerms: ["eval-harness", "statistical-power-mde"],
-    relatedTerms: ["eval-harness", "llm-as-a-judge", "statistical-power-mde", "multiple-testing-fdr-bonferroni"],
+    relatedTerms: ["llm-as-a-judge", "multiple-testing-fdr-bonferroni", "simulated-user-multi-turn-eval"],
     promptRule: "Run each case k times and report pass^k (all runs succeed) for user-facing agents; use pass@k only when a verifier selects among attempts.",
     promptAvoid: "best-of-k numbers presented as single-run reliability.",
     demoConfig: {
@@ -2758,7 +2733,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "set up llm logging",
     ],
     companionTerms: ["eval-harness", "audit-trail-access-logging"],
-    relatedTerms: ["eval-harness", "audit-trail-access-logging", "data-observability-five-pillars", "column-level-lineage", "query-cost-attribution"],
+    relatedTerms: ["data-observability-five-pillars", "column-level-lineage", "query-cost-attribution"],
     promptRule: "Trace every model call, retrieval and tool call as nested spans with inputs, outputs, versions, tokens and latency under one trace id.",
     promptAvoid: "final-answer-only logs and unjoinable print statements.",
     demoConfig: {
@@ -2840,7 +2815,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "unit tests for ai",
     ],
     companionTerms: ["llm-as-a-judge", "sql-unit-testing"],
-    relatedTerms: ["llm-as-a-judge", "deterministic-guardrails", "sql-unit-testing", "unique-not-null-tests", "eval-harness"],
+    relatedTerms: ["deterministic-guardrails", "unique-not-null-tests", "eval-harness"],
     promptRule: "Encode every mechanically checkable criterion as a code assertion and use aligned, binary LLM judges only for subjective ones.",
     promptAvoid: "LLM judges for checks a function can decide.",
     demoConfig: {
@@ -2897,7 +2872,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "data exfiltration through llm",
     ],
     companionTerms: ["least-privilege-data-access", "deterministic-guardrails"],
-    relatedTerms: ["least-privilege-data-access", "deterministic-guardrails", "pii-classification-tagging", "ai-data-access-governance", "audit-trail-access-logging"],
+    relatedTerms: ["pii-classification-tagging", "ai-data-access-governance", "audit-trail-access-logging"],
     promptRule: "Never let one agent context combine private data, untrusted input and an outbound channel; remove a leg, usually egress.",
     promptAvoid: "injection filters as the defense for agents that hold all three capabilities.",
     demoConfig: {
@@ -2986,7 +2961,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "onboard the ai to our repo",
     ],
     companionTerms: ["context-rot", "deterministic-guardrails"],
-    relatedTerms: ["context-rot", "deterministic-guardrails", "dry-macros-jinja-hygiene", "slim-ci-state-defer"],
+    relatedTerms: ["dry-macros-jinja-hygiene", "slim-ci-state-defer", "instruction-budget-claudemd-bloat"],
     promptRule: "Keep a short, reviewed repo instructions file with exact verify commands, specific conventions and pointers to longer docs.",
     promptAvoid: "bloated, generic or contradictory instruction files loaded every session.",
     demoConfig: {
@@ -3077,7 +3052,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent repeats a fix that already failed",
     ],
     companionTerms: ["context-rot", "filesystem-as-external-memory"],
-    relatedTerms: ["context-rot", "context-offloading-isolation", "session-checkpoint-resume-replay", "context-poisoning-error-anchoring"],
+    relatedTerms: ["context-offloading-isolation", "session-checkpoint-resume-replay", "context-poisoning-error-anchoring"],
     promptRule: "Compact with a fixed schema that keeps exact paths, decisions, failed attempts and the next step verbatim.",
     promptAvoid: "free-form prose summaries that drop identifiers and dead ends.",
     demoConfig: {
@@ -3166,7 +3141,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "truncate tool results",
     ],
     companionTerms: ["context-rot", "tool-use-ergonomics-aci"],
-    relatedTerms: ["context-rot", "tool-use-ergonomics-aci", "context-offloading-isolation", "context-compaction-summarization"],
+    relatedTerms: ["context-offloading-isolation", "context-compaction-summarization", "code-execution-tool-vs-json-tools"],
     promptRule: "Cap tool results at a fixed budget and spill the rest to a file with a preview, counts and the path.",
     promptAvoid: "dumping whole logs or result sets into context.",
     demoConfig: {
@@ -3241,7 +3216,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent got worse after adding mcp servers",
     ],
     companionTerms: ["progressive-disclosure", "mcp-model-context-protocol"],
-    relatedTerms: ["progressive-disclosure", "mcp-model-context-protocol", "tool-use-ergonomics-aci", "tool-call-precision-recall-eval"],
+    relatedTerms: ["tool-use-ergonomics-aci", "tool-call-precision-recall-eval", "context-caching-multi-turn-prefix"],
     promptRule: "Keep a small always-loaded tool core and load the long tail through a search index on demand.",
     promptAvoid: "loading every connected server's full tool catalog into every request.",
     demoConfig: {
@@ -3319,7 +3294,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "should i start a new chat",
     ],
     companionTerms: ["doom-loop-repetition-detector", "context-rot"],
-    relatedTerms: ["context-rot", "doom-loop-repetition-detector", "session-checkpoint-resume-replay", "verification-loops"],
+    relatedTerms: ["session-checkpoint-resume-replay", "verification-loops", "context-compaction-summarization"],
     promptRule: "After repeated failures, rewind or restart with a clean brief that lists ruled-out causes.",
     promptAvoid: "piling corrections onto a history that still contains the wrong premise.",
     demoConfig: {
@@ -3394,7 +3369,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "track a long running agent task",
     ],
     companionTerms: ["context-compaction-summarization", "context-offloading-isolation"],
-    relatedTerms: ["context-offloading-isolation", "long-term-agent-memory", "shared-artifact-vs-message-passing", "session-checkpoint-resume-replay"],
+    relatedTerms: ["long-term-agent-memory", "shared-artifact-vs-message-passing", "session-checkpoint-resume-replay"],
     promptRule: "Keep the plan, notes and progress in workspace files the agent rereads after every reset.",
     promptAvoid: "holding working state only in chat history.",
     demoConfig: {
@@ -3475,7 +3450,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "long running agent keeps restarting",
     ],
     companionTerms: ["idempotent-tool-call-keys", "trace-observability-spans"],
-    relatedTerms: ["trace-observability-spans", "idempotent-tool-call-keys", "filesystem-as-external-memory", "audit-log-immutable-action-ledger"],
+    relatedTerms: ["filesystem-as-external-memory", "audit-log-immutable-action-ledger", "asynchronous-background-agent-wake"],
     promptRule: "Checkpoint agent state after every tool call and resume or replay from recorded steps.",
     promptAvoid: "restarting long runs from scratch or replaying side effects live.",
     demoConfig: {
@@ -3551,7 +3526,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "clean up agent instructions",
     ],
     companionTerms: ["agent-harness-config-md", "agent-skills"],
-    relatedTerms: ["agent-harness-config-md", "agent-skills", "progressive-disclosure", "deterministic-hook-vs-soft-prompt"],
+    relatedTerms: ["progressive-disclosure", "deterministic-hook-vs-soft-prompt", "tool-calling-schema"],
     promptRule: "Budget always-loaded rules; move rare workflows to skills and invariants to hooks.",
     promptAvoid: "appending rules forever to a single instruction file.",
     demoConfig: {
@@ -3630,7 +3605,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent committed a secret",
     ],
     companionTerms: ["agent-hooks", "deterministic-guardrails"],
-    relatedTerms: ["agent-hooks", "deterministic-guardrails", "instruction-budget-claudemd-bloat", "deterministic-output-policy-filter"],
+    relatedTerms: ["instruction-budget-claudemd-bloat", "deterministic-output-policy-filter", "agent-harness-config-md"],
     promptRule: "Enforce must-never-break rules in pre/post-tool hooks; keep judgment calls in prompts.",
     promptAvoid: "relying on prompt wording for invariants.",
     demoConfig: {
@@ -3724,7 +3699,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "constrain what the agent can do next",
     ],
     companionTerms: ["workflows-vs-autonomous-agents", "human-in-the-loop-approval"],
-    relatedTerms: ["workflows-vs-autonomous-agents", "human-in-the-loop-approval", "deterministic-guardrails", "dry-run-preview-commit-two-phase"],
+    relatedTerms: ["deterministic-guardrails", "dry-run-preview-commit-two-phase", "ui-state-machines"],
     promptRule: "Define states and transitions in code with deterministic guards; the model only works inside each state.",
     promptAvoid: "open-ended loops that decide high-stakes transitions.",
     demoConfig: {
@@ -3809,7 +3784,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "wasted tokens on retries",
     ],
     companionTerms: ["agent-loop-budget", "human-escalation-handoff-packet"],
-    relatedTerms: ["agent-loop-budget", "context-poisoning-error-anchoring", "human-escalation-handoff-packet", "trace-observability-spans"],
+    relatedTerms: ["context-poisoning-error-anchoring", "trace-observability-spans", "actionable-tool-error-messages"],
     promptRule: "Detect repeated calls, edit oscillation and recurring errors, then force a new strategy or escalate.",
     promptAvoid: "waiting for a step cap to end a loop.",
     demoConfig: {
@@ -3885,7 +3860,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent retry created duplicates",
     ],
     companionTerms: ["idempotency", "session-checkpoint-resume-replay"],
-    relatedTerms: ["idempotency", "session-checkpoint-resume-replay", "tool-calling-schema", "dry-run-preview-commit-two-phase"],
+    relatedTerms: ["tool-calling-schema", "dry-run-preview-commit-two-phase", "api-idempotency-keys"],
     promptRule: "Require harness-derived idempotency keys on every side-effecting tool and return the original result on repeats.",
     promptAvoid: "write tools that duplicate effects on retry.",
     demoConfig: {
@@ -3970,7 +3945,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent invents workarounds after errors",
     ],
     companionTerms: ["tool-use-ergonomics-aci", "tool-parameter-semantic-constraints"],
-    relatedTerms: ["tool-use-ergonomics-aci", "tool-calling-schema", "tool-parameter-semantic-constraints", "doom-loop-repetition-detector"],
+    relatedTerms: ["tool-calling-schema", "doom-loop-repetition-detector", "deterministic-guardrails"],
     promptRule: "Return structured tool errors naming the field, received value, expected form, an example and retryability.",
     promptAvoid: "opaque 500s, stack traces or silent empty results.",
     demoConfig: {
@@ -4056,7 +4031,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "bulk update by an agent",
     ],
     companionTerms: ["human-in-the-loop-approval", "approval-fatigue-blast-radius-gating"],
-    relatedTerms: ["human-in-the-loop-approval", "approval-fatigue-blast-radius-gating", "read-only-vs-write-tool-split", "idempotent-tool-call-keys"],
+    relatedTerms: ["read-only-vs-write-tool-split", "idempotent-tool-call-keys", "state-machine-bounded-autonomy"],
     promptRule: "Split irreversible tools into a side-effect-free preview and a token-bound commit.",
     promptAvoid: "one-shot destructive tools the model fires blind.",
     demoConfig: {
@@ -4127,7 +4102,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent passing huge data between tool calls",
     ],
     companionTerms: ["sandbox-filesystem-network-egress", "tool-catalog-bloat-deferred-loading"],
-    relatedTerms: ["sandbox-filesystem-network-egress", "tool-catalog-bloat-deferred-loading", "tool-output-truncation-spill-file", "tool-use-ergonomics-aci"],
+    relatedTerms: ["tool-output-truncation-spill-file", "tool-use-ergonomics-aci", "context-compaction-summarization"],
     promptRule: "Use a sandboxed code cell for multi-step data work and return only the compact result.",
     promptAvoid: "chains of granular calls that shuttle bulk data through context.",
     demoConfig: {
@@ -4183,7 +4158,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent can delete things without asking",
     ],
     companionTerms: ["least-privilege-tool-scoping", "approval-fatigue-blast-radius-gating"],
-    relatedTerms: ["least-privilege-tool-scoping", "approval-fatigue-blast-radius-gating", "human-in-the-loop-approval", "dry-run-preview-commit-two-phase"],
+    relatedTerms: ["human-in-the-loop-approval", "dry-run-preview-commit-two-phase", "deterministic-guardrails"],
     promptRule: "Split tools into reads, local writes and external effects, and tie approval tiers to those classes.",
     promptAvoid: "mixed-action tools that hide deletes behind a parameter.",
     demoConfig: {
@@ -4268,7 +4243,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent invents ids",
     ],
     companionTerms: ["tool-calling-schema", "actionable-tool-error-messages"],
-    relatedTerms: ["tool-calling-schema", "structured-outputs-constrained", "actionable-tool-error-messages", "tool-call-precision-recall-eval"],
+    relatedTerms: ["structured-outputs-constrained", "tool-call-precision-recall-eval", "deterministic-guardrails"],
     promptRule: "Type tool parameters semantically: enums, ISO-8601, integer minor units, bounds and ID patterns.",
     promptAvoid: "free-text strings that leave formats and units to guesswork.",
     demoConfig: {
@@ -4362,7 +4337,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "is it safe to let the agent run commands",
     ],
     companionTerms: ["lethal-trifecta-exfiltration", "capability-based-ephemeral-tokens"],
-    relatedTerms: ["lethal-trifecta-exfiltration", "least-privilege-tool-scoping", "capability-based-ephemeral-tokens", "code-execution-tool-vs-json-tools"],
+    relatedTerms: ["least-privilege-tool-scoping", "code-execution-tool-vs-json-tools", "data-exfiltration-markdown-image"],
     promptRule: "Execute agent code in ephemeral sandboxes with scoped mounts, no host secrets and default-deny egress.",
     promptAvoid: "running agents on hosts with credentials and open internet.",
     demoConfig: {
@@ -4419,7 +4394,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent keeps asking for permission",
     ],
     companionTerms: ["human-in-the-loop-approval", "read-only-vs-write-tool-split"],
-    relatedTerms: ["human-in-the-loop-approval", "read-only-vs-write-tool-split", "dry-run-preview-commit-two-phase", "least-privilege-tool-scoping"],
+    relatedTerms: ["dry-run-preview-commit-two-phase", "least-privilege-tool-scoping", "idempotent-tool-call-keys"],
     promptRule: "Gate approvals by blast radius and show the preview; auto-run and log low-risk actions.",
     promptAvoid: "prompting on every action, or on none.",
     demoConfig: {
@@ -4475,7 +4450,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "subagent did the wrong task",
     ],
     companionTerms: ["subagent-isolation", "orchestrator-workers-pattern"],
-    relatedTerms: ["subagent-isolation", "orchestrator-workers-pattern", "shared-artifact-vs-message-passing", "graceful-degradation-partial-completion"],
+    relatedTerms: ["shared-artifact-vs-message-passing", "graceful-degradation-partial-completion", "coordinator-vs-swarm-handoff"],
     promptRule: "Delegate with a typed brief and require a schema-validated return with status and evidence.",
     promptAvoid: "one-line briefs and transcript-shaped returns.",
     demoConfig: {
@@ -4559,7 +4534,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "fan out coding tasks",
     ],
     companionTerms: ["orchestrator-workers-pattern", "subagent-context-contract-handoff"],
-    relatedTerms: ["orchestrator-workers-pattern", "routing-and-parallelization", "subagent-isolation", "subagent-context-contract-handoff"],
+    relatedTerms: ["routing-and-parallelization", "subagent-isolation", "deterministic-guardrails"],
     promptRule: "Give each parallel coding agent its own worktree or disjoint file scope and integrate by tested merge.",
     promptAvoid: "concurrent agents writing one shared checkout.",
     demoConfig: {
@@ -4644,7 +4619,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "how many agents do i need",
     ],
     companionTerms: ["orchestrator-workers-pattern", "subagent-context-contract-handoff"],
-    relatedTerms: ["orchestrator-workers-pattern", "workflows-vs-autonomous-agents", "routing-and-parallelization", "subagent-context-contract-handoff"],
+    relatedTerms: ["workflows-vs-autonomous-agents", "routing-and-parallelization", "agent-loop-budget"],
     promptRule: "Prefer a coordinator with typed worker briefs; use peer handoffs only with a shared state schema.",
     promptAvoid: "peer swarms by default.",
     demoConfig: {
@@ -4700,7 +4675,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "episodic vs semantic memory",
     ],
     companionTerms: ["long-term-agent-memory", "memory-staleness-conflict-resolution"],
-    relatedTerms: ["long-term-agent-memory", "memory-staleness-conflict-resolution", "agent-skills", "filesystem-as-external-memory"],
+    relatedTerms: ["agent-skills", "filesystem-as-external-memory", "tool-calling-schema"],
     promptRule: "Separate episodic, semantic and procedural memory with distinct stores, write rules and review cadences.",
     promptAvoid: "one undifferentiated memory store.",
     demoConfig: {
@@ -4803,7 +4778,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent memory provenance",
     ],
     companionTerms: ["episodic-semantic-procedural-memory", "scd-type-2"],
-    relatedTerms: ["long-term-agent-memory", "episodic-semantic-procedural-memory", "scd-type-2", "audit-log-immutable-action-ledger"],
+    relatedTerms: ["long-term-agent-memory", "audit-log-immutable-action-ledger", "trace-observability-spans"],
     promptRule: "Key every memory, record its source and time, and supersede conflicts by explicit precedence rules.",
     promptAvoid: "append-only memories with no provenance.",
     demoConfig: {
@@ -4888,7 +4863,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "why did caching stop working",
     ],
     companionTerms: ["kv-cache-prompt-caching", "tool-catalog-bloat-deferred-loading"],
-    relatedTerms: ["kv-cache-prompt-caching", "tool-catalog-bloat-deferred-loading", "context-compaction-summarization", "trace-observability-spans"],
+    relatedTerms: ["context-compaction-summarization", "trace-observability-spans", "session-checkpoint-resume-replay"],
     promptRule: "Keep the prefix frozen and append turns and observations at the end of the message array.",
     promptAvoid: "editing early messages, timestamps in system prompts or reshuffled tools.",
     demoConfig: {
@@ -4973,7 +4948,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent polling wastes tokens",
     ],
     companionTerms: ["shared-artifact-vs-message-passing", "session-checkpoint-resume-replay"],
-    relatedTerms: ["shared-artifact-vs-message-passing", "session-checkpoint-resume-replay", "orchestrator-workers-pattern", "subagent-context-contract-handoff"],
+    relatedTerms: ["orchestrator-workers-pattern", "subagent-context-contract-handoff", "agent-loop-budget"],
     promptRule: "Queue long agent work durably with a job id and wake the parent by completion event with a result pointer.",
     promptAvoid: "synchronous waits and token-burning polling loops.",
     demoConfig: {
@@ -5058,7 +5033,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "worker built the wrong thing from the brief",
     ],
     companionTerms: ["subagent-context-contract-handoff", "filesystem-as-external-memory"],
-    relatedTerms: ["subagent-context-contract-handoff", "filesystem-as-external-memory", "orchestrator-workers-pattern", "context-offloading-isolation"],
+    relatedTerms: ["orchestrator-workers-pattern", "context-offloading-isolation", "asynchronous-background-agent-wake"],
     promptRule: "Hand off durable artifact pointers with versions and short notes, not re-summarized content.",
     promptAvoid: "relaying large specs through layers of chat summaries.",
     demoConfig: {
@@ -5134,7 +5109,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "a/b test prompts with a judge",
     ],
     companionTerms: ["llm-as-a-judge", "judge-position-verbosity-bias"],
-    relatedTerms: ["llm-as-a-judge", "judge-position-verbosity-bias", "binary-pass-fail-rubric-design", "judge-alignment-cohens-kappa"],
+    relatedTerms: ["binary-pass-fail-rubric-design", "judge-alignment-cohens-kappa", "error-analysis-failure-taxonomy"],
     promptRule: "Gate with pointwise binary rubrics; compare candidates pairwise in both orders.",
     promptAvoid: "release gates built on relative win rates.",
     demoConfig: {
@@ -5205,7 +5180,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "judge says the new model wins",
     ],
     companionTerms: ["llm-as-a-judge", "judge-alignment-cohens-kappa"],
-    relatedTerms: ["llm-as-a-judge", "judge-alignment-cohens-kappa", "pairwise-vs-pointwise-llm-judge", "binary-pass-fail-rubric-design"],
+    relatedTerms: ["pairwise-vs-pointwise-llm-judge", "binary-pass-fail-rubric-design", "error-analysis-failure-taxonomy"],
     promptRule: "Swap answer order, neutralize length, use a cross-family judge and validate against human labels.",
     promptAvoid: "single-order, same-family judges trusted without calibration.",
     demoConfig: {
@@ -5283,7 +5258,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "what criteria should the judge check",
     ],
     companionTerms: ["llm-as-a-judge", "judge-alignment-cohens-kappa"],
-    relatedTerms: ["llm-as-a-judge", "judge-alignment-cohens-kappa", "error-analysis-failure-taxonomy", "code-vs-llm-assertions"],
+    relatedTerms: ["error-analysis-failure-taxonomy", "code-vs-llm-assertions", "judge-position-verbosity-bias"],
     promptRule: "Grade with atomic binary criteria derived from observed failures and measure agreement per criterion.",
     promptAvoid: "1–5 quality scales and compound criteria.",
     demoConfig: {
@@ -5353,7 +5328,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "too many failure types to fix",
     ],
     companionTerms: ["error-analysis-failure-taxonomy", "trace-observability-spans"],
-    relatedTerms: ["error-analysis-failure-taxonomy", "trace-observability-spans", "binary-pass-fail-rubric-design", "golden-dataset-eval-curation"],
+    relatedTerms: ["binary-pass-fail-rubric-design", "golden-dataset-eval-curation", "synthetic-adversarial-eval-generation"],
     promptRule: "Open-code a sample of raw traces, cluster the notes into counted failure modes, then build evals for the top ones.",
     promptAvoid: "generic metrics chosen before reading traces.",
     demoConfig: {
@@ -5437,7 +5412,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "eval regression testing",
     ],
     companionTerms: ["eval-harness", "golden-dataset-eval-curation"],
-    relatedTerms: ["eval-harness", "golden-dataset-eval-curation", "non-determinism-eval-variance", "binary-pass-fail-rubric-design"],
+    relatedTerms: ["non-determinism-eval-variance", "binary-pass-fail-rubric-design", "online-implicit-feedback-signals"],
     promptRule: "Gate merges on golden-set pass rate with a noise band plus must-pass regression cases.",
     promptAvoid: "manual evals or single noisy runs as the release check.",
     demoConfig: {
@@ -5512,7 +5487,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "persona based testing",
     ],
     companionTerms: ["trajectory-vs-final-state-eval", "outcome-verification-environment-grader"],
-    relatedTerms: ["trajectory-vs-final-state-eval", "outcome-verification-environment-grader", "eval-harness", "pass-at-k-vs-pass-power-k"],
+    relatedTerms: ["eval-harness", "pass-at-k-vs-pass-power-k", "llm-as-a-judge"],
     promptRule: "Evaluate multi-turn agents against persona simulators with hidden constraints and grade the end state.",
     promptAvoid: "single-turn prompts that hand the agent every detail.",
     demoConfig: {
@@ -5583,7 +5558,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "adversarial test generation",
     ],
     companionTerms: ["golden-dataset-eval-curation", "open-coding-axial-coding-traces"],
-    relatedTerms: ["golden-dataset-eval-curation", "open-coding-axial-coding-traces", "synthetic-data-distillation", "eval-harness"],
+    relatedTerms: ["synthetic-data-distillation", "eval-harness", "llm-as-a-judge"],
     promptRule: "Generate eval cases from explicit dimension tuples, then phrase, filter and review them against real traces.",
     promptAvoid: "free-form prompts for diverse test questions.",
     demoConfig: {
@@ -5726,7 +5701,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "evaluate coding agent output",
     ],
     companionTerms: ["trajectory-vs-final-state-eval", "code-vs-llm-assertions"],
-    relatedTerms: ["trajectory-vs-final-state-eval", "code-vs-llm-assertions", "verification-loops", "graceful-degradation-partial-completion"],
+    relatedTerms: ["verification-loops", "graceful-degradation-partial-completion", "simulated-user-multi-turn-eval"],
     promptRule: "Grade agent tasks by asserting on the resulting environment state in code, not on the transcript.",
     promptAvoid: "LLM judges reading the agent's own claim of success.",
     demoConfig: {
@@ -5794,7 +5769,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "implicit feedback for ai features",
     ],
     companionTerms: ["trace-observability-spans", "open-coding-axial-coding-traces"],
-    relatedTerms: ["trace-observability-spans", "open-coding-axial-coding-traces", "ci-eval-regression-gate", "error-analysis-failure-taxonomy"],
+    relatedTerms: ["ci-eval-regression-gate", "error-analysis-failure-taxonomy", "eval-harness"],
     promptRule: "Log regenerations, undos, edits and diff acceptance per version and run change detection on the daily rates.",
     promptAvoid: "thumbs ratings alone or single-day alerts.",
     demoConfig: {
@@ -5859,7 +5834,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "compare models on our evals",
     ],
     companionTerms: ["model-routing-cascading", "non-determinism-eval-variance"],
-    relatedTerms: ["model-routing-cascading", "non-determinism-eval-variance", "eval-harness", "test-time-compute-scaling"],
+    relatedTerms: ["eval-harness", "test-time-compute-scaling", "llm-as-a-judge"],
     promptRule: "Choose configurations from the cost, p95 latency and pass-rate Pareto frontier on your own golden set.",
     promptAvoid: "maximizing eval score alone.",
     demoConfig: {
@@ -5922,7 +5897,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "tool selection errors",
     ],
     companionTerms: ["tool-calling-schema", "trajectory-vs-final-state-eval"],
-    relatedTerms: ["tool-calling-schema", "trajectory-vs-final-state-eval", "tool-catalog-bloat-deferred-loading", "tool-parameter-semantic-constraints"],
+    relatedTerms: ["tool-catalog-bloat-deferred-loading", "tool-parameter-semantic-constraints", "progressive-disclosure"],
     promptRule: "Score tool selection, argument validity and output interpretation separately for every step.",
     promptAvoid: "end-to-end success as the only tool-use metric.",
     demoConfig: {
@@ -6034,7 +6009,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "confidence interval for evals",
     ],
     companionTerms: ["pass-at-k-vs-pass-power-k", "ci-eval-regression-gate"],
-    relatedTerms: ["pass-at-k-vs-pass-power-k", "ci-eval-regression-gate", "eval-harness", "latency-cost-accuracy-pareto-eval"],
+    relatedTerms: ["eval-harness", "latency-cost-accuracy-pareto-eval", "llm-as-a-judge"],
     promptRule: "Run multiple trials per case and decide on intervals or posterior probabilities, not point scores.",
     promptAvoid: "single-run comparisons on small eval sets.",
     demoConfig: {
@@ -6087,7 +6062,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "untrusted content in agent context",
     ],
     companionTerms: ["prompt-injection-boundaries", "lethal-trifecta-exfiltration"],
-    relatedTerms: ["prompt-injection-boundaries", "lethal-trifecta-exfiltration", "dual-llm-pattern", "camel-control-data-flow-separation"],
+    relatedTerms: ["dual-llm-pattern", "camel-control-data-flow-separation", "mcp-tool-poisoning-rug-pull"],
     promptRule: "Treat all fetched content as untrusted and limit which tools remain once it enters context.",
     promptAvoid: "relying on prompt wording to make the model ignore embedded instructions.",
     demoConfig: {
@@ -6159,7 +6134,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "malicious tool descriptions",
     ],
     companionTerms: ["mcp-model-context-protocol", "indirect-prompt-injection-channel"],
-    relatedTerms: ["mcp-model-context-protocol", "indirect-prompt-injection-channel", "least-privilege-tool-scoping", "capability-based-ephemeral-tokens"],
+    relatedTerms: ["least-privilege-tool-scoping", "capability-based-ephemeral-tokens", "deterministic-guardrails"],
     promptRule: "Pin MCP servers, hash and diff tool definitions on every load, and re-approve any change.",
     promptAvoid: "auto-updated servers and unread tool descriptions.",
     demoConfig: {
@@ -6244,7 +6219,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "privilege escalation through an ai agent",
     ],
     companionTerms: ["least-privilege-tool-scoping", "capability-based-ephemeral-tokens"],
-    relatedTerms: ["least-privilege-tool-scoping", "capability-based-ephemeral-tokens", "indirect-prompt-injection-channel", "lethal-trifecta-exfiltration"],
+    relatedTerms: ["indirect-prompt-injection-channel", "lethal-trifecta-exfiltration", "prompt-injection-boundaries"],
     promptRule: "Authorize each agent action by the requesting principal's permissions, enforced at the tool layer.",
     promptAvoid: "agents acting on untrusted requests with their own broad credentials.",
     demoConfig: {
@@ -6313,7 +6288,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "prompt injection exfiltration",
     ],
     companionTerms: ["lethal-trifecta-exfiltration", "deterministic-output-policy-filter"],
-    relatedTerms: ["lethal-trifecta-exfiltration", "deterministic-output-policy-filter", "indirect-prompt-injection-channel", "sandbox-filesystem-network-egress"],
+    relatedTerms: ["indirect-prompt-injection-channel", "sandbox-filesystem-network-egress", "prompt-injection-boundaries"],
     promptRule: "Treat every URL the model emits as egress: allowlist render and fetch domains and strip untrusted query strings.",
     promptAvoid: "rendering or fetching arbitrary model-written URLs.",
     demoConfig: {
@@ -6398,7 +6373,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "short lived tokens for agents",
     ],
     companionTerms: ["least-privilege-tool-scoping", "confused-deputy-privilege-escalation"],
-    relatedTerms: ["least-privilege-tool-scoping", "confused-deputy-privilege-escalation", "sandbox-filesystem-network-egress", "audit-log-immutable-action-ledger"],
+    relatedTerms: ["sandbox-filesystem-network-egress", "audit-log-immutable-action-ledger", "mcp-tool-poisoning-rug-pull"],
     promptRule: "Mint per-task tokens scoped to exact resources and actions with minute-level expiry through a logging broker.",
     promptAvoid: "long-lived broad keys in the agent environment.",
     demoConfig: {
@@ -6483,7 +6458,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "output filtering for llm",
     ],
     companionTerms: ["deterministic-guardrails", "deterministic-hook-vs-soft-prompt"],
-    relatedTerms: ["deterministic-guardrails", "deterministic-hook-vs-soft-prompt", "data-exfiltration-markdown-image", "agent-hooks"],
+    relatedTerms: ["data-exfiltration-markdown-image", "agent-hooks", "lethal-trifecta-exfiltration"],
     promptRule: "Gate every outbound tool argument and message with deterministic secret, PII and command-policy checks.",
     promptAvoid: "relying on the model or a judge LLM to self-censor.",
     demoConfig: {
@@ -6576,7 +6551,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent must read untrusted email safely",
     ],
     companionTerms: ["dual-llm-pattern", "indirect-prompt-injection-channel"],
-    relatedTerms: ["dual-llm-pattern", "indirect-prompt-injection-channel", "prompt-injection-boundaries", "lethal-trifecta-exfiltration"],
+    relatedTerms: ["prompt-injection-boundaries", "lethal-trifecta-exfiltration", "deterministic-guardrails"],
     promptRule: "Fix the plan from trusted input, extract untrusted data into typed values and enforce provenance policies.",
     promptAvoid: "planners that read raw untrusted content.",
     demoConfig: {
@@ -6632,7 +6607,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "immutable log of tool calls",
     ],
     companionTerms: ["trace-observability-spans", "human-in-the-loop-approval"],
-    relatedTerms: ["trace-observability-spans", "human-in-the-loop-approval", "session-checkpoint-resume-replay", "capability-based-ephemeral-tokens"],
+    relatedTerms: ["session-checkpoint-resume-replay", "capability-based-ephemeral-tokens", "memory-staleness-conflict-resolution"],
     promptRule: "Write a harness-emitted, hash-chained ledger entry for every tool call with principal, argument hash and approval.",
     promptAvoid: "chat transcripts or mutable tables as the audit trail.",
     demoConfig: {
@@ -6712,7 +6687,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent gives up without explaining",
     ],
     companionTerms: ["human-in-the-loop-approval", "doom-loop-repetition-detector"],
-    relatedTerms: ["human-in-the-loop-approval", "doom-loop-repetition-detector", "graceful-degradation-partial-completion", "agent-loop-budget"],
+    relatedTerms: ["graceful-degradation-partial-completion", "agent-loop-budget", "outcome-verification-environment-grader"],
     promptRule: "Escalate with a validated packet: goal, verified facts, attempts, blocker, decision needed with options, evidence.",
     promptAvoid: "vague pleas for help or raw transcript dumps.",
     demoConfig: {
@@ -6799,7 +6774,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "agent reported success but work is incomplete",
     ],
     companionTerms: ["outcome-verification-environment-grader", "human-escalation-handoff-packet"],
-    relatedTerms: ["outcome-verification-environment-grader", "human-escalation-handoff-packet", "verification-loops", "subagent-context-contract-handoff"],
+    relatedTerms: ["verification-loops", "subagent-context-contract-handoff", "deterministic-guardrails"],
     promptRule: "Report verified, unverified and blocked work separately with evidence; never claim unverified completion.",
     promptAvoid: "blanket success claims that mask failures.",
     demoConfig: {

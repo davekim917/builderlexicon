@@ -239,7 +239,7 @@ describe('search + helpers', () => {
     const review = buildPrompt(['fanout-join'], 'review', ORIGIN);
     expect(review).toMatch(/Audit the existing PR/);
     expect(review).toContain('Flag: SELECT DISTINCT band-aids');
-    expect(buildPrompt([], 'build', ORIGIN)).toContain('reframe_request');
+    expect(buildPrompt([], 'build', ORIGIN)).toContain('ground_prompt');
   });
 
   it('emits one compact line per term for ?format=text', () => {

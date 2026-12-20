@@ -9,8 +9,8 @@ import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
 import type { DomainSlug, VoiceId } from '../data/types';
-import { canonicalVoices, closestSlugs, reframeRequest, searchPage, sharpenSpec, termSummary, termToApi } from '../lib/lexicon';
-import { getTermOutputSchema, listDomainsOutputSchema, reframeRequestOutputSchema, searchTermsOutputSchema, sharpenSpecOutputSchema } from './outputSchemas';
+import { auditSpec, buildHardenPrompt, buildSynthesisPrompt, canonicalVoices, closestSlugs, groundPrompt, searchPage, termSummary, termToApi, type SynthesisMode } from '../lib/lexicon';
+import { auditSpecOutputSchema, getTermOutputSchema, groundPromptOutputSchema, listDomainsOutputSchema, searchTermsOutputSchema } from './outputSchemas';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
 /** Per the transport spec, a request without MCP-Protocol-Version is assumed to be 2025-03-26. */
@@ -122,11 +122,11 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
-    name: 'reframe_request',
-    outputSchema: reframeRequestOutputSchema,
-    title: 'Reframe a vague request',
+    name: 'ground_prompt',
+    outputSchema: groundPromptOutputSchema,
+    title: 'Ground a vague prompt',
     description:
-      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready") to precise domain terms across domains, with implementation notes, anti-patterns and a ready-to-paste reframed prompt. Deterministic; no LLM.',
+      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -136,18 +136,18 @@ export const TOOLS: ToolDef[] = [
       required: ['request'],
       additionalProperties: false,
     },
-    run: (args, origin) => ({ result: reframeRequest(String(args.request), { maxTerms: args.maxTerms as number | undefined, origin }) }),
+    run: (args, origin) => ({ result: groundPrompt(String(args.request), { maxTerms: args.maxTerms as number | undefined, origin }) }),
   },
   {
-    name: 'sharpen_spec',
-    outputSchema: sharpenSpecOutputSchema,
-    title: 'Sharpen a draft spec',
+    name: 'audit_spec',
+    outputSchema: auditSpecOutputSchema,
+    title: 'Audit a draft spec',
     description:
-      'Audit a draft spec, SQL snippet, PRD or agent design against the lexicon: negation-aware term coverage, trigger phrases, anti-pattern signatures, missing critical and companion terms, and a Markdown hardening checklist. Deterministic; no LLM.',
+      'Audit a draft spec, SQL snippet, PRD, API design, or agent architecture against the lexicon: negation-aware term coverage, trigger phrases, anti-pattern signatures, missing critical and companion terms, and a Markdown hardening checklist. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
-        spec: { type: 'string', minLength: 20, maxLength: 8000, description: 'Draft prompt, technical spec, SQL, or PR description to audit' },
+        spec: { type: 'string', minLength: 20, maxLength: 8000, description: 'Draft prompt, technical spec, PRD, SQL, or PR description to audit' },
         maxFindings: { type: 'integer', minimum: 1, maximum: 20, default: 8, description: 'Maximum findings to return (default 8)' },
         focusDomain: { ...domainEnum, description: 'Optional domain to prioritize' },
       },
@@ -155,10 +155,78 @@ export const TOOLS: ToolDef[] = [
       additionalProperties: false,
     },
     run: (args, origin) => ({
-      result: sharpenSpec(String(args.spec), { focusDomain: args.focusDomain as DomainSlug | undefined, maxFindings: args.maxFindings as number | undefined, origin }),
+      result: auditSpec(String(args.spec), { focusDomain: args.focusDomain as DomainSlug | undefined, maxFindings: args.maxFindings as number | undefined, origin }),
     }),
   },
 ];
+
+/** Backwards-compatible tool aliases accepted by tools/call without cluttering tools/list. */
+export const LEGACY_TOOL_ALIASES: Record<string, string> = {
+  reframe_request: 'ground_prompt',
+  sharpen_spec: 'audit_spec',
+};
+
+interface PromptArgDef {
+  name: string;
+  description: string;
+  required: boolean;
+}
+
+interface PromptDef {
+  name: string;
+  title: string;
+  description: string;
+  arguments: PromptArgDef[];
+  render: (args: Record<string, string>, origin: string) => { description: string; text: string } | { error: string };
+}
+
+const VALID_SYNTHESIS_MODES = new Set<string>(['auto', 'technical-spec', 'analysis-brief', 'product-brief']);
+
+export const PROMPTS: PromptDef[] = [
+  {
+    name: 'ground-and-rewrite',
+    title: 'Ground and rewrite a vague request',
+    description:
+      'Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (Technical Spec, Analysis / Decision Brief, or Product / Discovery Brief) for your LLM to execute.',
+    arguments: [
+      { name: 'request', description: 'Vague user prompt or problem statement (5-2000 chars)', required: true },
+      { name: 'context', description: 'Optional repo, industry, stack, or constraint context', required: false },
+      { name: 'mode', description: 'Optional output shape override: auto (default), technical-spec, analysis-brief, or product-brief', required: false },
+    ],
+    render: (args, origin) => {
+      const request = (args.request ?? '').trim();
+      if (request.length < 5 || request.length > 2000) return { error: '"request" must be a string between 5 and 2000 characters' };
+      const mode = (args.mode ?? 'auto').trim() || 'auto';
+      if (!VALID_SYNTHESIS_MODES.has(mode)) return { error: '"mode" must be one of: auto, technical-spec, analysis-brief, product-brief' };
+      const context = args.context?.trim();
+      if (context && context.length > 4000) return { error: '"context" must be at most 4000 characters' };
+      const built = buildSynthesisPrompt(request, { context, mode: mode as SynthesisMode | 'auto', origin });
+      return { description: `Grounded ${built.label} rewrite prompt`, text: built.text };
+    },
+  },
+  {
+    name: 'audit-and-harden',
+    title: 'Audit and harden a draft spec',
+    description:
+      'Runs deterministic anti-pattern and missing-term auditing on a draft spec, PRD, SQL model, or architecture doc and returns a Layer 2 hardening prompt for your LLM.',
+    arguments: [
+      { name: 'spec', description: 'Draft spec, PRD, SQL, or architecture doc to audit (20-8000 chars)', required: true },
+      { name: 'focusDomain', description: 'Optional domain slug to prioritize findings', required: false },
+    ],
+    render: (args, origin) => {
+      const spec = (args.spec ?? '').trim();
+      if (spec.length < 20 || spec.length > 8000) return { error: '"spec" must be a string between 20 and 8000 characters' };
+      const focus = args.focusDomain?.trim();
+      if (focus && !isDomainId(focus)) return { error: `"focusDomain" must be one of: ${DOMAIN_IDS.join(', ')}` };
+      const built = buildHardenPrompt(spec, { focusDomain: focus ? (focus as DomainSlug) : undefined, origin });
+      return { description: 'Deterministic spec audit and hardening prompt', text: built.text };
+    },
+  },
+];
+
+export function promptsListPayload() {
+  return PROMPTS.map((p) => ({ name: p.name, title: p.title, description: p.description, arguments: p.arguments }));
+}
 
 export function toolsListPayload() {
   return TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema, outputSchema: t.outputSchema, annotations: { title: t.title, ...readOnly } }));
@@ -210,7 +278,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, AI & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call reframe_request first and adopt its terms as constraints; before handing back a plan or PR, call sharpen_spec on it. Look up details with get_term. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (or invoke the ground-and-rewrite prompt) and adopt its terms as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Look up details with get_term. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
@@ -245,7 +313,7 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
         protocolVersion,
         response: ok(id, {
           protocolVersion,
-          capabilities: { tools: { listChanged: false } },
+          capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
           serverInfo: { name: BRAND.mcpServerName, title: BRAND.name, version: BRAND.version, websiteUrl: originUrls(origin).origin },
           instructions: serverInstructions(origin),
         }),
@@ -254,17 +322,19 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
     case 'ping':
       return { response: ok(id, {}) };
     case 'tools/list':
+      if (params.cursor !== undefined) return { response: err(id, -32602, 'Invalid params: invalid cursor') };
       return { response: ok(id, { tools: toolsListPayload() }) };
     case 'tools/call': {
-      const name = params.name;
-      const tool = TOOLS.find((t) => t.name === name);
-      if (typeof name !== 'string' || !tool) {
-        return { response: err(id, -32602, `Unknown tool: ${String(name)}. Available: ${TOOLS.map((t) => t.name).join(', ')}`) };
+      const requestedName = params.name;
+      const resolvedName = typeof requestedName === 'string' ? (LEGACY_TOOL_ALIASES[requestedName] ?? requestedName) : requestedName;
+      const tool = TOOLS.find((t) => t.name === resolvedName);
+      if (typeof requestedName !== 'string' || !tool) {
+        return { response: err(id, -32602, `Unknown tool: ${String(requestedName)}. Available: ${TOOLS.map((t) => t.name).join(', ')}`) };
       }
       const args = (params.arguments ?? {}) as Record<string, unknown>;
       const problems = validateArgs(tool.inputSchema, args);
       if (problems.length) {
-        const payload = { error: 'invalid_arguments', tool: tool.name, problems, inputSchema: tool.inputSchema };
+        const payload = { error: 'invalid_arguments', tool: requestedName, problems, inputSchema: tool.inputSchema };
         return { response: ok(id, { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }], structuredContent: payload, isError: true }) };
       }
       try {
@@ -278,13 +348,46 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
         };
       } catch (e) {
         // Fail loud: surface the internal error to the caller rather than an empty success.
-        return { response: err(id, -32603, `Internal error in ${tool.name}: ${e instanceof Error ? e.message : String(e)}`) };
+        return { response: err(id, -32603, `Internal error in ${requestedName}: ${e instanceof Error ? e.message : String(e)}`) };
       }
     }
     case 'resources/list':
+      if (params.cursor !== undefined) return { response: err(id, -32602, 'Invalid params: invalid cursor') };
       return { response: ok(id, { resources: [] }) };
     case 'prompts/list':
-      return { response: ok(id, { prompts: [] }) };
+      if (params.cursor !== undefined) return { response: err(id, -32602, 'Invalid params: invalid cursor') };
+      return { response: ok(id, { prompts: promptsListPayload() }) };
+    case 'prompts/get': {
+      const name = params.name;
+      const prompt = PROMPTS.find((p) => p.name === name);
+      if (typeof name !== 'string' || !prompt) {
+        return { response: err(id, -32602, `Unknown prompt: ${String(name)}. Available: ${PROMPTS.map((p) => p.name).join(', ')}`) };
+      }
+      const rawArgs = params.arguments ?? {};
+      if (typeof rawArgs !== 'object' || rawArgs === null || Array.isArray(rawArgs)) {
+        return { response: err(id, -32602, 'Invalid params: prompt arguments must be an object of strings') };
+      }
+      const allowed = new Set(prompt.arguments.map((a) => a.name));
+      const strArgs: Record<string, string> = {};
+      for (const [k, v] of Object.entries(rawArgs as Record<string, unknown>)) {
+        if (!allowed.has(k)) return { response: err(id, -32602, `Unknown prompt argument "${k}" (allowed: ${[...allowed].join(', ')})`) };
+        if (typeof v !== 'string') return { response: err(id, -32602, `Prompt argument "${k}" must be a string`) };
+        strArgs[k] = v;
+      }
+      for (const def of prompt.arguments) {
+        if (def.required && (!strArgs[def.name] || !strArgs[def.name].trim())) {
+          return { response: err(id, -32602, `Missing required prompt argument "${def.name}"`) };
+        }
+      }
+      const rendered = prompt.render(strArgs, origin);
+      if ('error' in rendered) return { response: err(id, -32602, `Invalid prompt arguments: ${rendered.error}`) };
+      return {
+        response: ok(id, {
+          description: rendered.description,
+          messages: [{ role: 'user', content: { type: 'text', text: rendered.text } }],
+        }),
+      };
+    }
     default:
       return { response: err(id, -32601, `Method not found: ${m.method}`) };
   }

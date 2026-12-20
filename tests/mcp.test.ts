@@ -53,7 +53,7 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
   it('tools/list exposes the 5 read-only tools with strict input schemas', async () => {
     const { body } = await rpc({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
     const tools = body.result.tools;
-    expect(tools.map((t: { name: string }) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'reframe_request', 'sharpen_spec']);
+    expect(tools.map((t: { name: string }) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'ground_prompt', 'audit_spec']);
     for (const t of tools) {
       expect(t.inputSchema.additionalProperties).toBe(false);
       expect(t.annotations.readOnlyHint).toBe(true);
@@ -220,14 +220,31 @@ describe('MCP via the official SDK client', () => {
       list_domains: {},
       search_terms: { query: 'lookahead' },
       get_term: { slug: 'fanout-join' },
-      reframe_request: { request: 'make our warehouse AI-ready' },
-      sharpen_spec: { spec: 'A RAG agent over our docs with vector search and tool calls.' },
+      ground_prompt: { request: 'make our warehouse AI-ready' },
+      audit_spec: { spec: 'A RAG agent over our docs with vector search and tool calls.' },
     };
     for (const t of tools) {
       const res = await client.callTool({ name: t.name, arguments: args[t.name] });
       expect(res.isError, t.name).toBeFalsy();
       expect(res.structuredContent, t.name).toBeTruthy();
     }
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((p) => p.name)).toEqual(['ground-and-rewrite', 'audit-and-harden']);
+    const techPrompt = await client.getPrompt({ name: 'ground-and-rewrite', arguments: { request: 'prevent double charges on checkout retries' } });
+    expect(techPrompt.messages).toHaveLength(1);
+    expect(techPrompt.messages[0].role).toBe('user');
+    const techText = (techPrompt.messages[0].content as { text: string }).text;
+    expect(techText).toContain('Technical Spec');
+    expect(techText).toContain('api-idempotency-keys');
+    const pmPrompt = await client.getPrompt({ name: 'ground-and-rewrite', arguments: { request: 'our team ships features but metrics dont move' } });
+    expect((pmPrompt.messages[0].content as { text: string }).text).toContain('Product / Discovery Brief');
+    const analyticsPrompt = await client.getPrompt({ name: 'ground-and-rewrite', arguments: { request: 'build a churn dashboard and forecast revenue' } });
+    expect((analyticsPrompt.messages[0].content as { text: string }).text).toContain('Analysis / Decision Brief');
+    const hardenPrompt = await client.getPrompt({
+      name: 'audit-and-harden',
+      arguments: { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' },
+    });
+    expect((hardenPrompt.messages[0].content as { text: string }).text).toContain('table-grain');
     await client.close();
   });
 });
@@ -260,7 +277,7 @@ describe('MCP tool outputSchema contract', () => {
   }
 
   it('advertises a valid object outputSchema on all 5 tools and keeps resources deferred', async () => {
-    expect(tools.map((t) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'reframe_request', 'sharpen_spec']);
+    expect(tools.map((t) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'ground_prompt', 'audit_spec']);
     for (const tool of tools) {
       const schema = tool.outputSchema;
       expect(schema, tool.name).toBeTruthy();
@@ -278,7 +295,13 @@ describe('MCP tool outputSchema contract', () => {
     }
     const init = await rpc({ jsonrpc: '2.0', id: nextId++, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } });
     expect(init.body.result.capabilities.resources).toBeUndefined();
+    expect(init.body.result.capabilities.prompts).toEqual({ listChanged: false });
     expect((await rpc({ jsonrpc: '2.0', id: nextId++, method: 'resources/read' })).body.error.code).toBe(-32601);
+    expect((await rpc({ jsonrpc: '2.0', id: nextId++, method: 'prompts/list', params: { cursor: 'bogus' } })).body.error.code).toBe(-32602);
+    expect((await rpc({ jsonrpc: '2.0', id: nextId++, method: 'prompts/list', params: { cursor: 123 } })).body.error.code).toBe(-32602);
+    expect((await rpc({ jsonrpc: '2.0', id: nextId++, method: 'prompts/get', params: { name: 'unknown' } })).body.error.code).toBe(-32602);
+    expect((await rpc({ jsonrpc: '2.0', id: nextId++, method: 'prompts/get', params: { name: 'ground-and-rewrite', arguments: {} } })).body.error.code).toBe(-32602);
+    expect((await rpc({ jsonrpc: '2.0', id: nextId++, method: 'prompts/get', params: { name: 'ground-and-rewrite', arguments: { request: 'build a churn model', mode: 'invalid' } } })).body.error.code).toBe(-32602);
   });
 
   it('list_domains structuredContent conforms', async () => {
@@ -325,7 +348,7 @@ describe('MCP tool outputSchema contract', () => {
     }
   });
 
-  it('reframe_request structuredContent conforms, including requests with no matches', async () => {
+  it('ground_prompt structuredContent conforms, including requests with no matches, and legacy reframe_request alias matches identically', async () => {
     const requests = [
       'build a churn dashboard and forecast revenue',
       'our AI analyst keeps hallucinating SQL',
@@ -333,12 +356,15 @@ describe('MCP tool outputSchema contract', () => {
       'fix double counting in revenue, forecast demand and stop the agent burning tokens',
       'qqq zzz wwww',
     ];
-    for (const request of requests) for (const maxTerms of [undefined, 3, 12]) await expectConforms('reframe_request', maxTerms ? { request, maxTerms } : { request });
-    const none = (await call('reframe_request', { request: 'qqq zzz wwww' })).body.result.structuredContent;
+    for (const request of requests) for (const maxTerms of [undefined, 3, 12]) await expectConforms('ground_prompt', maxTerms ? { request, maxTerms } : { request });
+    const none = (await call('ground_prompt', { request: 'qqq zzz wwww' })).body.result.structuredContent;
     expect(none.recommendedTerms).toEqual([]);
+    const canonical = (await call('ground_prompt', { request: 'make our warehouse AI-ready' })).body.result.structuredContent;
+    const legacy = (await call('reframe_request', { request: 'make our warehouse AI-ready' })).body.result.structuredContent;
+    expect(legacy).toEqual(canonical);
   });
 
-  it('sharpen_spec structuredContent conforms across findings, negation, companions, focusDomain and truncation', async () => {
+  it('audit_spec structuredContent conforms across findings, negation, companions, focusDomain and truncation, and legacy sharpen_spec alias matches identically', async () => {
     const specs = [
       'Write an incremental SQL model joining orders to order_items for daily revenue.',
       'Forecast weekly demand. Walk-forward validation and prediction intervals are deferred to v2.',
@@ -349,16 +375,19 @@ describe('MCP tool outputSchema contract', () => {
       'qqqq zzzz wwww vvvv uuuu',
     ];
     for (const spec of specs) {
-      for (const extra of [{}, { maxFindings: 1 }, { maxFindings: 20 }, { focusDomain: 'forecasting-time-series' }]) await expectConforms('sharpen_spec', { spec, ...extra });
+      for (const extra of [{}, { maxFindings: 1 }, { maxFindings: 20 }, { focusDomain: 'forecasting-time-series' }]) await expectConforms('audit_spec', { spec, ...extra });
     }
-    const focused = (await call('sharpen_spec', { spec: specs[0], focusDomain: 'forecasting-time-series' })).body.result.structuredContent;
+    const focused = (await call('audit_spec', { spec: specs[0], focusDomain: 'forecasting-time-series' })).body.result.structuredContent;
     expect(focused.focusDomain).toBe('forecasting-time-series');
-    const capped = (await call('sharpen_spec', { spec: specs[4], maxFindings: 1 })).body.result.structuredContent;
+    const capped = (await call('audit_spec', { spec: specs[4], maxFindings: 1 })).body.result.structuredContent;
     expect(capped.truncated).toBe(true);
-    const anti = (await call('sharpen_spec', { spec: specs[2] })).body.result.structuredContent;
+    const anti = (await call('audit_spec', { spec: specs[2] })).body.result.structuredContent;
     expect(anti.antiPatternFindings.length).toBeGreaterThan(0);
-    const companion = (await call('sharpen_spec', { spec: specs[3] })).body.result.structuredContent;
+    const companion = (await call('audit_spec', { spec: specs[3] })).body.result.structuredContent;
     expect(companion.missingCompanions.length).toBeGreaterThan(0);
+    const legacy = (await call('sharpen_spec', { spec: specs[0] })).body.result.structuredContent;
+    const canonical = (await call('audit_spec', { spec: specs[0] })).body.result.structuredContent;
+    expect(legacy).toEqual(canonical);
   });
 
   it('argument-validation errors (isError: true) still conform to every tool outputSchema', async () => {
@@ -366,8 +395,8 @@ describe('MCP tool outputSchema contract', () => {
       list_domains: { bogus: 1 },
       search_terms: { query: 'x', limit: 99 },
       get_term: { slug: 'x', verbose: true },
-      reframe_request: { request: 'hi' },
-      sharpen_spec: { draftSpec: 'A RAG agent over our docs with vector search.' },
+      ground_prompt: { request: 'hi' },
+      audit_spec: { draftSpec: 'A RAG agent over our docs with vector search.' },
     };
     for (const [name, args] of Object.entries(bad)) {
       const r = await expectConforms(name, args, 'invalid_arguments');
@@ -380,7 +409,7 @@ describe('MCP tool outputSchema contract', () => {
     const sample = async (name: string, args: unknown) => structuredClone((await call(name, args)).body.result.structuredContent);
     const search = await sample('search_terms', { query: 'double count' });
     const term = await sample('get_term', { slug: 'fanout-join' });
-    const sharpen = await sample('sharpen_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' });
+    const audit = await sample('audit_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' });
     const domains = await sample('list_domains', {});
     const v = (name: string) => validators.get(name)!;
 
@@ -404,13 +433,13 @@ describe('MCP tool outputSchema contract', () => {
     nestedExtra.demo.unexpected = true;
     expect(v('get_term')(nestedExtra)).toBe(false);
 
-    const badEnum = structuredClone(sharpen);
+    const badEnum = structuredClone(audit);
     badEnum.missingCriticalTerms[0].severity = 'blocker';
-    expect(v('sharpen_spec')(badEnum)).toBe(false);
+    expect(v('audit_spec')(badEnum)).toBe(false);
 
-    const badFocus = structuredClone(sharpen);
+    const badFocus = structuredClone(audit);
     badFocus.focusDomain = 42;
-    expect(v('sharpen_spec')(badFocus)).toBe(false);
+    expect(v('audit_spec')(badFocus)).toBe(false);
 
     const badDomainItem = structuredClone(domains);
     badDomainItem.domains[0].canonicalVoices[0].label = null;
@@ -433,9 +462,9 @@ describe('MCP tool outputSchema contract', () => {
       ['get_term', { slug: 'fanout-join' }],
       ['get_term', { slug: 'fanout-jion' }],
       ['get_term', { slug: 'x', verbose: true }],
-      ['reframe_request', { request: 'make our warehouse AI-ready' }],
-      ['sharpen_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' }],
-      ['sharpen_spec', { bogus: true }],
+      ['ground_prompt', { request: 'make our warehouse AI-ready' }],
+      ['audit_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' }],
+      ['audit_spec', { bogus: true }],
     ];
     for (const [name, args] of calls) {
       const res = await client.callTool({ name, arguments: args });
