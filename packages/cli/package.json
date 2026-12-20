@@ -29,7 +29,8 @@
   "author": "Dave Kim",
   "type": "module",
   "bin": {
-    "builderlexicon": "bin/builderlexicon.mjs"
+    "builderlexicon": "bin/builderlexicon.mjs",
+    "blex": "bin/builderlexicon.mjs"
   },
   "files": [
     "bin/builderlexicon.mjs"

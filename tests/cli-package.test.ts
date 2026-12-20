@@ -35,7 +35,9 @@ describe('packages/cli generated artifact + package contract', () => {
     expect(pkg.name).toBe('builderlexicon');
     expect(pkg.private).toBeUndefined();
     expect(pkg.version).toBe(BRAND.version);
-    expect(pkg.bin).toEqual({ builderlexicon: 'bin/builderlexicon.mjs' });
+    expect(pkg.bin).toEqual({ builderlexicon: 'bin/builderlexicon.mjs', blex: 'bin/builderlexicon.mjs' });
+    expect(pkg.bin.builderlexicon).toBe('bin/builderlexicon.mjs');
+    expect(pkg.bin.blex).toBe(pkg.bin.builderlexicon);
     expect(pkg.type).toBe('module');
     expect(pkg.engines).toEqual({ node: '>=18' });
     expect(pkg.files).toEqual(['bin/builderlexicon.mjs']);
@@ -192,5 +194,52 @@ describe('npm binary: all 5 commands with --json against the loopback router', (
     const down = await run(['domains'], { env: { BUILDERLEXICON_ORIGIN: DEAD_ORIGIN } });
     expect(down.code).toBe(1);
     expect(down.stderr).toMatch(/^error: could not reach http:\/\/127\.0\.0\.1:9 /);
+  });
+});
+
+describe('blex alias', () => {
+  const NPX_BLEX = /\bnpx\s+(?:--?\S+\s+)*blex\b/i;
+
+  it('README and CLI help never recommend npx blex', async () => {
+    const readme = readFileSync(join(PKG_DIR, 'README.md'), 'utf8');
+    expect(readme).not.toMatch(NPX_BLEX);
+    expect(readme).toMatch(/\bnpx builderlexicon\b/);
+    expect(readme).toMatch(/\bblex get\b/);
+    const help = await run(['--help']);
+    expect(help.code).toBe(0);
+    expect(help.stdout).not.toMatch(NPX_BLEX);
+    expect(help.stdout).toContain('blex is a short alias for builderlexicon');
+    expect(readFileSync(BIN, 'utf8')).not.toMatch(NPX_BLEX);
+  });
+
+  it('the blex bin symlink resolves to the same entrypoint, version and output', async () => {
+    const fakePkg = join(tmp, 'alias-pkg');
+    mkdirSync(join(fakePkg, 'bin'), { recursive: true });
+    copyFileSync(BIN, join(fakePkg, 'bin/builderlexicon.mjs'));
+    writeFileSync(join(fakePkg, 'package.json'), JSON.stringify({ ...pkg, version: '9.9.9-blex' }));
+    mkdirSync(join(tmp, 'alias-dotbin'), { recursive: true });
+    for (const name of ['builderlexicon', 'blex']) symlinkSync(join(fakePkg, 'bin/builderlexicon.mjs'), join(tmp, 'alias-dotbin', name));
+    const via = (name: string, args: string[]) => run(args, { bin: join(tmp, 'alias-dotbin', name), nodeArgs: ['--preserve-symlinks-main'] });
+    for (const args of [['--version'], ['--help'], ['get', 'idempotency', '--json']]) {
+      const a = await via('blex', args);
+      const b = await via('builderlexicon', args);
+      expect(a.code, args.join(' ')).toBe(0);
+      expect(a).toEqual(b);
+    }
+    // Sentinel version proves the blex symlink resolved the adjacent package.json rather than the baked version.
+    expect((await via('blex', ['--version'])).stdout).toBe('9.9.9-blex\n');
+  });
+
+  it('single-file download --help omits the blex alias note and has no double blank line', async () => {
+    const download = join(tmp, 'standalone');
+    mkdirSync(download, { recursive: true });
+    copyFileSync(BIN, join(download, 'builderlexicon.mjs'));
+    const h = await run(['--help'], { bin: join(download, 'builderlexicon.mjs') });
+    expect(h.code).toBe(0);
+    expect(h.stdout).not.toContain('blex');
+    expect(h.stdout).not.toContain('\n\n\n');
+    const pkgHelp = await run(['--help']);
+    expect(pkgHelp.stdout).not.toContain('\n\n\n');
+    expect(pkgHelp.stdout).toContain('blex is a short alias for builderlexicon');
   });
 });

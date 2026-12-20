@@ -17,6 +17,15 @@ npm install -g builderlexicon
 builderlexicon get scd-type-2
 ```
 
+A global install also adds `blex`, a short alias for the same CLI:
+
+```sh
+npm i -g builderlexicon
+blex get scd-type-2
+```
+
+The `blex` alias is only available after installing the `builderlexicon` package. For zero-install use, run `npx builderlexicon ...`.
+
 ## Commands
 
 | Command | What it does |
