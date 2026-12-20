@@ -203,14 +203,17 @@ export const TOOLS: ToolDef[] = [
       for (const raw of args.slugs as string[]) {
         const slug = resolveSlug(raw);
         if (!slug) {
-          notFound.push({ slug: raw, suggestions: closestSlugs(raw, 3) });
+          if (!notFound.some((n) => n.slug === raw)) notFound.push({ slug: raw, suggestions: closestSlugs(raw, 3) });
           continue;
         }
         if (seen.has(slug)) continue;
         seen.add(slug);
         terms.push({ ...mcpTermView(slug, origin), ...(slug !== raw ? { resolvedFrom: raw } : {}) });
       }
-      return { result: { terms, notFound }, ...(terms.length ? {} : { isError: true }) };
+      if (!terms.length) {
+        return { isError: true, result: { error: 'not_found', message: `No term matched any of: ${notFound.map((n) => n.slug).join(', ')}.`, terms, notFound } };
+      }
+      return { result: { terms, notFound } };
     },
   },
   {
@@ -348,8 +351,14 @@ export function validateArgs(schema: JsonSchema, args: unknown): string[] {
         errors.push(`"${key}" must be an array`);
         continue;
       }
-      if (spec.minItems !== undefined && v.length < spec.minItems) errors.push(`"${key}" must have at least ${spec.minItems} item(s)`);
-      if (spec.maxItems !== undefined && v.length > spec.maxItems) errors.push(`"${key}" must have at most ${spec.maxItems} items`);
+      if (spec.minItems !== undefined && v.length < spec.minItems) {
+        errors.push(`"${key}" must have at least ${spec.minItems} item(s)`);
+        continue;
+      }
+      if (spec.maxItems !== undefined && v.length > spec.maxItems) {
+        errors.push(`"${key}" must have at most ${spec.maxItems} items`);
+        continue;
+      }
       v.forEach((item, i) => {
         if (typeof item !== 'string') errors.push(`"${key}[${i}]" must be a string`);
         else if (spec.items?.minLength !== undefined && item.trim().length < spec.items.minLength) errors.push(`"${key}[${i}]" must be at least ${spec.items.minLength} characters`);

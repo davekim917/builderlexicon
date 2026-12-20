@@ -541,7 +541,7 @@ export function buildSynthesisPrompt(
     `### Layer 2 Synthesis Instructions (${template.label})`,
     template.instructions,
     '',
-    'If you need deeper implementation notes, typical values, or formulas, call `get_terms` once with those slugs. After drafting the brief/spec, run `audit_spec` on your draft before executing.',
+    'If you need deeper implementation notes, typical values, or formulas, call `get_terms` once with up to 5 of those slugs. After drafting the brief/spec, run `audit_spec` on your draft before executing.',
   ];
   return { mode: resolvedMode, label: template.label, grounded, text: parts.join('\n') };
 }
@@ -567,7 +567,7 @@ export function buildHardenPrompt(spec: string, opts: { focusDomain?: DomainSlug
     '- Revise the draft so every **critical missing term** and **anti-pattern finding** above is resolved with concrete, enforceable constraints.',
     '- Address relevant **recommended** and **companion** items where they apply to the system scope.',
     '- Do NOT invent fake benchmarks, SLAs, or table names; mark unknowns as explicit `[ASSUMPTION]` or `[OPEN QUESTION]`.',
-    '- Finish with a short diff summary naming each resolved slug (`slug-name`) and fetch any unfamiliar slugs with one `get_terms` call.',
+    '- Finish with a short diff summary naming each resolved slug (`slug-name`) and fetch any unfamiliar slugs with one `get_terms` call (up to 5 slugs).',
   ];
   return { audited, text: parts.join('\n') };
 }

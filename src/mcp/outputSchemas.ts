@@ -167,6 +167,18 @@ export const getTermsOutputSchema = withErrors(
     },
     ['terms', 'notFound'],
   ),
+  [
+    obj(
+      {
+        error: { const: 'not_found' },
+        message: str(),
+        terms: { type: 'array', maxItems: 0 },
+        notFound: { type: 'array', items: obj({ slug: str('The requested slug'), suggestions: { ...strArray('Closest canonical slugs'), maxItems: 3 } }, ['slug', 'suggestions']) },
+      },
+      ['error', 'message', 'terms', 'notFound'],
+      { description: 'Returned with isError: true when no requested slug matched a term' },
+    ),
+  ],
 );
 
 const termUrl = str('Term page URL template; replace {slug} with a slug');
