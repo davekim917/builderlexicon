@@ -21,8 +21,6 @@ export const BRAND = {
   author: {
     name: 'Dave Kim',
     url: 'https://davekim.dev/',
-    workUrl: 'https://davekim.dev/work',
-    callUrl: 'https://cal.com/davekim/ai-readiness-intro-call',
   },
 } as const;
 

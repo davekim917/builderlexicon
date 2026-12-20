@@ -169,14 +169,24 @@ check('/api/search-index.json compact schema + gzip budget', (fail) => {
 });
 
 const home = await (await get('/')).text();
-check('homepage SSR: ≤ 36 cards, < 150 KB gzip, "by Dave Kim"', (fail) => {
+check('homepage SSR: ≤ 36 cards, < 150 KB gzip', (fail) => {
   const cards = (home.match(/class="term-card"/g) ?? []).length;
   if (cards > BUDGET.homeCards || cards === 0) fail(`${cards} cards`);
   const g = gz(home);
   if (g >= BUDGET.ssrGz) fail(`${kb(g)} gzip`);
-  if (!/by (<!-- -->)?Dave Kim/.test(home)) fail('"by Dave Kim" byline missing');
   if (/"definition"/.test(home)) fail('home HTML embeds full term records');
   return `${cards} cards · ${kb(Buffer.byteLength(home))} raw · ${kb(g)} gzip`;
+});
+
+// Product-first cleanup: no consulting funnel, header byline, or retired generic card CTA on rendered pages.
+const FUNNEL_PATTERNS = [/cal\.com\//, /davekim\.dev\/work/, /author-pill/, /consulting-block/, /See it live/i];
+const funnelTermPath = `/terms/${TERMS[0].slug}`;
+const funnelTerm = await (await get(funnelTermPath)).text();
+check('rendered pages: 0 booking/work links, author pill, consulting block, or "See it live"', (fail) => {
+  for (const [name, body] of [['/', home], [funnelTermPath, funnelTerm]]) {
+    for (const re of FUNNEL_PATTERNS) if (re.test(body)) fail(`${re} in ${name}`);
+  }
+  return `/ and ${funnelTermPath}`;
 });
 
 let termPages = 0;

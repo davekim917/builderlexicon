@@ -73,10 +73,12 @@ describe('repo guardrails', () => {
     }
   });
 
-  it('consulting links appear only as davekim.dev/work and the intro-call URL', () => {
+  it('author links in src/ are only the davekim.dev homepage; no booking or work-page links', () => {
     for (const f of files.filter((x) => x.startsWith('src/'))) {
-      for (const m of read(f).matchAll(/https?:\/\/(?:www\.)?(davekim\.dev|cal\.com)[^\s'"`\\)\]]*/g)) {
-        expect(['https://davekim.dev/', 'https://davekim.dev/work', 'https://cal.com/davekim/ai-readiness-intro-call'], `${f}: ${m[0]}`).toContain(m[0].replace(/[.,;:]+$/, ''));
+      const text = read(f);
+      expect(text.includes('cal.com'), `${f}: cal.com`).toBe(false);
+      for (const m of text.matchAll(/https?:\/\/(?:www\.)?(davekim\.dev|cal\.com)[^\s'"`\\)\]]*/g)) {
+        expect(['https://davekim.dev', 'https://davekim.dev/'], `${f}: ${m[0]}`).toContain(m[0].replace(/[.,;:]+$/, ''));
       }
     }
   });
