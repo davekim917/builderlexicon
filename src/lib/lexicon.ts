@@ -541,7 +541,7 @@ export function buildSynthesisPrompt(
     `### Layer 2 Synthesis Instructions (${template.label})`,
     template.instructions,
     '',
-    'If you need deeper implementation notes, typical values, or formulas for any slug, call `get_term`. After drafting the brief/spec, run `audit_spec` on your draft before executing.',
+    'If you need deeper implementation notes, typical values, or formulas, call `get_terms` once with those slugs. After drafting the brief/spec, run `audit_spec` on your draft before executing.',
   ];
   return { mode: resolvedMode, label: template.label, grounded, text: parts.join('\n') };
 }
@@ -567,7 +567,7 @@ export function buildHardenPrompt(spec: string, opts: { focusDomain?: DomainSlug
     '- Revise the draft so every **critical missing term** and **anti-pattern finding** above is resolved with concrete, enforceable constraints.',
     '- Address relevant **recommended** and **companion** items where they apply to the system scope.',
     '- Do NOT invent fake benchmarks, SLAs, or table names; mark unknowns as explicit `[ASSUMPTION]` or `[OPEN QUESTION]`.',
-    '- Finish with a short diff summary naming each resolved slug (`slug-name`) and call `get_term` for any unfamiliar slug.',
+    '- Finish with a short diff summary naming each resolved slug (`slug-name`) and fetch any unfamiliar slugs with one `get_terms` call.',
   ];
   return { audited, text: parts.join('\n') };
 }
@@ -593,7 +593,7 @@ function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: st
     `### Acceptance criteria`,
     ...terms.map((t) => `- [ ] **${t.term}** (\`${t.slug}\`): ${promptRule(t)}`),
     '',
-    `${scaffoldFooter(request, terms)} Look up details with \`get_term\` on ${u.mcp} or GET ${u.termsJson}.`,
+    `${scaffoldFooter(request, terms)} Look up details with \`get_terms\` on ${u.mcp} or GET ${u.termsJson}.`,
   ].join('\n');
 }
 

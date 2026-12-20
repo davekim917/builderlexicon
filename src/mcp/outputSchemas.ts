@@ -1,5 +1,5 @@
 /**
- * JSON Schema (2020-12) output contracts for the five MCP tools, advertised as \`outputSchema\` in
+ * JSON Schema (2020-12) output contracts for the MCP tools, advertised as \`outputSchema\` in
  * tools/list (MCP 2025-06-18+) and paired with the \`structuredContent\` of each tools/call result.
  *
  * Every root schema is \`type: "object"\`. Tools that can also answer with an \`isError: true\`
@@ -117,11 +117,9 @@ const getTermSuccess = obj(
     typicalValues: strArray(),
     antiPatterns: strArray('Failure modes AI agents commonly produce'),
     relatedTerms: strArray('Related slugs'),
-    triggerPhrases: strArray('Vague phrases that route to this term'),
     companionTerms: strArray('Slugs that should co-occur with this term'),
     demo: obj({ archetype, label: str(), caption: str() }, ['archetype', 'label', 'caption']),
     url: str('Human-readable term page URL'),
-    json: str('JSON API URL for this term'),
     resolvedFrom: str('The requested slug or alias when it differed from the canonical slug'),
   },
   [
@@ -137,11 +135,9 @@ const getTermSuccess = obj(
     'typicalValues',
     'antiPatterns',
     'relatedTerms',
-    'triggerPhrases',
     'companionTerms',
     'demo',
     'url',
-    'json',
   ],
 );
 
@@ -158,11 +154,27 @@ const getTermNotFound = obj(
 
 export const getTermOutputSchema = withErrors('Full record for one term, or a not_found payload with closest slug suggestions.', getTermSuccess, [getTermNotFound]);
 
-export const groundPromptOutputSchema = withErrors(
-  'Precise lexicon terms grounded from a vague request, with detected domains and a ready-to-paste grounded prompt scaffold.',
+export const getTermsOutputSchema = withErrors(
+  'Full records for the requested slugs (deduplicated, in request order) plus any slugs that matched no term; isError is set only when none matched.',
   obj(
     {
-      request: str('The request as received'),
+      // Items reference get_term's record shape by description instead of repeating its schema, which would grow every tools/list.
+      terms: {
+        type: 'array',
+        items: { type: 'object', properties: { slug: str(), term: str() }, required: ['slug', 'term'], description: 'The same record get_term returns for this slug' },
+      },
+      notFound: { type: 'array', items: obj({ slug: str('The requested slug'), suggestions: { ...strArray('Closest canonical slugs'), maxItems: 3 } }, ['slug', 'suggestions']) },
+    },
+    ['terms', 'notFound'],
+  ),
+);
+
+const termUrl = str('Term page URL template; replace {slug} with a slug');
+
+export const groundPromptOutputSchema = withErrors(
+  'Precise lexicon terms grounded from a vague request, with detected domains and a ready-to-paste grounded prompt scaffold that carries each term\'s summary, rule and main anti-pattern.',
+  obj(
+    {
       detectedDomains: { type: 'array', items: domainId() },
       recommendedTerms: {
         type: 'array',
@@ -171,21 +183,16 @@ export const groundPromptOutputSchema = withErrors(
             slug: str(),
             term: str(),
             domain: domainId(),
-            primaryVoice: str(),
-            score: { type: 'number', description: 'Deterministic relevance score' },
             matched: strArray('Phrases, aliases or companion links that matched'),
-            whyItMatters: str(),
-            implementationNote: str(),
             antiPatternsToAvoid: strArray(),
-            url: str(),
           },
-          ['slug', 'term', 'domain', 'primaryVoice', 'score', 'matched', 'whyItMatters', 'implementationNote', 'antiPatternsToAvoid', 'url'],
+          ['slug', 'term', 'domain', 'matched', 'antiPatternsToAvoid'],
         ),
       },
       reframedPromptScaffold: str('Markdown prompt scaffold to paste into an agent'),
-      engine: str('Deterministic engine description'),
+      termUrl,
     },
-    ['request', 'detectedDomains', 'recommendedTerms', 'reframedPromptScaffold', 'engine'],
+    ['detectedDomains', 'recommendedTerms', 'reframedPromptScaffold', 'termUrl'],
   ),
 );
 
@@ -208,26 +215,24 @@ export const auditSpecOutputSchema = withErrors(
             severity: { type: 'string', enum: ['critical', 'recommended'] },
             triggeredBy: strArray('Detected concepts that require this term'),
             riskIfOmitted: str(),
-            constraintToAdd: str(),
-            url: str(),
           },
-          ['slug', 'term', 'domain', 'severity', 'triggeredBy', 'riskIfOmitted', 'constraintToAdd', 'url'],
+          ['slug', 'term', 'domain', 'severity', 'triggeredBy', 'riskIfOmitted'],
         ),
       },
       antiPatternFindings: {
         type: 'array',
-        items: obj({ ...slugTerm, evidence: str(), risk: str(), fix: str(), url: str() }, ['slug', 'term', 'evidence', 'risk', 'fix', 'url']),
+        items: obj({ ...slugTerm, evidence: str(), risk: str() }, ['slug', 'term', 'evidence', 'risk']),
       },
       missingCompanions: {
         type: 'array',
-        items: obj({ ...slugTerm, companionOf: str('Slug of the covered term this companion belongs with'), why: str(), url: str() }, ['slug', 'term', 'companionOf', 'why', 'url']),
+        items: obj({ ...slugTerm, companionOf: str('Slug of the covered term this companion belongs with'), why: str() }, ['slug', 'term', 'companionOf', 'why']),
       },
-      sharpenedChecklist: str('Markdown hardening checklist'),
+      sharpenedChecklist: str("Markdown hardening checklist with each missing term's constraint and each anti-pattern's fix"),
       detectedConcepts: strArray(),
       focusDomain: { type: ['string', 'null'], enum: [...DOMAIN_IDS, null], description: 'The requested focus domain, or null' },
       totalFindings: int('Findings before the maxFindings cap'),
       truncated: bool('True when findings were omitted because of maxFindings'),
-      engine: str('Deterministic engine description'),
+      termUrl,
     },
     [
       'coveredTerms',
@@ -240,7 +245,7 @@ export const auditSpecOutputSchema = withErrors(
       'focusDomain',
       'totalFindings',
       'truncated',
-      'engine',
+      'termUrl',
     ],
   ),
 );
