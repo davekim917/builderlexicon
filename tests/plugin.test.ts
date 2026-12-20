@@ -133,7 +133,7 @@ describe('OpenCode v2 plugin', () => {
     const skill = skills.get(NAME)!;
     expect(skill.content).toBe(read(SKILL_PATH));
     expect(skill.name).toBe('builderlexicon');
-    expect(skill.description).toMatch(/^Look up exact data, analytics, ML, and AI engineering vocabulary/);
+    expect(skill.description).toMatch(/^Look up exact data, analytics, ML, AI, and software engineering vocabulary/);
     expect(isFile(skill.path) && readFileSync(skill.path, 'utf8')).toBe(read(SKILL_PATH));
     // The adjacent synced copy (candidate 0) wins over the repo-root fallback.
     expect(skill.path).toBe(resolve(ROOT, OPENCODE_DIR, 'SKILL.md'));

@@ -97,7 +97,7 @@ let ORIGIN = RAW_ORIGIN.replace(/\/+$/, '');
 
 function usageText() {
   return [
-    'BuilderLexicon CLI v' + VERSION + ' — precise data & AI vocabulary, from your terminal',
+    'BuilderLexicon CLI v' + VERSION + ' — precise data, AI & software engineering vocabulary, from your terminal',
     '',
     'Usage: ' + PROG + ' <command> [args] [flags]',
     '',

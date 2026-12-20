@@ -19,7 +19,10 @@ export type DomainSlug =
   | 'product-behavior-analytics'
   | 'customer-segmentation-churn-clv'
   | 'ecommerce-retail-marketing-analytics'
-  | 'product-management';
+  | 'product-management'
+  | 'frontend-ui-engineering'
+  | 'backend-apis-architecture'
+  | 'systems-design-infra';
 
 /** Back-compat alias used throughout the app. */
 export type DomainId = DomainSlug;
@@ -41,7 +44,14 @@ export type VoiceId =
   | 'brian-balfour-reforge'
   | 'sharp-binet'
   | 'rachitsky-saarinen'
-  | 'torres-singer';
+  | 'torres-singer'
+  | 'abramov-comeau'
+  | 'kowalski-freiberg'
+  | 'addy-osmani'
+  | 'leach-brooker'
+  | 'ousterhout-fowler'
+  | 'hightower-google-sre'
+  | 'charity-majors';
 
 export interface Voice {
   id: VoiceId;
