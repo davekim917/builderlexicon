@@ -60,7 +60,7 @@ export function TermDetail({
       <section className="demo-stage" aria-label={`Live demo: ${demoLabel}`}>
         <div className="demo-stage-head">
           <span className="live-dot" aria-hidden="true" />
-          <span className="mono small">SEE IT LIVE · {demoLabel}</span>
+          <span className="mono small">{demoLabel}</span>
         </div>
         <DemoRenderer config={term.demoConfig} />
       </section>

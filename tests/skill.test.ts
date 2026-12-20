@@ -18,8 +18,10 @@ describe('/SKILL.md length & frontmatter gate', () => {
     expect(md).toBe(SKILL_MD_TEMPLATE);
   });
 
-  it('carries the public Dave Kim byline and only the work URL as its consulting link', () => {
-    expect(md).toContain('Built by Dave Kim · Consulting: https://davekim.dev/work');
+  it('carries the public Dave Kim byline with the davekim.dev homepage and no consulting link', () => {
+    expect(md).toContain('- Built by Dave Kim · https://davekim.dev\n');
+    expect(md).not.toContain('/work');
+    expect(md).not.toContain('Consulting:');
     expect(md).not.toContain('David');
   });
 

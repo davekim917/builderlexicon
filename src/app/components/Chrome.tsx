@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { BRAND, originUrls } from '../../config/brand';
-import type { Term } from '../../data/types';
 import { GridMark } from './ui';
 
 type Theme = 'light' | 'dark';
@@ -57,7 +56,6 @@ export function Header({ onHome }: { onHome?: (e: React.MouseEvent) => void }) {
             SKILL.md
           </a>
           <ThemeToggle />
-          <span className="author-pill">by {BRAND.author.name}</span>
         </nav>
       </div>
     </header>
@@ -70,14 +68,8 @@ export function Footer({ origin }: { origin: string }) {
     <footer className="site-footer">
       <div className="wrap footer-inner">
         <p className="footer-credit" data-testid="footer-badge">
-          Built by {BRAND.author.name} — Need your data platform, software, or AI agents built on these standards?{' '}
-          <a href={BRAND.author.workUrl} target="_blank" rel="noopener">
-            davekim.dev/work
-          </a>{' '}
-          ·{' '}
-          <a href={BRAND.author.callUrl} target="_blank" rel="noopener">
-            Book a 30-min intro call
-          </a>
+          Built by{' '}
+          <a href="https://davekim.dev">Dave</a>
         </p>
         <p className="footer-links mono">
           <a href="/SKILL.md">SKILL.md</a>
@@ -88,33 +80,5 @@ export function Footer({ origin }: { origin: string }) {
         </p>
       </div>
     </footer>
-  );
-}
-
-/** Quiet, high-trust consulting block shown only at the end of standalone /terms/:slug pages. */
-export function ConsultingBlock({ term }: { term: Term }) {
-  return (
-    <aside className="consult" aria-labelledby="consult-title" data-testid="consulting-block">
-      <div className="consult-grid">
-        <div>
-          <h2 id="consult-title" className="consult-title">
-            Need {term.term} done right in your warehouse or agents?
-          </h2>
-          <p className="consult-body">
-            {BRAND.author.name} designs and builds data platforms and AI agents alongside in-house teams — modeling, pipelines,
-            forecasting, and evaluated agent workflows. If this term sits on your critical path, a short call is the quickest way to
-            see whether working together makes sense.
-          </p>
-        </div>
-        <div className="consult-actions">
-          <a className="btn btn-primary press" href={BRAND.author.workUrl} target="_blank" rel="noopener">
-            See how Dave works
-          </a>
-          <a className="btn btn-ghost press" href={BRAND.author.callUrl} target="_blank" rel="noopener">
-            Book a 30-min intro call
-          </a>
-        </div>
-      </div>
-    </aside>
   );
 }

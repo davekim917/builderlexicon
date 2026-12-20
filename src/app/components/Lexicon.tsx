@@ -3,6 +3,7 @@ import { DOMAINS, getDomain } from '../../data/domains';
 import { getVoice } from '../../data/voices';
 import type { DomainSlug, VoiceId } from '../../data/types';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
+import { getCardCtaLabel } from '../../components/demos/cardCta';
 import type { DomainChoice, VoiceChoice } from '../../lib/voiceFilter';
 import { MATRIX, archetypeOf, type CompactEntry } from '../catalog';
 import { prefetchTerm } from '../termStore';
@@ -139,6 +140,7 @@ export function TermCard({ entry, hearted, onToggleHeart, onOpen }: { entry: Com
   };
   const warm = () => prefetchTerm(entry.s);
   const archetype = archetypeOf(entry.s);
+  const cta = getCardCtaLabel(archetype);
   return (
     <article className="term-card" style={domainStyle(entry.d)} data-slug={entry.s}>
       <div className="card-top">
@@ -155,8 +157,19 @@ export function TermCard({ entry, hearted, onToggleHeart, onOpen }: { entry: Com
       <p className="card-voice mono">{getVoice(entry.v)?.label}</p>
       <div className="card-foot">
         {archetype && <DemoBadge label={ARCHETYPE_LABELS[archetype]} />}
-        <a href={`/terms/${entry.s}`} className="see-live press" data-card-link aria-label={`See ${entry.t} live`} onClick={open} onPointerEnter={warm} onFocus={warm}>
-          See it live
+        <a
+          href={`/terms/${entry.s}`}
+          className="card-cta press"
+          data-card-link
+          aria-label={`${cta}: ${entry.t}`}
+          onClick={open}
+          onPointerEnter={warm}
+          onFocus={warm}
+        >
+          <span className="card-cta-label">{cta}</span>
+          <svg className="card-cta-chevron" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </a>
       </div>
     </article>

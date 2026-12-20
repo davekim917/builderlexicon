@@ -96,7 +96,7 @@ describe('HTTP routes', () => {
     expect(js).not.toContain('__BUILDERLEXICON_');
   });
 
-  it('/ renders SSR HTML with a DefinedTermSet of all 825 terms, hydration data, and no consulting block', async () => {
+  it('/ renders SSR HTML with a DefinedTermSet of all 825 terms, hydration data, and no consulting block, no header byline', async () => {
     const res = await get('/');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
@@ -110,19 +110,22 @@ describe('HTTP routes', () => {
     expect(html).toContain('id="__BUILDERLEXICON__"');
     expect(html).toMatch(/<script type="module" src="\/assets\/app\.js\?v=/);
     expect(html).not.toContain('data-testid="consulting-block"');
-    // v2 contract (Batch 1 guardrail): top nav and homepage carry zero sales links; the author byline is plain text.
-    const outsideFooter = html.replace(/<footer[\s\S]*?<\/footer>/, '');
-    expect(outsideFooter).not.toContain('cal.com/');
-    expect(outsideFooter).not.toContain('davekim.dev/work');
-    // Public byline is Dave Kim on every surface (header pill, footer badge, meta author, JSON-LD creator).
-    expect(outsideFooter).toMatch(/<span class="author-pill">by (<!-- -->)?Dave Kim</);
+    // Product-first cleanup: zero sales links anywhere on the page, footer included.
+    expect(html).not.toContain('cal.com/');
+    expect(html).not.toContain('davekim.dev/work');
+    // No header byline: no author pill and no "by Dave Kim" text in the body. The public name stays in metadata only.
+    expect(html).not.toContain('author-pill');
+    const body = html.slice(html.indexOf('<body'));
+    expect(body).not.toMatch(/by (<!-- -->)?Dave Kim/);
     expect(html).toContain('<meta name="author" content="Dave Kim">');
     expect(set.creator).toEqual({ '@type': 'Person', name: 'Dave Kim', url: 'https://davekim.dev/' });
     expect(html).not.toContain('David');
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)![0];
-    expect(footer).toMatch(/Built by (<!-- -->)?Dave Kim/);
-    expect(footer).toContain('data-testid="footer-badge"');
-    expect(footer).toContain('href="https://davekim.dev/work"');
+    // Footer credit is exactly "Built by Dave", only "Dave" linked, homepage URL, same tab, no arrow.
+    expect(footer).toMatch(/<p class="footer-credit" data-testid="footer-badge">Built by(<!-- -->)? <a href="https:\/\/davekim\.dev">Dave<\/a><\/p>/);
+    expect(footer).not.toContain('target="_blank"');
+    expect(footer).not.toContain('→');
+    expect(html).not.toMatch(/see it live/i);
     // Contract change (v3 spec §4.1): the home grid is paginated to 36 cards (PAGE_SIZE) — a round-robin
     // cross-section, 3 per domain — instead of 6-per-domain previews (72 cards).
     const slugs = [...html.matchAll(/class="term-card"[^>]*data-slug="([^"]+)"/g)].map((m) => m[1]);
@@ -140,20 +143,25 @@ describe('HTTP routes', () => {
     expect(await (await get('/?studio=nope')).text()).not.toContain('role="dialog"');
   });
 
-  it('/terms/:slug renders the full term page with DefinedTerm JSON-LD, live demo and end-of-term consulting block', async () => {
+  it('/terms/:slug renders the full term page with DefinedTerm JSON-LD, live demo and no block after the entry', async () => {
     const html = await (await get('/terms/fanout-join')).text();
     const [term] = jsonLd(html);
     expect(term).toMatchObject({ '@type': 'DefinedTerm', name: 'Fanout Join', termCode: 'fanout-join', url: `${ORIGIN}/terms/fanout-join` });
     expect(term.inDefinedTermSet['@type']).toBe('DefinedTermSet');
     expect(html).toContain('What you’re seeing:');
     expect(html).toContain('Common agent anti-patterns');
-    const consult = html.indexOf('data-testid="consulting-block"');
+    expect(html).not.toContain('data-testid="consulting-block"');
+    // The entry is the last thing in <main>: between the last </article> and the footer there are only
+    // closing tags and whitespace — no links, no text, no replacement block.
     const footer = html.indexOf('<footer');
-    expect(consult).toBeGreaterThan(0);
-    expect(consult).toBeLessThan(footer);
-    const block = html.slice(consult, footer);
-    expect(block).toContain('href="https://davekim.dev/work"');
-    expect(block).toContain('href="https://cal.com/davekim/ai-readiness-intro-call"');
+    const articleEnd = html.lastIndexOf('</article>', footer);
+    expect(articleEnd).toBeGreaterThan(0);
+    const tail = html.slice(articleEnd + '</article>'.length, footer);
+    expect(tail).not.toContain('<a');
+    expect(tail.replace(/<\/[a-z]+>/g, '').trim()).toBe('');
+    // The in-panel demo label is the archetype label alone (no retired "SEE IT LIVE ·" prefix).
+    expect(html).not.toMatch(/see it live/i);
+    expect(html).toMatch(/<span class="live-dot" aria-hidden="true"><\/span><span class="mono small">SQL Table Diff<\/span>/);
   });
 
   it('term aliases and trailing slashes 301 to the canonical page; unknown terms 404 with suggestions', async () => {

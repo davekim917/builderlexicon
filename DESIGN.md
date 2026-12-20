@@ -129,11 +129,11 @@ components:
     rounded: "{rounded.control}"
     padding: "0 16px"
     height: "40px"
-  see-live:
+  card-cta:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.canvas}"
     rounded: "{rounded.sm}"
-    padding: "0 12px"
+    padding: "0 10px 0 12px"
     height: "36px"
   term-card:
     backgroundColor: "{colors.card}"
@@ -183,11 +183,6 @@ components:
     rounded: "{rounded.control}"
     padding: "12px 14px"
     typography: "{typography.mono}"
-  author-pill:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-2}"
-    rounded: "{rounded.pill}"
-    padding: "6px 12px"
   palette:
     backgroundColor: "{colors.card}"
     rounded: "{rounded.md}"
@@ -196,7 +191,7 @@ components:
 
 # Design System: BuilderLexicon
 
-Source of truth: `src/app/styles.css` and `src/data/domains.ts` in `davekim917/builderlexicon`.
+Source of truth: `src/app/styles.css`, `src/data/domains.ts`, and `src/components/demos/cardCta.ts` in `davekim917/builderlexicon`. Every token below is read from those files. The product reset changes positioning and a few chrome details, not the look.
 
 ## Overview
 
@@ -204,7 +199,7 @@ Source of truth: `src/app/styles.css` and `src/data/domains.ts` in `davekim917/b
 
 BuilderLexicon looks like a well-kept working reference that sits open on a practitioner's bench: warm paper (`#f7f5f0`), crisp near-black ink (`#161618`), white cards with hairline borders, and JetBrains Mono for slugs, commands, and demo readouts. The stylesheet's own header calls it a "Tactile Instrument Panel", and that is still the right description. Demos behave like small instruments (sliders, readouts, wells), and the surrounding chrome stays quiet so the terms and their live demos carry the page. Dave likes this existing aesthetic, so BuilderLexicon keeps it. The rebrand is a refinement in place, not a new visual world.
 
-What changes is the scope, not the surface. BuilderLexicon is the umbrella lexicon and remote MCP server (`https://builderlexicon.com/mcp`) for builders across data, AI, software engineering, system design, product, and UX, built to grow through community submissions, by Dave Kim. The twelve existing data and AI domains are the founding corpus. The design already has a way to absorb new disciplines: every domain owns one accent, and that accent shows up only as a small dot beside the domain name. New domains for software engineering, system design, or UX each get a dot of their own and slot into the same filter row, cards, and domain pages without any layout change.
+What changes is the scope, not the surface. BuilderLexicon is the umbrella lexicon and remote MCP server (`https://builderlexicon.com/mcp`) for builders across data, AI, software engineering, system design, product, and UX, built to grow through community submissions. BuilderLexicon is a pure product for builders to use: no consulting pitch, no lead-gen block, no sales links. The only author credit on the page is a quiet "Built by Dave" link in the footer. The twelve existing data and AI domains are the founding corpus. The design already has a way to absorb new disciplines: every domain owns one accent, and that accent shows up only as a small dot beside the domain name. New domains for software engineering, system design, or UX each get a dot of their own and slot into the same filter row, cards, and domain pages without any layout change.
 
 The confirmed anti-references are the AI-slop tells Dave asked to strip (decorative arrow suffixes on CTAs, colored left-edge stripes on cards and captions, tinted static badge stickers, middle-dot eyebrow lists with term counts, `01/02/03` step numerals), sterile SaaS card grids with uniform heavy shadows, and the "second default" template of cream paper, terracotta, and italic serif. The incumbent warm palette is kept because it is the incumbent, and it stays crisp-ink and sans-serif rather than drifting toward that template.
 
@@ -272,13 +267,13 @@ Future domains (software engineering, system design, UX, and community additions
 
 ### Hierarchy
 - **Display** (700, `clamp(34px, 5.2vw, 56px)`, 1.1, `-0.025em`): hero H1 only. `text-wrap: balance`, `margin: 0 0 16px`.
-- **Headline** (700, `clamp(26px, 4vw, 36px)`, 1.1, `-0.025em`): term page title and domain page H1. Consulting block title is 22px.
+- **Headline** (700, `clamp(26px, 4vw, 36px)`, 1.1, `-0.025em`): term page title and domain page H1.
 - **Title** (700, 18.5px, 1.2, `-0.025em`): term card titles. `text-wrap: balance`, `overflow-wrap: anywhere` so long headwords such as "Gross-Margin & Discount-Rate Adjusted CLV" wrap cleanly next to short ones like "MER". Domain group headings are 20px.
 - **Body** (400, 15px, 1.55; 14.5px under 768px): page default. Hero subhead is 16.5px `--ink-2`, max-width 560px. Card description is 14px `--ink-2`. Descriptions use `text-wrap: pretty`.
 - **Label** (600, 12–13.5px): buttons (600 14px), pills (600 13px), domain labels (600 12px), nav links (600 13.5px), steps (500 12.5px).
 - **Mono** (400–600, 11–12.5px): slugs 11.5px, voice credits 11px, prompt preview 12px, command code 11.5px.
 
-Measure: running prose stays within 65–75ch; the hero subhead is capped at 560px and the consulting body at 620px. All numbers use `tabular-nums` (`.tabular`, `.mono`, `output`). The H1 starts the hero: no eyebrow or kicker sits above any heading.
+Measure: running prose stays within 65–75ch; the hero subhead is capped at 560px. All numbers use `tabular-nums` (`.tabular`, `.mono`, `output`). The H1 starts the hero: no eyebrow or kicker sits above any heading.
 
 ## Layout
 
@@ -306,8 +301,8 @@ In dark mode, depth comes mainly from tone (`#0c0c0e` well, `#111113` canvas, `#
 
 ## Shapes
 
-- **Radii:** cards, connect card, palette 14px (`--radius`); small controls 9px (`--radius-sm`: icon buttons, "See it live", command boxes); buttons, tabs, inputs in demos 10px; search box and voice trigger 11px; sheets and large surfaces 18px; code chips 5px; kbd 6px; nav links 8px.
-- **Pills (999px):** only interactive filter and identity controls: domain filter pills, the Saved pill, and the "by Dave Kim" author pill. Never a static colored badge.
+- **Radii:** cards, connect card, palette 14px (`--radius`); small controls 9px (`--radius-sm`: icon buttons, card CTA, command boxes); buttons, tabs, inputs in demos 10px; search box and voice trigger 11px; sheets and large surfaces 18px; code chips 5px; kbd 6px; nav links 8px.
+- **Pills (999px):** only interactive filter controls: domain filter pills and the Saved pill. Never a static colored badge.
 - **Dots:** `.dot` is an 8px square with 2px radius filled with the domain accent; the card domain label uses a 6px circle at 0.9 opacity.
 - **Separators:** 1px solid hairlines between sections; the card footer uses a 1px dashed hairline; the prompt steps use 14×1px hairline rules between items.
 - **No one-sided accent bars.** No `border-left` stripes or `::before` edge bands on cards, captions, callouts, or quotes. (Structural panel edges, such as the studio sheet's `border-left` hairline, are panel boundaries, not accents.)
@@ -320,7 +315,7 @@ shadcn/ui is not installed (the app is React 19 with hand-written CSS), so the m
 
 ### Navigation & Brand Chrome
 - **Wordmark:** grid mark plus "BuilderLexicon", 800 weight, 17px (16px under 768px), `-0.03em`, 9px gap, min-height 44px.
-- **Nav:** "Lexicon" and "MCP & API" (hidden under 768px), "SKILL.md" in mono (hidden under 400px), theme toggle (36px icon button, 44px on mobile), and the "by Dave Kim" author pill (12.5px, 600, hairline border, 999px).
+- **Nav:** "Lexicon" and "MCP & API" (hidden under 768px), "SKILL.md" in mono (hidden under 400px), and the theme toggle (36px icon button, 44px on mobile). Nothing else: no author pill, no byline, no outbound links in the header.
 - **Optional:** a "Suggest a term" nav link in the same `.nav-link` style, placed after "MCP & API". No badge, no icon, no accent color.
 - **States:** nav hover (fine pointer) fills `--well` and moves text to `--ink`; press `scale(0.97)`; focus ring as global.
 
@@ -342,27 +337,28 @@ shadcn/ui is not installed (the app is React 19 with hand-written CSS), so the m
 - **Pagination line:** under the grid, "Showing N" with the number of cards currently rendered, plus "Show more terms (+n)". It never quotes the catalog total (see the copy spec).
 
 ### Term Card
-- **Anatomy (top to bottom):** top row with domain label left and heart button right; headword title; mono slug; short description; mono voice credit; dashed-hairline footer with demo-archetype badge left and "See it live" right.
+- **Anatomy (top to bottom):** top row with domain label left and heart button right; headword title; mono slug; short description; mono voice credit; dashed-hairline footer with demo-archetype badge left and the archetype-mapped card CTA right.
 - **Surface:** card fill, 1px `--border`, 14px radius, `--lift`, padding `16px 16px 14px`. No `::before` stripe.
 - **Domain label (`.domain-pill`):** 6px round dot + short name, 12px, 600, `--ink-2`, no background, no radius, padding `3px 0`.
 - **Title:** 18.5px, 1.2, balanced wrap. **Description:** 14px `--ink-2`, `margin: 8px 0 14px`, pretty wrap. **Voice credit (`.card-voice`):** 11px mono, `--ink-2` (moved from `--ink-3` for AA).
-- **"See it live":** ink fill, canvas text, 36px (44px on mobile), 9px radius, 600 13px, label only, no arrow.
-- **States:** hover (fine pointer) lifts `translateY(-2px)`, border `--border-strong`, shadow `--lift-2`, over 200ms `--ease-out`; title link underlines on hover; press on "See it live" and heart `scale(0.97)`; heart pressed turns `#d03b52` with icon `scale(1.08)`; focus ring global. Reduced motion removes the lift.
+- **Card CTA (`.card-cta`, replaces the old generic label):** ink fill, canvas text, 36px tall (44px on mobile), 9px radius, 600 13px, `padding: 0 10px 0 12px`, label plus a 12px inline SVG chevron in a reserved slot. The label is verb-first, 2–3 words, and names what the visitor will actually operate in that term's demo. It is chosen from the term's `demoConfig.archetype`, for example "Tune the curve" for the curve slider or "Step the loop" for the agent loop tracer. The full mapping and the `getCardCtaLabel()` contract are in `src/components/demos/cardCta.ts`. Fallback when a term has no demo or an unknown archetype: "Open entry".
+- **Card CTA affordance:** the chevron is an SVG (Lucide `chevron-right` path), never a Unicode `→` character. At rest it sits at 0.6 opacity. On card hover, CTA hover, or CTA focus (fine pointer) it moves to full opacity and `translateX(2px)` over 160ms `--ease-out`. The slot is always reserved, so hover never changes the button's width.
+- **States:** hover (fine pointer) lifts `translateY(-2px)`, border `--border-strong`, shadow `--lift-2`, over 200ms `--ease-out`; title link underlines on hover; press on the card CTA and heart `scale(0.97)` over 160ms `--ease-out`; heart pressed turns `#d03b52` with icon `scale(1.08)`; the card CTA shows the global `:focus-visible` ring (2px `--accent`, 2px offset). Reduced motion removes the lift, the press scale, and the chevron shift, and keeps the opacity change.
 
 ### Interactive Demo Studio & `.demo-caption`
 - **Studio:** right slide-over on desktop (`min(580px, 100vw)`, hairline left edge as panel boundary), bottom sheet on mobile (max-width 760px, 18px top radii, `--lift-2`), drawer easing `--ease-drawer`. Opens instantly when triggered from the keyboard.
 - **Demo stage:** the archetype's recessed instrument well holds the interactive demo; controls meet 44px targets on mobile.
 - **`.demo-caption`:** 13.5px, 1.55, `--ink-2`, `padding: 0`, pretty wrap, `strong` in `--ink`. No `border-left`.
-- **Studio label:** "SEE IT LIVE · <demo label>" in mono small is an in-panel label, not an eyebrow above a page heading; keep it.
+- **Studio label:** `<demo label>` in mono small beside the live dot (no prefix). It is an in-panel label, not an eyebrow above a page heading.
 
 ### Community Submission Entry Point
 - **Placement:** a quiet text link "Suggest a term" in the footer links row, optionally in the header nav, and inside the empty search result message.
 - **Style:** same as surrounding links (footer: mono 11.5px; inline: underlined with 3px offset). No banner, no badge, no promotional panel, no popup.
 - **Copy:** "Suggest a term". It opens the project's public contribution channel (GitHub issue form) once that URL exists; until then the link is not rendered.
 
-### Subtle Consulting Wedge & Footer
-- **Term-page consulting block:** shown only at the end of standalone `/terms/:slug` pages, separated by a top hairline with 28px top padding. Title 22px balanced ("Need <term> done right in your warehouse or agents?"), body 14.5px `--ink-2` max 620px, then primary "See how Dave works" (to `https://davekim.dev/work`) and ghost "Book a 30-min intro call" (to `https://cal.com/davekim/ai-readiness-intro-call`). No eyebrow, no arrows, no popup.
-- **Footer:** top hairline, 13px `--ink-2`. Credit: "Built by Dave Kim" plus the quiet work and call links. Machine links row in mono 11.5px: `SKILL.md`, `/api/terms.json`, `/api/domains.json`, `/cli/…`, "MCP: https://builderlexicon.com/mcp", and optionally "Suggest a term".
+### Term Page End & Footer
+- **Term page end:** nothing follows the entry. A standalone `/terms/:slug` page ends on the entry itself (related terms are the last section of `TermDetail`), then the footer. Nothing replaces the removed consulting block.
+- **Footer:** top hairline, 13px `--ink-2`. Credit: exactly "Built by Dave", where "Dave" links to `https://davekim.dev` (homepage only). No pitch sentence, no work-page link, no booking link, no arrow. Machine links row in mono 11.5px: `SKILL.md`, `/api/terms.json`, `/api/domains.json`, `/cli/…`, "MCP: https://builderlexicon.com/mcp", and optionally "Suggest a term".
 
 ## Do's and Don'ts
 
@@ -371,12 +367,12 @@ shadcn/ui is not installed (the app is React 19 with hand-written CSS), so the m
 - **Do** identify domains with one dot plus a plain `--ink-2` label (8px rounded-square dot in lists and filters, 6px circle on cards).
 - **Do** use `--ink` or `--ink-2` for any text that carries meaning; card voice credits use `--ink-2` so they clear 4.5:1.
 - **Do** show counts only for live search or filter results and the visitor's own saved terms ("Saved (n)", "Copy for your agent (n)", typed-query match count, narrowed result bar).
-- **Do** keep CTA labels as plain verbs or phrases: "See it live", "See how Dave works", "Back to BuilderLexicon".
+- **Do** keep CTA labels verb-first and plain: the archetype-mapped card CTA labels ("Tune the curve", "Trace the DAG", and so on), "Back to BuilderLexicon", "Show more terms".
 - **Do** keep press feedback at `scale(0.97)` over 160ms `--ease-out`, gate hovers behind `(hover: hover) and (pointer: fine)`, and open keyboard-initiated overlays in 0ms.
 - **Do** keep one elevation per surface: hairline + `--lift` at rest, `--lift-2` on hover and floating layers.
-- **Do** give pills only to interactive controls (filter pills, Saved, author pill) and keep 44px touch targets under 768px.
+- **Do** give pills only to interactive controls (filter pills, Saved) and keep 44px touch targets under 768px.
 - **Do** use `text-wrap: balance` on titles and `text-wrap: pretty` on descriptions and captions, and `tabular-nums` on every number.
-- **Do** credit the author as "Dave Kim" everywhere.
+- **Do** credit the author on the page only in the footer, as "Built by Dave" linking to `https://davekim.dev`. Metadata (`meta author`, JSON-LD creator) keeps the public name "Dave Kim".
 
 ### Don't:
 - **Don't** add decorative arrows to CTAs or links (`→`, `←`, `↗`).
@@ -387,5 +383,6 @@ shadcn/ui is not installed (the app is React 19 with hand-written CSS), so the m
 - **Don't** use `01/02/03` step numerals or uniform shadowed card grids.
 - **Don't** drift into the cream + terracotta + italic serif template, and don't introduce a new palette, typeface, or layout for the rebrand.
 - **Don't** use `transition: all`, `ease-in` on UI, or entrances from `scale(0)`.
-- **Don't** use popups, interstitials, or promotional banners for consulting or community submissions.
-- **Don't** use any byline other than "Dave Kim", and don't mention client names, internal schemas, pricing, or invented metrics anywhere.
+- **Don't** add consulting pitches, lead-gen blocks, booking links, or work-page links anywhere on BuilderLexicon.
+- **Don't** use popups, interstitials, or promotional banners for community submissions.
+- **Don't** put a byline in the header; elsewhere keep the public name "Dave Kim", and don't mention client names, internal schemas, pricing, or invented metrics anywhere.

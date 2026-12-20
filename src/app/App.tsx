@@ -7,7 +7,7 @@ import { BROWSE_ORDER, ENTRIES, MATRIX, getEntry, type CompactEntry } from './ca
 import { clientSearch } from './search';
 import { useHearts } from './hooks';
 import { cachedTerm, seedTerms, useFullTerm } from './termStore';
-import { ConsultingBlock, Footer, Header } from './components/Chrome';
+import { Footer, Header } from './components/Chrome';
 import { Hero } from './components/Hero';
 import { FilterBar, TermGrid, type Filter, type VoiceFilter } from './components/Lexicon';
 import { Sheet } from './components/Sheet';
@@ -89,7 +89,6 @@ function TermPage({ slug, origin, heartsApi }: { slug: string; origin: string; h
         <article className="card-surface">
           <TermDetail term={term} origin={origin} hearted={hearts.includes(term.slug)} onToggleHeart={() => heartsApi.toggle(term.slug)} variant="page" headingId="term-title" />
         </article>
-        <ConsultingBlock term={term} />
       </main>
       <Footer origin={origin} />
       <HeartTray hearts={hearts} origin={origin} onRemove={heartsApi.remove} onClear={heartsApi.clear} />
