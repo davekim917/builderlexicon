@@ -8,7 +8,7 @@ import { BRAND } from '../config/brand';
 import { TERMS } from '../data/terms';
 import { SYNONYMS } from '../data/synonyms';
 import type { DemoArchetypeId } from '../data/types';
-import { CLIENT_AKA_MAX, type ClientIndex } from './search/clientIndex';
+import { CLIENT_AKA_MAX, packClientIndex, type ClientIndex, type PackedClientIndex } from './search/clientIndex';
 
 const slugIdx = new Map(TERMS.map((t, i) => [t.slug, i]));
 const syn: Array<[string, number[]]> = [];
@@ -33,3 +33,9 @@ export const SEARCH_INDEX: ClientIndex = {
 };
 
 export const CARD_ARCHETYPES: DemoArchetypeId[] = TERMS.map((t) => t.demoConfig.archetype);
+
+let packed: PackedClientIndex | undefined;
+/** Wire form for /api/search-index.json, packed on first request rather than at cold start. */
+export function getPackedSearchIndex(): PackedClientIndex {
+  return (packed ??= packClientIndex(SEARCH_INDEX));
+}

@@ -2,7 +2,8 @@ import { gzipSync } from 'node:zlib';
 import { handle } from '../src/router';
 import { CATALOG } from '../src/data/catalog';
 import { TERMS, getTerm, promptAvoid, promptRule } from '../src/data/terms';
-import { SEARCH_INDEX } from '../src/generated/searchIndex';
+import { PACKED_SEARCH_INDEX } from '../src/generated/searchIndex';
+import { unpackClientIndex } from '../src/lib/search/clientIndex';
 import { termFromApi } from '../src/app/termStore';
 import worker from '../src/worker';
 
@@ -278,10 +279,11 @@ describe('HTTP routes', () => {
 
   // v3 spec §4: the split compact index, the full single-term payload and paginated SSR.
   // Contract change (PR B): gzip budget raised 100 → 120 KiB for the multi-domain expansion (matches ci-guards BUDGET.indexGz).
-  it('/api/search-index.json serves the compact {s,t,a,d,v,sh} index unpretty, under 120 KiB gzip', async () => {
+  // Contract change (discipline scaling): the body is the packed wire form (format 2); it decodes to the same {s,t,a,d,v,sh} entries.
+  it('/api/search-index.json serves the packed compact index unpretty, decoding to {s,t,a,d,v,sh}, under 120 KiB gzip', async () => {
     const body = await (await get('/api/search-index.json')).text();
-    expect(body).toBe(JSON.stringify(SEARCH_INDEX));
-    const idx = JSON.parse(body);
+    expect(body).toBe(JSON.stringify(PACKED_SEARCH_INDEX));
+    const idx = unpackClientIndex(JSON.parse(body));
     expect(idx.count).toBe(897);
     // Contract change (v3 PR 2): every alias ships (cap = schema max 8), so Cmd+K matches the server's aliases.
     expect(idx.entries[0]).toEqual({ s: 'idempotency', t: TERMS[0].term, a: TERMS[0].aka, d: 'data-engineering', v: TERMS[0].voiceLineage.voiceId, sh: TERMS[0].short });

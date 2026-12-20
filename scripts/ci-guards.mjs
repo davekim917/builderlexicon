@@ -63,10 +63,10 @@ if (/IS_STUB = true/.test(generated)) {
 const entry = `
 export { TERMS } from './src/data/terms';
 export { VOICES, VOICE_TAXONOMY_ORDER } from './src/data/voices';
-export { DOMAINS, DOMAIN_IDS } from './src/data/domains';
+export { DISCIPLINES, DOMAINS, DOMAIN_IDS } from './src/data/domains';
 export { LexiconTermSchema } from './src/data/schema';
 export { ARCHETYPE_LABELS } from './src/components/demos/labels';
-export { COMPACT_ENTRY_KEYS, CLIENT_SHORT_MAX } from './src/lib/search/clientIndex';
+export { COMPACT_ENTRY_KEYS, CLIENT_SHORT_MAX, CLIENT_INDEX_FORMAT, unpackClientIndex } from './src/lib/search/clientIndex';
 export { handle } from './src/router';
 `;
 const dir = resolve(root, 'node_modules/.cache/ci-guards');
@@ -75,7 +75,7 @@ const outfile = resolve(dir, `guards-${process.pid}.mjs`);
 await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, outfile, bundle: true, platform: 'node', format: 'esm', target: 'node20', packages: 'external', logLevel: 'warning', jsx: 'automatic' });
 const mod = await import(pathToFileURL(outfile).href);
 rmSync(outfile, { force: true });
-const { TERMS, VOICES, VOICE_TAXONOMY_ORDER, DOMAINS, DOMAIN_IDS, LexiconTermSchema, ARCHETYPE_LABELS, COMPACT_ENTRY_KEYS, CLIENT_SHORT_MAX, handle } = mod;
+const { TERMS, VOICES, VOICE_TAXONOMY_ORDER, DISCIPLINES, DOMAINS, DOMAIN_IDS, LexiconTermSchema, ARCHETYPE_LABELS, COMPACT_ENTRY_KEYS, CLIENT_SHORT_MAX, CLIENT_INDEX_FORMAT, unpackClientIndex, handle } = mod;
 
 let failures = 0;
 const results = [];
@@ -164,17 +164,37 @@ check('/SKILL.md ≤ 60 lines', (fail) => {
   return `${lines} lines`;
 });
 
+check('discipline taxonomy: every domain sits under a registered discipline; spotlight domains exist', (fail) => {
+  const ids = new Set(DISCIPLINES.map((d) => d.id));
+  if (ids.size !== DISCIPLINES.length) fail('duplicate discipline id');
+  for (const d of DOMAINS) {
+    if (!ids.has(d.discipline)) fail(`${d.id}: unregistered discipline ${d.discipline}`);
+    if (typeof d.spotlight !== 'boolean') fail(`${d.id}: spotlight is not a boolean`);
+  }
+  const spotlight = DOMAINS.filter((d) => d.spotlight).length;
+  if (!spotlight) fail('no spotlight domains: the hero would show none');
+  return `${DISCIPLINES.length} disciplines · ${spotlight} spotlight / ${DOMAINS.length} domains`;
+});
+
 const indexRes = await get('/api/search-index.json');
 const indexBody = await indexRes.text();
-check('/api/search-index.json compact schema + gzip budget', (fail) => {
+check('/api/search-index.json packed format decodes to the compact schema + gzip budget', (fail) => {
   if (indexRes.status !== 200) fail(`status ${indexRes.status}`);
   if (!/application\/json/.test(indexRes.headers.get('content-type') ?? '')) fail('not application/json');
-  const idx = JSON.parse(indexBody);
+  const packed = JSON.parse(indexBody);
+  if (packed.format !== CLIENT_INDEX_FORMAT) fail(`format ${packed.format} ≠ ${CLIENT_INDEX_FORMAT}`);
+  let idx = {};
+  try {
+    idx = unpackClientIndex(packed);
+  } catch (e) {
+    fail(`does not decode: ${e.message}`);
+  }
   if (idx.count !== TERMS.length || idx.entries?.length !== TERMS.length) fail(`count ${idx.count} / entries ${idx.entries?.length} ≠ ${TERMS.length}`);
   for (const [i, e] of (idx.entries ?? []).entries()) {
     if (JSON.stringify(Object.keys(e)) !== JSON.stringify(COMPACT_ENTRY_KEYS)) fail(`entry ${i}: keys ${Object.keys(e)}`);
     if (typeof e.sh !== 'string' || e.sh.length > CLIENT_SHORT_MAX) fail(`${e.s}: sh ${e.sh?.length} chars > ${CLIENT_SHORT_MAX}`);
     if (e.s !== TERMS[i].slug) fail(`entry ${i}: ${e.s} out of catalog order`);
+    else if (e.d !== TERMS[i].domain || e.v !== TERMS[i].voiceLineage.voiceId) fail(`${e.s}: decoded domain/voice ${e.d}/${e.v} ≠ catalog`);
   }
   const raw = Buffer.byteLength(indexBody);
   const g = gz(indexBody);

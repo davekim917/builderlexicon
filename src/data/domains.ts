@@ -1,4 +1,47 @@
-import type { Domain, DomainSlug } from './types';
+import type { Discipline, DisciplineId, Domain, DomainSlug } from './types';
+
+/**
+ * Top-level disciplines in browse order. Domains stay in catalog order in DOMAINS; UI and /SKILL.md
+ * group them under these headings. A discipline may have no live domains yet (it renders nowhere).
+ */
+export const DISCIPLINES: readonly Discipline[] = [
+  {
+    id: 'ai-agents',
+    label: 'AI, Agents & ML',
+    shortLabel: 'AI & Agents',
+    description: 'LLM mechanics, agent harnesses and evals, and the ML fundamentals underneath them.',
+    spotlight: true,
+  },
+  {
+    id: 'software-security',
+    label: 'Software, Systems & Security',
+    shortLabel: 'Software',
+    description: 'Frontend, backend, distributed infrastructure and the security practice that keeps them standing.',
+    spotlight: true,
+  },
+  {
+    id: 'product-design',
+    label: 'Product & Design',
+    shortLabel: 'Product & Design',
+    description: 'Discovery, prioritization, shipping and the design craft that shapes what users touch.',
+    spotlight: true,
+  },
+  {
+    id: 'data-analytics',
+    label: 'Data & Analytics',
+    shortLabel: 'Data',
+    description: 'Pipelines, models, metrics, experiments and the customer and marketing analytics built on them.',
+    spotlight: true,
+  },
+  {
+    id: 'finance-quant',
+    label: 'Finance & Quant',
+    shortLabel: 'Finance',
+    description: 'Financial modeling, risk and quantitative methods.',
+    spotlight: false,
+  },
+];
+
 
 /**
  * Domains in catalog order: the 12 v2 domains (spec §1 / §5.1), then post-v3 additions appended. Accents are the spec's WCAG-AA
@@ -16,6 +59,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FFFBEB',
     accentDark: '#F2A950',
     canonicalVoices: ['joe-reis', 'martin-kleppmann'],
+    discipline: 'data-analytics',
+    spotlight: true,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'data-modeling-architecture',
@@ -27,6 +73,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FFF7ED',
     accentDark: '#FDBA74',
     canonicalVoices: ['kimball-inmon-linstedt', 'joe-reis', 'martin-kleppmann'],
+    discipline: 'data-analytics',
+    spotlight: false,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'analytics-engineering',
@@ -38,6 +87,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#EFF6FF',
     accentDark: '#7AA2FF',
     canonicalVoices: ['tristan-handy-dbt'],
+    discipline: 'data-analytics',
+    spotlight: true,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'data-governance-contracts-quality',
@@ -49,6 +101,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#EEF2FF',
     accentDark: '#A5B4FC',
     canonicalVoices: ['chad-sanderson', 'joe-reis'],
+    discipline: 'data-analytics',
+    spotlight: false,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'statistics-experimentation-causal',
@@ -60,6 +115,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FAF5FF',
     accentDark: '#D8B4FE',
     canonicalVoices: ['kohavi-pearl'],
+    discipline: 'data-analytics',
+    spotlight: true,
+    synthesisMode: 'analysis-brief',
   },
   {
     id: 'forecasting-time-series',
@@ -71,6 +129,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FDF2F8',
     accentDark: '#F9A8D4',
     canonicalVoices: ['rob-hyndman'],
+    discipline: 'data-analytics',
+    spotlight: false,
+    synthesisMode: 'analysis-brief',
   },
   {
     id: 'machine-learning-deep-learning',
@@ -82,6 +143,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FFF7ED',
     accentDark: '#FF8A5B',
     canonicalVoices: ['andrew-ng', 'huyen-husain-yan-liu', 'andrej-karpathy'],
+    discipline: 'ai-agents',
+    spotlight: true,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'ai-engineering-llms',
@@ -93,6 +157,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#F0FDFA',
     accentDark: '#4FD8C8',
     canonicalVoices: ['andrej-karpathy', 'huyen-husain-yan-liu', 'context-security-practitioners'],
+    discipline: 'ai-agents',
+    spotlight: true,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'agentic-systems-evals',
@@ -104,6 +171,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#ECFEFF',
     accentDark: '#67E8F9',
     canonicalVoices: ['harness-engineering', 'context-security-practitioners', 'andrew-ng', 'huyen-husain-yan-liu'],
+    discipline: 'ai-agents',
+    spotlight: true,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'product-behavior-analytics',
@@ -115,6 +185,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#ECFDF5',
     accentDark: '#4FD1A1',
     canonicalVoices: ['brian-balfour-reforge', 'kohavi-pearl'],
+    discipline: 'data-analytics',
+    spotlight: true,
+    synthesisMode: 'analysis-brief',
   },
   {
     id: 'customer-segmentation-churn-clv',
@@ -126,6 +199,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#F0FDF4',
     accentDark: '#86EFAC',
     canonicalVoices: ['peter-fader', 'brian-balfour-reforge'],
+    discipline: 'data-analytics',
+    spotlight: false,
+    synthesisMode: 'analysis-brief',
   },
   {
     id: 'ecommerce-retail-marketing-analytics',
@@ -137,6 +213,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FEFCE8',
     accentDark: '#FACC15',
     canonicalVoices: ['sharp-binet', 'peter-fader', 'kohavi-pearl', 'rob-hyndman'],
+    discipline: 'data-analytics',
+    spotlight: false,
+    synthesisMode: 'analysis-brief',
   },
   {
     id: 'product-management',
@@ -148,6 +227,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FDF4FF',
     accentDark: '#F0ABFC',
     canonicalVoices: ['rachitsky-saarinen', 'torres-singer', 'chad-sanderson', 'brian-balfour-reforge'],
+    discipline: 'product-design',
+    spotlight: true,
+    synthesisMode: 'product-brief',
   },
   {
     id: 'frontend-ui-engineering',
@@ -159,6 +241,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FEF2F2',
     accentDark: '#FCA5A5',
     canonicalVoices: ['abramov-comeau', 'kowalski-freiberg', 'addy-osmani'],
+    discipline: 'software-security',
+    spotlight: true,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'backend-apis-architecture',
@@ -170,6 +255,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#F7FEE7',
     accentDark: '#B5E07A',
     canonicalVoices: ['leach-brooker', 'ousterhout-fowler'],
+    discipline: 'software-security',
+    spotlight: true,
+    synthesisMode: 'technical-spec',
   },
   {
     id: 'systems-design-infra',
@@ -181,6 +269,9 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#F1F5F9',
     accentDark: '#CBD5E1',
     canonicalVoices: ['martin-kleppmann', 'hightower-google-sre', 'charity-majors'],
+    discipline: 'software-security',
+    spotlight: true,
+    synthesisMode: 'technical-spec',
   },
 ];
 
@@ -195,3 +286,25 @@ export function getDomain(id: string): Domain | undefined {
 export function isDomainId(id: unknown): id is DomainSlug {
   return typeof id === 'string' && byId.has(id as DomainSlug);
 }
+
+const disciplineById = new Map(DISCIPLINES.map((d) => [d.id, d]));
+
+export function getDiscipline(id: string): Discipline | undefined {
+  return disciplineById.get(id as DisciplineId);
+}
+
+export interface DisciplineGroup {
+  discipline: Discipline;
+  domains: Domain[];
+}
+
+/** Domains grouped under their discipline, in DISCIPLINES order (catalog order within a group); empty groups are dropped. */
+export function domainsByDiscipline(include: (d: Domain) => boolean = () => true): DisciplineGroup[] {
+  return DISCIPLINES.map((discipline) => ({ discipline, domains: DOMAINS.filter((d) => d.discipline === discipline.id && include(d)) })).filter((g) => g.domains.length > 0);
+}
+
+/** Every domain in discipline browse order (the order pill strips render). */
+export const DOMAINS_BY_DISCIPLINE: readonly Domain[] = domainsByDiscipline().flatMap((g) => g.domains);
+
+/** Core domains the hero shows up front, in discipline browse order. */
+export const SPOTLIGHT_DOMAINS: readonly Domain[] = DOMAINS_BY_DISCIPLINE.filter((d) => d.spotlight);

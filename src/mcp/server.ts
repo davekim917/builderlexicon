@@ -9,7 +9,7 @@ import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
 import type { DomainSlug, VoiceId } from '../data/types';
-import { auditSpec, buildHardenPrompt, buildSynthesisPrompt, canonicalVoices, closestSlugs, groundPrompt, searchPage, termSummary, termToApi, type SynthesisMode } from '../lib/lexicon';
+import { SYNTHESIS_LABELS, SYNTHESIS_MODES, auditSpec, buildHardenPrompt, buildSynthesisPrompt, canonicalVoices, closestSlugs, groundPrompt, isSynthesisMode, searchPage, termSummary, termToApi } from '../lib/lexicon';
 import { auditSpecOutputSchema, getTermOutputSchema, getTermsOutputSchema, groundPromptOutputSchema, listDomainsOutputSchema, searchTermsOutputSchema } from './outputSchemas';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
@@ -275,27 +275,27 @@ interface PromptDef {
   render: (args: Record<string, string>, origin: string) => { description: string; text: string } | { error: string };
 }
 
-const VALID_SYNTHESIS_MODES = new Set<string>(['auto', 'technical-spec', 'analysis-brief', 'product-brief']);
+const MODE_CHOICES = ['auto', ...SYNTHESIS_MODES].join(', ');
 
 export const PROMPTS: PromptDef[] = [
   {
     name: 'ground-and-rewrite',
     title: 'Ground and rewrite a vague request',
     description:
-      'Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (Technical Spec, Analysis / Decision Brief, or Product / Discovery Brief) for your LLM to execute.',
+      `Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
     arguments: [
       { name: 'request', description: 'Vague user prompt or problem statement (5-2000 chars)', required: true },
       { name: 'context', description: 'Optional repo, industry, stack, or constraint context', required: false },
-      { name: 'mode', description: 'Optional output shape override: auto (default), technical-spec, analysis-brief, or product-brief', required: false },
+      { name: 'mode', description: `Optional output shape override: ${MODE_CHOICES} (default auto picks the shape from the leading detected domain)`, required: false },
     ],
     render: (args, origin) => {
       const request = (args.request ?? '').trim();
       if (request.length < 5 || request.length > 2000) return { error: '"request" must be a string between 5 and 2000 characters' };
       const mode = (args.mode ?? 'auto').trim() || 'auto';
-      if (!VALID_SYNTHESIS_MODES.has(mode)) return { error: '"mode" must be one of: auto, technical-spec, analysis-brief, product-brief' };
+      if (mode !== 'auto' && !isSynthesisMode(mode)) return { error: `"mode" must be one of: ${MODE_CHOICES}` };
       const context = args.context?.trim();
       if (context && context.length > 4000) return { error: '"context" must be at most 4000 characters' };
-      const built = buildSynthesisPrompt(request, { context, mode: mode as SynthesisMode | 'auto', origin });
+      const built = buildSynthesisPrompt(request, { context, mode, origin });
       return { description: `Grounded ${built.label} rewrite prompt`, text: built.text };
     },
   },

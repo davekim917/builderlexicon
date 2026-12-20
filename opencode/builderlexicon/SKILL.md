@@ -22,29 +22,17 @@ Replace vague phrasing with exact practitioner vocabulary for pipelines, data mo
 - **CLI:** `curl -fsSL https://builderlexicon.com/cli/builderlexicon.mjs -o builderlexicon.mjs && node builderlexicon.mjs ground "<request>"`
 
 ## Domain Index
-1. `data-engineering` — Data Engineering
-2. `data-modeling-architecture` — Data Modeling & Architecture
-3. `analytics-engineering` — Analytics Engineering
-4. `data-governance-contracts-quality` — Data Governance, Contracts & Quality
-5. `statistics-experimentation-causal` — Statistics, Experimentation & Causal Inference
-6. `forecasting-time-series` — Forecasting & Time Series
-7. `machine-learning-deep-learning` — Machine Learning & Deep Learning
-8. `ai-engineering-llms` — AI Engineering & LLMs
-9. `agentic-systems-evals` — Agentic Systems & Evals
-10. `product-behavior-analytics` — Product & Behavior Analytics
-11. `customer-segmentation-churn-clv` — Customer Segmentation, Churn & CLV
-12. `ecommerce-retail-marketing-analytics` — E-commerce, Retail & Marketing Analytics
-13. `product-management` — Product Management & Data Products
-14. `frontend-ui-engineering` — Frontend, UI & Web Performance
-15. `backend-apis-architecture` — Backend, APIs & Application Architecture
-16. `systems-design-infra` — Systems Design, Distributed Infra & Reliability
+- **AI, Agents & ML:** `machine-learning-deep-learning`, `ai-engineering-llms`, `agentic-systems-evals`
+- **Software, Systems & Security:** `frontend-ui-engineering`, `backend-apis-architecture`, `systems-design-infra`
+- **Product & Design:** `product-management`
+- **Data & Analytics:** `data-engineering`, `data-modeling-architecture`, `analytics-engineering`, `data-governance-contracts-quality`, `statistics-experimentation-causal`, `forecasting-time-series`, `product-behavior-analytics`, `customer-segmentation-churn-clv`, `ecommerce-retail-marketing-analytics`
 
 Need live term counts? Call `list_domains`.
 
 ## Ground -> Rewrite -> Audit Loop
 1. **Ground:** Call `ground_prompt({ request, maxTerms: 6 })` (or prompt `ground-and-rewrite`) to map vague asks to canonical slugs.
 2. **Fetch details only if needed:** the scaffold already carries each rule. For `implementationNotes`, `typicalValues`, or `antiPatterns`, make one `get_terms({ slugs })` call for the 2–4 load-bearing terms (not one `get_term` each), or use `search_terms`.
-3. **Rewrite adaptively:** Draft a **Technical Spec** (engineering/data/AI), **Analysis Brief** (analytics/forecasting/marketing), or **Product Brief** (PM) matching `detectedDomains`.
+3. **Rewrite adaptively:** Match the lead `detectedDomains` entry: **Technical Spec** (engineering/data/AI), **Analysis Brief** (analytics/forecasting/marketing), **Product Brief** (PM), **Financial / Risk Memo** (finance/quant) or **Design / Creative Brief** (design).
 4. **Audit:** Call `audit_spec({ spec })` (or prompt `audit-and-harden`) before shipping to catch missing terms and anti-patterns.
 
 ## Rules
