@@ -29,6 +29,7 @@ export const DomainSlugSchema = z.enum([
   'product-behavior-analytics',
   'customer-segmentation-churn-clv',
   'ecommerce-retail-marketing-analytics',
+  'product-management',
 ]);
 
 export const VoiceIdSchema = z.enum([
@@ -47,6 +48,8 @@ export const VoiceIdSchema = z.enum([
   'peter-fader',
   'brian-balfour-reforge',
   'sharp-binet',
+  'rachitsky-saarinen',
+  'torres-singer',
 ]);
 
 /** Quotation marks attributed to an author are forbidden by the authoring rule (§2). */

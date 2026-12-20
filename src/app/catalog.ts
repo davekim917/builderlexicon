@@ -32,7 +32,7 @@ export function domainCount(domain: DomainSlug): number {
 }
 
 /**
- * Unfiltered browse order: round-robin across the 12 domains (1st term of each domain, then the
+ * Unfiltered browse order: round-robin across the domains (1st term of each domain, then the
  * 2nd, …), so the first page is a cross-section of every domain rather than one domain's list.
  */
 export const BROWSE_ORDER: readonly CompactEntry[] = (() => {

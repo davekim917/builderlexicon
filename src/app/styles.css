@@ -637,12 +637,19 @@ textarea {
   gap: 4px;
   font-size: 12px;
 }
+.pills-wrap {
+  position: relative; /* anchors the prev/next scroll buttons over the strip's edge fades */
+}
+.pills-nav {
+  display: none; /* shown only on overflowing fine-pointer strips (max-width: 1179px block below) */
+}
 .pills {
-  /* Desktop: 14 pills wrap into balanced rows; mobile (< 768px) switches to one scrollable strip. */
+  /* Wide desktop (≥ 1180px): pills wrap onto as many rows as the domain set needs, so the sticky
+     bar grows with each new domain. Narrower viewports switch to one scrollable strip (below). */
+  position: relative; /* offsetParent for scrolling the active pill into view (src/app/pillStrip.ts) */
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  text-wrap: balance;
 }
 .pills::-webkit-scrollbar {
   display: none;
@@ -2978,6 +2985,75 @@ span[data-tone='ok'] {
   color: var(--ink-2, var(--ink-3));
 }
 
+@media (max-width: 1179px) {
+  .pills-wrap {
+    --fade: 28px;
+    --pills-bleed: 4px; /* inline room for focus rings; 16px on phones, where the strip runs edge to edge */
+  }
+  .pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    /* overflow-x: auto also clips vertically; 4px of padding (cancelled by negative margin) keeps
+       the 2px-offset :focus-visible ring inside the scrollport without moving the pills. */
+    padding: 4px var(--pills-bleed);
+    margin: -4px calc(-1 * var(--pills-bleed));
+    /* Keeps native focus and snap scrolling clear of the edge fades; usePillStrip covers the partly
+       visible pills browsers do not scroll on focus. */
+    scroll-padding-inline: calc(var(--fade) + 4px);
+  }
+  .pills .pill {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+  /* Edge fades mark the side(s) with hidden pills; data-fade is kept current by usePillStrip. */
+  .pills[data-fade='end'] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+  }
+  .pills[data-fade='start'] {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent);
+  }
+  .pills[data-fade='both'] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  }
+}
+/* Mouse and trackpad users get prev/next buttons over the fades (usePillStrip renders one per hidden
+   edge); touch users swipe, so phones and tablets keep the strip uncluttered. */
+@media (max-width: 1179px) and (hover: hover) and (pointer: fine) {
+  .pills-nav {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--fade);
+    height: var(--fade);
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink-2);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+    transform: translateY(-50%);
+    cursor: pointer;
+  }
+  .pills-nav-prev {
+    left: calc(-1 * var(--pills-bleed));
+  }
+  .pills-nav-next {
+    right: calc(-1 * var(--pills-bleed));
+  }
+  .pills-nav:hover {
+    border-color: var(--ink-3);
+    color: var(--ink);
+  }
+}
 @media (max-width: 960px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
@@ -3000,9 +3076,8 @@ span[data-tone='ok'] {
   .tab {
     min-height: 44px;
   }
-  .pills {
-    margin: 0 -16px;
-    padding: 0 16px;
+  .pills-wrap {
+    --pills-bleed: 16px;
   }
   .detail-cols {
     grid-template-columns: minmax(0, 1fr);
@@ -3082,21 +3157,6 @@ span[data-tone='ok'] {
   }
   .reset-filters {
     min-height: 44px;
-  }
-  .pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scroll-padding: 0 16px;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .pills::-webkit-scrollbar {
-    display: none;
-  }
-  .pills .pill {
-    flex: 0 0 auto;
-    scroll-snap-align: start;
   }
   .well-reset,
   .node-chip,

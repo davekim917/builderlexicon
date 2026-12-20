@@ -63,9 +63,9 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
 
   it('tools/call: list_domains, search_terms, get_term (+ not_found suggestions)', async () => {
     const d = (await call('list_domains', {})).body.result.structuredContent;
-    // v2 contract: 12 domains in spec order, each with canonical voices and ≤ 3 sample terms.
-    expect(d.domains).toHaveLength(12);
-    expect(d.totalTerms).toBe(825); // v3 PR 4: Domains 1–9 at 80 / 65 / 80 / 60 / 70 / 60 / 75 / 80 / 80, Domains 10–12 at 32
+    // v2 contract: 12 domains in spec order, each with canonical voices and ≤ 3 sample terms. Contract change (PR A): +product-management domain (18 terms, 2 voices): 13 domains, 843 terms.
+    expect(d.domains).toHaveLength(13);
+    expect(d.totalTerms).toBe(843);
     expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 80, canonicalVoices: [{ id: 'joe-reis' }, { id: 'martin-kleppmann' }] });
     expect(d.domains[0].sampleTerms).toEqual(['idempotency', 'backfill', 'change-data-capture']);
     const s = (await call('search_terms', { query: 'double count', limit: 3 })).body.result.structuredContent;

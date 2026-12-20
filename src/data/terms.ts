@@ -11,6 +11,7 @@ import { AGENTIC_SYSTEMS_EVALS_TERMS } from './domains/agentic-systems-evals';
 import { PRODUCT_BEHAVIOR_ANALYTICS_TERMS } from './domains/product-behavior-analytics';
 import { CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS } from './domains/customer-segmentation-churn-clv';
 import { ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS } from './domains/ecommerce-retail-marketing-analytics';
+import { PRODUCT_MANAGEMENT_TERMS } from './domains/product-management';
 
 /** Per-domain term arrays, keyed by domain slug, in catalog order. Every domain is wired even before it is full. */
 export const TERMS_BY_DOMAIN: Readonly<Record<DomainSlug, readonly LexiconTerm[]>> = {
@@ -26,6 +27,7 @@ export const TERMS_BY_DOMAIN: Readonly<Record<DomainSlug, readonly LexiconTerm[]
   'product-behavior-analytics': PRODUCT_BEHAVIOR_ANALYTICS_TERMS,
   'customer-segmentation-churn-clv': CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS,
   'ecommerce-retail-marketing-analytics': ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS,
+  'product-management': PRODUCT_MANAGEMENT_TERMS,
 };
 
 /**
