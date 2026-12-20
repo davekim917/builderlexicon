@@ -52,6 +52,15 @@ describe('build-time search index', () => {
     expect(harnessHits.map((h) => h.s)).toContain('agent-loop-budget');
     expect(clientSearch('')).toEqual([]);
   });
+
+  it('query words that are Object.prototype keys are ordinary words on server and client (no crash, no phantom postings)', () => {
+    for (const q of ['constructor', 'constructor fanout join']) {
+      expect(() => searchTerms(q), q).not.toThrow();
+      expect(() => clientSearch(q), q).not.toThrow();
+    }
+    expect(searchTerms('constructor fanout join')[0]?.term.slug).toBe('fanout-join');
+    expect(clientSearch('constructor fanout join')[0]?.s).toBe('fanout-join');
+  });
 });
 
 describe('slim client index (spec §5.1 Cmd+K budget)', () => {

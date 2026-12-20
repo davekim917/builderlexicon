@@ -1,0 +1,2 @@
+# Generated npm binary is compared byte-for-byte by CI; keep LF on every platform.
+packages/cli/bin/builderlexicon.mjs text eol=lf

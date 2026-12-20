@@ -7,3 +7,6 @@ src/generated/clientBundle.ts
 .dev.vars
 src/generated/lexiconIndex.ts
 src/generated/searchIndex.ts
+
+# npm pack output
+*.tgz

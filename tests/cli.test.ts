@@ -1,47 +1,26 @@
-import { createServer, type Server } from 'node:http';
-import { execFile } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { handle } from '../src/router';
 import { buildCliScript } from '../src/lib/lexicon';
+import { startLoopbackRouter, runNode } from './support/loopbackServer';
 
 // Contained: loopback-only bridge to the in-process router, temp dir removed after, child env scrubbed to PATH.
-let server: Server;
-let origin = '';
+let server: { origin: string; close: () => void };
 let dir = '';
 let cli = '';
 
 beforeAll(async () => {
-  server = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const c of req) chunks.push(c as Buffer);
-    const r = await handle(
-      new Request(`${origin}${req.url}`, { method: req.method, headers: req.headers as Record<string, string>, body: chunks.length ? Buffer.concat(chunks) : undefined }),
-    );
-    res.writeHead(r.status, Object.fromEntries(r.headers));
-    res.end(Buffer.from(await r.arrayBuffer()));
-  });
-  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
-  const addr = server.address();
-  origin = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+  server = await startLoopbackRouter();
   dir = mkdtempSync(join(tmpdir(), 'builderlexicon-cli-'));
   cli = join(dir, 'builderlexicon.mjs');
-  writeFileSync(cli, buildCliScript(origin));
+  writeFileSync(cli, buildCliScript(server.origin));
 });
 afterAll(() => {
   server.close();
   rmSync(dir, { recursive: true, force: true });
 });
 
-function run(args: string[], input?: string): Promise<{ code: number; stdout: string; stderr: string }> {
-  return new Promise((resolve) => {
-    const child = execFile(process.execPath, [cli, ...args], { env: { PATH: process.env.PATH ?? '' }, cwd: dir, timeout: 20_000 }, (err, stdout, stderr) =>
-      resolve({ code: err ? (typeof (err as { code?: unknown }).code === 'number' ? ((err as { code: number }).code) : 1) : 0, stdout, stderr }),
-    );
-    if (input !== undefined) child.stdin!.end(input);
-  });
-}
+const run = (args: string[], input?: string) => runNode(cli, args, { cwd: dir, input });
 
 describe('/cli/builderlexicon.mjs against a live server', () => {
   it('search / get / domains (human + --json), with not-found suggestions', async () => {

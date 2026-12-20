@@ -1,0 +1,44 @@
+{
+  "name": "builderlexicon",
+  "version": "2.0.0",
+  "description": "Zero-dependency CLI for BuilderLexicon: search precise data, AI and builder vocabulary, fetch term records, reframe vague requests and audit draft specs from your terminal.",
+  "keywords": [
+    "builderlexicon",
+    "cli",
+    "glossary",
+    "lexicon",
+    "data-engineering",
+    "analytics",
+    "machine-learning",
+    "llm",
+    "ai-agents",
+    "mcp",
+    "prompt-engineering",
+    "spec"
+  ],
+  "homepage": "https://builderlexicon.com",
+  "bugs": {
+    "url": "https://github.com/davekim917/builderlexicon/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davekim917/builderlexicon.git",
+    "directory": "packages/cli"
+  },
+  "license": "MIT",
+  "author": "Dave Kim",
+  "type": "module",
+  "bin": {
+    "builderlexicon": "bin/builderlexicon.mjs",
+    "blex": "bin/builderlexicon.mjs"
+  },
+  "files": [
+    "bin/builderlexicon.mjs"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
