@@ -56,7 +56,7 @@ export interface VoiceGroup {
 export interface VoiceMenu {
   /** "All voices" row count (domain total when a domain is active). */
   allCount: number;
-  /** domain === 'all': all domain groups (canonical order). Otherwise: one pinned "Voices in <domain>" group. */
+  /** domain === 'all': one group per domain (canonical order). Otherwise: one pinned "Voices in <domain>" group. */
   primary: VoiceGroup[];
   /** Voices with no term in the active domain, grouped by their primary domain; empty when domain === 'all'. */
   other: VoiceGroup[];
@@ -77,7 +77,10 @@ export function voiceMenu(m: VoiceMatrix, domain: DomainChoice): VoiceMenu {
   if (domain === 'all') {
     return { allCount: m.total, primary: groupsFor(VOICE_TAXONOMY_ORDER, (v) => countFor(m, 'all', v), false), other: [] };
   }
-  const inDomain = VOICE_TAXONOMY_ORDER.filter((v) => countFor(m, domain, v) > 0);
+  // Pinned group: the domain's home voices lead, then guest voices with terms here (taxonomy order within each).
+  const home = (v: VoiceId) => getVoice(v)!.primaryDomain === domain;
+  const present = VOICE_TAXONOMY_ORDER.filter((v) => countFor(m, domain, v) > 0);
+  const inDomain = [...present.filter(home), ...present.filter((v) => !home(v))];
   const elsewhere = VOICE_TAXONOMY_ORDER.filter((v) => countFor(m, domain, v) === 0);
   return {
     allCount: countFor(m, domain, 'all'),

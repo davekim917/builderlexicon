@@ -30,6 +30,9 @@ const SPEC_TAXONOMY = {
   'brian-balfour-reforge': ['product-behavior-analytics', 'Growth loops, retention & funnels'],
   'peter-fader': ['customer-segmentation-churn-clv', 'Customer base audits & CLV'],
   'sharp-binet': ['ecommerce-retail-marketing-analytics', 'Brand growth, MMM & attribution'],
+  // Post-v3 additions (approved voice registry entries, not in the v3 §1.3 table).
+  'rachitsky-saarinen': ['product-management', 'Product leadership & craft shipping'],
+  'torres-singer': ['product-management', 'Continuous discovery & Shape Up'],
   'abramov-comeau': ['frontend-ui-engineering', 'React & CSS mental models'],
   'kowalski-freiberg': ['frontend-ui-engineering', 'Design engineering, motion & craft'],
   'addy-osmani': ['frontend-ui-engineering', 'Web performance & Core Web Vitals'],
@@ -38,6 +41,7 @@ const SPEC_TAXONOMY = {
   'hightower-google-sre': ['systems-design-infra', 'Cloud infra, SLOs & error budgets'],
   'charity-majors': ['systems-design-infra', 'Observability & high-cardinality events'],
 };
+const VOICE_COUNT = Object.keys(SPEC_TAXONOMY).length;
 // Built by concatenation so the repo-wide guardrail scans never match this file.
 const FORBIDDEN = [new RegExp(['madison', 'reed'].join('[\\s-]?'), 'i'), new RegExp(['illy', 'sium'].join(''), 'i')];
 const WRONG_NAME = new RegExp(['Dav', 'id Kim'].join(''), 'i');

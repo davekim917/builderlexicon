@@ -19,6 +19,7 @@ export type DomainSlug =
   | 'product-behavior-analytics'
   | 'customer-segmentation-churn-clv'
   | 'ecommerce-retail-marketing-analytics'
+  | 'product-management'
   | 'frontend-ui-engineering'
   | 'backend-apis-architecture'
   | 'systems-design-infra';
@@ -42,6 +43,8 @@ export type VoiceId =
   | 'peter-fader'
   | 'brian-balfour-reforge'
   | 'sharp-binet'
+  | 'rachitsky-saarinen'
+  | 'torres-singer'
   | 'abramov-comeau'
   | 'kowalski-freiberg'
   | 'addy-osmani'

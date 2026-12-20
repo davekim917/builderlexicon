@@ -1,6 +1,6 @@
 # BuilderLexicon
 
-**Every builder term, shown live.** Each term carries voice lineage, typical values, implementation notes and the anti-patterns agents fall into, and each runs on a parameterized live demo. The catalog spans data engineering and modeling, statistics, forecasting, ML, LLMs, agentic evals, product analytics, customer value and e-commerce, plus frontend, backend and systems engineering. Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
+**Every builder term, shown live.** Every domain is wired end-to-end on 14 parameterized demo archetypes, each term with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. The live catalog runs from data engineering and modeling through statistics, forecasting, ML, LLMs, agentic evals, product analytics, customer value, e-commerce and product management, plus frontend, backend and systems engineering. Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
 
 Production: <https://builderlexicon.com>
 
@@ -75,7 +75,7 @@ All links are built from the request origin, so `*.workers.dev` previews self-re
 - `src/data/types.ts` + `src/data/schema.ts`: `LexiconTerm`, `VoiceLineage`, the 14-archetype `DemoConfig` union and its Zod mirror (with engine-id refinements)
 - `src/data/domains.ts`, `src/data/voices.ts`: the domain registry (accent tokens, canonical voices) and the voice registry (primary domain + descriptor for the grouped Voice filter)
 - `src/data/domains/<domain>.ts`: terms per domain, aggregated by `src/data/terms.ts` (plus slug aliases)
-- `src/data/catalog.ts`: the slug plan (v2 spec §6 + v3 spec §3.3 rows: domain, voice tag, archetype) every live term must match
+- `src/data/catalog.ts`: the slug plan (v2 spec §6 + v3 spec §3.3 rows, then hand-authored rows for post-v3 domains: domain, voice tag, archetype) every live term must match
 - `src/data/synonyms.ts`, `src/data/auditRules.ts`: symptom map, concept rules and anti-pattern signatures
 - `scripts/build-index.ts`: validates all terms, compiles the BM25F index (`src/generated/lexiconIndex.ts`) and the compact client index (`src/generated/searchIndex.ts`, served at `/api/search-index.json`)
 - Browser data flow: `src/app/catalog.ts` (compact index → cards, filters, voice counts), `src/app/termStore.ts` (full records seeded by SSR or fetched per slug), `src/lib/voiceFilter.ts` (Domain × Voice rules); `src/client.tsx` must never import `src/data/terms.ts` (test + CI guarded)

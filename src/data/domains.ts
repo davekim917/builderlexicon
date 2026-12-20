@@ -1,7 +1,7 @@
 import type { Domain, DomainSlug } from './types';
 
 /**
- * Every domain (v2 spec §1 / §5.1, plus the full-stack expansion), in catalog order. Accents are the spec's WCAG-AA
+ * Domains in catalog order: the 12 v2 domains (spec §1 / §5.1), then post-v3 additions appended. Accents are the spec's WCAG-AA
  * tokens (≥ 4.5:1 on #FFFFFF and #F7F5F0); dark accents are ≥ 4.5:1 on the dark card.
  * tests/schema.test.ts enforces both contrast floors.
  */
@@ -139,14 +139,25 @@ export const DOMAINS: readonly Domain[] = [
     canonicalVoices: ['sharp-binet', 'peter-fader'],
   },
   {
+    id: 'product-management',
+    slug: 'product-management',
+    name: 'Product Management & Data Products',
+    shortName: 'Product Mgmt',
+    description: 'Discovery, prioritization, shaping and shipping — where roadmaps fill with output that never moves an outcome.',
+    accent: '#A21CAF',
+    tint: '#FDF4FF',
+    accentDark: '#F0ABFC',
+    canonicalVoices: ['rachitsky-saarinen', 'torres-singer', 'chad-sanderson', 'brian-balfour-reforge'],
+  },
+  {
     id: 'frontend-ui-engineering',
     slug: 'frontend-ui-engineering',
     name: 'Frontend, UI & Web Performance',
     shortName: 'Frontend & UI',
     description: 'Rendering, hydration, motion, accessibility and Core Web Vitals — where generated UIs look done but feel broken.',
-    accent: '#A21CAF',
-    tint: '#FDF4FF',
-    accentDark: '#F0ABFC',
+    accent: '#B91C1C',
+    tint: '#FEF2F2',
+    accentDark: '#FCA5A5',
     canonicalVoices: ['abramov-comeau', 'kowalski-freiberg', 'addy-osmani'],
   },
   {

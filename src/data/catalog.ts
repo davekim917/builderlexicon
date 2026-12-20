@@ -1,8 +1,9 @@
 /**
  * Master catalog index: every slug with its domain, voice/lineage tag and demo archetype.
  * v2 rows (384) were generated from the v2 spec §6 table by scripts/extract-catalog.mjs; v3 rows are
- * appended per domain from the v3 spec §3.3 tables by scripts/extract-catalog-v3.mjs — do not hand-edit those.
- * Full-stack expansion rows (frontend, backend, systems) are appended after them, one block per domain.
+ * appended per domain from the v3 spec §3.3 tables by scripts/extract-catalog-v3.mjs — do not hand-edit
+ * those. Post-v3 domains (product-management, frontend, backend, systems) have no spec table: their rows are
+ * hand-authored alongside the domain file and appended at the end, one row per live term, one block per domain.
  * Live terms must match their row exactly (tests/data.test.ts); synonym targets and cross-references
  * may point at planned slugs that later batches will author.
  */
@@ -843,6 +844,24 @@ const ROWS: ReadonlyArray<readonly [string, string, DomainSlug, string, DemoArch
   ["first-order-profitability-vs-payback", "First-Order Contribution vs. Cohort Payback Window", "ecommerce-retail-marketing-analytics", "Peter Fader · Unit Economics & Marketplaces", "curve-slider-sim"],
   ["channel-mix-shift-aov-illusion", "Channel / Category Mix-Shift Illusion", "ecommerce-retail-marketing-analytics", "Byron Sharp · Unit Economics & Marketplaces", "sql-table-diff"],
   ["marketplace-supply-demand-liquidity", "Marketplace Search-to-Fill Liquidity & Zero-Result Rate", "ecommerce-retail-marketing-analytics", "Brian Balfour / Reforge · Unit Economics & Marketplaces", "matrix-grid-explorer"],
+  ["opportunity-solution-tree", "Opportunity Solution Tree", "product-management", "Teresa Torres · Continuous Discovery", "tree-hierarchy-split"],
+  ["continuous-discovery-habits", "Continuous Discovery (Weekly Customer Touchpoints)", "product-management", "Teresa Torres · Continuous Discovery", "architecture-tradeoff-dial"],
+  ["assumption-mapping-riskiest-test", "Assumption Mapping & Riskiest-Assumption Tests", "product-management", "Teresa Torres · Assumption Testing", "matrix-grid-explorer"],
+  ["fake-door-test", "Fake-Door (Painted-Door) Demand Test", "product-management", "Teresa Torres · Assumption Testing", "funnel-flow-sankey"],
+  ["jobs-to-be-done-forces", "Jobs-to-be-Done & the Forces of Progress", "product-management", "Ryan Singer · Demand-Side Discovery", "matrix-grid-explorer"],
+  ["shape-up-appetite-betting", "Shape Up: Appetite, Shaping & the Betting Table", "product-management", "Ryan Singer · Shape Up", "dag-pipeline-flow"],
+  ["outcome-vs-output-roadmap", "Outcome vs. Output Roadmap (Escaping the Build Trap)", "product-management", "Lenny Rachitsky · Product Strategy", "sql-table-diff"],
+  ["sean-ellis-pmf-survey", "Sean Ellis PMF Survey (40% Very Disappointed)", "product-management", "Lenny Rachitsky · Product–Market Fit", "funnel-flow-sankey"],
+  ["working-backwards-pr-faq", "Working Backwards (PR/FAQ)", "product-management", "Lenny Rachitsky · Product Strategy", "tree-hierarchy-split"],
+  ["lno-effectiveness-framework", "LNO Effectiveness Framework (Leverage, Neutral, Overhead)", "product-management", "Lenny Rachitsky · Product Leadership", "matrix-grid-explorer"],
+  ["cost-of-delay-cd3", "Cost of Delay & CD3 vs. RICE Prioritization", "product-management", "Lenny Rachitsky · Prioritization", "sql-table-diff"],
+  ["one-way-two-way-door-decisions", "One-Way vs. Two-Way Door Decisions", "product-management", "Lenny Rachitsky · Decision-Making", "matrix-grid-explorer"],
+  ["progressive-rollout-release-rings", "Progressive Rollout & Release Rings", "product-management", "Karri Saarinen · High-Craft Shipping", "dag-pipeline-flow"],
+  ["eval-driven-ai-product-spec", "Eval-Driven AI Product Spec", "product-management", "Lenny Rachitsky / Hamel Husain · AI Product Building", "eval-rubric-grader"],
+  ["product-led-vs-sales-led-motion", "Product-Led vs. Sales-Led Go-to-Market Motion", "product-management", "Brian Balfour / Reforge · Go-to-Market", "architecture-tradeoff-dial"],
+  ["value-metric-packaging", "Value Metric & Packaging Alignment", "product-management", "Brian Balfour / Reforge · Monetization", "architecture-tradeoff-dial"],
+  ["data-product-management", "Data Product Management (Consumer-Backed Data Roadmap)", "product-management", "Chad Sanderson · Data Products", "matrix-grid-explorer"],
+  ["kano-model-feature-categories", "Kano Model (Basic, Performance & Delighter Features)", "product-management", "Lenny Rachitsky · Product Strategy", "matrix-grid-explorer"],
   ["hydration-selective-hydration", "Hydration & Selective Hydration", "frontend-ui-engineering", "Dan Abramov · React Rendering", "dag-pipeline-flow"],
   ["core-web-vitals-lcp-inp-cls", "Core Web Vitals: LCP, INP & CLS", "frontend-ui-engineering", "Addy Osmani · Core Web Vitals", "matrix-grid-explorer"],
   ["optimistic-ui-updates", "Optimistic UI Updates", "frontend-ui-engineering", "Emil Kowalski · Perceived Performance", "dag-pipeline-flow"],

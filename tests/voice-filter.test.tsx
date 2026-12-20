@@ -95,13 +95,14 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     });
   });
 
-  it('menus: All domains lists 15 groups / 22 voices with global counts; a domain pins only its voices with intersection counts', () => {
+  it('menus: All domains lists 16 groups / 24 voices with global counts; a domain pins only its voices with intersection counts', () => {
     const all = voiceMenu(MATRIX, 'all');
     // Contract change (v3 PR 2): Domains 1–3 add 129 terms (Joe Reis +45, Kleppmann +21, Kimball · Inmon · Linstedt +15, Tristan Handy +48).
     // Contract change (v3 PR 3): Domains 4–6 add 94 terms (Joe Reis +18, Kleppmann +1, Chad Sanderson +9, Kohavi · Pearl +38, Rob Hyndman +28).
     // Contract change (v3 PR 4): Domains 7–9 add 139 terms; Tristan Handy +1 (semantic-layer-grounded-text-to-sql in AI Engineering).
-    // Contract change (PR B): Domains 13–15 add 54 terms under seven new voices plus Martin Kleppmann (+6).
-    expect(all.allCount).toBe(879);
+    // Contract change (PR A): +product-management domain (18 terms, 2 voices): Chad Sanderson +1 (data-product-management).
+    // Contract change (PR B): frontend, backend, systems add 54 terms under seven new voices plus Martin Kleppmann (+6).
+    expect(all.allCount).toBe(897);
     expect(all.primary.map((g) => g.domain)).toEqual(DOMAIN_IDS);
     expect(all.primary.flatMap((g) => g.options.map((o) => [o.voice.id, o.count])).slice(0, 4)).toEqual([
       ['joe-reis', 109],
@@ -109,7 +110,7 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
       ['kimball-inmon-linstedt', 35],
       ['tristan-handy-dbt', 83],
     ]);
-    expect(all.primary.flatMap((g) => g.options)).toHaveLength(22);
+    expect(all.primary.flatMap((g) => g.options)).toHaveLength(24);
     expect(all.other).toEqual([]);
 
     const de = voiceMenu(MATRIX, 'data-engineering');
@@ -121,9 +122,18 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
       ['martin-kleppmann', 32, false],
     ]);
     const other = de.other.flatMap((g) => g.options);
-    expect(other).toHaveLength(20); // 22 voices minus the 2 pinned in Data Engineering
+    expect(other).toHaveLength(22); // 24 voices minus the 2 pinned in Data Engineering
     expect(other.every((o) => o.switchesDomain)).toBe(true);
     expect(other.find((o) => o.voice.id === 'rob-hyndman')!.count).toBe(67); // global count in the secondary section
+
+    // A pinned domain lists its home voices first, then guest voices with terms there.
+    const pm = voiceMenu(MATRIX, 'product-management');
+    expect(pm.primary[0].options.map((o) => [o.voice.id, o.count])).toEqual([
+      ['rachitsky-saarinen', 9],
+      ['torres-singer', 6],
+      ['chad-sanderson', 1],
+      ['brian-balfour-reforge', 2],
+    ]);
   });
 
   it('URL params: unknown values drop, a 0-result pair drops the voice, the domain is omitted on domain pages', () => {
@@ -221,7 +231,7 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
     ]);
     expect(primary.querySelector('.vf-group-head')!.textContent).toBe('Voices in Forecasting & Time Series');
     expect($('.vf-section-head')!.textContent).toBe('Other domains (switches to all domains)');
-    expect(other.querySelectorAll('[role="option"]')).toHaveLength(21);
+    expect(other.querySelectorAll('[role="option"]')).toHaveLength(23);
     expect(other.contains($('.vf-divider'))).toBe(false); // divider and heading sit outside the listboxes
     await click(other.querySelector('[data-voice="chad-sanderson"]'));
     expect(onPick).toHaveBeenCalledWith('chad-sanderson', true);
@@ -245,7 +255,7 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
 describe('<VoiceFilter> mobile bottom sheet', () => {
   beforeEach(() => stubMatchMedia(true));
 
-  it('portals a modal sheet to <body>; "Other domains" stays collapsed behind "Show all 22 voices"', async () => {
+  it('portals a modal sheet to <body>; "Other domains" stays collapsed behind "Show all 24 voices"', async () => {
     const onPick = vi.fn();
     const box = await render(<VoiceFilter matrix={MATRIX} domain="data-engineering" voice="all" onPick={onPick} />);
     await click($('.vf-trigger'));
@@ -256,7 +266,7 @@ describe('<VoiceFilter> mobile bottom sheet', () => {
     expect($('.vf-handle')).not.toBeNull();
     expect($$('[role="listbox"]')).toHaveLength(1);
     const disclosure = $('.vf-disclosure')!;
-    expect(disclosure.textContent).toBe('Show all 22 voices');
+    expect(disclosure.textContent).toBe('Show all 24 voices');
     await click(disclosure);
     expect($$('[role="listbox"]')).toHaveLength(2);
     await click($('[role="option"][data-voice="andrew-ng"]'));
@@ -285,7 +295,7 @@ describe('catalog integration (App home route)', () => {
 
   it('clicking a Domain pill with no terms for the active voice resets the voice (never 0 results) and syncs the URL', async () => {
     await render(<App route={{ kind: 'home', voice: 'chad-sanderson' }} origin="https://builderlexicon.com" />);
-    expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson23');
+    expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson24'); // Contract change (PR A): +product-management domain (18 terms, 2 voices)
     await click(pill('Governance'));
     expect($('.vf-trigger')!.textContent).toBe('Voice: Chad Sanderson22'); // 22 intersect → kept
     expect(window.location.search).toBe('?domain=data-governance-contracts-quality&voice=chad-sanderson');
