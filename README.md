@@ -25,7 +25,7 @@ MCP tools (deterministic, read-only, no key): `list_domains`, `search_terms`, `g
 | `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` (truncated text pages end with a `# Showing a-b of N (pass ?offset=…&limit=…)` line) |
 | `/api/terms/:slug.json` | one full term (incl. `demoConfig`, resolved `promptRule` / `promptAvoid`); 404 includes suggestions |
 | `/SKILL.md` (`/skill.md` → 301) | slim agent skill with the domain index and lookup loop, no term counts (≤ 60 lines, CI-gated; CI also rejects hardcoded term counts in agent-readable text and static UI copy) |
-| `/cli/builderlexicon.mjs` | `node builderlexicon.mjs search|get|domains|reframe|sharpen [--json]` |
+| `/cli/builderlexicon.mjs` | `node builderlexicon.mjs search|get|domains|reframe|sharpen [--json]`; the same source (`src/lib/cliSource.ts`) is the npm package in `packages/cli/` (`npm run cli:sync` regenerates its bin; `ci:check` fails on drift) |
 | `POST /mcp` | MCP Streamable HTTP (JSON responses, stateless) |
 
 All links are built from the request origin, so `*.workers.dev` previews self-reference correctly. Brand, domain and author links live in `src/config/brand.ts`.

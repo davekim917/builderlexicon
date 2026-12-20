@@ -255,6 +255,7 @@ const SOURCE_SURFACES = files.filter(
     /^src\/(content|app|ssr|mcp|config)\//.test(f) ||
     /^src\/(router|worker)\.ts$/.test(f) ||
     /^src\/lib\/(cliSource|prompt|promptCore)\.ts$/.test(f) ||
+    /^packages\/cli\/(README\.md|package\.json)$/.test(f) ||
     /(^|\/)(llms\.txt|SKILL\.md)$/i.test(f),
 );
 const eyebrowText = (html) =>
@@ -311,6 +312,7 @@ check('no drift-prone term counts in agent-readable text or static UI copy', (fa
 
 // 11. Clean-cutover brand guard: zero stray legacy brand strings outside the explicit
 // legacy-host 301 redirect config, Wrangler custom-domain routes, and its redirect test.
+// Scans every tracked file plus untracked, non-ignored files, so new files are caught before they are added.
 const LEGACY_BRAND_RE = new RegExp(['data', 'lexicon'].join(''), 'i');
 const LEGACY_BRAND_ALLOWLIST = [
   { file: 'src/config/brand.ts', lineMatch: /legacyDomains:/ },
@@ -318,10 +320,12 @@ const LEGACY_BRAND_ALLOWLIST = [
   { file: 'tests/routes.test.ts', lineMatch: new RegExp('(redirects www\\.builderlexicon\\.com|https://(www\\.)?' + ['data', 'lexicon'].join('') + '\\.dev/)') },
 ];
 check('no stray legacy brand strings outside legacy-host 301 redirect', (fail) => {
-  const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  const gitList = (extra) => execFileSync('git', ['ls-files', ...extra], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  const tracked = gitList([]);
+  const untracked = gitList(['--others', '--exclude-standard']);
   let checked = 0;
   let allowed = 0;
-  for (const file of tracked) {
+  for (const file of new Set([...tracked, ...untracked])) {
     if (file === 'package-lock.json' || !existsSync(file)) continue;
     const text = readFileSync(file, 'utf8');
     checked++;
@@ -334,7 +338,7 @@ check('no stray legacy brand strings outside legacy-host 301 redirect', (fail) =
       else fail(`stray legacy brand string in ${file}:${i + 1}: ${lines[i].trim()}`);
     }
   }
-  return `${checked} tracked files clean (${allowed} explicit redirect-allowlisted line(s))`;
+  return `${checked} tracked + untracked files clean (${untracked.length} untracked; ${allowed} explicit redirect-allowlisted line(s))`;
 });
 console.log(results.join('\n'));
 console.log(failures ? `[ci-guards] ${failures} check(s) failed` : '[ci-guards] all checks passed');

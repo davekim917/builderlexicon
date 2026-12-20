@@ -160,13 +160,16 @@ function fuzzyExpand(index: Bm25Index, word: string, maxDist: number): Array<{ t
     .map(({ tok, dist }) => ({ tok, dist }));
 }
 
+// postings / idf are plain objects keyed by user-supplied tokens: "constructor" must not hit Object.prototype.
+const hasOwn = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+
 /** Score `queryTokens` (already stemmed) with BM25F. Returns per-doc score and the fields hit. */
 export function bm25f(index: Bm25Index, queryTokens: ReadonlyArray<{ tok: string; weight: number }>, filter?: (doc: number) => boolean) {
   const acc = new Map<number, { score: number; fieldMask: number; matched: Set<number> }>();
   queryTokens.forEach(({ tok, weight }, qi) => {
+    if (!hasOwn(index.postings, tok)) return;
     const p = index.postings[tok];
-    if (!p) return;
-    const idf = index.idf[tok] ?? 0;
+    const idf = hasOwn(index.idf, tok) ? index.idf[tok] : 0;
     let i = 0;
     while (i < p.length) {
       const doc = p[i];
@@ -224,7 +227,7 @@ export function searchIndex(index: Bm25Index, query: string, opts: SearchOptions
 
   q.words.forEach((w, wi) => {
     const st = stem(w);
-    const hasExact = Boolean(index.postings[st]);
+    const hasExact = hasOwn(index.postings, st);
     let matchedWord = false;
     if (hasExact) {
       qTokens.push({ tok: st, weight: 1, word: wi });

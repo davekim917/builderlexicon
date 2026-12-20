@@ -10,7 +10,7 @@ import type { ServerIndex } from './search/compile';
 import { SKILL_MD_PRODUCTION_ORIGIN, SKILL_MD_TEMPLATE } from '../content/skillMd';
 import { bm25f, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits } from './search/engine';
 import { containsPhrase, levenshtein, stem, stemmedSeq } from './search/text';
-import { CLI_SOURCE } from './cliSource';
+import { renderCliScript } from './cliSource';
 
 // ───────────────────────────── Precompiled index (build time) ─────────────────────────────
 
@@ -662,11 +662,7 @@ export function buildSkillMd(origin?: string): string {
 // ───────────────────────────── CLI ─────────────────────────────
 
 export function buildCliScript(origin?: string): string {
-  const u = originUrls(origin);
-  return CLI_SOURCE.replace(/__BUILDERLEXICON_ORIGIN__/g, u.origin)
-    .replace(/__BUILDERLEXICON_NAME__/g, BRAND.name)
-    .replace(/__BUILDERLEXICON_FILE__/g, BRAND.cliFile)
-    .replace(/__BUILDERLEXICON_VERSION__/g, BRAND.version);
+  return renderCliScript(originUrls(origin).origin);
 }
 
 export { TERMS, DOMAINS, getTerm, resolveSlug };
