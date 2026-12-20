@@ -838,7 +838,9 @@ export const CURVE_FORMULAS: Readonly<Record<CurveFormulaId, CurveFormula>> = {
       },
       maseSeasonalNaive: (p, ctx) => {
         const b = baselines(p, ctx);
-        return b.scale > 1e-12 ? b.mae(b.fc.snaive) / b.scale : NaN;
+        const err = b.mae(b.fc.snaive);
+        if (b.scale > 1e-12) return err / b.scale;
+        return err <= 1e-12 ? 0 : Infinity;
       },
     },
   },

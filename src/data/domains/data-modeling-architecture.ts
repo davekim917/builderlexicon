@@ -2183,7 +2183,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Identify true business keys first; hub on the key the business uses, not a source system's surrogate id.",
-      "Load hubs with insert-only dedup: `INSERT INTO hub_customer SELECT … WHERE hk_customer NOT IN (SELECT hk_customer FROM hub_customer)`.",
+      "Load hubs with insert-only dedup: `INSERT INTO hub_customer SELECT … FROM stg_customer s WHERE NOT EXISTS (SELECT 1 FROM hub_customer h WHERE h.hk_customer = s.hk_customer)`.",
       "Compute `hashdiff` over the satellite's descriptive columns and insert a new row only when it changes from the latest one.",
       "Keep soft business rules out of the raw vault; apply them in business-vault tables or point-in-time (PIT) and bridge helpers.",
       "Serve consumers from star-schema marts or views built on PIT tables, never from raw hubs and satellites."
@@ -3020,7 +3020,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     short: "Entities as nodes and relationships as typed edges, so variable-depth traversals are first-class queries.",
     definition: "A property graph stores entities as labeled nodes and relationships as typed, directed edges, both carrying properties, and queries them by matching path patterns. It shines when questions follow relationships to an unknown or variable depth, such as supply chains, fraud rings or org hierarchies, where SQL needs recursive common table expressions. Fixed-depth questions over well-indexed keys are usually just as easy in relational tables, and very high-degree nodes stay expensive in any engine.",
     voiceLineage: {
-      primaryVoice: "Martin Kleppmann / Joe Reis",
+      primaryVoice: "Martin Kleppmann · Data Models",
       secondaryVoice: "Joe Reis · Practical Data Modeling",
       voiceId: "martin-kleppmann",
       traditionNote: "Grounded in the data-systems comparison of relational, document and graph models by access pattern, and in pragmatic modeling practice that picks a graph only when relationships themselves are the query."

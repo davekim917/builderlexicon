@@ -101,8 +101,88 @@ export function ks(ref: readonly number[], cur: readonly number[]): number {
   return d;
 }
 
-/** Mean of the bin index distribution (bins treated as ordinal positions 1..n). */
-export const binMean = (bins: readonly number[]) => normalize([...bins]).reduce((s, x, i) => s + x * (i + 1), 0);
+const BIN_SCALE: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9 };
+
+interface ParsedBin {
+  kind: 'range' | 'lt' | 'gt' | 'point';
+  mid: number;
+  lo: number;
+  hi: number;
+}
+
+function parseBinToken(raw: string): { rawNum: number; suffix: string; val: number } | null {
+  const m = raw.trim().match(/^([+-]?[$€£]?|[$€£]?[+-]?)\s*(\d+(?:,\d{3})*(?:\.\d+)?)([kKmMbB])?%?$/);
+  if (!m) return null;
+  const [, prefix, digits, suffix = ''] = m;
+  const sign = prefix.includes('-') ? -1 : 1;
+  const rawNum = sign * Number(digits.replace(/,/g, ''));
+  const mult = suffix ? (BIN_SCALE[suffix.toLowerCase()] ?? 1) : 1;
+  const val = rawNum * mult;
+  return Number.isFinite(val) ? { rawNum, suffix, val } : null;
+}
+
+function parseSingleBin(label: string): ParsedBin | null {
+  // Normalize Unicode minus/en-dash/em-dash and strip optional trailing unit words ("day", "days", "d").
+  const s = label.trim().replace(/\u2212/g, '-').replace(/\s+(?:days?|d)$/i, '');
+  // Lower-open bin: "<$10k", "< 1", "<30"
+  const lt = s.match(/^<\s*(.+)$/);
+  if (lt) {
+    const tok = parseBinToken(lt[1]);
+    if (!tok) return null;
+    const lo = tok.val > 0 ? 0 : tok.val * 2;
+    return { kind: 'lt', mid: (lo + tok.val) / 2, lo, hi: tok.val };
+  }
+  // Upper-open bin: "$1M+", "90+", "30k+"
+  const gt = s.match(/^(.+)\+$/);
+  if (gt) {
+    const tok = parseBinToken(gt[1]);
+    if (!tok) return null;
+    return { kind: 'gt', mid: tok.val * 1.25, lo: tok.val, hi: tok.val * 1.5 };
+  }
+  // Range bin: "$10–50k", "$700–1k", "0-25", "1–2", "0–10%"
+  const range = s.match(/^([+-]?[$€£]?\s*\d+(?:,\d{3})*(?:\.\d+)?[kKmMbB]?%?)\s*[–—-]\s*([+-]?[$€£]?\s*\d+(?:,\d{3})*(?:\.\d+)?[kKmMbB]?%?)$/);
+  if (range) {
+    const left = parseBinToken(range[1]);
+    const right = parseBinToken(range[2]);
+    if (!left || !right) return null;
+    // Inherit right-hand magnitude suffix for shorthand ranges like "$10–50k" (but not "$700–1k").
+    const leftVal = !left.suffix && right.suffix && left.rawNum < right.rawNum ? left.rawNum * (BIN_SCALE[right.suffix.toLowerCase()] ?? 1) : left.val;
+    const rightVal = right.val;
+    return { kind: 'range', mid: (leftVal + rightVal) / 2, lo: leftVal, hi: rightVal };
+  }
+  // Single numeric bin: "$0", "−3%", "+2%", "5", "1 day"
+  const pt = parseBinToken(s);
+  if (!pt) return null;
+  return { kind: 'point', mid: pt.val, lo: pt.val, hi: pt.val };
+}
+
+/**
+ * Parse numeric bin midpoints from histogram bin labels, falling back to ordinal positions 1..n
+ * whenever labels are absent or non-numeric.
+ */
+export function parseBinMidpoints(binLabels: readonly string[] | undefined, n: number): number[] {
+  const ordinal = Array.from({ length: n }, (_, i) => i + 1);
+  if (!binLabels || binLabels.length !== n) return ordinal;
+  const parsed: ParsedBin[] = [];
+  for (const label of binLabels) {
+    const p = parseSingleBin(label);
+    if (!p) return ordinal;
+    parsed.push(p);
+  }
+  return parsed.map((p, i) => {
+    if (p.kind !== 'gt') return p.mid;
+    const prev = i > 0 ? parsed[i - 1] : null;
+    if (prev && prev.hi > prev.lo) return p.lo + (prev.hi - prev.lo) / 2;
+    if (prev && p.lo > prev.mid) return p.lo + (p.lo - prev.mid) / 2;
+    return p.mid;
+  });
+}
+
+/** Weighted mean of a histogram using numeric bin midpoints when available (else ordinal 1..n). */
+export const binMean = (bins: readonly number[], binLabels?: readonly string[]) => {
+  const mids = parseBinMidpoints(binLabels, bins.length);
+  return normalize([...bins]).reduce((s, x, i) => s + x * mids[i], 0);
+};
 
 /**
  * Expected CRPS (ranked probability score on ordinal bins, bin width 1) of the forecast
@@ -123,12 +203,19 @@ export function crps(outcomes: readonly number[], forecast: readonly number[]): 
   return s;
 }
 
-export function driftStat(stat: DriftStat, ref: readonly number[], cur: readonly number[]): number {
+export function driftStat(stat: DriftStat, ref: readonly number[], cur: readonly number[], binLabels?: readonly string[]): number {
   if (stat === 'PSI') return psi(ref, cur);
   if (stat === 'KS') return ks(ref, cur);
   if (stat === 'CRPS') return crps(ref, cur);
-  const m0 = binMean(ref);
-  return (100 * (binMean(cur) - m0)) / m0;
+  const m0 = binMean(ref, binLabels);
+  const m1 = binMean(cur, binLabels);
+  if (Math.abs(m0) <= 1e-9) {
+    if (Math.abs(m1 - m0) <= 1e-9) return 0;
+    const mids = parseBinMidpoints(binLabels, ref.length);
+    const span = Math.max(1e-9, Math.max(...mids) - Math.min(...mids));
+    return (100 * (m1 - m0)) / span;
+  }
+  return (100 * (m1 - m0)) / Math.abs(m0);
 }
 
 /**

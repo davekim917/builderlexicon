@@ -18,7 +18,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "A one-to-many join multiplies parent rows and silently inflates SUM() and COUNT().",
     definition: "A fanout join happens when a one-to-many join multiplies rows on the \"one\" side, silently inflating SUM() and COUNT() metrics. The query still runs and the numbers look plausible, which is why it survives code review and ships.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "An analytics engineering failure mode that modular, grain-aware SQL models are designed to prevent before metrics reach a dashboard."
     },
@@ -118,7 +118,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "naive-join",
           label: "Naive LEFT JOIN (Bug)",
-          sqlSnippet: "SELECT SUM(o.order_total) FROM orders o LEFT JOIN line_items l USING (order_id);",
+          sqlSnippet: "SELECT o.order_id, l.sku, o.order_total FROM orders o LEFT JOIN line_items l USING (order_id); -- SUM(order_total) = $360",
           outputColumns: [
             "order_id",
             "sku",
@@ -161,7 +161,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "pre-agg",
           label: "Pre-Aggregate CTE (Fixed)",
-          sqlSnippet: "WITH items AS (SELECT order_id, COUNT(*) AS item_cnt FROM line_items GROUP BY 1) SELECT SUM(o.order_total) FROM orders o LEFT JOIN items USING (order_id);",
+          sqlSnippet: "WITH items AS (SELECT order_id, COUNT(*) AS item_cnt FROM line_items GROUP BY 1) SELECT o.order_id, items.item_cnt, o.order_total FROM orders o LEFT JOIN items USING (order_id); -- SUM(order_total) = $160",
           outputColumns: [
             "order_id",
             "item_cnt",
@@ -202,7 +202,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Metrics, dimensions and join paths defined once so every BI tool and AI agent gets the same answer.",
     definition: "A semantic layer is a governed translation layer between raw warehouse tables and BI/AI tools that defines metrics, dimensions, and valid join paths once so every consumer gets the same answer. Consumers request a metric by name and dimension, and the layer compiles the correct SQL, filters and join paths for them.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Extends the analytics engineering practice of defining logic once in version control to metrics, so dashboards and agents compile from the same source."
     },
@@ -341,7 +341,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "A versioned catalog of official metrics with owner, formula, grain and exclusions.",
     definition: "A metric registry is a versioned catalog of official business metrics — each with an owner, exact formula, grain, exclusion rules, and deprecation status — so humans and agents never argue over definitions. Changes go through owner review in CI, and agents read the registry before computing any named KPI.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Applies software change management to business definitions, treating each metric as a reviewed, versioned artifact with an owner."
     },
@@ -488,7 +488,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Process only new or changed rows each run — with a unique_key and a lookback window.",
     definition: "An incremental model processes only new or recently updated rows since the last run instead of rebuilding the entire table from scratch, cutting warehouse compute and latency. Correctness then depends on a lookback window for late updates and a unique_key so reruns merge instead of duplicating.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "A materialization strategy from the modular SQL tradition that trades rebuild simplicity for compute cost, and must then manage correctness explicitly."
     },
@@ -635,7 +635,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Real business questions with verified SQL and expected results, run as a regression suite.",
     definition: "Golden queries are a curated suite of real business questions paired with verified reference SQL and expected outputs, used as an automated regression test for BI layers and AI data analysts. Each run compares returned values, within a tolerance, against the verified answers, so a regression fails CI before users see it.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Brings the regression-testing habit of software engineering to analytics answers, checking results against verified values rather than code shape."
     },
@@ -744,7 +744,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Clean each source once in staging, compose logic in intermediate models, and expose business-ready marts.",
     definition: "Layering splits a transformation project into staging models that clean one source table each, intermediate models that join and reshape them, and marts that expose business entities at a declared grain. Every model reads only from the layers beneath it and never from raw sources outside staging, so a source quirk is fixed in exactly one place. Marts that select straight from raw tables re-implement casting and renaming, and break independently when the source changes.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering borrowed the software idea of layered modules with narrow interfaces, so raw-source cleanup lives once at the edge and business logic composes on top of trusted building blocks."
     },
@@ -849,7 +849,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Reference upstream models with ref() and source() so dbt infers build order, lineage and per-environment schemas.",
     definition: "In dbt, models never name their upstream tables directly; they call `ref('model')` or `source('system', 'table')`, and the parser turns those calls into the dependency graph. That graph decides build order, powers lineage and selection syntax like `+fct_orders+`, and resolves each reference to the right schema for dev, CI, or prod. A hardcoded `analytics.fct_orders` is invisible to the parser, so the model can build before its parent finishes and always reads production even from a dev branch.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Declaring dependencies as function calls instead of physical table names applies the build-tool idea from software, where a compiler derives order and environment from declared imports rather than from hand-maintained scripts."
     },
@@ -932,7 +932,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Choose per model whether dbt stores a view, a physical table, or an inlined CTE, trading read speed for build cost.",
     definition: "A materialization tells dbt how to persist a model: a view stores only the query and recomputes on every read, a table stores the result and is fast to read but only as fresh as its last build, and an ephemeral model is never created in the warehouse and is inlined as a CTE into each model that references it. The right choice depends on how often the model is read, how expensive it is to compute, and whether anyone needs to query or debug it directly. Defaults are set per folder, then overridden for the few models that need something else.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Separating what a model computes from how it is persisted lets analytics engineers tune storage and compute per model, the same way software separates an interface from its caching strategy."
     },
@@ -1022,7 +1022,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Reprocess a trailing window on each incremental run so late or updated rows are merged instead of skipped.",
     definition: "An incremental model filters its source to rows newer than what the target already holds, but a strict high-water mark skips any row that lands late with an older timestamp. A lookback window subtracts a fixed interval from that mark so recent history is reprocessed on every run. The overlap is only safe when rows are merged on a unique key or the window is replaced as a whole; appending the overlap creates duplicates.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Incremental models in analytics engineering trade full-rebuild correctness for speed, and the lookback window is the codified compromise that buys back correctness for data that arrives late."
     },
@@ -1136,7 +1136,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Assert every model's declared key is both unique and never NULL so grain breaks fail the build, not the dashboard.",
     definition: "Every model has a grain, and the cheapest way to enforce it is to test that its key column is unique and not null. The two tests catch different failures: unique flags fan-out joins and duplicate loads, while not_null catches rows with no key, which the unique test ignores because it skips NULLs. Run with `dbt build`, a failing key test stops every downstream model from building on the bad data.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering imported assertion-based testing from software and made the primary-key check the baseline contract every model must satisfy before anything downstream trusts its grain."
     },
@@ -1231,7 +1231,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Test that every foreign key in a fact matches a row in its dimension so inner joins cannot silently drop revenue.",
     definition: "A relationships test checks that every non-null foreign key in a child model exists in its parent, which warehouses rarely enforce even when the constraint is declared. Orphaned keys are dangerous because an inner join to the dimension quietly removes those fact rows, so totals by any dimension attribute fall short of the fact table total. The fix is twofold: test for orphans, and join facts to dimensions with a LEFT JOIN plus an explicit unknown member so totals always reconcile.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Because cloud warehouses record foreign keys without enforcing them, analytics engineering moved referential integrity from the database engine into declarative tests that run on every build."
     },
@@ -1333,7 +1333,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Feed a model hand-written input rows and assert exact output rows, so logic bugs fail before touching real data.",
     definition: "A SQL unit test replaces a model's upstream refs with a few hand-written rows and compares the model's output to expected rows, so it tests the transformation logic rather than the data. That makes it the right tool for boundaries, NULL handling, CASE branches, date math and window logic, including edge cases that real data has not produced yet. Since dbt 1.8 these tests live in YAML under `unit_tests:` with `given` inputs and `expect` rows, and they belong in development and CI rather than every production run.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering completed its borrowing from software testing by adding fixture-driven unit tests next to data tests, separating whether the logic is right from whether the incoming data is clean."
     },
@@ -1425,7 +1425,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Build into a hidden copy, run tests there, and atomically swap it live only if every audit passes.",
     definition: "Write-audit-publish builds new data somewhere consumers cannot see it, runs the tests against that copy, and only then publishes it with an atomic switch. Blue-green deploys apply the same idea to a whole schema: build the inactive schema, test it, then swap names so every consumer moves to the new version at once. If the audit fails, consumers keep reading the last good build, which is stale but correct, instead of reading data that tests later flag.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "The pattern carries blue-green release practice from application deployment into analytics, treating a data build like a release candidate that must pass checks before traffic is switched to it."
     },
@@ -1509,7 +1509,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "In CI, build only modified models and their children, and resolve unchanged parents to production tables.",
     definition: "Slim CI compares the PR's project against the production manifest and builds only what changed plus everything downstream of it, using the selector `state:modified+`. Deferral fills the gap: any upstream model that was not built in the CI schema resolves to its production relation instead of failing as missing. Together they keep CI fast and cheap while still testing every model a change can affect.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Slim CI applies the incremental build idea from large software monorepos, where only targets affected by a diff are rebuilt and everything else is borrowed from a trusted previous build."
     },
@@ -1619,7 +1619,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Pin a model's column names and types in YAML so builds fail on drift, and ship breaking changes as new versions.",
     definition: "An enforced contract declares every column's name and data type for a model, and dbt runs a preflight check so the model refuses to build if its SQL returns a different shape. Supported constraints are added to the table DDL, though most cloud warehouses enforce only not_null. When a contracted model must change incompatibly, the change ships as a new model version alongside the old one, with a deprecation date that gives consumers time to migrate.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Model contracts bring API interface discipline into analytics engineering, so a model that others depend on is treated like a published interface with typed fields and explicit versions."
     },
@@ -1704,7 +1704,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Mark which models other teams may ref (public) and which are internal (private), so refactors stay local.",
     definition: "Model access splits a project's models into an interface and its internals: private models can be referenced only inside their group, protected models (the default) only inside the project, and public models from any group or project. Cross-project references such as `ref('finance', 'fct_revenue')` only resolve to public models, and dbt raises a parsing error for refs that cross an access boundary. Paired with contracts and versions on the public models, a team can refactor its internals freely without breaking consumers.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Access modifiers bring encapsulation from object-oriented software to analytics DAGs, giving each domain team a small published surface and freedom to change everything behind it."
     },
@@ -1788,7 +1788,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Describe each model's entities, dimensions and aggregations so MetricFlow can generate correct joins for any metric.",
     definition: "A semantic model annotates one dbt model with its entities (join keys typed primary, unique, foreign or natural), its dimensions (time or categorical) and its aggregations, which older specs called measures and dbt 1.12 defines as simple metrics. MetricFlow links semantic models through shared entities into a graph and only follows join paths that cannot fan out, so slicing revenue by a customer attribute never double counts. Defining the graph once lets every BI tool and agent ask for a metric by name instead of rewriting the joins.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Semantic models extend the analytics engineering idea of declaring logic once in code, moving join keys and aggregation rules out of BI tools and into a versioned graph that a query compiler can reason over."
     },
@@ -1897,7 +1897,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Joining two fact tables through a shared dimension multiplies their rows and inflates both sets of totals.",
     definition: "A chasm trap occurs when two fact tables each relate many-to-one to the same dimension and a query joins both facts through it. For every dimension key, each row of one fact pairs with every row of the other, so both measures are inflated by the other fact's row count. It differs from a simple fanout join, where only the one side of a single one-to-many join is repeated; here both sides inflate at once. The fix is to aggregate each fact to the shared grain separately and then join the aggregates.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "The trap was named in dimensional reporting tools, and analytics engineering answers it with grain discipline: aggregate each fact to a shared grain before combining, or let a semantic layer do it."
     },
@@ -2003,7 +2003,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "SQL comparisons with NULL return UNKNOWN, so filters silently drop rows and NOT IN can return nothing.",
     definition: "SQL predicates have three outcomes: TRUE, FALSE and UNKNOWN, and any comparison involving NULL yields UNKNOWN, which WHERE treats like FALSE. A filter such as `status <> 'cancelled'` therefore also removes every row whose status is NULL, and `NOT IN` against a list containing a NULL returns no rows at all. Arithmetic propagates the same way, so `amount + discount` is NULL whenever either side is. Null-safe operators, explicit COALESCE and NOT EXISTS make the intended behavior explicit.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Relational theory gave SQL a third truth value for missing data, and analytics engineering treats its silent row loss as a correctness risk to test for rather than an edge case to remember."
     },
@@ -2114,7 +2114,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Declare the window frame explicitly; the default RANGE frame lumps tied ORDER BY values into one running total.",
     definition: "A window function's frame decides which rows around the current row feed the aggregate. With an ORDER BY and no frame clause, most engines default to RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, which treats every row sharing the current ORDER BY value as a peer and includes all of them at once. ROWS counts physical rows instead, so it gives a true row-by-row running total, but only a unique tiebreaker in the ORDER BY makes that row order repeatable.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats window logic as code that must state its assumptions, so the frame and the tiebreaker are written out rather than left to engine defaults that silently change results on tied keys."
     },
@@ -2217,7 +2217,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Keep one row per key with ROW_NUMBER over a fully ordered window, filtered with QUALIFY or a CTE.",
     definition: "Deduplication picks exactly one surviving row per business key, usually the latest version, by numbering the rows within each key and keeping row 1. It is deterministic only when the ORDER BY inside the window fully orders each key's rows, so ties on the main timestamp are broken by a load timestamp, log sequence or other unique column. QUALIFY filters on the window result in one statement on Snowflake, BigQuery, Databricks and DuckDB; elsewhere the same logic sits in a CTE filtered on the row number.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats deduplication as a declared grain rule enforced once in the staging layer, so every downstream model inherits one row per key instead of re-solving duplicates with ad hoc DISTINCT."
     },
@@ -2322,7 +2322,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Left join metrics onto a complete calendar and COALESCE to zero so empty days appear and averages stay honest.",
     definition: "Grouping facts by date only returns days that had activity, so days with no orders vanish from charts, rolling windows and averages. A date spine is a generated table with one row per period across the reporting range, and joining facts onto it with a LEFT JOIN and wrapping additive aggregates in COALESCE turns missing days into explicit zeros. The spine must be the left side of the join, and filters on the fact table belong in the join condition or a pre-filtered CTE so the empty days are not dropped again.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats the calendar as a modeled dimension rather than an accident of the data, so reporting grain comes from a generated spine instead of whichever days happened to have events."
     },
@@ -2432,7 +2432,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Match each event to the latest price or attribute version in force at its timestamp, exactly one row per event.",
     definition: "An ASOF join pairs each left-side row with the single closest right-side row in time, typically the latest price, rate or attribute version that started at or before the event. It replaces two common mistakes: joining every event to today's value, and a range join on the start date alone that matches every earlier version and fans out. Snowflake, DuckDB and ClickHouse support it natively; elsewhere the same result comes from a range join bounded by valid_from and valid_to.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Point-in-time correctness is an analytics engineering habit shared with tick-data analysis and ML feature stores: every fact is enriched with the state of the world when it happened, never the state at query time."
     },
@@ -2543,7 +2543,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Hash a delimited, NULL-safe concatenation of the grain columns so the same row always yields the same unique key.",
     definition: "A hashed surrogate key turns a composite grain, such as store and register or order and line, into one stable column by hashing the stringified key parts. It is deterministic across runs and environments, so incremental merges, snapshots and joins can rely on it without a warehouse sequence. Two details decide whether it is actually unique: a separator between parts so 1 and 12 never collide with 11 and 2, and an explicit NULL placeholder, because concatenating a NULL makes the whole key NULL.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering swapped warehouse sequences for content-derived hash keys so models stay rebuildable from scratch, which makes the hashing recipe itself part of each model's contract."
     },
@@ -2648,7 +2648,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "dbt snapshots detect change via a trusted updated_at (timestamp) or by comparing tracked columns (check).",
     definition: "A dbt snapshot writes a new row version whenever it detects that a source row changed, and its strategy decides how change is detected. The timestamp strategy trusts the source's updated_at, so it misses edits that do not bump that column and records no-op versions when the column moves without a real change. The check strategy compares the listed columns against the current snapshot row, which catches silent edits but stamps versions with the run time unless an updated_at column is also configured. Either way a snapshot sees only the state at each run, so several changes between runs collapse into one version.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Snapshots carry the slowly changing dimension tradition into analytics engineering as a repeatable job, where the change-detection rule is configuration that must match how far the source's timestamps can be trusted."
     },
@@ -2748,7 +2748,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Declare dashboards, ML jobs and syncs as dbt exposures so lineage shows who breaks when a model changes.",
     definition: "An exposure is a YAML declaration of something outside dbt that depends on dbt models, such as a dashboard, notebook, ML pipeline or reverse ETL sync, with its owner, type, maturity and the models it reads. Exposures put downstream consumers into the DAG, so a selector like fct_orders+ lists them and CI or docs can name the people affected before a change merges. They are only as complete as the declarations, so anything querying the warehouse without one stays invisible.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Exposures extend the analytics engineering practice of declared dependencies past the warehouse edge, so lineage ends at the consumer people actually look at rather than at the last model."
     },
@@ -2854,7 +2854,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Extract repeated SQL into small, well-named macros, but stop before Jinja hides what the model actually runs.",
     definition: "Macros let a dbt project define a calculation once, such as a unit conversion or a fiscal-period rule, and call it from every model that needs it. The benefit holds while each macro does one obvious thing and the compiled SQL still reads like the model's intent. Past that point, macros that generate whole models from configuration, branch on many flags or nest several levels deep make every review and debugging session depend on reading compiled output instead of the source.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering imported the software rule against repeating yourself but tempers it with the SQL reviewer's need to see the query, so abstraction is judged by how readable the compiled model stays."
     },
@@ -2945,7 +2945,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "When each dashboard redefines a metric the numbers drift apart; one governed definition gives every tool the same answer.",
     definition: "Metric drift happens when one business metric is computed in several places, such as BI calculated fields, a spreadsheet and a notebook, each with slightly different filters, joins or exclusions. The definitions diverge as people edit them independently, and meetings turn into reconciling numbers instead of acting on them. The fix is to define the metric once upstream, in a mart or a semantic layer, have every tool query that definition, and declare intentional variants as named filters.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering grew out of the pain of logic trapped in BI tools, and moving metric definitions into version-controlled, tested code upstream is its central answer to conflicting numbers."
     },
@@ -3042,7 +3042,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Tag every query with its model, team and environment so warehouse credits trace back to the workload that spent them.",
     definition: "Warehouse usage arrives per warehouse or project, which says how much compute was used but not by which model, team or job. Attribution tags every query at the source, through dbt query tags or comments, BI connection settings and job labels, then sums the platform's per-query usage views by those tags. Without tags, teams fall back on proxies such as query counts or headcount splits, which tend to blame the chattiest workload instead of the most expensive one.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Treating compute as an observable property of each model extends the analytics engineering habit of instrumenting pipelines, so spend is reviewed with the same lineage already used for correctness."
     },
@@ -3116,7 +3116,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Define metrics once in a tool-agnostic semantic layer that BI tools, notebooks, apps and agents query by name.",
     definition: "Headless BI separates metric and dimension definitions from any single visualization tool and serves them through SQL, JDBC, GraphQL or REST interfaces. Dashboards, spreadsheets, notebooks, embedded apps and AI agents request metrics by name, and the layer compiles governed SQL against the warehouse. The trade is an extra service to run and learn in exchange for one definition that survives adding or switching front-end tools.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Headless BI applies the API-first idea from software to analytics, moving the semantic model out of the dashboard tool so metric logic becomes shared infrastructure owned alongside the transformation code."
     },
@@ -3207,7 +3207,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Compare a PR's built tables with production row by row on the primary key so reviewers see which values changed.",
     definition: "A data diff joins the production version of a model to the version built from a pull request on its primary key and reports rows added, removed and changed, column by column. Code review shows how the SQL changed, but only the diff shows how the data changed, including side effects in models the author never touched. Row counts and totals are cheap first gates, yet they pass whenever changes cancel out, which is exactly when a row-level diff matters.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Data diffs bring the software habit of reviewing a change's effect, not only its code, into analytics engineering, pairing each pull request with evidence of what it does to the tables people read."
     },
@@ -3316,7 +3316,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Let business users explore on their own, but only over certified models, governed metrics and role-based access.",
     definition: "Governed self-serve gives business users direct exploration, through BI explores, a semantic layer or natural-language tools, while limiting what they can reach to certified marts and governed metrics. Guardrails such as certification badges, column masking and row access policies, compute limits and a clear path to request new fields keep answers consistent without routing every question through a ticket queue. Ungoverned access to raw tables feels fast at first, then fills up with conflicting definitions and exposed sensitive columns.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering frames self-service as a product the data team ships, where curated models and definitions are the interface and governance is designed in rather than bolted on after metrics diverge."
     },
@@ -3407,7 +3407,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "A right-table filter in WHERE discards the NULL-extended rows, silently turning a LEFT JOIN into an INNER JOIN.",
     definition: "A LEFT JOIN keeps every left row and fills right-table columns with NULL when nothing matches. A predicate on a right-table column placed in WHERE runs after the join, evaluates to UNKNOWN on those NULL-extended rows and throws them away, so the query now behaves like an INNER JOIN. Filters that restrict which right rows may match belong in the ON clause (or in a pre-filtered CTE); WHERE is for filtering the left side or the final result.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats join semantics as a testable contract, so a dimension that must keep every entity gets a row-count assertion rather than trust in how the SQL reads."
     },
@@ -3494,7 +3494,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "One NULL in a NOT IN subquery makes every comparison UNKNOWN, so the query returns zero rows without an error.",
     definition: "`x NOT IN (a, b, NULL)` expands to `x <> a AND x <> b AND x <> NULL`, and the last comparison is UNKNOWN for every x, so the whole predicate can never be TRUE. A single NULL key in the exclusion subquery therefore empties the result instead of excluding one row. NOT EXISTS and a LEFT JOIN anti-join compare row by row and ignore the NULL, which is why they are the safe default for exclusion lists.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "A three-valued-logic hazard that analytics engineers remove by convention, writing every exclusion as NOT EXISTS so correctness does not depend on a nullable column staying clean."
     },
@@ -3579,7 +3579,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "COUNT(*) counts rows, COUNT(col) counts non-NULL values, COUNT(DISTINCT col) counts entities; mixing them skews rates.",
     definition: "The three COUNT forms answer different questions: COUNT(*) counts rows, COUNT(col) counts rows where col is not NULL, and COUNT(DISTINCT col) counts unique non-NULL values. A rate is only meaningful when the numerator and denominator are counted at the same grain, such as verified users over all users. Event tables with repeats make the gap large, because rows, non-NULL values and entities diverge as soon as one user produces several events.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Grain-aware analytics engineering insists that every ratio name its counting unit, so numerators and denominators are defined at the same entity level before anyone writes SQL."
     },
@@ -3667,7 +3667,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "In Postgres, SQL Server and Redshift, INT / INT truncates, so clicks / impressions returns 0 instead of 0.03.",
     definition: "Several engines, including Postgres, SQL Server and Redshift, return an integer when both operands of `/` are integers and discard the fractional part, so `37 / 1200` is 0. Other engines return a decimal or float for the same expression, which means SQL that looks right in one dialect silently zeroes ratios when ported to another. Casting one operand to NUMERIC or DOUBLE before dividing makes the intent explicit and portable.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Cross-dialect analytics engineering favors explicit casts and shared macros over relying on any one engine's arithmetic rules, so ratio logic survives a warehouse migration."
     },
@@ -3748,7 +3748,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "UNION applies an implicit DISTINCT, deleting legitimate identical rows and adding a full sort or hash step.",
     definition: "UNION returns the distinct set of rows across its inputs, while UNION ALL simply appends them. When stacked sources can legitimately contain identical rows, such as two $40 sales by the same customer in different channels, UNION silently deletes one of them and understates totals. It also forces the engine to sort or hash every row to deduplicate, so UNION ALL is the correct default and deduplication should be an explicit, keyed step.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Modular analytics engineering keeps each transformation's intent explicit, so stacking sources and removing duplicates are separate, named steps rather than one keyword's side effect."
     },
@@ -3834,7 +3834,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Binary FLOAT cannot store 0.10 exactly, so money sums drift and balance = 0 checks fail; use fixed-precision DECIMAL.",
     definition: "FLOAT and DOUBLE store numbers in binary, so most decimal fractions such as 0.10 and 0.20 are approximations, and sums accumulate tiny errors like 5.55e-17. On a ledger that should net to zero, an equality check then fails, reconciliations flag phantom differences, and GROUP BY on a float amount can split values that print identically. Fixed-precision DECIMAL or NUMERIC types store cents exactly, which is why currency columns, ledger amounts and FX-converted values should use them.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering pushes type decisions into model contracts, so financially material columns carry an enforced decimal precision instead of whatever type a loader inferred."
     },
@@ -3914,7 +3914,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Write ratios as numerator / NULLIF(denominator, 0) so a zero denominator yields NULL, not a crash or a fake 0.",
     definition: "Dividing by a zero denominator either aborts the whole query with a division-by-zero error or, on engines and macros that coerce it, returns a misleading 0. `x / NULLIF(y, 0)` turns the zero into NULL, so the ratio becomes undefined for that row and aggregates such as AVG skip it. Replacing that NULL with 0 afterwards reintroduces the bug, because a store with no orders then looks like a store with a perfect return rate.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering encodes defensive arithmetic once, in shared macros and metric definitions, rather than trusting each query author to remember edge cases."
     },
@@ -3994,14 +3994,14 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["sql logical order of operations", "where vs having", "filter after window function", "qualify vs having"],
     domain: "analytics-engineering",
     short: "SQL filters rows in WHERE, groups in HAVING and window results in QUALIFY; the wrong clause errors or filters too late.",
-    definition: "SQL evaluates a query in a logical order that differs from how it is written: FROM and JOIN, then WHERE, GROUP BY, HAVING, window functions, QUALIFY, SELECT and finally ORDER BY and LIMIT. WHERE therefore sees raw rows and cannot reference aggregates or window results, HAVING sees groups, and QUALIFY sees window outputs. Putting a filter in a clause that runs too early is an error, and putting it in one that runs too late aggregates rows that should have been excluded first.",
+    definition: "SQL evaluates a query in a logical order that differs from how it is written: FROM and JOIN, then WHERE, GROUP BY, HAVING, SELECT and window evaluation, QUALIFY, and finally ORDER BY and LIMIT. WHERE therefore sees raw rows and cannot reference aggregates or window results, HAVING sees groups, and QUALIFY filters window outputs (and in dialects such as BigQuery, Snowflake, Databricks and DuckDB can reference SELECT aliases). Putting a filter in a clause that runs too early is an error, and putting it in one that runs too late aggregates rows that should have been excluded first.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering teaches SQL as a declarative pipeline of logical stages, so each filter is placed at the stage whose grain it describes."
     },
     typicalValues: [
-      "Logical order: FROM/JOIN → WHERE → GROUP BY → HAVING → WINDOW → QUALIFY → SELECT → ORDER BY/LIMIT",
+      "Logical order: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT/WINDOW → QUALIFY → ORDER BY/LIMIT (BigQuery, Snowflake, Databricks and DuckDB resolve SELECT aliases in QUALIFY)",
       "Row predicates in WHERE; aggregate predicates in HAVING; window predicates in QUALIFY or an outer query",
       "QUALIFY exists in Snowflake, BigQuery, Databricks and DuckDB; elsewhere filter the window in a CTE"
     ],
@@ -4009,7 +4009,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "Ask what grain the predicate describes: a row (WHERE), a group (HAVING) or a ranked row (QUALIFY).",
       "Apply row filters such as status = 'paid' in WHERE so groups are built only from eligible rows.",
       "Filter window results with QUALIFY ROW_NUMBER() … = 1, or in an outer SELECT on engines without QUALIFY.",
-      "Remember SELECT aliases are not visible in WHERE on most engines because SELECT runs later."
+      "Remember SELECT aliases are not visible in WHERE on most engines, whereas QUALIFY in Snowflake, BigQuery, Databricks and DuckDB can reference SELECT window aliases."
     ],
     antiPatterns: [
       "Writing `WHERE SUM(amount) > 1000`, which errors because aggregates do not exist yet in WHERE.",
@@ -4089,7 +4089,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "If the dedup ORDER BY has ties, the surviving row can change between runs; add a unique secondary sort key.",
     definition: "ROW_NUMBER, DISTINCT ON and QUALIFY pick a survivor based on the window's ORDER BY, and when two rows tie on every sort key the engine may return either one. Distributed warehouses process partitions in varying order, so an identical query can keep a different row on each run, flipping attribute values and breaking incremental diffs and snapshots. Adding a unique tie-breaker such as a log sequence number, load timestamp or source primary key makes the result deterministic.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats reproducibility as a property of the code, so the same inputs must always produce the same model output regardless of execution order."
     },
@@ -4175,7 +4175,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "IS [NOT] DISTINCT FROM treats NULL as a comparable value, so change detection catches NULL-to-value updates.",
     definition: "Ordinary `=` and `<>` return UNKNOWN when either side is NULL, so `old.phone <> new.phone` never fires for a change from NULL to a value or from a value to NULL. `IS DISTINCT FROM` returns TRUE or FALSE in every case and treats two NULLs as equal, which is exactly the semantics change detection, data diffs and nullable join keys need. Engines spell it differently (Snowflake also offers EQUAL_NULL, MySQL uses <=>), so dbt projects often wrap it in a macro.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "A three-valued-logic fix that analytics engineers standardize in change-detection and diffing code, where a missed NULL transition corrupts history rather than one report."
     },
@@ -4260,7 +4260,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "A correlated subquery re-runs per outer row; rewrite it as a window function or a LATERAL join to stay set-based.",
     definition: "A correlated subquery references a column of the outer query, so logically it runs once per outer row, and engines that cannot decorrelate it fall back to slow nested loops or reject it outright. A scalar subquery can also return only one column and one row, which forces repeated subqueries to fetch several attributes of the same latest record. Window functions with QUALIFY express latest-per-key in one pass, and LEFT JOIN LATERAL returns several columns or top-N rows per outer row while keeping outer rows that have no match.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering prefers set-based SQL that warehouse optimizers parallelize well, writing row-by-row lookups as joins and windows instead of procedural subqueries."
     },
@@ -4345,7 +4345,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "AVG(daily_aov) weights a 4-order day like a 300-order day; compute SUM(revenue) / SUM(orders) from base measures.",
     definition: "Averaging pre-computed averages gives every group equal weight regardless of its size, so a tiny day, store or segment can drag the result far from the true mean. The correct roll-up recomputes the ratio from its additive components, such as SUM(revenue) / SUM(orders), at whatever grain is requested. This is why marts should store numerators and denominators rather than only the finished ratio.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering keeps measures additive in marts and defers ratio arithmetic to query time, so any roll-up can be recomputed exactly from base components."
     },
@@ -4425,7 +4425,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "MERGE upserts keys anywhere in the target; delete+insert, insert_overwrite and microbatch replace bounded slices instead.",
     definition: "dbt's incremental_strategy decides how new rows land in an existing table. `merge` matches every incoming row on unique_key against the target, which handles updates anywhere in history but can scan the whole target, while `delete+insert` and `insert_overwrite` replace a bounded set of keys or partitions and are cheaper and naturally idempotent when the slice is well defined. `microbatch` (dbt 1.9+) splits the model into event_time batches that can be retried, backfilled and reprocessed with a lookback independently, and `append` just inserts, which is only safe for truly immutable events.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering makes the write pattern an explicit model configuration, so cost, idempotency and late-data behavior are chosen deliberately instead of inherited from a default."
     },
@@ -4487,7 +4487,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "incremental_predicates bound the MERGE target side so updating one day doesn't scan five years of history.",
     definition: "Filtering the model's SELECT with is_incremental() limits the new data, but a MERGE still matches those rows against the entire target table unless the target side is bounded too. dbt's incremental_predicates config injects extra conditions on the target (aliased DBT_INTERNAL_DEST) into the merge ON clause, letting the warehouse prune old partitions or micro-partitions. The predicate must cover every row the batch could update, so its window has to be at least as wide as the source lookback.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats warehouse cost as a modeling concern, pushing pruning hints into model configuration where reviewers can see and test them."
     },
@@ -4571,7 +4571,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "on_schema_change decides whether new or removed columns are ignored, added, synced or fail the incremental run.",
     definition: "An incremental model's target table already exists, so when the model's SELECT gains, loses or retypes columns dbt must decide what to do. `ignore` (the default) keeps the old target columns and silently drops new ones, `append_new_columns` adds new columns, `sync_all_columns` adds new and removes missing columns including type changes, and `fail` aborts the run. None of the modes backfill historical rows for a new column, so those rows stay NULL until a full refresh or explicit backfill.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering prefers explicit, reviewed responses to schema drift over silent defaults, treating a table's columns as part of its interface with consumers."
     },
@@ -4629,7 +4629,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "full_refresh: false makes a model ignore --full-refresh, protecting history the source can no longer rebuild.",
     definition: "`dbt run --full-refresh` drops and rebuilds incremental models from their current sources, which destroys any history the source no longer retains, such as events past a 30-day retention or rows deleted upstream. Setting `full_refresh: false` on such a model makes it keep running incrementally even when the flag is passed, so a broad selector cannot wipe it. Intentional rebuilds then become an explicit, reviewed operation from an archived source rather than a side effect of a flag.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering encodes operational safety in model configuration, so irreversible actions on unrecoverable tables are blocked by the project rather than by memory."
     },
@@ -4718,7 +4718,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "An incremental table slowly diverges from a full rebuild when late rows and updates fall outside its filter window.",
     definition: "An incremental model only reprocesses rows its is_incremental() filter selects, so any late insert, update or upstream correction outside that window is never applied. Each miss is small and the table keeps passing tests, but over weeks it diverges from what a full refresh would produce, and offsetting errors can even hide in the totals. The cure is a filter keyed on load time with a lookback sized to measured lateness, merges on a stable key, and a periodic diff against a full rebuild.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering holds that an incremental model is only an optimization of its full-refresh definition, so the two must be periodically proven equal."
     },
@@ -4804,7 +4804,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Timestamp snapshots trust updated_at; check snapshots compare chosen columns. Wrong choice misses changes or spams versions.",
     definition: "dbt snapshots detect changes either by `timestamp`, which opens a new version whenever the source's updated_at advances, or by `check`, which compares a list of columns between the snapshot and the source. Timestamp is cheap and precise when every change bumps updated_at, but it misses edits made by batch jobs or admin tools that skip the timestamp. Check catches those edits, yet `check_cols: all` also versions noisy fields like last_seen_at on every run, so the column list should name only business attributes.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering adapts Kimball's slowly changing dimension idea into declarative snapshots, leaving the change-detection rule as the one decision that must match source behavior."
     },
@@ -4891,7 +4891,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "By default a snapshot never closes rows deleted at the source; set hard_deletes to invalidate or new_record.",
     definition: "A snapshot only compares rows that still exist in the source, so when a source row is hard-deleted its current snapshot version keeps dbt_valid_to = NULL and looks active forever. dbt's `hard_deletes` config (dbt 1.9+, replacing the legacy invalidate_hard_deletes flag) makes this an explicit choice: `ignore` keeps the old behavior, `invalidate` closes the current version, and `new_record` closes it and inserts a new version flagged with dbt_is_deleted. Without a decision, current-state views built from the snapshot overcount churned customers and cancelled products.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats deletion as a first-class event in history tables, because a dimension that cannot record disappearance cannot answer what was true at a point in time."
     },
@@ -4974,7 +4974,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Chained ephemeral models inline into every consumer as nested CTEs, producing huge, untestable, re-executed SQL.",
     definition: "An ephemeral model is never built; dbt pastes its SQL as a CTE into every model that refs it, recursively. A chain of several ephemerals referenced by multiple marts therefore compiles into very long nested queries that repeat the same logic in each consumer, are hard to debug in the warehouse and can hit engine query-length or planning limits. Ephemeral models also cannot be selected directly in the warehouse, so inspecting or debugging those intermediate steps means reading compiled SQL.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering chooses materializations for debuggability and reuse as much as for cost, keeping each shared transformation step inspectable in the warehouse."
     },
@@ -5062,7 +5062,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Seeds suit small, code-reviewed mapping CSVs; large or frequently updated reference data belongs in a loaded source.",
     definition: "dbt seeds load CSV files committed to the project, which makes small, slow-changing mappings such as country-to-region or status codes versioned and reviewable alongside the SQL that uses them. They are a poor fit for large files, data that changes outside code releases, or data owned by non-engineers, because every update needs a commit and a deploy, diffs become unreadable and loads slow down. Such reference data should arrive through an extract-load path or object storage and be declared as a source with tests and freshness checks.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering keeps code and data in their proper channels, versioning small business logic tables with the project while loading operational data through pipelines."
     },
@@ -5120,7 +5120,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "dbt clone copies production models into a CI or dev schema via zero-copy clones, so PRs test against real data instantly.",
     definition: "`dbt clone` reads a production manifest passed with --state and creates each selected model in the target schema as a zero-copy clone on Snowflake, BigQuery and Databricks, or as a pointer view where cloning is unsupported. A CI job can clone unchanged upstream models in seconds and then build only modified models on top, giving a self-contained schema that BI previews, data diffs and tests can query. It complements deferral: deferral reads upstream from production without materializing anything, while cloning makes the upstream objects exist in the CI schema.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering borrows software CI's isolated test environments and uses warehouse metadata operations to make them cheap enough to create on every pull request."
     },
@@ -5209,7 +5209,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Engines either inline a CTE into each reference or compute it once; each choice can double cost or block filter pushdown.",
     definition: "A CTE is a named subquery, and each engine decides whether to inline it at every reference or compute it once and reuse the result. BigQuery re-evaluates a non-recursive CTE for each reference, Postgres inlines a CTE referenced once but materializes one referenced twice or more (overridable with MATERIALIZED and NOT MATERIALIZED), and recent DuckDB versions materialize by default with the same hints. Inlining repeats expensive work, while materializing acts as a fence that stops outer filters from being pushed into the CTE, so the right shape depends on the engine and on how the CTE is used.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering writes CTEs for readability first, then checks the engine's plan, because the same modular SQL can compile to very different work across warehouses."
     },
@@ -5299,7 +5299,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Wrapping a filtered column in a function hides it from indexes and partition pruning; compare the bare column to a range.",
     definition: "A predicate is SARGable (search-argument-able) when the filtered column appears bare, so the engine can use an index, partition boundaries or micro-partition min/max metadata to skip data. Expressions like `YEAR(order_date) = 2026` or `CAST(id AS VARCHAR) = '42'` transform every row's value before comparing, which often forces a full scan even though the result is identical. Rewriting the condition as a half-open range on the raw column, such as `order_date >= '2026-01-01' AND order_date < '2027-01-01'`, returns the same rows while letting the engine prune.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "A query-tuning principle from relational databases that analytics engineering applies to warehouse partitions and clustering, where filter shape directly drives scan cost."
     },
@@ -5379,7 +5379,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Joining on ts BETWEEN valid_from AND valid_to with no equality key compares every pair; bin, ASOF or add a key.",
     definition: "A join whose only condition is an inequality, such as `e.ts BETWEEN p.valid_from AND p.valid_to`, gives the engine no hash key, so it often falls back to a nested loop or cross product that compares every left row with every right row. With 10 million events and 50 thousand price periods that is 500 billion comparisons for a result of 10 million rows. Adding an equality key (product_id, or a time bucket the ranges are split into), using an ASOF join where supported, or enabling engine range-join hints turns it back into a near-linear join.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats join conditions as performance contracts, shaping temporal lookups so the warehouse can hash or merge them instead of comparing everything to everything."
     },
@@ -5463,7 +5463,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "ORDER BY inside a CTE or view costs a sort but guarantees nothing about the outer query's row order.",
     definition: "Relational results are unordered sets unless the outermost query has an ORDER BY, so sorting inside a CTE, subquery or view definition does not carry through joins, aggregations or the final SELECT. Engines may ignore the inner sort or perform it anyway, which wastes a distributed sort over the full intermediate result. The inner ORDER BY also invites a real bug: taking LIMIT or first-row logic outside it and assuming the rows are still sorted.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering keeps presentation concerns such as sort order at the edge of the DAG, so intermediate models stay pure, set-based transformations."
     },
@@ -5543,7 +5543,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "HLL distinct counts and sketch quantiles trade ~1% error for big cost savings; financial and audited figures stay exact.",
     definition: "Exact COUNT(DISTINCT) and exact percentiles must shuffle or sort every value, which gets expensive on billions of rows and cannot be rolled up from daily results. Approximate functions such as APPROX_COUNT_DISTINCT (HyperLogLog) and APPROX_QUANTILES or t-digest return answers within a small, documented relative error using far less memory and compute. Their sketches can also be stored per day and merged into weekly or monthly uniques, which exact distinct counts cannot do, so the choice depends on whether the number is exploratory or audited.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering matches precision to a metric's consumers, reserving exact computation for figures that are reconciled or audited and using sketches where trends matter."
     },
@@ -5600,7 +5600,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "GROUPING SETS builds detail rows and subtotals in one scan; GROUPING() tells subtotal NULLs from real NULLs.",
     definition: "GROUPING SETS, ROLLUP and CUBE compute several GROUP BY levels, such as region by channel, region and grand total, in a single pass instead of a UNION ALL of separate aggregations. Rolled-up columns come back as NULL, which collides with genuinely NULL dimension values and makes an unknown-region subtotal look identical to the grand total. The GROUPING() function returns 1 when a column was rolled up, so it can label subtotal rows unambiguously.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering favors single-pass, declarative SQL for multi-level aggregates, while making every generated row's meaning explicit to downstream consumers."
     },
@@ -5682,7 +5682,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "SUM(CASE WHEN …) or SUM(x) FILTER (WHERE …) computes several metrics in one pass instead of self-joining aggregates.",
     definition: "Conditional aggregation puts the condition inside the aggregate, as in `SUM(CASE WHEN month = '2026-11' THEN amount END)` or `SUM(amount) FILTER (WHERE month = '2026-11')`, so one scan produces this-month, last-month and other slices side by side. The alternative of aggregating each slice in its own CTE and joining them costs extra scans and silently drops groups missing from one side when the join is INNER. With COUNT, the CASE must return NULL for non-matching rows, because `COUNT(CASE WHEN … THEN 1 ELSE 0 END)` counts every row.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "A long-standing SQL idiom that analytics engineering standardizes for period comparisons and pivots, keeping metric logic in a single, grain-preserving pass."
     },
@@ -5764,7 +5764,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Recursive CTEs over org charts or BOMs loop forever on a cycle unless they track the visited path and cap depth.",
     definition: "A recursive CTE repeatedly joins its previous output back to the hierarchy table until no new rows appear, which only terminates if the data is a true tree. A single bad edge, such as a matrix-reporting row that lists a VP under one of their own reports, creates a cycle that recurses until the engine's recursion limit errors or, without a limit, runs away. Carrying a visited path (an array or delimited string) and a depth counter lets the query stop at cycles and at a sane maximum depth, and flag the offending rows instead of failing.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering assumes source hierarchies are dirty, building traversal logic that detects and reports bad edges rather than trusting upstream systems to prevent them."
     },
@@ -5851,7 +5851,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Flattening a line-item array repeats order-level columns per item, inflating sums, and inner flatten drops empty arrays.",
     definition: "LATERAL FLATTEN, UNNEST and EXPLODE turn one row with an array into one row per element, repeating every parent column on each new row. Summing a parent-level measure such as shipping_fee after flattening multiplies it by the item count, and an inner flatten silently drops parents whose array is empty. Parent measures must be aggregated at the parent grain and item measures at the item grain, with OUTER or LEFT JOIN UNNEST used when parents without items must survive.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Grain-aware analytics engineering treats semi-structured arrays as hidden one-to-many relationships, unpacking them into separately modeled grains rather than flattening in place."
     },
@@ -5932,7 +5932,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "SELECT * in marts passes every upstream column change downstream: new PII, reordered columns and wider scans.",
     definition: "SELECT * binds a model's output to whatever columns its input happens to have at run time, so an upstream addition, removal or reorder flows straight into marts, contracts and BI tools. New columns can leak sensitive fields into public models, positional consumers such as INSERT … SELECT * or UNION can shift values into the wrong columns, and columnar scans read more data than needed. Explicit column lists make the model's interface visible in code review and let contracts catch unintended changes.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats a model's columns as its public interface, so they are declared explicitly and changed through review rather than inherited implicitly."
     },
@@ -5990,7 +5990,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Semantic layers aggregate each fact to the query grain before joining, so revenue and tickets by region don't multiply.",
     definition: "Asking for measures from two fact tables at once, such as order revenue and support tickets by customer region, makes naive SQL join both facts through the shared dimension and multiply each fact's rows by the other's. Semantic layers prevent this mechanically: MetricFlow aggregates each measure in its own subquery at the requested grain before joining the results, and Looker's symmetric aggregates compute SUM and COUNT over distinct primary keys so repeated rows contribute once. Both depend on correctly declared entity keys and relationship cardinality, so a wrong primary key or join type silently disables the protection.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "The semantic layer movement moves grain-safe join logic out of individual queries and into declared entities and measures, so every consumer, human or agent, inherits the same protection."
     },
@@ -6076,7 +6076,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Trailing 7d/28d and to-date metrics need a declared window, a date spine and a reset rule, not ad-hoc ROWS frames.",
     definition: "A rolling metric such as trailing-28-day revenue or a to-date metric such as month-to-date signups is defined by a window length or reset boundary, not by a number of rows. Computing it with `ROWS BETWEEN 27 PRECEDING AND CURRENT ROW` over a table missing calendar days silently stretches the window, so the metric should be built on a date spine or declared once in the semantic layer, as with MetricFlow's cumulative metric window and grain_to_date settings. Window length is also a real trade-off: a 28-day trailing value smooths noise but keeps reflecting the old level for weeks after a genuine change.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering declares time windows as metric metadata in the semantic layer, so trailing and to-date logic is defined once instead of re-derived in every dashboard."
     },
@@ -6144,7 +6144,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Ratio metrics must aggregate numerator and denominator at the query grain first, then divide; never average row ratios.",
     definition: "A ratio metric such as refund rate is only correct when SUM(refunds) and SUM(order_amount) are aggregated at whatever grain the user asks for and divided afterwards. Pre-computing the ratio per row or per region and then averaging it weights small orders or small regions like large ones, so the answer changes with the grouping. Semantic layers encode the right order by defining ratio and derived metrics over separately aggregated input metrics, which is why the ratio should never be stored as a summable measure.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering defines metrics as compositions of additive measures, so the semantic layer, not each query author, decides when division happens."
     },
@@ -6225,7 +6225,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "A dashboard-wide filter also shrinks a share-of-total denominator, so Shoes becomes 100% of Shoes revenue.",
     definition: "Filters can apply to the whole query or only to one metric, and the difference matters for metrics whose denominator or baseline should ignore the user's selection. A global category filter applied before computing share of total also filters the denominator, so the selected category always shows 100%, and a region filter can similarly corrupt a vs-company benchmark. Defining the filter on the metric itself, or computing the denominator from an unfiltered scope, keeps the comparison meaningful.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats filter scope as part of a metric's definition, declared in the semantic layer rather than left to each dashboard's filter wiring."
     },
@@ -6305,7 +6305,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "When two join paths reach the same dimension, BI tools and AI analysts may pick either; declare one path per dimension name.",
     definition: "A semantic model's join graph is ambiguous when a fact can reach the same dimension along more than one path, such as orders to regions via the store and via the customer's home address. A BI tool or AI analyst asked for revenue by region may silently choose either path, and the two answers differ. The fix is to give each path its own role-named dimension (store_region, customer_region) or remove one path from the graph, so every dimension name resolves through exactly one join chain.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering adopts the dimensional modeling idea of role-playing dimensions inside the semantic layer, so meaning is fixed by declared entities rather than by which join a tool finds first."
     },
@@ -6388,7 +6388,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Extracts give fast, predictable dashboards on stale copies; live queries give freshness and warehouse security at query cost.",
     definition: "A BI extract or import copies query results into the BI tool's own engine on a schedule, giving sub-second interactivity and predictable warehouse spend at the price of staleness, a second copy of the data and security rules that must be re-implemented in the tool. A live connection sends every interaction to the warehouse, so results are current and warehouse row-level security applies, but latency and cost scale with dashboard traffic. Aggregate tables, semantic-layer caching and hybrid modes sit between the two and are often the right answer for heavily used dashboards.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering keeps business logic and access control in the warehouse, so the serving choice for a dashboard becomes a performance decision rather than a second definition of the data."
     },
@@ -6446,7 +6446,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Tier metrics as certified, governed or exploratory so people and AI agents know which definitions are authoritative.",
     definition: "Metric certification tiers label each definition by how much review and ownership stands behind it: certified metrics are owned, tested and reconciled for finance or board reporting, governed metrics are team-owned and documented, and exploratory metrics are analyst drafts. Without tiers, a catalog lists revenue, revenue_v2 and rev_final side by side, and humans and AI agents pick whichever matches their search. Tiers make the authoritative answer discoverable and let agents be restricted to certified definitions for decision-grade questions.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering applies software release discipline to metrics, promoting definitions through review stages instead of treating every saved query as equally trustworthy."
     },
@@ -6537,7 +6537,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Raw MoM and YoY totals compare months with different lengths and weekday mixes; normalize before calling a trend.",
     definition: "Calendar periods are not equal units: months run 28 to 31 days, leap years add a day, and the same month can contain different numbers of weekdays and weekend days from one year to the next. Comparing raw totals therefore reports declines or growth that come purely from the calendar, which matters most for businesses with strong weekday patterns. Comparisons should use daily averages by day type, 364-day (52-week) aligned periods or retail calendars, and state which normalization they use.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering builds calendar logic into a shared date dimension and metric definitions, so every period comparison inherits the same notion of comparable time."
     },
@@ -6617,7 +6617,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Generic tests check column properties; singular tests assert domain invariants like net ≤ gross or ledgers netting to 0.",
     definition: "Generic tests are reusable, parameterized assertions attached to columns in YAML, such as unique, not_null, accepted_values and relationships, and they catch structural breakage cheaply across hundreds of models. Singular tests are one-off SQL queries that return the rows violating a business rule, such as net_amount greater than gross_amount or a journal entry that does not net to zero. A model can pass every generic test and still be wrong, so financially material models need both layers.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering imported software testing's split between reusable property checks and specific behavioral assertions, applying both to data rather than code."
     },
@@ -6696,7 +6696,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Reserve error for grain, key and contract breaks; warn on soft anomalies, with warn_if/error_if thresholds per test.",
     definition: "dbt tests can fail with severity error, which stops downstream models in a build, or warn, which reports without blocking. Making every test an error halts pipelines over harmless anomalies and trains people to ignore or delete tests, while making everything a warning lets duplicated keys and broken grains flow into dashboards. Stratifying severity by consequence, with warn_if and error_if thresholds on failure counts, keeps blocking reserved for data that would produce wrong numbers.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering borrows incident-management practice for data tests, routing each failure by impact so that alerts stay rare enough to be acted on."
     },
@@ -6753,7 +6753,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Compare row counts and sums per day between the raw source and the final mart, within tolerance, to catch dropped rows.",
     definition: "A control-total reconciliation recomputes simple aggregates, such as row counts and the sum of amounts, from the immutable source and from the final mart, then compares them per period within a tolerance. It catches rows lost to inner joins, filters, type casts or dedup bugs that no column-level test notices. Comparing per day or per batch matters, because a grand-total check can pass while one day is badly off.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering inherits the accountant's tie-out discipline, treating agreement with the system of record as the final test of a transformation pipeline."
     },
@@ -6839,7 +6839,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Hash every row by primary key on main and the PR build and compare; aggregates can match while individual rows change.",
     definition: "A row-hash regression diff joins the production and PR versions of a model on primary key and compares a hash of all (or selected) columns, reporting rows added, removed and changed. It catches refactors that move values between rows or categories while leaving counts and sums identical, which aggregate checks miss. Hashes need explicit NULL markers and a fixed column order and type casting, so cosmetic changes do not register as differences and real ones are never hidden.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering adapts regression testing from software, treating the previous production output as the expected result whenever a change claims to be a pure refactor."
     },
@@ -6925,7 +6925,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Guard warehouse-querying macros with {% if execute %}; parse time has no results, and compiled SQL must be deterministic.",
     definition: "dbt renders Jinja in two passes: parsing, where execute is false and run_query returns nothing, and compile or run, where execute is true and macros can query the warehouse. A macro that calls run_query without an `{% if execute %}` guard breaks dbt parse or adds warehouse queries to every parse, and macros whose output depends on live data, such as pivots over current distinct values, change compiled SQL and a model's columns without any code change. Keeping introspection guarded, cached and explicit keeps builds reproducible and CI meaningful.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering applies the software principle that builds should be deterministic functions of code and declared inputs, so templating must not quietly depend on warehouse state."
     },
@@ -7007,7 +7007,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "access: private/protected/public limits who can ref a model, so internal intermediates stay free to refactor.",
     definition: "dbt model access settings declare who may ref a model: private models only from their own group, protected models (the default) from anywhere in the same project or package, and public models from other projects as well. dbt enforces this at parse time, so a ref that crosses the boundary fails before anything runs. Marking intermediates private and only contracted marts public keeps downstream teams and AI agents from depending on internals the owning team needs to change.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering carries software encapsulation into data projects, separating a team's published interface from implementation details others must not build on."
     },
@@ -7064,7 +7064,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Ship breaking schema changes as v2 alongside v1 with a deprecation_date, so consumers migrate before v1 is removed.",
     definition: "dbt model versions let a team publish a breaking change as a new version, such as fct_orders v2 with a renamed column, while v1 keeps building for existing consumers. A latest_version setting decides what an unpinned ref resolves to, and a deprecation_date on v1 makes dbt warn downstream projects that still reference it. Removing v1 only after its references reach zero turns an overnight breakage into a scheduled migration.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering borrows API versioning and deprecation policies from software, so published data models can evolve without breaking the teams that rely on them."
     },
@@ -7152,7 +7152,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "A CI-enforced SQLFluff config catches ambiguous SQL (bare UNION, unqualified columns, SELECT *) and keeps diffs clean.",
     definition: "A SQL linter such as SQLFluff parses each model in its dialect, with the dbt templater resolving Jinja first, and checks it against configured rules for layout, naming and ambiguity. Layout rules make formatting deterministic, so agent- and human-written PRs differ only in logic, while ambiguity rules flag constructs that change meaning, such as a UNION without ALL or DISTINCT, unqualified columns in multi-table queries and wildcard selects. Running the linter as a required CI check turns the style guide into an enforced contract.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt",
+      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats SQL as production code, adopting software linters and formatters so review time goes to logic rather than style."
     },

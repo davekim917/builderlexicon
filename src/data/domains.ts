@@ -26,7 +26,7 @@ export const DOMAINS: readonly Domain[] = [
     accent: '#9A3412',
     tint: '#FFF7ED',
     accentDark: '#FDBA74',
-    canonicalVoices: ['kimball-inmon-linstedt', 'joe-reis'],
+    canonicalVoices: ['kimball-inmon-linstedt', 'joe-reis', 'martin-kleppmann'],
   },
   {
     id: 'analytics-engineering',
@@ -70,7 +70,7 @@ export const DOMAINS: readonly Domain[] = [
     accent: '#BE185D',
     tint: '#FDF2F8',
     accentDark: '#F9A8D4',
-    canonicalVoices: ['rob-hyndman', 'andrew-ng'],
+    canonicalVoices: ['rob-hyndman'],
   },
   {
     id: 'machine-learning-deep-learning',
@@ -81,7 +81,7 @@ export const DOMAINS: readonly Domain[] = [
     accent: '#C2410C',
     tint: '#FFF7ED',
     accentDark: '#FF8A5B',
-    canonicalVoices: ['andrew-ng', 'huyen-husain-yan-liu'],
+    canonicalVoices: ['andrew-ng', 'huyen-husain-yan-liu', 'andrej-karpathy'],
   },
   {
     id: 'ai-engineering-llms',
@@ -136,7 +136,7 @@ export const DOMAINS: readonly Domain[] = [
     accent: '#A16207',
     tint: '#FEFCE8',
     accentDark: '#FACC15',
-    canonicalVoices: ['sharp-binet', 'peter-fader'],
+    canonicalVoices: ['sharp-binet', 'peter-fader', 'kohavi-pearl', 'rob-hyndman'],
   },
   {
     id: 'product-management',

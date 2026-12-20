@@ -205,7 +205,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     short: "Registry rules for whether old and new schema versions can read each other's data, which decide who must upgrade first.",
     definition: "Backward compatibility means consumers on the new schema can read data written with the previous one, so consumers upgrade first; forward compatibility means consumers still on the old schema can read data written with the new one, so producers upgrade first. Full compatibility requires both, which in Avro-style formats leaves little beyond adding or removing fields that carry defaults. Transitive variants check a new version against every earlier version rather than only the latest, which matters when topics or tables retain old records that may be replayed.",
     voiceLineage: {
-      primaryVoice: "Chad Sanderson / Martin Kleppmann",
+      primaryVoice: "Chad Sanderson · Data Contracts",
       secondaryVoice: "Martin Kleppmann · Schema Evolution",
       voiceId: "chad-sanderson",
       traditionNote: "Comes from serialization-format design for long-lived systems where readers and writers deploy independently, so decoders resolve a writer schema against a reader schema and compatibility becomes a checkable property of each change."
@@ -2190,7 +2190,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     short: "Naming who is accountable for a dataset's correctness and changes, and who governs its definitions and access.",
     definition: "Ownership assigns one accountable team, with a named lead, to each dataset: it owns the schema, the contract, the on-call response and the decision to change or retire it. Stewardship is a related but separate role, usually held by a business expert, that governs definitions, quality rules and access approvals for a domain. When ownership defaults to whoever built the table or to the central data team, producers change sources without knowing who depends on them and every break becomes a ticket bounced between teams.",
     voiceLineage: {
-      primaryVoice: "Chad Sanderson / Joe Reis",
+      primaryVoice: "Chad Sanderson · Data Governance",
       secondaryVoice: "Joe Reis · Data Management",
       voiceId: "chad-sanderson",
       traditionNote: "Joins the data contracts view, which puts accountability on the producing team, with the data management tradition of business stewards who own meaning, quality rules and access decisions."
@@ -3173,7 +3173,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     short: "Giving AI agents their own read-only, allowlisted, audited data access that inherits the user's row and column policies.",
     definition: "An AI agent that queries data should run under its own identity with read-only grants limited to an allowlist of governed objects, ideally the semantic layer and certified marts rather than raw schemas. Row-level and masking policies must apply as if the requesting user ran the query, so the agent can never show someone data they could not see themselves. Every agent query is logged with the agent, the user and the request id, and the environment must assume prompt injection: any text the agent reads can try to make it read sensitive data or send it somewhere, so egress paths such as unloads and outbound URLs are closed at the database and network level, not in the prompt.",
     voiceLineage: {
-      primaryVoice: "Joe Reis / Chad Sanderson",
+      primaryVoice: "Joe Reis · Security Undercurrent",
       secondaryVoice: "Chad Sanderson · Data Contracts",
       voiceId: "joe-reis",
       traditionNote: "Applies the security undercurrent and the data contract mindset to a new kind of consumer, an agent that writes its own queries, by enforcing scope in grants and contracts rather than trusting instructions."

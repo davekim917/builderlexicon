@@ -9,23 +9,48 @@ export default function AbStatCalculator({ config }: { config: AbStatCalculatorC
   const calc = STAT_CALCULATORS[config.calculatorId];
   const [values, setValues] = useState<Record<string, number>>(() => Object.fromEntries(config.sliders.map((s) => [s.id, s.defaultValue])));
   const [flags, setFlags] = useState<Record<string, boolean>>(() => Object.fromEntries((config.toggles ?? []).map((t) => [t.id, t.defaultChecked])));
-  const r = calc.compute({ ...calc.params, ...values }, { ...calc.toggles, ...flags });
+  const isBayesian = config.calculatorId === 'bayesian-beta-update';
+  const mdeSlider = config.calculatorId === 'cuped-variance' ? config.sliders.find((s) => s.id === 'mde') : undefined;
+  const extraParams: Record<string, number> = mdeSlider ? { refMde: mdeSlider.defaultValue } : {};
+  const r = calc.compute({ ...calc.params, ...extraParams, ...values }, { ...calc.toggles, ...flags });
   const tone = r.pass ? 'ok' : 'bad';
+  const sliderMax = (id: string, max: number) => {
+    if (!isBayesian) return max;
+    if (id === 'conversionsA') return Math.min(max, values.visitorsA ?? calc.params.visitorsA);
+    if (id === 'conversionsB') return Math.min(max, values.visitorsB ?? calc.params.visitorsB);
+    return max;
+  };
+  const updateSlider = (id: string, v: number) => {
+    setValues((cur) => {
+      const next = { ...cur, [id]: v };
+      if (isBayesian) {
+        if (id === 'visitorsA' && next.conversionsA !== undefined && next.conversionsA > v) next.conversionsA = v;
+        if (id === 'visitorsB' && next.conversionsB !== undefined && next.conversionsB > v) next.conversionsB = v;
+        if (id === 'conversionsA') next.conversionsA = Math.min(v, next.visitorsA ?? calc.params.visitorsA);
+        if (id === 'conversionsB') next.conversionsB = Math.min(v, next.visitorsB ?? calc.params.visitorsB);
+      }
+      return next;
+    });
+  };
   return (
     <>
       <Controls>
-        {config.sliders.map((s) => (
-          <Slider
-            key={s.id}
-            label={s.label}
-            min={s.min}
-            max={s.max}
-            step={s.step}
-            value={values[s.id]}
-            onChange={(v) => setValues((cur) => ({ ...cur, [s.id]: v }))}
-            format={(v) => `${fmtSmart(v)}${s.unit ? ` ${s.unit}` : ''}`}
-          />
-        ))}
+        {config.sliders.map((s) => {
+          const max = sliderMax(s.id, s.max);
+          const val = Math.min(values[s.id], max);
+          return (
+            <Slider
+              key={s.id}
+              label={s.label}
+              min={s.min}
+              max={max}
+              step={s.step}
+              value={val}
+              onChange={(v) => updateSlider(s.id, v)}
+              format={(v) => `${fmtSmart(v)}${s.unit ? ` ${s.unit}` : ''}`}
+            />
+          );
+        })}
         {(config.toggles ?? []).map((t) => (
           <Toggle key={t.id} label={t.label} checked={flags[t.id]} onChange={(v) => setFlags((cur) => ({ ...cur, [t.id]: v }))} />
         ))}

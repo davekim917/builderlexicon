@@ -9,15 +9,33 @@ import { getLexiconIndex } from '../generated/lexiconIndex';
 import type { ServerIndex } from './search/compile';
 import { SKILL_MD_PRODUCTION_ORIGIN, SKILL_MD_TEMPLATE } from '../content/skillMd';
 import { bm25f, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits } from './search/engine';
-import { containsPhrase, levenshtein, stem, stemmedSeq } from './search/text';
+import { STOPWORDS, containsPhrase, levenshtein, stem, stemmedSeq } from './search/text';
 import { renderCliScript } from './cliSource';
 
 // ───────────────────────────── Precompiled index (build time) ─────────────────────────────
 
-type PhraseEntry = { doc: number; kind: 0 | 1; seq: string[]; phrase: string };
+type PhraseEntry = { doc: number; kind: 0 | 1; seq: string[]; phrase: string; acronymRe?: RegExp };
 let cachedIndex: ReturnType<typeof hydrateIndex<ServerIndex>> | undefined;
 let cachedNames: ReturnType<typeof namesFor> | undefined;
 let cachedPhrases: PhraseEntry[] | undefined;
+
+/** Short English words / code identifiers that collide with uppercase acronyms (DiD, LATE, STR, ATE, MinT, etc.). */
+const AMBIGUOUS_SHORT_ACRONYMS = new Set(['did', 'late', 'ate', 'str', 'iv', 'dd', 'mint', 'cup', 'ped', 'rop']);
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function acronymGuardRegex(phrase: string, seqLen: number): RegExp | undefined {
+  if (seqLen !== 1 || !/[A-Z]/.test(phrase)) return undefined;
+  const lower = phrase.toLowerCase();
+  if (!STOPWORDS.has(lower) && !AMBIGUOUS_SHORT_ACRONYMS.has(lower) && !(lower.length <= 2 && /^[a-z]+$/.test(lower))) {
+    return undefined;
+  }
+  const upper = phrase.toUpperCase();
+  const alts = upper === phrase ? escapeRegex(phrase) : `${escapeRegex(phrase)}|${escapeRegex(upper)}`;
+  return new RegExp(`(?<![A-Za-z0-9_])(?:${alts})(?![A-Za-z0-9_])`);
+}
 
 function getSearchIndex() {
   if (!cachedIndex) {
@@ -36,7 +54,11 @@ function getNames() {
 }
 
 function getPhrases(): PhraseEntry[] {
-  return (cachedPhrases ??= getSearchIndex().phrases.map(([doc, kind, seq, phrase]) => ({ doc, kind, seq: seq.split(' '), phrase })));
+  return (cachedPhrases ??= getSearchIndex().phrases.map(([doc, kind, seqStr, phrase]) => {
+    const seq = seqStr.split(' ');
+    const acronymRe = kind === 1 ? acronymGuardRegex(phrase, seq.length) : undefined;
+    return { doc, kind, seq, phrase, acronymRe };
+  }));
 }
 
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
@@ -224,7 +246,7 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
   const syn = synonymHits(idx, seq);
   const scored = TERMS.map((t, i) => ({ t, i, s: W_BM25 * (bm.get(i)?.score ?? 0), matched: [] as string[] }));
   for (const p of getPhrases()) {
-    if (!containsPhrase(seq, p.seq)) continue;
+    if (p.acronymRe ? !p.acronymRe.test(request) : !containsPhrase(seq, p.seq)) continue;
     const x = scored[p.doc];
     x.s += (p.kind === 0 ? W_TRIGGER : W_AKA) * (p.seq.length > 1 ? 1.25 : 1);
     const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
@@ -305,6 +327,42 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
   };
 }
 
+const SQL_DOMAINS = new Set<DomainSlug>([
+  'data-engineering',
+  'data-modeling-architecture',
+  'analytics-engineering',
+  'data-governance-contracts-quality',
+]);
+const AI_DOMAINS = new Set<DomainSlug>(['ai-engineering-llms', 'agentic-systems-evals']);
+const MODEL_DOMAINS = new Set<DomainSlug>([
+  'statistics-experimentation-causal',
+  'forecasting-time-series',
+  'machine-learning-deep-learning',
+]);
+const PRODUCT_MARKETING_DOMAINS = new Set<DomainSlug>([
+  'product-behavior-analytics',
+  'customer-segmentation-churn-clv',
+  'ecommerce-retail-marketing-analytics',
+]);
+const SQL_HINT = /\b(sql|warehouse|dbt|table|join|schema|postgres|snowflake|bigquery|redshift|databricks|iceberg)\b/i;
+
+function scaffoldFooter(request: string, terms: readonly LexiconTerm[]): string {
+  const domains = [...new Set(terms.map((t) => t.domain))];
+  if (domains.some((d) => SQL_DOMAINS.has(d)) || SQL_HINT.test(request)) {
+    return 'Before writing code or SQL, state the table grain, metric definitions, and validation plan you will use.';
+  }
+  if (domains.every((d) => AI_DOMAINS.has(d))) {
+    return 'Before implementing, state the tool boundaries, context/loop budgets, and eval criteria you will use.';
+  }
+  if (domains.every((d) => MODEL_DOMAINS.has(d))) {
+    return 'Before modeling or shipping, state the split or experimental design, target metrics, and validation plan you will use.';
+  }
+  if (domains.every((d) => PRODUCT_MARKETING_DOMAINS.has(d))) {
+    return 'Before analyzing or shipping, state the entity definitions, attribution or cohort windows, and validation checks you will use.';
+  }
+  return 'Before implementing, state the key definitions, constraints, and validation plan you will use.';
+}
+
 function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: string): string {
   const u = originUrls(origin);
   if (!terms.length) {
@@ -321,12 +379,12 @@ function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: st
     '',
     `Build this using precise ${BRAND.name} vocabulary (${u.origin}). Treat each line as a hard constraint:`,
     '',
-    ...terms.map((t, i) => `${i + 1}. **${t.term}** (\`${t.slug}\`): ${promptRule(t)}\n   - Avoid: ${promptAvoid(t)}`),
+    ...terms.map((t, i) => `${i + 1}. **${t.term}** (\`${t.slug}\`): ${t.short}\n   - Avoid: ${promptAvoid(t)}`),
     '',
     `### Acceptance criteria`,
-    ...terms.map((t) => `- [ ] ${t.term}: ${promptRule(t)}`),
+    ...terms.map((t) => `- [ ] **${t.term}** (\`${t.slug}\`): ${promptRule(t)}`),
     '',
-    `Before writing code or SQL, state the grain, metric definitions and validation plan you will use. Look up details with \`get_term\` on ${u.mcp} or GET ${u.termsJson}.`,
+    `${scaffoldFooter(request, terms)} Look up details with \`get_term\` on ${u.mcp} or GET ${u.termsJson}.`,
   ].join('\n');
 }
 
@@ -386,17 +444,73 @@ export interface SharpenResult {
   engine: string;
 }
 
-/** Words that turn a mention into an explicit omission ("walk-forward validation is deferred"). */
+/** Words that turn a mention into an explicit omission ("walk-forward validation is deferred", "no lookback yet"). */
 // Deliberately narrow for coverage: a false "missing" is a safer audit error than a false "covered".
-const NEGATION = /\b(not|skip|skipped|skipping|defer|deferred|tbd|out of scope|won't|will not|n\/a|omit|omitted)\b/;
+const NEGATION =
+  /\b(no|not|never|without|lack|lacks|lacking|missing|skip|skipped|skipping|defer|deferred|tbd|out of scope|n\/a|omit|omitted|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t|none)\b/i;
 /** Broader negation for anti-pattern signatures ("never use SELECT DISTINCT" is not a finding). */
-const SIGNATURE_NEGATION = /\b(not|never|avoid|avoids|avoiding|don't|do not|instead of|rather than|no longer|without using)\b/;
+const SIGNATURE_NEGATION =
+  /\b(not|never|avoid|avoids|avoiding|don['’]?t|do not|doesn['’]?t|does not|no longer|without using)\b/i;
 
 const splitSentences = (text: string) => text.split(/(?<=[.!?;\n])\s+/);
+const CONTRAST_SPLIT = /\b(?:instead of|rather than)\b/i;
+const CLAUSE_SPLIT =
+  /(?=\b(?:and|but|while|whereas)\s+(?:no|not|never|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t|use|using|we|it|they|i|pre-?aggregat\w*)\b|\b(?:without|lacking|with\s+no)\b|,\s+(?:no|not|never|without|lack|lacks|lacking|missing|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not)\b)/i;
 
-/** True when `re` matches in at least one sentence that does not negate it. */
-function affirmed(re: RegExp, sentences: readonly string[], negation = NEGATION): string | null {
-  for (const sentence of sentences) if (re.test(sentence) && !negation.test(sentence)) return sentence.trim();
+/** Mask loop-condition syntax like `while(not done)` so it is not misread as English sentence negation. */
+const stripLoopConditionNot = (s: string) => s.replace(/\bwhile\s*\(?\s*not\s+\w+\)?/gi, 'while(cond)');
+
+interface Clause {
+  raw: string;
+  lower: string;
+  negatedByContrast: boolean;
+}
+
+function splitClauses(rawText: string): Clause[] {
+  const out: Clause[] = [];
+  const pushSubClauses = (text: string) => {
+    for (const sub of text.split(CLAUSE_SPLIT)) {
+      const s = sub.trim();
+      if (s) out.push({ raw: s, lower: s.toLowerCase(), negatedByContrast: false });
+    }
+  };
+  for (const sentence of splitSentences(rawText)) {
+    const trimmed = sentence.trim();
+    if (!trimmed) continue;
+    const contrastParts = trimmed.split(CONTRAST_SPLIT);
+    contrastParts.forEach((part, idx) => {
+      const p = part.trim();
+      if (!p) return;
+      if (idx === 0) {
+        pushSubClauses(p);
+        return;
+      }
+      // "Instead of X, we use Y" or "X rather than Y, outputting Z": only X/Y before the follow-on clause is contrast-negated.
+      const commaIdx =
+        contrastParts[0].trim() === ''
+          ? p.indexOf(',')
+          : p.search(/,\s+(?=(?:we|it|they|i|our|the|this|outputting|using|with|which|while|and\s+we)\b)/i);
+      if (commaIdx >= 0) {
+        const negHead = p.slice(0, commaIdx).trim();
+        const posTail = p.slice(commaIdx + 1).trim();
+        if (negHead) out.push({ raw: negHead, lower: negHead.toLowerCase(), negatedByContrast: true });
+        if (posTail) pushSubClauses(posTail);
+        return;
+      }
+      out.push({ raw: p, lower: p.toLowerCase(), negatedByContrast: true });
+    });
+  }
+  return out;
+}
+
+/** True when `re` matches in at least one clause that does not negate it. */
+function affirmed(re: RegExp, clauses: readonly Clause[], negation: RegExp | null = NEGATION): string | null {
+  for (const c of clauses) {
+    if (negation && c.negatedByContrast) continue;
+    if (!re.test(c.lower)) continue;
+    if (negation && negation.test(stripLoopConditionNot(c.lower))) continue;
+    return c.lower;
+  }
   return null;
 }
 
@@ -411,22 +525,31 @@ function getTriggerPhrasesByDoc(): PhraseEntry[][] {
   return cachedTriggerPhrasesByDoc;
 }
 
-type MentionEntry = { p: string; lower: string; seq: string[]; strong: boolean };
+type MentionEntry = { p: string; lower: string; seq: string[]; strong: boolean; acronymRe?: RegExp };
 let cachedMentionPhrases: MentionEntry[][] | undefined;
 function getMentionPhrases(): MentionEntry[][] {
   if (!cachedMentionPhrases) {
     cachedMentionPhrases = TERMS.map((t) => {
       const canonical = [t.term, t.slug, t.slug.replace(/-/g, ' ')];
-      return [...canonical, ...t.aka].map((p) => ({ p, lower: p.toLowerCase(), seq: stemmedSeq(p), strong: canonical.includes(p) }));
+      return [...canonical, ...t.aka].map((p) => {
+        const seq = stemmedSeq(p);
+        const strong = canonical.includes(p);
+        const acronymRe = strong ? undefined : acronymGuardRegex(p, seq.length);
+        return { p, lower: p.toLowerCase(), seq, strong, acronymRe };
+      });
     });
   }
   return cachedMentionPhrases;
 }
 
-function mentionEvidence(termIndex_: number, text: string, seq: string[]): { evidence: string; strong: boolean } | null {
+function mentionEvidence(termIndex_: number, rawText: string, lowerText: string, seq: string[]): { evidence: string; strong: boolean } | null {
   for (const m of getMentionPhrases()[termIndex_]) {
+    if (m.acronymRe) {
+      if (m.acronymRe.test(rawText)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
+      continue;
+    }
     // Short aliases (e.g. "RAG", "CDC") must match as whole tokens, longer ones as phrases.
-    if ((m.lower.length > 6 && text.includes(m.lower)) || containsPhrase(seq, m.seq)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
+    if ((m.lower.length > 6 && lowerText.includes(m.lower)) || containsPhrase(seq, m.seq)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
   }
   return null;
 }
@@ -441,15 +564,15 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   const text = draftSpec.toLowerCase();
   const maxFindings = Math.min(20, Math.max(1, Math.floor(opts.maxFindings ?? 8)));
 
-  // Mentions inside a negated sentence ("no lookback yet") don't count as coverage.
-  const sentences = splitSentences(text);
-  const affirmedText = sentences
-    .filter((sentence) => !NEGATION.test(sentence))
-    .join(' ');
+  // Mentions inside a negated clause ("no lookback yet", "instead of walk-forward") don't count as coverage.
+  const clauses = splitClauses(draftSpec);
+  const affirmedClauses = clauses.filter((c) => !c.negatedByContrast && !NEGATION.test(stripLoopConditionNot(c.lower)));
+  const affirmedRawText = affirmedClauses.map((c) => c.raw).join(' ');
+  const affirmedText = affirmedClauses.map((c) => c.lower).join(' ');
   const affirmedSeq = stemmedSeq(affirmedText);
   const covered = new Map<string, Mention>();
   for (const [i, t] of TERMS.entries()) {
-    const ev = mentionEvidence(i, affirmedText, affirmedSeq);
+    const ev = mentionEvidence(i, affirmedRawText, affirmedText, affirmedSeq);
     if (ev) covered.set(t.slug, { slug: t.slug, term: t.term, ...ev });
   }
 
@@ -467,17 +590,19 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
 
   const missing = new Map<string, MissingTerm & { order: number }>();
   const concepts: string[] = [];
+  const detectedRuleIds = new Set<string>();
   AUDIT_RULES.forEach((rule, ruleIdx) => {
     const hit = rule.when.find((re) => re.test(text));
     if (!hit) return;
     concepts.push(rule.concept);
+    detectedRuleIds.add(rule.id);
     rule.requires.forEach((req, reqIdx) => {
       const t = getTerm(req.slug);
       if (!t) throw new Error(`auditRules references unknown slug ${req.slug}`);
       // Naming the term canonically counts as covering it; a broad alias ("RAG") does not —
       // the draft must show the specific constraint (coveredBy) instead.
       if (covered.get(t.slug)?.strong) return;
-      const evidence = req.coveredBy.find((re) => affirmed(re, sentences));
+      const evidence = req.coveredBy.find((re) => affirmed(re, clauses));
       if (evidence) {
         covered.set(t.slug, { slug: t.slug, term: t.term, evidence: `matches ${String(evidence)}`, strong: true });
         missing.delete(t.slug);
@@ -508,9 +633,10 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   for (const sig of ANTI_PATTERN_SIGNATURES) {
     const t = getTerm(sig.slug);
     if (!t) throw new Error(`ANTI_PATTERN_SIGNATURES references unknown slug ${sig.slug}`);
-    const sentence = affirmed(sig.pattern, sentences, sig.ignoreNegation ? /$^/ : SIGNATURE_NEGATION);
-    if (!sentence) continue;
-    antiPatternFindings.push({ slug: t.slug, term: t.term, evidence: sentence.length > 160 ? `${sentence.slice(0, 157)}…` : sentence, risk: sig.risk, fix: sig.fix, url: termUrl(t.slug, opts.origin) });
+    if (sig.requiresAnyRule && !sig.requiresAnyRule.some((id) => detectedRuleIds.has(id))) continue;
+    const clause = affirmed(sig.pattern, clauses, sig.ignoreNegation ? null : SIGNATURE_NEGATION);
+    if (!clause) continue;
+    antiPatternFindings.push({ slug: t.slug, term: t.term, evidence: clause.length > 160 ? `${clause.slice(0, 157)}…` : clause, risk: sig.risk, fix: sig.fix, url: termUrl(t.slug, opts.origin) });
   }
 
   // Companions: a term the draft relies on (strongly named, or matched by trigger phrases) whose

@@ -57,6 +57,32 @@ describe('domains & voices', () => {
     for (const d of DOMAINS) for (const v of d.canonicalVoices) expect(ids.has(v), `${d.id} → ${v}`).toBe(true);
   });
 
+  it('every domain canonicalVoice has at least one live term in that domain', () => {
+    for (const d of DOMAINS) {
+      const terms = TERMS_BY_DOMAIN[d.id];
+      for (const v of d.canonicalVoices) {
+        const count = terms.filter((t) => t.voiceLineage.voiceId === v).length;
+        expect(count, `${d.id} declares canonicalVoice ${v} with 0 terms`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('no term duplicates a secondaryVoice practitioner inside primaryVoice', () => {
+    const names = (tag: string) =>
+      tag
+        .split(' · ')[0]
+        .split(' / ')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+    for (const t of TERMS) {
+      if (!t.voiceLineage.secondaryVoice) continue;
+      const primary = new Set(names(t.voiceLineage.primaryVoice));
+      for (const sec of names(t.voiceLineage.secondaryVoice)) {
+        expect(primary.has(sec), `${t.slug}: "${sec}" duplicated in primaryVoice "${t.voiceLineage.primaryVoice}" and secondaryVoice "${t.voiceLineage.secondaryVoice}"`).toBe(false);
+      }
+    }
+  });
+
   // v3 spec §1.3: each voice sits under one primary domain with a verbatim plain-English descriptor.
   it('maps every voice to its v3 §1.3 primary domain and descriptor; counts sum to the catalog with 0 orphans', () => {
     expect(Object.fromEntries(VOICES.map((v) => [v.id, [v.primaryDomain, v.descriptor]]))).toEqual({

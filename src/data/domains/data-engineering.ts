@@ -1186,7 +1186,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Process data in scheduled bounded chunks or continuously as events arrive; pick by freshness need, not hype.",
     definition: "Batch processing runs over a bounded dataset on a schedule, while stream processing handles an unbounded sequence of events continuously as they arrive. Micro-batching sits between them, running small incremental batches every few minutes. The right choice follows from how stale the consumer can tolerate data being, weighed against the operational cost of always-on state, watermarks and replays.",
     voiceLineage: {
-      primaryVoice: "Joe Reis / Martin Kleppmann",
+      primaryVoice: "Joe Reis · Data Lifecycle",
       secondaryVoice: "Martin Kleppmann · Stream Processing",
       voiceId: "joe-reis",
       traditionNote: "Bridges the lifecycle view, which picks processing mode from the serving freshness requirement, with the distributed-systems view that treats a batch as a stream that happens to be bounded."
@@ -2897,7 +2897,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["time travel", "table snapshot", "AT / BEFORE query", "versioned table", "point-in-time restore"],
     domain: "data-engineering",
     short: "Querying or restoring a table as it existed at an earlier version or timestamp, within a retention window.",
-    definition: "Warehouses and open table formats keep the files behind earlier table versions for a retention window, so you can query a table as of a timestamp or snapshot id, diff two versions, or restore after a bad write. That turns many incidents from a full reload into a quick metadata rollback, and it makes reads reproducible by pinning a model or training set to a snapshot. It is not a backup: the window is bounded, retention cleanup permanently removes older versions, and rebuilding a table under the same name cuts off its history.",
+    definition: "Warehouses and open table formats keep the files behind earlier table versions for a retention window, so you can query a table as of a timestamp or snapshot id, diff two versions, or restore after a bad write. That turns many incidents from a full reload into a quick metadata rollback, and it makes reads reproducible by pinning a model or training set to a snapshot. It is not a backup: the window is bounded, retention cleanup permanently removes older versions, and in Snowflake rebuilding a table with `CREATE OR REPLACE` severs live-table history (whereas Delta Lake and Iceberg preserve prior snapshots).",
     voiceLineage: {
       primaryVoice: "Joe Reis · Lakehouse Storage",
       voiceId: "joe-reis",
@@ -2919,7 +2919,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "Recovering from a bad load by rerunning the whole pipeline when a snapshot rollback would take seconds.",
       "Assuming time travel reaches last month after VACUUM or snapshot expiry has already run.",
       "Rolling back a table without rebuilding downstream models built from the bad version.",
-      "Rebuilding tables with `CREATE OR REPLACE` on every run, so point-in-time queries on the live table cannot reach earlier versions."
+      "Rebuilding Snowflake tables with `CREATE OR REPLACE` on every run, which replaces the table object and severs point-in-time queries on the live table (unlike Delta Lake and Iceberg, which preserve prior snapshots)."
     ],
     triggerPhrases: [
       "undo a bad load",
@@ -3141,7 +3141,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     short: "Reading changes from the database's transaction log versus repeatedly querying tables for recently updated rows.",
     definition: "Query-based capture polls a source table with a predicate such as updated_at greater than the last high-water mark, which is easy to set up but misses hard deletes, collapses intermediate updates between polls, and depends on every writer maintaining the timestamp. Log-based CDC tails the database's write-ahead log or binlog and emits every insert, update and delete in commit order with low latency and little load on the tables. Its cost is operational: replication privileges, replication slots or binlog retention that must be monitored, and a plan for initial snapshots and schema changes.",
     voiceLineage: {
-      primaryVoice: "Martin Kleppmann / Joe Reis",
+      primaryVoice: "Martin Kleppmann · Change Data Capture",
       secondaryVoice: "Joe Reis · Ingestion Patterns",
       voiceId: "martin-kleppmann",
       traditionNote: "Bridges the event-log view of databases, where the replication log is the authoritative change stream, with lifecycle ingestion practice that weighs source impact, completeness and operational burden."
@@ -4281,7 +4281,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Parquet Row-Group & Dictionary Encoding",
     aka: ["row group size", "parquet block size", "dictionary encoding", "parquet page size"],
     domain: "data-engineering",
-    short: "Row groups of ~128 MB–1 GB plus dictionary encoding balance predicate pushdown, memory use and scan speed in Parquet.",
+    short: "Row groups of ~64–128 MB (sized to reader workload) plus dictionary encoding balance pushdown, memory and scan speed.",
     definition: "A Parquet file is split into row groups, each holding one column chunk per column with its own min/max statistics, and each chunk is split into pages that may be dictionary encoded. Tiny row groups multiply footer metadata and per-chunk overhead and starve vectorized readers, while huge ones inflate writer and reader memory and make statistics too coarse to skip anything. Dictionary encoding shrinks low-cardinality columns dramatically but falls back to plain encoding once the dictionary page limit is exceeded, so sort order and cardinality both shape file size.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Lakehouse & Storage",
@@ -4289,19 +4289,19 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       traditionNote: "Draws on storage-engine thinking about how on-disk layout decides what a reader can skip and how much it must buffer, where block size is a deliberate trade-off rather than a default."
     },
     typicalValues: [
-      "Row groups of 128 MB–1 GB (parquet-mr `parquet.block.size` defaults to 128 MB), aligned with target file size",
+      "Row groups of 128 MB (Iceberg/parquet-mr default) inside 128–512 MB files; DuckDB favors ~100K–1M rows for pruning and parallelism, while 256 MB–1 GB fits sequential HDFS/object-store full scans",
       "Data pages around 1 MB (`parquet.page.size` default)",
       "Dictionary page limit around 1 MB by default before a column falls back to plain encoding"
     ],
     implementationNotes: [
-      "Match row group size to the target file size so most files hold one or a few row groups.",
+      "Size row groups to your storage and reader workload: ~128 MB (multiple groups per 256–512 MB file) for Iceberg/Spark/Trino or ~100K–1M rows for DuckDB pruning and parallelism, reserving larger groups for sequential full-scan storage.",
       "Sort on filter columns before writing so per-row-group statistics stay narrow.",
       "Inspect output with `pyarrow.parquet.ParquetFile(path).metadata` to verify row group counts, sizes and encodings.",
       "Tune writer memory and row group size together; a large row group per open partition writer can exhaust a task's memory."
     ],
     antiPatterns: [
       "Writing many tiny row groups because each small in-memory batch is flushed as its own group.",
-      "Setting 2 GB row groups while dozens of partition writers run per executor.",
+      "Setting 1–2 GB row groups on selective Iceberg/DuckDB tables or while dozens of partition writers run per executor.",
       "Assuming dictionary encoding applies to a UUID column that silently fell back to plain.",
       "Writing unsorted data and expecting row-group statistics to skip anything."
     ],
@@ -4315,16 +4315,16 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["columnar-vs-row-storage", "metadata-manifest-pruning", "compaction-small-files"],
     relatedTerms: ["file-compression-splittability", "clustering-z-ordering", "memory-spill-to-disk", "acid-table-formats"],
-    promptRule: "Write Parquet with row groups of roughly 128 MB–1 GB aligned to file size, sorted on filter columns, with dictionary encoding for low-cardinality columns.",
-    promptAvoid: "tiny flush-sized row groups, multi-gigabyte row groups, or unsorted writes that defeat statistics.",
+    promptRule: "Size Parquet row groups to the reader workload (~128 MB for Iceberg/Spark or ~100K–1M rows for DuckDB pruning), sorted on filter columns with dictionary encoding.",
+    promptAvoid: "tiny flush-sized row groups, oversized 1–2 GB row groups on selective workloads, or unsorted writes that defeat statistics.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
       caption: "Compare row-group sizes and dictionary settings on predicate pushdown, memory safety, scan throughput and compression.",
       axes: ["Predicate pushdown", "Memory safety", "Scan throughput", "Compression ratio"],
       options: [
         { id: "tiny", label: "5 MB row groups", scores: [70, 95, 30, 50], bestFor: "Small lookup files that are always read whole", avoidWhen: "Large scans or wide tables, where per-chunk overhead dominates" },
-        { id: "balanced", label: "128–512 MB row groups + dictionary", scores: [80, 80, 90, 85], bestFor: "Default for analytic tables scanned by Spark, Trino and warehouses", avoidWhen: "Writers run with very little memory per task" },
-        { id: "huge", label: "2 GB row groups", scores: [40, 25, 85, 85], bestFor: "Rare single-pass full scans", avoidWhen: "Readers filter selectively or many tasks run concurrently" },
+        { id: "balanced", label: "128 MB row groups + dictionary", scores: [85, 85, 90, 85], bestFor: "Default for Iceberg, Spark, Trino and DuckDB analytic tables", avoidWhen: "Writers run with very little memory per task" },
+        { id: "huge", label: "1–2 GB row groups", scores: [40, 25, 85, 85], bestFor: "Rare single-pass sequential HDFS/object-store full scans", avoidWhen: "Readers filter selectively, run DuckDB/Iceberg pruning, or execute many concurrent tasks" },
         { id: "noDict", label: "Balanced size, dictionary off", scores: [80, 80, 85, 45], bestFor: "Very high-cardinality columns such as UUIDs, where dictionaries fall back anyway", avoidWhen: "Columns are low-cardinality, like status or country" }
       ],
       presets: [

@@ -1,19 +1,28 @@
 import { useState } from 'react';
 import type { TreeHierarchySplitConfig } from '../../../data/types';
-import { parseNumeric } from '../engines/math';
+import { parseQuantity } from '../engines/math';
 import { Badge, Controls, Readout, Readouts, Segmented, Summary } from '../kit';
 
 type Root = TreeHierarchySplitConfig['modes'][number]['root'];
 
-/** Roll-up check: do the children sum to their parent? Null when values are not all numeric. */
+/** Roll-up check: do the children sum to their parent? Null when values are not comparable quantities. */
 export function rollup(root: Root): { parent: number; childSum: number; coherent: boolean } | null {
-  const parent = parseNumeric(root.value);
+  const parent = parseQuantity(root.value);
   const kids = root.children ?? [];
   if (parent === null || kids.length < 2) return null;
-  const vals = kids.map((c) => parseNumeric(c.value));
-  if (vals.some((v) => v === null)) return null;
-  const childSum = (vals as number[]).reduce((a, b) => a + b, 0);
-  return { parent, childSum, coherent: Math.abs(childSum - parent) <= Math.max(1e-9, Math.abs(parent) * 0.005) };
+  const parsedKids = kids.map((c) => parseQuantity(c.value));
+  if (parsedKids.some((v) => v === null)) return null;
+  const children = parsedKids as NonNullable<(typeof parsedKids)[number]>[];
+  if (children.some((c) => c.currency !== parent.currency)) return null;
+  if (parent.unitWords > 1 && children.some((c) => c.unit !== parent.unit)) return null;
+  const explicitUnits = new Set([parent.unit, ...children.map((c) => c.unit)].filter(Boolean));
+  if (explicitUnits.size > 1) return null;
+  const childSum = children.reduce((a, b) => a + b.value, 0);
+  return {
+    parent: parent.value,
+    childSum,
+    coherent: Math.abs(childSum - parent.value) <= Math.max(1e-9, Math.abs(parent.value) * 0.005),
+  };
 }
 
 /** Expandable hierarchy (reconciliation, schema shape, metric tree) with a roll-up sum check. */
