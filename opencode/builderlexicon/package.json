@@ -1,0 +1,17 @@
+{
+  "name": "builderlexicon-opencode",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "SKILL.md"
+  ],
+  "description": "OpenCode v2 plugin: the BuilderLexicon remote MCP server and the builderlexicon skill.",
+  "author": "Dave Kim",
+  "license": "MIT"
+}
