@@ -1,6 +1,6 @@
 {
   "name": "davekim917-builderlexicon",
-  "description": "BuilderLexicon: precise data & AI vocabulary for coding agents, as a skill plus a remote MCP server.",
+  "description": "BuilderLexicon: precise data, AI & software engineering vocabulary for coding agents, as a skill plus a remote MCP server.",
   "owner": {
     "name": "Dave Kim"
   },
@@ -8,7 +8,7 @@
     {
       "name": "builderlexicon",
       "source": "./",
-      "description": "Precise data & AI vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key.",
+      "description": "Precise data, AI & software engineering vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key.",
       "version": "1.0.0"
     }
   ]

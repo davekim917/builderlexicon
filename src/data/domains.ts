@@ -1,7 +1,7 @@
 import type { Domain, DomainSlug } from './types';
 
 /**
- * The 12 v2 domains (spec §1 / §5.1), in catalog order. Accents are the spec's WCAG-AA
+ * Domains in catalog order: the 12 v2 domains (spec §1 / §5.1), then post-v3 additions appended. Accents are the spec's WCAG-AA
  * tokens (≥ 4.5:1 on #FFFFFF and #F7F5F0); dark accents are ≥ 4.5:1 on the dark card.
  * tests/schema.test.ts enforces both contrast floors.
  */
@@ -137,6 +137,50 @@ export const DOMAINS: readonly Domain[] = [
     tint: '#FEFCE8',
     accentDark: '#FACC15',
     canonicalVoices: ['sharp-binet', 'peter-fader', 'kohavi-pearl', 'rob-hyndman'],
+  },
+  {
+    id: 'product-management',
+    slug: 'product-management',
+    name: 'Product Management & Data Products',
+    shortName: 'Product Mgmt',
+    description: 'Discovery, prioritization, shaping and shipping — where roadmaps fill with output that never moves an outcome.',
+    accent: '#A21CAF',
+    tint: '#FDF4FF',
+    accentDark: '#F0ABFC',
+    canonicalVoices: ['rachitsky-saarinen', 'torres-singer', 'chad-sanderson', 'brian-balfour-reforge'],
+  },
+  {
+    id: 'frontend-ui-engineering',
+    slug: 'frontend-ui-engineering',
+    name: 'Frontend, UI & Web Performance',
+    shortName: 'Frontend & UI',
+    description: 'Rendering, hydration, motion, accessibility and Core Web Vitals — where generated UIs look done but feel broken.',
+    accent: '#B91C1C',
+    tint: '#FEF2F2',
+    accentDark: '#FCA5A5',
+    canonicalVoices: ['abramov-comeau', 'kowalski-freiberg', 'addy-osmani'],
+  },
+  {
+    id: 'backend-apis-architecture',
+    slug: 'backend-apis-architecture',
+    name: 'Backend, APIs & Application Architecture',
+    shortName: 'Backend & APIs',
+    description: 'API contracts, transactions, overload control and module design — where generated services pass tests and fail under load.',
+    accent: '#4A7012',
+    tint: '#F7FEE7',
+    accentDark: '#B5E07A',
+    canonicalVoices: ['leach-brooker', 'ousterhout-fowler'],
+  },
+  {
+    id: 'systems-design-infra',
+    slug: 'systems-design-infra',
+    name: 'Systems Design, Distributed Infra & Reliability',
+    shortName: 'Systems & Infra',
+    description: 'Replication, consensus, SLOs, observability and failure domains — where systems that work on one box fall over at scale.',
+    accent: '#475569',
+    tint: '#F1F5F9',
+    accentDark: '#CBD5E1',
+    canonicalVoices: ['martin-kleppmann', 'hightower-google-sre', 'charity-majors'],
   },
 ];
 

@@ -12,9 +12,12 @@ import { reframeRequest, searchTerms, sharpenSpec } from '../src/lib/lexicon';
 /**
  * Contract change (v3 PR 2): v3 spec §4.1 budget for the Cmd+K index is < 100 KB gzip at the full
  * 825-term v3 catalog (was 45 KB at the 384-term v2 catalog).
+ * Contract change (PR B): the catalog grows past the founding data/AI domains (frontend, backend,
+ * systems, then queued domain PRs), so the budget rises to 120 KiB (matches ci-guards
+ * BUDGET.indexGz) and the projection targets a 1,000-term planning horizon.
  */
-const CLIENT_INDEX_GZ_BUDGET = 100 * 1024;
-const FULL_CATALOG = 825;
+const CLIENT_INDEX_GZ_BUDGET = 120 * 1024;
+const FULL_CATALOG = 1000;
 const gz = (s: string) => gzipSync(s, { level: 9 }).length;
 
 describe('build-time search index', () => {
@@ -84,7 +87,7 @@ describe('slim client index (spec §5.1 Cmd+K budget)', () => {
     }
   });
 
-  it(`gzips under 100 KiB now and projects under 100 KiB at ${FULL_CATALOG} terms`, () => {
+  it(`gzips under ${CLIENT_INDEX_GZ_BUDGET / 1024} KiB now and projects under it at ${FULL_CATALOG} terms`, () => {
     const bytes = gz(file);
     expect(bytes).toBeLessThan(CLIENT_INDEX_GZ_BUDGET);
     // Linear per-term projection (gzip is sub-linear, so this overestimates the full-catalog size).

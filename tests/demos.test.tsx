@@ -289,9 +289,9 @@ describe('confirmed demo & engine bug regressions', () => {
     return t;
   };
 
-  it('all 144 curve configs have 0 NaN readouts and 0 non-finite series points across defaults and all 2^k min/max endpoints', () => {
+  it('all curve configs have 0 NaN readouts and 0 non-finite series points across defaults and all 2^k min/max endpoints', () => {
     const curveTerms = TERMS.filter((t) => t.demoConfig.archetype === 'curve-slider-sim');
-    expect(curveTerms.length).toBe(144);
+    expect(curveTerms.length).toBeGreaterThanOrEqual(144);
     const failures: string[] = [];
     for (const term of curveTerms) {
       const cfg = term.demoConfig;

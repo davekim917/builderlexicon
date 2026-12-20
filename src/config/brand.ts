@@ -12,7 +12,7 @@ export const BRAND = {
   legacyDomains: ['datalexicon.dev', 'www.datalexicon.dev'] as const,
   tagline: 'Every builder term, shown live.',
   description:
-    'Plain-English definitions, live micro-demos, and agent anti-patterns for builders across data engineering, analytics, experimentation, forecasting, ML, AI, and commercial analytics. Copy terms into your prompt or connect the free remote MCP server so your AI builds it right the first time.',
+    'Plain-English definitions, live micro-demos, and agent anti-patterns for builders across data, AI, software engineering, system design, product, and UX. Copy terms into your prompt or connect the free remote MCP server so your AI builds it right the first time.',
   mcpServerName: 'builderlexicon',
   cliFile: 'builderlexicon.mjs',
   heartsStorageKey: 'builderlexicon:hearted:v1',

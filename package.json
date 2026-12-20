@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "BuilderLexicon \u2014 12-domain data & AI lexicon with live parameterized demos + remote MCP server on Cloudflare Workers.",
+  "description": "BuilderLexicon — data, AI, product & software engineering lexicon with live parameterized demos + remote MCP server on Cloudflare Workers.",
   "scripts": {
     "prepare:bundle": "node scripts/ensure-client-bundle.mjs && npm run build:index --silent",
     "build:client": "vite build",

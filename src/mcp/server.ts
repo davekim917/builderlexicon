@@ -48,7 +48,7 @@ export const TOOLS: ToolDef[] = [
     name: 'list_domains',
     outputSchema: listDomainsOutputSchema,
     title: 'List lexicon domains',
-    description: `List the ${DOMAINS.length} ${BRAND.name} domains with term counts, canonical practitioner voices and up to 3 sample term slugs.`,
+    description: `List every ${BRAND.name} domain with term counts, canonical practitioner voices and up to 3 sample term slugs.`,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => ({
       result: {
@@ -69,7 +69,7 @@ export const TOOLS: ToolDef[] = [
     outputSchema: searchTermsOutputSchema,
     title: 'Search terms',
     description:
-      'Search data & AI terms by keyword, symptom, or alias (e.g. "double count", "lookahead", "churn"). Returns compact summaries (pass slugs to get_term) with totalMatches and hasMore for pagination.',
+      'Search data, AI & software engineering terms by keyword, symptom, or alias (e.g. "double count", "lookahead", "churn"). Returns compact summaries (pass slugs to get_term) with totalMatches and hasMore for pagination.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -210,7 +210,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data & AI vocabulary with implementation notes and agent anti-patterns. For a vague request call reframe_request first and adopt its terms as constraints; before handing back a plan or PR, call sharpen_spec on it. Look up details with get_term. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, AI & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call reframe_request first and adopt its terms as constraints; before handing back a plan or PR, call sharpen_spec on it. Look up details with get_term. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
