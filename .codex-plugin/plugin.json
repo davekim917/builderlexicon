@@ -1,0 +1,39 @@
+{
+  "name": "builderlexicon",
+  "version": "1.0.0",
+  "description": "Precise data & AI vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key.",
+  "author": {
+    "name": "Dave Kim"
+  },
+  "homepage": "https://builderlexicon.com",
+  "repository": "https://github.com/davekim917/builderlexicon",
+  "license": "MIT",
+  "keywords": [
+    "data-engineering",
+    "analytics-engineering",
+    "data-modeling",
+    "ml-engineering",
+    "ai-engineering",
+    "agents",
+    "mcp",
+    "glossary"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "BuilderLexicon",
+    "shortDescription": "Precise data & AI vocabulary and agent anti-patterns, on demand",
+    "longDescription": "Precise data & AI vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key. Reframe vague requests into exact terms, look up implementation notes and typical values, and sharpen specs before shipping.",
+    "developerName": "Dave Kim",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive"
+    ],
+    "websiteURL": "https://builderlexicon.com",
+    "defaultPrompt": [
+      "Reframe this vague data request into exact BuilderLexicon terms before we design it.",
+      "Sharpen this spec with BuilderLexicon and flag the anti-patterns it misses."
+    ],
+    "brandColor": "#161618"
+  }
+}
