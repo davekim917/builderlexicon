@@ -184,6 +184,16 @@ describe('text normalization & stemmer', () => {
     expect(stem('log')).toBe(stem('logging'));
     expect(stem('cancel')).toBe(stem('cancelled'));
     expect(stem('cancel')).toBe(stem('cancelling'));
+    expect(stem('control')).toBe(stem('controlled'));
+    expect(stem('control')).toBe(stem('controlling'));
+    expect(stem('backfill')).toBe(stem('backfilled'));
+    expect(stem('backfill')).toBe(stem('backfilling'));
+    expect(stem('scroll')).toBe(stem('scrolling'));
+    expect(stem('sync')).toBe(stem('synced'));
+    expect(stem('sync')).toBe(stem('syncing'));
+    expect(reframeRequest('I controlled for sessions in the regression').recommendedTerms.map((t) => t.slug)).toContain(
+      'bad-control-post-treatment',
+    );
   });
 });
 

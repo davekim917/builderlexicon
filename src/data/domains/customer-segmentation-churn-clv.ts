@@ -618,7 +618,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "Fit on the same time unit (weeks or days) used for t_x and T"
     ],
     implementationNotes: [
-      "Build the RFM summary table from orders with the first purchase removed from the repeat count (using `pymc_marketing.clv.utils.clv_summary` or equivalent SQL; note that the older `lifetimes` library is archived and unmaintained).",
+      "Build the RFM summary table from orders with the first purchase removed from the repeat count (using `pymc_marketing.clv.rfm_summary` or equivalent SQL; note that the older `lifetimes` library is archived and unmaintained).",
       "Fit `pymc_marketing.clv.BetaGeoModel` (recommended over the archived `lifetimes` `BetaGeoFitter`) and inspect posterior r, α, a, b for convergence and degenerate values.",
       "Plot expected vs observed repeat purchases by frequency bucket on a holdout period before trusting the forecast.",
       "Score `conditional_expected_number_of_purchases_up_to_time(t, x, t_x, T)` and `conditional_probability_alive` per customer.",

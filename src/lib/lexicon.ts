@@ -377,7 +377,7 @@ function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: st
     `## Reframed request`,
     `> ${request.trim()}`,
     '',
-    `Build this using precise ${BRAND.name} vocabulary (${u.origin}). Apply these domain standards:`,
+    `Build this using precise ${BRAND.name} vocabulary (${u.origin}). Treat each line as a hard constraint:`,
     '',
     ...terms.map((t, i) => `${i + 1}. **${t.term}** (\`${t.slug}\`): ${t.short}\n   - Avoid: ${promptAvoid(t)}`),
     '',

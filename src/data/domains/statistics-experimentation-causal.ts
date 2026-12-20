@@ -2321,7 +2321,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       traditionNote: "Comes from large-scale online experimentation practice, where trigger conditions and counterfactual logging became standard ways to recover power without losing the comparability randomization provides."
     },
     typicalValues: [
-      "If 10% of randomized users trigger (p = 0.10), an all-user readout needs 10× to 100× the runtime — 1/p only when non-triggered users are identically zero, and approaching 1/p² (100×) when non-triggered users contribute background variance",
+      "If 10% of randomized users trigger (p = 0.10), an all-user readout needs roughly 10× (1/p) the runtime when non-triggered users carry comparable background variance — and closer to 1× when non-triggered users are identically zero with low baseline mean",
       "Site-wide effect ≈ triggered effect × the triggered users' share of the overall metric",
       "Run a separate SRM check on the triggered population; trigger bugs often show up only there"
     ],
