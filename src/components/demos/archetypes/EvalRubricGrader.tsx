@@ -31,6 +31,7 @@ export default function EvalRubricGrader({ config }: { config: EvalRubricGraderC
   const kappa = cohensKappa(pairs);
   const passed = c.rubricChecks.every((chk, i) => human(c.id, i, chk));
   const score = likert(c.rubricChecks);
+  const isLikertToggle = /likert|1[–-]5/i.test(config.strictModeToggleLabel);
   return (
     <>
       <Controls>
@@ -63,10 +64,16 @@ export default function EvalRubricGrader({ config }: { config: EvalRubricGraderC
             );
           })}
         </ul>
-      ) : (
+      ) : isLikertToggle ? (
         <Panel title="judge · 1–5 Likert" tone="warn">
           <p className="small">
             Judge score <b className="mono tabular">{score} / 5</b>. A single scale hides which criterion failed, so agreement with a human cannot be measured per check.
+          </p>
+        </Panel>
+      ) : (
+        <Panel title="Relaxed / uncalibrated mode" tone="warn">
+          <p className="small">
+            Aggregate judge rating <b className="mono tabular">{score} / 5</b> (strict check disabled: “{config.strictModeToggleLabel}”). Without per-criterion checks, individual failures are collapsed and human–judge agreement cannot be measured per check.
           </p>
         </Panel>
       )}
@@ -78,7 +85,9 @@ export default function EvalRubricGrader({ config }: { config: EvalRubricGraderC
       <Summary tone={binary ? (agreement >= 85 ? 'ok' : 'warn') : 'warn'}>
         {binary
           ? `Binary rubric: human and judge agree on ${agreement.toFixed(0)}% of ${pairs.length} checks (κ = ${kappa.toFixed(2)}); case ${c.id} ${passed ? 'passes' : 'fails'}.`
-          : `Likert mode: the judge gives ${score}/5 with no per-criterion signal to align against human labels.`}
+          : isLikertToggle
+            ? `Likert mode: the judge gives ${score}/5 with no per-criterion signal to align against human labels.`
+            : `Relaxed / uncalibrated mode: the judge collapses criteria into ${score}/5 without per-check alignment against human labels.`}
       </Summary>
     </>
   );

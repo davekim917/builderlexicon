@@ -6,6 +6,7 @@ import { VOICE_IDS } from '../src/data/voices';
 import { TERMS } from '../src/data/terms';
 import { MATRIX } from '../src/app/catalog';
 import { App } from '../src/app/App';
+import { TermDetail } from '../src/app/components/TermDetail';
 import { VoiceFilter } from '../src/app/components/VoiceFilter';
 import { applyDomainChange, applyVoicePick, buildVoiceMatrix, countFor, filterQuery, normalizeFilters, voiceMenu, type DomainChoice, type VoiceChoice } from '../src/lib/voiceFilter';
 
@@ -332,5 +333,38 @@ describe('catalog integration (App home route)', () => {
     expect(pill('All').getAttribute('aria-pressed')).toBe('true');
     expect(cards()).toBe(36);
     expect(window.location.search).toBe('');
+  });
+});
+
+describe('<TermDetail> lineage rendering', () => {
+  const sampleTerm = TERMS.find((t) => t.slug === 'subagent-isolation')!;
+
+  it('omits secondaryVoice when its practitioner is already named in primaryVoice, and renders it when distinct', async () => {
+    const dupTerm = {
+      ...sampleTerm,
+      voiceLineage: {
+        ...sampleTerm.voiceLineage,
+        primaryVoice: 'Thariq Shihipar / Lance Martin · Context Engineering',
+        secondaryVoice: 'Lance Martin · Context Engineering',
+      },
+    };
+    await render(<TermDetail term={dupTerm} origin="https://builderlexicon.com" hearted={false} onToggleHeart={() => undefined} variant="page" headingId="td-dup" />);
+    expect($('.lineage')!.textContent).toBe('Lineage Thariq Shihipar / Lance Martin · Context Engineering');
+
+    if (root) await act(async () => root!.unmount());
+    host?.remove();
+    root = null;
+    host = null;
+
+    const cleanTerm = {
+      ...sampleTerm,
+      voiceLineage: {
+        ...sampleTerm.voiceLineage,
+        primaryVoice: 'Thariq Shihipar · Harness Engineering',
+        secondaryVoice: 'Lance Martin · Context Engineering',
+      },
+    };
+    await render(<TermDetail term={cleanTerm} origin="https://builderlexicon.com" hearted={false} onToggleHeart={() => undefined} variant="page" headingId="td-clean" />);
+    expect($('.lineage')!.textContent).toBe('Lineage Thariq Shihipar · Harness Engineering · Lance Martin · Context Engineering');
   });
 });

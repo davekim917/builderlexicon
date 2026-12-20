@@ -3758,14 +3758,14 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     aka: ["midnight session split", "utm session restart", "campaign change new session", "session splitting", "inflated session count"],
     domain: "product-behavior-analytics",
     short: "Restarting sessions at midnight or on new UTMs inflates sessions and breaks in-session funnels.",
-    definition: "Some analytics tools, notably legacy Universal Analytics, end a session at midnight and start a new one whenever the campaign source changes, in addition to the inactivity timeout. A late-evening shopper who crosses midnight, or a visitor who clicks a second ad or returns from a payment redirect with new parameters, becomes two sessions: session counts rise, session-scoped conversion falls and the purchase is credited to the wrong source. Know your tool's split rules, sessionize in the warehouse on inactivity only where possible, and keep payment and auth redirects from restarting sessions.",
+    definition: "Legacy analytics tools such as Universal Analytics end a session at midnight and start a new one whenever the campaign source changes, whereas GA4 preserves `ga_session_id` across both midnight and mid-visit UTM changes and splits only on inactivity timeout. Under legacy split rules, a late-evening shopper who crosses midnight, or a visitor who clicks a second ad or returns from a payment redirect with new parameters, becomes two sessions: session counts rise, session-scoped conversion falls and the purchase is credited to the wrong source. Know your tool's split rules, sessionize in the warehouse on inactivity only where possible, and keep payment and auth redirects from restarting sessions.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Behavioral instrumentation practice treats session boundaries as a modeling decision that should follow user intent, not calendar or campaign bookkeeping."
     },
     typicalValues: [
-      "Default boundary set to audit: 30-minute inactivity, midnight in the property time zone, campaign or source change",
+      "Boundary rules to audit by tool: legacy Universal Analytics splits at 30-min inactivity, midnight, and new UTMs; GA4 splits on inactivity only (no midnight or UTM split)",
       "Warehouse sessionization on inactivity alone avoids the midnight and campaign splits",
       "Watch for sessions with zero landing pageview, a common symptom of a forced split"
     ],
@@ -3905,12 +3905,12 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       traditionNote: "Behavioral instrumentation practice assumes browser-side signals are lossy by design and anchors identity and key events on first-party server data."
     },
     typicalValues: [
-      "Safari ITP: cookies set via document.cookie expire 7 days after the last write; each visit refreshes the 7 days",
-      "Returns after a gap longer than 7 days on Safari look like new users in client-only tools",
+      "Safari ITP caps document.cookie and CNAME-cloaked subdomain server cookies at 7 days; persistent HTTP cookies require same-origin path proxying (e.g. brand.com/metrics)",
+      "Returns after a gap longer than 7 days on Safari look like new users in client-only or CNAME-cloaked tools",
       "Quantify loss by comparing server-side orders or logins with client-tracked ones per browser"
     ],
     implementationNotes: [
-      "Set the first-party visitor id from your server in an HTTP response, and tie it to the user id at login.",
+      "Set the first-party visitor id from your server via same-origin path proxying (not a CNAME-cloaked third-party subdomain, which Safari ITP still caps at 7 days), and tie it to the user id at login.",
       "Send revenue, signup and login events server-side so they do not depend on the browser.",
       "Report new vs returning and retention split by browser family to expose the Safari gap.",
       "Reconcile client-tracked conversions against the order database and publish the coverage ratio."
@@ -4803,7 +4803,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     short: "Bind product-tool and BI KPIs to one warehouse definition so DAU means one number everywhere.",
     definition: "Product analytics tools, BI dashboards and spreadsheets often compute the same KPI from different inputs: the product tool from its own SDK ingestion, BI from warehouse tables with bot filtering, the board deck from an export. Each applies its own identity rules, filters and time zones, so DAU shows three values and meetings turn into reconciliation sessions. Defining the KPI once in the warehouse or semantic layer, and feeding product tools from it (warehouse-native analytics or synced cohorts and metrics), makes every surface show one governed number with visible lineage.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt · Experiment Telemetry",
+      primaryVoice: "Tristan Handy / dbt Labs · Experiment Telemetry",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering practice defines each metric once in version-controlled code upstream of every consuming tool, so numbers agree by construction rather than by reconciliation."
     },

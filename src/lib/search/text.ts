@@ -27,18 +27,52 @@ export function normalize(text: string): string {
 /** Tiny deterministic suffix stemmer — enough to match cancel/cancels/canceled, forecast/forecasting. */
 export function stem(token: string): string {
   let t = token;
-  if (t.length > 5 && t.endsWith('ing')) t = t.slice(0, -3);
-  else if (t.length > 5 && t.endsWith('ied')) t = t.slice(0, -3) + 'y';
-  else if (t.length > 4 && t.endsWith('ed')) t = t.slice(0, -2);
-  else if (t.length > 4 && t.endsWith('ies')) t = t.slice(0, -3) + 'y';
-  else if (t.length > 3 && t.endsWith('es') && /(ss|x|ch|sh)es$/.test(t)) t = t.slice(0, -2);
-  else if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss') && !t.endsWith('us') && !t.endsWith('is')) t = t.slice(0, -1);
-  if (t.length > 4 && t.endsWith('ll')) t = t.slice(0, -1); // cancell → cancel
+  let strippedIng = false;
+  let strippedEd = false;
+  if (t.length > 5 && t.endsWith('ing')) {
+    const base = t.slice(0, -3);
+    if (/[aeiouy]/.test(base)) {
+      t = base;
+      strippedIng = true;
+    }
+  } else if (t.length > 5 && t.endsWith('ied')) {
+    t = t.slice(0, -3) + 'y';
+  } else if (t.length > 4 && t.endsWith('ed') && !t.endsWith('eed') && t !== 'cuped') {
+    const base = t.slice(0, -2);
+    if (/[aeiouy]/.test(base)) {
+      t = base;
+      strippedEd = true;
+    }
+  } else if (t.length > 4 && t.endsWith('ies')) {
+    t = t.slice(0, -3) + 'y';
+  } else if (t.length > 3 && t.endsWith('es') && /(ss|x|ch|sh)es$/.test(t) && t !== 'caches') {
+    t = t.slice(0, -2);
+  } else if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss') && !t.endsWith('us') && !t.endsWith('is')) {
+    t = t.slice(0, -1);
+  }
+
+  let undoubled = false;
+  if (strippedIng || strippedEd) {
+    if (t.length >= 4 && /([gn])\1$/.test(t)) {
+      t = t.slice(0, -1);
+      undoubled = true;
+    } else if (t.length > 5 && /ell$/.test(t)) {
+      t = t.slice(0, -1);
+      undoubled = true;
+    }
+    if (
+      !undoubled &&
+      (/(?:[^eo]at|creat|ideat|bl|pl|iz|dg|rg|uc|rc|nc|cach|dedup|renam|delet|degrad|ignor|rout|pars)$/.test(t) ||
+        /^[^aeiouy]*[aeiouy][bcdfghjklmnpqrstvz]$/.test(t))
+    ) {
+      t += 'e';
+    }
+  }
   return t;
 }
 
 export function tokens(text: string): string[] {
-  return normalize(text).split(' ').filter(Boolean);
+  return normalize(text).split(/[\s-]+/).filter(Boolean);
 }
 
 /** Word tokens for indexing: split on any non-alphanumeric (so "fanout-join" → fanout, join). */

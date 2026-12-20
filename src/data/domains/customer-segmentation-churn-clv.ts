@@ -282,17 +282,18 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       traditionNote: "Recency and frequency are the core signals in customer-base analysis and probabilistic CLV, with monetary value layered on top."
     },
     typicalValues: [
-      "Each axis scored 1–5 with `NTILE(5)`",
+      "Recency and Monetary scored 1–5 with `NTILE(5)`; bin Frequency by explicit order-count thresholds (e.g. 1, 2, 3, 4–5, 6+) so tied one-time buyers are not split arbitrarily",
       "Recency inverted: fewest days = score 5",
       "Rolling 12-month window; persist segment snapshots"
     ],
     implementationNotes: [
-      "Use quantile bins (NTILE) rather than raw averages to resist outliers.",
+      "Use quantile bins (`NTILE(5)`) for continuous Recency and Monetary to resist outliers, and explicit order-count thresholds for Frequency when one-time buyers dominate (see `rfm-quintile-tie-breaking`).",
       "Invert Recency so the most recent buyers score highest.",
       "Persist historical segment snapshots to track migration between segments."
     ],
     antiPatterns: [
       "Scoring Recency ascending, giving lapsed customers a 5 instead of a 1.",
+      "Using `NTILE(5)` on Frequency when most customers bought once, splitting identical one-time buyers across quintiles.",
       "Using raw averages skewed by extreme B2B/whale outliers instead of quantiles.",
       "Treating RFM cells as stable personas without tracking how customers migrate between them."
     ],
@@ -324,8 +325,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "survivorship-bias",
       "calibration-curve"
     ],
-    promptRule: "Score RFM with NTILE(5) quantiles on a rolling 12-month window, Recency inverted.",
-    promptAvoid: "ascending Recency scores and outlier-skewed averages.",
+    promptRule: "Score Recency (inverted) and Monetary with NTILE(5) quantiles on a rolling 12-month window, and bin Frequency with explicit order-count thresholds when ties dominate.",
+    promptAvoid: "ascending Recency scores, outlier-skewed averages, and NTILE(5) splitting tied one-time buyers.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
       caption: "Recency × frequency cells with average spend. Score recency backwards and lapsed whales are labeled Champions.",
@@ -617,8 +618,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "Fit on the same time unit (weeks or days) used for t_x and T"
     ],
     implementationNotes: [
-      "Build the RFM summary table from orders with the first purchase removed from the repeat count (`lifetimes.utils.summary_data_from_transaction_data` or the equivalent SQL).",
-      "Fit `BetaGeoFitter(penalizer_coef=0.001)` (lifetimes) or the PyMC-Marketing `BetaGeoModel` and inspect r, α, a, b for degenerate values.",
+      "Build the RFM summary table from orders with the first purchase removed from the repeat count (using `pymc_marketing.clv.utils.clv_summary` or equivalent SQL; note that the older `lifetimes` library is archived and unmaintained).",
+      "Fit `pymc_marketing.clv.BetaGeoModel` (recommended over the archived `lifetimes` `BetaGeoFitter`) and inspect posterior r, α, a, b for convergence and degenerate values.",
       "Plot expected vs observed repeat purchases by frequency bucket on a holdout period before trusting the forecast.",
       "Score `conditional_expected_number_of_purchases_up_to_time(t, x, t_x, T)` and `conditional_probability_alive` per customer.",
       "Combine with a Gamma-Gamma spend model and a discount rate to turn expected transactions into CLV."
@@ -684,8 +685,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Compute per-customer `frequency` and `monetary_value` (mean of repeat order values, net of returns) from the same summary table used for BG/NBD.",
       "Check `corr(frequency, monetary_value)` on repeat buyers; if it is material, segment first or use a joint model instead.",
-      "Fit `GammaGammaFitter(penalizer_coef=0.001)` and compare the model's implied population mean with the observed mean order value.",
-      "Use `conditional_expected_average_profit(frequency, monetary_value)` per customer, then multiply by gross margin before any CLV sum."
+      "Fit `pymc_marketing.clv.GammaGammaModel` (recommended over the archived and unmaintained `lifetimes` `GammaGammaFitter`) and compare the model's implied population mean with the observed mean order value.",
+      "Compute expected average spend per customer (`expected_customer_spend` in PyMC-Marketing), then multiply by gross margin before any CLV sum."
     ],
     antiPatterns: [
       "Ranking customers on raw average order value, so a single large order makes a one-time buyer look like a whale.",

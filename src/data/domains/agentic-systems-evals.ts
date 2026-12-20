@@ -735,7 +735,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Load only names and one-line descriptions up front; pull full instructions, schemas and files in when the task needs them.",
     definition: "Progressive disclosure keeps the context window lean by exposing a cheap index first (skill names, tool names, file paths, one-line descriptions) and loading the full body only when the agent decides it is relevant. Each level costs tokens only when used, so an agent can have access to hundreds of capabilities while its working context holds just the few the current task touches. The trade is an extra read step per capability in exchange for higher signal density and less distraction from irrelevant instructions.",
     voiceLineage: {
-      primaryVoice: "Barry Zhang (Anthropic) · Agent Skills",
+      primaryVoice: "Barry Zhang · Agent Skills",
       voiceId: "harness-engineering",
       traditionNote: "Borrows the interface-design idea of revealing detail only when the user needs it and applies it to the model itself, treating the context window as a scarce budget that an index-then-load pattern protects.",
     },
@@ -920,7 +920,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Harness-run scripts fired before or after each tool call that can block, rewrite or give feedback outside the model.",
     definition: "Lifecycle hooks are user-defined commands the agent harness runs at fixed points in the loop, most importantly before a tool call executes and after it returns. A pre-tool hook can inspect the proposed call and deny it with a reason the model sees, while a post-tool hook can run formatters, type checks or tests and feed the result back. Because the harness, not the model, runs them, hooks turn instructions the model might forget into rules that fire every time.",
     voiceLineage: {
-      primaryVoice: "Boris Cherny / Thariq · Harness Engineering",
+      primaryVoice: "Boris Cherny / Thariq Shihipar · Harness Engineering",
       voiceId: "harness-engineering",
       traditionNote: "Carries the middleware and git-hook tradition into agent harnesses, moving must-always-happen behavior out of the prompt and into deterministic code attached to the loop's lifecycle events.",
     },
@@ -1006,7 +1006,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Hand exploratory sub-tasks to subagents with their own context windows and take back only condensed findings.",
     definition: "Subagent isolation delegates a bounded sub-task to a separate agent instance that starts with a fresh context window, does its own searching and reading, and returns a short summary instead of its raw transcript. The lead agent's window stays small and focused on planning and synthesis, while the token-heavy exploration happens in parallel, disposable contexts. The cost is total tokens and some lost detail at each handoff, so the handoff format and the sub-task boundaries decide whether it helps.",
     voiceLineage: {
-      primaryVoice: "Thariq / Lance Martin · Context Engineering",
+      primaryVoice: "Thariq Shihipar · Harness Engineering",
       secondaryVoice: "Lance Martin · Context Engineering",
       voiceId: "harness-engineering",
       traditionNote: "A context-engineering move that treats each window as a scarce working memory and isolates exploration in disposable subcontexts, echoing how map-style jobs keep intermediate state out of the reducer.",
@@ -1095,7 +1095,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Give the agent fast, objective checks (compiler, tests, linters) to run after each change so failures push back before done.",
     definition: "A verification loop makes the agent run objective checks after its own changes and treat their failures as the next input, so type errors and broken tests push back on the work before it is declared finished. The compiler, test runner and linters act as backpressure that the model cannot argue with, which is why coding agents improve sharply when they have them and stall when they do not. The quality of the loop depends on check speed, the precision of error messages and tests that encode the actual intent.",
     voiceLineage: {
-      primaryVoice: "Boris Cherny / Lauren Tan · Harness Engineering",
+      primaryVoice: "Lauren Tan / Boris Cherny · Harness Engineering",
       voiceId: "harness-engineering",
       traditionNote: "Imports the test-driven and continuous-integration habit of fast mechanical feedback into the agent loop, so that correctness signals come from tools the model cannot persuade rather than from its own judgment.",
     },
@@ -1169,7 +1169,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "One call generates, another grades against explicit criteria and returns feedback, repeating until it passes or hits a cap.",
     definition: "The evaluator-optimizer workflow pairs a generator call with an evaluator call that checks the draft against explicit criteria and returns specific feedback, looping until the criteria pass or a round cap is reached. It works when good output is checkable and feedback measurably improves the next draft, as with translation nuance, SQL that must meet stated rules or code that must pass tests. Without concrete criteria the evaluator drifts into style comments or rubber-stamping, and with conflicting criteria the loop oscillates.",
     voiceLineage: {
-      primaryVoice: "Barry Zhang (Anthropic) · Building Effective Agents",
+      primaryVoice: "Barry Zhang · Building Effective Agents",
       voiceId: "harness-engineering",
       traditionNote: "Formalizes the draft-review-revise cycle of human editing as a composable workflow, separating the role that produces from the role that judges so each prompt can be tuned for its job.",
     },
@@ -1437,7 +1437,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Design tools for the model as a user: clear names, distinct jobs, token-efficient responses and errors that teach the fix.",
     definition: "Tool ergonomics treats the agent-computer interface with the same care as a human interface: each tool has a distinct job, a name and description that say when to use it, arguments that are hard to get wrong, and responses sized for a context window. Errors explain the expected format with an example so the next call succeeds, and overlapping tools are merged so selection is unambiguous. Small interface changes such as requiring absolute paths or returning names alongside IDs often move agent success more than prompt tuning does.",
     voiceLineage: {
-      primaryVoice: "Barry Zhang / Thariq · Harness Engineering",
+      primaryVoice: "Barry Zhang / Thariq Shihipar · Harness Engineering",
       voiceId: "harness-engineering",
       traditionNote: "Extends human-computer interaction and poka-yoke mistake-proofing to model users, arguing that tool definitions deserve the design and testing effort usually reserved for prompts.",
     },
@@ -1526,7 +1526,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Workflows run LLM calls along code-defined paths; agents choose their own steps. Use the least autonomy that works.",
     definition: "A workflow orchestrates model calls and tools through paths written in code, such as chains, routers or fixed fan-outs, while an autonomous agent lets the model decide its next action in a loop driven by environment feedback. Workflows are more predictable, cheaper and easier to debug for tasks whose steps are known in advance; agents earn their extra cost and risk only when the steps cannot be predicted. The practical rule is to start with a single well-prompted call, add workflow structure when needed, and grant autonomy last.",
     voiceLineage: {
-      primaryVoice: "Barry Zhang (Anthropic) · Building Effective Agents",
+      primaryVoice: "Barry Zhang · Building Effective Agents",
       voiceId: "harness-engineering",
       traditionNote: "Frames agent design as a spectrum of control, from deterministic orchestration to model-directed loops, and applies the engineering preference for the simplest system that meets the requirement.",
     },
@@ -1641,7 +1641,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "The model alternates a reasoning step, a tool action and an observation until it can answer from evidence it gathered.",
     definition: "ReAct interleaves reasoning traces with actions: the model writes a thought about what it needs, calls a tool, reads the observation, and reasons again until it can answer. Reasoning alone tends to hallucinate facts it never checked, while acting alone collects data without connecting it to the question; the interleaving lets each observation redirect the plan. Most modern tool-calling agents are descendants of this loop, with the thought often carried in the model's own reasoning rather than a printed trace.",
     voiceLineage: {
-      primaryVoice: "Andrew Ng / Barry Zhang · Agent Loops",
+      primaryVoice: "Andrew Ng · Agentic Design Patterns",
       secondaryVoice: "Barry Zhang · Agent Loops",
       voiceId: "andrew-ng",
       traditionNote: "Combines chain-of-thought prompting with tool use into a single observe-think-act cycle, the same feedback structure control systems use to correct course from measurements instead of predictions.",
@@ -1725,7 +1725,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "A lead model decides the sub-tasks at run time, dispatches workers for each, then merges and checks their results.",
     definition: "In the orchestrator-workers pattern a central model inspects the task, decides which sub-tasks are needed, dispatches each to a worker call, and synthesizes the results. Unlike a fixed parallel fan-out, the number and shape of sub-tasks are decided at run time, which suits work such as multi-file code changes or research where scope depends on the input. Its failure modes are over-decomposition, workers colliding on shared state, and a synthesizer that merges results nobody verified.",
     voiceLineage: {
-      primaryVoice: "Barry Zhang (Anthropic) · Multi-Agent",
+      primaryVoice: "Barry Zhang · Multi-Agent",
       voiceId: "harness-engineering",
       traditionNote: "Adapts the scheduler-and-executor split of distributed computing to language models, with the twist that the scheduler itself is a model deciding the decomposition from the input.",
     },
@@ -1815,7 +1815,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Classify the input to a specialized path, and run independent checks or sub-tasks in parallel, then aggregate.",
     definition: "Routing classifies an input and sends it to a specialized prompt, model or tool chain, so each path can be optimized without hurting the others. Parallelization runs independent calls at the same time, either sectioning a task into separate parts or voting with several attempts or checks, and aggregates the results in code. Together they cut latency and cost while keeping each step simple, provided the router has a low-confidence fallback and the aggregation rule is explicit.",
     voiceLineage: {
-      primaryVoice: "Barry Zhang (Anthropic) · Workflows",
+      primaryVoice: "Barry Zhang · Workflows",
       voiceId: "harness-engineering",
       traditionNote: "Brings the dispatcher and scatter-gather patterns of service architectures into LLM workflows, where a classifier picks the path and independent calls run side by side before a deterministic merge.",
     },
@@ -1912,7 +1912,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Pause before consequential, irreversible actions and show a named human the evidence; let low-risk steps run freely.",
     definition: "A human-in-the-loop approval gate pauses an agent before a consequential action, such as moving money, deleting data or sending external messages, and asks a named person to approve with the evidence in view. Gates work when they are rare and informative: they target irreversible or high-impact actions, show the exact call and why the agent proposes it, and record who approved. Gating every step trains reviewers to click through, which removes the protection while keeping the friction.",
     voiceLineage: {
-      primaryVoice: "Boris Cherny / Simon Willison · Safety",
+      primaryVoice: "Boris Cherny · Harness Engineering",
       secondaryVoice: "Simon Willison · Agent Security",
       voiceId: "harness-engineering",
       traditionNote: "Applies the two-person rule and change-approval practice from operations to agents, placing human judgment only where an action is costly to reverse so that attention is not exhausted on routine steps.",
@@ -2000,7 +2000,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Give each agent only the tools, data and network reach its task needs, inside a sandbox, so a hijacked run can do little.",
     definition: "Least-privilege tool scoping limits each agent to the specific tools, credentials, data and network destinations its job requires, and runs code execution inside a sandbox without ambient secrets. Because an agent can be confused or hijacked through its inputs, the realistic security question is what the worst run could do, and scoping bounds that answer in configuration rather than in the prompt. Scopes should be per agent and per task, reviewed like any other access grant.",
     voiceLineage: {
-      primaryVoice: "Simon Willison / Boris Cherny · Agent Security",
+      primaryVoice: "Simon Willison · Agent Security",
       secondaryVoice: "Boris Cherny · Harness Engineering",
       voiceId: "context-security-practitioners",
       traditionNote: "Applies the classic least-privilege principle and process sandboxing to agents, assuming any run may be manipulated and bounding the damage through the capabilities it holds rather than its intentions.",
@@ -2122,7 +2122,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Open JSON-RPC protocol that lets any agent host discover and call a server's tools, read its resources and use its prompts.",
     definition: "The Model Context Protocol standardizes how an agent host connects to external capability servers over JSON-RPC: servers expose tools (callable functions with JSON Schema inputs), resources (readable context such as files or records) and prompts (reusable templates), and clients discover them at run time. One server can then serve many hosts without bespoke integrations. Because tool names, descriptions and schemas are read by the model, they form a versioned contract and an attack surface, so changes need the same compatibility and security review as any API.",
     voiceLineage: {
-      primaryVoice: "Barry Zhang / Thariq · Tool Protocols",
+      primaryVoice: "Barry Zhang / Thariq Shihipar · Tool Protocols",
       voiceId: "harness-engineering",
       traditionNote: "Follows the language-server idea of one protocol between many editors and many language tools, applied to agent hosts and capability servers so integrations are written once and discovered at run time.",
     },
@@ -2586,7 +2586,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Grade agents on the end state they produce and the path they took: right answers can come from unsafe or lucky runs.",
     definition: "Final-outcome evaluation checks whether the agent left the world in the correct state, such as the right database rows, a passing test suite or a correct answer, while trajectory evaluation checks the sequence of tool calls and decisions that got there. Outcome checks are robust to many valid paths and should usually be the primary signal, but they miss destructive detours, wasted steps and answers that were right by luck. Mature agent evals pair an end-state assertion with a few trajectory checks for safety, efficiency and grounding.",
     voiceLineage: {
-      primaryVoice: "Hamel Husain / Lance Martin · Agent Evals",
+      primaryVoice: "Hamel Husain · Agent Evals",
       secondaryVoice: "Lance Martin · Context Engineering",
       voiceId: "huyen-husain-yan-liu",
       traditionNote: "Echoes the process-versus-outcome distinction from decision science and reinforcement learning reward design, applied to agents whose correct end states can hide unsafe or wasteful paths.",
@@ -2662,21 +2662,21 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     aka: ["pass hat k", "all-k-trials success rate", "any-of-k success rate", "agent consistency metric", "agent-reliability-exponent"],
     domain: "agentic-systems-evals",
     short: "pass@k: at least one of k runs succeeds. pass^k: all k succeed. Agents serving users need the second one.",
-    definition: "For a task with per-run success probability p, pass@k = 1 − (1 − p)^k is the chance that at least one of k independent runs succeeds, while pass^k = p^k is the chance that all k succeed. pass@k rises with k and suits settings where a verifier can pick the good attempt, such as code that is tested before use; pass^k falls with k and measures the consistency users experience when every run counts. The gap is large: at 80% per-run success, pass^8 is about 17% while pass@8 is effectively 100%.",
+    definition: "For a task with per-run success probability p, pass@k = 1 − (1 − p)^k is the asymptotic chance that at least one of k independent runs succeeds, while pass^k = p^k is the chance that all k succeed; on finite samples of n runs with c successes, the unbiased hypergeometric estimators are 1 − C(n−c, k)/C(n, k) and C(c, k)/C(n, k). pass@k rises with k and suits settings where a verifier can pick the good attempt, such as code that is tested before use; pass^k falls with k and measures the consistency users experience when every run counts. The gap is large: at 80% per-run success, pass^8 is about 17% while pass@8 is effectively 100%.",
     voiceLineage: {
-      primaryVoice: "Barry Zhang / Hamel Husain · Agent Evals",
+      primaryVoice: "Barry Zhang · Agent Evals",
       secondaryVoice: "Hamel Husain · AI Evals",
       voiceId: "harness-engineering",
-      traditionNote: "Rests on the elementary probability of independent trials, contrasting the any-success metric from code-generation benchmarks with the all-success metric that agent benchmarks adopted to measure consistency.",
+      traditionNote: "Contrasts the pass@k code-generation metric (Chen et al., 2021) with the pass^k agent-consistency metric introduced in τ-bench (Yao et al., 2024), applying finite-sample hypergeometric estimation to multi-trial agent evals.",
     },
     typicalValues: [
-      "pass^k = p^k: at p = 0.8, pass^5 is 32.8% and pass^8 is 16.8%",
+      "Asymptotic pass^k = p^k (at p = 0.8, pass^5 = 32.8%, pass^8 = 16.8%); on small n trials with c successes, use Yao et al.'s (2024, τ-bench) unbiased hypergeometric estimator C(c, k) / C(n, k)",
       "Report pass@k only when a verifier will select among attempts in production",
-      "Run each eval case 3–8 times; the per-case success rate is the p behind both metrics",
+      "Run each eval case 3–8 times; compute finite-sample C(c, k) / C(n, k) rather than plugging c/n into p^k",
     ],
     implementationNotes: [
-      "Run every eval case k times with production sampling settings and record each run's pass or fail.",
-      "Estimate per-case p from the runs and report pass^k for user-facing agents and pass@k only with a verifier.",
+      "Run every eval case n ≥ k times with production sampling settings and record each run's pass or fail (c successes).",
+      "Compute the unbiased hypergeometric estimator pass^k = C(c, k) / C(n, k) (Yao et al., 2024) for user-facing agents and pass@k = 1 − C(n−c, k) / C(n, k) (Chen et al., 2021) only with a verifier.",
       "Break results down by case: a suite average can hide a few cases that pass only sometimes.",
       "Investigate flaky cases with error analysis; inconsistency is usually ambiguous instructions or brittle tools.",
     ],
@@ -3601,7 +3601,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Prompts ask; hooks enforce. Rules that must never break belong in code run on every tool call.",
     definition: "A prompt instruction is a request the model usually follows, while a hook is code the harness runs before or after a tool call that can block, rewrite or annotate it every time. Rules whose violation is costly or irreversible, such as secret scanning, blocking destructive commands or running the formatter, belong in hooks; judgment calls and style preferences belong in prompts. Leaving invariants in prompts means adherence decays as context grows and fails silently on the run that matters.",
     voiceLineage: {
-      primaryVoice: "Boris Cherny · Harness & Context",
+      primaryVoice: "Lauren Tan / Boris Cherny · Harness & Context",
       voiceId: "harness-engineering",
       traditionNote: "Applies the defense-in-depth habit of enforcing policy in code paths rather than documentation, using harness lifecycle events as the enforcement point.",
     },
@@ -4859,7 +4859,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     short: "Append new turns at the end and never edit earlier messages, so the prompt cache keeps hitting.",
     definition: "Prompt caching reuses computation for an unchanged prefix, so an agent that only appends tool results and turns to the end of its message array pays full price only for the new tokens. Editing anything early, such as a timestamp in the system prompt, a reordered tool list or a rewritten old tool result, invalidates the cache from that point on and makes every turn a full-price, slower request. Cache-aware harnesses keep the system prompt and tool list stable, append observations, and place cache breakpoints deliberately.",
     voiceLineage: {
-      primaryVoice: "Thariq · Multi-Agent & Memory",
+      primaryVoice: "Thariq Shihipar · Multi-Agent & Memory",
       voiceId: "harness-engineering",
       traditionNote: "Applies the cost mechanics of KV and prompt caching to harness design, treating an immutable message prefix as a performance contract.",
     },
@@ -6132,7 +6132,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Simon Willison · Agent Security & MCP",
       voiceId: "context-security-practitioners",
-      traditionNote: "Extends prompt-injection analysis to the tool-metadata channel and borrows supply-chain controls such as pinning, lockfiles and change review from package management.",
+      traditionNote: "Coined and demonstrated by Invariant Labs (April 2025) for MCP tool-metadata injection, extending prompt-injection defense with package-management controls such as version pinning, lockfiles and change diffs.",
     },
     typicalValues: [
       "Hash each tool's name, description and schema at approval; block or re-prompt on any change",
@@ -6549,7 +6549,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Simon Willison · Agent Security & MCP",
       voiceId: "context-security-practitioners",
-      traditionNote: "Builds on the dual-LLM proposal for prompt injection and on capability and information-flow control from systems security, as formalized in the CaMeL research design.",
+      traditionNote: "Formalized in the CaMeL design (Debenedetti et al., 2025, Google DeepMind), extending Simon Willison's dual-LLM proposal with capability-based information-flow tracking from systems security.",
     },
     typicalValues: [
       "Plan fixed from trusted input only; untrusted data cannot add or reorder steps",

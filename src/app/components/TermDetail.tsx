@@ -7,6 +7,19 @@ import { DemoRenderer } from '../../components/demos/DemoRenderer';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import { CopyButton, DomainPill, HeartButton, domainStyle } from './ui';
 
+function lineageLabel(primaryVoice: string, secondaryVoice?: string): string {
+  if (!secondaryVoice) return primaryVoice;
+  const extractNames = (tag: string) =>
+    tag
+      .split(' · ')[0]
+      .split(' / ')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+  const primaryNames = new Set(extractNames(primaryVoice));
+  if (extractNames(secondaryVoice).some((name) => primaryNames.has(name))) return primaryVoice;
+  return `${primaryVoice} · ${secondaryVoice}`;
+}
+
 export function TermDetail({
   term,
   origin,
@@ -51,8 +64,7 @@ export function TermDetail({
         )}
         <p className="detail-def">{term.definition}</p>
         <p className="lineage mono" title={getVoice(lineage.voiceId)?.practitioners}>
-          <span className="lineage-tag">Lineage</span> {lineage.primaryVoice}
-          {lineage.secondaryVoice ? ` · ${lineage.secondaryVoice}` : ''}
+          <span className="lineage-tag">Lineage</span> {lineageLabel(lineage.primaryVoice, lineage.secondaryVoice)}
         </p>
         <p className="lineage-note small muted">{lineage.traditionNote}</p>
       </header>

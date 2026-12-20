@@ -11,7 +11,7 @@ export default function DistributionDriftLab({ config }: { config: DistributionD
   const total = config.baselineBins.reduce((a, b) => a + b, 0);
   const ref = config.baselineBins.map((b) => b / total);
   const cur = transform(config.baselineBins, values);
-  const stat = driftStat(config.statLabel, ref, cur);
+  const stat = driftStat(config.statLabel, ref, cur, config.binLabels);
   const alert = Math.abs(stat) >= config.alertThreshold;
   const hasConcept = (config.toggles ?? []).some((t) => t.id === 'conceptShift');
   const acc = illustrativeAccuracy(psi(ref, cur), Boolean(flags.conceptShift));

@@ -5,9 +5,11 @@ import { TERMS } from '../src/data/terms';
 import type { DemoConfig } from '../src/data/types';
 import { ARCHETYPE_FIXTURES, DemoRenderer } from '../src/components/demos';
 import { STAT_CALCULATORS, peekingFpr, falsePositiveRisk } from '../src/components/demos/engines/calculators';
-import { CURVE_FORMULAS } from '../src/components/demos/engines/curves';
+import { CURVE_FORMULAS, resolveParams } from '../src/components/demos/engines/curves';
 import { crps, driftStat, psi, transform } from '../src/components/demos/engines/drift';
+import { parseNumeric } from '../src/components/demos/engines/math';
 import { cohensKappa } from '../src/components/demos/archetypes/EvalRubricGrader';
+import { fmtVal } from '../src/components/demos/archetypes/CurveSliderSim';
 import { rankCandidates } from '../src/components/demos/archetypes/VectorRetrievalLab';
 import { rollup } from '../src/components/demos/archetypes/TreeHierarchySplit';
 import { weightedFit } from '../src/components/demos/archetypes/ArchitectureTradeoffDial';
@@ -277,5 +279,211 @@ describe('demo engines compute the right numbers', () => {
     const dial = ARCHETYPE_FIXTURES['architecture-tradeoff-dial'].config;
     expect(weightedFit(dial, [100, 0, 0, 0])[0].option.id).toBe('sw1');
     expect(weightedFit(dial, [0, 100, 0, 0])[0].option.id).toBe('sw3');
+  });
+});
+
+describe('confirmed demo & engine bug regressions', () => {
+  const termBySlug = (slug: string) => {
+    const t = TERMS.find((x) => x.slug === slug);
+    if (!t) throw new Error(`missing term ${slug}`);
+    return t;
+  };
+
+  it('all 144 curve configs have 0 NaN readouts and 0 non-finite series points across defaults and all 2^k min/max endpoints', () => {
+    const curveTerms = TERMS.filter((t) => t.demoConfig.archetype === 'curve-slider-sim');
+    expect(curveTerms.length).toBe(144);
+    const failures: string[] = [];
+    for (const term of curveTerms) {
+      const cfg = term.demoConfig;
+      if (cfg.archetype !== 'curve-slider-sim') continue;
+      const formula = CURVE_FORMULAS[cfg.formulaId];
+      const ctx = { xRange: cfg.xRange, sliderIds: cfg.sliders.map((s) => s.id) };
+      const defaults = Object.fromEntries(cfg.sliders.map((s) => [s.id, s.defaultValue]));
+      const states: Array<{ name: string; vals: Record<string, number> }> = [{ name: 'default', vals: defaults }];
+      const k = cfg.sliders.length;
+      for (let mask = 0; mask < 1 << k; mask++) {
+        const vals: Record<string, number> = {};
+        const label: string[] = [];
+        for (let i = 0; i < k; i++) {
+          const s = cfg.sliders[i];
+          vals[s.id] = mask & (1 << i) ? s.max : s.min;
+          label.push(`${s.id}=${vals[s.id]}`);
+        }
+        states.push({ name: label.join(','), vals });
+      }
+      for (const st of states) {
+        const p = resolveParams(formula, st.vals);
+        for (const s of formula.series(p, ctx)) {
+          for (const [x, y] of s.points) {
+            if (!Number.isFinite(x) || !Number.isFinite(y)) {
+              failures.push(`${term.slug} [${st.name}] series ${s.id}: (${x}, ${y})`);
+              break;
+            }
+          }
+        }
+        for (const r of cfg.readouts) {
+          const v = formula.readouts[r.id](p, ctx);
+          if (Number.isNaN(v)) failures.push(`${term.slug} [${st.name}] readout ${r.id} = NaN`);
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+    expect(fmtVal(NaN, '%')).toBe('—');
+    expect(fmtVal(Infinity, 'ms')).toBe('∞');
+    expect(fmtVal(-Infinity, 'ms')).toBe('-∞');
+  });
+
+  it('cuped-variance mde slider recomputes required sample size and comparison bars', async () => {
+    const c = STAT_CALCULATORS['cuped-variance'];
+    const base = c.compute({ ...c.params, rho: 0.65, baselineN: 20000, mde: 2 }, { enableCuped: true });
+    const tighter = c.compute({ ...c.params, rho: 0.65, baselineN: 20000, mde: 1 }, { enableCuped: true });
+    expect(base.readouts[1].value).toBe('11,550');
+    expect(tighter.readouts[1].value).toBe('46,200');
+    expect(tighter.bars?.[0].display).toBe('80,000');
+
+    const cfg = termBySlug('incrementality-geo-lift').demoConfig;
+    const m = await mount(cfg);
+    const beforeReadout = m.host.querySelectorAll('.readout-value')[1]?.textContent;
+    const ranges = Array.from(m.host.querySelectorAll<HTMLInputElement>('input[type=range]'));
+    // Second slider on incrementality-geo-lift is mde (default 3%).
+    await act(async () => setValue(ranges[1], '1.5'));
+    const afterReadout = m.host.querySelectorAll('.readout-value')[1]?.textContent;
+    expect(afterReadout).not.toBe(beforeReadout);
+    await m.cleanup();
+  });
+
+  it('TreeHierarchySplit ignores identifier and multi-value labels while catching true numeric incoherence', () => {
+    expect(parseNumeric('order O-1, total 300')).toBeNull();
+    expect(parseNumeric('P10 823 · P50 1,000 · P90 1,177')).toBeNull();
+    expect(parseNumeric('75 TB · index 6')).toBeNull();
+    expect(parseNumeric('−3.5%')).toBe(-3.5);
+    expect(parseNumeric('$12.4M')).toBe(12_400_000);
+
+    const nested = termBySlug('nested-struct-array-modeling').demoConfig;
+    if (nested.archetype !== 'tree-hierarchy-split') throw new Error('unexpected archetype');
+    expect(rollup(nested.modes[0].root)).toBeNull();
+
+    const prob = termBySlug('probabilistic-reconciliation-samples').demoConfig;
+    if (prob.archetype !== 'tree-hierarchy-split') throw new Error('unexpected archetype');
+    for (const mode of prob.modes) expect(rollup(mode.root)).toBeNull();
+
+    const tiers = termBySlug('metric-certification-tiers').demoConfig;
+    if (tiers.archetype !== 'tree-hierarchy-split') throw new Error('unexpected archetype');
+    expect(rollup(tiers.modes.find((x) => x.id === 'agent')!.root)).toBeNull();
+
+    const hier = termBySlug('hierarchical-reconciliation').demoConfig;
+    if (hier.archetype !== 'tree-hierarchy-split') throw new Error('unexpected archetype');
+    expect(rollup(hier.modes[0].root)).toMatchObject({ parent: 1000, childSum: 1065, coherent: false });
+  });
+
+  it('bayesian-beta-update clamps conversions <= visitors in both math and slider UI', async () => {
+    const c = STAT_CALCULATORS['bayesian-beta-update'];
+    const clamped = c.compute({ ...c.params, visitorsA: 50, conversionsA: 2000, visitorsB: 500, conversionsB: 345 }, {});
+    expect(clamped.detail).not.toContain('2,000/50');
+    expect(clamped.detail).toContain('50/50');
+
+    const cfg = termBySlug('self-consistency-majority-voting').demoConfig;
+    const m = await mount(cfg);
+    const ranges = Array.from(m.host.querySelectorAll<HTMLInputElement>('input[type=range]'));
+    // Lower visitorsA below default conversionsA (310) to 50: conversionsA must clamp to <= 50.
+    await act(async () => setValue(ranges[0], '50'));
+    expect(Number(ranges[1].value)).toBeLessThanOrEqual(50);
+    expect(m.body()).not.toContain('310/50');
+    expect(m.body()).toContain('50/50');
+    await m.cleanup();
+  });
+
+  it('VectorRetrievalLab computes true RRF (k=60) rankings and defaults to RRF on RRF demos', async () => {
+    const cfg = termBySlug('reciprocal-rank-fusion-rrf').demoConfig;
+    if (cfg.archetype !== 'vector-retrieval-lab') throw new Error('unexpected archetype');
+    const cands = cfg.queries[0].candidates;
+    // Construct a rank-vs-score test where linear blend and RRF pick different top-1 winners:
+    // x has huge BM25 (0.99, rank 1) and terrible dense (0.01, rank 3); y is rank 2 in both (0.50, 0.50); z is rank 3 BM25 (0.01) & rank 1 dense (0.99).
+    // With k = 60, RRF at alpha = 0.5 gives x: 1/61 + 1/63 = 0.0322665, y: 2/62 = 0.032258, wait—for 4 items where y is rank 2 in both and x is rank 1 + rank 4:
+    // y = 2/62 = 0.032258 > x = 1/61 + 1/64 = 0.032018, whereas linear (0.5*0.99 + 0.5*0.01 = 0.50) ties or beats y = 0.45!
+    const synth = [
+      { id: 'x', snippet: 'x', bm25Score: 0.99, denseScore: 0.01, rerankScore: 0.5, relevant: false },
+      { id: 'y', snippet: 'y', bm25Score: 0.45, denseScore: 0.47, rerankScore: 0.9, relevant: true },
+      { id: 'z', snippet: 'z', bm25Score: 0.40, denseScore: 0.40, rerankScore: 0.4, relevant: false },
+      { id: 'w', snippet: 'w', bm25Score: 0.01, denseScore: 0.99, rerankScore: 0.3, relevant: false },
+    ];
+    expect(rankCandidates(synth, 0.5, 1, false, 'linear').ranked[0].c.id).toBe('w');
+    const rrfRes = rankCandidates(synth, 0.5, 1, false, 'rrf');
+    expect(rrfRes.ranked[0].c.id).toBe('y');
+    expect(rrfRes.ranked[0].score).toBeCloseTo(2 / 62, 6);
+
+    const liveRrf = rankCandidates(cands, 0.5, 3, false, 'rrf');
+    expect(liveRrf.ranked.map((x) => x.c.id)).toEqual(['a', 'c', 'd']);
+    expect(liveRrf.precision).toBe(100);
+
+    const m = await mount(cfg);
+    expect(m.body()).toMatch(/rrf/i);
+    await m.cleanup();
+  });
+
+  it('ArchitectureTradeoffDial syncs priority weights on mount and preset clicks and treats ties as aligned', async () => {
+    const cfg = ARCHETYPE_FIXTURES['architecture-tradeoff-dial'].config;
+    const m = await mount(cfg);
+    // Initial preset opens aligned (no mismatch warning).
+    expect(m.host.querySelector('.demo-summary')?.getAttribute('data-tone')).toBe('ok');
+    const pills = Array.from(m.host.querySelectorAll<HTMLButtonElement>('.preset-row button'));
+    for (const pill of pills) {
+      await act(async () => pill.click());
+      expect(m.host.querySelector('.demo-summary')?.getAttribute('data-tone')).toBe('ok');
+    }
+    await m.cleanup();
+
+    // Tie case: two options with identical top score must NOT flag a disagreement warning.
+    const tiedCfg = {
+      ...cfg,
+      options: [
+        { id: 'o1', label: 'Option 1', scores: [80, 80, 80, 80], bestFor: 'a', avoidWhen: 'b' },
+        { id: 'o2', label: 'Option 2', scores: [80, 80, 80, 80], bestFor: 'c', avoidWhen: 'd' },
+      ],
+      presets: [{ id: 'p1', label: 'Preset 1', recommendedOptionId: 'o2', rationale: 'tied' }],
+    };
+    const mTie = await mount(tiedCfg);
+    expect(mTie.host.querySelector('.demo-summary')?.getAttribute('data-tone')).toBe('ok');
+    await mTie.cleanup();
+  });
+
+  it('EvalRubricGrader avoids hardcoded 1–5 Likert copy when strictModeToggleLabel is unrelated', async () => {
+    const nonLikert = termBySlug('hallucination-faithfulness-vs-factuality').demoConfig;
+    const m1 = await mount(nonLikert);
+    const toggle1 = m1.host.querySelector<HTMLButtonElement>('button[role="switch"]')!;
+    await act(async () => toggle1.click());
+    expect(m1.body()).not.toMatch(/1[–-]5 Likert|Likert mode/i);
+    expect(m1.body()).toMatch(/Relaxed \/ uncalibrated mode/i);
+    await m1.cleanup();
+
+    const likertCfg = termBySlug('llm-as-a-judge').demoConfig;
+    const m2 = await mount(likertCfg);
+    const toggle2 = m2.host.querySelector<HTMLButtonElement>('button[role="switch"]')!;
+    await act(async () => toggle2.click());
+    expect(m2.body()).toMatch(/1–5 Likert/);
+    await m2.cleanup();
+  });
+
+  it('DistributionDriftLab computes Mean Shift % from numeric bin midpoints and guards zero-mean baselines', () => {
+    const heavy = termBySlug('power-law-heavy-tail-clt').demoConfig;
+    if (heavy.archetype !== 'distribution-drift-lab') throw new Error('unexpected archetype');
+    const shiftHeavy = driftStat('Mean Shift %', heavy.baselineBins, transform(heavy.baselineBins, { tailInflate: 1 }), heavy.binLabels);
+    expect(shiftHeavy).toBeGreaterThan(100);
+
+    const wc = termBySlug('winner-curse-magnitude-error').demoConfig;
+    if (wc.archetype !== 'distribution-drift-lab') throw new Error('unexpected archetype');
+    const shiftWc = driftStat('Mean Shift %', wc.baselineBins, transform(wc.baselineBins, { truncateBelow: 5 }), wc.binLabels);
+    expect(shiftWc).toBeCloseTo(156.0, 0);
+
+    // Zero-mean baseline must return a finite number (no NaN / Infinity).
+    const symBins = [10, 20, 40, 20, 10];
+    const symLabels = ['−2%', '−1%', '0%', '+1%', '+2%'];
+    const zeroMeanShift = driftStat('Mean Shift %', symBins, transform(symBins, { meanShift: 1 }), symLabels);
+    expect(Number.isFinite(zeroMeanShift)).toBe(true);
+    expect(zeroMeanShift).toBeGreaterThan(0);
+
+    // Non-numeric labels gracefully fall back to ordinal positions.
+    const ordShift = driftStat('Mean Shift %', [38, 30, 22, 14, 10, 6], transform([38, 30, 22, 14, 10, 6], { truncateBelow: 2 }), ['A', 'B', 'C', 'D', 'E', 'F']);
+    expect(ordShift).toBeGreaterThan(15);
   });
 });

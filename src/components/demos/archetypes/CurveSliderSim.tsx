@@ -5,7 +5,10 @@ import { clamp, fmtSmart } from '../engines/math';
 import { Controls, Readout, Readouts, Slider, Summary, Svg, linePath } from '../kit';
 
 const defaults = (c: CurveSliderSimConfig) => Object.fromEntries(c.sliders.map((s) => [s.id, s.defaultValue]));
-const fmtVal = (v: number, unit?: string) => (Number.isFinite(v) ? `${fmtSmart(v)}${unit ? (unit === '%' || unit === 'x' || unit === 'k' ? unit : ` ${unit}`) : ''}` : '∞');
+export const fmtVal = (v: number, unit?: string) => {
+  if (!Number.isFinite(v)) return Number.isNaN(v) ? '—' : v < 0 ? '-∞' : '∞';
+  return `${fmtSmart(v)}${unit ? (unit === '%' || unit === 'x' || unit === 'k' ? unit : ` ${unit}`) : ''}`;
+};
 
 /** Continuous 1–3 series chart driven by a named formula, with live KPI readouts. */
 export default function CurveSliderSim({ config }: { config: CurveSliderSimConfig }) {

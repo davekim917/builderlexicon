@@ -1096,14 +1096,14 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     aka: ["expected value framework", "cost matrix", "misclassification costs", "expected cost of errors"],
     domain: "machine-learning-deep-learning",
     short: "Price each confusion-matrix cell and pick the threshold that minimizes expected cost, not the default 0.5.",
-    definition: "A confusion matrix counts true positives, false negatives, false positives and true negatives at one decision threshold; attaching a business cost or value to each cell turns it into an expected-value calculation. With calibrated probabilities, the cost-minimizing rule flags a case when its probability exceeds the cost of acting divided by the cost of missing, which for cheap reviews and expensive misses is far below 0.5. Moving the threshold trades cells against each other, so the right operating point depends on prices and capacity, not on accuracy.",
+    definition: "A confusion matrix counts true positives, false negatives, false positives and true negatives at one decision threshold; attaching a business cost or value to each cell turns it into an expected-value calculation. With calibrated probabilities, Elkan's general optimal threshold is `p* = (C_FP − C_TN) / ((C_FP − C_TN) + (C_FN − C_TP))`, which simplifies to `p > c_act / c_miss` in the special case where a fixed action cost is paid on every flagged case (TP and FP) and acting prevents the full miss cost. Moving the threshold trades cells against each other, so the right operating point depends on prices and capacity, not on accuracy.",
     voiceLineage: {
       primaryVoice: "Andrew Ng · ML Diagnostics",
       voiceId: "andrew-ng",
       traditionNote: "Draws on decision theory as used in machine learning diagnostics, where a classifier's errors are priced so that model choice and threshold choice follow from expected cost rather than a symmetric accuracy score."
     },
     typicalValues: [
-      "Cost-minimizing threshold with calibrated scores: flag when p > cost of acting / cost of a miss (here 5 / 150 ≈ 0.033)",
+      "General Elkan (2001) threshold: p* = (C_FP − C_TN) / ((C_FP − C_TN) + (C_FN − C_TP)); when C_TP = C_FP = c_act, C_FN = c_miss and C_TN = 0, this simplifies to p > c_act / c_miss (here 5 / 150 ≈ 0.033)",
       "Check the threshold against operational capacity, for example the review team's daily case limit",
       "Recompute the threshold whenever costs, prevalence or calibration change"
     ],
@@ -1651,7 +1651,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     short: "Learn representations from unlabeled data by predicting hidden parts of it, then fine-tune on a few labels.",
     definition: "Self-supervised pretraining creates its own training signal from unlabeled data, for example by masking tokens or image patches and predicting them, predicting the next token, or pulling two augmented views of the same item together. The resulting encoder captures structure that transfers to downstream tasks, so a small labeled set can fine-tune it to accuracy that would otherwise need far more labels. The pretext task and data curation decide what is learned: weak augmentations invite shortcuts, and benchmark data that leaks into the pretraining corpus inflates downstream scores.",
     voiceLineage: {
-      primaryVoice: "Andrej Karpathy / Andrew Ng",
+      primaryVoice: "Andrej Karpathy · Representation Learning",
       secondaryVoice: "Andrew Ng · Deep Learning",
       voiceId: "andrej-karpathy",
       traditionNote: "Comes from the deep learning shift toward learning from raw unlabeled data at scale, where predicting masked or future content became the pretraining step behind modern language and vision models."
@@ -2363,7 +2363,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     short: "Ship a rule or simple model first to set the bar, validate the pipeline, and learn whether ML is worth it.",
     definition: "Before building a complex model, a simple baseline such as a business rule, a popularity ranking or a logistic regression on a handful of features sets the bar any model must clear and exercises the data, serving and monitoring pipeline end to end. Many problems turn out to be mostly solved by the baseline, and when they are not, the gap between baseline and model is the honest measure of what ML adds. The baseline stays useful later as a fallback during outages and as a sanity check when a complex model regresses.",
     voiceLineage: {
-      primaryVoice: "Chip Huyen / Andrew Ng",
+      primaryVoice: "Chip Huyen · ML Systems",
       secondaryVoice: "Andrew Ng · Practical ML",
       voiceId: "huyen-husain-yan-liu",
       traditionNote: "Comes from production ML and applied machine learning practice, which treats a simple baseline as the first deliverable because it validates the pipeline and makes the value of complexity measurable."

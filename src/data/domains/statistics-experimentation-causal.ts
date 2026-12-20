@@ -2321,7 +2321,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       traditionNote: "Comes from large-scale online experimentation practice, where trigger conditions and counterfactual logging became standard ways to recover power without losing the comparability randomization provides."
     },
     typicalValues: [
-      "If 10% of randomized users trigger, an all-user readout needs roughly 10× the runtime for the same triggered effect",
+      "If 10% of randomized users trigger (p = 0.10), an all-user readout needs 10× to 100× the runtime — 1/p only when non-triggered users are identically zero, and approaching 1/p² (100×) when non-triggered users contribute background variance",
       "Site-wide effect ≈ triggered effect × the triggered users' share of the overall metric",
       "Run a separate SRM check on the triggered population; trigger bugs often show up only there"
     ],
@@ -4752,7 +4752,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "Score deviations with mean absolute deviation or chi-square, then drill into the digits and sources that deviate"
     ],
     implementationNotes: [
-      "Extract the leading digit with `LEFT(CAST(ABS(amount) AS VARCHAR), 1)` after removing zeros and nulls.",
+      "Extract the first non-zero significant digit with `FLOOR(ABS(amount) / POWER(10, FLOOR(LOG10(ABS(amount)))))` after filtering `amount <> 0 AND amount IS NOT NULL`, so sub-1 decimals like `0.045` yield `4` instead of `'0'`.",
       "Compare observed digit shares with log10(1 + 1/d) and compute MAD or chi-square.",
       "Slice by source system, vendor or employee to localize deviations.",
       "Exclude bounded, assigned or price-point fields where Benford does not apply."

@@ -15,11 +15,11 @@ export const VOICES: readonly Voice[] = [
   { id: 'kohavi-pearl', label: 'Kohavi · Pearl', practitioners: 'Ron Kohavi & Judea Pearl', tradition: 'Trustworthy online controlled experiments and causal inference with DAGs.', primaryDomain: 'statistics-experimentation-causal', descriptor: 'A/B tests & causal DAGs' },
   { id: 'rob-hyndman', label: 'Rob Hyndman', practitioners: 'Rob Hyndman', tradition: 'Forecasting principles: decomposition, ETS/ARIMA, time-series CV, reconciliation and honest intervals.', primaryDomain: 'forecasting-time-series', descriptor: 'Forecasting & time series' },
   { id: 'huyen-husain-yan-liu', label: 'Huyen · Husain · Yan · Liu', practitioners: 'Chip Huyen, Hamel Husain, Eugene Yan, Jason Liu', tradition: 'Production ML and LLM systems: retrieval, structured outputs, error-analysis-first evals.', primaryDomain: 'ai-engineering-llms', descriptor: 'ML systems, RAG & AI evals' },
-  { id: 'harness-engineering', label: 'Harness Engineering', practitioners: 'Barry Zhang (Anthropic), Boris Cherny, Thariq, Lauren Tan', tradition: 'Agent harness engineering: progressive disclosure, skills, hooks, subagents and verification loops.', primaryDomain: 'agentic-systems-evals', descriptor: 'Skills, hooks & agent loops' },
+  { id: 'harness-engineering', label: 'Harness Engineering', practitioners: 'Barry Zhang, Boris Cherny, Thariq Shihipar, Lauren Tan', tradition: 'Agent harness engineering: progressive disclosure, skills, hooks, subagents and verification loops.', primaryDomain: 'agentic-systems-evals', descriptor: 'Skills, hooks & agent loops' },
   { id: 'context-security-practitioners', label: 'Willison · Martin', practitioners: 'Simon Willison & Lance Martin', tradition: 'Context engineering (write, select, compress, isolate) and prompt-injection trust boundaries.', primaryDomain: 'agentic-systems-evals', descriptor: 'Context isolation & prompt security' },
-  { id: 'peter-fader', label: 'Peter Fader', practitioners: 'Peter Fader', tradition: 'Customer centricity, the customer-base audit and probabilistic CLV models.', primaryDomain: 'customer-segmentation-churn-clv', descriptor: 'Customer base audits & CLV' },
+  { id: 'peter-fader', label: 'Peter Fader', practitioners: 'Peter Fader & Bruce Hardie', tradition: 'Customer centricity, the customer-base audit and probabilistic CLV models.', primaryDomain: 'customer-segmentation-churn-clv', descriptor: 'Customer base audits & CLV' },
   { id: 'brian-balfour-reforge', label: 'Brian Balfour / Reforge', practitioners: 'Brian Balfour / Reforge', tradition: 'Growth loops, activation and habit moments, retention curves, behavioral instrumentation.', primaryDomain: 'product-behavior-analytics', descriptor: 'Growth loops, retention & funnels' },
-  { id: 'sharp-binet', label: 'Sharp · Binet', practitioners: 'Byron Sharp & Les Binet', tradition: 'Evidence-based marketing effectiveness: availability, brand vs. activation, share of voice, MMM.', primaryDomain: 'ecommerce-retail-marketing-analytics', descriptor: 'Brand growth, MMM & attribution' },
+  { id: 'sharp-binet', label: 'Sharp · Binet', practitioners: 'Byron Sharp; Les Binet & Peter Field', tradition: 'Evidence-based marketing effectiveness across two distinct traditions: Byron Sharp (availability, penetration) and Les Binet & Peter Field (brand vs. activation, share of voice, MMM).', primaryDomain: 'ecommerce-retail-marketing-analytics', descriptor: 'Brand growth, MMM & attribution' },
 ];
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as VoiceId[];
@@ -77,6 +77,7 @@ const PERSON_TO_VOICE: Readonly<Record<string, VoiceId>> = {
   'Barry Zhang': 'harness-engineering',
   'Barry Zhang (Anthropic)': 'harness-engineering',
   'Boris Cherny': 'harness-engineering',
+  'Thariq Shihipar': 'harness-engineering',
   'Thariq': 'harness-engineering',
   'Lauren Tan': 'harness-engineering',
   'Simon Willison': 'context-security-practitioners',

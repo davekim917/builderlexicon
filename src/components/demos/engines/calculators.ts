@@ -161,9 +161,13 @@ export const STAT_CALCULATORS: Readonly<Record<StatCalculatorId, StatCalculator>
     toggles: { enableCuped: true },
     compute: (p, f) => {
       const on = Boolean(f.enableCuped);
+      const refMde = Math.max(0.1, p.refMde ?? 2);
+      const mde = Math.max(0.1, p.mde);
+      const unadjustedN = p.baselineN * (refMde / mde) ** 2;
       const factor = on ? 1 - clamp(p.rho, 0, 0.99) ** 2 : 1;
-      const n = p.baselineN * factor;
+      const n = unadjustedN * factor;
       const pass = on && 1 - factor >= 0.2;
+      const barMax = Math.max(p.baselineN, unadjustedN);
       return {
         pass,
         readouts: [
@@ -172,11 +176,11 @@ export const STAT_CALCULATORS: Readonly<Record<StatCalculatorId, StatCalculator>
           { label: 'Speed-up', value: `${(1 / factor).toFixed(2)}×` },
         ],
         detail: on
-          ? `With ρ = ${p.rho.toFixed(2)}, CUPED keeps ${pct(factor * 100, 0)} of the variance: ${int(n)} users per variant instead of ${int(p.baselineN)} for the same ${pct(p.mde)} MDE.`
-          : `Unadjusted: ${int(p.baselineN)} users per variant to detect a ${pct(p.mde)} effect.`,
+          ? `With ρ = ${p.rho.toFixed(2)}, CUPED keeps ${pct(factor * 100, 0)} of the variance: ${int(n)} users per variant instead of ${int(unadjustedN)} for the same ${pct(p.mde)} MDE.`
+          : `Unadjusted: ${int(unadjustedN)} users per variant to detect a ${pct(p.mde)} effect.`,
         bars: [
-          { label: 'Unadjusted', value: p.baselineN, max: p.baselineN, display: int(p.baselineN), tone: 'accent' },
-          { label: on ? 'With CUPED' : 'CUPED off', value: n, max: p.baselineN, display: int(n), tone: pass ? 'ok' : 'warn' },
+          { label: 'Unadjusted', value: unadjustedN, max: barMax, display: int(unadjustedN), tone: 'accent' },
+          { label: on ? 'With CUPED' : 'CUPED off', value: n, max: barMax, display: int(n), tone: pass ? 'ok' : 'warn' },
         ],
       };
     },
@@ -258,13 +262,17 @@ export const STAT_CALCULATORS: Readonly<Record<StatCalculatorId, StatCalculator>
     params: { visitorsA: 5000, conversionsA: 250, visitorsB: 5000, conversionsB: 285, priorStrength: 0, decisionThreshold: 95 },
     toggles: {},
     compute: (p) => {
+      const nA = Math.max(1, Math.round(p.visitorsA));
+      const cA = clamp(Math.round(p.conversionsA), 0, nA);
+      const nB = Math.max(1, Math.round(p.visitorsB));
+      const cB = clamp(Math.round(p.conversionsB), 0, nB);
       const post = (conv: number, n: number) => {
         const a = 1 + p.priorStrength * 0.05 + conv;
-        const b = 1 + p.priorStrength * 0.95 + Math.max(0, n - conv);
+        const b = 1 + p.priorStrength * 0.95 + (n - conv);
         return { mean: a / (a + b), v: (a * b) / ((a + b) ** 2 * (a + b + 1)) };
       };
-      const A = post(p.conversionsA, p.visitorsA);
-      const B = post(p.conversionsB, p.visitorsB);
+      const A = post(cA, nA);
+      const B = post(cB, nB);
       const prob = 100 * phi((B.mean - A.mean) / Math.sqrt(A.v + B.v));
       const pass = prob >= p.decisionThreshold;
       return {
@@ -274,7 +282,7 @@ export const STAT_CALCULATORS: Readonly<Record<StatCalculatorId, StatCalculator>
           { label: 'Posterior B', value: pct(B.mean * 100, 2) },
           { label: 'P(B > A)', value: pct(prob), tone: pass ? 'ok' : 'warn' },
         ],
-        detail: `With ${int(p.conversionsB)}/${int(p.visitorsB)} vs ${int(p.conversionsA)}/${int(p.visitorsA)}, the posterior probability that B beats A is ${pct(prob)} (ship at ≥ ${p.decisionThreshold}%).`,
+        detail: `With ${int(cB)}/${int(nB)} vs ${int(cA)}/${int(nA)}, the posterior probability that B beats A is ${pct(prob)} (ship at ≥ ${p.decisionThreshold}%).`,
       };
     },
   },

@@ -80,10 +80,42 @@ export function linspace(lo: number, hi: number, n: number): number[] {
   return Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
 }
 
-/** Pull the first number out of a display string ("1,090 units" → 1090, "$360" → 360). */
+export interface ParsedQuantity {
+  value: number;
+  currency: string;
+  percent: boolean;
+  unit: string;
+  unitWords: number;
+}
+
+const SCALE_MULT: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9 };
+
+/**
+ * Parse a standalone numeric quantity ("1,090 units" → 1090, "$12.4M" → 12400000, "−3.5%" → -3.5).
+ * Returns null for identifiers or multi-value labels ("order O-1, total 300", "P10 823 · P50 1,000").
+ */
+export function parseQuantity(s: string): ParsedQuantity | null {
+  const norm = s.trim().replace(/\u2212/g, '-');
+  const m = norm.match(
+    /^([+-]?[$€£]?|[$€£]?[+-]?)\s*(\d+(?:,\d{3})*(?:\.\d+)?)([kKmMbB])?(%?)(?:\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?))?$/,
+  );
+  if (!m) return null;
+  const [, prefix, digits, suffix, pctMark, rawUnit] = m;
+  if (pctMark && rawUnit) return null;
+  const sign = prefix.includes('-') ? -1 : 1;
+  const currency = prefix.match(/[$€£]/)?.[0] ?? '';
+  const mult = suffix ? (SCALE_MULT[suffix.toLowerCase()] ?? 1) : 1;
+  const value = sign * Number(digits.replace(/,/g, '')) * mult;
+  if (!Number.isFinite(value)) return null;
+  const unitText = (rawUnit ?? '').trim().toLowerCase();
+  const unitWords = unitText ? unitText.split(/\s+/).length : 0;
+  const unit = unitText.replace(/s$/, '');
+  return { value, currency, percent: Boolean(pctMark), unit, unitWords };
+}
+
+/** Pull a standalone number out of a display string ("1,090 units" → 1090, "$360" → 360). */
 export function parseNumeric(s: string): number | null {
-  const m = s.replace(/,/g, '').match(/-?\d+(\.\d+)?/);
-  return m ? Number(m[0]) : null;
+  return parseQuantity(s)?.value ?? null;
 }
 
 /** Compact, jitter-free numeric formatting for readouts. */

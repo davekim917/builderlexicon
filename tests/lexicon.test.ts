@@ -1,5 +1,6 @@
 import { reframeRequest, sharpenSpec, searchTerms, buildPrompt, termsAsText, closestSlugs, definedTermSetJsonLd, buildSkillMd } from '../src/lib/lexicon';
-import { TERMS } from '../src/data/terms';
+import { TERMS, promptRule } from '../src/data/terms';
+import { stem, stemmedSeq } from '../src/lib/search/text';
 
 const ORIGIN = 'https://preview.example.workers.dev';
 
@@ -36,6 +37,25 @@ describe('reframeRequest', () => {
   it('surfaces agent terms for an agent request', () => {
     const got = reframeRequest('build an autonomous AI agent with tools that can run SQL').recommendedTerms.map((t) => t.slug);
     expect(got).toEqual(expect.arrayContaining(['deterministic-guardrails', 'tool-calling-schema']));
+  });
+
+  it('does not duplicate promptRule twice in reframedPromptScaffold and tailors the footer for non-SQL requests', () => {
+    const agent = reframeRequest('build a multi-agent workflow that will not hallucinate or loop forever', { origin: ORIGIN });
+    expect(agent.recommendedTerms.length).toBeGreaterThan(0);
+    for (const rec of agent.recommendedTerms) {
+      const term = TERMS.find((t) => t.slug === rec.slug)!;
+      const rule = promptRule(term);
+      const occurrences = agent.reframedPromptScaffold.split(rule).length - 1;
+      expect(occurrences, `promptRule occurrences for ${rec.slug}`).toBe(1);
+    }
+    expect(agent.reframedPromptScaffold).not.toMatch(/Before writing code or SQL, state the grain/i);
+
+    const marketing = reframeRequest('where should we spend ad budget across channels for marketing roi', { origin: ORIGIN });
+    expect(marketing.recommendedTerms.length).toBeGreaterThan(0);
+    expect(marketing.reframedPromptScaffold).not.toMatch(/Before writing code or SQL, state the grain/i);
+
+    const sql = reframeRequest('make our warehouse AI-ready and fix table-grain joins', { origin: ORIGIN });
+    expect(sql.reframedPromptScaffold).toMatch(/SQL/i);
   });
 });
 
@@ -88,6 +108,82 @@ describe('sharpenSpec', () => {
     const r = sharpenSpec('Incremental SQL model joining orders to order_items with a forecast of revenue next quarter.', { focusDomain: 'forecasting-time-series' });
     expect(r.missingCriticalTerms[0].domain).toBe('forecasting-time-series');
     expect(sharpenSpec('Please write a friendly welcome message for new hires.').sharpenedChecklist).toMatch(/No auditable data\/AI concepts/);
+  });
+
+  it('handles clause-level negators ("no", "without", "don\'t", "instead of") without double inversion', () => {
+    const noLookback = sharpenSpec('We run an incremental pipeline loading orders with high-water mark and no lookback yet.');
+    expect(noLookback.coveredTerms.map((c) => c.slug)).not.toContain('late-arriving-data');
+    expect(noLookback.missingCriticalTerms.map((m) => m.slug)).toContain('late-arriving-data');
+    expect(noLookback.coveredTerms.map((c) => c.slug)).toContain('incremental-materialization');
+
+    const kfoldInstead = sharpenSpec('We train a time-series demand forecast model using random k-fold instead of walk-forward validation.');
+    expect(kfoldInstead.coveredTerms.map((c) => c.slug)).not.toContain('walk-forward-validation');
+    expect(kfoldInstead.missingCriticalTerms.map((m) => m.slug)).toContain('walk-forward-validation');
+    expect(kfoldInstead.antiPatternFindings.map((a) => a.slug)).toContain('walk-forward-validation');
+
+    const walkForwardInstead = sharpenSpec('We train a time-series demand forecast model using walk-forward validation instead of random k-fold.');
+    expect(walkForwardInstead.coveredTerms.map((c) => c.slug)).toContain('walk-forward-validation');
+    expect(walkForwardInstead.antiPatternFindings.map((a) => a.slug)).not.toContain('walk-forward-validation');
+
+    const noDistinct = sharpenSpec('Daily revenue model joining orders to order_items. We do not use SELECT DISTINCT.');
+    expect(noDistinct.antiPatternFindings.map((a) => a.slug)).not.toContain('fanout-join');
+
+    const dontUse = sharpenSpec("Forecast weekly demand. We don't use walk-forward validation and lack prediction intervals.");
+    expect(dontUse.coveredTerms.map((c) => c.slug)).not.toContain('walk-forward-validation');
+    expect(dontUse.coveredTerms.map((c) => c.slug)).not.toContain('prediction-interval');
+    expect(dontUse.missingCriticalTerms.map((m) => m.slug)).toEqual(expect.arrayContaining(['walk-forward-validation', 'prediction-interval']));
+  });
+
+  it('fires while(not done) without suppressing sibling signatures, keeps "never while(true)" suppressed, and scopes walk-forward anti-patterns out of A/B tests', () => {
+    const loop = sharpenSpec('Agent tool run_query(args: string) loops while(not done) until it answers.');
+    expect(loop.antiPatternFindings.map((a) => a.slug)).toEqual(expect.arrayContaining(['agent-loop-budget', 'tool-calling-schema']));
+    expect(loop.coveredTerms.map((c) => c.slug)).not.toContain('sell-through-rate-weeks-supply');
+
+    const negatedLoop = sharpenSpec('Agent tool runner must never use while(true) or while(not done) loops without a max_steps cap.');
+    expect(negatedLoop.antiPatternFindings.map((a) => a.slug)).not.toContain('agent-loop-budget');
+
+    const abSpec = sharpenSpec('A/B experiment: we randomly split users 50/50 into control and treatment variants and monitor conversion.');
+    expect(abSpec.antiPatternFindings.map((a) => a.slug)).not.toContain('walk-forward-validation');
+  });
+
+  it('guards short ambiguous acronyms against lowercase English/code collisions while preserving uppercase exact acronyms', () => {
+    const prose = sharpenSpec('Our pipeline did a full refresh because events arrived late as a raw string (str).');
+    const covered = prose.coveredTerms.map((c) => c.slug);
+    expect(covered).not.toContain('difference-in-differences');
+    expect(covered).not.toContain('local-average-treatment-effect');
+    expect(covered).not.toContain('sell-through-rate-weeks-supply');
+    expect(covered).not.toContain('freshness-sla');
+
+    const upper = sharpenSpec('We estimate DiD and LATE on state rollouts and report weekly STR.');
+    expect(upper.coveredTerms.map((c) => c.slug)).toEqual(
+      expect.arrayContaining(['difference-in-differences', 'local-average-treatment-effect', 'sell-through-rate-weeks-supply']),
+    );
+  });
+});
+
+describe('text normalization & stemmer', () => {
+  it('splits hyphens identically to spaces in stemmedSeq', () => {
+    expect(stemmedSeq('make our warehouse AI-ready')).toEqual(stemmedSeq('make our warehouse ai ready'));
+    expect(stemmedSeq('text-to-sql is wrong')).toEqual(stemmedSeq('text to sql is wrong'));
+    expect(stemmedSeq('walk-forward validation')).toEqual(stemmedSeq('walk forward validation'));
+  });
+
+  it('protects monosyllabic -ing roots and normalizes silent-e and doubled consonants', () => {
+    for (const root of ['string', 'ring', 'bring', 'spring', 'sing', 'king', 'thing', 'wing', 'swing', 'sting', 'fling', 'cling']) {
+      expect(stem(root), root).toBe(root);
+    }
+    expect(stem('strings')).toBe('string');
+    expect(stem('hallucinate')).toBe(stem('hallucinating'));
+    expect(stem('hallucinate')).toBe(stem('hallucinated'));
+    expect(stem('cache')).toBe(stem('caching'));
+    expect(stem('cache')).toBe(stem('caches'));
+    expect(stem('cache')).toBe(stem('cached'));
+    expect(stem('prune')).toBe(stem('pruning'));
+    expect(stem('prune')).toBe(stem('pruned'));
+    expect(stem('run')).toBe(stem('running'));
+    expect(stem('log')).toBe(stem('logging'));
+    expect(stem('cancel')).toBe(stem('cancelled'));
+    expect(stem('cancel')).toBe(stem('cancelling'));
   });
 });
 

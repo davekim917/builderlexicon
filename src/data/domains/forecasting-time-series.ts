@@ -1455,7 +1455,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     short: "Fit one model per series (local) or one model across thousands of series (global) that learns shared patterns.",
     definition: "Local models such as ETS or ARIMA estimate separate parameters for every series, so they capture each series' own dynamics but learn nothing from related series and struggle on short or new histories. Global models fit one function across many series, typically gradient-boosted trees or neural networks on lag, calendar and item-attribute features, so sparse series borrow strength from dense ones and new items can be forecast from their first week. Global models need per-series scaling and features that let them specialize, otherwise they average away distinctive behaviour, which is why an ensemble of global and local forecasts is a common robust default.",
     voiceLineage: {
-      primaryVoice: "Rob Hyndman / Andrew Ng",
+      primaryVoice: "Rob Hyndman · Forecasting Principles",
       secondaryVoice: "Andrew Ng · Machine Learning Practice",
       voiceId: "rob-hyndman",
       traditionNote: "Joins the statistical habit of giving each series its own model with the machine-learning practice of training one model on many examples, a pairing that large retail forecasting competitions made mainstream."

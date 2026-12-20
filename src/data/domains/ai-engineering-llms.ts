@@ -122,7 +122,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     voiceLineage: {
       primaryVoice: "Lance Martin / Andrej Karpathy · Context Engineering",
       voiceId: "context-security-practitioners",
-      traditionNote: "Context engineering treats the window as a scarce working memory to curate, not a log to append to."
+      traditionNote: "Coined and benchmarked by Chroma Research (July 2025) across frontier models, and operationalized by context engineering as treating the window as scarce working memory to curate rather than an append-only log."
     },
     typicalValues: [
       "Compact proactively around 50–70% of window capacity",
@@ -1826,12 +1826,12 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Rank r of 8–64 is common; alpha is often set to r or 2r",
-      "Apply adapters to attention projections at minimum; adding MLP layers often helps on harder tasks",
+      "Target all linear layers (`target_modules='all-linear'`) as the QLoRA/production default; attention-only (`q_proj`, `v_proj`) is a cheap baseline for light style or format tweaks",
       "Learning rates are higher than full fine-tuning (for example around 1e-4 to 2e-4)",
       "QLoRA stores the frozen base in 4-bit NF4 and trains adapters in 16-bit"
     ],
     implementationNotes: [
-      "Configure with Hugging Face `peft`: `LoraConfig(r=16, lora_alpha=32, target_modules=['q_proj', 'v_proj'])` as a starting point, then widen targets if evals plateau.",
+      "Configure with Hugging Face `peft`: default to `LoraConfig(r=16, lora_alpha=32, target_modules='all-linear')` for production/QLoRA adaptation, or `['q_proj', 'v_proj']` only as a cheap attention-only baseline for light style tweaks.",
       "Evaluate the merged or attached adapter against the base model and a full fine-tune baseline on the same eval set.",
       "Version adapters with the exact base model hash they were trained on; an adapter is invalid on a different base.",
       "For multi-tenant serving, use an inference server that hot-swaps adapters per request instead of hosting one model per tenant."
@@ -5216,7 +5216,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "Check that general benchmarks do not regress while the target task improves."
     ],
     antiPatterns: [
-      "Adapting only q_proj and v_proj because an old tutorial did, then blaming LoRA for underfitting.",
+      "Adapting only q_proj and v_proj on domain or reasoning tasks (treating a cheap attention-only baseline for light style tweaks as a production default), then blaming LoRA for underfitting.",
       "Raising rank to 256 for a style tweak and overfitting a small dataset.",
       "Changing r and leaving alpha fixed without noticing the effective step size moved.",
       "Picking settings from training loss alone."
@@ -5472,7 +5472,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     short: "Route plain-English BI questions through governed metric definitions, not raw table SQL.",
     definition: "Semantic-layer grounding has the model translate a question into a request for defined metrics, dimensions and filters, such as revenue by region last quarter, and lets the semantic layer compile the SQL from governed definitions. Raw Text-to-SQL against warehouse tables forces the model to reinvent each metric's business logic, including which orders count, how refunds net out and which joins are safe, so two phrasings of one question can return two numbers. Grounding narrows the model's job to choosing from a catalog it can see, and questions outside the catalog should be flagged rather than answered with improvised SQL.",
     voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt · Applied LLM Traps",
+      primaryVoice: "Tristan Handy / dbt Labs · Applied LLM Traps",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Extends the analytics-engineering idea that metrics are defined once in code and reused everywhere, with AI interfaces treated as one more consumer."
     },
