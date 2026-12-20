@@ -15,7 +15,9 @@
     "deploy": "npm run build && wrangler deploy",
     "build:index": "node scripts/run-ts.mjs scripts/build-index.ts",
     "ci:check": "node scripts/sync-cli-package.mjs --check && npm run build --silent && node scripts/ci-guards.mjs",
-    "cli:sync": "node scripts/sync-cli-package.mjs"
+    "cli:sync": "node scripts/sync-cli-package.mjs",
+    "plugin:sync-skill": "node scripts/sync-plugin-skill.mjs",
+    "plugin:check": "node scripts/sync-plugin-skill.mjs --check && npm run prepare:bundle --silent && vitest run tests/plugin.test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

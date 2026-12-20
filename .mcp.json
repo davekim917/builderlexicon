@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "builderlexicon": {
+      "type": "http",
+      "url": "https://builderlexicon.com/mcp"
+    }
+  }
+}

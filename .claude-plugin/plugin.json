@@ -1,0 +1,24 @@
+{
+  "name": "builderlexicon",
+  "version": "1.0.0",
+  "description": "Precise data & AI vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key.",
+  "author": {
+    "name": "Dave Kim"
+  },
+  "homepage": "https://builderlexicon.com",
+  "repository": "https://github.com/davekim917/builderlexicon",
+  "license": "MIT",
+  "keywords": [
+    "data-engineering",
+    "analytics-engineering",
+    "data-modeling",
+    "ml-engineering",
+    "ai-engineering",
+    "agents",
+    "mcp",
+    "glossary"
+  ],
+  "skills": [
+    "./skills"
+  ]
+}

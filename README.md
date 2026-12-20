@@ -15,6 +15,46 @@ Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "http
 
 MCP tools (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `reframe_request`, `sharpen_spec`.
 
+## Install as a plugin
+
+The repo root is a plugin for Claude Code, Codex, agy and OpenCode v2. Each one installs the `builderlexicon` skill (`skills/builderlexicon/SKILL.md`, the same text as `/SKILL.md`) and the remote MCP server `https://builderlexicon.com/mcp`. No key, no sign-up.
+
+**Claude Code**
+
+```text
+/plugin marketplace add davekim917/builderlexicon
+/plugin install builderlexicon@davekim917-builderlexicon
+```
+
+Updates: turn on auto-update for the marketplace in `/plugin`, or refresh manually with `/plugin marketplace update davekim917-builderlexicon` and then `/plugin update builderlexicon@davekim917-builderlexicon`.
+
+**Codex**
+
+```sh
+codex plugin marketplace add davekim917/builderlexicon --ref main
+codex plugin add builderlexicon@davekim917-builderlexicon
+```
+
+Updates: `codex plugin marketplace upgrade davekim917-builderlexicon` refreshes the marketplace snapshot; re-run `codex plugin add builderlexicon@davekim917-builderlexicon` to update an installed copy.
+
+**agy (Antigravity CLI)**
+
+```sh
+agy plugin install https://github.com/davekim917/builderlexicon
+```
+
+agy installs a copy, so re-run the command to update. It loads the MCP server from `mcp_config.json`.
+
+**OpenCode v2**: add the plugin to `opencode.json(c)`. Following `#main` makes OpenCode check for updates at startup and every 24 hours.
+
+```json
+{ "plugins": ["github:davekim917/builderlexicon#main::path:opencode/builderlexicon"] }
+```
+
+The plugin (`opencode/builderlexicon/index.js`, no dependencies) registers the MCP server and the skill. It leaves alone any `builderlexicon` server or skill you have already configured.
+
+**Maintainers:** `src/content/skillMd.ts` is the source of truth for the skill. After editing it, run `npm run plugin:sync-skill` and commit both copies (`skills/` and `opencode/builderlexicon/`). `npm run plugin:check` and `npm run ci:check` fail if either copy drifts. Bump `version` in every plugin manifest and marketplace together; `tests/plugin.test.ts` enforces that.
+
 ## Surfaces
 
 | Route | What |

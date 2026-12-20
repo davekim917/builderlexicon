@@ -1,0 +1,22 @@
+{
+  "name": "davekim917-builderlexicon",
+  "interface": {
+    "displayName": "BuilderLexicon for Codex"
+  },
+  "plugins": [
+    {
+      "name": "builderlexicon",
+      "version": "1.0.0",
+      "description": "Precise data & AI vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key.",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Coding"
+    }
+  ]
+}
