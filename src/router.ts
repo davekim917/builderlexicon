@@ -17,8 +17,10 @@ import {
   closestSlugs,
   definedTermJsonLd,
   definedTermSetJsonLd,
+  detectSynthesisMode,
   domainTermSetJsonLd,
   domainsToApi,
+  groundPrompt,
   searchPage,
   termToApi,
   termToFullApi,
@@ -43,9 +45,15 @@ const CACHE_HTML = 'public, max-age=60, must-revalidate';
 
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Accept',
 };
+
+const SYNTHESIS_LABELS = {
+  'technical-spec': 'Technical Spec',
+  'analysis-brief': 'Analysis / Decision Brief',
+  'product-brief': 'Product / Discovery Brief',
+} as const;
 
 const SECURITY: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -62,8 +70,47 @@ function respond(body: string | null, init: { status?: number; type?: string; ca
 
 const json = (data: unknown, status = 200) => respond(JSON.stringify(data, null, 2), { status, type: 'application/json; charset=utf-8', cors: true });
 
-function redirect(location: string, status = 301) {
-  return new Response(null, { status, headers: { Location: location, 'Cache-Control': CACHE_PUBLIC, ...CORS } });
+const GROUND_BODY_MAX_BYTES = 8192;
+
+function redirect(location: string, status = 301, cache = CACHE_PUBLIC) {
+  return new Response(null, { status, headers: { Location: location, 'Cache-Control': cache, ...CORS } });
+}
+
+async function readUtf8BodyWithinLimit(request: Request, maxBytes: number): Promise<string | null> {
+  const contentLen = request.headers.get('content-length');
+  if (contentLen !== null) {
+    const parsed = Number(contentLen);
+    if (Number.isFinite(parsed) && parsed > maxBytes) return null;
+  }
+  if (!request.body) {
+    const raw = await request.text();
+    return new TextEncoder().encode(raw).byteLength > maxBytes ? null : raw;
+  }
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder('utf-8').decode(merged);
 }
 
 /**
@@ -205,16 +252,78 @@ async function staticAssetResponse(request: Request, env: WorkerEnv | undefined,
 export async function handle(request: Request, env?: WorkerEnv): Promise<Response> {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
-  if (host === 'www.builderlexicon.com' || (BRAND.legacyDomains as readonly string[]).includes(host)) {
-    return redirect(BRAND.productionOrigin + url.pathname + url.search, 301);
-  }
-  const origin = url.hostname.endsWith('.workers.dev') ? BRAND.productionOrigin : url.origin;
   const path = url.pathname;
   const method = request.method.toUpperCase();
+  const isGround = path === '/api/ground.json' || path === '/api/ground';
+  if (method === 'OPTIONS' && path !== '/mcp' && path !== '/mcp/') {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...CORS,
+        'Access-Control-Max-Age': '86400',
+        ...(isGround ? { 'Cache-Control': 'no-store' } : {}),
+      },
+    });
+  }
+  if (host === 'www.builderlexicon.com' || (BRAND.legacyDomains as readonly string[]).includes(host)) {
+    const status = method === 'GET' || method === 'HEAD' ? 301 : 308;
+    return redirect(BRAND.productionOrigin + path + url.search, status, isGround ? 'no-store' : CACHE_PUBLIC);
+  }
+  const origin = url.hostname.endsWith('.workers.dev') ? BRAND.productionOrigin : url.origin;
 
   if (path === '/mcp' || path === '/mcp/') return handleMcp(request, origin);
 
-  if (method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'Access-Control-Max-Age': '86400' } });
+  if (isGround) {
+    const noStoreJson = (data: unknown, status = 200) =>
+      respond(method === 'HEAD' ? null : JSON.stringify(data, null, 2), { status, type: 'application/json; charset=utf-8', cache: 'no-store', cors: true });
+    if (method !== 'POST' && method !== 'GET' && method !== 'HEAD') {
+      return respond(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, type: 'application/json', cache: 'no-store', cors: true, headers: { Allow: 'GET, HEAD, POST, OPTIONS' } });
+    }
+    let rawRequest = '';
+    let maxTerms: number | undefined;
+    if (method === 'POST') {
+      const rawBody = await readUtf8BodyWithinLimit(request, GROUND_BODY_MAX_BYTES);
+      if (rawBody === null) {
+        return noStoreJson({ error: 'payload_too_large', message: `Request body must be at most ${GROUND_BODY_MAX_BYTES} bytes.` }, 413);
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        return noStoreJson({ error: 'invalid_json', message: 'Expected JSON body: { "request": "...", "maxTerms": 6 }' }, 400);
+      }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return noStoreJson({ error: 'invalid_body', message: 'Expected a JSON object with a "request" string.' }, 400);
+      }
+      const obj = body as Record<string, unknown>;
+      if (typeof obj.request !== 'string') return noStoreJson({ error: 'invalid_request', message: '"request" must be a string (5-2000 characters).' }, 400);
+      rawRequest = obj.request;
+      if (obj.maxTerms !== undefined) {
+        if (typeof obj.maxTerms !== 'number' || !Number.isInteger(obj.maxTerms) || obj.maxTerms < 3 || obj.maxTerms > 12) {
+          return noStoreJson({ error: 'invalid_max_terms', message: '"maxTerms" must be an integer between 3 and 12.' }, 400);
+        }
+        maxTerms = obj.maxTerms;
+      }
+    } else {
+      rawRequest = url.searchParams.get('q') ?? url.searchParams.get('request') ?? '';
+      const maxRaw = url.searchParams.get('maxTerms');
+      if (maxRaw !== null) {
+        const parsed = Number(maxRaw);
+        if (!Number.isInteger(parsed) || parsed < 3 || parsed > 12) {
+          return noStoreJson({ error: 'invalid_max_terms', message: '"maxTerms" must be an integer between 3 and 12.' }, 400);
+        }
+        maxTerms = parsed;
+      }
+    }
+    const trimmed = rawRequest.trim();
+    if (trimmed.length < 5 || rawRequest.length > 2000) {
+      return noStoreJson({ error: 'invalid_request', message: '"request" must be between 5 and 2000 characters.' }, 400);
+    }
+    const res = groundPrompt(rawRequest, { maxTerms, origin });
+    const synthesisMode = detectSynthesisMode(res.detectedDomains);
+    return noStoreJson({ ...res, synthesisMode, synthesisLabel: SYNTHESIS_LABELS[synthesisMode] });
+  }
+
   if (method !== 'GET' && method !== 'HEAD') return respond(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, type: 'application/json', cors: true, headers: { Allow: 'GET, HEAD, OPTIONS' } });
 
   // ── pages ──

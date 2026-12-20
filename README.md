@@ -1,8 +1,14 @@
 # BuilderLexicon
 
-**Every builder term, shown live.** Every domain is wired end-to-end on 14 parameterized demo archetypes, each term with voice lineage, typical values, implementation notes and the anti-patterns agents fall into. The live catalog runs from data engineering and modeling through statistics, forecasting, ML, LLMs, agentic evals, product analytics, customer value, e-commerce and product management, plus frontend, backend and systems engineering. Ships as one Cloudflare Worker that serves the site, a REST API, `SKILL.md`, a zero-dependency CLI and a remote MCP server.
+**Every builder term, shown live.** A precision vocabulary and prompt-grounding layer for directing AI agents across data engineering, modeling, analytics, experimentation, forecasting, ML, LLMs, agentic evals, product analytics, customer value, e-commerce, product management, frontend, backend, and systems engineering. Every term ships an interactive micro-demo (14 parameterized archetypes), typical values, implementation notes, lineage credits, and the anti-patterns agents fall into. Ships as one Cloudflare Worker serving the site, a REST API, `SKILL.md`, a zero-dependency CLI, and a remote MCP server.
 
 Production: <https://builderlexicon.com>
+
+## Why I built this
+
+When Lauren Tan (`poteto`) and Thariq Shihipar joined xQc on stream to help him build with AI agents, the biggest jump in output quality came from naming exact mechanisms instead of describing symptoms in long paragraphs. Handing an agent *"API idempotency keys"*, *"fanout join"*, *"walk-forward validation"*, or *"Opportunity Solution Tree"* immediately locks in constraints that vague prompting misses.
+
+BuilderLexicon was inspired by that moment (strictly as inspiration, with no affiliation or endorsement implied). The goal is to give any builder, analyst, PM, or engineer that same senior-practitioner vocabulary on demand — paired with live interactive demos for humans and deterministic MCP tools/prompts for agents. It complements meta-prompting harnesses like `pstack` as the domain-grounding and spec-auditing layer.
 
 ## Connect an agent
 
@@ -13,7 +19,8 @@ codex mcp add builderlexicon --url https://builderlexicon.com/mcp
 
 Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "https://builderlexicon.com/mcp" } } }`
 
-MCP tools (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `reframe_request`, `sharpen_spec`.
+- **MCP tools** (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `ground_prompt`, `audit_spec` (legacy aliases `reframe_request` and `sharpen_spec` remain supported).
+- **MCP prompts** (adaptive Layer 2 synthesis on your LLM, $0 server LLM cost): `ground-and-rewrite` (adapts to Technical Spec, Analysis / Decision Brief, or Product / Discovery Brief) and `audit-and-harden`.
 
 ## Install as a plugin
 
@@ -64,9 +71,10 @@ The plugin (`opencode/builderlexicon/index.js`, no dependencies) registers the M
 | `/api/search-index.json` | compact client index: `{ version, count, entries: [{ s, t, a, d, v, sh }], syn }` (gzip budget < 120 KiB); the browser's only catalog source |
 | `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` (truncated text pages end with a `# Showing a-b of N (pass ?offset=…&limit=…)` line) |
 | `/api/terms/:slug.json` | one full term (incl. `demoConfig`, resolved `promptRule` / `promptAvoid`); 404 includes suggestions |
-| `/SKILL.md` (`/skill.md` → 301) | slim agent skill with the domain index and lookup loop, no term counts (≤ 60 lines, CI-gated; CI also rejects hardcoded term counts in agent-readable text and static UI copy) |
-| `/cli/builderlexicon.mjs` | `node builderlexicon.mjs search|get|domains|reframe|sharpen [--json]`; the same source (`src/lib/cliSource.ts`) is the npm package in `packages/cli/` (`npm run cli:sync` regenerates its bin; `ci:check` fails on drift) |
-| `POST /mcp` | MCP Streamable HTTP (JSON responses, stateless) |
+| `/api/ground.json` | `POST { "request": "...", "maxTerms": 6 }` (or `GET ?q=`) — deterministic prompt grounding + detected brief shape |
+| `/SKILL.md` (`/skill.md` → 301) | slim agent skill with the domain index and ground -> rewrite -> audit loop, no term counts (≤ 60 lines, CI-gated; CI also rejects hardcoded term counts in agent-readable text and static UI copy) |
+| `/cli/builderlexicon.mjs` | `node builderlexicon.mjs search\|get\|domains\|ground\|audit [--json]` (legacy aliases `reframe\|sharpen` supported); the same source (`src/lib/cliSource.ts`) is the npm package in `packages/cli/` (`npm run cli:sync` regenerates its bin; `ci:check` fails on drift) |
+| `POST /mcp` | MCP Streamable HTTP (JSON responses, stateless; tools + prompts) |
 
 All links are built from the request origin, so `*.workers.dev` previews self-reference correctly. Brand, domain and author links live in `src/config/brand.ts`.
 

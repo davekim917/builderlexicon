@@ -309,7 +309,7 @@ describe('HTTP routes', () => {
     // Joe Reis has 48 Data Engineering terms (18 v2 + 30 v3): one 36-card page of the 48.
     expect((html.match(/class="term-card"/g) ?? []).length).toBe(36);
     expect(html).toContain('Showing <!-- -->36');
-    expect(html).toMatch(/Voice: (<!-- -->)?<strong>Joe Reis<\/strong>/);
+    expect(html).toMatch(/Source: (<!-- -->)?Joe Reis/);
     expect(html).toContain('"route":{"kind":"home","domain":"data-engineering","voice":"joe-reis"}');
     const dead = await (await get('/?domain=forecasting-time-series&voice=chad-sanderson')).text();
     expect(dead).toContain('"route":{"kind":"home","domain":"forecasting-time-series"}');

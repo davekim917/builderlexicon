@@ -1,12 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { BRAND, originUrls } from '../../config/brand';
 import { DOMAINS } from '../../data/domains';
+import type { DomainSlug } from '../../data/types';
 import { formatPrompt } from '../../lib/promptCore';
 import { useFullTerms } from '../termStore';
 import { CopyButton, domainStyle } from './ui';
 import { PromptLoadStatus } from './HeartTray';
 
-type Tab = 'prompt' | 'mcp';
+type Tab = 'ground' | 'prompt' | 'mcp';
+const TAB_ORDER: readonly Tab[] = ['ground', 'prompt', 'mcp'];
+
+interface GroundApiTerm {
+  slug: string;
+  term: string;
+  domain: DomainSlug;
+  antiPatternsToAvoid: string[];
+  url: string;
+}
+
+interface GroundApiResponse {
+  request: string;
+  detectedDomains: DomainSlug[];
+  recommendedTerms: GroundApiTerm[];
+  reframedPromptScaffold: string;
+  synthesisMode: 'technical-spec' | 'analysis-brief' | 'product-brief';
+  synthesisLabel: string;
+}
+
+const EXAMPLE_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
+  { label: 'Checkout retries', prompt: 'Prevent double charges on checkout POST retries and handle Kafka dual-writes safely' },
+  { label: 'Churn & forecast', prompt: 'Build a churn dashboard and forecast revenue for next quarter' },
+  { label: 'PM outcomes', prompt: "Our team ships features every sprint but retention metrics don't move" },
+];
 
 function CommandRow({ label, command }: { label: string; command: string }) {
   return (
@@ -20,20 +45,89 @@ function CommandRow({ label, command }: { label: string; command: string }) {
   );
 }
 
-export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
-  const [tab, setTab] = useState<Tab>('prompt');
+export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: string[]; onOpenTerm?: (slug: string, trigger?: HTMLElement) => void }) {
+  const [tab, setTab] = useState<Tab>('ground');
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [result, setResult] = useState<GroundApiResponse | null>(null);
+  const reqIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ ground: null, prompt: null, mcp: null });
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   const u = originUrls(origin);
   const saved = useFullTerms(hearts);
   const prompt = formatPrompt(saved.terms, 'build', origin);
   const loading = saved.pending.length + saved.failed.length > 0;
+
+  async function runGround(text: string) {
+    const trimmed = text.trim();
+    abortRef.current?.abort();
+    const myId = ++reqIdRef.current;
+    if (trimmed.length < 5) {
+      setBusy(false);
+      setErr('Describe what you are building or fixing in at least 5 characters.');
+      setResult(null);
+      return;
+    }
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setBusy(true);
+    setErr(null);
+    setResult(null);
+    try {
+      const res = await fetch('/api/ground.json', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ request: trimmed, maxTerms: 6 }),
+        signal: ac.signal,
+      });
+      const data = (await res.json()) as GroundApiResponse & { message?: string; error?: string };
+      if (myId !== reqIdRef.current) return;
+      if (!res.ok) {
+        setErr(data.message || data.error || `Request failed (${res.status})`);
+        setResult(null);
+        return;
+      }
+      setResult(data);
+    } catch (e) {
+      if (myId !== reqIdRef.current) return;
+      if (e instanceof Error && e.name === 'AbortError') return;
+      setErr('Could not reach the grounding API. Please try again.');
+      setResult(null);
+    } finally {
+      if (myId === reqIdRef.current) setBusy(false);
+    }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void runGround(draft);
+  }
+
+  function onTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, current: Tab) {
+    const idx = TAB_ORDER.indexOf(current);
+    let next: Tab | null = null;
+    if (e.key === 'ArrowRight') next = TAB_ORDER[(idx + 1) % TAB_ORDER.length];
+    else if (e.key === 'ArrowLeft') next = TAB_ORDER[(idx - 1 + TAB_ORDER.length) % TAB_ORDER.length];
+    else if (e.key === 'Home') next = TAB_ORDER[0];
+    else if (e.key === 'End') next = TAB_ORDER[TAB_ORDER.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  }
+
   return (
     <section className="hero wrap" aria-labelledby="hero-title">
       <div className="hero-copy">
         <h1 id="hero-title">{BRAND.tagline}</h1>
         <p className="hero-sub">
-          Name the exact mechanism — <em>fanout join</em>, <em>walk-forward validation</em>, <em>SCD Type 2</em> — instead of
-          describing symptoms. Each term ships a live micro-demo, typical values, and the anti-patterns agents fall into, ready to
-          paste into your prompt or pull over MCP.
+          Name the exact mechanism — <em>fanout join</em>, <em>API idempotency keys</em>, <em>walk-forward validation</em>,{' '}
+          <em>Opportunity Solution Tree</em> — instead of describing symptoms. Every term ships a live micro-demo, typical values,
+          and agent anti-patterns, ready to paste into your prompt or pull over MCP.
         </p>
         <ul className="hero-domains" aria-label="Domains">
           {DOMAINS.map((d) => (
@@ -48,52 +142,189 @@ export function Hero({ origin, hearts }: { origin: string; hearts: string[] }) {
       </div>
 
       <div className="connect-card" id="connect">
-        <div className="tabs" role="tablist" aria-label="Connect your agent" data-active={tab}>
+        <div className="tabs tabs-3" role="tablist" aria-label="Use BuilderLexicon" data-active={tab}>
           <span className="tab-indicator" aria-hidden="true" />
-          <button role="tab" type="button" id="tab-prompt" aria-controls="panel-prompt" aria-selected={tab === 'prompt'} className="tab press" onClick={() => setTab('prompt')}>
+          <button
+            ref={(el) => {
+              tabRefs.current.ground = el;
+            }}
+            role="tab"
+            type="button"
+            id="tab-ground"
+            aria-controls="panel-ground"
+            aria-selected={tab === 'ground'}
+            tabIndex={tab === 'ground' ? 0 : -1}
+            className="tab press"
+            onClick={() => setTab('ground')}
+            onKeyDown={(e) => onTabKeyDown(e, 'ground')}
+          >
+            Try Grounding
+          </button>
+          <button
+            ref={(el) => {
+              tabRefs.current.prompt = el;
+            }}
+            role="tab"
+            type="button"
+            id="tab-prompt"
+            aria-controls="panel-prompt"
+            aria-selected={tab === 'prompt'}
+            tabIndex={tab === 'prompt' ? 0 : -1}
+            className="tab press"
+            onClick={() => setTab('prompt')}
+            onKeyDown={(e) => onTabKeyDown(e, 'prompt')}
+          >
             Copy Prompt
           </button>
-          <button role="tab" type="button" id="tab-mcp" aria-controls="panel-mcp" aria-selected={tab === 'mcp'} className="tab press" onClick={() => setTab('mcp')}>
+          <button
+            ref={(el) => {
+              tabRefs.current.mcp = el;
+            }}
+            role="tab"
+            type="button"
+            id="tab-mcp"
+            aria-controls="panel-mcp"
+            aria-selected={tab === 'mcp'}
+            tabIndex={tab === 'mcp' ? 0 : -1}
+            className="tab press"
+            onClick={() => setTab('mcp')}
+            onKeyDown={(e) => onTabKeyDown(e, 'mcp')}
+          >
             Connect MCP
           </button>
         </div>
 
-        {tab === 'prompt' ? (
-          <div role="tabpanel" id="panel-prompt" aria-labelledby="tab-prompt" className="tab-panel">
-            <ol className="steps" aria-label="How to use saved terms">
-              <li>Heart terms</li>
-              <li>Copy prompt</li>
-              <li>Paste into your agent</li>
-            </ol>
-            <pre className="prompt-preview mono" tabIndex={0} aria-label="Prompt preview">
-              {prompt}
-            </pre>
-            <PromptLoadStatus state={saved} />
-            <div className="connect-foot">
-              <CopyButton text={prompt} disabled={loading} label={hearts.length ? `Copy for your agent (${hearts.length})` : 'Copy for your agent'} />
-              <span className="muted small">No API key · No sign-up</span>
+        <div role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" className="tab-panel" hidden={tab !== 'ground'}>
+          <form className="ground-form" onSubmit={onSubmit}>
+            <label htmlFor="hero-ground-input" className="sr-only">
+              Paste a vague request to ground in exact practitioner vocabulary
+            </label>
+            <textarea
+              id="hero-ground-input"
+              className="ground-input"
+              rows={2}
+              maxLength={2000}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                  e.preventDefault();
+                  void runGround(draft);
+                }
+              }}
+              placeholder="Paste a messy idea (e.g. “numbers doubled after joining orders” or “prevent double charges on retries”)…"
+            />
+            <div className="ground-examples" aria-label="Example prompts">
+              <span className="small muted">Try:</span>
+              {EXAMPLE_PROMPTS.map((ex) => (
+                <button
+                  key={ex.label}
+                  type="button"
+                  className="ground-ex press"
+                  onClick={() => {
+                    setDraft(ex.prompt);
+                    void runGround(ex.prompt);
+                  }}
+                >
+                  {ex.label}
+                </button>
+              ))}
             </div>
-          </div>
-        ) : (
-          <div role="tabpanel" id="panel-mcp" aria-labelledby="tab-mcp" className="tab-panel">
-            <CommandRow label="Claude Code" command={`claude mcp add --transport http ${BRAND.mcpServerName} ${u.mcp}`} />
-            <CommandRow label="Cursor · .cursor/mcp.json" command={`{ "mcpServers": { "${BRAND.mcpServerName}": { "url": "${u.mcp}" } } }`} />
-            <CommandRow label="Codex" command={`codex mcp add ${BRAND.mcpServerName} --url ${u.mcp}`} />
-            <CommandRow label="Grok & any Streamable HTTP client" command={u.mcp} />
-            <p className="connect-links small">
-              <a href="/SKILL.md" className="mono">
-                /SKILL.md
-              </a>
-              <a href="/api/terms.json" className="mono">
-                /api/terms.json
-              </a>
-              <a href={`/cli/${BRAND.cliFile}`} className="mono">
-                /cli/{BRAND.cliFile}
-              </a>
-              <span className="muted">5 tools · read-only · no key</span>
+            <div className="connect-foot">
+              <button type="submit" className="btn btn-primary press" disabled={busy}>
+                {busy ? 'Grounding…' : 'Ground prompt'}
+              </button>
+              <span className="muted small">Deterministic · No API key</span>
+            </div>
+          </form>
+
+          {err && (
+            <p className="ground-error small" role="alert">
+              {err}
             </p>
+          )}
+
+          <div aria-live="polite">
+            {result && (
+              <div className="ground-result">
+                {result.recommendedTerms.length > 0 ? (
+                  <>
+                    <div className="ground-result-head">
+                      <span className="ground-mode mono">{result.synthesisLabel}</span>
+                      <CopyButton text={result.reframedPromptScaffold} label="Copy grounded prompt" className="btn btn-mini" ariaLabel="Copy grounded prompt scaffold" />
+                    </div>
+                    <div className="ground-terms">
+                      {result.recommendedTerms.map((t) => (
+                        <a
+                          key={t.slug}
+                          href={`/terms/${t.slug}`}
+                          className="chip press"
+                          style={domainStyle(t.domain)}
+                          onClick={(e) => {
+                            if (!onOpenTerm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                            e.preventDefault();
+                            onOpenTerm(t.slug, e.currentTarget);
+                          }}
+                        >
+                          <span className="dot" aria-hidden="true" />
+                          {t.term}
+                        </a>
+                      ))}
+                    </div>
+                    <ul className="ground-anti small">
+                      {result.recommendedTerms.slice(0, 3).map((t) =>
+                        t.antiPatternsToAvoid[0] ? (
+                          <li key={t.slug}>
+                            <strong>Avoid ({t.term}):</strong> {t.antiPatternsToAvoid[0]}
+                          </li>
+                        ) : null,
+                      )}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="small muted">
+                    No lexicon terms matched that prompt. Name the data entities, metrics, pipelines, APIs, UI flows, or product outcomes involved.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
-        )}
+        </div>
+
+        <div role="tabpanel" id="panel-prompt" aria-labelledby="tab-prompt" className="tab-panel" hidden={tab !== 'prompt'}>
+          <ol className="steps" aria-label="How to use saved terms">
+            <li>Heart terms</li>
+            <li>Copy prompt</li>
+            <li>Paste into your agent</li>
+          </ol>
+          <pre className="prompt-preview mono" tabIndex={0} aria-label="Prompt preview">
+            {prompt}
+          </pre>
+          <PromptLoadStatus state={saved} />
+          <div className="connect-foot">
+            <CopyButton text={prompt} disabled={loading} label={hearts.length ? `Copy for your agent (${hearts.length})` : 'Copy for your agent'} />
+            <span className="muted small">No API key · No sign-up</span>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-mcp" aria-labelledby="tab-mcp" className="tab-panel" hidden={tab !== 'mcp'}>
+          <CommandRow label="Claude Code" command={`claude mcp add --transport http ${BRAND.mcpServerName} ${u.mcp}`} />
+          <CommandRow label="Cursor · .cursor/mcp.json" command={`{ "mcpServers": { "${BRAND.mcpServerName}": { "url": "${u.mcp}" } } }`} />
+          <CommandRow label="Codex" command={`codex mcp add ${BRAND.mcpServerName} --url ${u.mcp}`} />
+          <CommandRow label="Grok & any Streamable HTTP client" command={u.mcp} />
+          <p className="connect-links small">
+            <a href="/SKILL.md" className="mono">
+              /SKILL.md
+            </a>
+            <a href="/api/terms.json" className="mono">
+              /api/terms.json
+            </a>
+            <a href={`/cli/${BRAND.cliFile}`} className="mono">
+              /cli/{BRAND.cliFile}
+            </a>
+            <span className="muted">5 tools · 2 prompts · read-only · no key</span>
+          </p>
+        </div>
       </div>
     </section>
   );

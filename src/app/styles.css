@@ -448,6 +448,9 @@ textarea {
   border-radius: 10px;
   padding: 3px;
 }
+.tabs-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
 .tab-indicator,
 .seg-indicator {
   position: absolute;
@@ -460,7 +463,16 @@ textarea {
   box-shadow: var(--lift);
   transition: transform 180ms var(--ease-out);
 }
-.tabs[data-active='mcp'] .tab-indicator,
+.tabs-3 .tab-indicator {
+  width: calc(33.333% - 2px);
+}
+.tabs-3[data-active='prompt'] .tab-indicator {
+  transform: translateX(100%);
+}
+.tabs-3[data-active='mcp'] .tab-indicator {
+  transform: translateX(200%);
+}
+.tabs:not(.tabs-3)[data-active='mcp'] .tab-indicator,
 .segmented[data-active='review'] .seg-indicator {
   transform: translateX(100%);
 }
@@ -2844,6 +2856,99 @@ span[data-tone='ok'] {
 }
 .lineage-note {
   margin: 0;
+}
+.lineage-section {
+  padding-top: 4px;
+}
+.lineage-credit {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  opacity: 0.85;
+}
+.ground-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ground-input {
+  width: 100%;
+  resize: vertical;
+  min-height: 62px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--well);
+  color: var(--ink);
+  font: 400 13.5px/1.45 var(--sans);
+}
+.ground-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.ground-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ground-ex {
+  padding: 4px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--well);
+  color: var(--ink-2);
+  font: 500 11.5px/1.2 var(--sans);
+  cursor: pointer;
+}
+.ground-ex:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+.ground-error {
+  margin: 10px 0 0;
+  color: var(--danger, #c62828);
+}
+.ground-result {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ground-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ground-mode {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+}
+.ground-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ground-anti {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.active-source-chip {
+  white-space: nowrap;
 }
 .chip-planned {
   opacity: 0.6;
