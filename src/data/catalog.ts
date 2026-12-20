@@ -857,7 +857,7 @@ const ROWS: ReadonlyArray<readonly [string, string, DomainSlug, string, DemoArch
   ["cost-of-delay-cd3", "Cost of Delay & CD3 vs. RICE Prioritization", "product-management", "Lenny Rachitsky · Prioritization", "sql-table-diff"],
   ["one-way-two-way-door-decisions", "One-Way vs. Two-Way Door Decisions", "product-management", "Lenny Rachitsky · Decision-Making", "matrix-grid-explorer"],
   ["progressive-rollout-release-rings", "Progressive Rollout & Release Rings", "product-management", "Karri Saarinen · High-Craft Shipping", "dag-pipeline-flow"],
-  ["eval-driven-ai-product-spec", "Eval-Driven AI Product Spec", "product-management", "Lenny Rachitsky / Hamel Husain · AI Product Building", "eval-rubric-grader"],
+  ["eval-driven-ai-product-spec", "Eval-Driven AI Product Spec", "product-management", "Lenny Rachitsky · AI Product Building", "eval-rubric-grader"],
   ["product-led-vs-sales-led-motion", "Product-Led vs. Sales-Led Go-to-Market Motion", "product-management", "Brian Balfour / Reforge · Go-to-Market", "architecture-tradeoff-dial"],
   ["value-metric-packaging", "Value Metric & Packaging Alignment", "product-management", "Brian Balfour / Reforge · Monetization", "architecture-tradeoff-dial"],
   ["data-product-management", "Data Product Management (Consumer-Backed Data Roadmap)", "product-management", "Chad Sanderson · Data Products", "matrix-grid-explorer"],

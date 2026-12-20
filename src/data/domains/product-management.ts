@@ -120,7 +120,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
       axes: ["Fresh evidence", "Behavioral depth", "Team-wide exposure", "Low cost per insight"],
       options: [
         { id: "weekly", label: "Weekly trio interviews", scores: [90, 85, 90, 70], bestFor: "Outcome-driven teams making frequent product bets", avoidWhen: "No recruiting pipeline exists yet; automate that first" },
-        { id: "quarterly", label: "Quarterly research project", scores: [25, 80, 30, 45], bestFor: "Foundational segmentation or a new-market study", avoidWhen: "Weekly product decisions depend on it" },
+        { id: "quarterly", label: "Quarterly research project", scores: [25, 95, 30, 45], bestFor: "Foundational segmentation or a new-market study", avoidWhen: "Weekly product decisions depend on it" },
         { id: "survey", label: "Survey-only feedback", scores: [70, 25, 40, 90], bestFor: "Sizing a pattern already found in interviews", avoidWhen: "You need to learn why, or discover unknown needs" },
         { id: "requests", label: "Feature-request inbox", scores: [60, 15, 20, 85], bestFor: "Spotting bugs and at-risk accounts", avoidWhen: "It is used as the roadmap source" },
       ],
@@ -431,7 +431,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     triggerPhrases: ["roadmap", "feature factory", "build trap", "we ship a lot but nothing changes", "outcome based roadmap", "measure product team success"],
     companionTerms: ["opportunity-solution-tree", "north-star-metric-input-tree"],
-    relatedTerms: ["metric-gaming-goodharts-law", "feature-adoption-cannibalization", "cost-of-delay-cd3", "overall-evaluation-criterion"],
+    relatedTerms: ["metric-gaming-goodharts-law", "feature-adoption-cannibalization", "cost-of-delay-cd3", "overall-evaluation-criterion", "data-product-management"],
     promptRule: "Express every roadmap item as a problem plus a target outcome metric and review date, and judge success by the metric, not the ship.",
     promptAvoid: "measuring product teams by features shipped or velocity.",
     demoConfig: {
@@ -518,7 +518,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
           steps: [
             { label: "Surveyed", count: 4000, pctOfStart: 100 },
             { label: "Responded", count: 900, pctOfStart: 22.5 },
-            { label: "Very disappointed", count: 207, pctOfStart: 5.2, dropoffNote: "23% of responses" },
+            { label: "Very disappointed", count: 207, pctOfStart: 5.175, dropoffNote: "23% of responses" },
           ],
           headlineMetric: { label: "Very disappointed", value: "23%" },
         },
@@ -576,7 +576,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     triggerPhrases: ["pr faq", "working backwards", "write a product proposal", "product one pager", "pitch a new product idea", "press release first"],
     companionTerms: ["outcome-vs-output-roadmap", "one-way-two-way-door-decisions"],
-    relatedTerms: ["jobs-to-be-done-forces", "overall-evaluation-criterion", "shape-up-appetite-betting", "sean-ellis-pmf-survey"],
+    relatedTerms: ["jobs-to-be-done-forces", "overall-evaluation-criterion", "shape-up-appetite-betting", "sean-ellis-pmf-survey", "eval-driven-ai-product-spec"],
     promptRule: "Draft the customer press release and an FAQ that answers the hardest internal questions, including a success metric, before proposing a build.",
     promptAvoid: "feature-and-technology press releases or FAQs that dodge cost and risk.",
     demoConfig: {
@@ -924,8 +924,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     short: "Specify an AI feature as labeled examples, binary rubric criteria and a launch pass rate, so done means a measured score.",
     definition: "An eval-driven product spec defines an AI feature by what good output looks like on real inputs: a set of representative and adversarial examples, binary rubric criteria for each and the pass rate required to launch. It replaces prose requirements like 'make summaries helpful', which models and teams interpret differently, with checks that a domain expert, a code assertion or a calibrated LLM judge can score. The spec then becomes the regression suite, so every prompt or model change is judged against the bar the product owner signed off.",
     voiceLineage: {
-      primaryVoice: "Lenny Rachitsky / Hamel Husain · AI Product Building",
-      secondaryVoice: "Huyen · Husain · Yan · Liu · Error-Analysis-First Evals",
+      primaryVoice: "Lenny Rachitsky · AI Product Building",
+      secondaryVoice: "Hamel Husain · Error-Analysis-First Evals",
       voiceId: "rachitsky-saarinen",
       traditionNote: "An AI-era product practice in which the product owner writes acceptance criteria as graded examples, borrowing error-analysis-first eval discipline so quality claims become measurable.",
     },

@@ -63,12 +63,13 @@ export function stem(token: string): string {
     if (
       !undoubled &&
       t !== 'sync' &&
-      (/(?:[^eo]at|creat|ideat|bl|pl|iz|dg|rg|uc|rc|nc|cach|dedup|renam|delet|degrad|ignor|rout|pars)$/.test(t) ||
+      (/(?:[^eo]at|creat|ideat|bl|pl|iz|dg|rg|uc|rc|nc|cach|renam|delet|degrad|ignor|rout|pars)$/.test(t) ||
         /^[^aeiouy]*[aeiouy][bcdfghjklmnpqrstvz]$/.test(t))
     ) {
       t += 'e';
     }
   }
+  if (t === 'dedupe') return 'dedup';
   return t;
 }
 

@@ -394,6 +394,7 @@ const TreeHierarchySplitSchema = z
               .optional(),
           }),
           reconciliationNote: nonEmpty,
+          rollup: z.enum(['sum', 'none']).optional(),
         }),
       )
       .min(2),

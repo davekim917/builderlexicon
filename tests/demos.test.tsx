@@ -7,12 +7,12 @@ import { ARCHETYPE_FIXTURES, DemoRenderer } from '../src/components/demos';
 import { STAT_CALCULATORS, peekingFpr, falsePositiveRisk } from '../src/components/demos/engines/calculators';
 import { CURVE_FORMULAS, resolveParams } from '../src/components/demos/engines/curves';
 import { crps, driftStat, psi, transform } from '../src/components/demos/engines/drift';
-import { parseNumeric } from '../src/components/demos/engines/math';
+import { fmtSmart, parseNumeric } from '../src/components/demos/engines/math';
 import { cohensKappa } from '../src/components/demos/archetypes/EvalRubricGrader';
 import { fmtVal } from '../src/components/demos/archetypes/CurveSliderSim';
 import { rankCandidates } from '../src/components/demos/archetypes/VectorRetrievalLab';
 import { rollup } from '../src/components/demos/archetypes/TreeHierarchySplit';
-import { weightedFit } from '../src/components/demos/archetypes/ArchitectureTradeoffDial';
+import { presetWeights, weightedFit } from '../src/components/demos/archetypes/ArchitectureTradeoffDial';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -485,5 +485,100 @@ describe('confirmed demo & engine bug regressions', () => {
     // Non-numeric labels gracefully fall back to ordinal positions.
     const ordShift = driftStat('Mean Shift %', [38, 30, 22, 14, 10, 6], transform([38, 30, 22, 14, 10, 6], { truncateBelow: 2 }), ['A', 'B', 'C', 'D', 'E', 'F']);
     expect(ordShift).toBeGreaterThan(15);
+  });
+
+  it('every FunnelFlowSankey step pctOfStart matches fmtSmart((count / start) * 100)', () => {
+    const mismatches: string[] = [];
+    for (const t of TERMS) {
+      if (t.demoConfig.archetype !== 'funnel-flow-sankey') continue;
+      for (const m of t.demoConfig.modes) {
+        const start = m.steps[0]?.count ?? 0;
+        if (!start) continue;
+        for (const st of m.steps) {
+          const expected = fmtSmart((st.count / start) * 100);
+          const shown = fmtSmart(st.pctOfStart);
+          if (shown !== expected) mismatches.push(`${t.slug}/${m.id}/${st.label}: ${shown}% vs ${expected}%`);
+        }
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
+
+  it('every ArchitectureTradeoffDial preset recommends a non-dominated option that strictly wins under presetWeights', () => {
+    const failures: string[] = [];
+    for (const t of TERMS) {
+      if (t.demoConfig.archetype !== 'architecture-tradeoff-dial') continue;
+      const cfg = t.demoConfig;
+      for (const p of cfg.presets) {
+        const rec = cfg.options.find((o) => o.id === p.recommendedOptionId)!;
+        const dominated = cfg.options.some(
+          (o) => o.id !== rec.id && o.scores.every((v, i) => v >= rec.scores[i]) && o.scores.some((v, i) => v > rec.scores[i]),
+        );
+        if (dominated) failures.push(`${t.slug}/${p.id}: dominated option ${rec.id}`);
+        const ranked = weightedFit(cfg, presetWeights(cfg, rec.id));
+        if (ranked[0].option.id !== rec.id || (ranked.length > 1 && ranked[0].score <= ranked[1].score + 1e-9)) {
+          failures.push(`${t.slug}/${p.id}: ${rec.id} does not strictly win (top=${ranked[0].option.id})`);
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it('double-descent plots the second descent without clipping and exponential-decay keeps Logo retention when dual-series', async () => {
+    const dd = termBySlug('double-descent-overparameterization').demoConfig;
+    if (dd.archetype !== 'curve-slider-sim') throw new Error('unexpected archetype');
+    expect(dd.formulaId).toBe('double-descent');
+    const f = CURVE_FORMULAS['double-descent'];
+    const ctx = { xRange: dd.xRange, sliderIds: dd.sliders.map((s) => s.id), yLabel: dd.yLabel };
+    const pDef = resolveParams(f, Object.fromEntries(dd.sliders.map((s) => [s.id, s.defaultValue])));
+    expect(f.readouts.peakError(pDef, ctx)).toBeGreaterThan(f.readouts.classicalMin(pDef, ctx));
+    expect(f.readouts.peakError(pDef, ctx)).toBeGreaterThan(f.readouts.overparamError(pDef, ctx));
+
+    // At worst-case slider extremes (min samples, max noise), peak must not clip yRange and train error hits 0 at/past threshold.
+    const pExtreme = resolveParams(f, { samples: 200, noise: 0.3 });
+    const extremeSeries = f.series(pExtreme, ctx);
+    const testPts = extremeSeries.find((s) => s.id === 'test')!.points;
+    const trainPts = extremeSeries.find((s) => s.id === 'train')!.points;
+    expect(Math.max(...testPts.map(([, y]) => y))).toBeLessThanOrEqual(dd.yRange[1]);
+    expect(trainPts.filter(([x]) => x >= 10).every(([, y]) => y === 0)).toBe(true);
+
+    // Single-series non-retention exponential-decay uses its own yLabel.
+    const ctxTerm = termBySlug('context-length-quadratic-cost').demoConfig;
+    const m1 = await mount(ctxTerm);
+    expect(m1.body()).not.toContain('Logo retention');
+    expect(m1.body()).toContain('Accuracy vs short context (%)');
+    await m1.cleanup();
+
+    // Dual-series retention exponential-decay preserves Logo retention alongside Net revenue retention.
+    const logoTerm = termBySlug('logo-vs-net-dollar-retention').demoConfig;
+    const m2 = await mount(logoTerm);
+    const legend2 = m2.host.querySelector('.legend-row')?.textContent ?? '';
+    expect(legend2).toContain('Logo retention');
+    expect(legend2).toContain('Net revenue retention');
+    await m2.cleanup();
+  });
+
+  it('TreeHierarchySplit suppresses additive rollup alerts on modes marked rollup: none', () => {
+    for (const [slug, modeId] of [
+      ['distributed-tracing-context-propagation', 'propagated'],
+      ['canonical-domain-entity-model', 'canonical'],
+      ['north-star-metric-input-tree', 'multiplicative'],
+    ] as const) {
+      const cfg = termBySlug(slug).demoConfig;
+      if (cfg.archetype !== 'tree-hierarchy-split') throw new Error('unexpected archetype');
+      const mode = cfg.modes.find((m) => m.id === modeId)!;
+      expect(mode.rollup).toBe('none');
+      expect(rollup(mode.root, mode.rollup)).toBeNull();
+    }
+  });
+
+  it('ArchitectureTradeoffDial sets --axes CSS variable to config.axes.length for 5-axis tables', async () => {
+    const cfg = termBySlug('cross-region-egress-locality').demoConfig;
+    if (cfg.archetype !== 'architecture-tradeoff-dial') throw new Error('unexpected archetype');
+    expect(cfg.axes.length).toBe(5);
+    const m = await mount(cfg);
+    const table = m.host.querySelector('.tradeoff') as HTMLElement | null;
+    expect(table?.style.getPropertyValue('--axes')).toBe('5');
+    await m.cleanup();
   });
 });

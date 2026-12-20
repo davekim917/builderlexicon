@@ -776,6 +776,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
               }
             ]
           },
+          rollup: "none",
           reconciliationNote: "Every hop carries traceparent, so the card-network call shows up as 84% of checkout latency, and the email worker is linked without inflating the request's duration."
         },
         {

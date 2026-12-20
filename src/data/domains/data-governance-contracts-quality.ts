@@ -4971,7 +4971,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       axes: ["Metadata freshness", "Enforcement (acts on violations)", "Low setup cost", "Usable by AI agents"],
       options: [
         { id: "wiki", label: "Wiki or spreadsheet dictionary", scores: [10, 0, 90, 15], bestFor: "A first glossary draft in a very small team.", avoidWhen: "More than a handful of people change the warehouse." },
-        { id: "crawled", label: "Crawled catalog (scheduled scans)", scores: [55, 15, 60, 45], bestFor: "Search and discovery across many systems.", avoidWhen: "You need metadata to block, mask or route anything." },
+        { id: "crawled", label: "Crawled catalog (scheduled scans)", scores: [55, 15, 82, 45], bestFor: "Search and discovery across many systems.", avoidWhen: "You need metadata to block, mask or route anything." },
         { id: "docs-in-code", label: "Docs and tags in dbt YAML + CI checks", scores: [75, 60, 70, 65], bestFor: "Analytics teams already reviewing models in pull requests.", avoidWhen: "Most data lives outside the dbt project." },
         { id: "active", label: "Active metadata platform (events + policies)", scores: [90, 85, 30, 85], bestFor: "Organizations enforcing contracts, masking and certification across many tools and agents.", avoidWhen: "No team will own the policies the platform enforces." }
       ],

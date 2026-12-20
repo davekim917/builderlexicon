@@ -21,6 +21,8 @@ export interface CurveContext {
   xRange: [number, number];
   /** Slider ids exposed by the config (lets a formula draw optional series). */
   sliderIds: readonly string[];
+  /** Optional y-axis label from the term config so reused formulas label their series accurately. */
+  yLabel?: string;
 }
 
 export interface CurveFormula {
@@ -439,12 +441,15 @@ const expectedSales = (p: Params, stock: number) => p.mu - censorSd(p) * lossFn(
 export const CURVE_FORMULAS: Readonly<Record<CurveFormulaId, CurveFormula>> = {
   'exponential-decay': {
     params: { churn: 3, floor: 0, expansion: 0 },
-    series: (p, ctx) => [
-      { id: 'logo', label: 'Logo retention', points: curve(ctx, (t) => logo(p, t)), tone: 'accent' },
-      ...(ctx.sliderIds.includes('expansion') || p.expansion !== 0
-        ? [{ id: 'revenue', label: 'Net revenue retention', points: curve(ctx, (t) => revenue(p, t)), tone: 'ok' as const, dashed: true }]
-        : []),
-    ],
+    series: (p, ctx) => {
+      const hasRevenue = ctx.sliderIds.includes('expansion') || p.expansion !== 0;
+      return [
+        { id: 'logo', label: hasRevenue ? 'Logo retention' : (ctx.yLabel || 'Logo retention'), points: curve(ctx, (t) => logo(p, t)), tone: 'accent' },
+        ...(hasRevenue
+          ? [{ id: 'revenue', label: 'Net revenue retention', points: curve(ctx, (t) => revenue(p, t)), tone: 'ok' as const, dashed: true }]
+          : []),
+      ];
+    },
     readouts: {
       logoAtEnd: (p, ctx) => logo(p, ctx.xRange[1]),
       revenueAtEnd: (p, ctx) => revenue(p, ctx.xRange[1]),
@@ -1033,7 +1038,39 @@ export const CURVE_FORMULAS: Readonly<Record<CurveFormulaId, CurveFormula>> = {
       lostSales: (p) => p.mu - expectedSales(p, p.stock),
     },
   },
+  'double-descent': {
+    params: { noise: 0.05, samples: 1000, threshold: 10 },
+    series: (p, ctx) => [
+      { id: 'test', label: 'Test error', points: curve(ctx, (c) => ddTestErr(p, c)), tone: 'accent' },
+      { id: 'train', label: 'Train error', points: curve(ctx, (c) => ddTrainErr(p, c)), tone: 'muted', dashed: true },
+    ],
+    marker: (p) => ({ x: p.threshold, label: 'interpolation threshold' }),
+    readouts: {
+      classicalMin: (p) => {
+        let best = Infinity;
+        for (const x of linspace(0, Math.max(1, p.threshold - 1), 101)) best = Math.min(best, ddTestErr(p, x));
+        return best;
+      },
+      peakError: (p) => ddTestErr(p, p.threshold),
+      overparamError: (p, ctx) => ddTestErr(p, ctx.xRange[1]),
+    },
+  },
 };
+
+function ddTestErr(p: Params, c: number): number {
+  const nScale = Math.sqrt(1000 / Math.max(100, p.samples));
+  const thr = p.threshold;
+  const bias = 0.75 * Math.exp(-0.38 * c);
+  const peak = (0.25 + 2.2 * p.noise) * nScale * Math.exp(-Math.pow((c - thr) / 1.5, 2));
+  const varianceFloor = ((0.04 + 0.35 * p.noise) * (1 - Math.exp(-0.25 * c))) / (1 + Math.max(0, c - thr) * 0.14);
+  return p.noise + bias + peak + varianceFloor;
+}
+
+function ddTrainErr(p: Params, c: number): number {
+  const thr = p.threshold;
+  if (c >= thr) return 0;
+  return Math.max(0, 0.72 * Math.exp(-0.32 * c) * (1 - c / thr));
+}
 
 /** Resolve slider values over formula defaults. */
 export function resolveParams(formula: CurveFormula, values: Readonly<Params>): Params {

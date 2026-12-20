@@ -4427,9 +4427,9 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       caption: "Three approval policies. Approving everything looks safest but catches less once reviewers click through; weight the axes to compare.",
       axes: ["Risk caught", "Reviewer attention preserved", "Agent throughput", "Auditability"],
       options: [
-        { id: "every", label: "Approve every action", scores: [40, 10, 15, 70], bestFor: "The first hours of a new, untrusted agent", avoidWhen: "Beyond a short trial, when reviewers stop reading" },
+        { id: "every", label: "Approve every action", scores: [40, 10, 15, 95], bestFor: "The first hours of a new, untrusted agent", avoidWhen: "Beyond a short trial, when reviewers stop reading" },
         { id: "none", label: "Auto-approve everything", scores: [5, 100, 100, 40], bestFor: "Fully sandboxed, disposable environments", avoidWhen: "Any production data, money or external sends" },
-        { id: "tiered", label: "Blast-radius tiers + previews", scores: [90, 85, 80, 90], bestFor: "Production agents mixing reads with occasional risky writes", avoidWhen: "Actions are not classified yet; start strict, then tier" },
+        { id: "tiered", label: "Blast-radius tiers + previews", scores: [90, 85, 80, 85], bestFor: "Production agents mixing reads with occasional risky writes", avoidWhen: "Actions are not classified yet; start strict, then tier" },
       ],
       presets: [
         { id: "prod-support", label: "Support agent in production", recommendedOptionId: "tiered", rationale: "Hundreds of reads and a few refunds; only refunds and outbound emails get cards." },

@@ -1553,7 +1553,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
           steps: [
             { label: "Gross MRR added (60k new + 5k expansion)", count: 65000, pctOfStart: 100 },
             { label: "After contraction", count: 55000, pctOfStart: 84.62, dropoffNote: "10,000 contraction" },
-            { label: "Net new MRR after churn", count: 30000, pctOfStart: 46.15, dropoffNote: "25,000 churned" }
+            { label: "Net new MRR after churn", count: 30000, pctOfStart: 46.2, dropoffNote: "25,000 churned" }
           ],
           headlineMetric: { label: "Net new MRR · quick ratio", value: "+30,000 · 1.86" }
         }

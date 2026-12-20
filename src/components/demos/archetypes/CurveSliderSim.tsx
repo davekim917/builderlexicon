@@ -15,7 +15,10 @@ export default function CurveSliderSim({ config }: { config: CurveSliderSimConfi
   const formula = CURVE_FORMULAS[config.formulaId];
   const [values, setValues] = useState<Record<string, number>>(() => defaults(config));
   const params = resolveParams(formula, values);
-  const ctx: CurveContext = useMemo(() => ({ xRange: config.xRange, sliderIds: config.sliders.map((s) => s.id) }), [config]);
+  const ctx: CurveContext = useMemo(
+    () => ({ xRange: config.xRange, sliderIds: config.sliders.map((s) => s.id), yLabel: config.yLabel }),
+    [config],
+  );
   const series = formula.series(params, ctx);
   const marker = formula.marker?.(params, ctx) ?? null;
   const readouts = config.readouts.map((r) => ({ ...r, value: formula.readouts[r.id](params, ctx) }));
