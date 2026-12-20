@@ -370,7 +370,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             <a href={`/cli/${BRAND.cliFile}`} className="mono">
               /cli/{BRAND.cliFile}
             </a>
-            <span className="muted">5 tools · 2 prompts · read-only · no key</span>
+            <span className="muted">6 tools · 2 prompts · read-only · no key</span>
           </p>
         </div>
       </div>

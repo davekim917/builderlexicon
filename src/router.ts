@@ -222,7 +222,7 @@ function sitemap(origin: string) {
 
 function llmsTxt(origin: string) {
   const u = originUrls(origin);
-  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the domain index and the ground -> rewrite -> audit loop\n- [Terms JSON](${u.termsJson}): the live catalog (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): domains with canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — tools (list_domains, search_terms, get_term, ground_prompt, audit_spec) and prompts (ground-and-rewrite, audit-and-harden)\n`;
+  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the domain index and the ground -> rewrite -> audit loop\n- [Terms JSON](${u.termsJson}): the live catalog (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): domains with canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — tools (list_domains, search_terms, get_term, get_terms, ground_prompt, audit_spec) and prompts (ground-and-rewrite, audit-and-harden)\n`;
 }
 
 async function staticAssetResponse(request: Request, env: WorkerEnv | undefined, type: string, version: string | null): Promise<Response> {

@@ -19,7 +19,7 @@ codex mcp add builderlexicon --url https://builderlexicon.com/mcp
 
 Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "https://builderlexicon.com/mcp" } } }`
 
-- **MCP tools** (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `ground_prompt`, `audit_spec` (legacy aliases `reframe_request` and `sharpen_spec` remain supported).
+- **MCP tools** (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `get_terms` (up to 5 slugs per call), `ground_prompt`, `audit_spec` (legacy aliases `reframe_request` and `sharpen_spec` remain supported).
 - **MCP prompts** (adaptive Layer 2 synthesis on your LLM, $0 server LLM cost): `ground-and-rewrite` (adapts to Technical Spec, Analysis / Decision Brief, or Product / Discovery Brief) and `audit-and-harden`.
 
 ## Install as a plugin

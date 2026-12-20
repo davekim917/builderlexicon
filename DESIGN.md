@@ -324,7 +324,7 @@ shadcn/ui is not installed (the app is React 19 with hand-written CSS), so the m
 - **Connect card:** 8px padding card holding a two-tab track ("Copy Prompt" / "Connect MCP") on `--well` with a sliding indicator (180ms `--ease-out`).
 - **Prompt steps:** "Heart terms", "Copy prompt", "Paste into your agent" as an ordered list, 12.5px, 500, `--ink-2`, separated by 14×1px hairlines; stacks vertically under 480px with no separators. No numerals.
 - **Prompt preview:** mono 12px on `--well`, max-height 190px, scrollable. Copy button reads "Copy for your agent" and may append the visitor's own saved count, e.g. "(3)", because that is user state. Foot note: "No API key · No sign-up".
-- **MCP tab:** command rows for Claude Code, Cursor, Codex, and generic Streamable HTTP, each with a copy button; links to `/SKILL.md`, `/api/terms.json`, `/cli/…`; note "5 tools · read-only · no key" (a fixed tool count, not a term count).
+- **MCP tab:** command rows for Claude Code, Cursor, Codex, and generic Streamable HTTP, each with a copy button; links to `/SKILL.md`, `/api/terms.json`, `/cli/…`; note "6 tools · read-only · no key" (a fixed tool count, not a term count).
 
 ### Search & Filter Bar
 - **Search box** (≈ shadcn Command input): 46px tall, 11px radius, card fill, hairline, `--lift`. Placeholder "Filter terms, aliases, symptoms…". The ⌘K hint sits at the right on desktop; while typing it is replaced by the live match count in mono tabular figures, which is allowed because it is a live result. Under 768px the ⌘K hint is hidden.

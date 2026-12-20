@@ -31,7 +31,7 @@ Need live term counts? Call `list_domains`.
 
 ## Ground -> Rewrite -> Audit Loop
 1. **Ground:** Call `ground_prompt({ request, maxTerms: 6 })` (or prompt `ground-and-rewrite`) to map vague asks to canonical slugs.
-2. **Fetch details:** Call `get_term({ slug })` for 2–5 load-bearing terms (or `search_terms`) for `implementationNotes`, `typicalValues`, and `antiPatterns`.
+2. **Fetch details only if needed:** the scaffold already carries each rule. For `implementationNotes`, `typicalValues`, or `antiPatterns`, make one `get_terms({ slugs })` call for the 2–4 load-bearing terms (not one `get_term` each), or use `search_terms`.
 3. **Rewrite adaptively:** Match the lead `detectedDomains` entry: **Technical Spec** (engineering/data/AI), **Analysis Brief** (analytics/forecasting/marketing), **Product Brief** (PM), **Financial / Risk Memo** (finance/quant) or **Design / Creative Brief** (design).
 4. **Audit:** Call `audit_spec({ spec })` (or prompt `audit-and-harden`) before shipping to catch missing terms and anti-patterns.
 
