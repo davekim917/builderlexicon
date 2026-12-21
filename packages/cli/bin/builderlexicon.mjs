@@ -115,7 +115,7 @@ function usageText() {
     '  --origin <url>    API origin (default ' + DEFAULT_ORIGIN + '; env BUILDERLEXICON_ORIGIN)',
     '  -h, --help        Show this help',
     '  -v, --version     Show the version',
-    ...(OWN_PACKAGE ? ['', 'Installed globally (npm i -g ' + PACKAGE_NAME + '), blex is a short alias for ' + PACKAGE_NAME + '.'] : []),
+    ...(OWN_PACKAGE ? ['', 'Installed globally (npm i -g ' + PACKAGE_NAME + '), blexi is a short alias for ' + PACKAGE_NAME + '.'] : []),
     '',
     'Exit codes: 0 success, 1 error (bad arguments, not found, network failure).',
   ].join('\n');
