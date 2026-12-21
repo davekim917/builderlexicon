@@ -74,10 +74,15 @@ function acronymGuard(phrase: string, seqLen: number): { acronymRe: RegExp; lowe
   return { acronymRe, lowerWordRe, contextCueRe };
 }
 
-function matchesAcronymGuard(rawText: string, g: { acronymRe?: RegExp; lowerWordRe?: RegExp; contextCueRe?: RegExp }): boolean {
+function matchesAcronymGuard(
+  rawText: string,
+  g: { acronymRe?: RegExp; lowerWordRe?: RegExp; contextCueRe?: RegExp },
+  cueText = rawText,
+): boolean {
   if (!g.acronymRe) return true;
   if (g.acronymRe.test(rawText)) return true;
-  return Boolean(g.lowerWordRe && g.contextCueRe && g.lowerWordRe.test(rawText) && g.contextCueRe.test(rawText));
+  if (!g.lowerWordRe || !g.lowerWordRe.test(rawText)) return false;
+  return Boolean((g.contextCueRe && g.contextCueRe.test(cueText)) || (cueText !== rawText && g.acronymRe.test(cueText)));
 }
 
 /** Guard 1-token syntax-decorated aliases (`::part`, `expand()`) so punctuation stripping never matches plain English ("part", "expand (all)"). */
@@ -1045,15 +1050,13 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
   /** Canonical phrase matcher shared across full request, affirmed/excluded clauses, and concepts. */
   const phraseMatches = (p: PhraseEntry, rawText: string, tokenSeq: readonly string[], cueText = rawText): boolean => {
     if (p.syntaxRe && !p.syntaxRe.test(rawText)) return false;
-    if (p.acronymRe) {
-      if (matchesAcronymGuard(rawText, p)) return true;
-      return cueText !== rawText && containsPhrase(tokenSeq, p.seq) && matchesAcronymGuard(cueText, p);
-    }
+    if (p.acronymRe) return matchesAcronymGuard(rawText, p, cueText);
     if (p.syntaxRe) return true;
     return tokenSeq.length > 0 && containsPhrase(tokenSeq, p.seq);
   };
 
   const { curatedText, breakoutText, rationaleClauses, excludedClauses } = partitionRequestPolarity(request);
+  const affirmedContext = [curatedText, ...rationaleClauses].filter(Boolean).join(' ');
   const seq = tokens(curatedText).map(resolveToken);
   const breakoutSeq = breakoutText === curatedText ? seq : tokens(breakoutText).map(resolveToken);
   const bmTokens = buildBmTokens(curatedText);
@@ -1164,13 +1167,14 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     }
 
     for (const exClause of excludedClauses) {
+      const exContextText = affirmedContext ? `${exClause} ${affirmedContext}` : exClause;
       const excludedSeq = tokens(exClause).map(resolveToken);
       for (const p of collectCandidatePhrases(excludedSeq)) {
         if (affirmedQualifiedDocs.has(p.doc)) continue;
         if (p.isGeneric) {
           if (p.kind === 0 || !new RegExp(`\\b${escapeRegex(p.phrase)}\\b`, 'i').test(exClause)) continue;
         }
-        if (phraseMatches(p, exClause, excludedSeq)) excludedDocs.add(p.doc);
+        if (phraseMatches(p, exClause, excludedSeq, exContextText)) excludedDocs.add(p.doc);
       }
       for (const [doc] of excludedSeq.length ? synonymHits(idx, excludedSeq) : new Map<number, string>()) {
         if (!affirmedQualifiedDocs.has(doc)) excludedDocs.add(doc);
@@ -1192,7 +1196,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
           if (!hit) continue;
           const { tok } = excludedTokens[i];
           const aGuard = selfGuards?.get(tok);
-          if (aGuard && !matchesAcronymGuard(exClause, aGuard)) {
+          if (aGuard && !matchesAcronymGuard(exClause, aGuard, exContextText)) {
             blocked = true;
             break;
           }
@@ -1287,43 +1291,43 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         }
         const isLowerSingleGeneric =
           cSeq.length === 1 && !/[A-Z]/.test(affirmedConcept) && GENERIC_SINGLE_WORD_TRIGGERS.has(cSeq[0]);
-        const cContextText = breakoutText ? `${affirmedConcept} ${breakoutText}` : affirmedConcept;
-        const rawHits = searchIndex(idx, affirmedConcept, { prefixLast: false, names });
-        let hits = rawHits;
-        let sanitizedHits: typeof rawHits | null = null;
-        for (const h of rawHits) {
-          const sGuards = docSyntaxGuards.get(h.doc);
-          if (!sGuards) continue;
-          const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(h.doc);
-          const hasInvalidSyntaxStem = pq.words.some((w) => {
-            const tok = resolveToken(w);
-            const sg = sGuards.get(tok);
-            return Boolean(sg && !sg.test(affirmedConcept) && !nonSyntaxStems?.has(tok));
-          });
-          if (!hasInvalidSyntaxStem) continue;
-          if (!sanitizedHits) sanitizedHits = [...rawHits];
-          const keptWords = pq.words.filter((w) => {
-            const tok = resolveToken(w);
-            const sg = sGuards.get(tok);
-            return !(sg && !sg.test(affirmedConcept) && !nonSyntaxStems?.has(tok));
-          });
-          const cleanHit = keptWords.length
-            ? searchIndex(idx, keptWords.join(' '), { prefixLast: false, names }).find((ch) => ch.doc === h.doc && !ch.fuzzy)
-            : undefined;
-          const pos = sanitizedHits.findIndex((sh) => sh.doc === h.doc);
-          if (pos >= 0) {
-            if (cleanHit) sanitizedHits[pos] = cleanHit;
-            else sanitizedHits.splice(pos, 1);
+        const cContextText = affirmedContext ? `${affirmedConcept} ${affirmedContext}` : affirmedConcept;
+        const computeConceptHits = (filter?: (doc: number) => boolean) => {
+          const rawHits = searchIndex(idx, affirmedConcept, { prefixLast: false, names, filter });
+          let sanitizedHits: typeof rawHits | null = null;
+          for (const h of rawHits) {
+            const sGuards = docSyntaxGuards.get(h.doc);
+            if (!sGuards) continue;
+            const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(h.doc);
+            const hasInvalidSyntaxStem = pq.words.some((w) => {
+              const tok = resolveToken(w);
+              const sg = sGuards.get(tok);
+              return Boolean(sg && !sg.test(affirmedConcept) && !nonSyntaxStems?.has(tok));
+            });
+            if (!hasInvalidSyntaxStem) continue;
+            if (!sanitizedHits) sanitizedHits = [...rawHits];
+            const keptWords = pq.words.filter((w) => {
+              const tok = resolveToken(w);
+              const sg = sGuards.get(tok);
+              return !(sg && !sg.test(affirmedConcept) && !nonSyntaxStems?.has(tok));
+            });
+            const cleanHit = keptWords.length
+              ? searchIndex(idx, keptWords.join(' '), { prefixLast: false, names, filter: (d) => d === h.doc }).find(
+                  (ch) => ch.doc === h.doc && !ch.fuzzy,
+                )
+              : undefined;
+            const pos = sanitizedHits.findIndex((sh) => sh.doc === h.doc);
+            if (pos >= 0) {
+              if (cleanHit) sanitizedHits[pos] = cleanHit;
+              else sanitizedHits.splice(pos, 1);
+            }
           }
-        }
-        if (sanitizedHits) {
-          sanitizedHits.sort((a, b) => b.score - a.score || a.doc - b.doc);
-          hits = sanitizedHits;
-        }
-        const searchScoreByDoc = new Map<number, number>();
-        for (const h of hits) {
-          if (!h.fuzzy) searchScoreByDoc.set(h.doc, h.score);
-        }
+          if (sanitizedHits) {
+            sanitizedHits.sort((a, b) => b.score - a.score || a.doc - b.doc);
+            return sanitizedHits;
+          }
+          return rawHits;
+        };
 
         const curatedByDoc = new Map<number, { boost: number; label: string }>();
         for (const p of collectCandidatePhrases(cSeq)) {
@@ -1343,6 +1347,10 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         }
 
         if (curatedByDoc.size > 0) {
+          const searchScoreByDoc = new Map<number, number>();
+          for (const h of computeConceptHits((d) => curatedByDoc.has(d))) {
+            if (!h.fuzzy) searchScoreByDoc.set(h.doc, h.score);
+          }
           let bestDoc = -1;
           let bestRankScore = -Infinity;
           let bestLabel = '';
@@ -1371,6 +1379,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         // Single-word concepts never use searchIndex rescue (real 1-token terms/aliases/synonyms already match curatedByDoc,
         // avoiding leading-title-word acronym boosts like "data" -> data-mesh or "part" -> part-to-whole).
         if (pq.words.length < 2) continue;
+        const hits = computeConceptHits();
         const top1 = hits[0];
         if (!top1 || top1.fuzzy) continue;
         const cBmTokens = buildBmTokens(affirmedConcept);
@@ -1386,7 +1395,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
           if (!hit) continue;
           const { tok } = cBmTokens[i];
           const aGuard = selfAcronymGuards?.get(tok);
-          if (aGuard && !matchesAcronymGuard(cContextText, aGuard)) {
+          if (aGuard && !matchesAcronymGuard(affirmedConcept, aGuard, cContextText)) {
             blockedGuard = true;
             break;
           }

@@ -720,6 +720,40 @@ describe('reframeRequest', () => {
         reframeRequest('Estimate LATE.', { concepts: [lateVariant] }).recommendedTerms.map((t) => t.slug),
         `Estimate LATE + ${lateVariant}`,
       ).toEqual(['local-average-treatment-effect']);
+      for (const excludedLateReq of [
+        'Estimate the treatment effect, but we must not use the late estimator.',
+        'Estimate the treatment effect, but we must not use the LATE estimator.',
+        'Use a causal model instead of late.',
+      ]) {
+        expect(reframeRequest(excludedLateReq).recommendedTerms, `${excludedLateReq} (no concepts)`).toEqual([]);
+        expect(
+          reframeRequest(excludedLateReq, { concepts: [lateVariant] }).recommendedTerms,
+          `${excludedLateReq} + ${lateVariant}`,
+        ).toEqual([]);
+      }
+      expect(
+        reframeRequest('Use DiD for the treatment effect, not `late`.', {
+          concepts: [lateVariant],
+          includeCompanions: false,
+        }).recommendedTerms.map((t) => t.slug),
+        `not \`late\` + ${lateVariant}`,
+      ).toEqual(['difference-in-differences']);
+      const withDefaultCompanions = reframeRequest('Use DiD for the treatment effect, not `late`.', {
+        concepts: [lateVariant],
+      }).recommendedTerms.map((t) => t.slug);
+      expect(withDefaultCompanions, `default companions + ${lateVariant}`).toEqual(
+        reframeRequest('Use DiD for the treatment effect, not `late`.').recommendedTerms.map((t) => t.slug),
+      );
+      expect(withDefaultCompanions, `default companions excludes LATE + ${lateVariant}`).not.toContain(
+        'local-average-treatment-effect',
+      );
+    }
+    for (const otherLowerExcl of [
+      ['Estimate the causal effect, but do not use iv.', 'iv', 'IV'],
+      ['Run an experiment for treatment uplift, but do not use ate.', 'ate', 'ATE'],
+    ] as const) {
+      expect(reframeRequest(otherLowerExcl[0], { concepts: [otherLowerExcl[1]] }).recommendedTerms, otherLowerExcl[0]).toEqual([]);
+      expect(reframeRequest(otherLowerExcl[0], { concepts: [otherLowerExcl[2]] }).recommendedTerms, otherLowerExcl[0]).toEqual([]);
     }
     expect(reframeRequest('Please help with this.', { concepts: ['LATE'] }).recommendedTerms.map((t) => t.slug)).toEqual([
       'local-average-treatment-effect',
