@@ -95,6 +95,8 @@ describe('npm binary: help, version, argument errors', () => {
     [['search', 'fanout', '--domain', 'nope'], 1, 'stderr', /^error: invalid_domain \(allowed: [^)]*product-behavior-analytics/],
     // MCP argument-validation errors are one clean line, never the echoed inputSchema.
     [['ground', 'hi'], 1, 'stderr', /^error: ground_prompt: invalid arguments: "request" must be at least \d+ characters\n/],
+    [['ground', 'quiet Sundays show zero inventory', '--concepts', ','], 1, 'stderr', /^error: option --concepts requires at least one concept\n/],
+    [['ground', 'quiet Sundays show zero inventory', '--companions', '--no-companions'], 1, 'stderr', /^error: cannot combine --companions and --no-companions\n/],
     [['audit', '-'], 1, 'stderr', /^error: audit needs a non-empty draft\n/],
     [['reframe', 'hi'], 1, 'stderr', /^error: reframe_request: invalid arguments: "request" must be at least \d+ characters\n/],
     [['sharpen', '-'], 1, 'stderr', /^error: sharpen needs a non-empty draft\n/],
@@ -164,6 +166,47 @@ describe('npm binary: all 5 commands with --json against the loopback router', (
     const r = await run(['reframe', 'build a churn dashboard and forecast revenue', '--max', '4', '--json']);
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout).detectedDomains).toContain('forecasting-time-series');
+
+    const gc = await run([
+      'ground',
+      'Quiet Sundays look like zero stock because branches only send readings when inventory changes.',
+      '--concepts',
+      'semi-additive inventory balance; date spine gap filling',
+      '--max',
+      '4',
+      '--json',
+    ]);
+    expect(gc.code).toBe(0);
+    expect(JSON.parse(gc.stdout).recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual([
+      'date-spine-gap-filling',
+      'semi-additive-facts',
+    ]);
+
+    const gcCompanions = await run([
+      'ground',
+      'Customers find another workspace organization document in their bulk download.',
+      '--concepts',
+      'object-level authorization IDOR',
+      '--companions',
+      '--max',
+      '4',
+      '--json',
+    ]);
+    expect(gcCompanions.code).toBe(0);
+    expect(JSON.parse(gcCompanions.stdout).recommendedTerms.length).toBeGreaterThan(1);
+
+    const noCompanions = await run([
+      'ground',
+      'Customers find another workspace organization document in their bulk download with IDOR.',
+      '--no-companions',
+      '--max',
+      '4',
+      '--json',
+    ]);
+    expect(noCompanions.code).toBe(0);
+    expect(JSON.parse(noCompanions.stdout).recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual([
+      'idor-bola-object-level-authz',
+    ]);
 
     const sh = await run(['sharpen', '-', '--json'], { input: 'Incremental SQL model joining orders to order_items for daily revenue.' });
     expect(sh.code).toBe(0);

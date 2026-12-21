@@ -271,6 +271,8 @@ export interface Bm25Acc {
   wordMask: number;
   extraWords: Set<number> | null;
   titleWordMask: number;
+  identityWordMask: number;
+  extraIdentityWords: Set<number> | null;
   fuzzy: boolean;
 }
 
@@ -307,7 +309,16 @@ export function bm25f(
       const s = (idf * (tfw * (BM25_K1 + 1))) / (tfw + BM25_K1);
       let cur = acc.get(doc);
       if (!cur) {
-        cur = { score: 0, fieldMask: 0, wordMask: 0, extraWords: null, titleWordMask: 0, fuzzy: false };
+        cur = {
+          score: 0,
+          fieldMask: 0,
+          wordMask: 0,
+          extraWords: null,
+          titleWordMask: 0,
+          identityWordMask: 0,
+          extraIdentityWords: null,
+          fuzzy: false,
+        };
         acc.set(doc, cur);
       }
       cur.score += s * weight;
@@ -318,6 +329,13 @@ export function bm25f(
         cur.extraWords.add(wIdx);
       }
       if (mask & 1) cur.titleWordMask |= titleBit;
+      if (mask & 3) {
+        if (wordBit) cur.identityWordMask |= wordBit;
+        else {
+          if (!cur.extraIdentityWords) cur.extraIdentityWords = new Set<number>();
+          cur.extraIdentityWords.add(wIdx);
+        }
+      }
       if (fuzzy) cur.fuzzy = true;
     }
   }

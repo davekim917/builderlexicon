@@ -159,6 +159,23 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
       ['search_terms', { query: 'double count revenue', limit: 10 }],
       ['get_term', { slug: 'fanout-joinn' }],
       ['reframe_request', { request: 'build a churn dashboard, forecast revenue and make our warehouse AI-ready' }],
+      [
+        'ground_prompt',
+        {
+          request: 'Quiet Sundays look empty and bulk downloads leak across organizations when jobs retry concurrently.',
+          concepts: [
+            'semi-additive inventory balance',
+            'date spine gap filling',
+            'CDC version deduplication',
+            'object-level authorization IDOR',
+            'multi-tenant row-level isolation',
+            'optimistic vs pessimistic locking',
+            'idempotent webhook consumer',
+            'UTC vs IANA timezone DST',
+          ],
+          maxTerms: 6,
+        },
+      ],
       ['sharpen_spec', { spec: 'Incremental SQL model joining orders to order_items for daily revenue. A RAG support agent calls tools to issue refunds and retries until it succeeds.' }],
     ];
     for (const [name, args] of calls) {
@@ -243,6 +260,16 @@ describe('MCP via the official SDK client', () => {
     expect((pmPrompt.messages[0].content as { text: string }).text).toContain('Product / Discovery Brief');
     const analyticsPrompt = await client.getPrompt({ name: 'ground-and-rewrite', arguments: { request: 'build a churn dashboard and forecast revenue' } });
     expect((analyticsPrompt.messages[0].content as { text: string }).text).toContain('Analysis / Decision Brief');
+    const conceptPrompt = await client.getPrompt({
+      name: 'ground-and-rewrite',
+      arguments: {
+        request: 'Quiet Sundays look like zero inventory because branches only send updates when counts change.',
+        concepts: 'semi-additive inventory balance, date spine gap filling',
+      },
+    });
+    const conceptPromptText = (conceptPrompt.messages[0].content as { text: string }).text;
+    expect(conceptPromptText).toContain('semi-additive-facts');
+    expect(conceptPromptText).toContain('date-spine-gap-filling');
     const hardenPrompt = await client.getPrompt({
       name: 'audit-and-harden',
       arguments: { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' },
@@ -420,6 +447,35 @@ describe('MCP tool outputSchema contract', () => {
     const canonical = (await call('ground_prompt', { request: 'make our warehouse AI-ready' })).body.result.structuredContent;
     const legacy = (await call('reframe_request', { request: 'make our warehouse AI-ready' })).body.result.structuredContent;
     expect(legacy).toEqual(canonical);
+
+    const viaConcepts = await expectConforms('ground_prompt', {
+      request: 'Quiet Sundays look like zero stock because branches only send readings when inventory changes.',
+      concepts: ['semi-additive inventory balance', 'date spine gap filling'],
+      maxTerms: 4,
+    });
+    expect(viaConcepts.structuredContent.recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual([
+      'date-spine-gap-filling',
+      'semi-additive-facts',
+    ]);
+    const viaConceptsWithCompanions = await expectConforms('ground_prompt', {
+      request: 'Customers find another workspace organization document in their bulk download.',
+      concepts: ['object-level authorization IDOR'],
+      includeCompanions: true,
+      maxTerms: 4,
+    });
+    expect(viaConceptsWithCompanions.structuredContent.recommendedTerms.length).toBeGreaterThan(1);
+    const emptyConcepts = await expectConforms('ground_prompt', { request: 'qqq zzz wwww', concepts: [] });
+    expect(emptyConcepts.structuredContent.recommendedTerms).toEqual([]);
+    const badConcepts = await expectConforms('ground_prompt', { request: 'make our warehouse AI-ready', concepts: ['x'] }, 'invalid concepts');
+    expect(badConcepts.isError).toBe(true);
+    expect(badConcepts.structuredContent.problems).toEqual(['"concepts[0]" must be at least 2 characters']);
+    const badIncludeCompanions = await expectConforms(
+      'ground_prompt',
+      { request: 'make our warehouse AI-ready', includeCompanions: 'yes' },
+      'invalid includeCompanions',
+    );
+    expect(badIncludeCompanions.isError).toBe(true);
+    expect(badIncludeCompanions.structuredContent.problems).toEqual(['"includeCompanions" must be a boolean']);
   });
 
   it('audit_spec structuredContent conforms across findings, negation, companions, focusDomain and truncation, and legacy sharpen_spec alias matches identically', async () => {

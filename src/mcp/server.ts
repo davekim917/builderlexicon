@@ -9,7 +9,26 @@ import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
 import type { DomainSlug, VoiceId } from '../data/types';
-import { SYNTHESIS_LABELS, SYNTHESIS_MODES, auditSpec, buildHardenPrompt, buildSynthesisPrompt, canonicalVoices, closestSlugs, groundPrompt, isSynthesisMode, searchPage, termSummary, termToApi } from '../lib/lexicon';
+import {
+  MAX_CONCEPTS,
+  MAX_CONCEPT_CHARS,
+  MIN_CONCEPT_CHARS,
+  SYNTHESIS_LABELS,
+  SYNTHESIS_MODES,
+  auditSpec,
+  buildHardenPrompt,
+  buildSynthesisPrompt,
+  canonicalVoices,
+  closestSlugs,
+  groundPrompt,
+  isSynthesisMode,
+  parseOptionalBooleanString,
+  searchPage,
+  splitConceptString,
+  termSummary,
+  termToApi,
+  validateConceptList,
+} from '../lib/lexicon';
 import { auditSpecOutputSchema, getTermOutputSchema, getTermsOutputSchema, groundPromptOutputSchema, listDomainsOutputSchema, searchTermsOutputSchema } from './outputSchemas';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
@@ -75,7 +94,7 @@ type JsonSchema = {
   properties: Record<
     string,
     {
-      type: 'string' | 'integer' | 'array';
+      type: 'string' | 'integer' | 'boolean' | 'array';
       description?: string;
       enum?: readonly string[];
       minLength?: number;
@@ -221,17 +240,39 @@ export const TOOLS: ToolDef[] = [
     outputSchema: groundPromptOutputSchema,
     title: 'Ground a vague prompt',
     description:
-      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. Deterministic; no LLM.',
+      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, finance, design, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. When the prompt describes symptoms or domain metaphors without technical jargon, pass 2-4 inferred technical mechanisms or failure modes in `concepts`. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
         request: { type: 'string', minLength: 5, maxLength: 2000, description: 'Vague user prompt or problem statement' },
+        concepts: {
+          type: 'array',
+          items: { type: 'string', minLength: MIN_CONCEPT_CHARS, maxLength: MAX_CONCEPT_CHARS },
+          maxItems: MAX_CONCEPTS,
+          description:
+            'Optional 2-4 technical mechanisms, data patterns, or failure-mode hypotheses inferred from the request and visible schema/code (e.g. ["semi-additive inventory balance", "date spine gap filling"], ["CDC version deduplication", "window partition before filter"]). Omit for off-domain or trivial tasks.',
+        },
+        includeCompanions: {
+          type: 'boolean',
+          description:
+            'Optional override for companion-term expansion (defaults to true for request-only calls and false when active concepts are supplied)',
+        },
         maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Maximum terms to return (default 6)' },
       },
       required: ['request'],
       additionalProperties: false,
     },
-    run: (args, origin) => ({ result: mcpGroundView(groundPrompt(String(args.request), { maxTerms: args.maxTerms as number | undefined, origin }), origin) }),
+    run: (args, origin) => ({
+      result: mcpGroundView(
+        groundPrompt(String(args.request), {
+          concepts: args.concepts as string[] | undefined,
+          includeCompanions: args.includeCompanions as boolean | undefined,
+          maxTerms: args.maxTerms as number | undefined,
+          origin,
+        }),
+        origin,
+      ),
+    }),
   },
   {
     name: 'audit_spec',
@@ -285,6 +326,8 @@ export const PROMPTS: PromptDef[] = [
       `Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
     arguments: [
       { name: 'request', description: 'Vague user prompt or problem statement (5-2000 chars)', required: true },
+      { name: 'concepts', description: `Optional comma- or semicolon-separated technical mechanisms or failure-mode hypotheses inferred from the request/schema (up to ${MAX_CONCEPTS})`, required: false },
+      { name: 'includeCompanions', description: 'Optional "true" or "false" override for companion-term expansion', required: false },
       { name: 'context', description: 'Optional repo, industry, stack, or constraint context', required: false },
       { name: 'mode', description: `Optional output shape override: ${MODE_CHOICES} (default auto picks the shape from the leading detected domain)`, required: false },
     ],
@@ -295,7 +338,21 @@ export const PROMPTS: PromptDef[] = [
       if (mode !== 'auto' && !isSynthesisMode(mode)) return { error: `"mode" must be one of: ${MODE_CHOICES}` };
       const context = args.context?.trim();
       if (context && context.length > 4000) return { error: '"context" must be at most 4000 characters' };
-      const built = buildSynthesisPrompt(request, { context, mode, origin });
+      let concepts: string[] | undefined;
+      if (args.concepts !== undefined && args.concepts.trim()) {
+        if (args.concepts.length > 1400) return { error: '"concepts" must be at most 1400 characters' };
+        const parsed = validateConceptList(splitConceptString(args.concepts));
+        if (!parsed) {
+          return {
+            error: `"concepts" must provide at most ${MAX_CONCEPTS} items between ${MIN_CONCEPT_CHARS} and ${MAX_CONCEPT_CHARS} characters each`,
+          };
+        }
+        concepts = parsed;
+      }
+      const parsedComp = parseOptionalBooleanString(args.includeCompanions);
+      if (parsedComp === null) return { error: '"includeCompanions" must be "true" or "false"' };
+      const includeCompanions = parsedComp;
+      const built = buildSynthesisPrompt(request, { concepts, includeCompanions, context, mode, origin });
       return { description: `Grounded ${built.label} rewrite prompt`, text: built.text };
     },
   },
@@ -371,6 +428,8 @@ export function validateArgs(schema: JsonSchema, args: unknown): string[] {
       }
       if (spec.minimum !== undefined && v < spec.minimum) errors.push(`"${key}" must be >= ${spec.minimum}`);
       if (spec.maximum !== undefined && v > spec.maximum) errors.push(`"${key}" must be <= ${spec.maximum}`);
+    } else if (spec.type === 'boolean') {
+      if (typeof v !== 'boolean') errors.push(`"${key}" must be a boolean`);
     }
   }
   return errors;
@@ -391,7 +450,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (or invoke the ground-and-rewrite prompt) and adopt its terms as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (pass 2-4 inferred technical mechanisms in \`concepts\` when the user describes symptoms or domain metaphors without jargon, or invoke ground-and-rewrite) and adopt its terms as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {

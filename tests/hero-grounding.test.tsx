@@ -67,6 +67,43 @@ describe('/api/ground.json deterministic grounding API', () => {
     expect(getData.synthesisMode).toBe('analysis-brief');
     expect(getData.recommendedTerms.length).toBeGreaterThan(0);
 
+    const conceptsPost = await handle(
+      new Request(`${ORIGIN}/api/ground.json`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          request: 'Quiet Sundays look like zero stock because branches only send readings when inventory changes.',
+          concepts: ['semi-additive inventory balance', 'date spine gap filling'],
+          maxTerms: 4,
+        }),
+      }),
+    );
+    expect(conceptsPost.status).toBe(200);
+    const conceptsPostData = await conceptsPost.json();
+    expect(conceptsPostData.recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual(['date-spine-gap-filling', 'semi-additive-facts']);
+
+    const conceptsGet = await handle(
+      new Request(
+        `${ORIGIN}/api/ground.json?q=${encodeURIComponent('Customers find another workspace document in bulk downloads')}&concepts=${encodeURIComponent('object-level authorization IDOR')}&includeCompanions=false`,
+      ),
+    );
+    expect(conceptsGet.status).toBe(200);
+    expect((await conceptsGet.json()).recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual(['idor-bola-object-level-authz']);
+
+    const badConceptsPost = await handle(
+      new Request(`${ORIGIN}/api/ground.json`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ request: 'build a churn dashboard', concepts: ['x'] }),
+      }),
+    );
+    expect(badConceptsPost.status).toBe(400);
+
+    const badIncludeCompanions = await handle(
+      new Request(`${ORIGIN}/api/ground.json?q=${encodeURIComponent('build a churn dashboard')}&includeCompanions=maybe`),
+    );
+    expect(badIncludeCompanions.status).toBe(400);
+
     const headRes = await handle(new Request(`${ORIGIN}/api/ground.json?q=${encodeURIComponent('Build a churn dashboard')}`, { method: 'HEAD' }));
     expect(headRes.status).toBe(200);
     expect(headRes.headers.get('cache-control')).toBe('no-store');
