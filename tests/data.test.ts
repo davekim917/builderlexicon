@@ -128,10 +128,10 @@ describe('domains & voices', () => {
 describe('spec §6 master catalog', () => {
   // Contract change (v3 PR 2): the catalog gains the 129 v3 spec §3.3 rows for Domains 1–3 (+48, +33, +48).
   // Contract change (PR A + PR B): product-management and Domains 14–16 (frontend, backend, systems) add 18 rows each.
-  it('indexes 897 unique slugs (80 · 65 · 80 · 60 · 70 · 60 · 75 · 80 · 80 · 60 · 55 · 60 · 18 · 18 · 18 · 18), all mapped to a known archetype', () => {
-    expect(CATALOG).toHaveLength(897);
-    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(897);
-    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 18, 18, 18, 18]);
+  it('indexes 1025 unique slugs (80 · 65 · 80 · 60 · 70 · 60 · 75 · 80 · 80 · 60 · 55 · 60 · 50 · 50 · 50 · 50), all mapped to a known archetype', () => {
+    expect(CATALOG).toHaveLength(1025);
+    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(1025);
+    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 50, 50, 50, 50]);
     for (const e of CATALOG) expect(ARCHETYPE_FIXTURES[e.archetype], e.slug).toBeDefined();
   });
 
@@ -162,14 +162,11 @@ const V1_SLUGS = [
         'deterministic-guardrails', 'agent-loop-budget',
 ];
 
-describe('live catalog (PR A + PR B: 16 domains, 897 terms)', () => {
-  // Contract change (v3 PR 3): Domains 4–6 grow to 60 / 70 / 60 (v3 spec §3.2).
-  // Contract change (v3 PR 4): Domains 7–9 grow to 75 / 80 / 80; Domains 10–12 stay at 32 until PR 5.
-  // Contract change (PR A + PR B): product-management and Domains 14–16 ship at 18 terms each.
-  it('ships all 897 terms: Domains 1–9 at 80 / 65 / 80 / 60 / 70 / 60 / 75 / 80 / 80, Domains 10–12 at 60 / 55 / 60, Domains 13–16 at 18; every domain is wired', () => {
-    expect(TERMS).toHaveLength(897);
-    expect(slugs.size).toBe(897);
-    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 18, 18, 18, 18]);
+describe('live catalog (16 domains, 1025 terms)', () => {
+  it('ships all 1025 terms: Domains 1–9 at 80 / 65 / 80 / 60 / 70 / 60 / 75 / 80 / 80, Domains 10–12 at 60 / 55 / 60, Domains 13–16 at 50; every domain is wired', () => {
+    expect(TERMS).toHaveLength(1025);
+    expect(slugs.size).toBe(1025);
+    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 50, 50, 50, 50]);
     // Hand-authored post-v3 domain: live terms equal its catalog rows, in order.
     expect(TERMS_BY_DOMAIN['product-management'].map((t) => t.slug)).toEqual(CATALOG.filter((e) => e.domain === 'product-management').map((e) => e.slug));
     expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));

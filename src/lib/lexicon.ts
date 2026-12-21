@@ -19,8 +19,8 @@ let cachedIndex: ReturnType<typeof hydrateIndex<ServerIndex>> | undefined;
 let cachedNames: ReturnType<typeof namesFor> | undefined;
 let cachedPhrases: PhraseEntry[] | undefined;
 
-/** Short English words / code identifiers that collide with uppercase acronyms (DiD, LATE, STR, ATE, MinT, etc.). */
-const AMBIGUOUS_SHORT_ACRONYMS = new Set(['did', 'late', 'ate', 'str', 'iv', 'dd', 'mint', 'cup', 'ped', 'rop']);
+/** Short English words / code identifiers that collide with uppercase acronyms (DiD, LATE, STR, ATE, MinT, LoAF, etc.). */
+const AMBIGUOUS_SHORT_ACRONYMS = new Set(['did', 'late', 'ate', 'str', 'iv', 'dd', 'mint', 'cup', 'ped', 'rop', 'loaf']);
 
 /** Domain-specific context cues that allow an ambiguous short acronym to match in lowercase. */
 const ACRONYM_CONTEXT_CUES: Record<string, RegExp> = {
@@ -33,6 +33,7 @@ const ACRONYM_CONTEXT_CUES: Record<string, RegExp> = {
   mint: /\b(hierarch\w*|reconcil\w*|forecast\w*|coherent)\b/i,
   ped: /\b(elasticity|price|demand|pricing|markdown)\b/i,
   rop: /\b(reorder|inventory|lead time|safety stock|skus?|supply chain)\b/i,
+  loaf: /\b(long animation frames?|main[- ]thread|inp|jank|animation frame|scheduler\.yield|yield(?:s|ing)? to (?:the )?main[- ]thread|render(?:ing)?\s+(?:block|jank|frame|lag|stall))\b/i,
 };
 
 function escapeRegex(s: string): string {
@@ -707,31 +708,34 @@ const POSITIVE_COMMA_RESUME =
 interface Clause {
   raw: string;
   lower: string;
+  sentenceIdx: number;
   negatedByContrast: boolean;
   precededByProhibition: boolean;
 }
 
 function splitClauses(rawText: string): Clause[] {
   const out: Clause[] = [];
-  const pushSubClauses = (text: string) => {
+  const pushSubClauses = (text: string, sentenceIdx: number) => {
     let prevProhibition = false;
     for (const sub of text.split(CLAUSE_SPLIT)) {
       const s = sub.trim();
       if (!s) continue;
       const lower = s.toLowerCase();
-      out.push({ raw: s, lower, negatedByContrast: false, precededByProhibition: prevProhibition });
+      out.push({ raw: s, lower, sentenceIdx, negatedByContrast: false, precededByProhibition: prevProhibition });
       prevProhibition = PROHIBITION_PREFIX.test(lower);
     }
   };
+  let sentenceIdx = 0;
   for (const sentence of splitSentences(rawText)) {
     const trimmed = sentence.trim();
     if (!trimmed) continue;
+    const currentSentence = sentenceIdx++;
     const contrastParts = trimmed.split(CONTRAST_SPLIT);
     contrastParts.forEach((part, idx) => {
       const p = part.trim();
       if (!p) return;
       if (idx === 0) {
-        pushSubClauses(p);
+        pushSubClauses(p, currentSentence);
         return;
       }
       // "Instead of A, B, or C, we use D" or "X rather than Y, enforce Z": resume positive polarity
@@ -742,21 +746,36 @@ function splitClauses(rawText: string): Clause[] {
       if (commaIdx >= 0) {
         const negHead = p.slice(0, commaIdx).trim();
         const posTail = p.slice(commaIdx + 1).trim();
-        if (negHead) out.push({ raw: negHead, lower: negHead.toLowerCase(), negatedByContrast: true, precededByProhibition: false });
-        if (posTail) pushSubClauses(posTail);
+        if (negHead) out.push({ raw: negHead, lower: negHead.toLowerCase(), sentenceIdx: currentSentence, negatedByContrast: true, precededByProhibition: false });
+        if (posTail) pushSubClauses(posTail, currentSentence);
         return;
       }
-      out.push({ raw: p, lower: p.toLowerCase(), negatedByContrast: true, precededByProhibition: false });
+      out.push({ raw: p, lower: p.toLowerCase(), sentenceIdx: currentSentence, negatedByContrast: true, precededByProhibition: false });
     });
   }
   return out;
 }
 
 /** True when `re` matches in at least one clause that does not negate it. */
-function affirmed(re: RegExp, clauses: readonly Clause[], negation: RegExp | null = NEGATION): string | null {
+function affirmed(
+  re: RegExp,
+  clauses: readonly Clause[],
+  negation: RegExp | null = NEGATION,
+  unlessSentenceAffirms?: RegExp,
+): string | null {
   for (const c of clauses) {
     if (c.negatedByContrast) continue;
     if (!re.test(c.lower)) continue;
+    if (
+      unlessSentenceAffirms &&
+      clauses.some((sc) => {
+        if (sc.sentenceIdx !== c.sentenceIdx || sc.negatedByContrast) return false;
+        const cleaned = stripLoopConditionNot(sc.lower);
+        return !NEGATION.test(cleaned) && !SIGNATURE_NEGATION.test(cleaned) && unlessSentenceAffirms.test(sc.lower);
+      })
+    ) {
+      continue;
+    }
     if (negation === null && c.precededByProhibition && /^(?:without|no|lacking|with\s+no)\b/i.test(c.lower)) continue;
     if (negation && negation.test(stripLoopConditionNot(c.lower))) continue;
     return c.lower;
@@ -886,8 +905,9 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   for (const sig of ANTI_PATTERN_SIGNATURES) {
     const t = getTerm(sig.slug);
     if (!t) throw new Error(`ANTI_PATTERN_SIGNATURES references unknown slug ${sig.slug}`);
+    if (antiPatternFindings.some((f) => f.slug === t.slug)) continue;
     if (sig.requiresAnyRule && !sig.requiresAnyRule.some((id) => detectedRuleIds.has(id))) continue;
-    const clause = affirmed(sig.pattern, clauses, sig.ignoreNegation ? null : SIGNATURE_NEGATION);
+    const clause = affirmed(sig.pattern, clauses, sig.ignoreNegation ? null : SIGNATURE_NEGATION, sig.unlessSentenceAffirms);
     if (!clause) continue;
     antiPatternFindings.push({ slug: t.slug, term: t.term, evidence: clause.length > 160 ? `${clause.slice(0, 157)}…` : clause, risk: sig.risk, fix: sig.fix, url: termUrl(t.slug, opts.origin) });
   }

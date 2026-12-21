@@ -1724,5 +1724,2625 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
         }
       ]
     }
+  },
+  {
+    slug: "split-brain-quorum-fencing",
+    term: "Split-Brain Prevention, Quorums & Fencing Tokens",
+    aka: ["split-brain mitigation", "fencing tokens", "quorum write safety", "zombie leader protection"],
+    domain: "systems-design-infra",
+    short: "Require a majority quorum for leadership and stamp writes with monotonic fencing tokens rejected by storage when stale.",
+    definition: "Split brain happens when a network partition or long pause leaves two nodes believing they hold the leader role at the same time, so both mutate shared state and corrupt data. Quorum protocols ensure only one partition can elect a new leader, yet a deposed leader paused by garbage collection or kernel stall can still wake up and send a stale write after a replacement has taken over. Fencing closes that gap by issuing a strictly increasing token on every lock grant or election term and requiring the downstream storage service to reject any write carrying a token lower than the highest one it has already seen. Safe leader-based architectures enforce fencing at the resource being mutated rather than trusting the caller to notice its own lease expired.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Fencing & Quorums",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Draws on the distributed-systems principle that process pauses make client-side lease checks unsafe unless the storage tier independently validates monotonic fencing tokens."
+    },
+    typicalValues: [
+      "Monotonic 64-bit term or epoch numbers issued by etcd, ZooKeeper (zxid), or Consul on every leadership transition.",
+      "Majority quorum size floor(N/2) + 1 across odd-sized clusters (3 or 5 nodes) spanning distinct fault domains.",
+      "Storage-layer atomic compare-and-set checks adding sub-millisecond overhead per guarded write."
+    ],
+    implementationNotes: [
+      "Attach the coordinator's monotonic revision or epoch number to every storage write and check token >= max_seen_token atomically on the server.",
+      "Do not rely solely on client-side lease expiration checks, because a pause can occur between checking the lease and transmitting the packet.",
+      "Use conditional object writes (If-Match or generation checks) or database row-version guards when retrofitting fencing onto existing storage.",
+      "Pair quorum election with STONITH or network-level isolation only as defense in depth, never as a substitute for server-side token validation."
+    ],
+    antiPatterns: [
+      "Using a Redis SET NX PX lock without passing a monotonic token to the target database, leaving zombie writers free to overwrite newer state.",
+      "Running a two-node active-passive cluster where each node promotes itself on missed heartbeats, guaranteeing dual primaries on any link flap.",
+      "Validating the fencing token inside application middleware instead of inside the atomic write path of the storage engine.",
+      "Resetting epoch counters to zero on coordinator restart, which lets stale tokens appear newer than historical state."
+    ],
+    triggerPhrases: [
+      "zombie leader overwrote newer data after gc pause",
+      "prevent split brain on failover",
+      "redis distributed lock unsafe",
+      "fencing token storage check",
+      "two primaries writing at the same time",
+      "how to stop stale leader writes"
+    ],
+    companionTerms: ["raft-consensus-leader-election", "leader-lease-clock-drift"],
+    relatedTerms: ["idempotent-producer-fencing", "object-storage-eventual-consistency-etags", "cap-pacelc-tradeoffs", "optimistic-vs-pessimistic-locking"],
+    promptRule: "Elect leaders with a majority quorum and validate a strictly increasing fencing token atomically inside the storage layer on every leader write.",
+    promptAvoid: "client-only lease checks, unfenced Redis TTL locks and two-node heartbeat failover.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Leader A pauses for a 15 s GC stop while Leader B wins term 34 and writes to storage. Only a storage-enforced fencing token stops the delayed packet from corrupting state.",
+      nodes: [
+        { id: "coord", label: "consensus lock service", layer: "Control" },
+        { id: "nodeA", label: "old leader A (token 33, GC paused)", layer: "Compute" },
+        { id: "nodeB", label: "new leader B (token 34)", layer: "Compute" },
+        { id: "gate", label: "storage fencing check", layer: "Guard" },
+        { id: "store", label: "shared ledger table", layer: "Storage" }
+      ],
+      edges: [
+        { from: "coord", to: "nodeA" },
+        { from: "coord", to: "nodeB" },
+        { from: "nodeA", to: "gate" },
+        { from: "nodeB", to: "gate" },
+        { from: "gate", to: "store" }
+      ],
+      scenarios: [
+        {
+          id: "unfenced",
+          label: "TTL lock only, no fencing token",
+          nodeStates: { coord: "healthy", nodeA: "degraded", nodeB: "healthy", gate: "skipped", store: "failed" },
+          summaryMetric: { label: "Ledger state", value: "corrupted (token 33 overwrote token 34)" },
+          explanation: "Node A checked its lease before the GC pause, then woke up and flushed its write straight to storage, silently clobbering Node B's newer commit."
+        },
+        {
+          id: "fenced",
+          label: "Monotonic fencing token enforced at storage",
+          nodeStates: { coord: "healthy", nodeA: "failed", nodeB: "healthy", gate: "healthy", store: "healthy" },
+          summaryMetric: { label: "Stale write outcome", value: "rejected (33 < max seen 34)" },
+          explanation: "Storage records max_token = 34 when Node B writes; when Node A's delayed packet arrives with token 33, the atomic guard rejects it with zero corruption."
+        },
+        {
+          id: "minority-partition",
+          label: "Network partition isolates old leader",
+          nodeStates: { coord: "healthy", nodeA: "failed", nodeB: "healthy", gate: "healthy", store: "healthy" },
+          summaryMetric: { label: "Active writers", value: "1 (quorum advances to token 34)" },
+          explanation: "The majority partition elects Node B with token 34; even if Node A still has a route to storage, its token 33 writes fail immediately."
+        }
+      ]
+    }
+  },
+  {
+    slug: "leader-lease-clock-drift",
+    term: "Leader Leases, Clock Skew & Monotonic Time",
+    aka: ["leader leases", "clock skew bounds", "monotonic clock timers", "time uncertainty intervals"],
+    domain: "systems-design-infra",
+    short: "Measure lease durations with monotonic clocks and bound clock drift explicitly, or an NTP jump creates overlapping leaders.",
+    definition: "A leader lease lets an elected node serve linearizable local reads for a bounded time window without contacting a quorum on every request, as long as no other node can become leader before that lease expires. Because physical quartz oscillators drift and NTP daemons can step wall-clock time backward or forward, comparing wall-clock timestamps across hosts cannot safely prove that one lease ended before another began. Production lease implementations measure elapsed durations exclusively with monotonic clocks, pad expiration margins for worst-case clock drift rate and scheduling pauses, or bound global clock uncertainty directly using specialized time hardware as in TrueTime. When drift exceeds the safety margin, the system must fall back to quorum read-index confirmation rather than risk serving stale reads.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Distributed Clocks",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Reflects the systems discipline of treating physical clocks as unreliable sensors with bounded uncertainty rather than exact global truth."
+    },
+    typicalValues: [
+      "Commodity crystal drift of 50–200 ppm (up to ~17 seconds per day without synchronization) and typical NTP skew of 5–100 ms.",
+      "Lease duration set shorter than election timeout (for example, lease 600 ms vs 1,000 ms election timeout) to absorb drift and scheduling jitter.",
+      "TrueTime-style commit-wait uncertainty intervals around 1–7 ms when backed by atomic and GPS references."
+    ],
+    implementationNotes: [
+      "Use CLOCK_MONOTONIC or language monotonic timers for all lease timeouts and heartbeats; reserve wall clocks strictly for display timestamps.",
+      "Configure NTP slewing (adjusting clock rate gradually) rather than stepping on cluster nodes, and monitor clock offset as a first-class alert.",
+      "Step down proactively if local process stall detection sees a pause larger than half the remaining lease margin.",
+      "Prefer Raft ReadIndex (a lightweight heartbeat quorum check) over pure time-based leases when clock drift cannot be tightly bounded."
+    ],
+    antiPatterns: [
+      "Computing lease expiry with Date.now() or System.currentTimeMillis(), where a 2-second NTP step extends or prematurely expires leadership.",
+      "Assuming NTP keeps all cloud VMs synchronized within 1 millisecond without measuring actual offset spikes during VM live migration.",
+      "Setting lease duration equal to election timeout with zero safety margin for clock drift rate or kernel scheduling pauses.",
+      "Serving local lease reads on a node that lost quorum connectivity without verifying its monotonic deadline has not elapsed."
+    ],
+    triggerPhrases: [
+      "ntp clock jump broke leader election",
+      "leader lease stale reads",
+      "clock skew across nodes",
+      "wall clock vs monotonic clock timeout",
+      "truetime commit wait",
+      "how safe are lease reads in raft"
+    ],
+    companionTerms: ["split-brain-quorum-fencing", "vector-clocks-lamport-timestamps"],
+    relatedTerms: ["raft-consensus-leader-election", "cap-pacelc-tradeoffs", "replication-lag-read-your-writes", "multi-region-active-active-vs-passive"],
+    promptRule: "Measure lease durations with monotonic clocks, leave explicit safety margins for drift and pauses, or use quorum ReadIndex when clock bounds are uncertain.",
+    promptAvoid: "wall-clock lease expiry math, unmonitored NTP steps and zero-margin lease timeouts.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Three lease-read strategies tested against real host anomalies. Wall-clock math breaks on a routine NTP step; ReadIndex trades one RTT for clock independence.",
+      rowLabels: ["Normal steady state", "NTP step backward 2 s", "1.5 s VM pause / GC stall", "Clock drift 200 ppm + jitter"],
+      colLabels: ["Wall-clock lease", "Monotonic lease (with margin)", "Quorum ReadIndex"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "safety",
+          label: "Linearizability safety",
+          cells: [
+            [
+              { value: 1, display: "Safe", detail: "Clocks happen to agree while NTP is calm." },
+              { value: 1, display: "Safe", detail: "Monotonic timer expires before follower election can complete." },
+              { value: 1, display: "Safe", detail: "Quorum confirms leadership before serving the read." }
+            ],
+            [
+              { value: 0, display: "Stale read", detail: "Backward wall-clock step extends old leader's lease by 2 s after a new leader is elected.", state: "warn" },
+              { value: 1, display: "Safe", detail: "Monotonic clock ignores wall-clock adjustments completely." },
+              { value: 1, display: "Safe", detail: "Independent of local clock jumps." }
+            ],
+            [
+              { value: 0, display: "Stale read", detail: "Paused leader wakes up and serves reads before noticing expiry.", state: "warn" },
+              { value: 0.5, display: "At risk if > margin", detail: "Safe only if stall stays shorter than election timeout minus lease duration.", state: "warn" },
+              { value: 1, display: "Safe", detail: "Heartbeat round fails to reach quorum if a new term started." }
+            ],
+            [
+              { value: 0, display: "Overlap risk", detail: "Unbounded skew lets two nodes believe their leases overlap.", state: "warn" },
+              { value: 1, display: "Safe within bound", detail: "Drift factor (1 + rho) applied to lease expiry math holds under 200 ppm." },
+              { value: 1, display: "Safe", detail: "Does not rely on synchronized clock rates." }
+            ]
+          ],
+          summaryReadout: { label: "Clock-independent option", value: "Quorum ReadIndex (0 clock assumptions)" }
+        },
+        {
+          id: "latency",
+          label: "Read latency cost",
+          cells: [
+            [
+              { value: 0.2, display: "0 RTT (local)", detail: "Fast, but fragile whenever clocks misbehave." },
+              { value: 0.2, display: "0 RTT (local)", detail: "Serves directly from leader memory while lease is valid." },
+              { value: 1.5, display: "1 quorum RTT", detail: "Batched heartbeat round trip across AZs (typically 1–3 ms)." }
+            ],
+            [
+              { value: 0.2, display: "0 RTT (unsafe)", detail: "Fast stale answers are worse than a 2 ms delay.", state: "warn" },
+              { value: 0.2, display: "0 RTT (local)", detail: "Unaffected by NTP step." },
+              { value: 1.5, display: "1 quorum RTT", detail: "Steady latency unaffected by clock steps." }
+            ],
+            [
+              { value: 1500, display: "1.5 s stall + stale", detail: "Client waits through stall then gets stale data.", state: "warn" },
+              { value: 1500, display: "Lease expires, redirects", detail: "After stall, monotonic check forces leader step-down or refresh." },
+              { value: 1502, display: "Fails fast on new term", detail: "Quorum rejects stale leader immediately after stall." }
+            ],
+            [
+              { value: 0.2, display: "0 RTT (unsafe)", detail: "No drift margin baked into timeout.", state: "warn" },
+              { value: 0.2, display: "0 RTT (tighter renewal)", detail: "Shorter effective lease increases background heartbeat frequency slightly." },
+              { value: 1.5, display: "1 quorum RTT", detail: "Predictable 1 RTT cost regardless of oscillator drift." }
+            ]
+          ],
+          summaryReadout: { label: "Typical intra-region ReadIndex cost", value: "1–3 ms batched RTT" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "vector-clocks-lamport-timestamps",
+    term: "Lamport Timestamps & Vector Clocks",
+    aka: ["Lamport logical clocks", "vector clocks", "version vectors", "causal ordering"],
+    domain: "systems-design-infra",
+    short: "Track causality with logical counters instead of wall clocks so concurrent conflicts are detected, not silently lost.",
+    definition: "Physical wall clocks on independent servers cannot reliably tell whether event A happened before event B or both occurred concurrently. A Lamport timestamp fixes causal ordering with a single integer counter incremented on each local event and updated to max(local, received) + 1 on every message, producing a total order when paired with a node ID, though it cannot distinguish causally related events from concurrent ones. Vector clocks (and per-replica version vectors) maintain an array of counters, one per replica, so comparing two vectors reveals strictly whether one supersedes the other or whether they diverged concurrently and must be merged. Leaderless and multi-leader stores use version vectors or dotted version vectors to preserve concurrent siblings instead of silently losing writes under last-writer-wins.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Logical Time",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Follows the distributed-data distinction that causality is a logical partial order tracked by version vectors, whereas wall-clock ordering discards concurrent updates."
+    },
+    typicalValues: [
+      "Lamport timestamp overhead: one 64-bit integer plus node ID per message.",
+      "Version vector size: O(R) entries where R is the number of replicas (usually 3–9), not O(clients).",
+      "Dotted version vectors bound metadata size when millions of ephemeral clients write concurrently."
+    ],
+    implementationNotes: [
+      "Key version vectors by replica ID rather than client ID so metadata stays bounded as clients churn.",
+      "Return the current causal context (version vector) on every read and require callers to echo it back on subsequent writes.",
+      "Handle detected concurrent siblings explicitly with domain merge rules (such as set union) or CRDTs instead of falling back to wall-clock LWW.",
+      "Use hybrid logical clocks (HLC) when you need both causal monotonicity and timestamps close to physical time for range queries."
+    ],
+    antiPatterns: [
+      "Using wall-clock last-writer-wins (LWW) on multi-master writes, which silently drops concurrent updates whenever a host clock runs slightly slow.",
+      "Tracking one vector-clock slot per client ID in a consumer app, causing unbounded metadata growth.",
+      "Assuming a higher Lamport timestamp proves event B causally depended on event A, when the two events may have been concurrent.",
+      "Dropping the read context before issuing an update, which makes every sequential edit look concurrent with itself."
+    ],
+    triggerPhrases: [
+      "detect concurrent writes without wall clocks",
+      "last writer wins silently dropped updates",
+      "lamport timestamp vs vector clock",
+      "causal ordering across replicas",
+      "version vector siblings conflict",
+      "hybrid logical clock"
+    ],
+    companionTerms: ["crdt-conflict-free-replication", "leader-lease-clock-drift"],
+    relatedTerms: ["cap-pacelc-tradeoffs", "merkle-tree-anti-entropy-sync", "replication-lag-read-your-writes", "multi-region-active-active-vs-passive"],
+    promptRule: "Track causality with replica-keyed version vectors or HLCs, echo causal context from reads to writes, and merge concurrent siblings explicitly.",
+    promptAvoid: "wall-clock last-writer-wins for concurrent edits, client-keyed vector clocks and treating Lamport order as causality.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Two users edit the same shared cart on different replicas while partitioned. Wall-clock LWW silently drops an item; version vectors detect concurrency and preserve both.",
+      leftTable: {
+        name: "replica_writes (cart_42 during partition)",
+        columns: ["replica", "wall_clock", "lamport", "version_vec", "cart_value"],
+        rows: [
+          ["R1 (base)", "12:00:00.000", "1@R1", "{R1:1, R2:0}", "[milk]"],
+          ["R1 (add eggs)", "12:00:01.050", "2@R1", "{R1:2, R2:0}", "[milk, eggs]"],
+          ["R2 (add bread)", "12:00:01.010", "2@R2", "{R1:1, R2:1}", "[milk, bread]"]
+        ]
+      },
+      modes: [
+        {
+          id: "lww",
+          label: "Wall-clock LWW",
+          sqlSnippet: "-- pick row with highest physical timestamp (R2 clock is 40 ms slow)\nSELECT cart_value FROM replica_writes\nORDER BY wall_clock DESC LIMIT 1;",
+          outputColumns: ["resolved_cart", "lost_update"],
+          outputRows: [["[milk, eggs]", "bread silently lost"]],
+          status: "error",
+          metricReadout: { label: "Concurrent write outcome", value: "1 item silently dropped" },
+          highlightRows: [0]
+        },
+        {
+          id: "lamport",
+          label: "Lamport timestamp total order",
+          sqlSnippet: "-- deterministic tie-break (2@R2 > 2@R1), still cannot detect concurrency\nSELECT cart_value, lamport FROM replica_writes\nORDER BY lamport DESC LIMIT 1;",
+          outputColumns: ["resolved_cart", "concurrency_detected"],
+          outputRows: [["[milk, bread]", "no (eggs overwritten)"]],
+          status: "warn",
+          metricReadout: { label: "Deterministic order", value: "yes, but concurrency is hidden" },
+          highlightRows: [0]
+        },
+        {
+          id: "version-vector",
+          label: "Version vector comparison + merge",
+          sqlSnippet: "-- {R1:2, R2:0} || {R1:1, R2:1} neither dominates -> merge siblings\nSELECT array_union(r1.cart, r2.cart) AS merged_cart,\n       '{R1:2, R2:1}' AS new_vector;",
+          outputColumns: ["resolved_cart", "new_vector"],
+          outputRows: [["[milk, eggs, bread]", "{R1:2, R2:1}"]],
+          status: "ok",
+          metricReadout: { label: "Lost updates", value: "0 (both items preserved)" },
+          highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "crdt-conflict-free-replication",
+    term: "CRDTs & Conflict-Free Replicated State",
+    aka: ["conflict-free replicated data types", "state-based CRDTs", "operation-based CRDTs", "strong eventual consistency"],
+    domain: "systems-design-infra",
+    short: "Replicate state across offline or multi-region nodes so replicas merge concurrent updates automatically without a lock.",
+    definition: "A conflict-free replicated data type (CRDT) is a data structure whose merge or operation-delivery rules are mathematically commutative, associative, and idempotent, guaranteeing that any two replicas that have received the same set of updates converge to the exact same state without a central coordinator. State-based CRDTs (CvRDTs) exchange full or delta states and merge via a join-semilattice, tolerating dropped or duplicate messages, whereas operation-based CRDTs (CmRDTs) ship compact operations that require causal delivery. Common building blocks include grow-only and PN counters, observed-remove sets (OR-Set), and sequence CRDTs (RGA, YATA) used in collaborative editors and local-first apps. CRDTs guarantee strong eventual consistency for local merges, but they cannot enforce global invariants that span records, such as preventing a bank balance from dropping below zero during a partition.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Conflict-Free Replication",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Reflects the local-first and distributed-data school showing that automatic lossless convergence is achievable whenever application semantics can be cast as monotonic lattice merges."
+    },
+    typicalValues: [
+      "Delta-state CRDTs cut network payloads by 10–100× compared to shipping full CvRDT state on every sync.",
+      "Tombstone overhead in OR-Sets and text CRDTs requires periodic garbage collection once all replicas confirm causal stability.",
+      "Zero cross-region coordination RTT on local writes; convergence happens asynchronously in milliseconds to seconds."
+    ],
+    implementationNotes: [
+      "Use delta-state CRDTs (or proven libraries like Automerge or Yjs) rather than naive full-state broadcasts on large documents.",
+      "Verify which invariants are truly local vs global; keep financial balances, unique usernames, and inventory decrements on consensus or single-leader paths.",
+      "Plan tombstone compaction early so deleted items in sets and collaborative text buffers do not leak memory indefinitely.",
+      "Test merge laws with property-based fuzzing across random reorderings, duplicates, and multi-way partitions."
+    ],
+    antiPatterns: [
+      "Using a CRDT PN-Counter to enforce a non-negative inventory or wallet balance across partitioned regions, which allows silent overselling.",
+      "Shipping full state-based CRDT snapshots over mobile networks on every keystroke instead of delta mutations.",
+      "Assuming a Last-Writer-Wins Register preserves concurrent edits to sibling fields inside a single JSON blob.",
+      "Skipping causal delivery guarantees when implementing an operation-based CmRDT over raw UDP or unordered queues."
+    ],
+    triggerPhrases: [
+      "collaborative editing offline merge",
+      "conflict free replicated data type",
+      "multi-region active-active counter",
+      "local-first sync without a lock server",
+      "or-set vs lww register",
+      "can crdts enforce inventory limits"
+    ],
+    companionTerms: ["vector-clocks-lamport-timestamps", "cap-pacelc-tradeoffs"],
+    relatedTerms: ["merkle-tree-anti-entropy-sync", "gossip-protocol-membership", "multi-region-active-active-vs-passive", "replication-lag-read-your-writes"],
+    promptRule: "Use delta-state or causally ordered CRDTs for offline and multi-region collaborative state, and reserve consensus for global cross-record invariants.",
+    promptAvoid: "CRDTs for non-negative financial/inventory invariants, full-state keystroke broadcasts and uncompacted tombstones.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Five replication approaches for shared mutable state. CRDTs excel at offline and local-first convergence, while strict invariants still need coordination.",
+      axes: ["Offline & local write speed", "Lossless automatic merge", "Network efficiency", "Global invariant safety", "Implementation simplicity"],
+      options: [
+        { id: "delta-cvrdt", label: "Delta-state CRDT (OR-Set / RGA)", scores: [95, 95, 85, 25, 45], bestFor: "Collaborative docs, offline-first mobile state and multi-region counters or sets.", avoidWhen: "Business rules forbid concurrent overdrafts or duplicate unique keys." },
+        { id: "cmrdt", label: "Operation-based CRDT (causal broadcast)", scores: [95, 95, 95, 25, 35], bestFor: "High-frequency keystroke or canvas edits over reliable causal channels.", avoidWhen: "Transport can reorder or drop messages without a causal delivery layer." },
+        { id: "lww-reg", label: "LWW-Element-Set / timestamp register", scores: [95, 35, 90, 20, 85], bestFor: "Presence indicators, user preferences or telemetry where overwriting a stale value is harmless.", avoidWhen: "Concurrent edits must both be retained rather than letting one silently win." },
+        { id: "consensus-coord", label: "Single-leader / Raft coordination", scores: [20, 85, 70, 100, 75], bestFor: "Ledgers, seat reservations and uniqueness constraints that must never violate an invariant.", avoidWhen: "Clients must edit offline or require sub-5 ms local writes on every continent." }
+      ],
+      presets: [
+        { id: "offline-doc", label: "Offline-capable collaborative document", recommendedOptionId: "delta-cvrdt", rationale: "Edits made on planes or spotty links merge losslessly via compact deltas without requiring a live coordinator." },
+        { id: "presence", label: "Last-seen presence & profile settings", recommendedOptionId: "lww-reg", rationale: "Simple timestamp-wins semantics keep bandwidth and code minimal when losing an intermediate update is acceptable." },
+        { id: "ledger", label: "Non-negative wallet balance", recommendedOptionId: "consensus-coord", rationale: "CRDTs cannot stop two partitions from spending the same dollar; coordination is required to preserve the invariant." }
+      ]
+    }
+  },
+  {
+    slug: "gossip-protocol-membership",
+    term: "Gossip Protocols & Cluster Membership (SWIM)",
+    aka: ["SWIM membership protocol", "epidemic dissemination", "decentralized failure detection", "gossip convergence"],
+    domain: "systems-design-infra",
+    short: "Spread membership peer-to-peer in O(log N) rounds at constant bandwidth, using indirect probes to stop false alarms.",
+    definition: "A gossip protocol disseminates cluster membership, topology, or configuration metadata by having each node periodically exchange state with a small random subset of peers, spreading updates across N nodes in O(log N) rounds with constant per-node message load. In contrast to centralized heartbeats or all-to-all mesh pings that collapse under O(N) or O(N²) traffic, SWIM-style membership separates failure detection from dissemination and piggybacks membership changes onto ping/ack packets. When a direct probe times out, the probing node asks k random peers to run indirect probes and marks the target as Suspect rather than immediately Dead, preventing brief asymmetric network blips or local packet loss from triggering cascading node evictions. Gossip offers high availability and massive scale, at the cost of eventual convergence rather than linearizable membership.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Epidemic Dissemination",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Draws on decentralized systems engineering where scalable peer-to-peer membership trades instant global agreement for bounded per-node bandwidth and resilience to partial partitions."
+    },
+    typicalValues: [
+      "Fanout of 2–3 random peers per 200–1,000 ms gossip interval converges across 1,000 nodes in roughly 10–15 rounds (~2–5 seconds).",
+      "Indirect probe count k = 3 peers before transitioning a node from Alive to Suspect.",
+      "Suspicion timeout scaled to O(log N) gossip intervals (often 4–8× probe period) so healthy nodes can refute false suspicions."
+    ],
+    implementationNotes: [
+      "Include an explicit Suspect state with incarnation numbers so a slow but alive node can refute premature failure reports before eviction.",
+      "Piggyback membership updates onto probe messages and prioritize newer events so dissemination stays bounded without extra RPC storms.",
+      "Do not use gossip membership as a consensus primitive for leader election; pair it with Raft/etcd for strict single-leader ownership.",
+      "Monitor gossip convergence lag, refutation rates, and protocol message drop counts to catch asymmetric network partitions early."
+    ],
+    antiPatterns: [
+      "All-to-all heartbeats in clusters beyond a few dozen nodes, which saturate NICs and CPU with O(N²) packets.",
+      "Declaring a peer Dead after one missed direct ping, causing healthy nodes behind a transient local packet drop to flap out of the ring.",
+      "Treating gossip views as strongly consistent, so two nodes simultaneously assume they own the same primary shard.",
+      "Stuffing large application payloads into gossip messages instead of small versioned metadata digests."
+    ],
+    triggerPhrases: [
+      "heartbeat traffic exploded as cluster grew",
+      "false positive node failure detection",
+      "swim gossip protocol indirect probes",
+      "how does consul or cassandra track cluster membership",
+      "node flapping in service discovery",
+      "decentralized cluster membership"
+    ],
+    companionTerms: ["merkle-tree-anti-entropy-sync", "consistent-hashing-ring"],
+    relatedTerms: ["crdt-conflict-free-replication", "raft-consensus-leader-election", "split-brain-quorum-fencing", "cell-based-architecture-blast-radius"],
+    promptRule: "Use SWIM-style gossip with indirect probes and a Suspect refutation window for large-scale membership, and keep strict leader election in consensus.",
+    promptAvoid: "all-to-all O(N²) heartbeats, single-ping eviction without suspicion and using gossip for linearizable locks.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Scaling cluster membership from 10 to 10,000 nodes. All-to-all pings explode quadratically; SWIM gossip keeps per-node traffic flat while converging in O(log N) rounds.",
+      rowLabels: ["10 nodes", "100 nodes", "1,000 nodes", "10,000 nodes"],
+      colLabels: ["All-to-all heartbeats (msgs/s/node)", "SWIM gossip (msgs/s/node)", "SWIM convergence (rounds)"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "healthy-network",
+          label: "Steady-state scaling",
+          cells: [
+            [
+              { value: 18, display: "18/s", detail: "Manageable at 10 nodes." },
+              { value: 4, display: "4/s", detail: "Constant probe + gossip rate." },
+              { value: 4, display: "~4 rounds", detail: "Under 1 s at 200 ms period." }
+            ],
+            [
+              { value: 198, display: "198/s", detail: "Noticeable background chatter." },
+              { value: 4, display: "4/s", detail: "Unchanged per-node load." },
+              { value: 7, display: "~7 rounds", detail: "About 1.4 s to reach all peers." }
+            ],
+            [
+              { value: 1998, display: "1,998/s", detail: "Starts starving application traffic.", state: "warn" },
+              { value: 4, display: "4/s", detail: "Constant O(1) bandwidth per node." },
+              { value: 10, display: "~10 rounds", detail: "About 2.0 s across 1,000 nodes." }
+            ],
+            [
+              { value: 19998, display: "19,998/s", detail: "Control plane collapses under O(N²) packets.", state: "warn" },
+              { value: 4, display: "4/s", detail: "Still constant O(1) per node." },
+              { value: 14, display: "~14 rounds", detail: "About 2.8 s across 10,000 nodes." }
+            ]
+          ],
+          summaryReadout: { label: "SWIM per-node overhead at 10k nodes", value: "O(1) constant vs O(N) all-to-all" }
+        },
+        {
+          id: "packet-loss",
+          label: "2% local link packet loss",
+          cells: [
+            [
+              { value: 0.5, display: "Low false evictions", detail: "Multiple retries absorb isolated drops." },
+              { value: 0.01, display: "Near-zero false evictions", detail: "Indirect probes through 3 peers bypass the lossy link." },
+              { value: 5, display: "~5 rounds", detail: "Suspect refutation clears within 1 s." }
+            ],
+            [
+              { value: 2, display: "Frequent flaps", detail: "Heartbeats collide with retransmits.", state: "warn" },
+              { value: 0.01, display: "Near-zero false evictions", detail: "Target refutes Suspect state with higher incarnation." },
+              { value: 8, display: "~8 rounds", detail: "Stable membership despite asymmetric loss." }
+            ],
+            [
+              { value: 12, display: "Flap storm", detail: "Spurious removals trigger cascading rebalances.", state: "warn" },
+              { value: 0.02, display: "Near-zero false evictions", detail: "Suspicion window absorbs 1–2 s GC pauses." },
+              { value: 11, display: "~11 rounds", detail: "Only truly dead nodes transition to Dead." }
+            ],
+            [
+              { value: 80, display: "Cluster meltdown", detail: "False detections overwhelm cluster coordinator.", state: "warn" },
+              { value: 0.02, display: "Near-zero false evictions", detail: "Lifeguard-style local health multiplier prevents self-inflicted blame." },
+              { value: 15, display: "~15 rounds", detail: "Membership stays calm under partial loss." }
+            ]
+          ],
+          summaryReadout: { label: "False failure rate with indirect probes", value: "< 0.02% even at 2% link loss" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "merkle-tree-anti-entropy-sync",
+    term: "Merkle Trees & Anti-Entropy Replica Sync",
+    aka: ["Merkle hash trees", "anti-entropy repair", "logarithmic replica reconciliation", "hash-tree diffing"],
+    domain: "systems-design-infra",
+    short: "Compare hierarchical range hashes across replicas so divergent records are pinpointed and synced in O(log N) bandwidth.",
+    definition: "In eventually consistent and leaderless databases, missed writes or brief node outages cause replicas to drift silently over time; anti-entropy is the background process that detects and repairs those differences. Scanning and shipping every row across replicas wastes network and disk I/O proportional to total dataset size even when only a handful of keys differ. A Merkle tree hashes leaf key ranges and recursively hashes pairs of child digests up to a single root hash, so two identical replicas verify agreement in one root comparison and divergent replicas descend only the mismatched branches in O(log N) round trips. Systems such as Dynamo, Cassandra, and Git use hash trees to localize repair traffic strictly to changed partitions, while pairing them with incremental repair so stable ranges are not re-hashed endlessly.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Anti-Entropy Repair",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Follows the storage-replication practice of treating background reconciliation as mandatory hygiene whose network cost should scale with differences rather than total data volume."
+    },
+    typicalValues: [
+      "Tree depth of 15–20 levels (32k–1M leaf buckets) balances memory footprint against repair granularity.",
+      "Network transfer for reconciling 1 divergent key in a 100M-key shard drops from gigabytes to a few kilobytes of branch hashes.",
+      "Anti-entropy repair scheduled within gc_grace_seconds (commonly every 1–7 days) before tombstones expire."
+    ],
+    implementationNotes: [
+      "Run anti-entropy repair strictly inside the tombstone retention window so deleted keys do not resurrect as zombies.",
+      "Use incremental repair or immutable SSTable markers so already-reconciled cold data is not re-hashed on every cycle.",
+      "Throttle tree-building disk reads and streaming bandwidth so background repair does not degrade foreground p99 latency.",
+      "Remember that changing partition boundaries (adding nodes without aligned vnode ranges) forces Merkle tree rebuilds."
+    ],
+    antiPatterns: [
+      "Skipping periodic anti-entropy repairs and assuming read-repair alone catches cold keys that are rarely read.",
+      "Building ultra-shallow Merkle trees over multi-terabyte shards, where one mismatched leaf forces streaming gigabytes of identical rows.",
+      "Running full-cluster repair simultaneously across all replicas, saturating disk IOPS and causing foreground timeouts.",
+      "Expiring deletion tombstones before anti-entropy completes, bringing deleted records back from lagging replicas."
+    ],
+    triggerPhrases: [
+      "replicas drifted out of sync",
+      "how does cassandra repair work",
+      "compare large datasets across nodes without shipping all rows",
+      "deleted rows came back after node recovery",
+      "merkle tree anti entropy",
+      "repair saturates disk io"
+    ],
+    companionTerms: ["gossip-protocol-membership", "vector-clocks-lamport-timestamps"],
+    relatedTerms: ["crdt-conflict-free-replication", "consistent-hashing-ring", "lsm-tree-vs-b-tree-storage", "replication-lag-read-your-writes"],
+    promptRule: "Reconcile drifted replicas with throttled, incremental Merkle-tree anti-entropy well inside the tombstone retention window.",
+    promptAvoid: "relying on read-repair alone, unthrottled full-range scans and expiring tombstones before repair finishes.",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "Comparing a 10M-key shard across Replica A and Replica B when 1 key diverged. A Merkle tree skips matching subtrees and isolates the bad bucket in 3 hash checks.",
+      modes: [
+        {
+          id: "merkle-diff",
+          label: "Merkle tree branch descent",
+          root: {
+            label: "Root hash [0x0000..0xFFFF]",
+            value: "A: 9f2a ≠ B: 4c1b",
+            children: [
+              {
+                label: "Left subtree [0x0000..0x7FFF] (5M keys)",
+                value: "A: 7e10 = B: 7e10",
+                badge: "match · skipped"
+              },
+              {
+                label: "Right subtree [0x8000..0xFFFF] (5M keys)",
+                value: "A: 3a09 ≠ B: 8d44",
+                badge: "mismatch",
+                children: [
+                  { label: "Bucket [0x8000..0xBFFF] (2.5M keys)", value: "match · skipped" },
+                  { label: "Bucket [0xC000..0xFFFF] → leaf 0xE410", value: "1 key streamed (4 KB)" }
+                ]
+              }
+            ]
+          },
+          rollup: "none",
+          reconciliationNote: "Three hash exchanges eliminate 99.99% of keys immediately and stream only the single mismatched leaf range."
+        },
+        {
+          id: "full-scan",
+          label: "Naive full-partition diff",
+          root: {
+            label: "Full shard scan [0x0000..0xFFFF]",
+            value: "10,000,000 keys (40 GB)",
+            children: [
+              { label: "Read all rows on Replica A", value: "40 GB disk I/O", badge: "saturated" },
+              { label: "Stream all rows to Replica B", value: "40 GB cross-AZ egress", badge: "expensive" },
+              { label: "Actual divergent payload", value: "1 row (4 KB)" }
+            ]
+          },
+          rollup: "none",
+          reconciliationNote: "Without hierarchical digests, finding one missing key scans and transfers the entire 40 GB shard."
+        }
+      ]
+    }
+  },
+  {
+    slug: "cache-invalidation-write-through-behind",
+    term: "Cache Invalidation: Write-Through, Write-Behind & Cache-Aside",
+    aka: ["cache-aside lazy loading", "write-through caching", "write-behind write-back cache", "CDC cache invalidation"],
+    domain: "systems-design-infra",
+    short: "Pick cache-aside, write-through, write-behind, or CDC invalidation by staleness tolerance, durability, and race risk.",
+    definition: "How writes interact with a cache determines both read freshness and failure modes. In cache-aside, the application updates the database and deletes or overwrites the cache key, keeping the cache optional but creating a race where a concurrent reader repopulates a stale value after an invalidation. Write-through writes synchronously to the cache and database together so reads stay warm and consistent at the cost of higher write latency, while write-behind acknowledges writes after updating only the cache and flushes asynchronously to storage, maximizing write throughput at the risk of data loss if a cache node crashes before flushing. For high-churn entities, streaming database change-data-capture (CDC) events to invalidate or refresh cache keys removes dual-write races from application code altogether.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Caching Topologies",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects production systems engineering that evaluates caching topologies by their failure modes, dual-write races, and recovery load rather than best-case hit ratios."
+    },
+    typicalValues: [
+      "Cache-aside invalidation race window: typically 1–50 ms between DB commit and cache delete under concurrent read/write contention.",
+      "Write-through adds 1–5 ms of synchronous cache RTT to every write; write-behind cuts write latency to sub-millisecond with a flush window of 100 ms–10 s.",
+      "Short safety-net TTL (for example 5–15 minutes) even on explicitly invalidated keys so missed invalidations self-heal."
+    ],
+    implementationNotes: [
+      "Prefer deleting the cache key over writing the new value in cache-aside so two concurrent writers cannot leave out-of-order state cached.",
+      "Always pair explicit invalidation with a bounded TTL as a backstop against dropped network calls or process crashes mid-update.",
+      "Use transactional outbox or log-based CDC (Debezium -> invalidation worker) to eliminate DB-vs-cache dual-write drift on critical data.",
+      "Reserve write-behind for non-critical, reconstructible workloads like view counters or telemetry, never for financial or order state."
+    ],
+    antiPatterns: [
+      "Writing to the cache before committing the database transaction, exposing uncommitted or rolled-back state to other readers.",
+      "Using write-behind caching on a volatile in-memory store for orders or payments, losing acknowledged customer writes on node crash.",
+      "Setting infinite TTLs on explicitly invalidated keys so a single dropped delete leaves stale data forever.",
+      "Updating the cache with two concurrent PUTs without version numbers, letting the slower older write overwrite the newer one."
+    ],
+    triggerPhrases: [
+      "cache and database got out of sync",
+      "write through vs write behind vs cache aside",
+      "stale data stuck in redis after update",
+      "race condition deleting cache key",
+      "invalidate cache using cdc",
+      "should we update or delete cache on write"
+    ],
+    companionTerms: ["cache-stampede-singleflight", "edge-cdn-stale-while-revalidate"],
+    relatedTerms: ["transactional-outbox-relay", "dual-write-inconsistency", "change-data-capture", "replication-lag-read-your-writes"],
+    promptRule: "Match cache topology to staleness and durability needs, prefer delete-on-commit or CDC invalidation over blind overwrites, and always attach a bounded backstop TTL.",
+    promptAvoid: "write-behind for durable business records, infinite TTLs without a backstop and unversioned concurrent cache overwrites.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four cache-write strategies scored on latency, freshness, and crash durability. Pick a workload to see where each pattern wins or breaks.",
+      axes: ["Write latency", "Read freshness", "Crash durability", "Cold-start safety", "Operational simplicity"],
+      options: [
+        { id: "cache-aside", label: "Cache-aside (DB commit + delete + TTL)", scores: [80, 70, 95, 65, 95], bestFor: "General read-heavy entities where occasional millisecond races and bounded TTLs are fine.", avoidWhen: "Concurrent updates to hot keys frequently race with cache fills." },
+        { id: "write-through", label: "Write-through (sync cache + DB)", scores: [55, 95, 95, 90, 70], bestFor: "Config, feature flags and user sessions where hot keys must stay warm and fresh immediately.", avoidWhen: "Write-heavy workloads that cannot tolerate synchronous cache latency or pollute cache with cold writes." },
+        { id: "write-behind", label: "Write-behind (async flush to DB)", scores: [100, 80, 25, 80, 45], bestFor: "High-volume counters, rate-limit state or metrics where coalescing writes matters and brief loss is tolerable.", avoidWhen: "Acknowledged writes must survive a cache crash without loss." },
+        { id: "cdc-invalidate", label: "DB commit + CDC invalidation stream", scores: [85, 90, 100, 75, 50], bestFor: "Critical multi-service entities updated from multiple writers where dual-write races are unacceptable.", avoidWhen: "A small single-service app where CDC infrastructure adds unnecessary moving parts." }
+      ],
+      presets: [
+        { id: "profile", label: "Standard CRUD app entity", recommendedOptionId: "cache-aside", rationale: "Keeps the cache strictly optional and simple while DB durability remains untouched." },
+        { id: "counters", label: "High-rate video view counters", recommendedOptionId: "write-behind", rationale: "Coalesces thousands of increments per second in memory and flushes batches asynchronously." },
+        { id: "pricing-catalog", label: "Multi-writer catalog & entitlements", recommendedOptionId: "cdc-invalidate", rationale: "Log-based CDC captures every committed update in exact order with zero application dual-write drift." }
+      ]
+    }
+  },
+  {
+    slug: "lsm-tree-vs-b-tree-storage",
+    term: "LSM-Trees vs. B-Trees & Write Amplification",
+    aka: ["log-structured merge-tree", "B-tree page storage", "compaction write amplification", "SSTables and memtables"],
+    domain: "systems-design-infra",
+    short: "B-trees update pages in place for steady reads; LSM-trees append sequentially and compact asynchronously for fast writes.",
+    definition: "A B-tree stores data in fixed-size pages (typically 4–16 KB) updated in place on disk, providing predictable point-lookup and range-scan latency because each key lives in exactly one page, at the cost of random disk writes and page-level write amplification. A log-structured merge-tree (LSM-tree) buffers writes in an in-memory memtable backed by an append-only WAL, flushes sorted immutable SSTables sequentially to disk, and merges them asynchronously through background compaction. Sequential appends let LSM-trees sustain far higher write throughput and tighter compression than B-trees, but reads may need to check multiple SSTable levels (mitigated by Bloom filters) and poorly tuned compaction creates severe I/O stalls and write amplification. Choosing between them hinges on read/write ratio, tail-latency predictability, and storage-space vs write-amplification budgets.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Storage Engines",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Draws on storage-engine fundamentals showing that the choice between in-place page updates and append-plus-compaction governs throughput, compression, and tail-latency behavior."
+    },
+    typicalValues: [
+      "B-tree page size: 8 KB (Postgres) or 16 KB (InnoDB); tree height of 3–4 levels holds hundreds of millions of rows.",
+      "LSM-tree leveled compaction write amplification: typically 10–30× with low space amplification (~1.1×); size-tiered compaction: 4–10× write amp but up to 2× disk headroom needed.",
+      "Compaction I/O throttling keeps background merges under 20–40% of NVMe bandwidth to protect foreground p99 latency."
+    ],
+    implementationNotes: [
+      "Pair LSM-tree engines (RocksDB, Cassandra, Pebble) with per-SSTable Bloom filters to avoid multi-level disk reads on missing keys.",
+      "Choose leveled compaction for read-heavy or disk-constrained workloads, and size-tiered (universal) compaction for write-heavy time-series ingestion.",
+      "Monitor compaction pending bytes, stall duration, and L0 file count — rising L0 files is the leading indicator of write stalls.",
+      "On B-tree databases, manage fillfactor, autovacuum, and index bloat so random updates do not fragment pages and inflate write amplification."
+    ],
+    antiPatterns: [
+      "Running a write-heavy append workload with random UUID v4 primary keys on a B-tree, causing constant page splits and random disk I/O.",
+      "Ignoring LSM-tree compaction backlog until L0 fills up and foreground writes abruptly stall for seconds.",
+      "Provisioning an LSM-tree disk at 85% full under size-tiered compaction, where a major merge runs out of space and halts the node.",
+      "Assuming LSM-trees are always faster than B-trees for point-lookup-heavy OLTP with strict p99.9 latency budgets."
+    ],
+    triggerPhrases: [
+      "lsm tree vs b tree",
+      "rocksdb write stalls during compaction",
+      "write amplification on ssd",
+      "random uuid fragmenting postgres b-tree",
+      "leveled vs size tiered compaction",
+      "sstables and memtable explained"
+    ],
+    companionTerms: ["write-ahead-log-durability", "bloom-filter-negative-lookup"],
+    relatedTerms: ["write-ahead-log", "merkle-tree-anti-entropy-sync", "tail-latency-hedged-requests", "data-skew-hot-partition"],
+    promptRule: "Match storage engine structure to workload: B-trees for predictable OLTP reads and transactions, LSM-trees with Bloom filters and throttled compaction for write-heavy ingestion.",
+    promptAvoid: "random UUID v4 keys on hot B-trees, unmonitored LSM compaction stalls and running size-tiered LSM disks above 50% capacity.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four storage engine layouts scored across write speed, read tail latency, disk efficiency, and compaction predictability.",
+      axes: ["Sustained write throughput", "Predictable p99 point reads", "Range-scan efficiency", "Disk space efficiency", "No compaction stalls"],
+      options: [
+        { id: "btree", label: "B-Tree (Postgres / InnoDB)", scores: [55, 95, 95, 70, 95], bestFor: "Transactional OLTP with mixed reads/writes, strict p99 latency and strong row-level locking.", avoidWhen: "Ingesting millions of high-churn time-series or telemetry writes per second on tight IOPS." },
+        { id: "lsm-leveled", label: "LSM-Tree (leveled compaction)", scores: [80, 75, 75, 95, 60], bestFor: "Large SSD-backed key-value stores needing high write rates, tight compression and bounded space amp.", avoidWhen: "SSD wear or write amplification dominates cost on extreme overwrite rates." },
+        { id: "lsm-tiered", label: "LSM-Tree (size-tiered compaction)", scores: [100, 55, 55, 45, 50], bestFor: "Write-dominated ingestion like metrics, logs and time-series where writes vastly outnumber reads.", avoidWhen: "Disk utilization stays above 50% or point-lookup p99 must stay tight." },
+        { id: "log-hash", label: "Append-only log + in-memory hash index", scores: [95, 95, 10, 65, 70], bestFor: "Fast key-value workloads where all keys fit in RAM and range scans are never needed (Bitcask-style).", avoidWhen: "Queries need ordered range scans or key count exceeds available memory." }
+      ],
+      presets: [
+        { id: "oltp", label: "Financial ledger & OLTP orders", recommendedOptionId: "btree", rationale: "Each key lives in one page with zero compaction pauses, keeping p99 reads and range scans rock solid." },
+        { id: "timeseries", label: "High-rate telemetry ingestion", recommendedOptionId: "lsm-tiered", rationale: "Sequential appends with minimal write amplification sustain peak ingest throughput." },
+        { id: "kv-ssd", label: "Multi-terabyte SSD key-value store", recommendedOptionId: "lsm-leveled", rationale: "Leveled compaction delivers strong write throughput while keeping space overhead near 1.1×." }
+      ]
+    }
+  },
+  {
+    slug: "write-ahead-log-durability",
+    term: "Write-Ahead Log Durability, fsync & Group Commit",
+    aka: ["WAL fsync durability", "group commit batching", "crash recovery redo log", "synchronous_commit tuning"],
+    domain: "systems-design-infra",
+    short: "Append mutations to a sequential log and fsync before commit ack, using group commit to amortize disk flush latency.",
+    definition: "A write-ahead log (WAL) guarantees atomicity and durability by recording every state mutation to an append-only sequential file before dirty data pages are modified on disk, so crash recovery replays committed records and discards uncommitted ones. Simply calling write() only copies bytes into the operating system page cache; true crash durability requires fsync() or fdatasync() to flush through kernel buffers and drive write caches to non-volatile media. Because each physical fsync takes hundreds of microseconds to milliseconds, flushing one transaction at a time caps single-thread commit rates, so databases use group commit to batch concurrent transaction log records into a single disk flush. Turning fsync off or disabling synchronous commit trades a narrow window of acknowledged data loss on power failure for higher throughput, a tradeoff that must be explicit per workload.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Storage Durability",
+      voiceId: "leach-brooker",
+      traditionNote: "Follows Postgres-grounded reliability engineering that treats fsync semantics, WAL checkpoints, and group commit as the real contract behind every acknowledged transaction."
+    },
+    typicalValues: [
+      "Local NVMe fsync latency: 0.1–0.5 ms; cloud network-attached block storage (EBS/PD): 0.5–2 ms.",
+      "Group commit batches 10–500 concurrent commits into one fsync, multiplying commit throughput 10–50× at constant latency.",
+      "Checkpoint intervals of 5–15 minutes bound crash-recovery WAL replay time while smoothing background dirty-page writeback."
+    ],
+    implementationNotes: [
+      "Keep fsync enabled in production for any transactional store; if you need async commit latency, relax synchronous_commit per transaction rather than disabling fsync cluster-wide.",
+      "Verify that virtualized storage and RAID controllers honor flush barriers (FUA/write-cache flush) instead of acknowledging fsync from volatile RAM.",
+      "Spread checkpoints out (checkpoint_completion_target ~0.9 in Postgres) so periodic dirty-page flushes do not cause I/O latency spikes.",
+      "Include CRC32C checksums on every WAL frame so torn writes from sudden power loss are detected immediately during recovery."
+    ],
+    antiPatterns: [
+      "Assuming write() guarantees durability without calling fsync() on both the file and its parent directory after rename.",
+      "Disabling fsync globally to win a benchmark, then losing committed transactions or corrupting the catalog on a host reboot.",
+      "Setting tiny WAL segment sizes or aggressive checkpoint timeouts that trigger continuous full-page writes and disk saturation.",
+      "Running WAL and heavy analytical temp spills on the same low-IOPS volume, starving commit flushes."
+    ],
+    triggerPhrases: [
+      "fsync bottleneck on high commit rate",
+      "lost committed rows after power failure",
+      "group commit postgres wal",
+      "checkpoint io spikes",
+      "synchronous_commit off risk",
+      "write ahead log crash recovery"
+    ],
+    companionTerms: ["lsm-tree-vs-b-tree-storage", "replication-lag-read-your-writes"],
+    relatedTerms: ["write-ahead-log", "transactional-outbox-relay", "raft-consensus-leader-election", "disaster-recovery-rpo-rto-game-days"],
+    promptRule: "Flush WAL records with verified fsync and checksums before acknowledging durable commits, use group commit for throughput, and smooth checkpoints.",
+    promptAvoid: "disabling fsync globally, mistaking OS page cache writes for durability and unthrottled checkpoint storms.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Tracing a commit from client to NVMe. Group commit preserves zero data loss while multiplying throughput; skipping fsync leaves acknowledged commits stranded in volatile RAM.",
+      nodes: [
+        { id: "txns", label: "concurrent commits", layer: "Clients" },
+        { id: "walBuf", label: "WAL memory buffer", layer: "Database" },
+        { id: "pageCache", label: "OS page cache (volatile)", layer: "Kernel" },
+        { id: "fsync", label: "fsync flush to NVMe", layer: "Storage", defaultLatencyMs: 1 },
+        { id: "ckpt", label: "async data-page checkpoint", layer: "Storage" }
+      ],
+      edges: [
+        { from: "txns", to: "walBuf" },
+        { from: "walBuf", to: "pageCache" },
+        { from: "pageCache", to: "fsync" },
+        { from: "fsync", to: "ckpt" }
+      ],
+      scenarios: [
+        {
+          id: "group-commit",
+          label: "Group commit + fsync (durable)",
+          nodeStates: { txns: "healthy", walBuf: "healthy", pageCache: "healthy", fsync: "healthy", ckpt: "healthy" },
+          summaryMetric: { label: "Throughput / data loss on power cut", value: "25,000 TPS / 0 lost commits" },
+          explanation: "Dozens of concurrent transactions share one sequential fsync per millisecond; every acknowledged commit survives a sudden crash."
+        },
+        {
+          id: "single-fsync",
+          label: "Unbatched per-transaction fsync",
+          nodeStates: { txns: "degraded", walBuf: "degraded", pageCache: "healthy", fsync: "degraded", ckpt: "healthy" },
+          summaryMetric: { label: "Throughput / data loss on power cut", value: "1,000 TPS / 0 lost commits" },
+          explanation: "Durable, but serializing one physical disk flush per transaction bottlenecks commit rate at 1 / fsync_latency."
+        },
+        {
+          id: "async-crash",
+          label: "fsync=off + sudden host crash",
+          nodeStates: { txns: "healthy", walBuf: "healthy", pageCache: "failed", fsync: "skipped", ckpt: "degraded" },
+          summaryMetric: { label: "Data loss on power cut", value: "last 200 ms of acknowledged commits gone" },
+          explanation: "Commits returned OK as soon as bytes hit the volatile page cache; power loss wipes buffered WAL frames and risks partial corruption."
+        }
+      ]
+    }
+  },
+  {
+    slug: "edge-cdn-stale-while-revalidate",
+    term: "CDN Edge Caching, Surrogate Keys & Stale-While-Revalidate",
+    aka: ["CDN stale-while-revalidate", "surrogate-key tag purge", "origin shield coalescing", "stale-if-error edge cache"],
+    domain: "systems-design-infra",
+    short: "Serve edge hits while refreshing asynchronously, collapse misses with an origin shield, and purge by surrogate key.",
+    definition: "A content delivery network (CDN) caches responses at edge points of presence (PoPs) close to users, cutting latency and absorbing traffic spikes before they reach origin servers. Standard max-age TTLs force a painful tradeoff between stale content and frequent synchronized expiries across hundreds of edge PoPs. Combining Cache-Control stale-while-revalidate (serving the slightly expired response instantly while one async fetch refreshes it), stale-if-error (continuing to serve cached content during origin outages), an origin shield tier that collapses multi-PoP misses into a single origin call, and surrogate-key tags for instant event-driven invalidation achieves both sub-second freshness and 99%+ origin offload. Without cache-key normalization and origin shielding, arbitrary query parameters or global expiries still punch straight through to origin.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Edge Caching",
+      voiceId: "leach-brooker",
+      traditionNote: "Applies distributed-systems stability thinking to edge caching, treating origin shielding, stale-if-error, and request collapsing as critical overload shields."
+    },
+    typicalValues: [
+      "Origin offload ratio of 95–99.5% on catalog, marketing, and read-heavy public APIs when using origin shield + SWR.",
+      "Surrogate-key global purge propagation: 150 ms–5 s across modern edge networks.",
+      "Header recipe: Cache-Control: public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400."
+    ],
+    implementationNotes: [
+      "Enable an origin shield PoP and collapsed forwarding so 200 edge PoPs expiring simultaneously trigger 1 origin fetch instead of 200.",
+      "Tag every cacheable response with entity surrogate keys (for example product-42, category-shoes) and purge tags on publish rather than shrinking TTLs globally.",
+      "Strip marketing query parameters (utm_*, fbclid) and irrelevant Vary headers from the cache key to prevent cache-key fragmentation.",
+      "Separate s-maxage (shared CDN TTL) from max-age (browser TTL) so you can purge the CDN instantaneously without trapping stale responses in user browsers."
+    ],
+    antiPatterns: [
+      "Setting Vary: Cookie or Vary: User-Agent on public pages, which destroys the hit ratio by creating one cache entry per visitor.",
+      "Purging the entire CDN cache (/*) on every deploy or content update, triggering a global origin stampede.",
+      "Relying on 10-second TTLs for freshness instead of long TTLs paired with surrogate-key invalidation.",
+      "Caching personalized or authenticated responses with public Cache-Control headers, leaking one user's data to another."
+    ],
+    triggerPhrases: [
+      "cdn hit ratio is low",
+      "origin overwhelmed when cdn cache expires",
+      "stale while revalidate cache control",
+      "purge specific product pages across cdn",
+      "utm parameters busting cdn cache",
+      "origin shield request collapsing"
+    ],
+    companionTerms: ["cache-invalidation-write-through-behind", "cache-stampede-singleflight"],
+    relatedTerms: ["client-cache-stale-while-revalidate", "anycast-dns-georouting-failover", "graceful-degradation-static-stability", "cloud-finops-egress-unit-economics"],
+    promptRule: "Pair long CDN s-maxage with stale-while-revalidate, stale-if-error, an origin shield, normalized cache keys, and surrogate-key invalidation.",
+    promptAvoid: "Vary: Cookie on public routes, wildcard full-cache purges and unshielded short-TTL expiry storms.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "1,000,000 product-page requests during a flash sale. Short unshielded TTLs hammer origin; SWR plus an origin shield cuts origin hits by over 1,000×.",
+      modes: [
+        {
+          id: "short-ttl",
+          label: "30 s TTL, no shield, raw query keys",
+          steps: [
+            { label: "Requests reaching edge PoPs", count: 1000000, pctOfStart: 100 },
+            { label: "Cache misses (expiry + utm_* splits)", count: 250000, pctOfStart: 25, dropoffNote: "75% served from edge; 250k miss across 120 PoPs." },
+            { label: "Uncoalesced fetches past PoPs", count: 250000, pctOfStart: 25, dropoffNote: "No origin shield collapses concurrent misses." },
+            { label: "Requests hitting origin DB", count: 250000, pctOfStart: 25, dropoffNote: "Origin saturates under 250k redundant renders." }
+          ],
+          headlineMetric: { label: "Origin offload", value: "75% (250,000 origin hits)" }
+        },
+        {
+          id: "swr-shield",
+          label: "SWR + origin shield + normalized key",
+          steps: [
+            { label: "Requests reaching edge PoPs", count: 1000000, pctOfStart: 100 },
+            { label: "Past soft TTL (served stale instantly)", count: 40000, pctOfStart: 4, dropoffNote: "96% fresh hits; 4% still get instant edge replies." },
+            { label: "Async refreshes forwarded to shield", count: 4000, pctOfStart: 0.4, dropoffNote: "Per-PoP coalescing shrinks 40k to 4k." },
+            { label: "Coalesced fetches reaching origin", count: 200, pctOfStart: 0.02, dropoffNote: "Origin shield collapses 120 PoPs into 200 fetches." }
+          ],
+          headlineMetric: { label: "Origin offload", value: "99.98% (200 origin hits)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "object-storage-eventual-consistency-etags",
+    term: "Object Storage Consistency, Conditional Writes & ETags",
+    aka: ["S3 conditional writes", "ETag compare-and-swap", "If-Match / If-None-Match", "strong read-after-write object storage"],
+    domain: "systems-design-infra",
+    short: "Guard concurrent object-store writes with If-Match ETag or If-None-Match conditional puts so writers never clobber.",
+    definition: "Modern cloud object stores (S3, GCS, Azure Blob) now provide strong read-after-write consistency for single-object puts and deletes, yet concurrent writers targeting the same key still race under last-writer-wins semantics unless explicitly coordinated. Conditional write headers solve this without an external lock server: If-None-Match: * guarantees an atomic create-only write (succeeding for exactly one writer and returning 412 Precondition Failed to losers), while If-Match: <etag-or-generation> provides optimistic compare-and-swap on updates. Table formats like Iceberg and Delta, distributed checkpoints, and serverless leader leases increasingly rely on conditional object writes as a cheap, highly durable linearizable commit point. Even with strong single-key consistency, remember that listing prefixes is snapshot-consistent at best and multipart uploads behave differently from single PUTs.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Object Storage Semantics",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects cloud-storage architecture where atomic conditional object writes replace brittle external lock services for metadata commits and distributed coordination."
+    },
+    typicalValues: [
+      "Conditional PUT latency: 20–80 ms p50, 100–250 ms p99; zero extra coordinator infrastructure to operate.",
+      "HTTP 412 Precondition Failed or 409 Conflict returned deterministically to losing concurrent writers.",
+      "Single-prefix throughput of 3,500 PUT/s and 5,500 GET/s per partitioned prefix on S3."
+    ],
+    implementationNotes: [
+      "Use If-None-Match: * when committing immutable versioned manifest files (v0042.json) so only one writer can claim the next sequence number.",
+      "Use If-Match with the exact ETag or object generation number when mutating an existing key in place, and re-read plus retry with jitter on 412.",
+      "Do not assume ETag is always an MD5 hash — multipart uploads and KMS-encrypted objects use composite or opaque ETags, so compare them as opaque tokens.",
+      "Treat object storage as immutable-file plus pointer-swap storage; never use overwrite-in-place for large datasets that readers scan concurrently."
+    ],
+    antiPatterns: [
+      "Read-modify-write on a shared JSON manifest in S3 with a blind PUT, silently losing updates whenever two jobs finish together.",
+      "Parsing the S3 ETag as an MD5 checksum to verify file integrity on multipart uploads, causing false corruption alarms.",
+      "Assuming legacy eventual-consistency workarounds (like DynamoDB shadow tables just for listing) are still required for single-object reads.",
+      "Polling ListObjects in a tight loop on a million-key bucket instead of using event notifications or deterministic key paths."
+    ],
+    triggerPhrases: [
+      "two jobs overwrote the same s3 manifest",
+      "s3 conditional write if-none-match",
+      "optimistic concurrency with etag in object storage",
+      "atomic commit on s3 without dynamodb lock",
+      "etag mismatch multipart upload",
+      "s3 strong consistency guarantees"
+    ],
+    companionTerms: ["split-brain-quorum-fencing", "write-ahead-log-durability"],
+    relatedTerms: ["acid-table-formats", "optimistic-vs-pessimistic-locking", "atomic-swap-staging-table", "idempotent-producer-fencing"],
+    promptRule: "Guard concurrent object-store commits with If-None-Match: * for immutable version files or If-Match ETag CAS for updates, treating ETags as opaque tokens.",
+    promptAvoid: "blind PUT read-modify-writes on shared keys, assuming ETag equals MD5 and tight ListObjects polling loops.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Workers A and B both read manifest v10 (ETag e10) and commit new table snapshots concurrently. Blind PUT loses Worker A's files; If-Match CAS forces a clean rebase.",
+      leftTable: {
+        name: "concurrent_commits (bucket://lake/manifest.json)",
+        columns: ["worker", "read_etag", "new_files", "write_header"],
+        rows: [
+          ["worker-A", "e10", "part-101.parquet", "PUT (t = 100 ms)"],
+          ["worker-B", "e10", "part-102.parquet", "PUT (t = 120 ms)"]
+        ]
+      },
+      modes: [
+        {
+          id: "blind-put",
+          label: "Blind PUT (no conditional header)",
+          sqlSnippet: "-- both workers overwrite manifest.json unconditionally\nPUT /manifest.json  -- worker-A writes [part-101] -> 200 OK (e11)\nPUT /manifest.json  -- worker-B writes [part-102] -> 200 OK (e12)",
+          outputColumns: ["manifest_files", "lost_data"],
+          outputRows: [["[part-102]", "part-101 orphaned & invisible"]],
+          status: "error",
+          metricReadout: { label: "Commit safety", value: "silent lost update (part-101 dropped)" },
+          highlightRows: [0]
+        },
+        {
+          id: "if-match",
+          label: "Conditional PUT (If-Match: e10)",
+          sqlSnippet: "PUT /manifest.json  If-Match: e10  -- worker-A -> 200 OK (e11)\nPUT /manifest.json  If-Match: e10  -- worker-B -> 412 Precondition Failed\n-- worker-B reloads e11, merges, retries If-Match: e11 -> 200 OK (e12)",
+          outputColumns: ["manifest_files", "lost_data"],
+          outputRows: [["[part-101, part-102]", "none (rebase succeeded)"]],
+          status: "ok",
+          metricReadout: { label: "Commit safety", value: "0 lost updates, 1 automatic retry" },
+          highlightRows: [0]
+        },
+        {
+          id: "if-none-match",
+          label: "Immutable version file (If-None-Match: *)",
+          sqlSnippet: "PUT /v0011.json  If-None-Match: *  -- worker-A -> 200 OK\nPUT /v0011.json  If-None-Match: *  -- worker-B -> 412 Precondition Failed\n-- worker-B reads v0011, writes /v0012.json If-None-Match: * -> 200 OK",
+          outputColumns: ["latest_version", "manifest_files"],
+          outputRows: [["v0012.json", "[part-101, part-102]"]],
+          status: "ok",
+          metricReadout: { label: "Lock server required", value: "none (atomic S3 create-only)" },
+          highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "bloom-filter-negative-lookup",
+    term: "Bloom Filters & Negative-Lookup Short-Circuiting",
+    aka: ["Bloom filter", "probabilistic set membership", "SSTable negative lookup", "cuckoo filter"],
+    domain: "systems-design-infra",
+    short: "Use a compact bit array to prove a key is definitely absent before touching disk, trading a tiny false-positive rate.",
+    definition: "A Bloom filter is a compact probabilistic bit array using k independent hash functions that tests set membership with zero false negatives and a small, tunable false-positive rate. If any of a key's k bit positions is 0, the key is guaranteed not to exist, letting a storage engine or API layer skip expensive disk seeks, SSTable scans, or database lookups immediately; if all k bits are 1, the caller proceeds to verify against the authoritative store. Because standard Bloom filters require only about 10 bits per key for a 1% false-positive rate (roughly 12 MB for 10 million keys), LSM-tree databases like RocksDB and Cassandra attach one to every SSTable so point lookups for missing keys touch almost zero disk blocks. Standard Bloom filters cannot delete individual keys without false negatives, so mutable workloads use counting Bloom filters, cuckoo filters, or periodic rebuilds.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Probabilistic Indexes",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Follows the storage-internals principle of placing tiny in-memory probabilistic guards in front of expensive disk or network lookups when negative queries dominate."
+    },
+    typicalValues: [
+      "~9.6 bits per key (k = 7 hashes) yields ~1% false-positive rate; ~14.4 bits per key (k = 10) yields ~0.1%.",
+      "10 million keys fit in ~12 MB at 1% FPR versus hundreds of megabytes for a full in-memory hash set.",
+      "Disk IOPS for negative lookups across a 6-level LSM-tree drop by 95–99% once per-SSTable Bloom filters are enabled."
+    ],
+    implementationNotes: [
+      "Size the bit array m and hash count k = (m/n) ln 2 up front for peak expected cardinality; overfilling a Bloom filter causes false positives to spike sharply.",
+      "Use Kirsch-Mitzenmacher double hashing (h1 + i*h2) from one fast 128-bit hash (xxHash or MurmurHash) instead of computing 10 separate hashes.",
+      "Switch to a cuckoo filter or Ribbon filter if you need deletions or even tighter memory overhead at low false-positive rates (< 1%).",
+      "Never treat a Bloom filter hit as truth — always confirm positive matches against the authoritative store or cache."
+    ],
+    antiPatterns: [
+      "Inserting far more keys than the filter was sized for, saturating the bit array near 100% ones so every lookup becomes a false positive.",
+      "Deleting a key by clearing bits in a standard Bloom filter, which silently corrupts other keys sharing those bits and introduces false negatives.",
+      "Putting a Bloom filter on range queries (WHERE key BETWEEN a AND b), where point-membership filters cannot help unless prefix Bloom filters are configured.",
+      "Relying on a Bloom filter when almost all lookups hit existing keys, adding hash and RAM overhead without saving disk reads."
+    ],
+    triggerPhrases: [
+      "cache penetration missing keys hammering db",
+      "lsm sstable reads slow for missing keys",
+      "bloom filter bits per key false positive",
+      "how to avoid disk seeks on absent keys",
+      "cuckoo filter vs bloom filter deletion",
+      "probabilistic membership check in memory"
+    ],
+    companionTerms: ["lsm-tree-vs-b-tree-storage", "cache-stampede-singleflight"],
+    relatedTerms: ["consistent-hashing-ring", "merkle-tree-anti-entropy-sync", "write-ahead-log-durability", "approx-vs-exact-aggregation"],
+    promptRule: "Guard expensive negative lookups with a properly sized Bloom or cuckoo filter, never clear bits on delete in a standard filter, and always verify positive hits.",
+    promptAvoid: "overfilled Bloom filters, bit-clearing deletes and Bloom filters on unprefixed range scans.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "10 million keys spread across 6 LSM SSTable levels receiving 100,000 negative lookups/s. Ten bits per key in RAM eliminates 99% of wasted disk reads.",
+      rowLabels: ["No filter", "5 bits/key (k=3)", "10 bits/key (k=7)", "15 bits/key (k=10)"],
+      colLabels: ["RAM footprint (10M keys)", "False-positive rate", "Disk reads / 100k misses"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "sized-right",
+          label: "Sized for 10M keys (at target capacity)",
+          cells: [
+            [
+              { value: 0, display: "0 MB", detail: "No in-memory guard." },
+              { value: 100, display: "100% (always checks)", detail: "Every level must be probed on disk.", state: "warn" },
+              { value: 600000, display: "600,000 reads/s", detail: "Disk IOPS completely saturated by absent keys.", state: "warn" }
+            ],
+            [
+              { value: 6.2, display: "6.2 MB", detail: "Very compact memory usage." },
+              { value: 9.2, display: "9.2%", detail: "Still lets nearly 1 in 10 misses through per level.", state: "warn" },
+              { value: 55200, display: "55,200 reads/s", detail: "Over 10× fewer reads, still heavy at peak." }
+            ],
+            [
+              { value: 12.5, display: "12.5 MB", detail: "Sweet spot used by RocksDB defaults." },
+              { value: 0.82, display: "0.82%", detail: "Fewer than 1 in 100 misses touch disk per level." },
+              { value: 4920, display: "4,920 reads/s", detail: "99.2% of wasted disk reads eliminated." }
+            ],
+            [
+              { value: 18.7, display: "18.7 MB", detail: "Modest extra memory for ultra-low FPR." },
+              { value: 0.07, display: "0.07%", detail: "Fewer than 1 in 1,300 misses pass through." },
+              { value: 420, display: "420 reads/s", detail: "Negative lookups become practically free." }
+            ]
+          ],
+          summaryReadout: { label: "Disk I/O saved at 10 bits/key", value: "99.2% reduction for 12.5 MB RAM" }
+        },
+        {
+          id: "overfilled",
+          label: "Overfilled 3× (30M keys inserted without resize)",
+          cells: [
+            [
+              { value: 0, display: "0 MB", detail: "No filter." },
+              { value: 100, display: "100%", detail: "Always hits disk.", state: "warn" },
+              { value: 600000, display: "600,000 reads/s", detail: "Baseline disk saturation.", state: "warn" }
+            ],
+            [
+              { value: 6.2, display: "6.2 MB", detail: "Bit array is 84% ones." },
+              { value: 58.6, display: "58.6%", detail: "Filter has largely collapsed.", state: "warn" },
+              { value: 351600, display: "351,600 reads/s", detail: "Most misses pass straight to disk.", state: "warn" }
+            ],
+            [
+              { value: 12.5, display: "12.5 MB", detail: "Bit array is 88% ones." },
+              { value: 40.3, display: "40.3%", detail: "50× worse FPR than designed.", state: "warn" },
+              { value: 241800, display: "241,800 reads/s", detail: "Overfilling silently erased the I/O win.", state: "warn" }
+            ],
+            [
+              { value: 18.7, display: "18.7 MB", detail: "Bit array is 86% ones." },
+              { value: 23.8, display: "23.8%", detail: "300× worse than target FPR.", state: "warn" },
+              { value: 142800, display: "142,800 reads/s", detail: "Resize or rotate filters before capacity doubles.", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "FPR penalty of 3× overfill at 10 bits/key", value: "0.82% → 40.3% (50× degradation)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "anycast-dns-georouting-failover",
+    term: "Anycast Routing, Geo-DNS & Multi-Region Failover",
+    aka: ["BGP Anycast", "Geo-DNS latency routing", "global traffic management", "regional DNS failover"],
+    domain: "systems-design-infra",
+    short: "Steer global traffic with Anycast and Geo-DNS, planning for sticky resolver caches, BGP convergence, and TCP stability.",
+    definition: "Global traffic steering relies on two complementary layers: Geo-DNS (or latency-based DNS) returns different regional IP addresses based on the resolver's location and health checks, while BGP Anycast advertises the same IP prefix from many edge PoPs simultaneously so internet routers send packets to the topologically closest healthy location. DNS failover is simple and cheap, but recursive resolvers and clients routinely ignore short TTLs, leaving traffic pinned to a dead region for minutes and relying on resolver IP rather than end-user location unless EDNS Client Subnet (ECS) is supported. Anycast absorbs DDoS across all PoPs and withdraws sick edge locations in seconds via BGP, yet route flaps can reset stateful TCP connections unless edge proxies terminate TCP locally and forward over private backbones. Most high-availability systems combine Anycast at the edge with health-checked regional routing behind it.",
+    voiceLineage: {
+      primaryVoice: "Google SRE · Global Traffic Management",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Follows global serving practice that separates fast edge Anycast absorption from controlled L7 regional load steering so failover never depends on well-behaved DNS caches."
+    },
+    typicalValues: [
+      "DNS failover TTLs of 30–60 s in config often take 2–10 minutes to drain completely due to sticky ISP and JVM DNS caches.",
+      "BGP route withdrawal typically drains an Anycast PoP in 5–30 seconds.",
+      "EDNS Client Subnet (ECS) improves Geo-DNS locality accuracy, though privacy-focused resolvers may withhold it."
+    ],
+    implementationNotes: [
+      "Terminate TLS and TCP at Anycast edge PoPs and proxy over persistent regional tunnels rather than exposing raw stateful origin servers directly on Anycast.",
+      "Use active health checks from multiple external vantage points and fail open if all regions fail health checks simultaneously so a broken checker does not blackhole DNS.",
+      "Remember that DNS-based shifting cannot instantly protect an overloaded region; keep regional capacity headroom and load shedding ready for cached-DNS traffic.",
+      "Configure JVM and container runtimes to respect DNS TTLs rather than caching resolved IPs forever."
+    ],
+    antiPatterns: [
+      "Assuming a 30-second DNS TTL guarantees 30-second failover, ignoring sticky client and ISP caches.",
+      "Running un-proxied long-lived stateful TCP sessions directly over raw BGP Anycast without connection-aware edge termination, causing mid-stream resets on BGP flaps.",
+      "Using a single-region health-check prober whose own network outage marks healthy regions down.",
+      "Failing over 100% of a failed region's traffic onto a warm region that was not capacity-tested for 2× peak load."
+    ],
+    triggerPhrases: [
+      "dns failover took ten minutes to drain traffic",
+      "bgp anycast vs geo dns",
+      "tcp connections dropped during anycast route flap",
+      "multi-region traffic steering",
+      "edns client subnet wrong region",
+      "health check marked all regions down"
+    ],
+    companionTerms: ["multi-region-active-active-vs-passive", "l7-load-balancing-health-checks"],
+    relatedTerms: ["edge-cdn-stale-while-revalidate", "tcp-head-of-line-http3-quic", "disaster-recovery-rpo-rto-game-days", "cell-based-architecture-blast-radius"],
+    promptRule: "Combine Anycast edge termination with multi-vantage health-checked regional routing, and plan for sticky DNS caches plus capacity headroom during regional failover.",
+    promptAvoid: "assuming DNS TTL equals failover time, single-vantage health checkers and un-proxied stateful Anycast TCP.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four global routing designs scored on failover speed, TCP session stability, traffic precision, and operational overhead.",
+      axes: ["Failover speed", "TCP session stability", "Fine-grained traffic steering", "DDoS absorption", "Operational simplicity"],
+      options: [
+        { id: "geo-dns", label: "Geo-DNS with 60 s TTL", scores: [45, 95, 65, 40, 95], bestFor: "Straightforward multi-region apps where 3–5 minute failover drains are within RTO.", avoidWhen: "Sub-minute regional evacuation or instant weighted traffic draining is required." },
+        { id: "raw-anycast", label: "Raw BGP Anycast to origin", scores: [90, 45, 35, 100, 60], bestFor: "Stateless UDP/DNS services and short request-response workloads needing maximum DDoS absorption.", avoidWhen: "Long-lived stateful TCP or WebSocket connections cannot tolerate BGP route changes." },
+        { id: "anycast-edge-l7", label: "Anycast edge + global L7 proxy", scores: [95, 90, 95, 95, 45], bestFor: "Global user-facing APIs and web apps needing fast failover, low TLS latency and precise regional weights.", avoidWhen: "Traffic is strictly single-region or budget forbids global edge infrastructure." },
+        { id: "weighted-dns", label: "Active-passive DNS failover", scores: [40, 95, 50, 35, 90], bestFor: "Simple primary + DR standby setups with low steady-state complexity.", avoidWhen: "Both regions must serve live traffic simultaneously to keep caches warm." }
+      ],
+      presets: [
+        { id: "global-api", label: "Global low-latency SaaS API", recommendedOptionId: "anycast-edge-l7", rationale: "Anycast terminates TLS near users while the global L7 layer shifts regional pools cleanly in seconds." },
+        { id: "dns-service", label: "Stateless DNS / edge DDoS shield", recommendedOptionId: "raw-anycast", rationale: "Stateless packets spread across every PoP natively and absorb volumetric floods without state." },
+        { id: "lean-multi", label: "Lean multi-region startup", recommendedOptionId: "geo-dns", rationale: "Provides regional locality and basic health failover with minimal infrastructure overhead." }
+      ]
+    }
+  },
+  {
+    slug: "tcp-head-of-line-http3-quic",
+    term: "TCP Head-of-Line Blocking, HTTP/2 & HTTP/3 (QUIC)",
+    aka: ["HTTP/3 QUIC", "TCP head-of-line blocking", "0-RTT connection migration", "multiplexed transport streams"],
+    domain: "systems-design-infra",
+    short: "HTTP/2 stalls all multiplexed streams on one lost TCP packet; HTTP/3 over QUIC isolates streams over UDP seamlessly.",
+    definition: "HTTP/2 multiplexes dozens of concurrent requests over a single TCP connection, solving HTTP/1.1's application-layer head-of-line blocking, yet TCP itself presents one strictly ordered byte stream to the kernel. When a single TCP packet drops on a lossy mobile or Wi-Fi network, the kernel holds back all subsequent packets until that packet is retransmitted, freezing every multiplexed HTTP/2 stream sharing the connection. HTTP/3 replaces TCP with QUIC over UDP, moving stream framing, loss recovery, and TLS 1.3 encryption into user space so a lost packet stalls only the single stream it belongs to. QUIC also cuts handshake latency to 1-RTT (and 0-RTT on resumption) and identifies connections by a Connection ID rather than the 4-tuple of IP and port, allowing mobile clients to switch seamlessly from Wi-Fi to cellular without re-handshaking.",
+    voiceLineage: {
+      primaryVoice: "Google SRE · Transport Protocols",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Draws on modern internet transport engineering where moving congestion control and stream multiplexing into QUIC eliminates kernel-level head-of-line stalls on mobile networks."
+    },
+    typicalValues: [
+      "New connection setup: TCP + TLS 1.3 takes 2 RTT; QUIC takes 1 RTT (0 RTT for repeat sessions).",
+      "Under 1–2% packet loss (typical congested mobile), HTTP/3 cuts tail page-load latency by 15–35% vs HTTP/2.",
+      "UDP port 443 is blocked on roughly 3–7% of strict corporate networks, making HTTP/2 fallback mandatory."
+    ],
+    implementationNotes: [
+      "Enable HTTP/3 (Alt-Svc header + UDP 443) at your CDN or edge proxy while keeping HTTP/2 over TCP as an automatic Happy Eyeballs fallback.",
+      "Do not allow non-idempotent POST/DELETE mutations over QUIC 0-RTT early data, because 0-RTT packets are vulnerable to replay attacks.",
+      "Tune kernel UDP receive buffers and GSO/GRO offloading when terminating high-throughput QUIC on self-managed proxies to avoid excess CPU overhead.",
+      "Measure real-user (RUM) tail latency segmented by mobile vs desktop and packet-loss cohorts; HTTP/3 gains show up at p95/p99, not cleanly on lossless lab Ethernet."
+    ],
+    antiPatterns: [
+      "Assuming HTTP/2 eliminated head-of-line blocking completely, then wondering why mobile p99 degrades worse than HTTP/1.1 multi-connection pools at 2% packet loss.",
+      "Enabling QUIC 0-RTT on mutating checkout endpoints without replay protection or idempotency keys.",
+      "Opening UDP 443 without checking that stateless firewalls and NAT gateways maintain sufficient UDP idle timeouts, causing silent connection blackholes.",
+      "Benchmarking HTTP/3 on a lossless 1 ms loopback link and concluding it is slower than HTTP/2 due to user-space crypto CPU."
+    ],
+    triggerPhrases: [
+      "http2 slower than http1 on lossy mobile network",
+      "tcp head of line blocking",
+      "should we enable http3 quic",
+      "wifi to cellular switch drops connections",
+      "quic 0-rtt replay security risk",
+      "multiplexed streams stalled on one packet drop"
+    ],
+    companionTerms: ["anycast-dns-georouting-failover", "tail-latency-hedged-requests"],
+    relatedTerms: ["l7-load-balancing-health-checks", "edge-cdn-stale-while-revalidate", "api-idempotency-keys", "core-web-vitals-lcp-inp-cls"],
+    promptRule: "Enable HTTP/3 (QUIC) at the edge with automatic HTTP/2 fallback for lossy and mobile clients, and restrict 0-RTT early data strictly to idempotent reads.",
+    promptAvoid: "replaying non-idempotent writes over 0-RTT, benchmarking QUIC only on lossless LANs and dropping HTTP/2 fallback.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Comparing HTTP/1.1, HTTP/2 over TCP, and HTTP/3 over QUIC across lossless broadband and lossy mobile networks.",
+      rowLabels: ["HTTP/1.1 (6 TCP conns)", "HTTP/2 (1 TCP conn)", "HTTP/3 (QUIC / UDP)"],
+      colLabels: ["New handshake RTTs", "Streams stalled by 1 lost packet", "Wi-Fi → 5G handoff"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "mobile-loss",
+          label: "Mobile network (1.5% packet loss, 80 ms RTT)",
+          cells: [
+            [
+              { value: 2, display: "2 RTT × 6 conns", detail: "TCP + TLS handshake repeated across parallel sockets.", state: "warn" },
+              { value: 1, display: "1 of 6 conns", detail: "Other 5 sockets keep moving, at the cost of 6× handshake overhead." },
+              { value: 0, display: "All 6 conns reset", detail: "IP change breaks every TCP 4-tuple.", state: "warn" }
+            ],
+            [
+              { value: 2, display: "2 RTT", detail: "One TCP + TLS 1.3 setup shared by all streams." },
+              { value: 100, display: "100% of streams stall", detail: "Kernel TCP ordering freezes every multiplexed asset during retransmit.", state: "warn" },
+              { value: 0, display: "Full reconnect (2 RTT)", detail: "IP change forces a brand-new TCP + TLS handshake.", state: "warn" }
+            ],
+            [
+              { value: 1, display: "1 RTT (0 RTT repeat)", detail: "Transport + TLS 1.3 combined in one round trip." },
+              { value: 1, display: "1 stream only", detail: "Independent QUIC streams keep delivering unblocked assets." },
+              { value: 1, display: "0 RTT migration", detail: "Connection ID survives IP/port change seamlessly." }
+            ]
+          ],
+          summaryReadout: { label: "Best transport under mobile loss & roaming", value: "HTTP/3 (QUIC)" }
+        },
+        {
+          id: "corp-firewall",
+          label: "Strict enterprise network (UDP 443 blocked)",
+          cells: [
+            [
+              { value: 2, display: "2 RTT", detail: "Works over TCP 443 everywhere." },
+              { value: 1, display: "1 of 6 conns", detail: "Low packet loss on wired Ethernet keeps blocking rare." },
+              { value: 1, display: "Wired (no handoff)", detail: "Static IP makes migration unnecessary." }
+            ],
+            [
+              { value: 2, display: "2 RTT", detail: "Works reliably over TCP 443." },
+              { value: 0, display: "Near-zero stalls", detail: "Lossless corporate links make HTTP/2 fast and CPU-efficient." },
+              { value: 1, display: "Wired (no handoff)", detail: "Single persistent connection stays stable." }
+            ],
+            [
+              { value: 0, display: "Blocked → fallback", detail: "UDP 443 drops; Happy Eyeballs races and falls back to HTTP/2.", state: "warn" },
+              { value: 0, display: "Served via HTTP/2", detail: "Automatic fallback keeps connectivity seamless." },
+              { value: 0, display: "Needs HTTP/2 enabled", detail: "Never ship HTTP/3-only without TCP fallback.", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Fallback requirement", value: "Always serve HTTP/2 alongside HTTP/3" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "mtls-service-mesh-identity",
+    term: "mTLS Service Mesh & SPIFFE Workload Identity",
+    aka: ["mutual TLS service mesh", "SPIFFE SVID identity", "sidecar vs ambient mesh", "east-west mTLS"],
+    domain: "systems-design-infra",
+    short: "Mint short-lived SPIFFE identities per workload and enforce mutual TLS plus L7 authorization automatically at the mesh proxy.",
+    definition: "Mutual TLS (mTLS) requires both client and server to present and verify X.509 certificates during the TLS handshake, establishing encrypted transport and strong cryptographic identity for east-west service traffic. In dynamic container clusters where pod IPs churn every minute, a service mesh (such as Istio, Linkerd, or Cilium ambient mesh) paired with SPIFFE/SPIRE automates node and workload attestation, mints short-lived SVID certificates encoding the workload identity (spiffe://trust-domain/ns/orders/sa/api), and rotates them transparently without app restarts. Separating identity and L7 policy enforcement into a sidecar or per-node ambient proxy keeps application code free of certificate plumbing, though teams must budget for proxy memory, latency overhead, and control-plane CA availability. Strict mTLS must be paired with explicit L7 authorization policies, since encryption alone still lets any compromised pod in the mesh call any other service.",
+    voiceLineage: {
+      primaryVoice: "Kelsey Hightower · Service Mesh & mTLS",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Follows cloud-native platform practice of offloading short-lived cryptographic workload identity and east-west mTLS policy from application code to declarative mesh infrastructure."
+    },
+    typicalValues: [
+      "SVID workload certificate lifetime of 1–24 hours, auto-rotated at 50% TTL with zero connection drops.",
+      "Sidecar proxy overhead: ~1–3 ms added p99 per hop and ~50–100 MB RAM per pod; ambient/eBPF node proxies cut per-pod memory sharply.",
+      "Rollout sequence: PERMISSIVE mTLS first -> verify 100% mesh traffic -> enforce STRICT mTLS -> add deny-by-default L7 AuthZ."
+    ],
+    implementationNotes: [
+      "Roll out mTLS in PERMISSIVE mode first and verify telemetry shows zero plaintext callers before switching namespaces to STRICT.",
+      "Pair mTLS with explicit L7 AuthorizationPolicy rules restricting both caller SPIFFE identity and allowed HTTP methods/paths.",
+      "Ensure the mesh CA and root certificate rotation path are tested regularly; an expired intermediate CA can take down the entire cluster at once.",
+      "Evaluate sidecar-less ambient or eBPF-assisted mesh modes if high pod density makes per-pod sidecar memory or startup ordering painful."
+    ],
+    antiPatterns: [
+      "Enabling STRICT mTLS without L7 authorization policies and claiming zero-trust compliance while any mesh pod can call payments.",
+      "Running a service mesh with a single unmonitored CA root certificate that expires silently and severs all east-west RPCs.",
+      "Allowing application containers to mount long-lived static PEM files manually instead of automated SDS rotation.",
+      "Ignoring sidecar startup and shutdown ordering, causing jobs or pods to fail early network calls or hang after the main container exits."
+    ],
+    triggerPhrases: [
+      "how to set up mtls between kubernetes services",
+      "spiffe spire workload identity",
+      "istio sidecar memory overhead vs ambient mesh",
+      "mesh certificate expired broke cluster",
+      "permissive vs strict mtls rollout",
+      "east-west service authentication"
+    ],
+    companionTerms: ["zero-trust-least-privilege", "secret-rotation-short-lived-credentials"],
+    relatedTerms: ["l7-load-balancing-health-checks", "connection-draining-zero-downtime-deploy", "kubernetes-requests-limits-oomkill", "immutable-infrastructure-declarative-iac"],
+    promptRule: "Issue auto-rotated SPIFFE workload certificates through the mesh, migrate PERMISSIVE to STRICT mTLS, and enforce explicit L7 caller-identity authorization policies.",
+    promptAvoid: "mTLS without authorization rules, manual static PEM certificates and unmonitored mesh CA expiries.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "An east-west call from orders-api to payments-api through an mTLS mesh. Cryptographic identity plus L7 policy blocks lateral movement even inside the same cluster.",
+      nodes: [
+        { id: "ca", label: "SPIRE / mesh CA (1h SVID)", layer: "Control" },
+        { id: "srcProxy", label: "caller proxy (orders-api)", layer: "Data plane" },
+        { id: "dstProxy", label: "target proxy (payments-api)", layer: "Data plane" },
+        { id: "authz", label: "L7 AuthZ policy check", layer: "Policy" },
+        { id: "app", label: "payments-api handler", layer: "Workload" }
+      ],
+      edges: [
+        { from: "ca", to: "srcProxy" },
+        { from: "ca", to: "dstProxy" },
+        { from: "srcProxy", to: "dstProxy" },
+        { from: "dstProxy", to: "authz" },
+        { from: "authz", to: "app" }
+      ],
+      scenarios: [
+        {
+          id: "authorized",
+          label: "Valid SPIFFE SVID + allowed route",
+          nodeStates: { ca: "healthy", srcProxy: "healthy", dstProxy: "healthy", authz: "healthy", app: "healthy" },
+          summaryMetric: { label: "Outcome", value: "200 OK (mTLS verified, POST /charges allowed)" },
+          explanation: "Both proxies validate short-lived SVIDs signed by the mesh CA; L7 policy confirms spiffe://prod/ns/orders/sa/api may call POST /charges."
+        },
+        {
+          id: "lateral-move",
+          label: "Compromised analytics pod tries payments",
+          nodeStates: { ca: "healthy", srcProxy: "degraded", dstProxy: "healthy", authz: "failed", app: "skipped" },
+          summaryMetric: { label: "Outcome", value: "403 Forbidden at proxy (blocked before app)" },
+          explanation: "Even though the analytics pod holds a valid mesh certificate, L7 policy rejects its SPIFFE ID before the request reaches payments-api."
+        },
+        {
+          id: "ca-expired",
+          label: "Unmonitored intermediate CA expires",
+          nodeStates: { ca: "failed", srcProxy: "failed", dstProxy: "failed", authz: "skipped", app: "skipped" },
+          summaryMetric: { label: "Outcome", value: "cluster-wide handshake failure as SVIDs expire" },
+          explanation: "When the CA stops issuing fresh certs, new connections fail TLS verification as 1 h SVIDs age out; automated rotation alerts prevent this."
+        }
+      ]
+    }
+  },
+  {
+    slug: "retry-storm-adaptive-concurrency",
+    term: "Retry Storms, Retry Budgets & Adaptive Concurrency",
+    aka: ["metastable retry storm", "per-client retry budget", "adaptive concurrency limits", "AIMD concurrency limiting"],
+    domain: "systems-design-infra",
+    short: "Cap retries with a budget and throttle concurrency from latency gradients so slowdowns never trigger retry storms.",
+    definition: "A retry storm occurs when a backend slows down or begins timing out and every caller retries repeatedly, multiplying incoming load by 3–10× and pushing the service past saturation into a metastable failure state that persists even after the original trigger disappears. Exponential backoff with jitter spreads retries in time, yet under sustained overload jitter alone still adds massive extra load across a large fleet unless callers enforce a retry budget (typically capping retries at 10–20% of normal requests) and stop retrying overloaded responses. On the server side, adaptive concurrency limits (inspired by TCP congestion control such as AIMD or Vegas) measure baseline min-RTT vs observed latency gradients and dynamically shrink the in-flight concurrency limit before queues explode. Combining client retry budgets with server-side adaptive admission control prevents brownouts from cascading across multi-tier call graphs.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Overload & Retries",
+      voiceId: "leach-brooker",
+      traditionNote: "Draws on overload-control practice showing that unbudgeted retries across nested service tiers create metastable failures that only retry budgets and adaptive concurrency break."
+    },
+    typicalValues: [
+      "Client retry budget: allow retries up to 10–20% of total requests plus a tiny per-second floor (for example 10 retries/s) for low-traffic services.",
+      "Multi-tier amplification: 3 retries at each of 4 nested service hops can multiply leaf traffic by 4⁴ = 256×.",
+      "Adaptive concurrency (Vegas/AIMD): shrinks in-flight limit multiplicatively when queueing delay rises above 2–3× min-RTT."
+    ],
+    implementationNotes: [
+      "Retry at only one layer of the call stack (typically the edge or leaf client), never independently at every intermediate microservice hop.",
+      "Enforce a token-bucket retry budget per client-target pair (as in Envoy and Finagle) so retries automatically shut off during systemic outages.",
+      "Do not retry 429 Too Many Requests or 503 Overload responses immediately; honor Retry-After and propagate overload upward.",
+      "Use adaptive concurrency limiters (Netflix concurrency-limits, Envoy adaptive concurrency) on latency-sensitive services instead of guessing static thread limits."
+    ],
+    antiPatterns: [
+      "Stacking 3 automatic retries at the browser, API gateway, BFF, and downstream RPC client, turning one timeout into 81–256 backend calls.",
+      "Retrying non-idempotent writes on 504 timeouts without an idempotency key, combining a retry storm with duplicate side effects.",
+      "Setting timeouts shorter than normal p99 latency, so healthy slow requests get retried while still running on the server.",
+      "Relying on static concurrency limits that are either too low for new hardware or too high when a downstream dependency slows down."
+    ],
+    triggerPhrases: [
+      "service stayed down even after traffic returned to normal",
+      "retry storm metastable failure",
+      "retries at every microservice hop amplified load",
+      "set up envoy retry budget",
+      "adaptive concurrency limit aimd vegas",
+      "timeout shorter than p99 causing retries"
+    ],
+    companionTerms: ["exponential-backoff-jitter", "load-shedding-admission-control"],
+    relatedTerms: ["service-circuit-breaker-bulkhead", "distributed-backpressure-flow-control", "graceful-degradation-static-stability", "tail-latency-hedged-requests"],
+    promptRule: "Retry at a single layer with jittered backoff and a 10–20% retry budget, and protect backends with server-side adaptive concurrency limits.",
+    promptAvoid: "nested multi-hop retries, unbudgeted retry loops and timeouts shorter than healthy p99 latency.",
+    demoConfig: {
+      archetype: "curve-slider-sim",
+      caption: "How retry amplification pushes a 60 req/s backend past its saturation cliff. Drag effective load (base traffic × retry factor) to see latency explode as utilization approaches 100%.",
+      xLabel: "Effective arrival rate (req/s)",
+      yLabel: "End-to-end latency (ms)",
+      xRange: [0, 100],
+      yRange: [0, 400],
+      formulaId: "queue-saturation",
+      sliders: [
+        { id: "inputRate", label: "Effective load (base × retries)", min: 10, max: 90, step: 1, defaultValue: 40, unit: "req/s" },
+        { id: "capacity", label: "Backend capacity", min: 40, max: 100, step: 10, defaultValue: 60, unit: "req/s" },
+        { id: "serviceMs", label: "Base service time", min: 10, max: 50, step: 5, defaultValue: 20, unit: "ms" }
+      ],
+      presets: [
+        { label: "Healthy traffic (1× load)", values: { inputRate: 40, capacity: 60, serviceMs: 20 } },
+        { label: "Budgeted retries (+15% cap)", values: { inputRate: 46, capacity: 60, serviceMs: 20 } },
+        { label: "Unbounded retry storm (2× load)", values: { inputRate: 80, capacity: 60, serviceMs: 20 } }
+      ],
+      readouts: [
+        { id: "utilization", label: "Utilization", unit: "%" },
+        { id: "latencyAtRate", label: "Expected latency", unit: "ms" },
+        { id: "maxRateAtSlo", label: "Max rate under 200 ms SLO", unit: "req/s" },
+        { id: "backlogGrowth", label: "Queue growth / s", unit: "req/s" }
+      ]
+    }
+  },
+  {
+    slug: "cell-based-architecture-blast-radius",
+    term: "Cell-Based Architecture & Fault Isolation",
+    aka: ["cellular architecture", "swimlane isolation", "blast-radius sharding", "cell router partitioning"],
+    domain: "systems-design-infra",
+    short: "Partition a service into share-nothing cells behind a thin router, capping any bad deploy or tenant to 1/N of users.",
+    definition: "A cell-based architecture splits a large service into multiple self-contained, identically configured instances called cells, each owning its own compute, caches, queues, and database shard for a fixed subset of tenants or accounts. A thin, ultra-simple cell router sits in front and maps incoming requests deterministically by partition key (such as tenant_id) to the owning cell without cross-cell communication on the hot path. Because cells share no mutable runtime state and receive code and configuration changes sequentially (starting with a small canary cell), a poison request, runaway query, or bad deployment impacts at most 1/N of customers instead of taking down the entire fleet. Scaling out means adding another pre-tested cell of fixed maximum size rather than pushing one global database or cluster past untested limits.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Cellular Architecture",
+      voiceId: "leach-brooker",
+      traditionNote: "Draws on hyperscale AWS architecture where bounding maximum unit size into independent cells guarantees that no single bug, tenant, or scale cliff can cause a global outage."
+    },
+    typicalValues: [
+      "Cell counts of 4–20 per region cap single-cell blast radius at 5–25% of regional customers.",
+      "Cell router stays strictly stateless with minimal dependencies so router availability exceeds individual cell availability by at least an order of magnitude.",
+      "Wave-based deployment: 1 canary cell -> 10% of cells -> 50% -> 100%, with bake checks between waves."
+    ],
+    implementationNotes: [
+      "Choose a clean, immutable partition key (account_id, org_id, or workspace_id) so almost all transactions stay inside one cell with zero cross-cell joins.",
+      "Keep the cell router radically thin — lookup table plus routing only, no business logic, no heavy database calls, and statically stable cached routing maps.",
+      "Deploy code, schema migrations, and config changes cell-by-cell rather than globally, so a bad config fails only Cell 1.",
+      "Test cell migration (moving a growing tenant from a crowded cell to a fresh cell) early while tenant datasets are still manageable."
+    ],
+    antiPatterns: [
+      "Building cells that all share one global Redis cluster, one global control database, or one global feature-flag push, silently re-introducing a 100% shared blast radius.",
+      "Putting complex authorization or aggregation logic into the cell router, turning the router itself into a fragile global monolith.",
+      "Letting cells grow unbounded instead of capping cell size and stamping out a new cell when a cell hits its load ceiling.",
+      "Deploying every cell simultaneously from one Terraform apply or CI stage, losing the progressive blast-radius benefit of cells."
+    ],
+    triggerPhrases: [
+      "one bad deploy took down every customer globally",
+      "how does cell based architecture work",
+      "limit blast radius to subset of tenants",
+      "scale beyond one huge database cluster",
+      "cell router design",
+      "shared failure domain across all customers"
+    ],
+    companionTerms: ["multi-tenant-noisy-neighbor-isolation", "graceful-degradation-static-stability"],
+    relatedTerms: ["chaos-engineering-blast-radius", "consistent-hashing-ring", "multi-region-active-active-vs-passive", "canary-blue-green-rollout"],
+    promptRule: "Stamp out fixed-size, share-nothing cells behind a thin statically stable router and roll out code and config changes wave-by-wave across cells.",
+    promptAvoid: "shared global dependencies beneath cells, fat cell routers and simultaneous all-cell deployments.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "100,000 active accounts when a bad configuration change or poison tenant hits. Cells turn a 100% fleet outage into a bounded 5% incident.",
+      modes: [
+        {
+          id: "single-fleet",
+          label: "One global fleet (no cells)",
+          steps: [
+            { label: "Total active accounts", count: 100000, pctOfStart: 100 },
+            { label: "Sharing the single global pool", count: 100000, pctOfStart: 100, dropoffNote: "Every account rides on one database and config push." },
+            { label: "Exposed to bad config / poison load", count: 100000, pctOfStart: 100 },
+            { label: "Accounts experiencing outage", count: 100000, pctOfStart: 100, dropoffNote: "100% blast radius until global rollback finishes." }
+          ],
+          headlineMetric: { label: "Blast radius", value: "100% (100,000 accounts)" }
+        },
+        {
+          id: "eight-cells",
+          label: "8 independent cells",
+          steps: [
+            { label: "Total active accounts", count: 100000, pctOfStart: 100 },
+            { label: "Mapped to affected Cell 3", count: 12500, pctOfStart: 12.5, dropoffNote: "7 of 8 cells share zero state with Cell 3." },
+            { label: "Exposed to poison load in Cell 3", count: 12500, pctOfStart: 12.5 },
+            { label: "Accounts experiencing outage", count: 12500, pctOfStart: 12.5, dropoffNote: "87.5% of accounts remain completely unaffected." }
+          ],
+          headlineMetric: { label: "Blast radius", value: "12.5% (12,500 accounts)" }
+        },
+        {
+          id: "twenty-cells-wave",
+          label: "20 cells + wave rollout + router halt",
+          steps: [
+            { label: "Total active accounts", count: 100000, pctOfStart: 100 },
+            { label: "Mapped to canary Cell 1 (1 of 20)", count: 5000, pctOfStart: 5, dropoffNote: "Change lands on Cell 1 first; 19 cells stay untouched." },
+            { label: "Exposed during 3-minute canary check", count: 5000, pctOfStart: 5 },
+            { label: "Accounts seeing an error before halt", count: 1500, pctOfStart: 1.5, dropoffNote: "Auto-rollback halts wave progression after Cell 1." }
+          ],
+          headlineMetric: { label: "Blast radius", value: "1.5% impacted; 19 of 20 cells untouched" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "multi-region-active-active-vs-passive",
+    term: "Multi-Region Topologies: Active-Active vs. Active-Passive",
+    aka: ["active-active multi-region", "active-passive failover", "warm standby vs hot active", "regional data locality"],
+    domain: "systems-design-infra",
+    short: "Pick active-passive for simple single-writer state or regionalized active-active for low latency and instant failover.",
+    definition: "Multi-region architectures survive full regional cloud outages and serve global users with low latency, but the write topology drives almost all complexity and cost. In active-passive, one primary region handles writes while a standby region receives asynchronous replication (cold, warm, or pilot-light); failover takes minutes and risks losing unreplicated lag (non-zero RPO), yet application semantics stay simple with a single writer. In active-active, multiple regions serve live traffic simultaneously, cutting failover time to seconds and giving users local latency, but writes must either be home-region-partitioned per user/tenant (regionalized active-active) or coordinated across continents via global consensus or conflict-resolving replication. Choosing active-active blindly doubles infrastructure spend and introduces subtle cross-region write conflicts that most products do not actually need.",
+    voiceLineage: {
+      primaryVoice: "Google SRE · Multi-Region Reliability",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Reflects pragmatic multi-region engineering that recommends single-region multi-AZ first, then active-passive or regionalized active-active before paying the latency and complexity tax of global multi-master."
+    },
+    typicalValues: [
+      "Single-region multi-AZ delivers ~99.95–99.99% availability at 1× regional complexity; true regional outages happen rarely compared to bad deploys.",
+      "Active-passive warm standby: RTO 5–30 minutes, RPO seconds to minutes (async replication lag).",
+      "Cross-continent synchronous consensus RTT: 70–180 ms per write (US-East to EU-West ~75 ms; US to APAC ~150 ms)."
+    ],
+    implementationNotes: [
+      "Exhaust multi-AZ resilience, cell isolation, and safe deploys before jumping to active-active; deploys break far more availability budgets than whole-region failures.",
+      "When building active-active, prefer home-region sharding (each user or tenant writes to their nearest home region with async backup elsewhere) over global multi-master on every row.",
+      "Provision N+1 regional capacity so surviving regions can absorb 100% of a dead region's peak load without collapsing during failover.",
+      "Run real regional evacuation drills quarterly — untested active-passive failovers almost always fail on stale secrets, DNS limits, or missing IAM rules."
+    ],
+    antiPatterns: [
+      "Building global synchronous multi-master for every table when 95% of data belongs to a single tenant in one geography.",
+      "Running active-active at 70% utilization in two regions so losing one region immediately overloads the survivor at 140%.",
+      "Treating an unexercised warm standby region as a guaranteed 5-minute RTO without ever running a failover game day.",
+      "Sharing a single-region auth provider, config service, or DNS control plane across an active-active data plane."
+    ],
+    triggerPhrases: [
+      "should we build active active or active passive",
+      "multi region database architecture",
+      "survive an aws region outage",
+      "cross region write latency too high",
+      "warm standby vs hot active",
+      "regional failover overloaded surviving region"
+    ],
+    companionTerms: ["anycast-dns-georouting-failover", "disaster-recovery-rpo-rto-game-days"],
+    relatedTerms: ["cap-pacelc-tradeoffs", "cell-based-architecture-blast-radius", "crdt-conflict-free-replication", "replication-lag-read-your-writes"],
+    promptRule: "Default to multi-AZ before multi-region, use active-passive or home-region-partitioned active-active when regional survival is required, and drill full regional evacuations.",
+    promptAvoid: "blanket global multi-master, unexercised standby regions and active-active pools without N+1 failover headroom.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four regional reliability topologies scored across failover speed, write latency, conflict simplicity, and infrastructure cost.",
+      axes: ["Regional outage RTO", "Normal write latency", "Consistency & conflict simplicity", "Cost efficiency", "Regional outage RPO"],
+      options: [
+        { id: "multi-az", label: "Single-region multi-AZ", scores: [15, 95, 100, 100, 20], bestFor: "Most SaaS and e-commerce services where 99.95% SLOs do not justify multi-region complexity.", avoidWhen: "Compliance or strict 99.99%+ SLOs require surviving an entire cloud region outage." },
+        { id: "active-passive", label: "Active-passive warm standby", scores: [65, 95, 90, 75, 65], bestFor: "Systems needing regional DR survival with simple single-primary database semantics.", avoidWhen: "Failover must complete in seconds with zero lost transactions." },
+        { id: "regional-active", label: "Active-active (home-region sharded)", scores: [85, 95, 80, 60, 75], bestFor: "Global multi-tenant apps where each customer's data lives in their home region with local write speed.", avoidWhen: "Users frequently mutate shared global state across continents simultaneously." },
+        { id: "global-consensus", label: "Active-active global consensus", scores: [95, 35, 95, 35, 100], bestFor: "Global financial ledgers, identity directories and control planes requiring RPO=0 across regions.", avoidWhen: "Every request needs sub-20 ms writes or infrastructure budget is tight." }
+      ],
+      presets: [
+        { id: "saas-core", label: "Standard B2B SaaS (99.9% SLO)", recommendedOptionId: "multi-az", rationale: "Single-region multi-AZ keeps latency, cost and consistency simple while handling AZ failures cleanly." },
+        { id: "global-tenants", label: "Global multi-tenant app (US + EU + APAC)", recommendedOptionId: "regional-active", rationale: "Home-region sharding gives local low-latency writes and data residency without global multi-master conflicts." },
+        { id: "global-ledger", label: "Zero-data-loss global ledger / auth", recommendedOptionId: "global-consensus", rationale: "Consensus across regions enforces RPO=0 and sub-minute RTO despite higher cross-region write latency." }
+      ]
+    }
+  },
+  {
+    slug: "graceful-degradation-static-stability",
+    term: "Graceful Degradation & Static Stability",
+    aka: ["static stability", "control-plane data-plane separation", "degraded fallback modes", "brownout load shedding"],
+    domain: "systems-design-infra",
+    short: "Keep the data plane serving from cached state when control planes fail, and shed optional features cleanly under load.",
+    definition: "A statically stable system continues operating normally during a dependency or control-plane outage without needing to make new control-plane changes, launch new instances, or call the failed component to stay healthy. Rather than scaling up a standby cluster or querying a central config service during an outage, static stability pre-provisions failover capacity, caches routing tables and credentials locally on the data plane, and tolerates stale metadata gracefully until control recovers. Graceful degradation pairs with it by explicitly classifying features into critical paths (checkout, auth, read core data) and sheddable enhancements (recommendations, live pricing enrichment, avatars) that degrade to cached or omitted fallbacks under overload. Together they prevent a minor control-plane hiccup or non-essential service slowdown from turning into a total customer-facing outage.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Static Stability",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects the AWS reliability doctrine that the data plane must never depend synchronously on the control plane to serve existing traffic, especially during a disaster."
+    },
+    typicalValues: [
+      "Control-plane / data-plane separation: data plane caches routing, auth keys (JWKS), and flags with 15 min–24 h stale-if-error grace.",
+      "Pre-provisioned AZ headroom: running 3 AZs at <= 66% peak each lets the cluster absorb a full AZ loss with zero autoscaling needed.",
+      "Degradation levels (0 = full, 1 = disable ML recs, 2 = serve cached catalog, 3 = read-only mode) toggled via a single cached kill-switch."
+    ],
+    implementationNotes: [
+      "Decouple data plane from control plane: push or cache routing maps, feature flags, and public signing keys locally on every worker so a control-plane outage only pauses changes, not traffic.",
+      "Maintain N+1 AZ headroom rather than relying on EC2/GKE autoscaling to spin up replacement nodes during a zone outage when every other customer is also scaling.",
+      "Build explicit feature degradation tiers with tested fallbacks (omitted widgets, static defaults, cached snapshots) and exercise them in game days.",
+      "Make sure fallback paths use strictly less compute and fewer downstream calls than the primary path, never more."
+    ],
+    antiPatterns: [
+      "Querying a remote feature-flag, secrets, or IAM control plane synchronously on every incoming data-plane request without local caching.",
+      "Assuming autoscaling will save you during an AZ failure, when cloud control planes are throttled or capacity-constrained.",
+      "Building fallback paths that call an uncached database query, making overload worse the moment degradation triggers.",
+      "Leaving degradation switches untested for a year until an outage reveals the fallback crashes on a null field."
+    ],
+    triggerPhrases: [
+      "control plane outage took down serving traffic",
+      "what is static stability",
+      "graceful degradation fallback tiers",
+      "autoscaling failed during az outage",
+      "feature flag service down broke checkout",
+      "keep serving when dependency fails"
+    ],
+    companionTerms: ["cell-based-architecture-blast-radius", "service-circuit-breaker-bulkhead"],
+    relatedTerms: ["load-shedding-admission-control", "edge-cdn-stale-while-revalidate", "retry-storm-adaptive-concurrency", "chaos-engineering-blast-radius"],
+    promptRule: "Keep data planes statically stable on locally cached control state with N+1 AZ headroom, and pre-build lighter-weight degradation fallbacks for non-critical features.",
+    promptAvoid: "synchronous control-plane calls on hot paths, relying on crisis-time autoscaling and untested or heavier fallback paths.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "The central config/flag control plane and recommendations service both go dark during peak. Static stability keeps checkout serving from local cached state.",
+      nodes: [
+        { id: "ctrl", label: "config & flag control plane", layer: "Control" },
+        { id: "cache", label: "local data-plane snapshot", layer: "Data plane" },
+        { id: "checkout", label: "checkout service (N+1 AZs)", layer: "Core" },
+        { id: "recs", label: "ML recommendations API", layer: "Optional" },
+        { id: "resp", label: "customer checkout response", layer: "User" }
+      ],
+      edges: [
+        { from: "ctrl", to: "cache" },
+        { from: "cache", to: "checkout" },
+        { from: "checkout", to: "recs" },
+        { from: "checkout", to: "resp" },
+        { from: "recs", to: "resp" }
+      ],
+      scenarios: [
+        {
+          id: "dynamic-coupled",
+          label: "Dynamic control-plane calls on hot path",
+          nodeStates: { ctrl: "failed", cache: "skipped", checkout: "failed", recs: "failed", resp: "failed" },
+          summaryMetric: { label: "Checkout availability", value: "0% (control plane took down data plane)" },
+          explanation: "Checkout calls the flag control plane synchronously on every request; when control fails, every order returns 500."
+        },
+        {
+          id: "static-stable",
+          label: "Statically stable data plane + graceful degradation",
+          nodeStates: { ctrl: "failed", cache: "healthy", checkout: "healthy", recs: "skipped", resp: "healthy" },
+          summaryMetric: { label: "Checkout availability", value: "99.98% (recs omitted, flag updates paused)" },
+          explanation: "Checkout keeps serving from its last known-good local snapshot and drops optional recommendations cleanly until control recovers."
+        },
+        {
+          id: "healthy-steady",
+          label: "Normal steady state",
+          nodeStates: { ctrl: "healthy", cache: "healthy", checkout: "healthy", recs: "healthy", resp: "healthy" },
+          summaryMetric: { label: "Checkout availability", value: "99.99% (full features, async config sync)" },
+          explanation: "Control plane asynchronously refreshes local snapshots every 30 s; hot-path requests never wait on control."
+        }
+      ]
+    }
+  },
+  {
+    slug: "kubernetes-requests-limits-oomkill",
+    term: "Kubernetes Requests, Limits, CPU Throttling & OOMKill",
+    aka: ["K8s CPU throttling", "OOMKilled exit code 137", "Guaranteed vs Burstable QoS", "CFS quota throttling"],
+    domain: "systems-design-infra",
+    short: "Set memory requests equal to limits for predictable OOM bounds, and avoid tight CPU limits that cause CFS stalls.",
+    definition: "In Kubernetes, resource requests control where the scheduler places a pod and its baseline CPU shares, whereas limits enforce hard runtime caps through Linux cgroups. Memory is incompressible: if a container exceeds its memory limit, the kernel OOM-killer terminates it immediately with exit code 137, and setting memory request lower than limit lets nodes overcommit memory and evict Burstable pods unpredictably under node pressure. CPU is compressible, yet setting a tight CPU limit activates Linux CFS bandwidth quotas (commonly enforced in 100 ms periods) so a bursty multi-threaded runtime like Go or Java burns its 100 ms quota in 10 ms and gets frozen for the remaining 90 ms even when the node has idle cores. Production clusters typically set memory requests equal to memory limits (sizing language heaps like GOMEMLIMIT or JVM -Xmx below the limit), while setting accurate CPU requests and omitting or generously sizing CPU limits on latency-sensitive services.",
+    voiceLineage: {
+      primaryVoice: "Kelsey Hightower · Container Resource Management",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Follows cloud-native operational wisdom that Linux cgroup mechanics — incompressible memory vs CFS CPU periods — dictate pod stability far more than naive spreadsheet limits."
+    },
+    typicalValues: [
+      "Memory: request == limit (for example 2 GiB / 2 GiB), with runtime heap cap (GOMEMLIMIT / -Xmx) at 75–85% of container limit.",
+      "CPU CFS quota period: 100 ms default; alert if nr_throttled / nr_periods exceeds 5–10% on latency-sensitive pods.",
+      "QoS classes: Guaranteed (mem+cpu req == limit) evicted last; Burstable evicted second; BestEffort (no req/limit) evicted first."
+    ],
+    implementationNotes: [
+      "Always set memory requests equal to memory limits on production services so node scheduling matches worst-case memory footprint and avoids sudden node-pressure evictions.",
+      "Align application memory limits with the cgroup limit (GOMEMLIMIT in Go, -XX:MaxRAMPercentage in Java, --max-old-space-size in Node) leaving 15–25% headroom for off-heap buffers and OS page overhead.",
+      "Monitor container_cpu_cfs_throttled_periods_total alongside p99 latency; removing unnecessary CPU limits while keeping accurate CPU requests often cuts p99 spikes in half.",
+      "Use Vertical Pod Autoscaler (VPA) in recommendation mode to right-size requests from real p99 usage rather than copying boilerplate manifests."
+    ],
+    antiPatterns: [
+      "Setting tight CPU limits (for example 500m) on a 4-thread web server, causing severe 80–100 ms CFS throttling stalls on an otherwise idle node.",
+      "Running pods with no requests or limits (BestEffort QoS), so the kubelet kills them first during any node memory squeeze.",
+      "Setting JVM -Xmx or Node heap equal to 100% of the container memory limit, guaranteeing OOMKill 137 as soon as native memory or TLS buffers allocate.",
+      "Raising memory limits blindly after every OOMKill without profiling for leaks or unbounded in-memory caches."
+    ],
+    triggerPhrases: [
+      "pod keeps getting oomkilled exit code 137",
+      "p99 latency spikes even though node cpu is low",
+      "kubernetes cpu throttling cfs quota",
+      "should we set cpu limits in kubernetes",
+      "guaranteed vs burstable qos eviction",
+      "jvm or go pod oom inside container"
+    ],
+    companionTerms: ["pod-disruption-budget-autoscaling", "connection-draining-zero-downtime-deploy"],
+    relatedTerms: ["continuous-profiling-flamegraphs", "mtls-service-mesh-identity", "cloud-finops-egress-unit-economics", "distributed-backpressure-flow-control"],
+    promptRule: "Set memory requests equal to limits with runtime heap caps at 75–85% of the limit, size CPU requests from real p99 load, and avoid tight CPU limits on latency-sensitive pods.",
+    promptAvoid: "BestEffort pods with no requests, tight CFS CPU limits on multi-threaded APIs and runtime heaps sized at 100% of container memory.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "A Kubernetes container resource spec checked against cgroup and QoS reliability rules. Small manifest mistakes trigger OOMKills or hidden CFS latency stalls.",
+      baselineSchema: [
+        { field: "memory.request", type: "quantity", required: true, constraint: "equals memory.limit (no memory overcommit)" },
+        { field: "memory.limit", type: "quantity", required: true, constraint: ">= 1.2× runtime heap cap" },
+        { field: "cpu.request", type: "millicores", required: true, constraint: "sized to p95 sustained usage" },
+        { field: "cpu.limit", type: "millicores | unset", required: false, constraint: "unset or >= 4× burst to avoid CFS stalls" },
+        { field: "runtime_heap_cap", type: "env (GOMEMLIMIT / -Xmx)", required: true, constraint: "75–85% of memory.limit" }
+      ],
+      mutations: [
+        {
+          id: "healthy-spec",
+          label: "Mem req=limit 2Gi, GOMEMLIMIT=1.6Gi, CPU req=1000m (no tight limit)",
+          diffSummary: "mem: 2Gi/2Gi, cpu req: 1000m, heap cap: 1.6Gi",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Predictable scheduling, zero unexpected memory overcommit evictions, and smooth burst CPU without CFS throttling stalls."
+        },
+        {
+          id: "tight-cpu-limit",
+          label: "Add tight cpu.limit: 500m on 8-thread API pod",
+          diffSummary: "+ cpu.limit: 500m (50 ms quota per 100 ms CFS window)",
+          severity: "warning",
+          failingChecks: ["multi-thread burst exhausts 50 ms CFS quota in ~6 ms"],
+          downstreamImpact: "Pod freezes for up to 94 ms every period despite idle node cores; API p99 jumps from 35 ms to 280 ms."
+        },
+        {
+          id: "best-effort",
+          label: "Omit all requests and limits (BestEffort QoS)",
+          diffSummary: "- memory.request, - memory.limit, - cpu.request",
+          severity: "breaking",
+          failingChecks: ["BestEffort QoS evicted first under node pressure", "scheduler packs unbounded pods on one node"],
+          downstreamImpact: "Cluster bin-packing overcommits the node and kubelet evicts API pods during any neighboring batch job."
+        },
+        {
+          id: "heap-equals-limit",
+          label: "Set JVM -Xmx2g inside a 2Gi container memory limit",
+          diffSummary: "~ runtime_heap_cap = 2Gi == memory.limit (0% off-heap headroom)",
+          severity: "breaking",
+          failingChecks: ["no headroom for metaspace, thread stacks, or page cache"],
+          downstreamImpact: "Kernel OOM-killer terminates the pod with exit code 137 under normal load before JVM GC runs."
+        }
+      ]
+    }
+  },
+  {
+    slug: "pod-disruption-budget-autoscaling",
+    term: "Pod Disruption Budgets (PDB) & Autoscaling Dynamics",
+    aka: ["Kubernetes PDB", "HPA stabilization window", "voluntary disruption protection", "autoscaler thrashing"],
+    domain: "systems-design-infra",
+    short: "Protect minimum replicas during drains with non-blocking PDBs, and damp HPA scale-down with stabilization windows.",
+    definition: "A Pod Disruption Budget (PDB) tells Kubernetes how many replicas of a replicated workload must remain available (minAvailable) or may be down (maxUnavailable) during voluntary disruptions such as cluster upgrades, node drains, and Karpenter/Cluster Autoscaler consolidation. Without a PDB, draining nodes during routine maintenance can evict every replica of a service simultaneously; conversely, a misconfigured PDB (such as minAvailable: 100% or maxUnavailable: 0 on a 1-replica deployment) deadlocks node drains and blocks security patching indefinitely. Horizontal Pod Autoscaling (HPA) reacts to load by adding or removing replicas, yet cold container startup plus metrics scraping lag means reactive CPU scaling often arrives 2–5 minutes after a flash spike hits and thrashes down prematurely without scale-down stabilization windows. Reliable orchestration pairs non-blocking PDBs, topology spread constraints across zones, and HPA tuned on latency or concurrency signals with conservative scale-down damping.",
+    voiceLineage: {
+      primaryVoice: "Kelsey Hightower · Orchestration & Autoscaling",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Reflects declarative Kubernetes operations where availability invariants (PDBs, zone spread) and damped control loops (HPA stabilization) keep routine cluster maintenance invisible to users."
+    },
+    typicalValues: [
+      "PDB target: maxUnavailable: 1 (or minAvailable: 80%) on workloads with >= 2 replicas spread across 3 AZs.",
+      "HPA scale-down stabilizationWindowSeconds: 300 s (5 minutes) to prevent oscillating scale-up/scale-down flapping.",
+      "Node provisioning + image pull + readiness startup: 60–180 s for new nodes unless over-provisioned pause pods or fast Karpenter pools are present."
+    ],
+    implementationNotes: [
+      "Set topologySpreadConstraints across availability zones alongside PDBs so a single-zone failure cannot wipe out all replicas at once.",
+      "Never set maxUnavailable: 0 or minAvailable == replicas on a deployment; always allow at least 1 disruption so cluster upgrades can drain nodes cleanly.",
+      "Scale stateless APIs on request concurrency, queue depth, or CPU at a conservative target (50–65%) rather than 85% CPU where tail latency is already degraded.",
+      "Keep low-priority placeholder (over-provisioning) pods when sub-30-second burst scaling is required so new replicas claim warm nodes instantly."
+    ],
+    antiPatterns: [
+      "Deploying critical services with replicas: 2 and no PDB, letting a routine node-pool upgrade evict both pods at the same time.",
+      "Setting minAvailable: 1 on a replicas: 1 deployment, permanently blocking node drains and halting cluster security upgrades.",
+      "Scaling on 1-minute CPU spikes with zero scale-down stabilization, causing continuous pod churn, cold caches, and connection resets.",
+      "Assuming HPA handles sudden 10× traffic spikes when image pulls plus node scale-up take 3 minutes."
+    ],
+    triggerPhrases: [
+      "cluster upgrade took down our api pods",
+      "node drain stuck blocked by pdb",
+      "hpa keeps scaling pods up and down",
+      "autoscaler too slow for traffic spikes",
+      "pod disruption budget minAvailable vs maxUnavailable",
+      "spread pods across availability zones"
+    ],
+    companionTerms: ["kubernetes-requests-limits-oomkill", "connection-draining-zero-downtime-deploy"],
+    relatedTerms: ["graceful-degradation-static-stability", "cold-start-serverless-vs-long-lived", "blue-green-vs-rolling-update-risks", "l7-load-balancing-health-checks"],
+    promptRule: "Attach non-blocking PDBs and multi-AZ topology spread constraints to replicated services, and damp HPA scale-down with stabilization windows and warm headroom.",
+    promptAvoid: "zero-disruption deadlocking PDBs, missing PDBs on critical deployments and undamped reactive HPA thrashing.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "How a 6-replica API behaves during a rolling node upgrade and a sudden 3× traffic burst under three Kubernetes orchestration configs.",
+      rowLabels: ["No PDB + reactive 80% CPU HPA", "PDB maxUnavailable=1 + damped HPA", "PDB minAvailable=100% (misconfigured)"],
+      colLabels: ["Node-pool upgrade impact", "3× burst recovery time", "Cluster drain / patching"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "upgrade-event",
+          label: "Routine node-pool upgrade",
+          cells: [
+            [
+              { value: 0, display: "All 6 evicted at once", detail: "Two nodes drain simultaneously; service drops to 0 healthy pods for 45 s.", state: "warn" },
+              { value: 210, display: "3.5 min (SLO breached)", detail: "80% CPU target leaves no headroom while new nodes boot.", state: "warn" },
+              { value: 1, display: "Drains fast (unsafe)", detail: "Upgrade succeeds by sacrificing app availability.", state: "warn" }
+            ],
+            [
+              { value: 1, display: "5 of 6 stay serving", detail: "Eviction API paces drains one pod at a time across AZs." },
+              { value: 25, display: "25 s (warm headroom)", detail: "55% CPU target + pause-pod headroom absorbs spike smoothly." },
+              { value: 1, display: "Drains cleanly", detail: "Upgrade finishes automatically with zero 5xx errors." }
+            ],
+            [
+              { value: 1, display: "6 of 6 stay serving", detail: "No pods can be evicted voluntarily." },
+              { value: 90, display: "90 s", detail: "Normal scaling behavior." },
+              { value: 0, display: "Deadlocked forever", detail: "kubectl drain hangs indefinitely; OS security patches stall.", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Only config passing both uptime and upgrades", value: "PDB maxUnavailable=1 + damped HPA" }
+        },
+        {
+          id: "oscillating-load",
+          label: "Sawtooth traffic (5-min bursts)",
+          cells: [
+            [
+              { value: 0, display: "Eviction risk persists", detail: "Any voluntary eviction still risks simultaneous pod loss.", state: "warn" },
+              { value: 180, display: "Thrashing (scale up/down loop)", detail: "Pods terminate right before the next burst arrives, keeping caches cold.", state: "warn" },
+              { value: 1, display: "Unblocked", detail: "Drains proceed without protection." }
+            ],
+            [
+              { value: 1, display: "Protected (min 5 ready)", detail: "PDB + zone spread hold steady through bursts." },
+              { value: 15, display: "Steady (300 s damping)", detail: "Stabilization window holds warm pods across brief lulls." },
+              { value: 1, display: "Clean rolling drains", detail: "Maintenance paces safely around active replicas." }
+            ],
+            [
+              { value: 1, display: "Blocked evictions", detail: "Refuses even safe one-pod-at-a-time drains." },
+              { value: 45, display: "Moderate", detail: "Scales up fine, cannot consolidate idle nodes afterward.", state: "warn" },
+              { value: 0, display: "Autoscaler consolidation stuck", detail: "Idle nodes cannot be reclaimed, wasting cloud spend.", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Recommended scale-down stabilization", value: "300 s (prevents flapping)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "cold-start-serverless-vs-long-lived",
+    term: "Serverless Cold Starts vs. Long-Lived Compute",
+    aka: ["FaaS cold starts", "provisioned concurrency", "SnapStart microVM restore", "serverless vs containers"],
+    domain: "systems-design-infra",
+    short: "Weigh serverless idle savings and burst scale against cold-start p99 latency, DB pool churn, and steady-load cost.",
+    definition: "Serverless functions (FaaS) and scale-to-zero containers bill only while executing and scale rapidly on spiky workloads, but whenever concurrency exceeds warm sandboxes the platform must boot a microVM, load the runtime, import dependencies, and open fresh downstream TLS and database connections before handling the request. That cold start adds anywhere from 50 ms on lightweight runtimes to several seconds on heavy JVM, Python ML, or bloated Node bundles, appearing directly in p99 user latency during traffic ramps or right after deploys. Provisioned concurrency, SnapStart/CRIU snapshots, and small dependency bundles shrink cold starts sharply, yet at sustained high utilization long-lived containers or VMs usually win on both p99 predictability and total compute cost per million requests. The architecture decision rests on peak-to-average traffic ratio, p99 latency SLO, and stateful connection needs.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Serverless Runtime Architecture",
+      voiceId: "leach-brooker",
+      traditionNote: "Draws on Firecracker and Lambda runtime engineering showing how sandbox startup, snapshot restore, and utilization curves dictate when serverless outperforms long-lived fleets."
+    },
+    typicalValues: [
+      "Cold-start p99: 50–250 ms for slim Go/Rust/Node bundles; 500 ms–4 s for large Python or un-snapshotted JVM functions.",
+      "Break-even crossover: serverless typically wins on cost when peak-to-average traffic ratio > 3–5× or duty cycle < 25%; long-lived compute wins on steady 24/7 load.",
+      "Database connection safety: always place a pooler (RDS Proxy / PgBouncer) in front of FaaS so 1,000 concurrent sandboxes do not open 1,000 direct DB connections."
+    ],
+    implementationNotes: [
+      "Move SDK clients, TLS pools, and static config loading outside the per-request handler so warm invocations reuse them across calls.",
+      "Trim bundle size aggressively (tree-shake dependencies, avoid importing full cloud SDK v2 monoliths) because cold-start duration scales strongly with unpacked package size.",
+      "Use SnapStart / snapshot restore or provisioned concurrency for user-facing APIs with strict sub-200 ms p99 SLOs, and measure cold-start rate as an explicit SLI.",
+      "Re-evaluate moving high-throughput, steady-state services to long-lived containers once serverless bills exceed equivalent reserved compute by 2–3×."
+    ],
+    antiPatterns: [
+      "Deploying a 200 MB un-bundled Python or Java function behind a synchronous checkout endpoint without provisioned concurrency or SnapStart.",
+      "Opening a fresh direct Postgres or Redis TCP connection inside every Lambda invocation, exhausting max_connections on the first traffic burst.",
+      "Keeping a synthetic ping cron job to 'keep functions warm', which only warms 1 sandbox while concurrent bursts still hit cold starts.",
+      "Running steady 24/7 high-QPS stream processors on per-invocation FaaS pricing instead of long-lived workers."
+    ],
+    triggerPhrases: [
+      "lambda cold starts killing p99 latency",
+      "serverless vs kubernetes cost crossover",
+      "should we use provisioned concurrency or ecs",
+      "scale to zero container startup slow",
+      "keep lambda warm cron hack",
+      "spiky webhook traffic compute choice"
+    ],
+    companionTerms: ["http-db-connection-pooling", "cloud-finops-egress-unit-economics"],
+    relatedTerms: ["pod-disruption-budget-autoscaling", "kubernetes-requests-limits-oomkill", "tail-latency-hedged-requests", "connection-draining-zero-downtime-deploy"],
+    promptRule: "Choose serverless for spiky, low-duty-cycle workloads with pooled DB connections and slim bundles, and use long-lived compute or provisioned concurrency for steady load or strict p99 SLOs.",
+    promptAvoid: "cron warm-up hacks, bloated synchronous FaaS bundles and direct unpooled DB connections from serverless bursts.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four compute models scored across cold-start tail latency, idle cost efficiency, burst elasticity, and database-connection friendliness.",
+      axes: ["Predictable p99 latency", "Idle-cost efficiency", "Instant burst elasticity", "Steady-load unit cost", "Connection-pool friendliness"],
+      options: [
+        { id: "faas-ondemand", label: "On-demand FaaS (Lambda / Cloud Functions)", scores: [40, 100, 95, 50, 35], bestFor: "Spiky webhooks, async event handlers, scheduled jobs and low-duty-cycle APIs.", avoidWhen: "Strict sub-100 ms p99 SLOs on heavy runtimes or sustained 24/7 high QPS." },
+        { id: "faas-provisioned", label: "Provisioned-concurrency / SnapStart FaaS", scores: [85, 65, 90, 45, 55], bestFor: "User-facing serverless APIs that need rapid burst scale without cold-start spikes.", avoidWhen: "Steady high traffic where reserved containers cost a fraction of FaaS." },
+        { id: "scale-zero-containers", label: "Scale-to-zero containers (Cloud Run / Fly)", scores: [65, 90, 80, 75, 70], bestFor: "HTTP services with concurrent requests per container and intermittent traffic.", avoidWhen: "First request after idle cannot absorb a 0.5–2 s container boot." },
+        { id: "long-lived", label: "Always-on containers / Kubernetes fleet", scores: [95, 35, 55, 95, 95], bestFor: "Steady 24/7 APIs, low-latency trading/search paths and connection-heavy DB services.", avoidWhen: "Workloads sit idle 95% of the day or experience sudden 50× bursts." }
+      ],
+      presets: [
+        { id: "webhooks", label: "Bursty webhook & image-resize pipeline", recommendedOptionId: "faas-ondemand", rationale: "Pays zero at idle and scales across hundreds of concurrent bursts instantly." },
+        { id: "core-api", label: "24/7 high-QPS checkout API (< 50 ms p99)", recommendedOptionId: "long-lived", rationale: "Zero cold starts, persistent DB connection pools and lowest unit cost under steady load." },
+        { id: "serverless-api", label: "Interactive serverless API with burst spikes", recommendedOptionId: "faas-provisioned", rationale: "Pre-warmed sandboxes eliminate baseline cold starts while retaining elastic burst headroom." }
+      ]
+    }
+  },
+  {
+    slug: "connection-draining-zero-downtime-deploy",
+    term: "Connection Draining, PreStop Hooks & Zero-Downtime Deploys",
+    aka: ["Kubernetes PreStop drain", "EndpointSlice propagation race", "ALB deregistration delay", "zero-downtime pod termination"],
+    domain: "systems-design-infra",
+    short: "Wait in a PreStop hook while kube-proxy and LBs deregister the pod asynchronously, then drain in-flight requests.",
+    definition: "Zero-downtime deployments fail subtly in orchestrated clusters because pod termination and traffic deregistration happen asynchronously in parallel. When Kubernetes sends SIGTERM to a pod, it updates EndpointSlices and cloud load-balancer target groups concurrently, meaning kube-proxy iptables rules, Envoy clusters, and external ALBs often keep forwarding new requests to the terminating pod for 5–20 seconds after SIGTERM fires. If the server immediately stops listening on SIGTERM, those in-flight and late-arriving requests hit connection-refused 502 errors on every single deploy. True zero-downtime teardown runs a PreStop hook sleep (typically 10–15 seconds) while continuing to accept and finish traffic as endpoints propagate out, then stops accepting new connections (sending Connection: close or HTTP/2 GOAWAY), drains remaining in-flight requests within terminationGracePeriodSeconds, and exits cleanly.",
+    voiceLineage: {
+      primaryVoice: "Kelsey Hightower · Zero-Downtime Rollouts",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Follows cloud-native rollout engineering that respects asynchronous control-plane propagation rather than assuming SIGTERM arrives after traffic has already stopped."
+    },
+    typicalValues: [
+      "PreStop sleep of 10–15 seconds covers EndpointSlice + kube-proxy / Envoy / ALB deregistration propagation.",
+      "terminationGracePeriodSeconds set to PreStop sleep + max request timeout + 10 s safety buffer (commonly 45–60 s).",
+      "Keep-alive connection draining: send HTTP/1.1 Connection: close or HTTP/2 GOAWAY frames so persistent clients reopen cleanly on healthy pods."
+    ],
+    implementationNotes: [
+      "Add a lifecycle.preStop exec sleep (10–15 s) on Kubernetes pods so the app keeps serving late-arriving traffic while iptables, Envoy, and cloud LBs deregister the endpoint.",
+      "Ensure the server receives SIGTERM as PID 1 (use exec form in Dockerfile CMD, never shell-wrapped sh -c) so termination signals are not silently swallowed.",
+      "Configure terminationGracePeriodSeconds strictly larger than preStop sleep plus longest request deadline, or Kubernetes will send SIGKILL mid-drain.",
+      "Verify zero-downtime behavior by running a continuous load generator (100 req/s) across a rolling deploy and asserting literally zero 502/503/connection-reset errors."
+    ],
+    antiPatterns: [
+      "Closing the HTTP listener the instant SIGTERM arrives without a PreStop propagation wait, producing a 5–10 second burst of 502s on every deploy.",
+      "Wrapping the app in a shell entrypoint (CMD node server.js without JSON array syntax) so PID 1 swallows SIGTERM and waits 30 s until SIGKILL kills active requests.",
+      "Leaving terminationGracePeriodSeconds at 30 s when preStop is 20 s and long-running requests take 25 s, guaranteeing SIGKILL mid-request.",
+      "Forgetting long-lived WebSocket or gRPC keep-alive streams, which stay pinned to a draining pod until hard timeout unless GOAWAY / graceful reconnect is sent."
+    ],
+    triggerPhrases: [
+      "502 errors during every kubernetes rolling deploy",
+      "prestop hook sleep kubernetes sigterm race",
+      "kube-proxy still sends traffic to terminating pod",
+      "pid 1 swallows sigterm in docker",
+      "alb deregistration delay connection draining",
+      "http2 goaway graceful drain"
+    ],
+    companionTerms: ["graceful-shutdown-connection-draining", "pod-disruption-budget-autoscaling"],
+    relatedTerms: ["l7-load-balancing-health-checks", "blue-green-vs-rolling-update-risks", "kubernetes-requests-limits-oomkill", "mtls-service-mesh-identity"],
+    promptRule: "Pair a 10–15 s PreStop propagation sleep with PID-1 SIGTERM handling, GOAWAY/Connection-close keep-alive draining, and terminationGracePeriodSeconds exceeding PreStop plus max request duration.",
+    promptAvoid: "closing listeners immediately on SIGTERM, shell-wrapped PID-1 entrypoints and grace periods shorter than PreStop plus request timeout.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Tracing pod shutdown during a rolling deploy at 1,000 req/s. Because EndpointSlice updates lag SIGTERM, skipping the PreStop sleep drops requests even if your app handles SIGTERM.",
+      nodes: [
+        { id: "ctrl", label: "K8s initiates termination", layer: "Control" },
+        { id: "ep", label: "EndpointSlice & LB deregister (5–10 s)", layer: "Network" },
+        { id: "prestop", label: "PreStop sleep (15 s)", layer: "Lifecycle" },
+        { id: "drain", label: "SIGTERM → GOAWAY & drain in-flight", layer: "App" },
+        { id: "exit", label: "Clean exit (0 dropped)", layer: "Result" }
+      ],
+      edges: [
+        { from: "ctrl", to: "ep" },
+        { from: "ctrl", to: "prestop" },
+        { from: "ep", to: "drain" },
+        { from: "prestop", to: "drain" },
+        { from: "drain", to: "exit" }
+      ],
+      scenarios: [
+        {
+          id: "no-prestop",
+          label: "SIGTERM closes listener immediately (no PreStop)",
+          nodeStates: { ctrl: "healthy", ep: "degraded", prestop: "skipped", drain: "failed", exit: "failed" },
+          summaryMetric: { label: "Dropped requests per pod rollout", value: "340 HTTP 502 errors (7 s propagation race)" },
+          explanation: "The server closed its socket immediately on SIGTERM while kube-proxy and ALB were still routing new requests for 7 seconds."
+        },
+        {
+          id: "shell-pid1",
+          label: "Shell PID 1 swallows SIGTERM → SIGKILL at 30 s",
+          nodeStates: { ctrl: "healthy", ep: "healthy", prestop: "skipped", drain: "failed", exit: "failed" },
+          summaryMetric: { label: "Dropped requests per pod rollout", value: "48 abruptly reset mid-request on SIGKILL" },
+          explanation: "Because /bin/sh did not forward SIGTERM, the app never drained or sent GOAWAY and was hard-killed at the grace deadline."
+        },
+        {
+          id: "full-drain",
+          label: "15 s PreStop + PID 1 SIGTERM drain + 60 s grace",
+          nodeStates: { ctrl: "healthy", ep: "healthy", prestop: "healthy", drain: "healthy", exit: "healthy" },
+          summaryMetric: { label: "Dropped requests per pod rollout", value: "0 errors across 100% of rolling deploys" },
+          explanation: "Pod serves late packets during the 15 s PreStop window until LB deregistration finishes, then drains all in-flight calls and exits cleanly."
+        }
+      ]
+    }
+  },
+  {
+    slug: "blue-green-vs-rolling-update-risks",
+    term: "Blue-Green vs. Rolling Updates: Surge, Drift & Skew",
+    aka: ["rolling update maxSurge maxUnavailable", "version skew window", "blue-green cutover risks", "deployment strategy tradeoffs"],
+    domain: "systems-design-infra",
+    short: "Rolling updates save compute with version skew; blue-green removes skew and flips back fast at 2× peak compute cost.",
+    definition: "Rolling updates replace instances incrementally using maxSurge and maxUnavailable parameters, keeping infrastructure cost close to 1× while creating a version-skew window where old and new application versions simultaneously read and write the same database, caches, and message queues. Blue-green deployments stand up a full idle twin environment on the new release and switch the load balancer over atomically, giving instant rollback and eliminating mixed-version traffic across stateless tiers, at the cost of 2× peak compute, cold caches on the green stack, and amplified connection storms against shared databases during the switch. Neither strategy protects against an incompatible database migration or a breaking cache serialization change — rolling updates break during the overlap, and blue-green breaks the moment you try to flip back to blue. Choosing between them depends on version-skew tolerance, cache warm-up sensitivity, rollback speed requirements, and compute headroom.",
+    voiceLineage: {
+      primaryVoice: "Martin Fowler · Deployment Strategies",
+      voiceId: "ousterhout-fowler",
+      traditionNote: "Draws on continuous-delivery engineering that evaluates blue-green, rolling, and canary strategies by their version-skew contracts, database coupling, and true rollback reversibility."
+    },
+    typicalValues: [
+      "Kubernetes rolling default: maxSurge: 25%, maxUnavailable: 0 (or 25%) — prefer maxUnavailable: 0 on latency-sensitive services so capacity never dips.",
+      "Blue-green compute peak: 200% during cutover and bake window; rollback latency: seconds (router switch) vs minutes (rolling reverse).",
+      "Version skew window: every deploy must stay backward-compatible with at least N−1 schemas, serialized cache formats, and queue payloads."
+    ],
+    implementationNotes: [
+      "Enforce N−1 backward compatibility on database schemas (expand-and-contract), cache value schemas (versioned keys), and queue messages regardless of deployment strategy.",
+      "Warm green-stack caches and JIT/connection pools with synthetic or shadowed read traffic before flipping 100% of production load onto green.",
+      "Size database max_connections for peak surge capacity (1.25× for rolling with maxSurge: 25%, or 2× during blue-green overlap).",
+      "Combine progressive canary stages with fast automated rollback when you need small blast radius without paying 2× full-fleet blue-green overhead."
+    ],
+    antiPatterns: [
+      "Running blue-green cutovers while keeping a shared Redis cache whose serialization format changed, crashing blue instantly when you try to roll back.",
+      "Setting maxUnavailable: 50% on a rolling update during peak traffic, overloading the remaining half of the fleet mid-deploy.",
+      "Assuming blue-green makes destructive ALTER TABLE migrations safe to roll back once green writes new schema data.",
+      "Flipping 100% of traffic to a completely cold green fleet, triggering simultaneous JIT compilation, empty local caches, and connection-pool storms."
+    ],
+    triggerPhrases: [
+      "blue green vs rolling deployment tradeoffs",
+      "version skew errors during rolling deploy",
+      "blue green rollback broke after schema change",
+      "maxSurge and maxUnavailable settings",
+      "cold green fleet spiked latency on cutover",
+      "database connections doubled during blue green deploy"
+    ],
+    companionTerms: ["canary-blue-green-rollout", "connection-draining-zero-downtime-deploy"],
+    relatedTerms: ["zero-downtime-schema-migration", "pod-disruption-budget-autoscaling", "immutable-infrastructure-declarative-iac", "blue-green-wap-deploy"],
+    promptRule: "Keep schemas and caches N−1 compatible across every deploy, set maxUnavailable: 0 on rolling updates, and pre-warm green stacks plus DB connection headroom before blue-green cutovers.",
+    promptAvoid: "unversioned cache format breaks, cold 100% green cutovers and destructive migrations tied to a single release.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four deployment strategies compared on rollback speed, version-skew elimination, compute efficiency, and blast-radius control.",
+      axes: ["Instant rollback speed", "Zero mixed-version skew", "Peak compute efficiency", "Small initial blast radius", "Stateful / cache warmth"],
+      options: [
+        { id: "recreate", label: "In-place recreate (stop old, start new)", scores: [25, 100, 100, 10, 20], bestFor: "Internal batch workers or dev clusters where brief downtime is acceptable and single-version exclusivity is mandatory.", avoidWhen: "Any user-facing production service requiring zero-downtime deploys." },
+        { id: "rolling", label: "Rolling update (maxSurge 25%, maxUnavailable 0)", scores: [55, 35, 90, 55, 85], bestFor: "Standard stateless services with N−1 schema compatibility and tight compute budgets.", avoidWhen: "Instant 1-second rollback or strict zero version skew is required." },
+        { id: "blue-green", label: "Blue-green twin stack", scores: [100, 95, 35, 30, 50], bestFor: "Stateless apps needing instant router-flip rollback and clean single-version verification before cutover.", avoidWhen: "Running 2× compute or warming a cold twin fleet is prohibitively expensive." },
+        { id: "canary", label: "Progressive canary (1% → 10% → 50% → 100%)", scores: [90, 35, 80, 100, 85], bestFor: "High-traffic consumer and payment APIs where limiting bad-build blast radius to 1–5% is paramount.", avoidWhen: "Low-traffic internal tools lack enough requests for meaningful canary metrics." }
+      ],
+      presets: [
+        { id: "high-traffic-api", label: "High-traffic checkout API", recommendedOptionId: "canary", rationale: "Exposes only 1–5% of traffic first with automated SLI rollback while keeping caches warm." },
+        { id: "instant-flip", label: "Strict single-version frontend/API with instant rollback", recommendedOptionId: "blue-green", rationale: "Eliminates mixed-version skew and lets operators flip back to the warm blue stack in seconds." },
+        { id: "budget-stateless", label: "Cost-sensitive standard microservice", recommendedOptionId: "rolling", rationale: "Needs only 25% temporary surge capacity and preserves fleet cache warmth smoothly." }
+      ]
+    }
+  },
+  {
+    slug: "multi-window-burn-rate-alerting",
+    term: "Multi-Window, Multi-Burn-Rate SLO Alerting",
+    aka: ["multi-window burn-rate alerts", "fast-burn slow-burn paging", "error budget burn rate", "SLO alert precision and reset"],
+    domain: "systems-design-infra",
+    short: "Pair long and short burn-rate windows to page fast on outages, catch slow leaks, and clear right after recovery.",
+    definition: "A single-window SLO alert forces a bad tradeoff: a short 5-minute window pages on brief harmless blips, while a long 6-hour window stays firing for hours after an incident is fixed and reacts slowly to sudden outages. Multi-window, multi-burn-rate alerting resolves this by requiring BOTH a long window (such as 1 hour) AND a companion short window (1/12th as long, such as 5 minutes) to exceed the same burn-rate threshold before firing. A burn rate of 1× consumes 100% of a 30-day error budget in 30 days, while 14.4× consumes 2% of the budget in 1 hour (exhausting the full budget in 50 hours) and justifies an immediate page; 6× over 6 hours/30 minutes catches medium burns, and 1–3× over 1–3 days files a non-paging ticket. Requiring the short window to stay above threshold guarantees that pages stop firing within minutes once engineers mitigate the root cause.",
+    voiceLineage: {
+      primaryVoice: "Google SRE · Alerting on SLOs",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Codifies the Google SRE Workbook alerting framework that maximizes precision, detection speed, and reset time by gating every burn-rate tier on paired long and short windows."
+    },
+    typicalValues: [
+      "Fast-burn page: 14.4× burn rate over 1 h AND 5 m (consumes 2% of 30-day budget; detects a 100% outage in ~2 minutes).",
+      "Medium-burn page: 6× burn rate over 6 h AND 30 m (consumes 5% of 30-day budget; catches lingering 0.6% error leaks on a 99.9% SLO).",
+      "Slow-burn ticket: 1× or 3× burn rate over 24 h–72 h AND 2 h–6 h (routed to Slack or issue tracker, never waking on-call at 3 a.m.)."
+    ],
+    implementationNotes: [
+      "Implement both long-window and short-window PromQL or SLI expressions joined by AND, with the short window sized to roughly 1/12th of the long window.",
+      "Route only high-burn tiers (14.4× and 6×) to PagerDuty; route slow-burn tiers (1×–3×) to business-hours tickets to protect on-call sleep.",
+      "Add a minimum request-volume guard or synthetic probe on low-traffic endpoints so a single 500 out of 2 requests overnight does not compute a 500× burn rate.",
+      "Include the current remaining error budget and exact failing SLI slice link directly in the alert payload so responders skip boilerplate triage."
+    ],
+    antiPatterns: [
+      "Alerting on a single 6-hour burn window without a short-window gate, leaving the page firing for 5 hours after the fix already shipped.",
+      "Setting a raw 5-minute threshold alert on > 1% errors without tying it to SLO budget, paging on every harmless 2-minute transient hiccup.",
+      "Running burn-rate math on low-QPS overnight services with no minimum valid-event count, waking engineers over 1 stray bot error.",
+      "Configuring slow-burn 1× alerts as high-urgency pages instead of work-hours tickets, recreating alert fatigue under an SLO label."
+    ],
+    triggerPhrases: [
+      "slo alert stays firing for hours after fix",
+      "multi window burn rate promql",
+      "how to tune fast burn vs slow burn alerts",
+      "14.4x burn rate google sre",
+      "low traffic service false slo pages",
+      "reduce paging noise with burn rate"
+    ],
+    companionTerms: ["service-slo-error-budget", "red-use-golden-signals-metrics"],
+    relatedTerms: ["structured-observability-unknown-unknowns", "blameless-postmortem-five-whys-trap", "high-cardinality-wide-events", "canary-blue-green-rollout"],
+    promptRule: "Alert on SLOs using paired long and short windows (1/12 ratio) across fast-burn paging tiers (14.4×, 6×) and slow-burn ticket tiers (1–3×), with low-traffic guards.",
+    promptAvoid: "single long-window alerts with slow reset, slow-burn overnight pages and unguarded burn math on tiny request volumes.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "The four standard Google SRE multi-window burn-rate tiers on a 99.9% 30-day SLO (0.1% error budget). Paired windows balance fast detection against fast alert reset.",
+      rowLabels: ["14.4× (1 h & 5 m)", "6× (6 h & 30 m)", "3× (24 h & 2 h)", "1× (72 h & 6 h)"],
+      colLabels: ["Budget spent before fire", "Reset time after fix", "Routing action"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "full-outage",
+          label: "Severe outage (10% error rate = 100× burn)",
+          cells: [
+            [
+              { value: 2, display: "2% (~9 min)", detail: "Fires within minutes once both 1 h and 5 m windows cross 14.4×.", state: "warn" },
+              { value: 5, display: "~5 min", detail: "Short 5 m window clears immediately after mitigation." },
+              { value: 1, display: "Immediate page", detail: "Wakes on-call before major budget loss." }
+            ],
+            [
+              { value: 5, display: "5% (~22 min)", detail: "Secondary backstop if outage oscillates." },
+              { value: 30, display: "~30 min", detail: "Clears once 30 m window recovers." },
+              { value: 1, display: "Immediate page", detail: "Escalates persistent incidents." }
+            ],
+            [
+              { value: 10, display: "10% (~43 min)", detail: "Longer lookback for sustained burn." },
+              { value: 120, display: "~2 h", detail: "Ticket closes cleanly after 2 h." },
+              { value: 0.5, display: "Ticket (next business day)", detail: "No wake-up needed if fast-burn already paged." }
+            ],
+            [
+              { value: 10, display: "10% (~43 min)", detail: "Tracks multi-day budget trajectory." },
+              { value: 360, display: "~6 h", detail: "Clears after 6 h healthy run." },
+              { value: 0.5, display: "Ticket / budget review", detail: "Feeds sprint reliability prioritization." }
+            ]
+          ],
+          summaryReadout: { label: "Detection + reset on fast-burn tier", value: "Fires in ~9 min, clears in ~5 min" }
+        },
+        {
+          id: "slow-leak",
+          label: "Subtle brownout (0.4% errors = 4× burn)",
+          cells: [
+            [
+              { value: 0, display: "Does not fire", detail: "4× is below the 14.4× fast-burn threshold." },
+              { value: 0, display: "N/A (quiet)", detail: "Avoids waking on-call at 3 a.m. for a 7.5-day runway." },
+              { value: 0, display: "Silent (intended)", detail: "Budget will last 7.5 days, not 2 hours." }
+            ],
+            [
+              { value: 0, display: "Does not fire", detail: "4× stays below the 6× medium-burn tier." },
+              { value: 0, display: "N/A (quiet)", detail: "Protects sleep while slow-burn handles it." },
+              { value: 0, display: "Silent (intended)", detail: "Not yet a midnight emergency." }
+            ],
+            [
+              { value: 10, display: "10% (~18 h)", detail: "Catches the 4× leak well before the 30-day budget empties.", state: "warn" },
+              { value: 120, display: "~2 h", detail: "Resolves cleanly 2 h after fix ships." },
+              { value: 1, display: "Actionable ticket", detail: "Team fixes it during normal work hours." }
+            ],
+            [
+              { value: 10, display: "10% (~18 h)", detail: "Confirms steady budget erosion.", state: "warn" },
+              { value: 360, display: "~6 h", detail: "Confirms sustained recovery." },
+              { value: 1, display: "Actionable ticket", detail: "Prevents silent end-of-month SLO breach." }
+            ]
+          ],
+          summaryReadout: { label: "Slow leak caught without 3 a.m. page", value: "3× tier opens ticket at 10% budget spent" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "red-use-golden-signals-metrics",
+    term: "RED, USE & Four Golden Signals Telemetry",
+    aka: ["Four Golden Signals", "RED method metrics", "USE method resources", "symptom vs resource telemetry"],
+    domain: "systems-design-infra",
+    short: "Monitor request-facing services with RED + Saturation (Golden Signals), and diagnose resource bottlenecks with USE.",
+    definition: "Three complementary telemetry frameworks organize production metrics without drowning teams in thousands of arbitrary counters. The Four Golden Signals (Latency, Traffic, Errors, and Saturation) define the user-facing health of any serving system, while the RED method (Rate, Errors, Duration) translates that directly into a standardized dashboard template for every microservice and API endpoint. When a RED metric degrades, engineers pivot to the USE method (Utilization, Saturation, and Errors) on every underlying resource — CPU, memory, disk IOPS, network interfaces, thread pools, and DB connection pools — to locate the physical bottleneck causing the symptom. Keeping RED for alerting and service overviews while using USE for deep infrastructure diagnosis prevents paging on noisy host metrics while preserving fast root-cause isolation.",
+    voiceLineage: {
+      primaryVoice: "Google SRE · Monitoring Distributed Systems",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Combines the Google SRE Golden Signals with Tom Wilkie's RED and Brendan Gregg's USE methods to separate request-layer symptoms cleanly from resource-layer bottlenecks."
+    },
+    typicalValues: [
+      "RED per service: req/s (Rate), non-2xx/5xx ratio (Errors), histogram p50/p95/p99 (Duration).",
+      "USE per resource: % busy (Utilization), queue depth / run-queue / pool wait count (Saturation), OOMs / packet drops / timeouts (Errors).",
+      "Histogram buckets aligned to SLO thresholds (for example 10, 25, 50, 100, 250, 500, 1000 ms) or native exponential histograms."
+    ],
+    implementationNotes: [
+      "Auto-generate a uniform RED dashboard for every service from standard HTTP/gRPC middleware so any on-call engineer can read an unfamiliar service in 30 seconds.",
+      "Measure Duration with HDR or Prometheus native histograms rather than client-computed averages or unmergeable per-pod summaries.",
+      "Track Saturation explicitly (thread-pool queue depth, DB pool wait time, CPU run-queue length), because latency often spikes right before Utilization hits 100%.",
+      "Never put unbounded high-cardinality labels (user_id, order_id) on RED/USE Prometheus series; carry those on wide events and traces instead."
+    ],
+    antiPatterns: [
+      "Building 40-panel dashboards full of raw host metrics with no RED summary at the top, forcing responders to guess whether users are affected.",
+      "Reporting mean response latency instead of p95/p99 duration histograms, masking severe tail regressions.",
+      "Monitoring CPU Utilization while ignoring Saturation (CFS throttling, run-queue wait, connection-pool queue depth), missing bottlenecks at 60% CPU.",
+      "Copying per-pod Summary quantiles into fleet dashboards and averaging the p99s across pods, which is mathematically invalid."
+    ],
+    triggerPhrases: [
+      "what metrics should every microservice expose",
+      "red method vs use method vs golden signals",
+      "how to structure service dashboards",
+      "cpu looks fine at 60 percent but latency is spiking",
+      "saturation metric examples",
+      "averaging p99 across pods"
+    ],
+    companionTerms: ["multi-window-burn-rate-alerting", "structured-observability-unknown-unknowns"],
+    relatedTerms: ["service-slo-error-budget", "high-cardinality-wide-events", "continuous-profiling-flamegraphs", "kubernetes-requests-limits-oomkill"],
+    promptRule: "Standardize every service on RED + Saturation (Four Golden Signals) using mergeable histograms for alerting and triage, and apply USE to diagnose underlying resource bottlenecks.",
+    promptAvoid: "averaging p99 across pods, host-first dashboards without RED symptoms and ignoring queue saturation metrics.",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "Organizing telemetry by layer. RED + Golden Signals confirm user impact at the service boundary; USE pinpoints which hardware or pool resource is saturated underneath.",
+      modes: [
+        {
+          id: "red-golden",
+          label: "Service layer: RED + Golden Signals",
+          root: {
+            label: "checkout-api (user-facing symptoms)",
+            value: "4 signals",
+            children: [
+              { label: "Rate / Traffic", value: "2,400 req/s", badge: "ok" },
+              { label: "Errors", value: "1.8% 5xx (SLO 0.1%)", badge: "alert" },
+              { label: "Duration (p50 / p99)", value: "42 ms / 1,920 ms", badge: "tail spike" },
+              { label: "Saturation", value: "DB pool wait queue = 140", badge: "bottleneck" }
+            ]
+          },
+          rollup: "none",
+          reconciliationNote: "RED + Saturation immediately confirms customer impact and points directly toward the database connection pool before touching raw host graphs."
+        },
+        {
+          id: "use-resources",
+          label: "Resource layer: USE drill-down",
+          root: {
+            label: "Underlying resources (bottleneck check)",
+            value: "3 subsystems",
+            children: [
+              {
+                label: "Pod CPU",
+                value: "Util 48% · Sat 0% · Err 0",
+                badge: "healthy"
+              },
+              {
+                label: "Postgres connection pool",
+                value: "Util 100% · Sat 140 waiting · Err 43 timeouts/s",
+                badge: "root cause"
+              },
+              {
+                label: "NVMe disk I/O",
+                value: "Util 35% · Sat queue 2 · Err 0",
+                badge: "healthy"
+              }
+            ]
+          },
+          rollup: "none",
+          reconciliationNote: "Checking Utilization, Saturation, and Errors per resource proves CPU and disk are fine while the DB connection pool is 100% saturated."
+        }
+      ]
+    }
+  },
+  {
+    slug: "continuous-profiling-flamegraphs",
+    term: "Continuous Profiling & Flamegraphs (eBPF)",
+    aka: ["eBPF continuous profiling", "CPU and heap flamegraphs", "differential flamegraphs", "always-on production profiler"],
+    domain: "systems-design-infra",
+    short: "Sample production stacks continuously under 1% CPU overhead and read flamegraph widths to find hot functions fast.",
+    definition: "Continuous profiling runs a low-overhead sampling profiler (such as kernel eBPF perf events, Go pprof, or async-profiler) across production fleets 24/7, aggregating stack traces by CPU time, heap allocations, mutex contention, or wall-clock time. Flamegraphs visualize those stacks with call depth on the vertical axis and sample share on the horizontal width, making wide plateaus immediately reveal which function paths burn the most CPU or allocate the most garbage without guessing from high-level metrics. Differential flamegraphs compare two releases or time windows directly, highlighting exact functions whose resource share grew after a deploy. Unlike ad-hoc profiling attached only during an incident, always-on profiling captures transient tail-latency stalls, memory leaks, and gradual compute-cost regressions as they happen.",
+    voiceLineage: {
+      primaryVoice: "Charity Majors · Production Profiling",
+      voiceId: "charity-majors",
+      traditionNote: "Extends production observability down to the code-execution level, pairing wide events and traces with always-on stack profiles so engineers stop guessing why a span is slow."
+    },
+    typicalValues: [
+      "Sampling frequency of 19–99 Hz via eBPF incurs < 0.5–1% CPU overhead and negligible latency impact.",
+      "Finding a single hot serialization, regex, or compression loop routinely saves 20–50% of fleet compute spend.",
+      "Link span IDs / trace IDs to profile samples (profile-guided tracing) to inspect stacks for slow p99 requests specifically."
+    ],
+    implementationNotes: [
+      "Enable frame pointers (-fno-omit-frame-pointer) or ship DWARF/Go/JVM symbol tables so eBPF profilers resolve readable function names instead of raw hex addresses.",
+      "Collect all four core profile types where supported: CPU (on-CPU cycles), alloc/heap (GC pressure), mutex/block (lock contention), and wall-clock (off-CPU I/O waits).",
+      "Remember that standard CPU flamegraphs hide off-CPU blocking (waiting on locks, disk, or network); pair with wall-clock or off-CPU profiling when latency is high at low CPU.",
+      "Diff flamegraphs between the previous and current build SHA during canary analysis to catch subtle CPU or allocation regressions automatically."
+    ],
+    antiPatterns: [
+      "Optimizing code from intuition or microbenchmarks without reading a production flamegraph first, wasting weeks tuning functions that represent 0.5% of CPU.",
+      "Running only on-CPU profiling to debug a slow service stuck waiting on mutexes or downstream network I/O.",
+      "Reading flamegraph height (deep stack) as slowness instead of width (share of total samples).",
+      "Turning on heavy tracing instrumentation for every helper function instead of using a < 1% overhead sampling profiler."
+    ],
+    triggerPhrases: [
+      "cpu usage doubled after deploy but which function",
+      "how to read a flamegraph",
+      "ebpf continuous profiling overhead",
+      "high gc pause memory allocation hot spot",
+      "on-cpu vs off-cpu profiling",
+      "find why a service is burning compute"
+    ],
+    companionTerms: ["red-use-golden-signals-metrics", "distributed-tracing-context-propagation"],
+    relatedTerms: ["kubernetes-requests-limits-oomkill", "cloud-finops-egress-unit-economics", "high-cardinality-wide-events", "tail-based-vs-head-based-sampling"],
+    promptRule: "Run always-on eBPF or runtime sampling profilers (< 1% overhead) for CPU, allocations, and lock contention, and read flamegraph widths and release diffs before optimizing.",
+    promptAvoid: "guessing hot paths without production profiles, mistaking flamegraph depth for cost and debugging off-CPU lock waits with CPU-only profiles.",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "Production CPU flamegraph shares for an ingestion worker (total 100% of sampled CPU). Width reveals a hidden JSON re-parsing and regex bottleneck consuming over half the fleet.",
+      modes: [
+        {
+          id: "before-fix",
+          label: "Before optimization (48 pods)",
+          root: {
+            label: "Total sampled CPU (all worker stacks)",
+            value: "100%",
+            children: [
+              {
+                label: "parsePayload() → regex + unbuffered JSON",
+                value: "54%",
+                badge: "hot plateau",
+                children: [
+                  { label: "regexp.Compile() called per request", value: "36%" },
+                  { label: "reflect JSON unmarshal allocations", value: "18%" }
+                ]
+              },
+              { label: "runtime.gcBgMarkWorker (GC pressure)", value: "24%", badge: "warn" },
+              { label: "Core domain validation & routing", value: "14%" },
+              { label: "TLS / HTTP framing & kernel syscalls", value: "8%" }
+            ]
+          },
+          rollup: "sum",
+          reconciliationNote: "Compiled-per-request regex plus GC pressure from throwaway JSON allocations consumed 78% of fleet CPU."
+        },
+        {
+          id: "after-fix",
+          label: "After pre-compiling regex + streaming parser (18 pods)",
+          root: {
+            label: "Total sampled CPU (62% fewer cores needed)",
+            value: "100%",
+            children: [
+              { label: "Core domain validation & routing", value: "58%", badge: "ok" },
+              { label: "TLS / HTTP framing & kernel syscalls", value: "22%" },
+              { label: "parsePayload() (pre-compiled + pooled)", value: "12%", badge: "fixed" },
+              { label: "runtime.gcBgMarkWorker", value: "8%" }
+            ]
+          },
+          rollup: "sum",
+          reconciliationNote: "Fixing the widest flamegraph plateau cut total fleet CPU by 62% and shifted remaining cycles into useful domain work."
+        }
+      ]
+    }
+  },
+  {
+    slug: "blameless-postmortem-five-whys-trap",
+    term: "Blameless Postmortems & Avoiding the Five-Whys Trap",
+    aka: ["blameless incident review", "learning review", "contributing factors vs root cause", "Five Whys fallacy"],
+    domain: "systems-design-infra",
+    short: "Treat outages as multi-factor system failures rather than human error, replacing linear Five Whys with mechanical guardrails.",
+    definition: "A blameless postmortem assumes every engineer acted reasonably given the information, tools, and incentives they had at the time, focusing the review on how the system allowed a mistake to reach production rather than who typed the command. Complex distributed outages almost never have a single root cause; they emerge from multiple interacting contributing factors such as a missing guardrail, misleading dashboard, stale runbook, and tight deployment coupling. The traditional Five Whys technique traps teams into fabricating one linear causal chain that conveniently stops at 'engineer forgot to check flag X', producing weak action items like 'be more careful' or 'add a manual checklist step'. High-reliability teams reconstruct an exact timeline (detection, diagnosis, mitigation), map all contributing factors across people, tooling, and architecture, and fund concrete engineering fixes (automated checks, safer defaults, circuit breakers) with named owners and deadlines.",
+    voiceLineage: {
+      primaryVoice: "Google SRE · Incident Learning",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Follows safety-science and SRE incident-review practice showing that psychological safety plus systemic engineering guardrails prevent repeat outages far better than blaming individuals."
+    },
+    typicalValues: [
+      "Draft postmortem published within 24–72 hours of mitigation while context is fresh; reviewed in a cross-team meeting within 1 week.",
+      "Limit tracked P0/P1 action items to 2–5 high-leverage engineering guardrails with explicit owners and due dates (typically 2–4 weeks).",
+      "Track action-item completion rate (> 85%) and repeat-incident rate as reliability health metrics."
+    ],
+    implementationNotes: [
+      "Record exact timestamps for T0 (start of user impact), detection (alert fired), triage (cause found), and mitigation (SLI restored) so you can see where time was actually lost.",
+      "Ban 'human error', 'forgot to check', or 'be more careful' as terminal causes; rewrite each as 'the system allowed an unsafe action without automated verification'.",
+      "Replace manual checklist action items with mechanical controls: CI schema checks, staged rollouts, permission boundaries, or automated rollbacks.",
+      "Share sanitized postmortems widely across engineering so teams learn from near-misses and outages outside their own service."
+    ],
+    antiPatterns: [
+      "Naming an engineer as the root cause or penalizing them for breaking production, which trains everyone to hide future mistakes and slows incident response.",
+      "Forcing a complex multi-service cascade into a linear Five Whys chain that ignores contributing observability, deploy, and capacity gaps.",
+      "Generating 25 vague action items with no owners or sprint allocation so 22 of them rot in the backlog until the exact same outage recurs.",
+      "Skipping postmortems on near-misses where luck alone prevented customer impact."
+    ],
+    triggerPhrases: [
+      "how to write a good blameless postmortem",
+      "five whys stopped at human error",
+      "same outage keeps happening again",
+      "postmortem action items never get done",
+      "root cause vs contributing factors",
+      "incident review template sre"
+    ],
+    companionTerms: ["service-slo-error-budget", "disaster-recovery-rpo-rto-game-days"],
+    relatedTerms: ["multi-window-burn-rate-alerting", "chaos-engineering-blast-radius", "data-incident-severity-runbook", "structured-observability-unknown-unknowns"],
+    promptRule: "Run blameless incident reviews that map multiple systemic contributing factors and timelines into 2–5 owned, mechanical engineering guardrails rather than human checklists.",
+    promptAvoid: "blaming individuals, linear Five Whys stopping at human error and unowned action-item dumps.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "Evaluating an incident postmortem against SRE learning-review standards. Weak reviews blame individuals or add checklists; strong reviews ship mechanical guardrails.",
+      baselineSchema: [
+        { field: "causal_model", type: "contributing_factors[]", required: true, constraint: "systemic factors, never 'human error'" },
+        { field: "timeline_metrics", type: "TTD / TTM / impact", required: true, constraint: "exact timestamps & SLO budget spent" },
+        { field: "action_items", type: "list<guardrail>", required: true, constraint: "2–5 mechanical fixes with owner + due date" },
+        { field: "tone", type: "blameless", required: true, constraint: "focuses on tooling & context, not individuals" }
+      ],
+      mutations: [
+        {
+          id: "systemic-review",
+          label: "Multi-factor analysis + automated CI/canary guardrail with owner",
+          diffSummary: "+ timeline TTD/TTM, + 3 systemic factors, + CI migration lock-timeout check (owner: @db-team, 14d)",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Eliminates the failure class permanently regardless of who runs the next deploy, while keeping psychological safety intact."
+        },
+        {
+          id: "blame-human",
+          label: "Root cause: 'Engineer ran migration without checking prod traffic'",
+          diffSummary: "~ causal_model = human error; action = 'remind team to be careful'",
+          severity: "breaking",
+          failingChecks: ["blames individual instead of missing guardrail", "no mechanical engineering fix"],
+          downstreamImpact: "The next engineer under pressure will trigger the exact same outage, and people will hesitate to report future mistakes."
+        },
+        {
+          id: "five-whys-checklist",
+          label: "Linear Five Whys ending in a 12-step manual deploy checklist",
+          diffSummary: "~ causal_model = single chain; action = manual Confluence checklist",
+          severity: "warning",
+          failingChecks: ["ignores slow alert TTD and missing lock_timeout", "manual checklist decays under fatigue"],
+          downstreamImpact: "Adds friction to every release while leaving the underlying lock-timeout and observability gaps completely unfixed."
+        },
+        {
+          id: "unowned-backlog",
+          label: "18 vague action items with no owners or due dates",
+          diffSummary: "~ action_items = 18 unassigned Jira tickets",
+          severity: "warning",
+          failingChecks: ["exceeds focused 2–5 guardrail cap", "missing owners and target dates"],
+          downstreamImpact: "Tickets sit untouched for six months until the exact same outage burns another quarter's error budget."
+        }
+      ]
+    }
+  },
+  {
+    slug: "disaster-recovery-rpo-rto-game-days",
+    term: "Disaster Recovery: RPO, RTO & Failover Game Days",
+    aka: ["RPO and RTO targets", "DR failover drills", "backup restore verification", "pilot light vs warm standby"],
+    domain: "systems-design-infra",
+    short: "Set explicit RPO and RTO targets per tier and prove backups and regional failovers actually work through regular game days.",
+    definition: "Disaster recovery planning starts with two business-driven numbers per service tier: Recovery Point Objective (RPO), the maximum age of committed data you can afford to lose during a catastrophe, and Recovery Time Objective (RTO), the maximum time allowed to restore service. Every step tighter in RPO and RTO — from Backup & Restore (hours) to Pilot Light (tens of minutes) to Warm Standby (minutes) to Multi-Site Active-Active (seconds) — multiplies infrastructure cost and operational complexity. An untested backup or DR plan is a superstition, because restores routinely fail on missing KMS encryption keys, stale IAM policies, expired TLS certs, corrupted WAL archives, or circular dependencies on the very region that died. Quarterly failover game days and automated continuous restore tests turn theoretical RPO/RTO promises into measured, repeatable muscle memory.",
+    voiceLineage: {
+      primaryVoice: "Google SRE · Disaster Recovery",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Follows the DiRT (Disaster Recovery Testing) discipline that treats unverified backups and unexercised failover runbooks as non-existent until proven under realistic conditions."
+    },
+    typicalValues: [
+      "Tier-0 (payments, auth): RPO <= 0–60 s, RTO <= 5–15 min (warm standby or multi-region active).",
+      "Tier-1 (core SaaS APIs): RPO <= 5–15 min (continuous WAL archiving), RTO <= 30–60 min (pilot light / warm standby).",
+      "Tier-2 (analytics, internal tools): RPO <= 24 h (daily snapshots), RTO <= 4–24 h (backup & restore)."
+    ],
+    implementationNotes: [
+      "Automate periodic restore verification into an isolated environment (daily or weekly) and assert row counts, checksums, and restore duration against your RTO.",
+      "Store backups and WAL archives in a separate cloud account and region with immutable object lock (WORM) so ransomware or compromised admin credentials cannot wipe both primary and backups.",
+      "Eliminate circular failover dependencies: confirm your CI/CD pipeline, secret manager, DNS control plane, and runbooks remain accessible when the primary region is completely unreachable.",
+      "Measure actual elapsed RTO and RPO during quarterly game days and treat any missed target as a P1 reliability bug."
+    ],
+    antiPatterns: [
+      "Declaring an RPO of 5 minutes and RTO of 15 minutes in a compliance doc without ever timing a real database restore or regional switchover.",
+      "Keeping database snapshots in the same cloud account and KMS key ring as production, letting one compromised role delete both data and backups.",
+      "Storing the disaster-recovery runbook only inside a wiki hosted in the same region that just went down.",
+      "Testing failover in staging while production carries 50× the data volume, discovering during an outage that restoring 8 TB takes 11 hours instead of 20 minutes."
+    ],
+    triggerPhrases: [
+      "rpo vs rto disaster recovery tiers",
+      "how often should we test backup restores",
+      "pilot light vs warm standby vs active active",
+      "backup restore failed missing kms key",
+      "plan a regional failover game day",
+      "ransomware immutable backup account"
+    ],
+    companionTerms: ["multi-region-active-active-vs-passive", "chaos-engineering-blast-radius"],
+    relatedTerms: ["write-ahead-log-durability", "anycast-dns-georouting-failover", "blameless-postmortem-five-whys-trap", "immutable-infrastructure-declarative-iac"],
+    promptRule: "Assign explicit RPO/RTO tiers per workload, store immutable cross-account backups, automate restore verification, and rehearse regional failovers in quarterly game days.",
+    promptAvoid: "untested DR plans, same-account mutable backups and failover runbooks hosted inside the failing region.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Four disaster recovery architectures across RPO, RTO, steady-state cost, and drill readiness. Tighter targets raise cost nonlinearly and still fail without real drills.",
+      rowLabels: ["Backup & Restore", "Pilot Light", "Warm Standby", "Multi-Site Active-Active"],
+      colLabels: ["Typical RPO (data loss)", "Typical RTO (downtime)", "Steady-state cost"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "drilled",
+          label: "Continuously tested & drilled quarterly",
+          cells: [
+            [
+              { value: 60, display: "15 min – 24 h", detail: "Bounded by WAL archive / snapshot cadence." },
+              { value: 240, display: "2 – 8 hours", detail: "Time to provision infra and hydrate full data from object storage." },
+              { value: 1.05, display: "~1.05×", detail: "Cross-region immutable snapshot storage only." }
+            ],
+            [
+              { value: 5, display: "1 – 15 min", detail: "Async DB replica stays running in DR region." },
+              { value: 30, display: "15 – 45 min", detail: "Promote replica and spin up pre-baked app compute." },
+              { value: 1.25, display: "~1.25×", detail: "Replica DB always on; compute scaled to zero until failover." }
+            ],
+            [
+              { value: 1, display: "Seconds – 5 min", detail: "Continuous replication plus minimal live app fleet." },
+              { value: 10, display: "5 – 15 min", detail: "Scale warm fleet up, promote DB, flip traffic." },
+              { value: 1.5, display: "~1.5×", detail: "Scaled-down full stack stays warm and smoke-tested." }
+            ],
+            [
+              { value: 0, display: "0 – seconds", detail: "RPO=0 with sync consensus; seconds with async regional sharding." },
+              { value: 0.5, display: "< 1 min", detail: "Edge router drains dead region into live peer immediately." },
+              { value: 2.2, display: "~2.0–2.5×", detail: "Full N+1 headroom running in multiple regions continuously." }
+            ]
+          ],
+          summaryReadout: { label: "Most common Tier-1 SaaS sweet spot", value: "Pilot Light or Warm Standby + quarterly drills" }
+        },
+        {
+          id: "untested",
+          label: "Never drilled (paper DR plan)",
+          cells: [
+            [
+              { value: 1440, display: "Unknown (corrupt?)", detail: "Broken cron or missing KMS grant discovered only during crisis.", state: "warn" },
+              { value: 1440, display: "12 – 48+ hours", detail: "Engineers debug IAM, Terraform drift and restore errors live.", state: "warn" },
+              { value: 1.05, display: "~1.05× (wasted)", detail: "Cheap backups that fail to restore provide zero protection.", state: "warn" }
+            ],
+            [
+              { value: 60, display: "Unknown lag", detail: "Replication broke weeks ago with no alert.", state: "warn" },
+              { value: 360, display: "4 – 12 hours", detail: "Cloud quota limits block spinning up compute in DR region.", state: "warn" },
+              { value: 1.25, display: "~1.25×", detail: "Paid for a replica nobody verified promoting.", state: "warn" }
+            ],
+            [
+              { value: 15, display: "Minutes + drift", detail: "Config and secret drift broke warm pods months ago.", state: "warn" },
+              { value: 180, display: "2 – 6 hours", detail: "Standby rejects live traffic due to expired TLS/OAuth certs.", state: "warn" },
+              { value: 1.5, display: "~1.5×", detail: "Paying for warm capacity that still fails on cutover.", state: "warn" }
+            ],
+            [
+              { value: 5, display: "Split/lag surprises", detail: "Hidden single-region auth or config dependency stalls cutover.", state: "warn" },
+              { value: 120, display: "1 – 4 hours", detail: "Surviving region collapses under 2× untested peak load.", state: "warn" },
+              { value: 2.2, display: "~2.2×", detail: "Highest spend, still fails without evacuation game days.", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Reality of untested DR", value: "Actual RTO typically 5–10× worse than paper SLA" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "tail-based-vs-head-based-sampling",
+    term: "Tail-Based vs. Head-Based Trace Sampling",
+    aka: ["tail-based trace sampling", "head-based random sampling", "dynamic outcome sampling", "OpenTelemetry tail sampler"],
+    domain: "systems-design-infra",
+    short: "Head sampling drops rare errors at entry; tail sampling buffers traces briefly to keep 100% of errors and outliers.",
+    definition: "At high request volumes, storing 100% of distributed traces is prohibitively expensive, so telemetry pipelines sample which traces to retain. Head-based sampling flips a coin at the root span when a request enters the system (for example keeping 1–5% of traffic) and propagates the decision downstream; it is cheap and stateless, yet because the outcome is unknown at request start, a 1% head sampler throws away 99% of rare 5xx errors and p99.9 latency outliers. Tail-based sampling routes all spans of a trace by trace_id to a stateful collector tier (such as an OpenTelemetry Collector gateway or Honeycomb Refinery), buffers each trace briefly until it completes, and keeps 100% of errors, high-latency traces, and VIP tenant requests while aggressively downsampling fast 200 OK baseline traffic with recorded sample rates. Production systems often combine them: a lightweight head guard only under extreme flood, with tail-based dynamic sampling as the primary filter.",
+    voiceLineage: {
+      primaryVoice: "Charity Majors · Dynamic Trace Sampling",
+      voiceId: "charity-majors",
+      traditionNote: "Reflects the observability principle that telemetry budgets should buy maximum signal per dollar — keeping every rare failure and slow outlier while statistically downsampling repetitive healthy traffic."
+    },
+    typicalValues: [
+      "Tail sampling policy: keep 100% of 5xx / exceptions, 100% of traces > p99 latency threshold, and 0.5–2% of healthy fast 200 OKs.",
+      "Collector decision_wait buffer: 10–30 seconds of in-memory span buffering before finalizing the keep/drop decision.",
+      "Trace-aware routing: consistent hashing on trace_id ensures every span of a trace lands on the same collector instance."
+    ],
+    implementationNotes: [
+      "Place a load-balancing exporter hashing strictly by trace_id in front of your tail-sampling collector pool; otherwise spans scatter across collectors and traces get truncated.",
+      "Attach the exact applied sample_rate to every retained trace or event so downstream queries can multiply counts accurately and preserve true error-rate math.",
+      "Size collector RAM for decision_wait × peak span bytes/sec plus 2× burst headroom so traffic spikes do not trigger collector OOMKills.",
+      "Never compute alerting SLIs from unsampled-rate-unaware trace counts — derive SLOs from full-population metrics or properly sample-rate-weighted wide events."
+    ],
+    antiPatterns: [
+      "Using 1% uniform head-based sampling on a service with 0.05% errors, then discovering zero traces exist for the rare checkout bug affecting VIP accounts.",
+      "Deploying multiple tail-sampling collectors behind a round-robin load balancer instead of trace_id consistent hashing, splitting every trace into broken fragments.",
+      "Setting decision_wait to 2 seconds when async or slow spans take 15 seconds, causing slow root spans to be evaluated before child errors arrive.",
+      "Summing raw tail-sampled traces without dividing or weighting by sample_rate, distorting dashboards into thinking 50% of all traffic is failing."
+    ],
+    triggerPhrases: [
+      "head based sampling missed our rare 500 errors",
+      "how does tail based sampling work in opentelemetry",
+      "traces are incomplete behind tail sampler collectors",
+      "cut tracing bill without losing slow requests",
+      "dynamic sampling sample rate weighting",
+      "tail sampler collector out of memory"
+    ],
+    companionTerms: ["distributed-tracing-context-propagation", "high-cardinality-wide-events"],
+    relatedTerms: ["structured-observability-unknown-unknowns", "continuous-profiling-flamegraphs", "consistent-hashing-ring", "cloud-finops-egress-unit-economics"],
+    promptRule: "Route spans by trace_id consistent hashing into tail-sampling collectors that retain 100% of errors and slow outliers plus weighted baseline samples.",
+    promptAvoid: "uniform low-rate head sampling that drops rare bugs, round-robin routing into tail collectors and unweighted counts over dynamically sampled traces.",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "100,000 requests/min including 150 rare 5xx errors and p99.9 outliers. Head sampling at 2% discards 147 of 150 errors; tail sampling keeps all 150 at lower total storage.",
+      modes: [
+        {
+          id: "head-2pct",
+          label: "Head-based 2% uniform random",
+          steps: [
+            { label: "Total requests / min", count: 100000, pctOfStart: 100 },
+            { label: "Sampled at root (2% coin flip)", count: 2000, pctOfStart: 2, dropoffNote: "98% dropped at entry before outcome is known." },
+            { label: "Traces stored in backend", count: 2000, pctOfStart: 2, dropoffNote: "99.85% of stored traces are boring fast 200 OKs." },
+            { label: "Rare errors & outliers captured (of 150)", count: 3, pctOfStart: 0.003, dropoffNote: "147 of 150 real failures vanished." }
+          ],
+          headlineMetric: { label: "Error capture / storage", value: "2% of errors captured (2,000 traces stored)" }
+        },
+        {
+          id: "tail-dynamic",
+          label: "Tail-based dynamic (100% errors + 1% healthy)",
+          steps: [
+            { label: "Total requests / min", count: 100000, pctOfStart: 100 },
+            { label: "Buffered 15 s in trace_id-hashed collector", count: 100000, pctOfStart: 100, dropoffNote: "All spans inspected after outcome & latency are known." },
+            { label: "Traces stored (150 errors + 1,000 healthy)", count: 1150, pctOfStart: 1.15, dropoffNote: "42% less trace storage than 2% head sampling." },
+            { label: "Rare errors & outliers captured (of 150)", count: 150, pctOfStart: 0.15, dropoffNote: "100% of errors and p99.9 outliers preserved." }
+          ],
+          headlineMetric: { label: "Error capture / storage", value: "100% of errors captured (1,150 traces stored)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "cloud-finops-egress-unit-economics",
+    term: "Cloud FinOps, Data Egress & Unit Economics",
+    aka: ["cloud FinOps", "cross-AZ data transfer cost", "cloud unit economics", "NAT gateway egress trap"],
+    domain: "systems-design-infra",
+    short: "Track cloud cost per business unit and cut silent bill multipliers like cross-AZ chatter, NAT gateways, and egress.",
+    definition: "Cloud FinOps treats infrastructure spend as an engineering efficiency metric alongside latency and reliability, anchored on unit economics — such as cost per 1,000 API requests, cost per active tenant, or cost per TB queried — rather than raw total bills that naturally rise with business growth. Beyond obvious compute over-provisioning, the sharpest surprises on cloud invoices come from network topology and data movement: cross-AZ traffic between chatty microservices and Kafka/Redis replicas ($0.01–$0.02 per GB each way), NAT Gateway data processing fees for S3 or DynamoDB calls routed out to public endpoints, and internet egress fees ($0.08–$0.09 per GB). High-leverage FinOps pairs architectural fixes (gateway VPC endpoints, topology-aware AZ routing, CDN offload, compression, and right-sized commitments/spot pools) with mandatory resource tagging and anomaly alerts before an unoptimized deploy burns tens of thousands of dollars.",
+    voiceLineage: {
+      primaryVoice: "Kelsey Hightower · Cloud Economics",
+      voiceId: "hightower-google-sre",
+      traditionNote: "Applies platform-engineering ownership to cloud architecture, recognizing that network topology, storage tiering, and unit-cost visibility are engineering design decisions rather than finance afterthoughts."
+    },
+    typicalValues: [
+      "Cross-AZ data transfer (~$0.02 per GB round-trip) and NAT Gateway processing (~$0.045 per GB) frequently account for 20–40% of unoptimized microservice cloud bills.",
+      "AWS/GCP internet egress starts near $0.08–$0.12 per GB; moving asset delivery behind a CDN or zero-egress object store cuts transfer spend 60–90%.",
+      "Commitment discounts (Savings Plans / CUDs) save 30–55% on predictable baseline compute; Spot/Preemptible capacity saves 60–80% on stateless fault-tolerant workers."
+    ],
+    implementationNotes: [
+      "Deploy VPC Gateway Endpoints for S3/GCS/DynamoDB immediately so high-volume internal data traffic never transits paid NAT Gateways.",
+      "Enable topology-aware routing (Kubernetes Topology Aware Hints, Envoy zone-aware LB, Kafka rack-aware follower fetching) so reads stay inside the local AZ during healthy operation.",
+      "Enforce mandatory cost-allocation tags (service, team, env, tenant_tier) in Terraform/CI and surface unit cost per 1,000 requests alongside p99 latency on service dashboards.",
+      "Right-size idle compute and fix hot-path inefficiencies (compression, caching, profiling) BEFORE locking into 1-year or 3-year Savings Plans."
+    ],
+    antiPatterns: [
+      "Routing petabytes of S3 or container-registry pulls through NAT Gateways instead of private VPC gateway endpoints.",
+      "Letting Kafka consumers, Redis clients, and chatty gRPC services round-robin blindly across 3 AZs, paying cross-AZ transfer on 67% of every byte moved.",
+      "Measuring FinOps only by total cloud spend, which unfairly penalizes growing products while hiding a 2× unit-cost regression during a flat quarter.",
+      "Buying 3-year reserved instances for over-provisioned clusters before right-sizing requests, fixing memory leaks, or removing zombie storage volumes."
+    ],
+    triggerPhrases: [
+      "aws nat gateway bill exploded",
+      "cross az data transfer cost too high",
+      "how to measure cloud unit economics",
+      "reduce s3 and cloud egress spend",
+      "finops best practices for engineering",
+      "kafka cross az network bill"
+    ],
+    companionTerms: ["edge-cdn-stale-while-revalidate", "cold-start-serverless-vs-long-lived"],
+    relatedTerms: ["cross-region-egress-locality", "continuous-profiling-flamegraphs", "kubernetes-requests-limits-oomkill", "tail-based-vs-head-based-sampling"],
+    promptRule: "Instrument cost per business unit (per 1k requests or tenant), eliminate NAT and cross-AZ transfer waste with VPC endpoints and zone-aware routing, and right-size before buying commitments.",
+    promptAvoid: "routing S3 through NAT Gateways, blind cross-AZ round-robin chatter and buying long commitments on un-right-sized fleets.",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "Infrastructure spend breakdown for a 50M-request/day platform before and after architectural FinOps fixes. Cutting NAT/cross-AZ waste and right-sizing drops unit cost by 46%.",
+      modes: [
+        {
+          id: "unoptimized",
+          label: "Before FinOps architecture pass ($100k / 50M daily reqs)",
+          root: {
+            label: "Total platform spend ($2.00 per 1M reqs)",
+            value: "$100,000",
+            children: [
+              {
+                label: "Over-provisioned on-demand compute",
+                value: "$38,000",
+                badge: "28% avg util"
+              },
+              {
+                label: "NAT Gateway + cross-AZ + raw egress",
+                value: "$34,000",
+                badge: "silent multiplier",
+                children: [
+                  { label: "S3 traffic traversing NAT Gateway", value: "$14,000" },
+                  { label: "Cross-AZ Kafka & microservice chatter", value: "$12,000" },
+                  { label: "Unshielded direct internet egress", value: "$8,000" }
+                ]
+              },
+              { label: "Observability ingest (unfiltered traces)", value: "$18,000", badge: "head sampled" },
+              { label: "Primary DB & un-tiered snapshots", value: "$10,000" }
+            ]
+          },
+          rollup: "sum",
+          reconciliationNote: "Network transfer and unfiltered telemetry quietly consumed over half the bill while compute sat 72% idle."
+        },
+        {
+          id: "optimized",
+          label: "After VPC endpoints, AZ routing, tail sampling & right-sizing",
+          root: {
+            label: "Total platform spend ($1.08 per 1M reqs)",
+            value: "$54,000",
+            children: [
+              { label: "Right-sized compute + Savings Plan + Spot", value: "$26,000", badge: "ok" },
+              {
+                label: "Zone-aware routing + VPC endpoints + CDN",
+                value: "$9,000",
+                badge: "-74% network"
+              },
+              { label: "Tail-sampled traces + wide events", value: "$12,000", badge: "higher signal" },
+              { label: "Tiered DB storage & lifecycle expiry", value: "$7,000" }
+            ]
+          },
+          rollup: "sum",
+          reconciliationNote: "Fixing network topology, storage lifecycle, and compute utilization cut unit cost per million requests by 46% with better reliability."
+        }
+      ]
+    }
+  },
+  {
+    slug: "secret-rotation-short-lived-credentials",
+    term: "Secret Rotation, OIDC Federation & Short-Lived Credentials",
+    aka: ["automated secret rotation", "OIDC workload federation", "dynamic database credentials", "dual-secret zero-downtime rotation"],
+    domain: "systems-design-infra",
+    short: "Replace static keys with OIDC federation and short-lived leases, and auto-rotate secrets with dual active slots.",
+    definition: "Long-lived static API keys, database passwords, and cloud access keys inevitably leak into logs, git history, CI artifacts, or compromised containers, giving attackers indefinite access until someone manually notices and rotates them. The strongest defense eliminates static secrets altogether through OIDC workload federation (such as GitHub Actions OIDC to AWS IAM, EKS IRSA, or Workload Identity) and dynamic credential brokers (such as Vault database engines) that mint short-lived tokens valid for 15–60 minutes scoped to one workload. Where a third-party SaaS or legacy database still requires a static secret, automated zero-downtime rotation maintains two valid credentials concurrently (active and next), rolls workloads onto the new credential, verifies zero remaining usage of the old one, and revokes the old credential on a schedule. Never store secrets in container images, Terraform plain text, or unencrypted environment dumps.",
+    voiceLineage: {
+      primaryVoice: "Simon Willison · Credential Hygiene",
+      voiceId: "context-security-practitioners",
+      traditionNote: "Reflects security-first engineering that assumes any long-lived token will eventually leak, so blast radius must be bounded mechanically by short lifetimes, federation, and automated rotation."
+    },
+    typicalValues: [
+      "OIDC / STS federated session tokens: 15–60 minute TTL, zero static credentials stored in CI or clusters.",
+      "Dynamic database leases: 1–24 hour TTL with per-pod unique username so audit logs identify the exact workload.",
+      "Dual-secret rotation overlap window: 24 hours (or 2× cache refresh interval) before revoking the previous version."
+    ],
+    implementationNotes: [
+      "Replace static AWS/GCP keys in CI/CD (GitHub Actions, GitLab) with OIDC identity federation bound strictly to repository, branch, and environment claims.",
+      "Implement dual-slot rotation (AWSCURRENT + AWSPREVIOUS or two active DB roles) so apps reload the new credential seamlessly without a rotation-induced outage.",
+      "Wire secret-scanning pre-commit hooks and CI push protection alongside automated leak-revocation webhooks for cloud and SaaS tokens.",
+      "Audit credential usage logs before revoking old versions during rotation to verify no forgotten cron job or legacy worker still depends on them."
+    ],
+    antiPatterns: [
+      "Rotating a single database password in place without a dual-credential overlap, locking out every running application pod simultaneously.",
+      "Baking API keys or .env files into Docker image layers or committing long-lived cloud access keys into CI secrets when OIDC federation is available.",
+      "Sharing one static database password across 15 microservices so revoking it after one breach requires coordinating 15 emergency deploys.",
+      "Caching fetched secrets in application memory forever without a reload-on-401 or TTL refresh loop, breaking whenever scheduled rotation runs."
+    ],
+    triggerPhrases: [
+      "rotate database password without downtime",
+      "replace static aws keys in github actions with oidc",
+      "secret rotation broke production pods",
+      "short lived dynamic credentials vault",
+      "leaked api key in git history",
+      "dual secret overlap rotation pattern"
+    ],
+    companionTerms: ["zero-trust-least-privilege", "mtls-service-mesh-identity"],
+    relatedTerms: ["secret-rotation-workload-identity", "immutable-infrastructure-declarative-iac", "audit-trail-access-logging", "least-privilege-data-access"],
+    promptRule: "Prefer OIDC workload federation and short-lived dynamic credentials over static keys, and automate dual-version rotation with overlap windows and reload-on-auth-error.",
+    promptAvoid: "single-slot password rotation without overlap, static cloud keys in CI/images and shared credentials across services.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "Auditing a workload credential lifecycle against short-lived identity and zero-downtime rotation rules.",
+      baselineSchema: [
+        { field: "auth_mechanism", type: "OIDC | dynamic_lease | dual_secret", required: true, constraint: "no static cloud keys" },
+        { field: "credential_ttl", type: "duration", required: true, constraint: "<= 1 h (federated) or auto-rotated <= 30 d" },
+        { field: "rotation_strategy", type: "dual_slot_overlap", required: true, constraint: "zero-downtime active + previous version" },
+        { field: "blast_scope", type: "single_workload_role", required: true, constraint: "unique identity per service" }
+      ],
+      mutations: [
+        {
+          id: "oidc-federation",
+          label: "GitHub Actions OIDC + 15 min STS token scoped to deploy role",
+          diffSummary: "+ OIDC sub=repo:org/app:ref:refs/heads/main, TTL=15m, static keys=0",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Zero stored secrets to leak; stolen token expires within 15 minutes and cannot be minted from untrusted branches."
+        },
+        {
+          id: "single-slot-rotate",
+          label: "Overwrite single shared DB password in place on rotation",
+          diffSummary: "~ rotation_strategy = in-place overwrite, blast_scope = 12 services",
+          severity: "breaking",
+          failingChecks: ["no dual-slot overlap window", "shared credential across 12 services"],
+          downstreamImpact: "Every running pod fails DB auth immediately on rotation until all 12 services restart."
+        },
+        {
+          id: "static-ci-key",
+          label: "Long-lived IAM access key stored in CI env var (never rotated)",
+          diffSummary: "~ auth_mechanism = static_key, credential_ttl = infinite",
+          severity: "breaking",
+          failingChecks: ["static cloud key where OIDC exists", "credential never expires"],
+          downstreamImpact: "One leaked CI log grants persistent external cloud access until manual discovery and revocation."
+        },
+        {
+          id: "dual-no-reload",
+          label: "Dual-secret rotation enabled, but app caches secret until restart",
+          diffSummary: "~ app reloads secret only at startup (no TTL/401 refresh)",
+          severity: "warning",
+          failingChecks: ["app fails once previous secret slot revokes"],
+          downstreamImpact: "First rotation succeeds via overlap, then long-lived pods crash when the previous version expires on the next cycle."
+        }
+      ]
+    }
   }
 ];

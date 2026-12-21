@@ -896,6 +896,306 @@ export const AUDIT_RULES: readonly AuditRule[] = [
     when: [/\bmulti[- ]tenant\b.*\b(queue|worker|job|quota|isolat\w*|shared|traffic|rate)\b/, /\benterprise and free[- ]tier\b/, /\bnoisy neighbor\b/],
     requires: [noisyNeighbor],
   },
+  // Deepened flagship domains (PM, Frontend, Backend, Systems & Infra)
+  {
+    id: "pm-mvp-build",
+    concept: "MVP build plan",
+    when: [/\bmvp\b[^.]*\b(\d+|three|four|five|six|nine|twelve|several)[- ](months?|quarters?|sprints?)\b/, /\b(build|building|ship|shipping|launch|launching) (an? |the |our )?(full |complete |first )?mvp\b/, /\bminimum viable product\b/],
+    requires: [
+      { slug: "prototype-vs-mvp-trap", severity: "critical", coveredBy: [/\bprototype/, /wizard[- ]of[- ]oz/, /\bconcierge\b/, /fake[- ]door|painted[- ]door/, /kill criteri/, /learning goal/], riskIfOmitted: "A months-long build labeled MVP answers a desirability question a one-week prototype could have answered, and a flop gets blamed on execution instead of read as evidence.", constraintToAdd: "State the single question the MVP must answer, test desirability and usability first with the cheapest prototype, and give the MVP a kill criterion and review date.", acceptanceCriterion: "The plan names the open question, the prototype or manual test already run against it, and a written MVP kill criterion (e.g., week-4 retention floor) with a review date." },
+      { slug: "customer-interview-mom-test", severity: "recommended", coveredBy: [/customer interviews?/, /problem interviews?/, /mom test/, /past behavio/, /interviewed \d+/, /paid pilot|letter of intent|deposit/], riskIfOmitted: "Demand rests on demo compliments and would-you-buy answers, which predict little about real adoption.", constraintToAdd: "Cite story-based interviews about past behavior and at least one costly commitment (pilot, deposit, data access) before committing build time.", acceptanceCriterion: "Demand evidence lists past-behavior interview findings and the commitments customers actually made, with compliments excluded." },
+    ],
+  },
+  {
+    id: "pm-market-sizing",
+    concept: "market sizing / business case",
+    when: [/\btam\b/, /\btotal addressable market\b/, /\bmarket (size|sizing)\b/, /\b\d+(\.\d+)?% of (the |a |an |this )?[a-z -]*market\b/],
+    requires: [
+      { slug: "opportunity-sizing-tam-sam-som", severity: "critical", coveredBy: [/bottom[- ]up/, /\bsom\b/, /serviceable (obtainable|addressable)/, /\bsam\b/, /reachable (accounts|customers)/], riskIfOmitted: "A top-down share of a headline TAM hides every assumption that decides whether the bet is worth making.", constraintToAdd: "Size the opportunity bottom-up: countable reachable accounts × observed adoption × contract value, narrowing TAM to SAM to SOM with explicit filters.", acceptanceCriterion: "The business case shows a bottom-up SOM built from countable or observed inputs and names the input whose halving would kill the bet." },
+    ],
+  },
+  {
+    id: "pm-ai-autonomy",
+    concept: "AI feature that acts automatically",
+    when: [/\b(ai|llm|copilot|assistant|agent|model)\b[^.]*\bauto[- ]?(apply|applies|applied|send|sends|approve|approves|execute|executes)\b/, /\b(ai|llm|copilot|assistant|agent|model)\b[^.]*\bautomatically (send|sends|apply|applies|issue|issues|update|updates|refund|refunds|delete|deletes|approve|approves)\b/],
+    requires: [
+      { slug: "human-in-the-loop-ux-handoff", severity: "critical", coveredBy: [/human[- ]in[- ]the[- ]loop/, /review queue/, /\bapproval (step|queue|tier)s?\b/, /autonomy (tiers?|levels?)/, /blast radius/, /suggest(ion)? mode/], riskIfOmitted: "Irreversible AI actions (sends, refunds, deletes) ship on average accuracy, or every action gets a generic confirm dialog that users rubber-stamp.", constraintToAdd: "Assign each AI action an autonomy tier (auto-apply, suggest, review) by blast radius, reversibility and calibrated confidence, and design review with evidence and cheap rejection.", acceptanceCriterion: "Every AI action is mapped to an autonomy tier; irreversible actions require a review step that shows evidence, and reviewer catch rate is measured with seeded items." },
+      { slug: "graceful-degradation-ai-fallback", severity: "recommended", coveredBy: [/fallback/, /degradation/, /degrade gracefully/, /circuit breaker/, /\babstain/, /outage (plan|mode)/], riskIfOmitted: "When the model is slow, down or unsure, users get a spinner, a generic error or a confident fabricated action.", constraintToAdd: "Specify a degradation ladder mapping each failure trigger (timeout, outage, low confidence) to a designed fallback experience, down to the non-AI workflow.", acceptanceCriterion: "The spec lists each failure trigger with its fallback rung and user-facing copy, and the non-AI path remains reachable." },
+    ],
+  },
+  {
+    id: "pm-ai-launch-gate",
+    concept: "AI feature launch threshold",
+    when: [
+      /\b(launch|ship|go[- ]live|release)\b[^.]{0,60}\b(ai|llm|genai|copilot|chatbot|assistant|model)\b[^.]{0,60}\b(once|when|if|after)\b[^.]{0,50}\b(accuracy|eval|pass rate|quality|score)\b/,
+      /\b(ai|llm|genai|copilot|chatbot|assistant|model)\b[^.]{0,60}\b(launch|ship|go[- ]live|release)\b[^.]{0,60}\b(once|when|if|after)\b[^.]{0,50}\b(accuracy|eval|pass rate|quality|score)\b/,
+      /\b(ship|launch|go[- ]live|release)\b[^.]{0,60}\b(once|when|if|after)\b[^.]{0,50}\b(ai|llm|genai|model)\s+(eval|accuracy|pass rate|score)\b[^.]{0,40}\b\d{2}(?:\.\d+)?%/,
+    ],
+    requires: [
+      { slug: "ai-eval-acceptance-criteria", severity: "critical", coveredBy: [/severity[- ]tier/, /critical failures?/, /confidence interval|lower bound|wilson/, /launch bar/], riskIfOmitted: "A blended or point-estimate pass rate on a small eval set certifies quality it has not shown, and one critical failure gets averaged away.", constraintToAdd: "Gate launch on severity-tiered criteria: zero critical failures, and major criteria judged on the confidence-interval lower bound over a frozen eval set.", acceptanceCriterion: "Launch criteria list each failure mode's severity tier, require zero critical failures, and compare the 95% lower bound of each major criterion to its bar." },
+      { slug: "latency-vs-accuracy-product-budget", severity: "recommended", coveredBy: [/latency budget/, /\bp9[59]\b/, /time to first token|\bttft\b/, /response[- ]time (budget|target|slo)/], riskIfOmitted: "The model is chosen on accuracy alone and the surface turns out too slow for the interaction after launch.", constraintToAdd: "Write a p95 latency budget for the surface from its interaction type and pick the most accurate configuration that fits inside it.", acceptanceCriterion: "The spec states the surface's p95 latency budget and shows the chosen model meets it on the same eval set used for accuracy." },
+    ],
+  },
+  {
+    id: "pm-prioritization-scoring",
+    concept: "backlog prioritization scoring (RICE / ICE / WSJF)",
+    when: [/\b(rice|ice) scor(e|es|ing)\b/, /\bscore the backlog\b/, /\bprioriti[sz]ation (framework|score|scoring)\b.*\b(rice|ice|wsjf|score order)\b/, /\bwsjf\b/],
+    requires: [
+      { slug: "rice-ice-scoring-traps", severity: "recommended", coveredBy: [/calibrat(e|ed|ion)/, /shared (reach )?(window|unit)/, /anchored impact/, /confidence (cap|capped|bands?|evidence)/, /review(ed)? the top .* by hand/], riskIfOmitted: "Uncalibrated scores let reach-window mismatches and 100% confidence decide the roadmap order while looking objective.", constraintToAdd: "Fix one reach unit and window, anchored impact steps and evidence-based confidence bands before scoring, then review the top of the list by hand.", acceptanceCriterion: "Every scored item uses the same reach window, confidence reflects logged evidence, and the top five are reviewed for deadlines and dependencies before commitment." },
+      { slug: "weighted-shortest-job-first", severity: "recommended", coveredBy: [/\bwsjf\b/, /weighted shortest job/, /cost of delay/, /\bcd3\b/, /time critical(ity)?/, /column by column/, /job size/], riskIfOmitted: "A value-only score ignores urgency and size, so deadline-bound small items wait behind large broad ones.", constraintToAdd: "Add time sensitivity: rank time-critical work by cost of delay over job size, scoring each component column by column.", acceptanceCriterion: "Deadline-bound items carry an explicit time-criticality or cost-of-delay score that can change their rank." },
+    ],
+  },
+  {
+    id: "pm-goal-metrics",
+    concept: "north star targets and team goals tied to incentives",
+    when: [/\bnorth star (metric|goal|target)\b.*\b(okrs?|target|goal|bonus|quarter)\b/, /\bokrs?\b.*\b(bonus|compensation|incentive|performance review)\b/, /\b(team|squad) (bonus|incentive) (is )?tied to\b/],
+    requires: [
+      { slug: "north-star-vs-guardrail-metrics", severity: "critical", coveredBy: [/guardrails?/, /health metrics?/, /\b(floor|ceiling|band)s? (for|on|of)\b/], riskIfOmitted: "Pushing a single North Star with no banded guardrails lets growth be bought with margin, support load or user trust unseen.", constraintToAdd: "Add 3-5 guardrail metrics with a floor or ceiling and a named owner who can pause the bets that breach them.", acceptanceCriterion: "The goal doc lists guardrails with bands, owners and a pre-agreed trade-off rule, reviewed across all launches." },
+      { slug: "counter-metrics-goodhart-guard", severity: "recommended", coveredBy: [/counter[- ]metrics?/, /balancing metrics?/, /paired metrics?/, /goodhart/, /how (it|the number) moved/], riskIfOmitted: "A target tied to incentives with no counter-metric rewards the cheapest gaming tactic, such as notification spam to lift actives.", constraintToAdd: "Pair each target with a counter-metric its cheapest shortcut would damage, a tolerance band and a how-it-moved review, fixed before commitment.", acceptanceCriterion: "Each target names a counter-metric, its tolerance and a reviewer, and credit requires the counter-metric inside tolerance." },
+    ],
+  },
+  {
+    id: "pm-pricing-change",
+    concept: "pricing / packaging change",
+    when: [/\bpricing (strategy|model|change|decision|plan|prd|spec)\b/, /\b(raise|raising|increase|increasing|set|setting|change|changing) (our |the )?(list )?prices?\b/, /\bprice (increase|change|point)s?\b.*\b(plans?|customers?|launch|rollout)\b/, /\b(launch|introduce|add)(ing)? (a |an )?(new )?(premium|pro|business|team) plan\b/],
+    requires: [
+      { slug: "willingness-to-pay-van-westendorp", severity: "critical", coveredBy: [/willingness[- ]to[- ]pay/, /van westendorp/, /price sensitivity/, /conjoint/, /(randomized|live|a\/b) price test/, /price test/], riskIfOmitted: "A price set from intuition or a competitor benchmark can leave revenue on the table or stall conversion, with no evidence of the range buyers accept.", constraintToAdd: "Measure willingness to pay by segment (Van Westendorp or conjoint) with ideal-customer respondents, then confirm the chosen price with a behavioral test before rollout.", acceptanceCriterion: "The spec cites segmented willingness-to-pay evidence and a live price or conversion test with a pass threshold before the new price reaches all customers." },
+      { slug: "good-better-best-tier-fencing", severity: "recommended", coveredBy: [/good[- ]better[- ]best/, /\bfences?\b/, /plan mix/, /upgrade triggers?/, /segment(-| )specific (limits|capabilities|needs)/], riskIfOmitted: "Without segment-matched fences, high-value buyers stay on the entry plan or entry users churn at a wall that gates a basic capability.", constraintToAdd: "Map each plan boundary to a capability or limit one segment needs and another does not, name the intended default plan, and log every fence hit.", acceptanceCriterion: "Each plan boundary is tied to a named segment need, the target plan mix is stated, and fence-hit events are instrumented." },
+    ],
+  },
+  {
+    id: "pm-upmarket",
+    concept: "moving a self-serve product upmarket",
+    when: [/\bmov(e|ing) upmarket\b/, /\b(self[- ]serve|plg|product[- ]led)\b.*\benterprise (customers?|accounts?|deals?|sales|motion|buyers?)\b/, /\benterprise (sales|motion|push|expansion)\b.*\b(self[- ]serve|plg|product[- ]led)\b/, /\b(hire|hiring) (\d+ )?enterprise (account executives|aes|reps|sales)\b/],
+    requires: [
+      { slug: "self-serve-to-enterprise-chasm", severity: "critical", coveredBy: [/\bsso\b|\bsaml\b|\bscim\b/, /security (review|questionnaire|package)|soc ?2/, /enterprise readiness/, /audit logs?/], riskIfOmitted: "Enterprise deals earned by bottom-up usage stall in security and procurement review, so new sales headcount burns months without closing.", constraintToAdd: "Ship the enterprise readiness baseline (SSO, SCIM provisioning, admin roles, audit logs, a security package and procurement terms) before or alongside sales hires, with usage-triggered sales assist.", acceptanceCriterion: "The plan names each enterprise buyer gate (security, identity, admin, procurement) with an owner and ship date, and keeps self-serve open for small teams." },
+      { slug: "ideal-customer-profile-icp", severity: "recommended", coveredBy: [/ideal customer profile|\bicp\b/, /target account (profile|criteria)/, /best[- ]fit (customers?|accounts?)/, /fit (score|criteria)/], riskIfOmitted: "Sales chases every large logo, including accounts that will never retain, and their custom requests take over the roadmap.", constraintToAdd: "Define the enterprise ideal customer profile from accounts that already retain and expand, using traits observable before purchase, and route only fit accounts to sales.", acceptanceCriterion: "Target accounts are qualified against a written ICP derived from retention and expansion data." },
+    ],
+  },
+  {
+    id: "pm-cross-team-delivery",
+    concept: "cross-team delivery plan / fixed launch date",
+    when: [/\bcross[- ]team (project|initiative|launch|dependenc(y|ies))\b/, /\bdepends on (the )?[a-z]+ team\b/, /\b(hard|fixed) (launch )?(deadline|date)\b.*\b(teams?|vendors?|partners?|apis?)\b/, /\blaunch (plan|timeline)\b.*\b(platform|partner|vendor|legal) (team|review|approval)\b/],
+    requires: [
+      { slug: "dependency-mapping-critical-path", severity: "critical", coveredBy: [/critical path/, /dependenc(y|ies) (map|graph|register)/, /dependencies (are )?(mapped|tracked|owned)/, /need[- ]by dates?/], riskIfOmitted: "Unmapped cross-team dependencies make the impact of any slip unknowable, and approvals or other teams' work surface in launch week.", constraintToAdd: "Map every launch dependency including other teams and approvers, mark the critical path, and give each handoff a named owner and need-by date confirmed in the owning team's plan.", acceptanceCriterion: "The plan shows a dependency map with the critical path marked and every cross-team handoff has an owner and confirmed need-by date." },
+      { slug: "pre-mortem-risk-register", severity: "recommended", coveredBy: [/pre[- ]?mortem/, /risk (register|log)/, /risks? (owners?|mitigations?|triggers?)/, /raid log/], riskIfOmitted: "Optimism and seniority suppress known doubts, so launch-killing risks go unowned until they fire.", constraintToAdd: "Run a pre-mortem at kickoff and register each credible risk with likelihood, impact, an owner, an early-warning trigger and a mitigation.", acceptanceCriterion: "A risk register exists with an owner and observable trigger per risk and is reviewed at each milestone." },
+      { slug: "scope-hammering-fixed-time", severity: "recommended", coveredBy: [/must[- ]haves?.*nice[- ]to[- ]haves?/, /scope (hammer|cut|trade[- ]?off)/, /variable scope/, /cut scope/], riskIfOmitted: "With date and scope both fixed, the only release valve left is overtime or cutting quality, and the date slips anyway.", constraintToAdd: "Separate must-haves from nice-to-haves and state that scope, not the date or quality, flexes when the plan slips.", acceptanceCriterion: "Each scope is tagged must-have or nice-to-have, and the plan names what is cut first if the critical path slips." },
+    ],
+  },
+  {
+    id: "pm-spec-learning",
+    concept: "PRD / feature spec authoring",
+    when: [/\bprd\b/, /\bproduct requirements doc(ument)?\b/, /\bfeature spec\b/],
+    requires: [
+      { slug: "prd-one-pager-working-spec", severity: "critical", coveredBy: [/non[- ]goals?/, /out of scope/, /problem statement/, /open questions?/, /one[- ]pager/], riskIfOmitted: "A solution-first spec with no problem evidence or non-goals invites scope creep and gives the team no basis to judge simpler alternatives.", constraintToAdd: "Write the spec as a one- to two-page living document with problem evidence, an outcome metric, explicit non-goals, an appetite and owned open questions.", acceptanceCriterion: "The spec states the problem with evidence, lists at least two non-goals and an outcome metric with baseline and target, and keeps a dated decision log." },
+      { slug: "post-launch-retrospective-learning", severity: "recommended", coveredBy: [/retro(spective)?/, /post[- ]launch review/, /predicted (vs\.?|versus) actual/, /review (date|at \d+ days)/, /(30|60|90)[- ]day review/], riskIfOmitted: "Without a scheduled review against a pre-stated prediction, launches are declared done at ship and the team never learns which bets worked.", constraintToAdd: "Record the predicted metric movement and a 30-, 60- or 90-day review date in the spec, and hold a blameless review against it.", acceptanceCriterion: "The spec names a predicted lift and review date, and the review produces owned actions that change a future decision." },
+    ],
+  },
+  {
+    id: "fe-xss-html-sinks",
+    concept: "unsafe HTML rendering / client XSS sinks",
+    when: [/\bdangerouslysetinnerhtml\b|\binnerhtml\b/, /\brender(ing)?\s+(user|markdown|llm|ai)[- ]generated\s+html\b/, /\bcontent[- ]security[- ]policy\b|\bcsp\b.*\b(script-src|unsafe-inline)\b/],
+    requires: [
+      { slug: "xss-csp-trusted-types-sanitization", severity: "critical", coveredBy: [/\bdompurify\b/, /\btrusted types\b|require-trusted-types-for/, /\bstrict csp\b|strict-dynamic|nonce-/, /allowlist sanitiz(er|ation)/], riskIfOmitted: "Rendering untrusted HTML into DOM sinks without allowlist sanitization, Strict CSP, and Trusted Types exposes the origin to XSS.", constraintToAdd: "Sanitize unavoidable rich HTML at the DOM sink with DOMPurify, validate href/src URL protocols, and enforce nonce-based Strict CSP plus Trusted Types.", acceptanceCriterion: "Untrusted HTML passes through DOMPurify/Trusted Types, dynamic hrefs enforce an https/http/mailto allowlist, and CSP omits unsafe-inline." },
+    ],
+  },
+  {
+    id: "fe-fetch-race-cancel",
+    concept: "search-as-you-type / filter async fetch in UI",
+    when: [/\bsearch[- ]as[- ]you[- ]type\b|\bautocomplete\s+(input|search|box)\b/, /\b(on every keystroke|per keystroke)\b.*\b(fetch|api|request|query)\b/, /\buseeffect\b.*\bfetch\(/],
+    requires: [
+      { slug: "request-race-abort-controller", severity: "critical", coveredBy: [/\babortcontroller\b|\babortsignal\b/, /cancel(s|ling|ed)?\s+(in-flight|previous|stale|superseded)\s+(fetch|request)/, /\bmonotonic\s+(request\s+)?(id|sequence)\b|\bignore\s+flag\b/], riskIfOmitted: "Out-of-order network responses from earlier keystrokes or filter switches silently overwrite fresher UI results.", constraintToAdd: "Pass an AbortController signal into every cancellable fetch, abort superseded requests on cleanup, and ignore AbortError in UI error handlers.", acceptanceCriterion: "Rapid filter or query changes abort prior in-flight requests so older slow responses never overwrite newer results." },
+      { slug: "debouncing-throttling-input-scheduling", severity: "recommended", coveredBy: [/\bdebounc(e|ed|ing)\b/, /\bthrottl(e|ed|ing)\b/, /\busedeferredvalue\b|\bstarttransition\b/], riskIfOmitted: "Firing unthrottled API requests or heavy synchronous renders on every keystroke floods backends and stalls typing responsiveness.", constraintToAdd: "Keep controlled input state synchronous, debounce outbound search queries (150-300 ms), and defer heavy local list renders with transitions.", acceptanceCriterion: "Text input updates with zero lag while outbound search queries are debounced and cancelled cleanly." },
+    ],
+  },
+  {
+    id: "fe-modal-focus-trap",
+    concept: "modal dialog focus containment",
+    when: [/\b(custom\s+)?modal\s+(dialog|overlay|backdrop)\b/, /\bopen(s|ing)?\s+a\s+modal\b|\bmodal\s+popup\b/],
+    requires: [
+      { slug: "focus-trap-inert-modal-dialog", severity: "critical", coveredBy: [/\bshowmodal\(\)\b|native\s+`?<dialog>`?/, /\binert\b/, /\bfocus\s+trap(ping|ped)?\b.*\brestore\s+focus\b|\brestore(s|ing)?\s+focus\s+to\s+the\s+(trigger|opener)/], riskIfOmitted: "Without showModal() or background inertness, keyboard Tab and screen readers escape behind the backdrop and focus is lost on close.", constraintToAdd: "Use native `<dialog>.showModal()` or mark background roots `inert` with explicit focus trapping, Escape dismissal, and focus restoration to the trigger on close.", acceptanceCriterion: "Tab stays trapped inside the open modal, background content is inert, Escape closes it, and focus returns to the triggering control." },
+    ],
+  },
+  {
+    id: "fe-cls-media-reservation",
+    concept: "responsive images / async banners / CLS geometry",
+    when: [/\b(hero|product|card)\s+images?\b.*\b(load(ing|s)?|responsive|cls|width|height|aspect)\b/, /\b(inject|insert)(s|ing)?\s+(a\s+)?(promo|cookie|announcement|consent)\s+banner\b/, /\bdimensionless\s+`?<img>`?|without\s+width\s+or\s+height\b/],
+    requires: [
+      { slug: "layout-shift-aspect-ratio-reservation", severity: "critical", coveredBy: [/\baspect-ratio\b/, /intrinsic\s+(width|dimensions)/, /explicit\s+width\s+and\s+height/, /reserve(s|d|ing)?\s+(exact\s+)?(space|geometry|height|slot)/], riskIfOmitted: "Dimensionless media and post-load injected banners cause visible page jumps and fail the CLS <= 0.1 Core Web Vital.", constraintToAdd: "Declare explicit width/height or CSS aspect-ratio on all media and reserve slot geometry (or overlay banners) before first paint.", acceptanceCriterion: "Images, embeds, and async slots reserve final dimensions in initial HTML/CSS with field CLS <= 0.1." },
+    ],
+  },
+  {
+    id: "fe-main-thread-compute",
+    concept: "heavy client-side browser parsing / computation",
+    when: [/\bparse\s+(a\s+)?(\d+\s*mb|large|huge|massive)\s+(csv|json|parquet|file)\b.*\b(browser|client|main thread|ui)\b/, /\bsynchronous(ly)?\s+(in|on)\s+the\s+(browser\s+)?main\s+thread\b/, /\bclient[- ]side\s+(csv|json|full-text|search)\s+(parsing|indexing)\b/],
+    requires: [
+      { slug: "web-workers-off-main-thread", severity: "critical", coveredBy: [/\bweb\s+worker(s)?\b/, /\boff[- ]main[- ]thread\b/, /\btransferable\b|\barraybuffer\b.*transfer/], riskIfOmitted: "Running heavy parsing or indexing synchronously on the UI thread blocks clicks, scrolling, and typing for hundreds of milliseconds.", constraintToAdd: "Offload > 50 ms CPU-bound parsing and indexing to a long-lived Web Worker using Transferable ArrayBuffers to avoid structured-clone stalls.", acceptanceCriterion: "Heavy browser compute executes in a Web Worker with transferable buffers while main-thread INP stays <= 200 ms." },
+      { slug: "main-thread-long-tasks-yielding", severity: "recommended", coveredBy: [/\bscheduler\.yield\b/, /\byield(s|ing)?\s+to\s+the\s+main\s+thread\b/, /\bchunks?\s+under\s+50\s*ms\b|\blong\s+task(s)?\b/], riskIfOmitted: "Unchunked main-thread work exceeding 50 ms stalls pending user interactions and regresses field INP.", constraintToAdd: "Keep main-thread task slices under 50 ms and yield via scheduler.yield() between independent work units.", acceptanceCriterion: "Interactive flows break long tasks into <= 50 ms yielded slices with zero dropped user input." },
+    ],
+  },
+  {
+    id: "fe-realtime-socket-client",
+    concept: "browser WebSocket / SSE realtime client",
+    when: [/\b(browser|frontend|client|react)\b.*\b(websocket|event\s*source|sse)\b.*\b(reconnect|disconnect|drop|live|stream)\b/, /\bwebsocket\s+(client|connection)\b.*\b(retry|reconnect|loop)\b/],
+    requires: [
+      { slug: "websocket-sse-client-reconnection", severity: "critical", coveredBy: [/\bjitter(ed)?\s+(exponential\s+)?backoff\b/, /\blast-event-id\b|\bcursor\s+replay\b|\bsnapshot\s+resync\b/, /\bheartbeat\b|\bping[-\/ ]pong\b/], riskIfOmitted: "Fixed-interval browser reconnects create synchronized thundering herds after deploys and silently drop events emitted during disconnects.", constraintToAdd: "Use heartbeat liveness checks, capped exponential backoff with full jitter, Last-Event-ID/cursor replay, and full snapshot fallback on gaps.", acceptanceCriterion: "Socket drops trigger jittered backoff, zombie links are detected by heartbeats, and missed events replay or resync cleanly." },
+    ],
+  },
+  {
+    id: "fe-widget-error-boundaries",
+    concept: "frontend crash isolation & recovery",
+    when: [/\b(react|frontend|dashboard)\b.*\b(widget|chart|embed|panel)\b.*\b(crash|throw|exception|white[- ]screen|error\s+boundar)\b/, /\bwithout\s+(any\s+)?error\s+boundar(y|ies)\b/],
+    requires: [
+      { slug: "error-boundaries-graceful-recovery", severity: "critical", coveredBy: [/\bgranular\s+error\s+boundar(y|ies)\b/, /\berror\s+boundar(y|ies)\b.*\b(retry|resetkeys|fallback|isolat)/, /\bcomponentdidcatch\b|\bresetkeys\b/], riskIfOmitted: "An uncaught render exception in one secondary widget unmounts the entire client app into a blank white screen.", constraintToAdd: "Wrap routes and risky widgets in granular Error Boundaries with resetKeys, actionable Retry fallbacks, and structured error telemetry.", acceptanceCriterion: "A render crash in a secondary widget degrades only that panel with a working Retry action while keeping primary flows usable." },
+    ],
+  },
+  {
+    id: "fe-ime-keyboard-composer",
+    concept: "chat / tag / search Enter keyboard handler",
+    when: [/\b(chat|comment|message|tag)\s+(composer|input|box)\b.*\benter\b/, /\bonkeydown\b.*\benter\b.*\b(send|submit)\b/],
+    requires: [
+      { slug: "ime-composition-keyboard-handling", severity: "recommended", coveredBy: [/\biscomposing\b/, /\bcompositionstart\b|\bcompositionend\b/, /\bkeycode\s*===?\s*229\b|\bime\b/], riskIfOmitted: "Submitting on bare `key === 'Enter'` without checking `isComposing` prematurely sends half-typed Japanese, Chinese, or Korean IME text.", constraintToAdd: "Guard Enter/Escape handlers with `if (e.isComposing || e.keyCode === 229) return;` and avoid mutating controlled values mid-composition.", acceptanceCriterion: "Pressing Enter to confirm IME candidates commits text without triggering premature send or submit." },
+    ],
+  },
+  {
+    id: "be-multi-tenant-rls",
+    concept: "shared-schema multi-tenant Postgres database",
+    when: [/\bmulti[- ]tenant\b.*\b(postgres|shared[- ]schema|tenant_id|saas\s+db|database)\b/, /\bshared[- ]schema\b.*\btenant/, /\btenant_id\b.*\b(every table|where clause|isolation|postgres|rls)\b/],
+    requires: [
+      { slug: "multi-tenant-row-level-security", severity: "critical", coveredBy: [/\brow[- ]level security\b|\brls\b/, /\bforce row level security\b/, /\bset local\b.*tenant/, /\bnon[- ]owner\b.*bypassrls/], riskIfOmitted: "Relying only on application WHERE tenant_id filters leaks cross-tenant data whenever a single query, script, or ORM call omits it.", constraintToAdd: "Enforce forced Postgres RLS policies on tenant_id, bind the tenant with SET LOCAL per transaction, and connect as a non-owner role without BYPASSRLS.", acceptanceCriterion: "Forced RLS policies filter every multi-tenant table using SET LOCAL app.tenant_id under a non-owner role, and unset tenant contexts return zero rows." },
+    ],
+  },
+  {
+    id: "be-jwt-oauth-auth",
+    concept: "OAuth 2.0 public client login & JWT validation",
+    when: [/\bjwt\b.*\b(middleware|verify|validat|auth|access tokens?|logout|revok)\b/, /\b(verify|validat\w*|auth\s+middleware)\b.*\bjwt\b/, /\boauth\s*2(\.0|\.1)?\b.*\b(spa|single[- ]page|mobile|implicit|pkce|refresh tokens?)\b/, /\brefresh tokens?\b.*\b(localstorage|spa|mobile|rotate|rotation)\b/],
+    requires: [
+      { slug: "jwt-validation-revocation-pitfalls", severity: "critical", coveredBy: [/algorithm allowlist|pin(ned|ning)?\s+(the\s+)?(alg|algorithm)|rs256|eddsa/, /\biss\b.*\baud\b.*\bexp\b|audience\s+(claim\s+)?check/, /\bjti\b.*(denylist|blacklist|revok)|short[- ]lived\s+access\s+tokens?/], riskIfOmitted: "Trusting the JWT alg header, skipping audience checks, or issuing long-lived tokens without revocation lets forged or stolen tokens access any service.", constraintToAdd: "Pin an explicit algorithm allowlist, verify JWKS signature plus iss/aud/exp claims, keep access tokens to 5–15 min, and enforce a jti denylist or token version for revocation.", acceptanceCriterion: "JWT middleware rejects alg=none, wrong-audience, expired, and revoked jti tokens with 401." },
+      { slug: "oauth2-pkce-token-rotation", severity: "recommended", coveredBy: [/\bpkce\b|\bs256\b|code_verifier|code_challenge/, /refresh token rotation|token family\s+revoc/, /authorization code flow/], riskIfOmitted: "Public SPA or mobile clients using the deprecated implicit flow or unrotated refresh tokens cannot detect or contain stolen credentials.", constraintToAdd: "Use Authorization Code flow with PKCE (S256), exact redirect URI matching, and rotating refresh tokens with token-family revocation on reuse.", acceptanceCriterion: "Public clients complete OAuth via PKCE S256 and reusing an already-rotated refresh token revokes the entire token family." },
+    ],
+  },
+  {
+    id: "be-ssrf-user-urls",
+    concept: "server-side fetch of user-supplied URLs",
+    when: [/\b(user|customer)[- ]supplied\s+(webhook\s+)?urls?\b/, /\blink preview\b.*\b(fetch|url|http|server)\b/, /\b(webhook sender|url fetcher|image import|pdf renderer)\b.*\b(url|http|fetch|egress|ssrf)\b/, /\bssrf\b/],
+    requires: [
+      { slug: "ssrf-egress-allowlist-defense", severity: "critical", coveredBy: [/\begress proxy\b/, /resolve.*ip.*allowlist|reject(s|ing)?\s+private.*(ip|cidr|range|link[- ]local)/, /\bimdsv2\b/, /connect(s|ing)?\s+to\s+the\s+(validated|checked)\s+ip|re[- ]validat(e|ing)\s+redirects/], riskIfOmitted: "Fetching arbitrary user-supplied URLs lets attackers pivot into private VPC services or steal cloud credentials from 169.254.169.254 via redirects or DNS rebinding.", constraintToAdd: "Resolve DNS once, reject private/loopback/link-local IPs, connect to the validated IP, re-validate redirects, route through an egress proxy, and require IMDSv2.", acceptanceCriterion: "User-supplied URL fetches route through an isolated egress proxy that blocks RFC1918/link-local IPs across DNS resolution and redirects." },
+    ],
+  },
+  {
+    id: "be-wallet-ledger",
+    concept: "financial wallet / ledger balance mutations",
+    when: [/\bwallet\s+balance\b|\buser\s+wallets?\b/, /\b(financial|payment|account)\s+ledger\b/, /\bdouble[- ]entry\b|\bledger_entries\b/],
+    requires: [
+      { slug: "double-entry-ledger-immutability", severity: "critical", coveredBy: [/\bdouble[- ]entry\b/, /zero[- ]sum|debits?\s+and\s+credits?|balanced\s+(entries|transactions)/, /reversing\s+(entry|entries|transaction)|immutable\s+(entries|ledger)/], riskIfOmitted: "Updating a mutable balance column in place loses history, silently drifts on retried updates, and makes reconciliation impossible.", constraintToAdd: "Model value movements as immutable, zero-sum double-entry transactions in integer minor units, derive balances from entries, and correct errors with reversing entries.", acceptanceCriterion: "Every ledger transaction sums to zero per currency in integer minor units, and UPDATE/DELETE are revoked on ledger_entries." },
+      { slug: "audit-log-tamper-evident-trail", severity: "recommended", coveredBy: [/hash[- ]chain(ed|ing)?/, /tamper[- ]evident\s+audit/, /write[- ]once|worm\s+storage|anchor(ed|ing)?\s+(the\s+)?(chain\s+)?head/], riskIfOmitted: "Without a tamper-evident audit trail, insider edits or deleted administrative actions go undetected during compliance reviews or incident response.", constraintToAdd: "Append canonical, hash-chained audit events in the action's transaction, restrict the table to INSERT, and anchor the chain head to write-once external storage.", acceptanceCriterion: "Scheduled chain verification checks every hash link and confirms the chain head matches the external write-once anchor." },
+    ],
+  },
+  {
+    id: "be-async-long-jobs",
+    concept: "long-running synchronous API export / import job",
+    when: [/\b(csv|report|pdf)\s+export\s+endpoint\b/, /\blong[- ]running\s+(api\s+)?(request|export|import|job|operation)\b/, /\bsynchronous\s+(export|import|transcod|report)\b/],
+    requires: [
+      { slug: "async-job-202-accepted-polling", severity: "critical", coveredBy: [/\b202\s+accepted\b/, /status\s+(resource|endpoint|url)|get\s+\/jobs\//, /\bretry[- ]after\b.*poll/], riskIfOmitted: "Holding an HTTP connection open past gateway timeouts drops the response, triggers duplicate client retries, and ties up API worker pools.", constraintToAdd: "Durably record the job with an idempotency key, return 202 Accepted with a Location status URL and Retry-After hint, and deliver the result asynchronously.", acceptanceCriterion: "Slow operations return 202 Accepted within 200 ms with a pollable status URL and deduplicate retries via Idempotency-Key." },
+      { slug: "visibility-timeout-heartbeat-leases", severity: "recommended", coveredBy: [/visibility\s+timeout|job\s+lease|ack\s+deadline/, /heartbeat(s|ing)?.*(lease|extend|timeout)/, /max(imum)?\s+runtime|locked_until/], riskIfOmitted: "Fixed short visibility timeouts cause duplicate concurrent execution on slow jobs, while overly long timeouts stall recovery when a worker crashes.", constraintToAdd: "Claim jobs with a short lease extended by progress heartbeats up to a hard maximum runtime, and keep job handlers idempotent.", acceptanceCriterion: "Long jobs renew leases via heartbeats, stop extending past a max runtime cap, and recover quickly when a worker dies." },
+    ],
+  },
+  {
+    id: "be-queue-consumers",
+    concept: "background queue / broker consumer worker",
+    when: [/\b(sqs|rabbitmq|pubsub|kafka)\s+(queue\s+)?consumer\b/, /\bmessage\s+consumer\b.*\b(retry|retries|poison|dlq|dedup|at[- ]least[- ]once)\b/, /\bworker\s+consumes?\s+(from\s+)?(an?\s+)?(sqs|queue|topic)\b/],
+    requires: [
+      { slug: "dead-letter-queue-poison-pill", severity: "critical", coveredBy: [/dead[- ]letter\s+queue|\bdlq\b/, /maxreceivecount|redrive\s+policy/, /poison\s+(pill|message).*park/], riskIfOmitted: "Uncapped retries on a malformed poison message burn worker capacity indefinitely and block ordered message groups or partitions.", constraintToAdd: "Cap receive attempts, route failed messages to a monitored DLQ with error context, alert on DLQ depth/age, and maintain a rate-limited redrive path.", acceptanceCriterion: "Poison messages move to the DLQ after bounded retries with error metadata and trigger an alert." },
+      { slug: "idempotent-consumer-inbox-pattern", severity: "critical", coveredBy: [/\binbox\s+(table|pattern)\b/, /processed[_ ]messages|on conflict do nothing.*(message_id|event_id)/, /dedup(e|licat\w*)\s+on\s+(the\s+)?(event|message)[_ ]id\b/], riskIfOmitted: "At-least-once delivery after crashes or rebalances executes consumer side effects twice unless deduplication commits atomically with state changes.", constraintToAdd: "Insert the producer's stable message_id into an inbox table in the same database transaction as the business write, and acknowledge only after commit.", acceptanceCriterion: "Replaying the same event_id at a new broker offset produces zero duplicate state mutations." },
+    ],
+  },
+  {
+    id: "be-distributed-cron",
+    concept: "scheduled cron job across replicated pods",
+    when: [/\bcron\s+(job|expression|schedule)\b.*\b(replica|pod|instance|cluster|distributed|email|invoice)\b/, /\bin[- ]process\s+scheduler\b.*\b(replica|pod|instance)\b/, /\bscheduled\s+job\b.*\b(every\s+pod|multiple\s+replicas|run\s+once)\b/],
+    requires: [
+      { slug: "scheduled-cron-distributed-locking", severity: "critical", coveredBy: [/job_runs|run\s+ledger/, /unique\s+(constraint|index)\s+on\s*\(?job_name.*scheduled_for/, /missed\s+slots?.*catch[- ]up|leader[- ]elected\s+scheduler/], riskIfOmitted: "Running an uncoordinated cron in every replica executes the job once per pod, while ephemeral locks without a run ledger silently skip slots during outages.", constraintToAdd: "Claim each scheduled slot via a unique (job_name, scheduled_for) run-ledger insert, use the slot timestamp as logical date, and alert or catch up missed slots.", acceptanceCriterion: "Across N replicas, each scheduled slot executes once and missed slots during downtime are detected via the run ledger." },
+    ],
+  },
+  {
+    id: "be-request-upload-limits",
+    concept: "API file upload / request payload handling",
+    when: [/\b(file|multipart|video|csv|zip)\s+upload\s+(endpoint|route|api)\b/, /\brequest\s+body\s+(size|limit|buffer)\b/, /\bdecompress(ing)?\s+uploaded\s+(zip|gzip|archive)/],
+    requires: [
+      { slug: "request-body-size-streaming-limits", severity: "critical", coveredBy: [/\b413\b|payload too large|max\s+body\s+size/, /presigned\s+(upload\s+)?url/, /stream(ing)?\s+(multipart|upload|parse).*byte\s+count/, /decompressed\s+size\s+(cap|limit)/], riskIfOmitted: "Buffering unbounded request bodies or unverified compressed archives in API memory causes OOM crashes under concurrent large or malicious uploads.", constraintToAdd: "Enforce body limits at the gateway and per route (413), stream medium uploads with a byte counter, cap decompressed size, and use presigned URLs for large files.", acceptanceCriterion: "Oversized or zip-bomb payloads abort with 413 without exhausting API memory, and multi-hundred-MB files upload directly to object storage." },
+    ],
+  },
+  {
+    id: "sys-leader-fencing",
+    concept: "leader election / distributed lock fencing",
+    when: [/\bleader election\b/, /\bactive[- ]passive failover\b|\btwo[- ]node failover\b/, /\bdistributed lock\b.*\b(ttl|lease|shared storage|database|writer|fencing|redlock)\b/],
+    requires: [
+      { slug: "split-brain-quorum-fencing", severity: "critical", coveredBy: [/\bfencing token/, /\bmonotonic (token|epoch|term|revision)\b/, /\bmajority quorum\b.*\bfenc(e|ing)/, /storage (layer |tier )?rejects? stale (tokens?|epochs?|writes?)/], riskIfOmitted: "A paused old leader or lock holder can wake up after lease expiry and overwrite newer state in shared storage, causing split-brain corruption.", constraintToAdd: "Elect leaders via a majority quorum and validate a strictly increasing fencing token atomically inside the storage layer on every write.", acceptanceCriterion: "Storage atomically rejects any write carrying a fencing token older than the highest token already accepted." },
+      { slug: "leader-lease-clock-drift", severity: "recommended", coveredBy: [/\bmonotonic clock\b|\bclock_monotonic\b/, /\breadindex\b|quorum read[- ]index/, /\bclock (skew|drift)\b.*\b(bound|margin|slew)/], riskIfOmitted: "Computing leader leases with wall-clock timestamps allows an NTP step or clock drift to create overlapping leaders.", constraintToAdd: "Measure lease deadlines exclusively with monotonic clocks plus drift margins, or confirm linearizable reads with quorum ReadIndex.", acceptanceCriterion: "Lease timers use monotonic clocks immune to NTP wall-clock jumps, with explicit drift safety margins." },
+    ],
+  },
+  {
+    id: "sys-k8s-resources",
+    concept: "Kubernetes pod resource requests, limits & OOM safety",
+    when: [/\bkubernetes\b.*\b(cpu limit|memory limit|oomkill|requests and limits|pod spec|container resources|besteffort)\b/, /\bcpu limit\b.*\b(pod|container|millicores|\d+m)\b/, /\bbesteffort\b.*\bqo?s\b|\boomkill(ed)?\b/],
+    requires: [
+      { slug: "kubernetes-requests-limits-oomkill", severity: "critical", coveredBy: [/memory requests? equal(s| to)? (memory )?limits?/, /requests?\s*==\s*limits?/, /\bgomemlimit\b|-xx:maxrampercentage|--max-old-space-size/, /\bguaranteed qos\b|omit(ting)? tight cpu limits?|avoid(ing)? cfs throttling/], riskIfOmitted: "BestEffort pods or overcommitted memory trigger unpredictable OOMKill 137 evictions, while tight CPU limits stall latency-sensitive pods via Linux CFS throttling.", constraintToAdd: "Set memory requests equal to limits with runtime heap caps at 75-85% of the limit, size CPU requests from p95 usage, and omit tight CPU limits on latency-sensitive pods.", acceptanceCriterion: "Production pods declare memory request == limit with heap headroom and experience < 5% CFS CPU throttled periods under peak load." },
+    ],
+  },
+  {
+    id: "sys-k8s-disruption-drain",
+    concept: "Kubernetes node upgrades, PDBs & rolling deploy draining",
+    when: [
+      /\b(node[- ]pool upgrade|cluster upgrade|node drain|pod disruption budget)\b/,
+      /\bpdb\b[^.]{0,80}\b(k8s|kubernetes|pods?|nodes?|drain|evict\w*|maxunavailable|minavailable|replicas?)\b/,
+      /\b(k8s|kubernetes|pods?|nodes?|drain|evict\w*|replicas?)\b[^.]{0,80}\bpdb\b/,
+      /\brolling (deploy|update)\b[^.]{0,80}\b(kubernetes|pods?|502|prestop|endpointslice)\b/,
+    ],
+    requires: [
+      { slug: "pod-disruption-budget-autoscaling", severity: "critical", coveredBy: [/pod disruption budget|\bpdb\b.*(maxunavailable|minavailable)/, /topologyspreadconstraints|spread across (availability )?zones/, /stabilizationwindowseconds|scale[- ]down stabilization/], riskIfOmitted: "Cluster node drains without a non-blocking PDB can evict all replicas simultaneously, while a zero-disruption PDB deadlocks maintenance.", constraintToAdd: "Attach a non-blocking PodDisruptionBudget (e.g. maxUnavailable: 1) with multi-AZ topology spread constraints and damped HPA scale-down.", acceptanceCriterion: "Node-pool drains maintain minimum healthy replicas across AZs without deadlocking upgrades." },
+      { slug: "connection-draining-zero-downtime-deploy", severity: "recommended", coveredBy: [/\bprestop\b.*(sleep|hook|wait)/, /endpointslice propagation|deregistration delay/, /terminationgraceperiodseconds.*drain|goaway/], riskIfOmitted: "Closing listeners immediately on SIGTERM without a PreStop sleep drops requests still arriving while kube-proxy and load balancers deregister the pod.", constraintToAdd: "Add a 10-15 s PreStop sleep before SIGTERM draining, ensure PID-1 signal handling, and set terminationGracePeriodSeconds above PreStop plus max request timeout.", acceptanceCriterion: "Continuous load testing across a rolling deploy records zero 502 or connection-reset errors." },
+    ],
+  },
+  {
+    id: "sys-multi-region-dr",
+    concept: "disaster recovery, RPO/RTO & regional failover",
+    when: [/\bdisaster recovery\b|\bdr plan\b/, /\brpo\b.*\brto\b|\brto\b.*\brpo\b/, /\bregional failover\b|\bmulti[- ]region\b.*\b(failover|outage|standby|active[- ]active)\b/],
+    requires: [
+      { slug: "disaster-recovery-rpo-rto-game-days", severity: "critical", coveredBy: [/\bgame day|\bfailover drill/, /automated (backup )?restore (test|verification)/, /cross[- ]account immutable backups?|worm object lock/], riskIfOmitted: "Untested backups and paper DR plans routinely fail during real disasters on missing KMS keys, drifted configs, or unexpected restore times.", constraintToAdd: "Define explicit RPO/RTO tiers, keep immutable cross-account backups, automate restore verification, and run quarterly regional failover game days.", acceptanceCriterion: "Automated restore tests and quarterly failover drills empirically meet the declared RPO and RTO targets." },
+    ],
+  },
+  {
+    id: "sys-trace-sampling",
+    concept: "distributed trace sampling pipeline",
+    when: [/\b(head[- ]based|tail[- ]based|trace|span)\s+sampl(ing|er)\b/, /\bopentelemetry\b.*\bsampl(ing|er|e rate)\b/],
+    requires: [
+      { slug: "tail-based-vs-head-based-sampling", severity: "critical", coveredBy: [/\btail[- ]based sampl/, /keep 100% of (errors?|5xx|slow)/, /trace_id.*consistent hash|load[- ]balancing exporter/], riskIfOmitted: "Low-rate uniform head-based sampling drops 95-99% of rare 5xx errors and p99.9 latency outliers before request outcomes are known.", constraintToAdd: "Route spans by trace_id consistent hashing into tail-sampling collectors that retain 100% of errors and slow outliers plus weighted baseline samples.", acceptanceCriterion: "100% of 5xx and high-latency traces are retained intact while healthy traffic is dynamically downsampled with recorded sample_rate." },
+    ],
+  },
+  {
+    id: "sys-secret-lifecycle",
+    concept: "static cloud credentials & secret rotation",
+    when: [/\bstatic (aws|gcp|cloud|iam) (access )?keys?\b/, /\bsecret rotation\b|\brotate (the )?(database|db) password\b/, /\b(github actions|ci pipeline)\b.*\b(aws|gcp|iam) (access )?(key|secret|credentials?)\b/],
+    requires: [
+      { slug: "secret-rotation-short-lived-credentials", severity: "critical", coveredBy: [/\boidc\b.*(federat|sts|workload identity|role)/, /dual[- ](secret|slot|version) (overlap|rotation)/, /short[- ]lived (dynamic )?(credentials?|leases?|tokens?)/], riskIfOmitted: "Long-lived static keys leak into CI logs or images, and single-slot password rotation without overlap causes immediate auth outages across running pods.", constraintToAdd: "Replace static cloud keys with OIDC workload federation and short-lived dynamic leases, and rotate unavoidable secrets automatically using dual active slots.", acceptanceCriterion: "CI and workloads use short-lived federated tokens or automated dual-slot secret rotation with zero auth downtime." },
+    ],
+  },
+  {
+    id: "sys-object-store-cas",
+    concept: "concurrent object storage manifest updates",
+    when: [/\b(s3|gcs|object stor(age|e))\b.*\b(manifest|concurrent (write|put)|overwrite|etag|if-match|if-none-match)\b/],
+    requires: [
+      { slug: "object-storage-eventual-consistency-etags", severity: "critical", coveredBy: [/\bif-match\b|\bif-none-match\b/, /conditional (put|write)/, /etag (cas|compare-and-swap|check)/], riskIfOmitted: "Concurrent blind PUTs to a shared S3/GCS manifest silently overwrite each other under last-writer-wins semantics.", constraintToAdd: "Guard concurrent object commits with If-None-Match: * for immutable version files or If-Match ETag conditional writes with rebase-and-retry on 412.", acceptanceCriterion: "Concurrent writers targeting the same object key never lose updates; losing writers receive 412 and rebase cleanly." },
+    ],
+  },
+  {
+    id: "sys-cloud-egress-finops",
+    concept: "cloud network egress, NAT Gateway & FinOps unit cost",
+    when: [/\bnat gateway\b.*\b(s3|dynamodb|egress|cost|bill|traffic)\b/, /\bcross[- ]az\b.*\b(transfer|egress|cost|bill|traffic)\b/, /\bcloud (finops|egress cost|unit economics)\b/],
+    requires: [
+      { slug: "cloud-finops-egress-unit-economics", severity: "recommended", coveredBy: [/vpc (gateway )?endpoints?/, /topology[- ]aware (routing|hints)|zone[- ]aware (lb|routing)|rack[- ]aware/, /unit cost per|cost per (1,?000|1k|million|tenant)/], riskIfOmitted: "Routing S3/DynamoDB traffic through NAT Gateways and blind cross-AZ chatter quietly inflate cloud bills by 20-40%.", constraintToAdd: "Use VPC Gateway Endpoints for S3/DynamoDB, enable topology/zone-aware AZ routing, and track unit cost per 1,000 requests or active tenant.", acceptanceCriterion: "Internal storage traffic bypasses NAT Gateways via VPC endpoints, cross-AZ chatter stays local during healthy operation, and unit cost is dashboarded." },
+    ],
+  },
 ];
 
 // ───────────────────────────── Anti-pattern signatures ─────────────────────────────
@@ -910,6 +1210,8 @@ export interface AntiPatternSignature {
   ignoreNegation?: boolean;
   /** When set, at least one of these AUDIT_RULES IDs must be detected for this signature to fire. */
   requiresAnyRule?: readonly string[];
+  /** When set, skip a match when an affirmed (non-negated) clause in the same sentence states the safeguard. */
+  unlessSentenceAffirms?: RegExp;
 }
 
 /**
@@ -972,4 +1274,46 @@ export const ANTI_PATTERN_SIGNATURES: readonly AntiPatternSignature[] = [
   { slug: 'graceful-shutdown-connection-draining', pattern: /without draining in-flight/, risk: 'Exiting without draining in-flight requests causes 502 errors during deploys.', fix: 'Fail readiness probes first and drain in-flight requests before shutdown.', ignoreNegation: true },
   { slug: 'multi-tenant-noisy-neighbor-isolation', pattern: /single unbounded fifo queue/, risk: 'A single bursty tenant in a shared unbounded queue starves all other tenants.', fix: 'Enforce per-tenant concurrency quotas, fair scheduling, or isolated pools.' },
   { slug: 'multi-tenant-noisy-neighbor-isolation', pattern: /no per-tenant quotas/, risk: 'Shared multi-tenant workers without per-tenant quotas allow noisy neighbors to starve others.', fix: 'Enforce per-tenant concurrency quotas, fair scheduling, or isolated pools.', ignoreNegation: true },
+  // Deepened flagship domains anti-patterns
+  { slug: "opportunity-sizing-tam-sam-som", pattern: /\b(capture|capturing|win|winning|get|getting|take|taking) (just |only )?\d+(\.\d+)?% of (the |a |an |this )?[a-z -]*market\b/, risk: "Claiming a small share of a headline market skips every serviceability and adoption assumption.", fix: "Build SOM bottom-up from countable reachable accounts, observed adoption and contract value." },
+  { slug: "human-in-the-loop-ux-handoff", pattern: /\b(?:without|with\s+no|no)\s+(?:any\s+|an?\s+)?(?:human\s+|manual\s+|human[- ]in[- ]the[- ]loop\s+)?(?:review(?:\s+queue)?|approval(?:\s+(?:step|queue|tier))?|confirmation|human[- ]in[- ]the[- ]loop)\b/, risk: "Irreversible AI actions run with no review tier, so one misread becomes a customer-facing incident.", fix: "Route irreversible or low-confidence actions to a designed review step; auto-apply only reversible, high-confidence ones.", ignoreNegation: true, requiresAnyRule: ["pm-ai-autonomy"] },
+  { slug: "human-in-the-loop-ux-handoff", pattern: /\bautomatically (send|sends|issue|issues|refund|refunds|delete|deletes)\b/, risk: "Irreversible AI actions run with no review tier, so one misread becomes a customer-facing incident.", fix: "Route irreversible or low-confidence actions to a designed review step; auto-apply only reversible, high-confidence ones.", requiresAnyRule: ["pm-ai-autonomy"], unlessSentenceAffirms: /\b(?:human[- ]in[- ]the[- ]loop|review\s+queue|approval\s+(?:step|queue|tier)|autonomy\s+tier|suggest(?:ion)?\s+mode)\b/i },
+  { slug: "xss-csp-trusted-types-sanitization", pattern: /dangerouslysetinnerhtml[^.]{0,60}(raw|directly|unsanitized|regex)|replace\(\/<script|script-src[^.]{0,60}unsafe-inline/, risk: "Inserting unsanitized or regex-stripped HTML into DOM sinks or enabling `unsafe-inline` in CSP leaves the application open to XSS.", fix: "Sanitize HTML with DOMPurify at the sink, enforce nonce-based Strict CSP without `unsafe-inline`, and enable Trusted Types." },
+  { slug: "request-race-abort-controller", pattern: /\bwithout\s+(?:an?\s+)?(?:abortcontroller|request\s+cancellation|cancel(?:ling|ing)?|abort(?:ing)?)\b/, risk: "Uncancelled search-as-you-type fetches race across the network and let slower stale responses overwrite newer results.", fix: "Debounce outbound queries and pass an AbortController signal that aborts prior in-flight requests on every change.", ignoreNegation: true, requiresAnyRule: ["fe-fetch-race-cancel"] },
+  { slug: "focus-trap-inert-modal-dialog", pattern: /leave(s|ing)?\s+background\s+buttons\s+focusable|modal\s+overlay\s+(with\s+a\s+div|backdrop)[^.]{0,60}leaving\s+background/, risk: "Custom div modals without `inert` or focus trapping let keyboard users tab into hidden background controls.", fix: "Use native `<dialog>.showModal()` or mark background roots `inert` and restore focus to the trigger on close." },
+  { slug: "focus-trap-inert-modal-dialog", pattern: /\bwithout\s+(?:an?\s+)?(?:inert|focus\s+trap(?:ping)?)\b/, risk: "Custom modals without `inert` or focus trapping let keyboard users tab into hidden background controls.", fix: "Use native `<dialog>.showModal()` or mark background roots `inert` and restore focus to the trigger on close.", ignoreNegation: true, requiresAnyRule: ["fe-modal-focus-trap"] },
+  { slug: "layout-shift-aspect-ratio-reservation", pattern: /dimensionless\s+`?<img>`?|inject(s|ing)?\s+(a\s+)?(promo|cookie|announcement)\s+banner\s+(above|at\s+the\s+top)/, risk: "Images without intrinsic dimensions and top banners injected after load shift visible content and fail CLS.", fix: "Set explicit width/height or CSS `aspect-ratio` on media and render banners as overlays or SSR-reserved slots." },
+  { slug: "layout-shift-aspect-ratio-reservation", pattern: /\bwithout\s+(?:explicit\s+)?width\s+or\s+height\b/, risk: "Images rendered without width or height shift layout when they load and fail CLS.", fix: "Set explicit width/height or CSS `aspect-ratio` on media and reserve async slot geometry.", ignoreNegation: true, requiresAnyRule: ["fe-cls-media-reservation"] },
+  { slug: "web-workers-off-main-thread", pattern: /parse\s+(a\s+)?(\d+\s*mb|large|huge)\s+(csv|json)\s+synchronous(ly)?\s+on\s+the\s+(browser\s+)?main\s+thread/, risk: "Parsing multi-megabyte files synchronously on the main thread freezes scrolling, typing, and clicks.", fix: "Move heavy file parsing into a Web Worker and pass binary payloads via Transferable ArrayBuffers." },
+  { slug: "websocket-sse-client-reconnection", pattern: /reconnect(s|ing)?\s+immediately\s+(in\s+a\s+)?fixed[- ]interval\s+(1[- ]?s|loop)|fixed\s+1[- ]?second\s+reconnect\s+loop/, risk: "Synchronized fixed-interval WebSocket reconnects hammer the backend in a thundering herd after every deploy.", fix: "Use capped exponential backoff with full jitter, heartbeats, and cursor replay on reconnect." },
+  { slug: "error-boundaries-graceful-recovery", pattern: /single\s+root[- ]only\s+error\s+boundary/, risk: "A single root-only error boundary lets one crashing secondary widget white-screen the entire page.", fix: "Isolate routes and risky widgets in granular Error Boundaries with `resetKeys`, Retry fallbacks, and error telemetry." },
+  { slug: "error-boundaries-graceful-recovery", pattern: /\bwithout\s+(?:any\s+)?error\s+boundar(y|ies)\b/, risk: "Missing error boundaries let one crashing secondary widget white-screen the entire page.", fix: "Isolate routes and risky widgets in granular Error Boundaries with `resetKeys`, Retry fallbacks, and error telemetry.", ignoreNegation: true },
+  { slug: "ime-composition-keyboard-handling", pattern: /submit(s|ting)?\s+on\s+bare\s+enter\s+directly/, risk: "Triggering send/submit on bare Enter breaks Japanese, Chinese, and Korean IME confirmation.", fix: "Ignore Enter while `event.isComposing || event.keyCode === 229` is true." },
+  { slug: "ime-composition-keyboard-handling", pattern: /\bwithout\s+checking\s+(?:iscomposing|composition(?:\s+state)?)\b/, risk: "Triggering send/submit on Enter without checking `isComposing` breaks Japanese, Chinese, and Korean IME confirmation.", fix: "Ignore Enter while `event.isComposing || event.keyCode === 229` is true.", ignoreNegation: true },
+  { slug: "multi-tenant-row-level-security", pattern: /where\s+tenant_id\s+in\s+application\s+code\s+only|session[- ]level\s+set\s+app\.tenant_id\s+(through|behind)\s+pgbouncer/, risk: "Relying only on application WHERE filters or session-level tenant settings behind a transaction pooler leaks customer data across tenants.", fix: "Enable FORCE ROW LEVEL SECURITY with SET LOCAL app.tenant_id inside each transaction under a non-owner role." },
+  { slug: "multi-tenant-row-level-security", pattern: /\bwithout\s+(?:enabling\s+)?(?:postgres\s+)?(?:rls|row[- ]level\s+security)\b/, risk: "Omitting forced Postgres RLS lets any query that misses a WHERE filter leak customer data across tenants.", fix: "Enable FORCE ROW LEVEL SECURITY with SET LOCAL app.tenant_id inside each transaction under a non-owner role.", ignoreNegation: true },
+  { slug: "jwt-validation-revocation-pitfalls", pattern: /trust(s|ing)?\s+the\s+(jwt\s+)?alg\s+header|skip(s|ping)?\s+(the\s+)?(aud|audience)\s+check/, risk: "Trusting the token alg header or skipping audience checks enables forged or cross-service token replay.", fix: "Pin an algorithm allowlist, verify JWKS signatures plus iss/aud/exp claims, and keep access tokens short-lived with a jti denylist." },
+  { slug: "jwt-validation-revocation-pitfalls", pattern: /\bwithout\s+verifying\s+(?:the\s+)?(?:jwt|token|signature)\b|\bwith\s+no\s+(?:token\s+|jwt\s+)?revocation\b/, risk: "Decoding JWTs without verifying signatures or issuing non-revocable long-lived tokens enables forged or stolen token replay.", fix: "Verify JWKS signatures with a pinned algorithm allowlist and keep access tokens short-lived with a jti denylist.", ignoreNegation: true, requiresAnyRule: ["be-jwt-oauth-auth"] },
+  { slug: "ssrf-egress-allowlist-defense", pattern: /block(s|ing)?\s+(the\s+)?strings?\s+localhost\s+and\s+169\.254|fetch(es|ing)?\s+(the\s+)?(user|customer)[- ]supplied\s+url\s+directly/, risk: "String blocklists or direct server fetches of user-supplied URLs are bypassed by DNS rebinding and redirects to reach internal services and 169.254.169.254.", fix: "Resolve DNS once, reject private/link-local IPs, connect to the checked IP through an isolated egress proxy, and require IMDSv2." },
+  { slug: "ssrf-egress-allowlist-defense", pattern: /\bwithout\s+re[- ]validat(?:ing|e)\s+redirects?\b/, risk: "Following redirects without re-validating destination IPs lets attackers pivot into internal VPC services or 169.254.169.254.", fix: "Re-validate every redirect hop against private/link-local CIDR blocks through an isolated egress proxy.", ignoreNegation: true, requiresAnyRule: ["be-ssrf-user-urls"] },
+  { slug: "double-entry-ledger-immutability", pattern: /update\s+wallets\s+set\s+balance\s*=\s*balance\s*[+-]|mutable\s+balance\s+column|store\s+(money|balances?)\s+as\s+float/, risk: "Updating a mutable balance column in place or storing money as float causes silent balance drift and destroys auditability.", fix: "Record immutable zero-sum double-entry transactions in integer minor units and post reversing entries for corrections." },
+  { slug: "async-job-202-accepted-polling", pattern: /hold(s|ing)?\s+the\s+http\s+(request|connection)\s+open\s+for\s+(\d+\s+minutes|several\s+minutes)|synchronously\s+generate\s+the\s+\d+[- ]?(minute|second)\s+csv\s+export/, risk: "Running multi-minute exports synchronously hits gateway timeouts and triggers duplicate retries that saturate API workers.", fix: "Persist the job durably with an idempotency key, return 202 Accepted with a status resource, and process in background workers." },
+  { slug: "dead-letter-queue-poison-pill", pattern: /\binfinite\s+retr(y|ies)\b|\bretry\s+failed\s+messages?\s+forever\b/, risk: "Retrying poison messages forever burns worker capacity and stalls ordered partitions or FIFO groups.", fix: "Configure maxReceiveCount to route poison messages to a monitored DLQ with error context and a rate-limited redrive tool." },
+  { slug: "dead-letter-queue-poison-pill", pattern: /\b(?:without\s+a|with\s+no)\s+(?:dead[- ]letter\s+queue|dlq)\b/, risk: "Processing queues without a DLQ lets malformed messages stall partitions or burn worker capacity indefinitely.", fix: "Configure maxReceiveCount to route poison messages to a monitored DLQ with error context and a rate-limited redrive tool.", ignoreNegation: true },
+  { slug: "scheduled-cron-distributed-locking", pattern: /\bcron\s+(job|task)\s+in\s+every\s+(pod|replica)\b|\buncoordinated\s+cron\s+across\s+replicas\b/, risk: "Running an uncoordinated cron expression in every pod duplicates scheduled side effects by the replica count.", fix: "Claim each slot via a unique (job_name, scheduled_for) run-ledger row so only one replica executes it." },
+  { slug: "request-body-size-streaming-limits", pattern: /\bbuffer(s|ing)?\s+the\s+(entire|whole)\s+upload\s+in\s+memory\b|\bprox(y|ies|ying)\s+multi[- ]gigabyte\s+(files|uploads)\s+through\s+api\s+servers\b/, risk: "Buffering unbounded uploads in API memory or proxying multi-GB files through app servers triggers OOM kills and worker starvation.", fix: "Enforce gateway and per-route 413 limits, stream bounded uploads, and direct large files to object storage via presigned URLs." },
+  { slug: "split-brain-quorum-fencing", pattern: /two[- ]node active[- ]passive[^.]{0,60}heartbeat/, risk: "A two-node active-passive heartbeat pair without quorum lets both nodes think they are primary and corrupt shared storage.", fix: "Elect leaders via a majority quorum and validate a strictly increasing fencing token atomically inside storage." },
+  { slug: "split-brain-quorum-fencing", pattern: /\bwithout\s+(?:a\s+)?(?:monotonic\s+)?fencing\s+token\b/, risk: "An unfenced TTL lock lets a paused old leader wake up and corrupt shared storage.", fix: "Elect leaders via a majority quorum and validate a strictly increasing fencing token atomically inside storage.", ignoreNegation: true },
+  { slug: "kubernetes-requests-limits-oomkill", pattern: /omit(ting)? (all )?(resource )?requests and limits|besteffort qos|tight cpu limit(s)?[^.]{0,60}latency[- ]sensitive|jvm -xmx[^.]{0,60}equal(s| to)? (100% of )?(the )?container memory limit/, risk: "BestEffort pods get evicted first, zero off-heap headroom triggers OOMKill 137, and tight CPU limits cause Linux CFS throttling spikes.", fix: "Set memory request == limit with runtime heap capped at 75-85%, set accurate CPU requests, and avoid tight CPU limits on latency-sensitive APIs." },
+  { slug: "pod-disruption-budget-autoscaling", pattern: /minavailable:\s*100%|maxunavailable:\s*0\b/, risk: "100% minAvailable or 0 maxUnavailable deadlocks cluster upgrades and voluntary node drains.", fix: "Configure a non-blocking PDB (such as maxUnavailable: 1) paired with multi-AZ topology spread constraints." },
+  { slug: "pod-disruption-budget-autoscaling", pattern: /\bwithout\s+(?:a\s+|any\s+)?(?:pod\s+disruption\s+budget|pdb)\b/, risk: "Missing PDBs let node drains evict all replicas at once.", fix: "Configure a non-blocking PDB (such as maxUnavailable: 1) paired with multi-AZ topology spread constraints.", ignoreNegation: true, requiresAnyRule: ["sys-k8s-disruption-drain"] },
+  { slug: "disaster-recovery-rpo-rto-game-days", pattern: /same cloud account[^.]{0,60}mutable backups?/, risk: "Same-account mutable backups can be encrypted or deleted alongside production during an account compromise.", fix: "Store immutable cross-account backups, automate restore verification, and rehearse regional failover in quarterly game days." },
+  { slug: "disaster-recovery-rpo-rto-game-days", pattern: /\b(?:never\s+(?:tested|drilled|verified)\s+(?:a\s+)?(?:real\s+)?(?:backup\s+)?(?:restore|failover)|without\s+ever\s+(?:testing|drilling|running)\s+(?:a\s+)?(?:restore|failover))\b/, risk: "Untested DR plans and backups routinely fail during real regional disasters.", fix: "Automate backup restore verification and rehearse regional failover in quarterly game days.", ignoreNegation: true },
+  { slug: "tail-based-vs-head-based-sampling", pattern: /uniform [1-5]% head[- ]based sampl|head[- ]based random sampl[^.]{0,60}(drop|miss|rare)|round[- ]robin[^.]{0,60}tail[- ]sampl/, risk: "Low-rate uniform head sampling discards nearly all rare 5xx errors, and round-robin routing splits traces across tail collectors.", fix: "Use trace_id consistent hashing into tail-sampling collectors that retain 100% of errors and slow outliers." },
+  { slug: "secret-rotation-short-lived-credentials", pattern: /long[- ]lived static (aws|gcp|iam) (access )?key|overwrite (a |the )?single (shared )?(db|database) password in place/, risk: "Static cloud keys risk persistent compromise if leaked, and single-slot in-place password rotation breaks running pods immediately.", fix: "Adopt OIDC workload federation for short-lived tokens and automated dual-slot overlap rotation for unavoidable secrets." },
+  { slug: "secret-rotation-short-lived-credentials", pattern: /\bwithout\s+(?:a\s+)?dual[- ](?:secret|slot)\s+overlap\b/, risk: "Single-slot password rotation without overlap breaks running pods immediately.", fix: "Use automated dual-slot overlap rotation for unavoidable secrets.", ignoreNegation: true },
+  { slug: "object-storage-eventual-consistency-etags", pattern: /\bblind\s+puts?\b|\bblind\s+put\s+calls?\b/, risk: "Concurrent blind PUTs to a shared object manifest silently lose updates under last-writer-wins semantics.", fix: "Use If-None-Match: * for versioned manifests or If-Match ETag conditional PUTs with retry on 412.", requiresAnyRule: ["sys-object-store-cas"] },
+  { slug: "object-storage-eventual-consistency-etags", pattern: /\bwithout\s+(?:if-match|conditional\s+(?:put|write|check))\b/, risk: "Concurrent object writes without conditional ETag checks silently lose updates.", fix: "Use If-None-Match: * for versioned manifests or If-Match ETag conditional PUTs with retry on 412.", ignoreNegation: true, requiresAnyRule: ["sys-object-store-cas"] },
+  { slug: "cloud-finops-egress-unit-economics", pattern: /route(s|d|ing)? (all )?(s3|dynamodb) traffic through (a )?nat gateway/, risk: "Sending high-volume S3 or DynamoDB traffic through NAT Gateways adds steep per-GB data processing fees unnecessarily.", fix: "Attach free VPC Gateway Endpoints for S3/DynamoDB and enable zone-aware routing for east-west cluster traffic." },
+  { slug: "cloud-finops-egress-unit-economics", pattern: /\bwithout\s+vpc\s+(?:gateway\s+)?endpoints?\b/, risk: "Skipping VPC Gateway Endpoints routes S3/DynamoDB traffic through NAT Gateways at steep per-GB cost.", fix: "Attach free VPC Gateway Endpoints for S3/DynamoDB and enable zone-aware routing for east-west cluster traffic.", ignoreNegation: true },
 ];

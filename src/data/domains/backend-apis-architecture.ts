@@ -298,7 +298,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "next page skips records"
     ],
     companionTerms: ["n-plus-one-query-problem", "api-versioning-backward-compatibility"],
-    relatedTerms: ["cursor-vs-offset-pagination", "rest-graphql-rpc-tradeoffs", "client-cache-stale-while-revalidate", "virtualized-list-windowing"],
+    relatedTerms: ["cursor-vs-offset-pagination", "rest-graphql-rpc-tradeoffs", "client-cache-stale-while-revalidate", "virtualized-list-windowing", "http-caching-etag-conditional-requests"],
     promptRule: "Paginate list endpoints with keyset predicates on a unique, indexed sort key and return opaque cursors.",
     promptAvoid: "OFFSET on large or live tables, and sorts without a unique tiebreaker.",
     demoConfig: {
@@ -569,7 +569,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "requests waiting for a db connection"
     ],
     companionTerms: ["graceful-shutdown-connection-draining", "load-shedding-admission-control"],
-    relatedTerms: ["connection-pool-exhaustion-elt", "n-plus-one-query-problem", "optimistic-vs-pessimistic-locking", "backpressure"],
+    relatedTerms: ["connection-pool-exhaustion-elt", "n-plus-one-query-problem", "optimistic-vs-pessimistic-locking", "backpressure", "read-replica-routing-staleness"],
     promptRule: "Budget database connections fleet-wide, keep per-process pools small with checkout timeouts, and add a transaction pooler for many replicas or serverless.",
     promptAvoid: "large per-pod pools, per-request connections and holding connections across external calls.",
     demoConfig: {
@@ -1577,6 +1577,2957 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
             ]
           },
           reconciliationNote: "Swapping the payment provider means one new adapter, and domain tests run against in-memory fakes in milliseconds."
+        }
+      ]
+    }
+  },
+  {
+    slug: "saga-orchestration-vs-choreography",
+    term: "Sagas: Orchestration vs. Choreography",
+    aka: ["saga pattern", "compensating transactions", "orchestrated saga", "choreographed saga", "process manager"],
+    domain: "backend-apis-architecture",
+    short: "Split a cross-service transaction into local steps with compensations, run by an orchestrator or by events.",
+    definition: "A saga replaces one distributed transaction with a sequence of local transactions, one per service, where each step has a compensating action that semantically undoes it if a later step fails. In choreography each service reacts to the previous service's event and emits its own, so no component owns the whole flow; in orchestration a single coordinator, often a durable workflow engine, tells each participant what to do and records progress. Sagas give up isolation: other requests can see intermediate states such as a reserved-but-unpaid order, so steps need pending statuses, semantic locks or commutative updates. Compensations must be idempotent and retryable, because a compensation that fails leaves the business in a state no single database can roll back.",
+    voiceLineage: {
+      primaryVoice: "Martin Fowler · Microservice Workflows",
+      voiceId: "ousterhout-fowler",
+      traditionNote: "Follows the microservices practice of keeping each service's data private and coordinating cross-service business processes explicitly instead of hiding them behind distributed locks."
+    },
+    typicalValues: [
+      "Three to eight steps per saga; past that, an orchestrator is easier to reason about than a chain of events.",
+      "Each step and compensation retried with backoff for minutes to hours before escalating to a human work queue.",
+      "Saga state persisted per instance with a correlation id, current step and a status such as PENDING, COMPENSATING or DONE."
+    ],
+    implementationNotes: [
+      "Order steps so the hardest action to undo (charging a card, shipping goods) runs last, after every reversible reservation has succeeded.",
+      "Give every step and compensation an idempotency key derived from the saga id and step name so retries are safe.",
+      "Model intermediate states explicitly (PENDING_PAYMENT) and make readers and other writers respect them as semantic locks.",
+      "Move to an orchestrator once more than a few services take part or support needs to see where each instance is stuck."
+    ],
+    antiPatterns: [
+      "Treating a compensation as a database rollback and assuming nobody observed the intermediate state.",
+      "Choreography across many services with no single place that shows where a given order is stuck.",
+      "Compensations that are not idempotent, so a retried refund pays the customer twice.",
+      "Holding a distributed lock across services for the whole saga, which brings back the coupling sagas exist to remove."
+    ],
+    triggerPhrases: [
+      "transaction across multiple microservices",
+      "how do we roll back across services",
+      "compensating transaction",
+      "order stuck between payment and inventory",
+      "saga orchestration or choreography",
+      "distributed transaction without two phase commit"
+    ],
+    companionTerms: ["two-phase-commit-vs-outbox", "idempotent-consumer-inbox-pattern"],
+    relatedTerms: ["transactional-outbox-relay", "api-idempotency-keys", "cqrs-read-write-separation", "dual-write-inconsistency"],
+    promptRule: "Model cross-service workflows as sagas with idempotent steps and compensations, explicit pending states, and an orchestrator once the flow spans more than a few services.",
+    promptAvoid: "distributed locks or 2PC across services, and compensations that assume nobody saw the intermediate state.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four ways to coordinate a checkout that reserves stock, charges a card and books shipping across services. Pick a workflow shape to see which coordination style fits.",
+      axes: ["Flow visibility", "Service decoupling", "Ease of adding steps", "Operational simplicity"],
+      options: [
+        { id: "choreography", label: "Choreography (services react to events)", scores: [30, 90, 40, 75], bestFor: "Two or three services in a stable, linear flow owned by one team.", avoidWhen: "The flow branches, changes often or needs a per-instance status view." },
+        { id: "orchestrator", label: "Orchestrator service with saga table", scores: [85, 60, 80, 60], bestFor: "Checkout, onboarding or payout flows across several services where support must see each instance's step.", avoidWhen: "A trivial two-step reaction where a coordinator is pure overhead." },
+        { id: "workflow-engine", label: "Durable workflow engine", scores: [95, 55, 90, 35], bestFor: "Long-running flows with timers, human approvals and retries measured in days.", avoidWhen: "The team cannot operate another stateful platform." },
+        { id: "two-phase", label: "Distributed 2PC (XA)", scores: [70, 10, 30, 20], bestFor: "Two databases in one trust domain that both support XA and need strict atomicity.", avoidWhen: "Any step is another team's service or a vendor API, which cannot join a 2PC." }
+      ],
+      presets: [
+        { id: "two-services", label: "Two services, linear flow", recommendedOptionId: "choreography", rationale: "One event and one reaction; services stay independent and there is nothing extra to run." },
+        { id: "checkout", label: "Checkout across five services", recommendedOptionId: "orchestrator", rationale: "One place records each order's step and drives compensations, without adopting a new platform." },
+        { id: "payouts", label: "Payouts with multi-day approvals", recommendedOptionId: "workflow-engine", rationale: "Durable timers and per-step history matter more than running one more system." }
+      ]
+    }
+  },
+  {
+    slug: "two-phase-commit-vs-outbox",
+    term: "Two-Phase Commit vs. Transactional Outbox",
+    aka: ["2PC", "XA transactions", "atomic commitment", "distributed commit", "outbox instead of 2PC"],
+    domain: "backend-apis-architecture",
+    short: "2PC commits several resources atomically but blocks on its coordinator; an outbox commits locally and delivers later.",
+    definition: "Two-phase commit asks every participant to prepare, durably promising it can commit, and then has a coordinator broadcast commit or abort, so all resources change atomically or none do. The price is blocking: a participant that has prepared cannot decide on its own, so if the coordinator crashes after prepare, locks stay held until it recovers, and every participant must speak the same XA-style protocol. The transactional outbox avoids distributed commit by writing the business change and the message in one local database transaction and delivering the message later, at least once. Most service architectures choose the outbox plus idempotent consumers, trading strict atomicity for availability and for independence from brokers and third-party APIs that cannot join a 2PC anyway.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Atomic Commitment",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Draws on the distributed-data view that atomic commitment across nodes is a consensus problem with real availability costs, so most systems do better with local atomicity plus reliably derived messages."
+    },
+    typicalValues: [
+      "2PC adds at least two extra network round trips and a forced log write per participant to every commit.",
+      "In-doubt transactions after a coordinator crash can hold row locks for minutes to hours until recovery.",
+      "Outbox delivery lag of roughly 100 ms to a few seconds, with consumers deduplicating on event id."
+    ],
+    implementationNotes: [
+      "Reserve 2PC for resources inside one trust domain that support it natively, such as two databases under one transaction manager.",
+      "If you use 2PC, alert on prepared-but-unresolved transactions (pg_prepared_xacts in Postgres).",
+      "With an outbox, give each event a stable id and make every consumer idempotent, since delivery is at least once.",
+      "Treat third-party APIs such as payment processors as saga steps with idempotency keys; they cannot take part in 2PC."
+    ],
+    antiPatterns: [
+      "Assuming a broker publish and a database commit are atomic without either 2PC or an outbox.",
+      "Enabling max_prepared_transactions and leaving orphaned prepared transactions that hold locks and block vacuum.",
+      "Running 2PC across services owned by different teams, tying their availability to the slowest participant.",
+      "Adopting an outbox but leaving consumers non-idempotent, so at-least-once delivery becomes duplicate side effects."
+    ],
+    triggerPhrases: [
+      "two phase commit across services",
+      "xa transaction with kafka",
+      "atomically update the database and send a message",
+      "distributed transaction coordinator",
+      "prepared transactions stuck",
+      "do we need 2pc"
+    ],
+    companionTerms: ["transactional-outbox-relay", "saga-orchestration-vs-choreography"],
+    relatedTerms: ["outbox-pattern", "dual-write-inconsistency", "exactly-once-semantics", "idempotent-consumer-inbox-pattern", "raft-consensus-leader-election"],
+    promptRule: "Prefer a local transaction plus transactional outbox and idempotent consumers over 2PC; use 2PC only inside one trust domain and monitor in-doubt transactions.",
+    promptAvoid: "2PC across team-owned services or vendor APIs, and assuming a commit plus publish is atomic.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "An order service that must update its database and notify billing. 2PC blocks everyone when its coordinator dies; the outbox keeps taking orders and catches up later.",
+      nodes: [
+        { id: "svc", label: "order service", layer: "Service" },
+        { id: "coord", label: "transaction coordinator", layer: "Coordinator", defaultLatencyMs: 15 },
+        { id: "db", label: "orders database", layer: "Postgres", defaultLatencyMs: 8 },
+        { id: "relay", label: "outbox relay", layer: "Worker", defaultLatencyMs: 200 },
+        { id: "mq", label: "message broker", layer: "Broker" },
+        { id: "consumer", label: "billing consumer", layer: "Consumer" }
+      ],
+      edges: [
+        { from: "svc", to: "coord" },
+        { from: "svc", to: "db" },
+        { from: "coord", to: "db" },
+        { from: "coord", to: "mq" },
+        { from: "db", to: "relay" },
+        { from: "relay", to: "mq" },
+        { from: "mq", to: "consumer" }
+      ],
+      scenarios: [
+        {
+          id: "2pc-ok",
+          label: "2PC, all participants healthy",
+          nodeStates: { svc: "healthy", coord: "healthy", db: "healthy", relay: "skipped", mq: "healthy", consumer: "healthy" },
+          summaryMetric: { label: "Extra work per commit", value: "2 round trips + a log flush per participant" },
+          explanation: "Prepare and commit both succeed, so the database row and the message appear together, at the cost of slower commits."
+        },
+        {
+          id: "2pc-coord-crash",
+          label: "Coordinator crashes after prepare",
+          nodeStates: { svc: "degraded", coord: "failed", db: "degraded", relay: "skipped", mq: "degraded", consumer: "skipped" },
+          summaryMetric: { label: "Order rows locked while in doubt", value: "until the coordinator recovers" },
+          explanation: "Both participants voted yes and must wait; neither may commit or abort alone, so locked order rows stall every checkout that touches them."
+        },
+        {
+          id: "outbox",
+          label: "Local commit + outbox relay",
+          nodeStates: { svc: "healthy", coord: "skipped", db: "healthy", relay: "healthy", mq: "healthy", consumer: "healthy" },
+          summaryMetric: { label: "Locks held across systems", value: "0" },
+          explanation: "The order and its event row commit in one local transaction; the relay publishes afterwards and billing dedupes on event id."
+        },
+        {
+          id: "outbox-broker-down",
+          label: "Broker down for 10 minutes, with outbox",
+          nodeStates: { svc: "healthy", coord: "skipped", db: "healthy", relay: "degraded", mq: "failed", consumer: "skipped" },
+          summaryMetric: { label: "Orders accepted during the outage", value: "all; events delivered after recovery" },
+          explanation: "Checkout keeps committing; unsent outbox rows accumulate and drain once the broker returns."
+        }
+      ]
+    }
+  },
+  {
+    slug: "serializable-vs-snapshot-isolation",
+    term: "Serializable vs. Snapshot Isolation",
+    aka: ["write skew", "repeatable read anomalies", "serializable snapshot isolation", "transaction isolation levels", "serialization failure retry"],
+    domain: "backend-apis-architecture",
+    short: "Snapshot isolation still allows write skew; serializable prevents it but makes clients retry serialization failures.",
+    definition: "Snapshot isolation gives each transaction a consistent snapshot of the database as of its start, which prevents dirty reads, non-repeatable reads and lost updates on the same row, and is what Postgres calls REPEATABLE READ. It still permits write skew: two transactions read an overlapping set of rows, each decides from what it read, and each writes a different row, so a rule such as at least one doctor on call breaks even though neither transaction saw anything wrong. Serializable isolation, which Postgres implements as serializable snapshot isolation, detects these read-write dependency cycles and aborts one transaction with SQLSTATE 40001. Using it correctly means wrapping every transaction in a retry loop, keeping transactions short and accepting a modest abort rate under contention.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Transaction Isolation",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Reflects the distributed-data tradition of naming concurrency anomalies precisely, so engineers choose an isolation level by the invariants they must protect rather than by the database default."
+    },
+    typicalValues: [
+      "Postgres and Oracle default to READ COMMITTED; MySQL InnoDB defaults to REPEATABLE READ.",
+      "Serializable abort rates well under 1% for short OLTP transactions, rising sharply for long transactions on hot rows.",
+      "Serialization failures retried 3–5 times with jittered backoff before an error reaches the user."
+    ],
+    implementationNotes: [
+      "List the invariants that span rows (on-call coverage, unique booking slots, spending limits) and protect each with SERIALIZABLE, a constraint or an explicit lock.",
+      "Wrap serializable transactions in a helper that replays the whole transaction on SQLSTATE 40001 and 40P01.",
+      "Prefer a unique, exclusion or check constraint when it can express the invariant; it is cheaper than a stricter isolation level.",
+      "Materialize the conflict when needed: lock a shared parent row with SELECT … FOR UPDATE so concurrent writers serialize on it."
+    ],
+    antiPatterns: [
+      "Assuming REPEATABLE READ prevents every race because it prevents lost updates.",
+      "Turning on SERIALIZABLE without a retry loop, so users see sporadic 500 errors under contention.",
+      "Check-then-insert logic for unique bookings with neither a constraint nor a lock.",
+      "Serializable transactions that span external API calls, inflating the abort rate."
+    ],
+    triggerPhrases: [
+      "two users booked the same slot",
+      "write skew",
+      "race condition between two transactions",
+      "could not serialize access due to read/write dependencies",
+      "which isolation level should we use",
+      "invariant broken under concurrency",
+      "repeatable read",
+      "concurrent transactions"
+    ],
+    companionTerms: ["optimistic-vs-pessimistic-locking", "advisory-locks-fencing-tokens"],
+    relatedTerms: ["read-after-write-consistency", "double-entry-ledger-immutability", "api-idempotency-keys", "exactly-once-semantics"],
+    promptRule: "Name each multi-row invariant and protect it with a constraint, an explicit row lock, or SERIALIZABLE plus a retry loop on SQLSTATE 40001.",
+    promptAvoid: "assuming snapshot or repeatable-read isolation prevents write skew, and serializable without retries.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Alice and Bob are both on call for shift 42 and both ask to go off call at the same moment. The rule is that at least one doctor stays on call.",
+      leftTable: {
+        name: "on_call (shift 42, before)",
+        columns: ["doctor", "on_call"],
+        rows: [
+          ["alice", "yes"],
+          ["bob", "yes"]
+        ]
+      },
+      modes: [
+        {
+          id: "read-committed",
+          label: "READ COMMITTED (default)",
+          sqlSnippet: "-- T1 (alice) and T2 (bob) run concurrently\nBEGIN;\nSELECT count(*) FROM on_call WHERE on_call; -- both see 2\nUPDATE on_call SET on_call = false WHERE doctor = :me;\nCOMMIT;",
+          outputColumns: ["doctor", "on_call"],
+          outputRows: [
+            ["alice", "no"],
+            ["bob", "no"]
+          ],
+          status: "error",
+          metricReadout: { label: "Doctors on call after both commit", value: "0 (rule broken)" },
+          highlightRows: [0, 1]
+        },
+        {
+          id: "repeatable-read",
+          label: "REPEATABLE READ (snapshot)",
+          sqlSnippet: "BEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT count(*) FROM on_call WHERE on_call; -- both see 2\nUPDATE on_call SET on_call = false WHERE doctor = :me;\nCOMMIT; -- different rows, so no conflict is detected",
+          outputColumns: ["doctor", "on_call"],
+          outputRows: [
+            ["alice", "no"],
+            ["bob", "no"]
+          ],
+          status: "error",
+          metricReadout: { label: "Doctors on call after both commit", value: "0 (write skew)" },
+          highlightRows: [0, 1]
+        },
+        {
+          id: "serializable",
+          label: "SERIALIZABLE + retry",
+          sqlSnippet: "BEGIN ISOLATION LEVEL SERIALIZABLE;\nSELECT count(*) FROM on_call WHERE on_call;\nUPDATE on_call SET on_call = false WHERE doctor = :me;\nCOMMIT; -- T2: ERROR 40001, app retries and now sees 1",
+          outputColumns: ["doctor", "on_call"],
+          outputRows: [
+            ["alice", "no"],
+            ["bob", "yes"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Doctors on call", value: "1 (T2 aborted, retried, refused)" }
+        },
+        {
+          id: "for-update",
+          label: "Lock the shift rows with FOR UPDATE",
+          sqlSnippet: "BEGIN;\nSELECT doctor FROM on_call WHERE on_call FOR UPDATE; -- T2 waits for T1\n-- app: go off call only if more than 1 row came back\nUPDATE on_call SET on_call = false WHERE doctor = :me;\nCOMMIT;",
+          outputColumns: ["doctor", "on_call"],
+          outputRows: [
+            ["alice", "no"],
+            ["bob", "yes"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Doctors on call", value: "1 (T2 blocked, re-read 1 row, refused)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "advisory-locks-fencing-tokens",
+    term: "Distributed Locks, Leases & Fencing Tokens",
+    aka: ["fencing token", "lease-based lock", "pg_advisory_lock", "Redlock", "lock expiry"],
+    domain: "backend-apis-architecture",
+    short: "A lock holder can stall past its lease; a rising fencing token lets storage reject the stale holder's writes.",
+    definition: "A distributed lock is really a lease: it expires after a timeout so a crashed holder cannot block everyone forever, which means a holder that stalls in a garbage-collection pause, a slow disk or a network partition can keep acting after another client has acquired the lock. A fencing token fixes this by having the lock service hand out a number that increases with every grant, and having the protected resource reject any write carrying a token lower than one it has already seen. Database advisory locks such as pg_advisory_lock avoid the lease problem when the protected work happens in the same database session, but they belong to that connection and break under transaction-mode poolers. Locks that only prevent duplicate work can stay simple; locks that protect correctness need fencing or a transactional alternative.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Distributed Locking",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Follows the distributed-systems argument that timing assumptions eventually fail, so correctness has to come from the storage layer checking a monotonic token rather than from the lock alone."
+    },
+    typicalValues: [
+      "Lease durations of 10–60 s, renewed at about a third of the lease.",
+      "Stop-the-world pauses of several seconds do occur in production JVM and Go services under memory pressure.",
+      "Fencing token kept per resource as a bigint and enforced with a conditional write (WHERE fence_token < :token)."
+    ],
+    implementationNotes: [
+      "Decide first whether the lock is for efficiency (avoid duplicate work) or correctness (prevent corruption); only correctness needs fencing.",
+      "Send the fencing token with every write and enforce it in storage with a conditional update or compare-and-set.",
+      "Prefer a transactional lock (SELECT … FOR UPDATE, a unique constraint) when the protected state lives in the same database.",
+      "Take session-level advisory locks only on a dedicated, unpooled connection, or use pg_advisory_xact_lock inside one transaction."
+    ],
+    antiPatterns: [
+      "Trusting a Redis lock with a TTL for correctness, with no token checked by the resource.",
+      "Calling pg_advisory_lock through a transaction-mode pooler, so the lock stays on a server connection another client then uses.",
+      "Leases shorter than the worst-case work time, with no renewal and no check before committing.",
+      "Using a lock to make a non-idempotent external call safe instead of an idempotency key."
+    ],
+    triggerPhrases: [
+      "two workers both thought they held the lock",
+      "distributed lock in redis",
+      "is redlock safe",
+      "advisory lock with pgbouncer",
+      "lock expired while the job was still running",
+      "fencing token"
+    ],
+    companionTerms: ["scheduled-cron-distributed-locking", "serializable-vs-snapshot-isolation"],
+    relatedTerms: ["idempotent-producer-fencing", "raft-consensus-leader-election", "optimistic-vs-pessimistic-locking", "http-db-connection-pooling"],
+    promptRule: "Treat distributed locks as leases; for correctness, pass a monotonically increasing fencing token and have storage reject writes with an older token.",
+    promptAvoid: "TTL locks with no fencing for correctness, and session advisory locks behind a transaction-mode pooler.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Two workers compete for a 30 s lease to rewrite one report file. Worker A stalls for 40 s mid-job; only storage that checks the fencing token stops its stale write.",
+      nodes: [
+        { id: "lock", label: "lock service (30 s lease)", layer: "Coordination" },
+        { id: "wa", label: "worker A (token 33)", layer: "Worker" },
+        { id: "wb", label: "worker B (token 34)", layer: "Worker" },
+        { id: "store", label: "report storage", layer: "Storage" }
+      ],
+      edges: [
+        { from: "lock", to: "wa" },
+        { from: "lock", to: "wb" },
+        { from: "wa", to: "store" },
+        { from: "wb", to: "store" }
+      ],
+      scenarios: [
+        {
+          id: "normal",
+          label: "No pause",
+          nodeStates: { lock: "healthy", wa: "healthy", wb: "skipped", store: "healthy" },
+          summaryMetric: { label: "Writes accepted", value: "A's, within its lease" },
+          explanation: "A finishes well inside its lease and releases the lock; B never needs it."
+        },
+        {
+          id: "pause-unfenced",
+          label: "A stalls 40 s, storage does not check tokens",
+          nodeStates: { lock: "healthy", wa: "degraded", wb: "healthy", store: "failed" },
+          summaryMetric: { label: "Corrupted writes", value: "1 (A overwrote B's newer report)" },
+          explanation: "A's lease expired during the pause, B acquired the lock and wrote; A then woke up still believing it held the lock and overwrote B's result."
+        },
+        {
+          id: "pause-fenced",
+          label: "A stalls 40 s, storage enforces the fencing token",
+          nodeStates: { lock: "healthy", wa: "failed", wb: "healthy", store: "healthy" },
+          summaryMetric: { label: "Stale write rejected", value: "token 33 < last seen 34" },
+          explanation: "Storage already accepted token 34 from B, so A's late write with token 33 is refused and A aborts its job."
+        }
+      ]
+    }
+  },
+  {
+    slug: "double-entry-ledger-immutability",
+    term: "Double-Entry Ledgers & Immutable Entries",
+    aka: ["double-entry bookkeeping", "append-only ledger", "journal entries", "balanced transactions", "reversing entry"],
+    domain: "backend-apis-architecture",
+    short: "Record money as immutable, balanced debit and credit entries; balances are derived sums and fixes are reversals.",
+    definition: "A double-entry ledger records every movement of value as a transaction made of at least two entries against named accounts whose amounts sum to zero, so a bug in one code path cannot create or destroy money unnoticed. Entries are append-only: a mistake is corrected by posting a reversing transaction rather than by updating or deleting the original, which keeps a complete history for audits, disputes and reconciliation. Account balances are derived by summing entries, optionally cached in a balance row that is updated in the same transaction and checked against the sum. Amounts are stored as integers in minor units with an explicit currency, never as floating point.",
+    voiceLineage: {
+      primaryVoice: "Martin Fowler · Accounting Patterns",
+      voiceId: "ousterhout-fowler",
+      traditionNote: "Grows out of the analysis-patterns tradition that models money as accounts and immutable entries, borrowing old bookkeeping discipline so software errors surface as imbalances instead of silent drift."
+    },
+    typicalValues: [
+      "Amounts as bigint minor units (cents) plus an ISO 4217 currency code on every entry.",
+      "Each transaction's entries sum to exactly 0 per currency, checked before commit.",
+      "Ledger balances reconciled against processor and bank statements daily, with breaks investigated the same week."
+    ],
+    implementationNotes: [
+      "Enforce the zero-sum rule in the database, with a deferred constraint trigger or by inserting all entries through one function.",
+      "Revoke UPDATE and DELETE on entry tables from the application role, so corrections can only be new entries.",
+      "Lock or version the cached balance row in the same transaction that inserts entries, to stop concurrent overdrafts.",
+      "Put a unique constraint on each ledger transaction's external reference (charge id, payout id) so posting is idempotent."
+    ],
+    antiPatterns: [
+      "A mutable balance column updated in place with no entry history, so nobody can explain how it got there.",
+      "Storing money as float or double, accumulating rounding error across millions of entries.",
+      "Editing or deleting a posted entry to fix a mistake instead of posting a reversal.",
+      "Single-sided entries that credit a user without debiting any source account."
+    ],
+    triggerPhrases: [
+      "design a ledger for wallet balances",
+      "user balance does not match transaction history",
+      "double entry accounting in postgres",
+      "how to correct a wrong transaction",
+      "store money in the database",
+      "balance drift reconciliation",
+      "double-entry ledger",
+      "wallet balances"
+    ],
+    companionTerms: ["audit-log-tamper-evident-trail", "api-idempotency-keys"],
+    relatedTerms: ["restatement-vs-immutable-ledger", "append-only-event-log", "serializable-vs-snapshot-isolation", "optimistic-vs-pessimistic-locking"],
+    promptRule: "Model money as immutable, zero-sum double-entry transactions in integer minor units, derive balances from entries, and correct mistakes with reversing entries.",
+    promptAvoid: "mutable balance columns without history, floating-point money and editing posted entries.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A wallet ledger with a deposit (t1), a purchase (t2) and a refund (t3). Balanced entries make every balance explainable and every in-place edit detectable.",
+      leftTable: {
+        name: "ledger_entries",
+        columns: ["txn", "account", "amount_cents"],
+        rows: [
+          ["t1", "user:42", 5000],
+          ["t1", "clearing", -5000],
+          ["t2", "user:42", -1200],
+          ["t2", "merchant:7", 1200],
+          ["t3", "merchant:7", -1200],
+          ["t3", "user:42", 1200]
+        ]
+      },
+      modes: [
+        {
+          id: "mutable-balance",
+          label: "Mutable balance column instead",
+          sqlSnippet: "-- refund job retried after a timeout\nUPDATE wallets SET balance = balance + 1200 WHERE user_id = 42;\nUPDATE wallets SET balance = balance + 1200 WHERE user_id = 42;\nSELECT user_id, balance FROM wallets WHERE user_id = 42;",
+          outputColumns: ["user_id", "balance_cents"],
+          outputRows: [[42, 6200]],
+          status: "error",
+          metricReadout: { label: "Balance vs. what really happened", value: "6200 vs 5000, with no record of why" },
+          highlightRows: [0]
+        },
+        {
+          id: "derived-balance",
+          label: "Balance = sum of entries",
+          sqlSnippet: "SELECT account, SUM(amount_cents) AS balance\nFROM ledger_entries\nWHERE account = 'user:42'\nGROUP BY account;",
+          outputColumns: ["account", "balance"],
+          outputRows: [["user:42", 5000]],
+          status: "ok",
+          metricReadout: { label: "Balance explained by", value: "3 transactions, 6 entries" }
+        },
+        {
+          id: "zero-sum-check",
+          label: "Zero-sum check per transaction",
+          sqlSnippet: "SELECT txn, SUM(amount_cents) AS net\nFROM ledger_entries\nGROUP BY txn\nHAVING SUM(amount_cents) <> 0;",
+          outputColumns: ["txn", "net"],
+          outputRows: [],
+          status: "ok",
+          metricReadout: { label: "Unbalanced transactions", value: "0" }
+        },
+        {
+          id: "edit-in-place",
+          label: "Edit a posted entry in place",
+          sqlSnippet: "UPDATE ledger_entries SET amount_cents = -1000\nWHERE txn = 't2' AND account = 'user:42';\n-- then rerun the zero-sum check\nSELECT txn, SUM(amount_cents) AS net FROM ledger_entries\nGROUP BY txn HAVING SUM(amount_cents) <> 0;",
+          outputColumns: ["txn", "net"],
+          outputRows: [["t2", 200]],
+          status: "error",
+          metricReadout: { label: "Unbalanced transactions", value: "1 (t2 nets +200 after the edit)" },
+          highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "idempotent-consumer-inbox-pattern",
+    term: "Idempotent Consumers & the Inbox Pattern",
+    aka: ["inbox table", "processed messages table", "idempotent receiver", "consumer-side deduplication", "message dedupe key"],
+    domain: "backend-apis-architecture",
+    short: "Record each message id in the same transaction as its side effects, so redelivered messages become no-ops.",
+    definition: "Brokers, outbox relays and webhook senders deliver at least once, so a consumer will eventually see the same message twice after a crash, a rebalance or a timeout. The inbox pattern makes processing idempotent by inserting the message id into a processed-messages table under a unique constraint in the same database transaction as the business change, and skipping the message when that insert conflicts. Because the dedupe record and the side effect commit or roll back together, there is no window where a message is applied but not recorded, or recorded but not applied. Side effects outside the database, such as emails or third-party calls, need their own idempotency keys derived from the message id.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Idempotent Consumers",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Reflects the stream-processing view that exactly-once is an end-to-end property built from at-least-once delivery plus idempotent, transactional state updates at the consumer."
+    },
+    typicalValues: [
+      "Dedupe records kept 7–30 days, longer than the broker's maximum redelivery and replay window.",
+      "One extra indexed insert per message, usually well under a millisecond inside the existing transaction.",
+      "Redelivery rates of 0.1–1% are normal across rebalances and deploys."
+    ],
+    implementationNotes: [
+      "Run INSERT INTO inbox (message_id) … ON CONFLICT DO NOTHING inside the business transaction and continue only if a row was inserted.",
+      "Key on the producer's stable event id, not the broker offset or delivery tag, so replays and republishes still dedupe.",
+      "Acknowledge the message or commit the offset only after the database transaction commits.",
+      "Purge old inbox rows by partition or in batches to keep the unique index small."
+    ],
+    antiPatterns: [
+      "Checking a Redis set for the id and processing in a separate step, leaving a crash window between them.",
+      "Deduplicating on broker offset or delivery tag, which changes when a message is republished or replayed.",
+      "Committing the offset before the database write, losing messages on a crash.",
+      "Assuming the broker's exactly-once setting covers side effects in your database and in third-party APIs."
+    ],
+    triggerPhrases: [
+      "consumer processed the same message twice",
+      "kafka redelivery caused duplicate side effects",
+      "dedupe messages in the consumer",
+      "inbox table pattern",
+      "at least once delivery duplicates",
+      "sqs message processed twice"
+    ],
+    companionTerms: ["transactional-outbox-relay", "dead-letter-queue-poison-pill"],
+    relatedTerms: ["event-idempotency-uuid-dedup", "exactly-once-semantics", "webhook-deduplication-window", "api-idempotency-keys", "consumer-group-rebalancing"],
+    promptRule: "Make consumers idempotent by inserting the producer's event id into an inbox table in the same transaction as the side effect, and ack only after commit.",
+    promptAvoid: "dedupe on broker offsets, check-then-process caches and acking before the write commits.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A PaymentSettled event is delivered twice because the outbox relay crashed and republished it at a new offset. Only an inbox row in the same transaction credits the account once.",
+      leftTable: {
+        name: "deliveries of one PaymentSettled event",
+        columns: ["delivery", "message_id", "broker_offset"],
+        rows: [
+          [1, "evt_9f2", 1201],
+          [2, "evt_9f2", 1340]
+        ]
+      },
+      modes: [
+        {
+          id: "no-dedupe",
+          label: "No dedupe",
+          sqlSnippet: "BEGIN;\nUPDATE accounts SET balance = balance + 5000 WHERE id = 42;\nCOMMIT; -- runs once per delivery",
+          outputColumns: ["account", "balance_cents", "credits_applied"],
+          outputRows: [[42, 10000, 2]],
+          status: "error",
+          metricReadout: { label: "Credits for one payment", value: "2" },
+          highlightRows: [0]
+        },
+        {
+          id: "offset-dedupe",
+          label: "Dedupe on broker offset",
+          sqlSnippet: "INSERT INTO inbox (broker_offset) VALUES (:offset)\nON CONFLICT DO NOTHING; -- 1201 and 1340 both insert\nUPDATE accounts SET balance = balance + 5000 WHERE id = 42;",
+          outputColumns: ["account", "balance_cents", "credits_applied"],
+          outputRows: [[42, 10000, 2]],
+          status: "error",
+          metricReadout: { label: "Duplicates caught", value: "0 (the offsets differ)" },
+          highlightRows: [0]
+        },
+        {
+          id: "cache-then-process",
+          label: "Redis SETNX, then process (worker crashes in between)",
+          sqlSnippet: "-- SETNX seen:evt_9f2 -> OK\n-- worker killed before the UPDATE commits\n-- delivery 2: SETNX seen:evt_9f2 -> already set, skip",
+          outputColumns: ["account", "balance_cents", "credits_applied"],
+          outputRows: [[42, 0, 0]],
+          status: "error",
+          metricReadout: { label: "Credits for one payment", value: "0 (marked seen, never applied)" },
+          highlightRows: [0]
+        },
+        {
+          id: "inbox",
+          label: "Inbox row in the same transaction",
+          sqlSnippet: "BEGIN;\nINSERT INTO inbox (message_id) VALUES ('evt_9f2')\n  ON CONFLICT DO NOTHING; -- 0 rows on delivery 2: skip\nUPDATE accounts SET balance = balance + 5000 WHERE id = 42;\nCOMMIT;",
+          outputColumns: ["account", "balance_cents", "credits_applied"],
+          outputRows: [[42, 5000, 1]],
+          status: "ok",
+          metricReadout: { label: "Credits for one payment", value: "1 (delivery 2 skipped)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "http-caching-etag-conditional-requests",
+    term: "HTTP Caching, ETags & Conditional Requests",
+    aka: ["ETag", "If-None-Match", "If-Match", "304 Not Modified", "Cache-Control"],
+    domain: "backend-apis-architecture",
+    short: "Validators let clients revalidate cheaply with 304s and make writes conditional, so stale updates fail with 412.",
+    definition: "HTTP caching is controlled by Cache-Control, which says who may store a response and for how long, and by validators, an ETag or Last-Modified value that identifies one version of a representation. A client holding a stale copy sends If-None-Match with its ETag, and the server answers 304 Not Modified with no body when nothing changed, saving bandwidth and rendering. The same validator protects writes: a PUT or PATCH with If-Match succeeds only if the resource still has that ETag and otherwise gets 412 Precondition Failed, turning lost updates between concurrent editors into explicit conflicts. Responses that vary by user, language or encoding must say so with Vary or private, or shared caches will serve one user's data to another.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · HTTP Semantics",
+      voiceId: "leach-brooker",
+      traditionNote: "Comes from API design practice that leans on HTTP's own status codes and headers for caching and concurrency before inventing application-level conventions."
+    },
+    typicalValues: [
+      "Cache-Control: private, max-age=0, must-revalidate for per-user API reads that should always revalidate.",
+      "Strong ETags from a row version or content hash; weak ETags (W/ prefix) only when byte-identical output is not guaranteed.",
+      "304 responses commonly cut payload by over 90% for unchanged detail and list reads."
+    ],
+    implementationNotes: [
+      "Derive the ETag from a version column, or id plus updated_at, so checking it does not require rendering the full body.",
+      "Require If-Match on PUT, PATCH and DELETE for concurrently edited resources, and return 428 Precondition Required when it is missing.",
+      "Mark authenticated responses private or no-store, and add Vary for every request header that changes the representation.",
+      "Return the new ETag on every successful write so the client can chain its next conditional request."
+    ],
+    antiPatterns: [
+      "Publicly cacheable authenticated responses with no private directive or Vary, leaking one user's data through a CDN.",
+      "Computing the ETag by rendering and hashing the whole response, so 304s save bandwidth but no server work.",
+      "Accepting blind PUTs on shared documents, so the last writer silently overwrites a colleague's edit.",
+      "Bodies that embed timestamps or random ids, changing the ETag on every request so revalidation always misses."
+    ],
+    triggerPhrases: [
+      "last write wins overwrote another user's edit",
+      "add etag support to the api",
+      "304 not modified",
+      "cache api responses safely",
+      "if-match precondition failed",
+      "cdn served another user's data"
+    ],
+    companionTerms: ["optimistic-vs-pessimistic-locking", "api-versioning-backward-compatibility"],
+    relatedTerms: ["client-cache-stale-while-revalidate", "cache-stampede-singleflight", "rest-graphql-rpc-tradeoffs", "keyset-cursor-pagination"],
+    promptRule: "Emit ETags from a version column, honor If-None-Match with 304, require If-Match on concurrent writes (412 on mismatch), and mark per-user responses private.",
+    promptAvoid: "blind PUTs on shared resources, ETags computed by rendering the full body and publicly cached per-user responses.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "One order document (40 KB) under four HTTP strategies. Switch between a polling client and two editors saving at once; illustrative numbers.",
+      rowLabels: ["No validators", "max-age=60, no validator", "ETag on reads only", "ETag + If-Match on writes"],
+      colLabels: ["Requests reaching the app", "Response bytes", "Stale or lost results"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "polling",
+          label: "1,000 polls of an unchanged order",
+          cells: [
+            [
+              { value: 1000, display: "1,000", detail: "Every poll is a full request and a full render." },
+              { value: 40, display: "40 MB", detail: "The same 40 KB body sent 1,000 times.", state: "warn" },
+              { value: 0, display: "0", detail: "Always fresh, at full cost." }
+            ],
+            [
+              { value: 84, display: "84", detail: "The client reuses its copy for 60 s between fetches." },
+              { value: 3.4, display: "3.4 MB", detail: "Fewer fetches, but each is a full body." },
+              { value: 60, display: "up to 60 s stale", detail: "A status change can stay invisible for a full minute.", state: "warn" }
+            ],
+            [
+              { value: 1000, display: "1,000", detail: "Each poll still reaches the app, but only to compare a version number." },
+              { value: 0.3, display: "0.3 MB", detail: "Unchanged polls get a bodiless 304." },
+              { value: 0, display: "0", detail: "Fresh on every poll." }
+            ],
+            [
+              { value: 1000, display: "1,000", detail: "Same read behavior as ETag on reads." },
+              { value: 0.3, display: "0.3 MB", detail: "304s for unchanged reads." },
+              { value: 0, display: "0", detail: "Fresh on every poll." }
+            ]
+          ],
+          summaryReadout: { label: "Payload saved by revalidation", value: "99% (40 MB to 0.3 MB)" }
+        },
+        {
+          id: "concurrent-edit",
+          label: "Two editors save within one second",
+          cells: [
+            [
+              { value: 2, display: "2 PATCHes", detail: "Both writes succeed." },
+              { value: 4, display: "4 KB", detail: "Two small responses." },
+              { value: 1, display: "1 lost edit", detail: "The second save silently overwrites the first.", state: "warn" }
+            ],
+            [
+              { value: 2, display: "2 PATCHes", detail: "Read caching does nothing for writes." },
+              { value: 4, display: "4 KB", detail: "Two small responses." },
+              { value: 1, display: "1 lost edit", detail: "Same silent overwrite.", state: "warn" }
+            ],
+            [
+              { value: 2, display: "2 PATCHes", detail: "ETags exist but writes do not send them." },
+              { value: 4, display: "4 KB", detail: "Two small responses." },
+              { value: 1, display: "1 lost edit", detail: "Validators on reads alone do not stop the overwrite.", state: "warn" }
+            ],
+            [
+              { value: 4, display: "4 requests", detail: "Second PATCH gets 412, the client re-reads, merges and saves again." },
+              { value: 46, display: "46 KB", detail: "One extra GET of the fresh document." },
+              { value: 0, display: "0 lost edits", detail: "The conflict surfaces to the second editor instead of being hidden." }
+            ]
+          ],
+          summaryReadout: { label: "Strategies that prevent the lost edit", value: "1 of 4" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "problem-details-rfc-9457-errors",
+    term: "Problem Details Errors (RFC 9457)",
+    aka: ["application/problem+json", "RFC 7807", "structured API errors", "machine-readable error types"],
+    domain: "backend-apis-architecture",
+    short: "Return errors as application/problem+json with a stable type URI, the status, a human detail and field errors.",
+    definition: "RFC 9457, which obsoletes RFC 7807, defines a standard JSON error body served as application/problem+json with the members type, title, status, detail and instance. The type URI is the stable, machine-readable error code clients switch on, title is a fixed human summary of that type, and detail explains this particular occurrence; APIs add extension members such as a list of invalid fields or a retry hint. A consistent error format lets SDKs, gateways and log pipelines handle failures generically, and keeps the HTTP status meaningful instead of returning 200 with an error flag. Error types are part of the public contract, so renaming one or changing its status is a breaking change.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · API Errors",
+      voiceId: "leach-brooker",
+      traditionNote: "Comes from public-API practice that treats error responses as a versioned part of the contract, designed as carefully as the success path."
+    },
+    typicalValues: [
+      "400 for malformed syntax, 422 for invalid input, 409 for state conflicts, 429 for throttling and 503 for overload.",
+      "A few dozen problem types per API, one per distinct client action, not one per exception class.",
+      "An errors[] extension listing each invalid field by JSON Pointer with a code and message."
+    ],
+    implementationNotes: [
+      "Map internal exceptions to a small registry of problem types at one boundary, defaulting unknown failures to a generic 500 type.",
+      "Keep detail free of stack traces, SQL and internal hostnames; log those server-side under the instance or request id.",
+      "Document every type URI and make each one resolve to a page that explains the cause and the fix.",
+      "Return the same shape from the gateway, the auth layer and the application so clients need one parser."
+    ],
+    antiPatterns: [
+      "HTTP 200 with an error flag in the body, which breaks retries, caching and error-rate monitoring.",
+      "Clients matching on human-readable messages, so rewording an error breaks integrations.",
+      "Stack traces or SQL errors in detail, visible to unauthenticated callers.",
+      "Different error shapes from the gateway, the auth middleware and the handlers."
+    ],
+    triggerPhrases: [
+      "standardize api error responses",
+      "problem+json",
+      "what status code for validation errors",
+      "error format for our rest api",
+      "clients parse our error messages",
+      "rfc 7807"
+    ],
+    companionTerms: ["api-versioning-backward-compatibility", "batch-bulk-endpoint-partial-failure"],
+    relatedTerms: ["actionable-tool-error-messages", "rest-graphql-rpc-tradeoffs", "webhook-hmac-replay-protection", "structured-api-contract-testing"],
+    promptRule: "Return every error as application/problem+json with a documented, stable type URI, a status that matches the HTTP code, and field-level errors as an extension.",
+    promptAvoid: "200-with-error-flag responses, clients parsing message text and stack traces in error bodies.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "A payments API's problem+json error body. Each proposed change is judged by whether existing clients that switch on type and status keep working.",
+      baselineSchema: [
+        { field: "type", type: "URI", required: true, constraint: "stable and documented; clients switch on it" },
+        { field: "title", type: "string", required: true, constraint: "fixed per type" },
+        { field: "status", type: "integer", required: true, constraint: "equals the HTTP status code" },
+        { field: "detail", type: "string", required: false, constraint: "human text for this occurrence" },
+        { field: "instance", type: "URI", required: false, constraint: "request or occurrence id" },
+        { field: "errors", type: "array", required: false, constraint: "items: pointer, code, message" }
+      ],
+      mutations: [
+        {
+          id: "add-extension",
+          label: "Add a retry_after_seconds extension member",
+          diffSummary: "+ retry_after_seconds integer (optional)",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Clients that do not know the member ignore it; SDKs can adopt it when ready."
+        },
+        {
+          id: "rename-type",
+          label: "Rename /problems/card-declined to /problems/payment-declined",
+          diffSummary: "~ type URI changed for an existing error",
+          severity: "breaking",
+          failingChecks: ["clients switching on type fall through to generic handling", "documented type link returns 404"],
+          downstreamImpact: "Checkout clients stop showing the card-declined prompt and show a generic failure instead."
+        },
+        {
+          id: "status-200",
+          label: "Return 200 with error: true for validation failures",
+          diffSummary: "~ HTTP status 422 to 200; status member removed",
+          severity: "breaking",
+          failingChecks: ["status no longer matches the HTTP code", "gateway error-rate alerts miss the failures"],
+          downstreamImpact: "Monitoring shows a healthy API while integrations fail, and HTTP clients treat errors as success."
+        },
+        {
+          id: "stack-trace",
+          label: "Put the exception stack trace in detail",
+          diffSummary: "~ detail now contains internal frames and SQL",
+          severity: "warning",
+          failingChecks: ["internal paths and queries exposed to callers"],
+          downstreamImpact: "Nothing breaks for clients, but attackers learn table names and framework versions."
+        },
+        {
+          id: "reword-detail",
+          label: "Reword detail text for clarity",
+          diffSummary: "~ detail wording",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Only humans read detail; any client that matched on it was already relying on something unstable."
+        }
+      ]
+    }
+  },
+  {
+    slug: "async-job-202-accepted-polling",
+    term: "Async Jobs: 202 Accepted & Status Polling",
+    aka: ["long-running operations", "202 Accepted", "job status resource", "async request-reply", "operation polling"],
+    domain: "backend-apis-architecture",
+    short: "Accept slow work with 202 and a status URL, run it as a durable job, and let clients poll or get a callback.",
+    definition: "When an operation takes longer than a request should stay open, such as a report export, a bulk import or a video transcode, the API validates and records it, enqueues a durable job and immediately returns 202 Accepted with a Location header pointing at a status resource. Clients poll that resource, honoring a Retry-After hint, or register a webhook, while the status moves through queued, running, succeeded or failed, with a link to the result when done. Creating the job is itself a mutation, so it needs an idempotency key to stop a retried request from starting duplicate work. The job row, not the HTTP connection, is the source of truth, which lets work survive deploys and gateway timeouts.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Long-Running Operations",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects the API design habit of keeping requests short and turning slow work into an explicit, addressable resource whose state a client can always query."
+    },
+    typicalValues: [
+      "A synchronous budget of about 1–10 s before switching to 202; gateways and load balancers often cut connections at 30–60 s.",
+      "Retry-After of 1–5 s on status responses, growing for long jobs.",
+      "Results kept 24 hours to 7 days, after which the status resource reports an expired state."
+    ],
+    implementationNotes: [
+      "Insert the job row and enqueue it in one transaction, or through an outbox, and return 202 only after that commit.",
+      "Accept an Idempotency-Key on the create call and return the existing job for a repeated key.",
+      "Expose GET /jobs/{id} with status, progress, timestamps and either a result link or a problem-details error, and support cancellation.",
+      "Run workers with leases and heartbeats so a crashed worker's job is retried rather than stuck in running."
+    ],
+    antiPatterns: [
+      "Holding the request open for minutes until a proxy cuts it and the client retries, doubling the work.",
+      "Returning 202 before the job is durably recorded, so a crash loses accepted work.",
+      "Status resources that never reach a terminal failed state, leaving clients polling forever.",
+      "Tight client polling with no Retry-After, turning one export into thousands of status requests."
+    ],
+    triggerPhrases: [
+      "export endpoint times out",
+      "long running api request",
+      "return 202 accepted",
+      "poll for job status",
+      "gateway timeout on report generation",
+      "async api design"
+    ],
+    companionTerms: ["visibility-timeout-heartbeat-leases", "api-idempotency-keys"],
+    relatedTerms: ["transactional-outbox-relay", "problem-details-rfc-9457-errors", "graceful-shutdown-connection-draining", "sse-vs-websocket-vs-long-polling"],
+    promptRule: "Return 202 with a status resource for work longer than a few seconds, record the job durably before responding, require an idempotency key and send Retry-After.",
+    promptAvoid: "multi-minute synchronous requests and 202 responses sent before the job is committed.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A 90-second CSV export behind a gateway with a 60 s timeout. Done synchronously, retries multiply the work; as a job, one click is one export.",
+      nodes: [
+        { id: "client", label: "browser export button", layer: "Client" },
+        { id: "api", label: "POST /exports", layer: "API", defaultLatencyMs: 120 },
+        { id: "jobs", label: "jobs table", layer: "Postgres" },
+        { id: "worker", label: "export worker", layer: "Worker", defaultLatencyMs: 90000 },
+        { id: "result", label: "CSV in object storage", layer: "Storage" },
+        { id: "status", label: "GET /jobs/{id}", layer: "API", defaultLatencyMs: 15 }
+      ],
+      edges: [
+        { from: "client", to: "api" },
+        { from: "api", to: "jobs" },
+        { from: "jobs", to: "worker" },
+        { from: "worker", to: "result" },
+        { from: "jobs", to: "status" }
+      ],
+      scenarios: [
+        {
+          id: "sync",
+          label: "Synchronous export",
+          nodeStates: { client: "degraded", api: "failed", jobs: "skipped", worker: "skipped", result: "skipped", status: "skipped" },
+          summaryMetric: { label: "Exports run for one click", value: "3 (gateway cut at 60 s, client retried twice)" },
+          explanation: "The gateway gives up at 60 s but the handler keeps running; each client retry starts another full export on the same server pool."
+        },
+        {
+          id: "accepted",
+          label: "202 Accepted + job resource",
+          nodeStates: { client: "healthy", api: "healthy", jobs: "healthy", worker: "healthy", result: "healthy", status: "healthy" },
+          summaryMetric: { label: "First response", value: "120 ms (202 with Location)" },
+          explanation: "The API commits a job row and returns at once; the client polls the status resource every few seconds and downloads the CSV when it succeeds."
+        },
+        {
+          id: "worker-crash",
+          label: "Worker killed mid-export by a deploy",
+          nodeStates: { client: "healthy", api: "healthy", jobs: "healthy", worker: "replaying", result: "healthy", status: "healthy" },
+          summaryMetric: { label: "Job outcome", value: "lease expired, retried, succeeded" },
+          explanation: "The job's lease lapses when the worker dies, another worker picks it up, and the client only sees a longer running state."
+        }
+      ]
+    }
+  },
+  {
+    slug: "batch-bulk-endpoint-partial-failure",
+    term: "Bulk Endpoints & Partial Failure",
+    aka: ["batch API", "bulk insert endpoint", "207 Multi-Status", "per-item results", "partial success"],
+    domain: "backend-apis-architecture",
+    short: "A bulk endpoint must define what happens when some items fail: all-or-nothing, or per-item results to retry.",
+    definition: "A bulk or batch endpoint accepts many operations in one request to save round trips, which forces a decision a single-item endpoint never faces: what to do when item 37 of 100 is invalid. All-or-nothing processing wraps the batch in one transaction and rejects it entirely with per-item validation errors, which is simple for clients but lets one bad row block the rest. Partial success processes each item independently and returns a result per item, with a status, an id or a problem-details error, in request order or keyed by a client reference, so the client can retry only the failures. Either way the batch needs a size cap, and every item needs its own idempotency handle so retrying the batch cannot duplicate items that already succeeded.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Bulk APIs",
+      voiceId: "leach-brooker",
+      traditionNote: "Comes from public-API practice in which every endpoint's failure behavior is documented and predictable, because clients cannot see inside the server to guess what half happened."
+    },
+    typicalValues: [
+      "Batch caps of 100–1,000 items or a few MB per request, enforced with 413 or 422.",
+      "Per-item results returned in request order, each carrying the client's reference id.",
+      "207 Multi-Status or 200 with per-item statuses for partial success; 422 for an all-or-nothing rejection."
+    ],
+    implementationNotes: [
+      "Pick one semantics per endpoint, document it, and state it in the response with succeeded and failed counts.",
+      "In all-or-nothing mode, validate every item before writing anything and report all errors at once, not just the first.",
+      "Require a client reference or idempotency key per item so a retried batch skips items that already succeeded.",
+      "Process large partial-success batches in chunks with their own transactions instead of one long transaction."
+    ],
+    antiPatterns: [
+      "Looping over items and stopping at the first error, leaving an undocumented prefix committed.",
+      "Returning one 500 for the whole batch after some items were written, so the client retries and duplicates them.",
+      "Per-item results with no link back to request items, so clients cannot tell which ones failed.",
+      "Unbounded batch sizes that turn one request into a multi-minute transaction."
+    ],
+    triggerPhrases: [
+      "bulk import endpoint",
+      "batch api partial failure",
+      "some items in the batch failed",
+      "207 multi-status",
+      "retrying a batch created duplicates",
+      "all or nothing batch insert"
+    ],
+    companionTerms: ["api-idempotency-keys", "problem-details-rfc-9457-errors"],
+    relatedTerms: ["async-job-202-accepted-polling", "request-body-size-streaming-limits", "n-plus-one-query-problem", "rest-graphql-rpc-tradeoffs"],
+    promptRule: "Give every bulk endpoint documented all-or-nothing or per-item semantics, a size cap, per-item client references and per-item results the client can retry.",
+    promptAvoid: "stop-at-first-error loops, a single 500 after partial writes and unbounded batch sizes.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A five-contact import where c3 has an invalid email. The semantics decide what is stored and whether the client can tell.",
+      leftTable: {
+        name: "POST /contacts:batch (5 items)",
+        columns: ["ref", "email", "valid"],
+        rows: [
+          ["c1", "ana@example.com", "yes"],
+          ["c2", "ben@example.com", "yes"],
+          ["c3", "not-an-email", "no"],
+          ["c4", "dee@example.com", "yes"],
+          ["c5", "eli@example.com", "yes"]
+        ]
+      },
+      modes: [
+        {
+          id: "loop-stop",
+          label: "Loop, stop at the first error",
+          sqlSnippet: "-- handler loops with autocommit per row\nINSERT INTO contacts (ref, email) VALUES ('c1', 'ana@example.com'); -- ok\nINSERT INTO contacts (ref, email) VALUES ('c2', 'ben@example.com'); -- ok\nINSERT INTO contacts (ref, email) VALUES ('c3', 'not-an-email');\n-- CHECK violation: handler returns 500 for the batch",
+          outputColumns: ["ref", "stored", "client sees"],
+          outputRows: [
+            ["c1", "yes", "500"],
+            ["c2", "yes", "500"],
+            ["c3", "no", "500"],
+            ["c4", "no", "500"],
+            ["c5", "no", "500"]
+          ],
+          status: "error",
+          metricReadout: { label: "Rows stored but reported failed", value: "2 (c1, c2 duplicate on retry)" },
+          highlightRows: [0, 1]
+        },
+        {
+          id: "atomic",
+          label: "All-or-nothing transaction",
+          sqlSnippet: "BEGIN;\n-- validate all 5 items first; c3 fails\nROLLBACK;\n-- 422 with errors: [{ pointer: '/items/2/email' }]",
+          outputColumns: ["ref", "stored", "client sees"],
+          outputRows: [
+            ["c1", "no", "422"],
+            ["c2", "no", "422"],
+            ["c3", "no", "422: invalid email"],
+            ["c4", "no", "422"],
+            ["c5", "no", "422"]
+          ],
+          status: "warn",
+          metricReadout: { label: "Valid items blocked by one bad item", value: "4" },
+          highlightRows: [2]
+        },
+        {
+          id: "per-item",
+          label: "Per-item results keyed by ref",
+          sqlSnippet: "-- each item in its own savepoint\nINSERT INTO contacts (ref, email) VALUES (:ref, :email)\nON CONFLICT (ref) DO NOTHING;\n-- 207 with one result per item, in request order",
+          outputColumns: ["ref", "stored", "client sees"],
+          outputRows: [
+            ["c1", "yes", "201"],
+            ["c2", "yes", "201"],
+            ["c3", "no", "422: invalid email"],
+            ["c4", "yes", "201"],
+            ["c5", "yes", "201"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Client retries", value: "only c3; retries of c1–c5 are no-ops by ref" },
+          highlightRows: [2]
+        }
+      ]
+    }
+  },
+  {
+    slug: "grpc-protobuf-wire-evolution",
+    term: "Protobuf & gRPC Schema Evolution",
+    aka: ["protobuf field numbers", "reserved fields", "wire compatibility", "buf breaking", "proto3 optional"],
+    domain: "backend-apis-architecture",
+    short: "Protobuf compatibility rides on field numbers and types: add fields freely, never reuse or retype a number.",
+    definition: "Protocol Buffers encode each field by its number and wire type rather than its name, so old and new programs can exchange messages as long as every number keeps its meaning. Adding a field with a new number is backward and forward compatible, because old readers skip unknown fields and new readers see a default when the field is absent. Reusing a deleted field's number, changing a field's type or moving it into or out of a oneof silently corrupts or misreads data written by the other version, which is why removed numbers and names should be marked reserved. Renaming a field is safe on the binary wire but breaks JSON transcoding and generated-code callers, so gRPC teams treat proto files as contracts checked by a breaking-change linter in CI.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Schema Evolution",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Draws on the data-systems treatment of encoding formats, where rolling upgrades force old and new code to read each other's data, so compatibility rules belong in the schema itself."
+    },
+    typicalValues: [
+      "Field numbers 1–15 take one byte to tag, so they go to the most frequently set fields.",
+      "Rolling deploys keep at least two versions of every service talking to each other for minutes to hours.",
+      "A breaking-change check such as buf breaking runs on every pull request against the main branch."
+    ],
+    implementationNotes: [
+      "When removing a field, add reserved entries for both its number and its name so neither can be reused.",
+      "Add new fields as optional with safe defaults, and make readers handle absence explicitly.",
+      "Never change a field's type or number; add a new field and deprecate the old one instead.",
+      "Version packages (acme.billing.v1, acme.billing.v2) for truly incompatible redesigns and run both during migration."
+    ],
+    antiPatterns: [
+      "Reusing the number of a deleted field for a new field of a different type.",
+      "Changing int64 to string, or a scalar to a message, in place.",
+      "Treating renames as free when clients use JSON transcoding or a REST gateway.",
+      "No breaking-change check in CI, so incompatibilities surface during a rolling deploy."
+    ],
+    triggerPhrases: [
+      "can we remove a field from the proto",
+      "protobuf backward compatibility",
+      "grpc breaking change",
+      "reuse a protobuf field number",
+      "rename a proto field",
+      "buf breaking check",
+      "protobuf field",
+      "rolling grpc deploy"
+    ],
+    companionTerms: ["api-versioning-backward-compatibility", "structured-api-contract-testing"],
+    relatedTerms: ["breaking-vs-non-breaking-change", "rest-graphql-rpc-tradeoffs", "zero-downtime-schema-migration", "contract-ci-breaking-check"],
+    promptRule: "Evolve protobuf messages only by adding fields with new numbers, reserve removed numbers and names, never retype a field, and gate proto changes with a breaking-change check.",
+    promptAvoid: "reusing field numbers, in-place type changes and renames that ignore JSON transcoding clients.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "An Order message shared by a checkout service and five consumers during a rolling deploy. Each change is judged on the binary wire and through JSON transcoding.",
+      baselineSchema: [
+        { field: "order_id = 1", type: "string", required: true, constraint: "set by every producer" },
+        { field: "amount_cents = 2", type: "int64", required: true },
+        { field: "currency = 3", type: "string", required: true, constraint: "ISO 4217" },
+        { field: "coupon_code = 4", type: "string", required: false, constraint: "removed in v7; number not reserved" },
+        { field: "status = 5", type: "enum OrderStatus", required: true, constraint: "0 = UNSPECIFIED" }
+      ],
+      mutations: [
+        {
+          id: "add-field",
+          label: "Add optional string gift_note = 6",
+          diffSummary: "+ gift_note = 6 (optional string)",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Old consumers skip field 6; new consumers see an empty default from old producers."
+        },
+        {
+          id: "reuse-number",
+          label: "Reuse 4 as int64 discount_cents",
+          diffSummary: "~ field 4: string coupon_code to int64 discount_cents",
+          severity: "breaking",
+          failingChecks: ["old producers still send coupon_code as field 4", "wire type mismatch: length-delimited read as varint"],
+          downstreamImpact: "New readers drop or misparse field 4 from not-yet-upgraded producers, and discounts silently read as zero."
+        },
+        {
+          id: "retype",
+          label: "Change amount_cents from int64 to string",
+          diffSummary: "~ amount_cents: int64 to string",
+          severity: "breaking",
+          failingChecks: ["wire type changes from varint to length-delimited", "old clients treat the value as an unknown field"],
+          downstreamImpact: "Billing consumers on the old schema see amount 0 for every new order."
+        },
+        {
+          id: "rename",
+          label: "Rename currency to currency_code",
+          diffSummary: "~ field 3 renamed",
+          severity: "warning",
+          failingChecks: ["JSON transcoding emits a new key", "generated-code callers must change"],
+          downstreamImpact: "Binary gRPC clients keep working; REST clients behind the transcoding gateway see currency disappear."
+        },
+        {
+          id: "enum-value",
+          label: "Add REFUNDED = 6 to OrderStatus",
+          diffSummary: "+ enum value REFUNDED = 6",
+          severity: "warning",
+          failingChecks: ["switch statements with no default branch"],
+          downstreamImpact: "Old consumers receive an unrecognized value and must route it to a default case instead of crashing."
+        }
+      ]
+    }
+  },
+  {
+    slug: "graphql-dataloader-query-complexity",
+    term: "GraphQL DataLoader Batching & Query Cost Limits",
+    aka: ["DataLoader", "query complexity limit", "query depth limit", "persisted queries", "resolver batching"],
+    domain: "backend-apis-architecture",
+    short: "Batch per-field resolver calls with DataLoader, and cap query depth and cost so one request cannot fan out.",
+    definition: "GraphQL resolves each field independently, so a query for 50 posts with their authors naively runs one author lookup per post, the N+1 problem moved into resolvers. DataLoader fixes this by collecting every key requested during one tick of the event loop and issuing a single batched query, with a per-request cache so the same author is fetched once. Because clients choose the query shape, a nested request for users, their friends and the friends' posts can multiply into millions of resolver calls, so servers must also enforce depth limits, cost analysis based on list sizes and pagination arguments, and timeouts. Public APIs often go further and accept only persisted queries registered ahead of time.",
+    voiceLineage: {
+      primaryVoice: "Martin Fowler · GraphQL Resolvers",
+      voiceId: "ousterhout-fowler",
+      traditionNote: "Extends the data-access-patterns tradition of batching round trips to GraphQL, where client-shaped queries make both batching and cost control the server's responsibility."
+    },
+    typicalValues: [
+      "Depth limits of 7–10 levels and a cost budget around 1,000 points per query on public APIs.",
+      "List fields require first or last arguments capped near 100, and those caps feed the cost estimate.",
+      "DataLoader turns 1 + N lookups into 2 queries per nesting level."
+    ],
+    implementationNotes: [
+      "Create DataLoader instances per request so the cache can never leak data between users.",
+      "Make batch functions return results in the same order and length as the input keys, with nulls or errors for misses.",
+      "Compute query cost before execution from list arguments, and reject over-budget queries with a clear error.",
+      "Use persisted queries or an allowlist for first-party clients, and rate-limit by query cost rather than request count."
+    ],
+    antiPatterns: [
+      "Resolvers that query the database directly for each parent object.",
+      "A global DataLoader cache shared across requests, serving one user's authorized data to another.",
+      "Unbounded list fields with no pagination arguments and no cost limit.",
+      "Relying only on depth limits, which miss wide queries that request thousands of siblings."
+    ],
+    triggerPhrases: [
+      "graphql query is slow with nested fields",
+      "dataloader",
+      "graphql n+1",
+      "limit graphql query complexity",
+      "malicious deeply nested graphql query",
+      "graphql resolver batching"
+    ],
+    companionTerms: ["n-plus-one-query-problem", "rest-graphql-rpc-tradeoffs"],
+    relatedTerms: ["api-gateway-bff-aggregation", "token-bucket-rate-limiting", "keyset-cursor-pagination", "http-db-connection-pooling"],
+    promptRule: "Batch resolver lookups with per-request DataLoaders, require capped pagination arguments on lists, and reject queries over a computed depth and cost budget before execution.",
+    promptAvoid: "per-parent database calls in resolvers, shared cross-request loader caches and unbounded list fields.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "One GraphQL endpoint under three server setups. Compare a typical client query with a hostile nested one; illustrative timings.",
+      rowLabels: ["Naive resolvers", "DataLoader batching", "DataLoader + cost limit"],
+      colLabels: ["SQL queries", "p95 latency", "Outcome"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "typical",
+          label: "50 posts with author and 3 comments each",
+          cells: [
+            [
+              { value: 251, display: "251", detail: "1 for posts, 50 for authors, 50 for comments, 150 for comment authors.", state: "warn" },
+              { value: 820, display: "820 ms", detail: "Hundreds of sequential round trips.", state: "warn" },
+              { value: 1, display: "served slowly", detail: "Correct result, poor latency." }
+            ],
+            [
+              { value: 4, display: "4", detail: "One batched query per nesting level." },
+              { value: 45, display: "45 ms", detail: "Round trips collapse to the depth of the query." },
+              { value: 1, display: "served", detail: "Same data, a fraction of the work." }
+            ],
+            [
+              { value: 4, display: "4", detail: "Same batching; the query costs 251 points, under the 1,000 budget." },
+              { value: 46, display: "46 ms", detail: "Cost analysis adds about a millisecond." },
+              { value: 1, display: "served", detail: "Normal queries are unaffected by the limit." }
+            ]
+          ],
+          summaryReadout: { label: "Queries saved by batching", value: "251 to 4" }
+        },
+        {
+          id: "hostile",
+          label: "users → friends → friends → posts, first: 100 at each level",
+          cells: [
+            [
+              { value: 1010101, display: "≈ 1.0 M", detail: "100 × 100 × 100 posts, each with its own lookup.", state: "warn" },
+              { value: 30000, display: "> 30 s", detail: "Times out after saturating the connection pool.", state: "warn" },
+              { value: 0, display: "database saturated", detail: "Every other request slows down too.", state: "warn" }
+            ],
+            [
+              { value: 4, display: "4", detail: "Batched, but the last query returns a million rows.", state: "warn" },
+              { value: 12000, display: "12 s", detail: "Serialization and memory dominate.", state: "warn" },
+              { value: 0, display: "memory spike", detail: "Batching fixes round trips, not result size.", state: "warn" }
+            ],
+            [
+              { value: 0, display: "0", detail: "Rejected before any resolver runs." },
+              { value: 3, display: "3 ms", detail: "Cost is computed from the query text and arguments." },
+              { value: 1, display: "rejected: cost ≈ 1.0 M > 1,000", detail: "The client gets a clear error explaining the budget." }
+            ]
+          ],
+          summaryReadout: { label: "Setups that survive the hostile query", value: "1 of 3" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "sse-vs-websocket-vs-long-polling",
+    term: "SSE vs. WebSockets vs. Long Polling",
+    aka: ["server-sent events", "WebSocket", "long polling", "realtime push", "EventSource"],
+    domain: "backend-apis-architecture",
+    short: "Three ways to push server updates: SSE for one-way streams, WebSockets for two-way, long polling as fallback.",
+    definition: "Long polling holds a normal HTTP request open until the server has news or a timeout passes, then the client immediately asks again, which works through almost any proxy but costs a request per batch of messages. Server-sent events stream one-way text events over a single long-lived HTTP response, with automatic reconnection and a Last-Event-ID header so the server can resume where the client left off. WebSockets upgrade the connection to a full-duplex framed channel for low-latency two-way traffic such as collaborative editing or games, but bring their own work: no built-in resume, connection-aware load balancing, and application-level heartbeats and backpressure. All three hold connections open, so capacity planning shifts from requests per second to concurrent connections, and deploys must drain them gracefully.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Realtime Sync",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Comes from the data-systems view of clients as subscribers to a change stream, where resuming delivery from a known position matters as much as raw latency."
+    },
+    typicalValues: [
+      "Long-poll timeouts of 20–30 s, below common proxy idle limits.",
+      "Heartbeats every 15–30 s on SSE and WebSocket connections so intermediaries do not close idle streams.",
+      "Browsers on HTTP/1.1 allow about 6 connections per origin, which caps parallel SSE streams unless HTTP/2 is used."
+    ],
+    implementationNotes: [
+      "Give every event a monotonically increasing id and support resuming from Last-Event-ID or an equivalent cursor.",
+      "Size servers by concurrent open connections and memory per connection, not by request rate.",
+      "On deploy, stop accepting new streams and close existing ones with reconnect delays spread over time so clients do not stampede.",
+      "Prefer SSE for server-to-client feeds; choose WebSockets only when clients send frequent low-latency messages."
+    ],
+    antiPatterns: [
+      "Short polling every second from every client, multiplying load for mostly empty responses.",
+      "WebSockets for a one-way notification feed, taking on custom reconnect and resume logic for nothing.",
+      "No resume position, so reconnecting clients silently miss events sent while they were away.",
+      "Restarting every realtime server at once, causing a synchronized reconnect storm."
+    ],
+    triggerPhrases: [
+      "websocket or server sent events",
+      "push updates to the browser",
+      "realtime updates in the web app",
+      "long polling vs websocket",
+      "stream progress updates to the client",
+      "reconnect storm after deploy"
+    ],
+    companionTerms: ["graceful-shutdown-connection-draining", "async-job-202-accepted-polling"],
+    relatedTerms: ["streaming-sse-perceived-latency", "load-shedding-admission-control", "exponential-backoff-jitter", "rest-graphql-rpc-tradeoffs"],
+    promptRule: "Use SSE with event ids and Last-Event-ID resume for server-to-client feeds, WebSockets only for frequent two-way traffic, and plan capacity by concurrent connections.",
+    promptAvoid: "per-second short polling, WebSockets for one-way feeds and streams with no resume position.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four ways to get server updates to a browser, scored on latency, how well they pass through proxies, two-way messaging and resume after a disconnect.",
+      axes: ["Push latency", "Proxy and infra compatibility", "Two-way messaging", "Built-in resume"],
+      options: [
+        { id: "short-poll", label: "Short polling", scores: [15, 100, 10, 80], bestFor: "Updates every minute or slower, where a periodic refresh is enough.", avoidWhen: "Many clients need sub-second updates." },
+        { id: "long-poll", label: "Long polling", scores: [70, 90, 15, 75], bestFor: "Customers behind restrictive proxies or legacy clients that break long-lived streams.", avoidWhen: "High message rates, since each batch costs a full request." },
+        { id: "sse", label: "Server-sent events", scores: [90, 75, 20, 95], bestFor: "Server-to-client feeds such as notifications, job progress and LLM token streams.", avoidWhen: "Clients send frequent low-latency messages back." },
+        { id: "websocket", label: "WebSockets", scores: [95, 55, 100, 30], bestFor: "Collaborative editing, multiplayer and chat with frequent client messages.", avoidWhen: "A one-way feed, where it adds connection-aware routing and custom resume." }
+      ],
+      presets: [
+        { id: "strict-proxies", label: "Enterprise customers behind strict proxies", recommendedOptionId: "long-poll", rationale: "Plain request-response survives every intermediary while still delivering updates within a second or two." },
+        { id: "notifications", label: "Notification feed and job progress", recommendedOptionId: "sse", rationale: "One-way events with automatic reconnect and Last-Event-ID resume, over ordinary HTTP." },
+        { id: "collab", label: "Collaborative document editing", recommendedOptionId: "websocket", rationale: "Both sides send small messages constantly; full-duplex framing is worth the extra operational work." }
+      ]
+    }
+  },
+  {
+    slug: "api-gateway-bff-aggregation",
+    term: "API Gateway & Backend-for-Frontend Aggregation",
+    aka: ["BFF", "backend for frontend", "API composition", "edge aggregation layer", "gateway aggregation"],
+    domain: "backend-apis-architecture",
+    short: "A thin per-client backend fans out to services and returns one shaped response instead of many client calls.",
+    definition: "An API gateway is a shared entry point for cross-cutting concerns such as TLS, authentication, rate limiting and routing, while a backend for frontend is a small service owned by one client team, such as web or mobile, that aggregates and reshapes data from several downstream services into exactly what that client's screens need. Moving fan-out to the server replaces many high-latency client round trips with parallel calls inside the data center, and lets each client evolve its payloads without changing core services. The aggregation layer must set per-call timeouts and decide which downstream failures can degrade to a partial response and which must fail the request. Business rules belong in the services, not the BFF, or the logic ends up duplicated across clients.",
+    voiceLineage: {
+      primaryVoice: "Martin Fowler · Backends for Frontends",
+      voiceId: "ousterhout-fowler",
+      traditionNote: "Follows the microservices-patterns tradition of shaping APIs around each consumer at the edge while keeping domain services general and free of screen-specific logic."
+    },
+    typicalValues: [
+      "Mobile round trips of 100–300 ms each, so six sequential client calls cost one to two seconds before rendering.",
+      "Downstream calls from the BFF made in parallel, with per-call timeouts of 100–500 ms inside the data center.",
+      "One BFF per client experience, owned by that client's team; iOS and Android often share one mobile BFF."
+    ],
+    implementationNotes: [
+      "Fan out downstream calls in parallel, each with its own timeout shorter than the overall request deadline.",
+      "Mark which response sections are optional and return them as null with a flag when their service fails.",
+      "Keep authorization and domain rules in the owning services; the BFF only composes and reshapes.",
+      "Propagate the caller's identity and a request id on every downstream call for authorization and tracing."
+    ],
+    antiPatterns: [
+      "One shared gateway that accumulates screen-specific logic for every client until no team can change it safely.",
+      "Sequential downstream calls inside the BFF, recreating the client's latency problem server-side.",
+      "Failing the whole screen when an optional widget's service is down.",
+      "Duplicating pricing or permission logic in each BFF."
+    ],
+    triggerPhrases: [
+      "mobile app makes too many api calls",
+      "backend for frontend",
+      "aggregate responses from multiple services",
+      "api gateway vs bff",
+      "home screen loads slowly over cellular",
+      "compose data from microservices"
+    ],
+    companionTerms: ["graphql-dataloader-query-complexity", "rest-graphql-rpc-tradeoffs"],
+    relatedTerms: ["service-circuit-breaker-bulkhead", "token-bucket-rate-limiting", "strangler-fig-migration", "deep-modules-information-hiding"],
+    promptRule: "Aggregate per-screen data in a client-owned BFF that calls services in parallel with per-call timeouts and degrades optional sections, keeping domain rules in the services.",
+    promptAvoid: "client-side fan-out over mobile networks, sequential BFF calls and business logic in the gateway.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A mobile home screen built from profile, orders and recommendations. Moving fan-out into a BFF cuts round trips, and timeouts keep one slow service from blanking the screen.",
+      nodes: [
+        { id: "app", label: "mobile app on 4G", layer: "Client" },
+        { id: "bff", label: "mobile BFF", layer: "Edge", defaultLatencyMs: 20 },
+        { id: "profile", label: "profile service", layer: "Services", defaultLatencyMs: 40 },
+        { id: "orders", label: "orders service", layer: "Services", defaultLatencyMs: 60 },
+        { id: "recs", label: "recommendations service", layer: "Services", defaultLatencyMs: 90 },
+        { id: "screen", label: "home screen payload", layer: "Response" }
+      ],
+      edges: [
+        { from: "app", to: "bff" },
+        { from: "app", to: "profile" },
+        { from: "app", to: "orders" },
+        { from: "app", to: "recs" },
+        { from: "bff", to: "profile" },
+        { from: "bff", to: "orders" },
+        { from: "bff", to: "recs" },
+        { from: "profile", to: "screen" },
+        { from: "orders", to: "screen" },
+        { from: "recs", to: "screen" }
+      ],
+      scenarios: [
+        {
+          id: "client-fanout",
+          label: "App calls the services itself",
+          nodeStates: { app: "degraded", bff: "skipped", profile: "healthy", orders: "healthy", recs: "healthy", screen: "degraded" },
+          summaryMetric: { label: "Home screen ready on 4G", value: "1.6 s (6 dependent round trips)" },
+          explanation: "Each call crosses the mobile network, and later calls wait on ids from earlier ones, so latency stacks up before anything renders."
+        },
+        {
+          id: "bff",
+          label: "BFF fans out in parallel",
+          nodeStates: { app: "healthy", bff: "healthy", profile: "healthy", orders: "healthy", recs: "healthy", screen: "healthy" },
+          summaryMetric: { label: "Home screen ready on 4G", value: "380 ms (1 round trip)" },
+          explanation: "One request crosses the mobile network; the BFF calls all three services in parallel inside the data center and returns a screen-shaped payload."
+        },
+        {
+          id: "recs-timeout",
+          label: "Recommendations service is slow",
+          nodeStates: { app: "healthy", bff: "healthy", profile: "healthy", orders: "healthy", recs: "failed", screen: "degraded" },
+          summaryMetric: { label: "Screen rendered", value: "yes, without the recommendations rail" },
+          explanation: "The BFF's 250 ms timeout on recommendations fires, and it returns the rest of the screen with that optional section marked unavailable."
+        }
+      ]
+    }
+  },
+  {
+    slug: "dead-letter-queue-poison-pill",
+    term: "Dead-Letter Queues & Poison Messages",
+    aka: ["DLQ", "poison pill message", "maxReceiveCount", "redrive policy", "parking-lot queue"],
+    domain: "backend-apis-architecture",
+    short: "Move a message that keeps failing to a dead-letter queue after N attempts, so it stops blocking or burning workers.",
+    definition: "A poison message fails every time it is processed, because of malformed data, a bug or a missing dependency, so retrying it forever wastes worker capacity and, in ordered queues or partitions, blocks every message behind it. A dead-letter queue caps the damage: after a configured number of receives or retries, the broker or consumer moves the message to a separate queue along with its error context, and normal traffic continues. The DLQ is not a trash can; it needs an alarm on depth and age, a way to inspect messages, and a redrive path that replays them once the bug is fixed. Transient failures such as timeouts should be retried with backoff before a message is declared dead, while permanent ones such as validation errors can go straight to the DLQ.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Queue Reliability",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects the operator's view of queues as buffers that must never let one bad input consume unbounded capacity or hide failures from the people who can fix them."
+    },
+    typicalValues: [
+      "A maxReceiveCount or retry limit of 3–10 before dead-lettering.",
+      "Alarm when DLQ depth is above zero for critical flows, or when its oldest message passes an hour.",
+      "DLQ retention longer than the source queue's, for example 14 days against 4."
+    ],
+    implementationNotes: [
+      "Attach the error, a stack summary, the attempt count and the source queue to the dead-lettered message or a side table.",
+      "Classify errors: retry transient ones with backoff and dead-letter permanent ones immediately.",
+      "Build and rehearse a redrive tool that replays selected DLQ messages to the source queue at a controlled rate.",
+      "In ordered partitions, move the poison message aside so later messages for other keys can proceed."
+    ],
+    antiPatterns: [
+      "Infinite retries on a message that can never succeed, pinning a worker or blocking a partition.",
+      "A DLQ with no alarm, quietly collecting thousands of failed orders.",
+      "Redriving the whole DLQ at full speed before the bug is fixed, re-poisoning the main queue.",
+      "Catching every exception and acknowledging the message, so failures vanish without a trace."
+    ],
+    triggerPhrases: [
+      "one bad message is blocking the queue",
+      "consumer keeps crashing on the same message",
+      "set up a dead letter queue",
+      "sqs redrive policy",
+      "messages retried forever",
+      "poison message in kafka"
+    ],
+    companionTerms: ["idempotent-consumer-inbox-pattern", "visibility-timeout-heartbeat-leases"],
+    relatedTerms: ["dead-letter-queue", "poison-pill-quarantine", "exponential-backoff-jitter", "competing-consumers-work-stealing"],
+    promptRule: "Cap retries per message, dead-letter permanent failures with error context, alarm on DLQ depth and age, and keep a rate-limited redrive path.",
+    promptAvoid: "infinite retries, silent DLQs with no alarm, and swallowing exceptions by acknowledging failed messages.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A fulfillment consumer on a FIFO queue meets an order event with a malformed address. Without a DLQ it blocks the whole message group; with one it is parked, alarmed and replayed after the fix.",
+      nodes: [
+        { id: "producer", label: "order events producer", layer: "Producer" },
+        { id: "queue", label: "orders queue (FIFO groups)", layer: "Queue" },
+        { id: "consumer", label: "fulfillment consumer", layer: "Worker", defaultLatencyMs: 300 },
+        { id: "db", label: "fulfillment database", layer: "Postgres" },
+        { id: "dlq", label: "orders DLQ", layer: "Queue" },
+        { id: "redrive", label: "redrive after fix", layer: "Operations" }
+      ],
+      edges: [
+        { from: "producer", to: "queue" },
+        { from: "queue", to: "consumer" },
+        { from: "consumer", to: "db" },
+        { from: "consumer", to: "dlq" },
+        { from: "dlq", to: "redrive" }
+      ],
+      scenarios: [
+        {
+          id: "no-dlq",
+          label: "Unlimited retries, no DLQ",
+          nodeStates: { producer: "healthy", queue: "degraded", consumer: "failed", db: "skipped", dlq: "skipped", redrive: "skipped" },
+          summaryMetric: { label: "Orders stuck behind one bad message", value: "4,300 in its group after 2 hours" },
+          explanation: "The consumer throws on the bad address, the message reappears, and FIFO ordering keeps every later message in that group waiting behind it."
+        },
+        {
+          id: "dlq",
+          label: "Dead-letter after 5 receives",
+          nodeStates: { producer: "healthy", queue: "healthy", consumer: "healthy", db: "healthy", dlq: "degraded", redrive: "skipped" },
+          summaryMetric: { label: "Messages parked", value: "1 (alarm fired at depth 1)" },
+          explanation: "After five failed receives the message moves to the DLQ with its error, the group unblocks, and on-call is paged to look at one order."
+        },
+        {
+          id: "redrive",
+          label: "Bug fixed, message redriven",
+          nodeStates: { producer: "healthy", queue: "healthy", consumer: "healthy", db: "healthy", dlq: "healthy", redrive: "replaying" },
+          summaryMetric: { label: "Recovered", value: "1 of 1, processed on replay" },
+          explanation: "The address parser is fixed and deployed, and the redrive tool replays the parked message to the source queue at a low rate."
+        }
+      ]
+    }
+  },
+  {
+    slug: "visibility-timeout-heartbeat-leases",
+    term: "Visibility Timeouts, Leases & Heartbeats",
+    aka: ["visibility timeout", "job lease", "heartbeat extension", "ack deadline", "locked_until"],
+    domain: "backend-apis-architecture",
+    short: "A claimed message is hidden for a lease; workers extend it with heartbeats, and a lapse means retry elsewhere.",
+    definition: "Queues such as SQS, Pub/Sub and Postgres-backed job tables give a message to one worker by hiding it for a visibility timeout or lease, and make it visible again if the worker does not acknowledge in time. A timeout shorter than the real processing time lets a second worker pick up a message that is still being worked on, while one far longer than needed makes recovery from a crashed worker painfully slow. Heartbeats resolve the tension: workers claim with a short lease and extend it periodically while they make progress, so live work keeps its claim and a dead worker's messages return quickly. Because a lease can still lapse during a long pause, handlers must stay idempotent.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Leases",
+      voiceId: "leach-brooker",
+      traditionNote: "Draws on the distributed-systems treatment of leases as time-bounded promises, where lease length trades duplicate work against recovery time."
+    },
+    typicalValues: [
+      "An initial lease of 30–60 s, extended every third of the lease while the job makes progress.",
+      "SQS visibility timeouts can reach 12 hours; Pub/Sub ack deadlines can be extended up to 10 minutes at a time.",
+      "A hard maximum runtime per job, after which the worker stops heartbeating and the job is retried or failed."
+    ],
+    implementationNotes: [
+      "Run heartbeats on a separate timer and stop them when the handler finishes, fails or exceeds its maximum runtime.",
+      "Check the lease or a fencing token before committing results, and abort if another worker has taken over.",
+      "In Postgres job tables, claim with UPDATE … SET locked_until = now() + the lease … RETURNING, selecting rows FOR UPDATE SKIP LOCKED.",
+      "Track redelivery counts per job type to spot handlers whose leases routinely expire."
+    ],
+    antiPatterns: [
+      "One fixed visibility timeout for jobs whose runtime ranges from seconds to an hour.",
+      "A 12-hour timeout chosen to avoid duplicates, so a crashed worker's job stays invisible all day.",
+      "Heartbeats that keep extending the lease while the handler is deadlocked, hiding a stuck job forever.",
+      "Non-idempotent handlers that assume a lease guarantees a single execution."
+    ],
+    triggerPhrases: [
+      "message processed by two workers at once",
+      "visibility timeout too short",
+      "job stuck after a worker crashed",
+      "extend the message lease",
+      "ack deadline exceeded",
+      "heartbeat for long running jobs"
+    ],
+    companionTerms: ["dead-letter-queue-poison-pill", "advisory-locks-fencing-tokens"],
+    relatedTerms: ["competing-consumers-work-stealing", "async-job-202-accepted-polling", "graceful-shutdown-connection-draining", "idempotent-consumer-inbox-pattern"],
+    promptRule: "Claim jobs with a short lease extended by heartbeats while progressing, enforce a maximum runtime, and keep handlers idempotent for lease lapses.",
+    promptAvoid: "one fixed timeout for variable jobs, very long timeouts that hide crashed work, and unbounded heartbeats.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Four lease policies for a job queue whose jobs take 10 s to 8 min. Compare normal traffic with one handler that deadlocks; illustrative numbers.",
+      rowLabels: ["Fixed 30 s timeout", "Fixed 15 min timeout", "Heartbeats, no max runtime", "Heartbeats + 20 min max runtime"],
+      colLabels: ["Duplicate executions", "Recovery after a crash", "Hung jobs hidden"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "normal",
+          label: "Normal traffic, one worker crash",
+          cells: [
+            [
+              { value: 38, display: "38% of jobs", detail: "Every job longer than 30 s is handed to a second worker while the first is still running.", state: "warn" },
+              { value: 0.5, display: "30 s", detail: "A crashed worker's job reappears quickly." },
+              { value: 0, display: "0", detail: "Nothing stays hidden for long." }
+            ],
+            [
+              { value: 0, display: "0", detail: "No job runs longer than the timeout." },
+              { value: 15, display: "up to 15 min", detail: "A crashed worker's job stays invisible until the timeout expires.", state: "warn" },
+              { value: 0, display: "0", detail: "Hidden only until the timeout." }
+            ],
+            [
+              { value: 0, display: "0", detail: "Live workers keep extending their claim." },
+              { value: 1, display: "≤ 60 s", detail: "Heartbeats stop when the worker dies, so the lease lapses fast." },
+              { value: 0, display: "0", detail: "No hung handler in this scenario." }
+            ],
+            [
+              { value: 0, display: "0", detail: "Same as heartbeats." },
+              { value: 1, display: "≤ 60 s", detail: "Same fast recovery." },
+              { value: 0, display: "0", detail: "No hung handler in this scenario." }
+            ]
+          ],
+          summaryReadout: { label: "Policies with no duplicates and fast recovery", value: "2 of 4" }
+        },
+        {
+          id: "deadlock",
+          label: "One handler deadlocks forever",
+          cells: [
+            [
+              { value: 5, display: "5 retries, then DLQ", detail: "The lease lapses every 30 s and other workers retry until the receive limit." },
+              { value: 2.5, display: "2.5 min to DLQ", detail: "Fast, because the timeout is short." },
+              { value: 0, display: "0", detail: "The DLQ alarm surfaces it." }
+            ],
+            [
+              { value: 5, display: "5 retries, then DLQ", detail: "Each attempt waits out the full 15 minutes." },
+              { value: 75, display: "75 min to DLQ", detail: "Slow to surface.", state: "warn" },
+              { value: 0, display: "0", detail: "Eventually surfaced by the DLQ alarm." }
+            ],
+            [
+              { value: 0, display: "0", detail: "The heartbeat thread is healthy even though the handler is not." },
+              { value: 0, display: "never", detail: "The lease is extended forever.", state: "warn" },
+              { value: 1, display: "1 job, indefinitely", detail: "Looks like a long-running job on every dashboard.", state: "warn" }
+            ],
+            [
+              { value: 2, display: "2 attempts, then DLQ", detail: "The runtime cap stops heartbeats, and a timeout counts as a permanent failure after a second try." },
+              { value: 40, display: "40 min to DLQ", detail: "Alarm on the first runtime-cap breach." },
+              { value: 0, display: "0", detail: "The cap guarantees the job resurfaces." }
+            ]
+          ],
+          summaryReadout: { label: "Policies that surface the hung job", value: "3 of 4" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "competing-consumers-work-stealing",
+    term: "Competing Consumers & Work Stealing",
+    aka: ["competing consumers", "work stealing", "worker pool scaling", "partition assignment", "consumer concurrency"],
+    domain: "backend-apis-architecture",
+    short: "Many workers pull from one queue so throughput scales with workers; skewed partitions need stealing or rekeying.",
+    definition: "In the competing-consumers pattern, many identical workers pull from one shared queue and each message goes to whichever worker asks first, so throughput scales by adding workers and a slow worker simply takes fewer messages. Partitioned logs such as Kafka instead assign each partition to exactly one consumer in a group, which preserves per-key ordering but caps parallelism at the partition count and lets one hot partition fall behind while other consumers sit idle. Work stealing, where idle workers take queued tasks from busy ones, and finer-grained keys or per-key sub-queues keep ordering where the business needs it without one hot key stalling everything. Adding consumers only helps while downstream databases and APIs can absorb the extra load.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Work Distribution",
+      voiceId: "leach-brooker",
+      traditionNote: "Comes from the systems-performance view that throughput is set by the busiest worker, so work distribution has to adapt to skew rather than assume uniform load."
+    },
+    typicalValues: [
+      "Kafka consumer parallelism is capped at the partition count; teams often provision 2–4× their expected consumers in partitions.",
+      "Prefetch or batch sizes of 1–10 messages per worker when job durations vary widely.",
+      "Scale-out triggered by the age of the oldest message rather than queue depth alone."
+    ],
+    implementationNotes: [
+      "Keep prefetch small for long or variable jobs so one worker cannot hoard messages others could process.",
+      "Order only where the business needs it, by the narrowest key (order id rather than tenant id), and let other keys run in parallel.",
+      "Autoscale on oldest-message age and cap the worker count by downstream capacity such as database connections.",
+      "Watch per-partition lag, not just the group total, to catch hot keys early."
+    ],
+    antiPatterns: [
+      "Large prefetch counts on long jobs, so one worker holds 100 messages while others idle.",
+      "A global ordering requirement that forces a single consumer for the whole stream.",
+      "Autoscaling consumers past the database's connection limit, turning a backlog into an outage.",
+      "Partitioning by a key with one dominant value, such as tenant id when one tenant is most of the traffic."
+    ],
+    triggerPhrases: [
+      "add more workers to drain the queue",
+      "one kafka partition has huge lag",
+      "consumers idle while the backlog grows",
+      "scale queue consumers",
+      "kafka consumer parallelism is limited",
+      "uneven work across workers"
+    ],
+    companionTerms: ["priority-queues-fair-scheduling", "visibility-timeout-heartbeat-leases"],
+    relatedTerms: ["consumer-group-rebalancing", "data-skew-hot-partition", "partition-key-ordering-guarantee", "backpressure", "http-db-connection-pooling"],
+    promptRule: "Scale consumers on oldest-message age within downstream limits, keep prefetch small for variable jobs, and key ordering by the narrowest entity so hot keys cannot stall the pool.",
+    promptAvoid: "large prefetch on long jobs, global ordering requirements and partition keys dominated by one value.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "10,000 one-second jobs on 8 workers, four distribution setups. Ordering is needed per order, not per tenant; illustrative drain times.",
+      rowLabels: ["Shared queue, prefetch 1", "Shared queue, prefetch 100", "Kafka keyed by tenant", "Per-order sub-queues + work stealing"],
+      colLabels: ["Time to drain", "Idle worker time", "Ordering kept"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "uniform",
+          label: "Jobs spread evenly across tenants",
+          cells: [
+            [
+              { value: 21, display: "21 min", detail: "10,000 s of work over 8 workers." },
+              { value: 3, display: "3%", detail: "Workers take one job at a time." },
+              { value: 0, display: "none", detail: "Any worker may process any job, in any order." }
+            ],
+            [
+              { value: 23, display: "23 min", detail: "Prefetched batches leave the last workers finishing alone." },
+              { value: 9, display: "9%", detail: "Idle tails at the end of the drain." },
+              { value: 0, display: "none", detail: "No ordering guarantee." }
+            ],
+            [
+              { value: 21, display: "21 min", detail: "Even keys spread evenly across partitions." },
+              { value: 4, display: "4%", detail: "Balanced partitions." },
+              { value: 1, display: "per tenant", detail: "Stricter than needed, but harmless while load is even." }
+            ],
+            [
+              { value: 21, display: "21 min", detail: "Same total work, evenly spread." },
+              { value: 3, display: "3%", detail: "Idle workers steal from busy ones." },
+              { value: 1, display: "per order", detail: "Exactly the ordering the business needs." }
+            ]
+          ],
+          summaryReadout: { label: "Fastest drain", value: "21 min (three setups tie)" }
+        },
+        {
+          id: "skewed",
+          label: "One tenant is 40% of the jobs",
+          cells: [
+            [
+              { value: 21, display: "21 min", detail: "Skew does not matter to a shared queue." },
+              { value: 3, display: "3%", detail: "Workers stay busy." },
+              { value: 0, display: "none", detail: "Two updates to one order can run out of order.", state: "warn" }
+            ],
+            [
+              { value: 26, display: "26 min", detail: "Workers that prefetched the hot tenant's jobs lag the rest.", state: "warn" },
+              { value: 18, display: "18%", detail: "Others finish early and wait.", state: "warn" },
+              { value: 0, display: "none", detail: "No ordering guarantee.", state: "warn" }
+            ],
+            [
+              { value: 67, display: "67 min", detail: "4,000 jobs for the hot tenant run serially on one partition's consumer.", state: "warn" },
+              { value: 62, display: "62%", detail: "Seven consumers finish their partitions and idle.", state: "warn" },
+              { value: 1, display: "per tenant", detail: "Ordering far coarser than needed causes the bottleneck." }
+            ],
+            [
+              { value: 21, display: "21 min", detail: "The hot tenant's jobs spread across many order keys." },
+              { value: 4, display: "4%", detail: "Work stealing absorbs uneven sub-queues." },
+              { value: 1, display: "per order", detail: "Ordering kept where it matters." }
+            ]
+          ],
+          summaryReadout: { label: "Keyed by tenant vs. per-order sub-queues", value: "67 min vs. 21 min" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "scheduled-cron-distributed-locking",
+    term: "Distributed Cron & Exactly-One Scheduled Runs",
+    aka: ["distributed cron", "scheduled job deduplication", "leader-elected scheduler", "job run ledger", "missed run catch-up"],
+    domain: "backend-apis-architecture",
+    short: "Run each scheduled slot once across replicas by claiming a unique run row, and catch up slots missed in downtime.",
+    definition: "Putting a cron expression in every replica of a service runs the job once per replica, so three pods send three copies of the nightly invoice email. The usual fixes are a single leader that schedules, a lock such as a Postgres advisory lock taken before running, or a run ledger: a table with a unique constraint on job name and scheduled time, where each replica tries to insert the row for the current slot and only the one that succeeds runs the job. The ledger also records outcomes, which lets the scheduler detect slots missed while every replica was down and decide whether to catch up or skip them. Jobs should still be idempotent per slot, because a run that crashes halfway will be retried.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Scheduled Jobs",
+      voiceId: "leach-brooker",
+      traditionNote: "Follows the Postgres-centric practice of using the database's constraints and transactions as the coordination layer for background work instead of adding a separate lock service."
+    },
+    typicalValues: [
+      "Run ledger unique on (job_name, scheduled_for), with scheduled_for truncated to the slot boundary.",
+      "Catch-up windows of 1–24 hours, depending on whether a late run is still useful.",
+      "Alert when a slot has no successful run within its expected duration plus a margin."
+    ],
+    implementationNotes: [
+      "INSERT INTO job_runs (job_name, scheduled_for) … ON CONFLICT DO NOTHING RETURNING id, and run only if a row comes back.",
+      "Use the slot time, not now(), as the job's logical date so retries and catch-ups process the right window.",
+      "Record started_at, finished_at and status, and let a sweeper re-queue runs stuck in running past a timeout.",
+      "Decide per job whether missed slots are caught up one by one, collapsed into one run, or skipped."
+    ],
+    antiPatterns: [
+      "A crontab or in-process scheduler in every replica with no coordination.",
+      "A Redis lock with a TTL shorter than the job, so a later trigger starts the same run again.",
+      "Leader-only scheduling with no record of runs, so a failover silently skips the 02:00 slot.",
+      "Jobs that compute their window from now(), so a delayed run processes the wrong day."
+    ],
+    triggerPhrases: [
+      "cron job runs on every pod",
+      "duplicate nightly emails",
+      "scheduled job ran twice",
+      "run a job once across replicas",
+      "missed cron run during a deploy",
+      "distributed scheduler in postgres"
+    ],
+    companionTerms: ["advisory-locks-fencing-tokens", "dag-idempotent-logical-date"],
+    relatedTerms: ["orchestration-dag-scheduling", "graceful-shutdown-connection-draining", "idempotency", "visibility-timeout-heartbeat-leases"],
+    promptRule: "Coordinate scheduled jobs through a run ledger unique on (job_name, scheduled_for), run only when the insert wins, use the slot as the logical date and alert on missed slots.",
+    promptAvoid: "uncoordinated cron in every replica, TTL locks shorter than the job and windows computed from now().",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A nightly send_invoices job on a service with three replicas. Only a run ledger gives exactly one run per slot and notices a slot that nobody ran.",
+      leftTable: {
+        name: "replicas when the 02:00 UTC slot fires",
+        columns: ["pod", "cron fires at"],
+        rows: [
+          ["api-7f9", "02:00:00"],
+          ["api-c21", "02:00:00"],
+          ["api-e44", "02:00:01"]
+        ]
+      },
+      modes: [
+        {
+          id: "every-pod",
+          label: "Cron in every pod",
+          sqlSnippet: "-- each pod at 02:00\nSELECT send_invoices(current_date);",
+          outputColumns: ["pod", "ran", "emails sent"],
+          outputRows: [
+            ["api-7f9", "yes", 1200],
+            ["api-c21", "yes", 1200],
+            ["api-e44", "yes", 1200]
+          ],
+          status: "error",
+          metricReadout: { label: "Invoice emails per customer", value: "3" },
+          highlightRows: [1, 2]
+        },
+        {
+          id: "leader-no-ledger",
+          label: "Leader-only scheduler, failover at 02:00",
+          sqlSnippet: "-- old leader is terminating at 02:00:00\n-- new leader is elected at 02:00:40 and waits for the next slot\n-- no record says the 02:00 slot never ran",
+          outputColumns: ["pod", "ran", "emails sent"],
+          outputRows: [
+            ["api-7f9 (old leader)", "no", 0],
+            ["api-c21 (new leader)", "no", 0],
+            ["api-e44", "no", 0]
+          ],
+          status: "error",
+          metricReadout: { label: "Invoice emails per customer", value: "0 (slot skipped silently)" },
+          highlightRows: [1]
+        },
+        {
+          id: "ledger",
+          label: "Unique run row per slot",
+          sqlSnippet: "INSERT INTO job_runs (job_name, scheduled_for)\nVALUES ('send_invoices', '2026-03-02 02:00')\nON CONFLICT DO NOTHING\nRETURNING id; -- only one pod gets a row back",
+          outputColumns: ["pod", "ran", "emails sent"],
+          outputRows: [
+            ["api-7f9", "yes", 1200],
+            ["api-c21", "no (conflict)", 0],
+            ["api-e44", "no (conflict)", 0]
+          ],
+          status: "ok",
+          metricReadout: { label: "Invoice emails per customer", value: "1" }
+        },
+        {
+          id: "catch-up",
+          label: "All pods down 01:50–02:20, ledger catch-up",
+          sqlSnippet: "SELECT s.slot FROM generate_series('2026-03-01 02:00'::timestamptz, now(), interval '1 day') AS s(slot)\nLEFT JOIN job_runs r ON r.job_name = 'send_invoices' AND r.scheduled_for = s.slot\nWHERE r.id IS NULL;",
+          outputColumns: ["missed slot", "action"],
+          outputRows: [["2026-03-02 02:00", "claimed and run at 02:21"]],
+          status: "ok",
+          metricReadout: { label: "Missed slots recovered", value: "1" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "priority-queues-fair-scheduling",
+    term: "Priority Queues & Fair Scheduling",
+    aka: ["weighted fair queueing", "per-tenant fairness", "deficit round robin", "priority lanes", "queue starvation"],
+    domain: "backend-apis-architecture",
+    short: "Separate urgent work from bulk work and share workers fairly across tenants so no one starves the rest.",
+    definition: "A single first-in, first-out queue serves work in arrival order, so one tenant's bulk import can delay every other tenant's password-reset email by an hour or more. Strict priority lanes fix urgency but can starve low-priority work indefinitely when high-priority traffic is steady. Fair scheduling, such as per-tenant sub-queues served round robin or weighted deficit round robin, guarantees each active tenant a share of workers no matter how much it enqueued, and combines with a few priority classes and per-tenant concurrency caps. Scheduler cost grows with the number of queues, so designs usually shard tenants into a bounded set of lanes or use a database query that picks the next job per tenant.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Fairness & Isolation",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects the multi-tenant operator's concern that shared capacity must degrade fairly, so one customer's burst becomes that customer's delay and nobody else's outage."
+    },
+    typicalValues: [
+      "Two to four priority classes (interactive, standard, bulk) rather than dozens.",
+      "Per-tenant caps of a few concurrent workers, or a small share of the pool, for bulk work.",
+      "Aging that promotes a waiting low-priority job one class after 10–30 minutes to prevent starvation."
+    ],
+    implementationNotes: [
+      "Assign the priority class at enqueue time from the action type, never from a flag the caller sets.",
+      "Serve tenants round robin within each class and cap any single tenant's in-flight jobs.",
+      "Reserve a minimum share of workers for each class so bulk work always makes progress.",
+      "Measure queue wait per tenant and per class, since global averages hide the starved minority."
+    ],
+    antiPatterns: [
+      "One FIFO queue shared by interactive and bulk jobs.",
+      "Strict priority with no aging, so low-priority jobs never run on a busy day.",
+      "Letting clients set their own priority.",
+      "Watching only the average queue time, which looks fine while small tenants wait hours."
+    ],
+    triggerPhrases: [
+      "one customer's import delays everyone",
+      "noisy neighbor in the job queue",
+      "password reset emails delayed by bulk jobs",
+      "fair scheduling across tenants",
+      "low priority jobs never run",
+      "priority queue for background jobs"
+    ],
+    companionTerms: ["competing-consumers-work-stealing", "load-shedding-admission-control"],
+    relatedTerms: ["multi-tenant-noisy-neighbor-isolation", "token-bucket-rate-limiting", "multi-tenant-isolation-modeling", "backpressure"],
+    promptRule: "Route background work into a few server-assigned priority classes, serve tenants fairly within each class with per-tenant caps, and age low-priority work to prevent starvation.",
+    promptAvoid: "one shared FIFO for interactive and bulk work, strict priority without aging and caller-set priorities.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Tenant A starts a bulk import while B sends password resets and C runs report exports, all on one worker pool. Illustrative waits under three scheduling policies.",
+      rowLabels: ["Tenant A bulk import", "Tenant B password resets", "Tenant C report exports"],
+      colLabels: ["p50 queue wait", "p99 queue wait", "Share of workers"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "fifo",
+          label: "Single FIFO queue",
+          cells: [
+            [
+              { value: 40, display: "40 min", detail: "Its own backlog." },
+              { value: 80, display: "80 min", detail: "Its own backlog." },
+              { value: 92, display: "92%", detail: "Arrival order hands A almost every worker." }
+            ],
+            [
+              { value: 38, display: "38 min", detail: "Resets queue behind thousands of import rows.", state: "warn" },
+              { value: 79, display: "79 min", detail: "Users give up and request another reset.", state: "warn" },
+              { value: 3, display: "3%", detail: "Only what slips in between import jobs." }
+            ],
+            [
+              { value: 39, display: "39 min", detail: "Exports wait behind the import too.", state: "warn" },
+              { value: 80, display: "80 min", detail: "Scheduled reports arrive late.", state: "warn" },
+              { value: 5, display: "5%", detail: "Starved by arrival order." }
+            ]
+          ],
+          summaryReadout: { label: "Password reset p99", value: "79 min" }
+        },
+        {
+          id: "strict-priority",
+          label: "Strict priority: resets, then exports, then imports",
+          cells: [
+            [
+              { value: 50, display: "50 min", detail: "Runs only when nothing else is queued." },
+              { value: 240, display: "4 h", detail: "Starved during the afternoon peak.", state: "warn" },
+              { value: 85, display: "85%", detail: "Leftover capacity only." }
+            ],
+            [
+              { value: 0.03, display: "2 s", detail: "Always served first." },
+              { value: 0.08, display: "5 s", detail: "Fast." },
+              { value: 5, display: "5%", detail: "Small, steady volume." }
+            ],
+            [
+              { value: 1, display: "1 min", detail: "Second priority." },
+              { value: 3, display: "3 min", detail: "Fine." },
+              { value: 10, display: "10%", detail: "Served ahead of imports." }
+            ]
+          ],
+          summaryReadout: { label: "Bulk import p99", value: "4 h (starved at peak)" }
+        },
+        {
+          id: "fair",
+          label: "Per-tenant fair scheduling + priority classes",
+          cells: [
+            [
+              { value: 55, display: "55 min", detail: "Its own backlog, worked steadily within a per-tenant cap." },
+              { value: 95, display: "95 min", detail: "The import takes longer but never stalls." },
+              { value: 70, display: "70%", detail: "Uses all capacity the others leave idle." }
+            ],
+            [
+              { value: 0.03, display: "2 s", detail: "Interactive class with a reserved share." },
+              { value: 0.07, display: "4 s", detail: "Unaffected by the import." },
+              { value: 5, display: "5%", detail: "Its fair share covers its demand." }
+            ],
+            [
+              { value: 0.33, display: "20 s", detail: "Round robin gives C a turn every cycle." },
+              { value: 0.83, display: "50 s", detail: "Predictable." },
+              { value: 25, display: "25%", detail: "Its fair share while active." }
+            ]
+          ],
+          summaryReadout: { label: "Password reset p99", value: "4 s, imports still progressing" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "composite-index-leftmost-prefix",
+    term: "Composite Indexes & the Leftmost-Prefix Rule",
+    aka: ["multicolumn index", "leftmost prefix", "index column order", "compound index", "equality-then-range ordering"],
+    domain: "backend-apis-architecture",
+    short: "A B-tree on (a, b, c) helps filters on a, then b, then c in order; put equality columns first, the range column last.",
+    definition: "A composite B-tree index sorts rows by its first column, then by the second within equal first values, and so on, so it can seek directly only when a query constrains a leftmost prefix of its columns. An index on (tenant_id, status, created_at) serves WHERE tenant_id = $1 AND status = $2 ORDER BY created_at efficiently, but a query filtering only on status must scan the whole index or the table. The usual ordering rule is equality predicates first, then the range or sort column, because after a range condition the remaining columns are no longer sorted within the scanned slice. Each extra index speeds some reads and slows every write, so indexes should come from real query patterns and be pruned when unused.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Postgres Indexing",
+      voiceId: "leach-brooker",
+      traditionNote: "Comes from the application-developer school of database performance, which holds that the people writing queries should design the indexes that serve them."
+    },
+    typicalValues: [
+      "Three to five columns at most in a composite index on an OLTP table.",
+      "Each additional index adds write work to every INSERT and to UPDATEs that touch its columns.",
+      "pg_stat_user_indexes.idx_scan stuck at 0 for weeks flags an index worth dropping."
+    ],
+    implementationNotes: [
+      "Order columns as equality filters first, then the range or ORDER BY column, in the sort direction the query needs.",
+      "Confirm with EXPLAIN (ANALYZE, BUFFERS) that the plan uses the index with the expected Index Cond rather than a Filter.",
+      "Put tenant_id first on multi-tenant tables, since nearly every query constrains it.",
+      "Drop indexes made redundant by a wider index that shares their leading columns."
+    ],
+    antiPatterns: [
+      "One single-column index per column, hoping the planner combines them for every query.",
+      "Putting the range column first, as in (created_at, tenant_id), so a tenant filter scans the whole date range.",
+      "Adding an index for every slow query without checking the existing ones, multiplying write cost.",
+      "Wrapping the indexed column in a function, such as lower(email), without a matching expression index."
+    ],
+    triggerPhrases: [
+      "query is slow even though there is an index",
+      "which column order for a composite index",
+      "index not used by the query",
+      "multi column index in postgres",
+      "seq scan despite an index",
+      "index on created_at",
+      "composite index",
+      "leftmost prefix"
+    ],
+    companionTerms: ["covering-index-index-only-scan", "keyset-cursor-pagination"],
+    relatedTerms: ["partition-pruning", "n-plus-one-query-problem", "multi-tenant-row-level-security", "mvcc-bloat-autovacuum-tuning"],
+    promptRule: "Design composite indexes from real queries with equality columns first and the range or sort column last, and verify the Index Cond with EXPLAIN ANALYZE.",
+    promptAvoid: "range-first column order, piles of single-column indexes and functions on indexed columns without expression indexes.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A 40-million-row orders table with one composite index. Whether a query can seek depends on which leading columns it constrains.",
+      leftTable: {
+        name: "orders indexes (40M rows)",
+        columns: ["index", "columns"],
+        rows: [
+          ["orders_pkey", "(id)"],
+          ["orders_tenant_status_created", "(tenant_id, status, created_at)"]
+        ]
+      },
+      modes: [
+        {
+          id: "full-prefix",
+          label: "Tenant + status, newest first",
+          sqlSnippet: "EXPLAIN ANALYZE SELECT id FROM orders\nWHERE tenant_id = 42 AND status = 'open'\nORDER BY created_at DESC LIMIT 50;",
+          outputColumns: ["plan node", "detail"],
+          outputRows: [
+            ["Limit", "rows=50"],
+            ["Index Scan Backward", "orders_tenant_status_created; Index Cond: tenant_id = 42 AND status = 'open'"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Execution time", value: "0.4 ms, no sort step" }
+        },
+        {
+          id: "skip-leading",
+          label: "Status only (leading column skipped)",
+          sqlSnippet: "EXPLAIN ANALYZE SELECT id FROM orders\nWHERE status = 'open'\nORDER BY created_at DESC LIMIT 50;",
+          outputColumns: ["plan node", "detail"],
+          outputRows: [
+            ["Limit", "rows=50"],
+            ["Sort", "created_at DESC"],
+            ["Seq Scan", "orders; Filter: status = 'open'; Rows Removed by Filter: 38,100,000"]
+          ],
+          status: "error",
+          metricReadout: { label: "Execution time", value: "9.8 s" },
+          highlightRows: [2]
+        },
+        {
+          id: "range-gap",
+          label: "Tenant + date range, skipping status",
+          sqlSnippet: "EXPLAIN ANALYZE SELECT id FROM orders\nWHERE tenant_id = 42\n  AND created_at >= now() - interval '7 days';",
+          outputColumns: ["plan node", "detail"],
+          outputRows: [
+            ["Index Scan", "orders_tenant_status_created; Index Cond: tenant_id = 42 AND created_at >= …"],
+            ["(cost)", "created_at is checked inside every status group, so all of tenant 42's entries are read"]
+          ],
+          status: "warn",
+          metricReadout: { label: "Index entries read", value: "180,000 for 2,100 matching rows" },
+          highlightRows: [1]
+        },
+        {
+          id: "right-order",
+          label: "Add (tenant_id, created_at) for the date query",
+          sqlSnippet: "CREATE INDEX CONCURRENTLY orders_tenant_created\n  ON orders (tenant_id, created_at);\nEXPLAIN ANALYZE SELECT id FROM orders\nWHERE tenant_id = 42 AND created_at >= now() - interval '7 days';",
+          outputColumns: ["plan node", "detail"],
+          outputRows: [["Index Scan", "orders_tenant_created; Index Cond: tenant_id = 42 AND created_at >= …"]],
+          status: "ok",
+          metricReadout: { label: "Index entries read", value: "2,100" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "covering-index-index-only-scan",
+    term: "Covering Indexes & Index-Only Scans",
+    aka: ["INCLUDE columns", "index-only scan", "heap fetches", "visibility map", "covering index"],
+    domain: "backend-apis-architecture",
+    short: "If an index holds every column a query needs, Postgres can skip the table, but only for pages marked all-visible.",
+    definition: "A covering index contains every column a query reads, either as key columns or as non-key payload added with INCLUDE, so the database can answer from the index without visiting the table rows. In Postgres this shows up as an Index Only Scan, but under MVCC the index alone cannot say whether a row version is visible, so each lookup checks the visibility map and fetches the heap page unless vacuum has marked that page all-visible. A hot table with frequent updates and lagging vacuum therefore shows many Heap Fetches and loses most of the benefit. INCLUDE columns widen the index and add write cost, so covering indexes suit hot, narrow read paths rather than every query.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Postgres Index-Only Scans",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects the Postgres-practitioner habit of reading EXPLAIN (ANALYZE, BUFFERS) output to see where I/O actually goes before reaching for caches or bigger hardware."
+    },
+    typicalValues: [
+      "Heap Fetches near 0 on a well-vacuumed table; thousands per query mean the visibility map is stale.",
+      "INCLUDE payloads of one to three small columns; wide text belongs in the table.",
+      "Index-only scans often cut buffer reads 5–50× on hot list endpoints."
+    ],
+    implementationNotes: [
+      "Use CREATE INDEX … (key columns) INCLUDE (payload columns) so payload affects neither sort order nor uniqueness.",
+      "Check EXPLAIN (ANALYZE, BUFFERS) for Index Only Scan and its Heap Fetches count.",
+      "Tune autovacuum on hot tables so the visibility map keeps up, or index-only scans quietly degrade.",
+      "Keep SELECT lists to covered columns; one uncovered column turns the plan back into an ordinary index scan."
+    ],
+    antiPatterns: [
+      "SELECT * on the endpoint a covering index was built for.",
+      "Large text or JSON columns in INCLUDE, bloating the index toward the size of the table.",
+      "Expecting index-only scans on a heavily updated table whose vacuum is lagging.",
+      "Covering indexes for rare queries, paying write cost on every insert for little gain."
+    ],
+    triggerPhrases: [
+      "index only scan heap fetches",
+      "include columns in a postgres index",
+      "covering index",
+      "query still reads the table despite the index",
+      "reduce buffer reads on a list endpoint",
+      "visibility map and index only scans"
+    ],
+    companionTerms: ["composite-index-leftmost-prefix", "mvcc-bloat-autovacuum-tuning"],
+    relatedTerms: ["keyset-cursor-pagination", "n-plus-one-query-problem", "result-cache-vs-disk-cache", "http-db-connection-pooling"],
+    promptRule: "Cover hot, narrow read paths with INCLUDE columns, select only covered columns, and keep vacuum current so Heap Fetches stay near zero.",
+    promptAvoid: "SELECT * against covering indexes, wide INCLUDE payloads and index-only plans on tables whose vacuum lags.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A tenant's recent order totals, 500 rows per page. The same query under four index and vacuum states, read from EXPLAIN (ANALYZE, BUFFERS).",
+      leftTable: {
+        name: "columns the query reads",
+        columns: ["column", "role"],
+        rows: [
+          ["tenant_id", "filter"],
+          ["created_at", "sort"],
+          ["total_cents", "selected"]
+        ]
+      },
+      modes: [
+        {
+          id: "plain-index",
+          label: "Index on (tenant_id, created_at)",
+          sqlSnippet: "EXPLAIN (ANALYZE, BUFFERS)\nSELECT created_at, total_cents FROM orders\nWHERE tenant_id = 42\nORDER BY created_at DESC LIMIT 500;",
+          outputColumns: ["plan", "shared buffers read", "heap fetches"],
+          outputRows: [["Index Scan using orders_tenant_created", 512, "every row read from the table"]],
+          status: "warn",
+          metricReadout: { label: "Execution time", value: "6.1 ms" }
+        },
+        {
+          id: "covering",
+          label: "INCLUDE (total_cents), table freshly vacuumed",
+          sqlSnippet: "CREATE INDEX CONCURRENTLY orders_tenant_created_incl\n  ON orders (tenant_id, created_at) INCLUDE (total_cents);\n-- same query",
+          outputColumns: ["plan", "shared buffers read", "heap fetches"],
+          outputRows: [["Index Only Scan using orders_tenant_created_incl", 9, 0]],
+          status: "ok",
+          metricReadout: { label: "Execution time", value: "0.3 ms" }
+        },
+        {
+          id: "stale-visibility",
+          label: "Same index, vacuum lagging after a bulk update",
+          sqlSnippet: "-- 2M rows updated an hour ago; autovacuum has not reached them\n-- same query",
+          outputColumns: ["plan", "shared buffers read", "heap fetches"],
+          outputRows: [["Index Only Scan using orders_tenant_created_incl", 470, 488]],
+          status: "warn",
+          metricReadout: { label: "Execution time", value: "5.4 ms (heap fetches erase the gain)" },
+          highlightRows: [0]
+        },
+        {
+          id: "select-star",
+          label: "Covering index, but the endpoint selects *",
+          sqlSnippet: "SELECT * FROM orders\nWHERE tenant_id = 42\nORDER BY created_at DESC LIMIT 500;",
+          outputColumns: ["plan", "shared buffers read", "heap fetches"],
+          outputRows: [["Index Scan using orders_tenant_created_incl", 515, "every row read from the table"]],
+          status: "warn",
+          metricReadout: { label: "Execution time", value: "6.3 ms" },
+          highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "mvcc-bloat-autovacuum-tuning",
+    term: "MVCC Bloat & Autovacuum Tuning",
+    aka: ["table bloat", "dead tuples", "autovacuum scale factor", "xmin horizon", "vacuum lag"],
+    domain: "backend-apis-architecture",
+    short: "Updates leave dead row versions for vacuum to reclaim; default thresholds and long transactions let tables bloat.",
+    definition: "Postgres implements MVCC by writing a new row version on every UPDATE and marking the old one dead, and DELETE likewise leaves dead tuples behind until vacuum reclaims the space. Autovacuum starts on a table once dead tuples exceed a threshold plus a scale factor times the row count, which by default means 20% of the table, so a 500-million-row table collects 100 million dead tuples before it is cleaned. Vacuum can only remove versions older than the oldest snapshot still in use, so a long-running transaction, an abandoned idle-in-transaction session or a stale replication slot pins the xmin horizon and lets bloat grow everywhere. Bloat slows scans, inflates indexes and defeats index-only scans, and undoing it afterwards takes pg_repack or a table rewrite.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Postgres MVCC",
+      voiceId: "leach-brooker",
+      traditionNote: "Follows the Postgres operations tradition that treats vacuum as part of application design, because the update patterns and transaction lengths chosen in code decide whether it can keep up."
+    },
+    typicalValues: [
+      "Defaults of autovacuum_vacuum_scale_factor 0.2 and autovacuum_vacuum_threshold 50; large hot tables often use 0.01–0.05.",
+      "idle_in_transaction_session_timeout of 30 s to a few minutes so abandoned sessions cannot pin the horizon.",
+      "Dead tuples above 10–20% of live tuples on a hot table signal that vacuum is falling behind."
+    ],
+    implementationNotes: [
+      "Set per-table autovacuum_vacuum_scale_factor and a higher autovacuum_vacuum_cost_limit on large, frequently updated tables.",
+      "Alert on the age of the oldest open transaction and on inactive replication slots, since both block cleanup.",
+      "Encourage HOT updates by leaving fillfactor headroom and not indexing frequently updated columns.",
+      "Partition append-heavy tables by time and drop old partitions instead of deleting rows one by one."
+    ],
+    antiPatterns: [
+      "Hours-long analytics queries on the primary, holding back vacuum for every table.",
+      "Queue tables that update and delete rows all day under default autovacuum settings.",
+      "Disabling autovacuum on a table because it competes for I/O.",
+      "Bulk DELETE of old rows instead of dropping partitions, leaving huge dead space behind."
+    ],
+    triggerPhrases: [
+      "postgres table bloat",
+      "autovacuum is not keeping up",
+      "dead tuples keep growing",
+      "long running transaction blocking vacuum",
+      "queue table keeps getting slower",
+      "database size growing while row count is flat"
+    ],
+    companionTerms: ["covering-index-index-only-scan", "soft-delete-vs-tombstone-archival"],
+    relatedTerms: ["vacuum-snapshot-expiration", "optimistic-vs-pessimistic-locking", "zero-downtime-schema-migration", "write-ahead-log"],
+    promptRule: "Tune autovacuum per hot table, cap idle-in-transaction and long-running transactions, watch replication slots, and drop time partitions instead of bulk deleting.",
+    promptAvoid: "default autovacuum on large churny tables, long transactions on the primary and disabling autovacuum.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Three hot tables under default autovacuum, tuned per-table settings, and tuned settings with one session left idle in a transaction for six hours. Illustrative values.",
+      rowLabels: ["orders (500M rows, steady updates)", "jobs queue (2M rows, constant churn)", "sessions (1M rows, frequent updates)"],
+      colLabels: ["Dead tuples before vacuum starts", "Table bloat", "p95 query latency"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "defaults",
+          label: "Default autovacuum (scale factor 0.2)",
+          cells: [
+            [
+              { value: 100000000, display: "100 M", detail: "20% of 500 million rows must die before cleanup begins.", state: "warn" },
+              { value: 38, display: "38%", detail: "Long gaps between vacuums leave space that new rows scatter into.", state: "warn" },
+              { value: 48, display: "48 ms", detail: "Scans read far more pages than live data needs.", state: "warn" }
+            ],
+            [
+              { value: 400000, display: "400 K", detail: "Every claimed and finished job leaves dead tuples.", state: "warn" },
+              { value: 55, display: "55%", detail: "The claim query wades through dead rows.", state: "warn" },
+              { value: 35, display: "35 ms", detail: "Job pickup slows as the table bloats.", state: "warn" }
+            ],
+            [
+              { value: 200000, display: "200 K", detail: "Moderate churn." },
+              { value: 25, display: "25%", detail: "Noticeable but tolerable.", state: "warn" },
+              { value: 4, display: "4 ms", detail: "Small table, still fast." }
+            ]
+          ],
+          summaryReadout: { label: "Tables above 20% bloat", value: "3 of 3" }
+        },
+        {
+          id: "tuned",
+          label: "Per-table scale factors and a higher cost limit",
+          cells: [
+            [
+              { value: 5000000, display: "5 M", detail: "Scale factor 0.01 starts vacuum twenty times sooner." },
+              { value: 6, display: "6%", detail: "Freed space is reused promptly." },
+              { value: 12, display: "12 ms", detail: "Pages hold mostly live rows." }
+            ],
+            [
+              { value: 20000, display: "20 K", detail: "Scale factor 0.01 plus a raised cost limit keeps pace with churn." },
+              { value: 8, display: "8%", detail: "Claim queries stay on a compact table." },
+              { value: 3, display: "3 ms", detail: "Fast pickup." }
+            ],
+            [
+              { value: 50000, display: "50 K", detail: "Scale factor 0.05." },
+              { value: 7, display: "7%", detail: "Healthy." },
+              { value: 2, display: "2 ms", detail: "Healthy." }
+            ]
+          ],
+          summaryReadout: { label: "Tables above 20% bloat", value: "0 of 3" }
+        },
+        {
+          id: "pinned",
+          label: "Tuned, but one session idles in a transaction for 6 hours",
+          cells: [
+            [
+              { value: 210000000, display: "vacuum runs, removes 0", detail: "Every dead tuple is newer than the open transaction's snapshot.", state: "warn" },
+              { value: 45, display: "45%", detail: "Tuning cannot help while the horizon is pinned.", state: "warn" },
+              { value: 60, display: "60 ms", detail: "Worse than defaults.", state: "warn" }
+            ],
+            [
+              { value: 1500000, display: "vacuum runs, removes 0", detail: "The busiest table suffers first.", state: "warn" },
+              { value: 90, display: "90%", detail: "Almost every page is dead space.", state: "warn" },
+              { value: 120, display: "120 ms", detail: "Job pickup slows to a crawl.", state: "warn" }
+            ],
+            [
+              { value: 600000, display: "vacuum runs, removes 0", detail: "Cleanup blocked database-wide.", state: "warn" },
+              { value: 40, display: "40%", detail: "Bloat everywhere.", state: "warn" },
+              { value: 9, display: "9 ms", detail: "Degraded.", state: "warn" }
+            ]
+          ],
+          summaryReadout: { label: "Tables above 20% bloat", value: "3 of 3 (one session blocks vacuum)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "read-replica-routing-staleness",
+    term: "Read Replica Routing & Staleness Budgets",
+    aka: ["replica lag routing", "read-your-writes routing", "LSN-aware reads", "bounded staleness", "primary pinning"],
+    domain: "backend-apis-architecture",
+    short: "Send reads to replicas only when they tolerate lag, and pin users to the primary or wait for replay after writes.",
+    definition: "Asynchronous read replicas apply the primary's write-ahead log anywhere from milliseconds to minutes behind, so a read routed to a replica can miss data the same user wrote a moment earlier. A routing policy decides per query which staleness is acceptable: dashboards and search tolerate seconds, while the page shown right after a save must reflect it. Common techniques are pinning a session to the primary for a short window after any write, recording the write's log position and reading from a replica only once it has replayed past it, or excluding replicas whose measured lag exceeds a budget. Replica lag spikes during bulk writes, vacuum and long replica queries, so the policy must fail toward the primary rather than toward stale data.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Replication Lag",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Draws on the distributed-data treatment of replication consistency, which names guarantees such as read-your-writes so applications can ask for exactly the staleness they can tolerate."
+    },
+    typicalValues: [
+      "Typical async replica lag of 10–500 ms, spiking to minutes during bulk loads or long replica queries.",
+      "Primary pinning windows of 1–10 s after a user's last write.",
+      "Staleness budgets of 1–5 s for user-facing reads and 30–300 s for reporting."
+    ],
+    implementationNotes: [
+      "Classify queries by staleness tolerance in the data access layer, not ad hoc at each call site.",
+      "After a write, keep pg_current_wal_lsn() in the session and route reads only to replicas whose pg_last_wal_replay_lsn() has passed it.",
+      "Take a replica out of rotation when its lag exceeds the budget and route to the primary, with primary capacity planned for that.",
+      "Export replica lag as a metric with alerts, and set hot_standby_feedback and replica query timeouts deliberately."
+    ],
+    antiPatterns: [
+      "Round-robin routing of every SELECT to replicas, so users do not see what they just saved.",
+      "Redirecting after a POST to a page that reads from a replica.",
+      "Falling back to an even staler replica when the preferred one lags.",
+      "Assuming replica lag is constant and never measuring it."
+    ],
+    triggerPhrases: [
+      "user doesn't see their update after saving",
+      "read replica returned stale data",
+      "route reads to replicas",
+      "replica lag spikes",
+      "read your writes with replicas",
+      "offload reads from the primary"
+    ],
+    companionTerms: ["http-db-connection-pooling", "cqrs-read-write-separation"],
+    relatedTerms: ["replication-lag-read-your-writes", "read-after-write-consistency", "client-cache-stale-while-revalidate", "load-shedding-admission-control"],
+    promptRule: "Route each read by its staleness tolerance: primary or LSN-gated replicas after a user's write, lag-budgeted replicas otherwise, and fail toward the primary.",
+    promptAvoid: "blind round-robin of all reads to replicas and post-write redirects that read from a lagging replica.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four read-routing policies for a Postgres primary with two async replicas, scored on offload, read-your-writes, simplicity and behavior during lag spikes.",
+      axes: ["Primary offload", "Read-your-writes correctness", "Implementation simplicity", "Behavior under lag spikes"],
+      options: [
+        { id: "all-primary", label: "All reads on the primary", scores: [0, 100, 100, 70], bestFor: "Apps whose primary has ample headroom for every read.", avoidWhen: "Read traffic is several times what the primary can serve." },
+        { id: "round-robin", label: "Round-robin all reads to replicas", scores: [100, 10, 90, 10], bestFor: "Search, analytics and reporting endpoints that tolerate seconds of staleness.", avoidWhen: "Any page shown right after the user writes." },
+        { id: "sticky-window", label: "Pin to primary for 5 s after a write", scores: [80, 85, 70, 60], bestFor: "Typical web apps where a user's own recent writes must show up.", avoidWhen: "One user's writes must be visible to other users immediately." },
+        { id: "lsn-aware", label: "LSN-aware replica selection", scores: [85, 100, 35, 80], bestFor: "High-read apps that need exact read-your-writes without over-pinning to the primary.", avoidWhen: "The driver or proxy cannot carry a log position per session." }
+      ],
+      presets: [
+        { id: "early", label: "Early-stage app, primary at 30% CPU", recommendedOptionId: "all-primary", rationale: "No offload is needed yet, so the simplest and always-correct policy wins." },
+        { id: "reporting", label: "Reporting and search endpoints", recommendedOptionId: "round-robin", rationale: "Seconds of staleness are fine and these queries are the heaviest, so push all of them off the primary." },
+        { id: "saas", label: "SaaS app, ten reads per write", recommendedOptionId: "sticky-window", rationale: "Most reads go to replicas, and a short pin after each write covers the save-then-view path with little code." },
+        { id: "marketplace", label: "Large marketplace, sellers must see edits at once", recommendedOptionId: "lsn-aware", rationale: "Exact read-your-writes and good behavior under lag justify the extra plumbing at this scale." }
+      ]
+    }
+  },
+  {
+    slug: "soft-delete-vs-tombstone-archival",
+    term: "Soft Deletes vs. Archive Tables",
+    aka: ["deleted_at column", "soft delete", "archive table", "tombstone record", "logical delete"],
+    domain: "backend-apis-architecture",
+    short: "A deleted_at flag keeps dead rows in every query's path; moving them to an archive table keeps live tables honest.",
+    definition: "Soft deletion marks rows with a deleted_at timestamp instead of removing them, which makes undo and auditing easy but obliges every query, join, unique constraint and foreign key to remember the flag. Forgotten filters leak deleted data into APIs and reports, unique constraints block re-creating a deleted email unless they are made partial, and the table and its indexes keep growing with rows nobody reads. The alternative is to hard-delete from the live table and copy the row, often as JSON, into an archive table in the same transaction, keeping undo and audit without touching live queries. Erasure requests and retention rules may require purging archived data too, so retention has to be designed either way.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Soft Deletion",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects the Postgres-practitioner skepticism of soft-delete flags, favoring designs where the live schema's constraints and foreign keys stay truthful without every query remembering a filter."
+    },
+    typicalValues: [
+      "Archived rows kept 30–90 days for undo, longer only where audit or legal holds require it.",
+      "Partial unique indexes such as UNIQUE (email) WHERE deleted_at IS NULL when soft deletes are kept.",
+      "Soft-deleted rows often reach 20–60% of long-lived tables that never purge."
+    ],
+    implementationNotes: [
+      "If you keep soft deletes, apply the filter centrally with a view, an ORM default scope or row-level security, and make unique indexes partial.",
+      "For an archive table, run DELETE … RETURNING and insert the returned row into the archive in the same statement or transaction.",
+      "Store archived rows as jsonb with table name, primary key and deletion time so later schema changes do not break the archive.",
+      "Purge archived and soft-deleted personal data on schedule and on erasure requests."
+    ],
+    antiPatterns: [
+      "A deleted_at column added late, with dozens of queries that never learned to filter on it.",
+      "Full unique constraints on soft-deleted tables, so a user who deleted their account cannot sign up again.",
+      "Foreign keys that still point at soft-deleted parents, so children look orphaned in some views and not in others.",
+      "Soft-deleted personal data kept forever with no purge path."
+    ],
+    triggerPhrases: [
+      "deleted records still showing up",
+      "soft delete or hard delete",
+      "unique constraint fails after a user deleted their account",
+      "add a deleted_at column",
+      "undo delete feature",
+      "archive deleted rows"
+    ],
+    companionTerms: ["multi-tenant-row-level-security", "audit-log-tamper-evident-trail"],
+    relatedTerms: ["soft-delete-tombstone-modeling", "data-retention-lifecycle", "change-feed-tombstone-handling", "mvcc-bloat-autovacuum-tuning"],
+    promptRule: "Prefer hard delete plus an archive row written in the same transaction; if soft deletes stay, enforce the filter centrally and make unique indexes partial.",
+    promptAvoid: "ad hoc deleted_at filters in every query, full unique constraints on soft-deleted tables and unpurged personal data.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Ben deleted his account last month. A users table with a deleted_at column shows where soft deletes leak, and an archive table shows the alternative.",
+      leftTable: {
+        name: "users (soft-delete design)",
+        columns: ["id", "email", "deleted_at"],
+        rows: [
+          [1, "ana@example.com", "NULL"],
+          [2, "ben@example.com", "2026-02-11"],
+          [3, "cy@example.com", "NULL"]
+        ]
+      },
+      modes: [
+        {
+          id: "forgot-filter",
+          label: "Admin export forgets the filter",
+          sqlSnippet: "SELECT id, email FROM users ORDER BY id;",
+          outputColumns: ["id", "email"],
+          outputRows: [
+            [1, "ana@example.com"],
+            [2, "ben@example.com"],
+            [3, "cy@example.com"]
+          ],
+          status: "error",
+          metricReadout: { label: "Deleted users in the export", value: "1 (ben)" },
+          highlightRows: [1]
+        },
+        {
+          id: "re-signup",
+          label: "Ben signs up again",
+          sqlSnippet: "INSERT INTO users (email) VALUES ('ben@example.com');",
+          outputColumns: ["result"],
+          outputRows: [["ERROR: duplicate key value violates unique constraint users_email_key"]],
+          status: "error",
+          metricReadout: { label: "Re-signup", value: "blocked by the deleted row" },
+          highlightRows: [0]
+        },
+        {
+          id: "partial-unique",
+          label: "Partial unique index + live_users view",
+          sqlSnippet: "CREATE UNIQUE INDEX users_email_live ON users (email) WHERE deleted_at IS NULL;\nCREATE VIEW live_users AS SELECT * FROM users WHERE deleted_at IS NULL;\nSELECT id, email FROM live_users ORDER BY id;",
+          outputColumns: ["id", "email"],
+          outputRows: [
+            [1, "ana@example.com"],
+            [3, "cy@example.com"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Deleted rows leaked", value: "0, as long as every query uses the view" }
+        },
+        {
+          id: "archive",
+          label: "Hard delete + archive in one statement",
+          sqlSnippet: "WITH gone AS (\n  DELETE FROM users WHERE id = 2 RETURNING *\n)\nINSERT INTO deleted_records (table_name, record_id, data)\nSELECT 'users', id, to_jsonb(gone) FROM gone;",
+          outputColumns: ["live users", "archived"],
+          outputRows: [[2, "users/2 as jsonb"]],
+          status: "ok",
+          metricReadout: { label: "Filters needed in live queries", value: "0" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "multi-tenant-row-level-security",
+    term: "Multi-Tenant Row-Level Security in the App Database",
+    aka: ["Postgres RLS policies", "tenant isolation", "SET LOCAL app.tenant_id", "shared-schema multi-tenancy"],
+    domain: "backend-apis-architecture",
+    short: "Enforce tenant isolation in Postgres policies keyed on a per-transaction setting, so one missing WHERE cannot leak.",
+    definition: "In a shared-schema multi-tenant database every table carries a tenant_id, and relying on application code to add WHERE tenant_id = $1 to every query means one forgotten clause leaks another customer's data. Postgres row-level security attaches policies to tables, such as USING (tenant_id = current_setting('app.tenant_id')::bigint), so the database filters rows for every query the application role runs. The tenant must be set per transaction with SET LOCAL, because session-level settings survive on pooled connections and leak into the next request, and the application must connect as a role that neither owns the tables nor has BYPASSRLS. Policies add a predicate to every query, so tenant_id should lead the relevant indexes.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Postgres Row Security",
+      voiceId: "leach-brooker",
+      traditionNote: "Follows the defense-in-depth practice of pushing invariants into the database, so a tenant boundary holds even when a new query, script or ORM call forgets it."
+    },
+    typicalValues: [
+      "One policy per table, typically FOR ALL with USING and WITH CHECK on tenant_id.",
+      "The tenant applied with SET LOCAL inside each transaction, costing microseconds.",
+      "Query overhead of a few percent when tenant_id leads the indexes, and far more when it does not."
+    ],
+    implementationNotes: [
+      "Run ALTER TABLE … ENABLE ROW LEVEL SECURITY and FORCE ROW LEVEL SECURITY, and connect as a non-owner role without BYPASSRLS.",
+      "Set the tenant with SET LOCAL app.tenant_id inside the request's transaction so a transaction-mode pooler cannot carry it to another client.",
+      "Add WITH CHECK so inserts and updates cannot write rows into another tenant.",
+      "Test every repository query as tenant A and assert that no tenant B rows come back."
+    ],
+    antiPatterns: [
+      "Relying only on application WHERE clauses, so a new report query leaks every tenant's rows.",
+      "Session-level SET app.tenant_id through a transaction-mode pooler, leaking a previous request's tenant.",
+      "Connecting as the table owner or a superuser, which silently bypasses row-level security.",
+      "Policies on a tenant_id that no index starts with, turning every query into a large scan."
+    ],
+    triggerPhrases: [
+      "customer saw another customer's data",
+      "tenant isolation in postgres",
+      "row level security for multi tenant saas",
+      "set tenant id per request",
+      "rls with pgbouncer",
+      "shared schema multi tenancy"
+    ],
+    companionTerms: ["http-db-connection-pooling", "rbac-abac-rebac-authorization"],
+    relatedTerms: ["row-level-security-rls", "multi-tenant-isolation-modeling", "least-privilege-data-access", "composite-index-leftmost-prefix"],
+    promptRule: "Enforce tenant isolation with forced Postgres RLS policies on tenant_id, set the tenant with SET LOCAL per transaction, and connect as a non-owner role without BYPASSRLS.",
+    promptAvoid: "tenant filters only in application code, session-level settings behind a pooler and owner or superuser connections.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "A shared invoices table for tenants 7 and 9. A request for tenant 7 should never see invoice 201 or 202, whatever the query forgets.",
+      leftTable: {
+        name: "invoices",
+        columns: ["id", "tenant_id", "amount_cents"],
+        rows: [
+          [101, 7, 12000],
+          [102, 7, 4500],
+          [201, 9, 88000],
+          [202, 9, 1500]
+        ]
+      },
+      modes: [
+        {
+          id: "app-filter-forgotten",
+          label: "No RLS; new report query forgets the tenant filter",
+          sqlSnippet: "-- connected as the table owner, tenant filtering left to app code\nSELECT id, tenant_id, amount_cents FROM invoices\nWHERE amount_cents > 4000;",
+          outputColumns: ["id", "tenant_id", "amount_cents"],
+          outputRows: [
+            [101, 7, 12000],
+            [102, 7, 4500],
+            [201, 9, 88000]
+          ],
+          status: "error",
+          metricReadout: { label: "Other tenants' rows shown to tenant 7", value: "1 (invoice 201)" },
+          highlightRows: [2]
+        },
+        {
+          id: "session-setting-pooler",
+          label: "RLS, but a session-level SET behind a transaction pooler",
+          sqlSnippet: "-- an earlier request for tenant 9 ran: SET app.tenant_id = '9';\n-- this tenant 7 request reuses that server connection and never sets it\nSELECT id, tenant_id, amount_cents FROM invoices;",
+          outputColumns: ["id", "tenant_id", "amount_cents"],
+          outputRows: [
+            [201, 9, 88000],
+            [202, 9, 1500]
+          ],
+          status: "error",
+          metricReadout: { label: "Rows from the wrong tenant", value: "2 (stale setting from another request)" },
+          highlightRows: [0, 1]
+        },
+        {
+          id: "set-local",
+          label: "Forced RLS + SET LOCAL per transaction, non-owner role",
+          sqlSnippet: "BEGIN;\nSET LOCAL app.tenant_id = '7';\nSELECT id, tenant_id, amount_cents FROM invoices\nWHERE amount_cents > 4000; -- policy adds tenant_id = 7\nCOMMIT;",
+          outputColumns: ["id", "tenant_id", "amount_cents"],
+          outputRows: [
+            [101, 7, 12000],
+            [102, 7, 4500]
+          ],
+          status: "ok",
+          metricReadout: { label: "Other tenants' rows returned", value: "0" }
+        },
+        {
+          id: "tenant-unset",
+          label: "Forced RLS, request forgets to set the tenant",
+          sqlSnippet: "BEGIN;\n-- no SET LOCAL: the policy matches no rows (or errors), never another tenant's\nSELECT id, tenant_id, amount_cents FROM invoices;\nCOMMIT;",
+          outputColumns: ["id", "tenant_id", "amount_cents"],
+          outputRows: [],
+          status: "ok",
+          metricReadout: { label: "Rows returned without a tenant", value: "0 (fails closed)" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "oauth2-pkce-token-rotation",
+    term: "OAuth 2.0 PKCE & Refresh Token Rotation",
+    aka: ["PKCE", "authorization code flow", "refresh token rotation", "refresh token reuse detection", "OAuth 2.1"],
+    domain: "backend-apis-architecture",
+    short: "Public clients use the code flow with PKCE and rotate refresh tokens, so stolen codes are useless and reuse is caught.",
+    definition: "Browser and mobile apps cannot keep a client secret, so the authorization code flow with PKCE has the client create a random code verifier, send only its SHA-256 hash with the authorization request, and present the verifier when exchanging the code for tokens, which makes an intercepted code useless to anyone else. The implicit flow, which returned access tokens directly in the redirect URL, is deprecated by current OAuth security guidance and dropped from the OAuth 2.1 draft. Access tokens should be short-lived, and refresh tokens for public clients should rotate: every refresh returns a new refresh token and invalidates the old one, and if a used token is presented again the server revokes the whole token family because one of the two holders must be an attacker. Redirect URIs must match a pre-registered list exactly.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · OAuth Clients",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects the API-platform view that token design is about containing failure, so every credential should be short-lived, bound to its client and revocable as soon as theft is suspected."
+    },
+    typicalValues: [
+      "Access tokens valid 5–15 minutes; refresh tokens valid days to weeks, with an idle timeout.",
+      "Code verifiers of 43–128 high-entropy characters, sent with code_challenge_method S256.",
+      "Authorization codes valid about 60 s and usable once."
+    ],
+    implementationNotes: [
+      "Require PKCE with S256 for every client, confidential ones included, and reject the plain method.",
+      "Store refresh tokens hashed and linked by a family id, and revoke the family when an already-rotated token is reused.",
+      "Match redirect URIs exactly, with no wildcards or prefix matching.",
+      "Allow a few seconds of grace for concurrent refreshes from the same client before treating reuse as theft."
+    ],
+    antiPatterns: [
+      "The implicit flow or tokens in URL fragments, which leak through browser history, Referer headers and logs.",
+      "Long-lived refresh tokens in a single-page app with no rotation or reuse detection.",
+      "Wildcard or prefix-matched redirect URIs that let an attacker receive the authorization code.",
+      "Refresh tokens kept in localStorage, where any injected script can read them."
+    ],
+    triggerPhrases: [
+      "implement oauth login for a single page app",
+      "pkce code verifier",
+      "refresh token rotation",
+      "stolen refresh token",
+      "oauth implicit flow deprecated",
+      "secure token storage in a mobile app"
+    ],
+    companionTerms: ["jwt-validation-revocation-pitfalls", "rbac-abac-rebac-authorization"],
+    relatedTerms: ["secret-rotation-workload-identity", "capability-based-ephemeral-tokens", "identity-stitching-anon-auth", "webhook-hmac-replay-protection"],
+    promptRule: "Use the authorization code flow with PKCE (S256) for every client, exact redirect URI matching, short-lived access tokens and rotating refresh tokens with family revocation on reuse.",
+    promptAvoid: "the implicit flow, long-lived unrotated refresh tokens, wildcard redirect URIs and tokens in localStorage.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A single-page app signing users in to an orders API. PKCE makes an intercepted code worthless, and rotation turns a stolen refresh token into a revoked session.",
+      nodes: [
+        { id: "app", label: "single-page app", layer: "Client" },
+        { id: "authorize", label: "/authorize redirect", layer: "Auth server" },
+        { id: "token", label: "token endpoint", layer: "Auth server", defaultLatencyMs: 40 },
+        { id: "family", label: "refresh token family store", layer: "Auth server" },
+        { id: "api", label: "orders API", layer: "API" }
+      ],
+      edges: [
+        { from: "app", to: "authorize" },
+        { from: "authorize", to: "token" },
+        { from: "token", to: "family" },
+        { from: "token", to: "api" }
+      ],
+      scenarios: [
+        {
+          id: "implicit",
+          label: "Implicit flow, token in the redirect URL",
+          nodeStates: { app: "degraded", authorize: "failed", token: "skipped", family: "skipped", api: "degraded" },
+          summaryMetric: { label: "Where the access token leaks", value: "browser history, Referer headers, proxy logs" },
+          explanation: "The access token rides in the URL fragment, so anything that records URLs can replay it against the API until it expires."
+        },
+        {
+          id: "pkce",
+          label: "Code flow + PKCE, rotating refresh tokens",
+          nodeStates: { app: "healthy", authorize: "healthy", token: "healthy", family: "healthy", api: "healthy" },
+          summaryMetric: { label: "Value of an intercepted code", value: "none without the code verifier" },
+          explanation: "The token endpoint checks that the verifier hashes to the challenge sent earlier, and each refresh issues a new refresh token while retiring the old one."
+        },
+        {
+          id: "reuse",
+          label: "Stolen refresh token used after the app rotated it",
+          nodeStates: { app: "healthy", authorize: "healthy", token: "healthy", family: "degraded", api: "healthy" },
+          summaryMetric: { label: "Sessions revoked", value: "the whole token family; the user signs in again" },
+          explanation: "A token that was already rotated shows up again, so the server cannot tell which holder is legitimate and revokes every token in the family; the attacker's access ends within one access-token lifetime."
+        }
+      ]
+    }
+  },
+  {
+    slug: "jwt-validation-revocation-pitfalls",
+    term: "JWT Validation & Revocation Pitfalls",
+    aka: ["JSON Web Token validation", "alg none attack", "JWKS key rotation", "JWT revocation", "audience claim check"],
+    domain: "backend-apis-architecture",
+    short: "Pin the algorithm and check signature, issuer, audience and expiry on every JWT; keep lifetimes short, revocation is hard.",
+    definition: "A JWT is a signed, self-contained claim set, so a service can authorize a request without a database lookup, provided it validates the token strictly. Validation must pin the expected algorithm rather than trusting the token's alg header, which is how alg none and RS256-to-HS256 confusion attacks get through, then verify the signature with the issuer's JWKS key named by kid and check the iss, aud, exp and nbf claims with a small clock-skew allowance. Because nothing is looked up, a stolen or revoked token stays valid until it expires, so access tokens should live minutes rather than days, and urgent revocation needs a denylist of token ids or a per-user token version on sensitive routes. JWTs are signed, not encrypted, so payloads must not carry secrets or personal data the bearer should not see.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · Token Authentication",
+      voiceId: "leach-brooker",
+      traditionNote: "Comes from API-security practice that treats every bearer token as a credential to validate exhaustively, with short lifetimes standing in for the revocation that stateless tokens cannot offer."
+    },
+    typicalValues: [
+      "Access token lifetimes of 5–15 minutes and a clock-skew allowance of 30–60 s.",
+      "JWKS cached for minutes to an hour and refreshed, at a limited rate, when an unknown kid arrives.",
+      "Signing keys rotated every few months, with old public keys kept in the JWKS until their tokens expire."
+    ],
+    implementationNotes: [
+      "Configure an explicit algorithm allowlist (for example only RS256 or EdDSA) and never let the token's alg header choose the verifier.",
+      "Check aud against this service's own identifier so a token minted for another API is rejected.",
+      "Keep a jti denylist or a per-user token version for logout, password changes and incident response.",
+      "Use a well-maintained JOSE library rather than hand-parsing tokens."
+    ],
+    antiPatterns: [
+      "Decoding the payload without verifying the signature, or verifying with whatever algorithm the header names.",
+      "Skipping the audience check, so any token from the shared identity provider works on every service.",
+      "Day-long or non-expiring access tokens with no revocation path.",
+      "Putting personal data or internal secrets in a payload that any holder can base64-decode."
+    ],
+    triggerPhrases: [
+      "validate a jwt in middleware",
+      "jwt alg none",
+      "revoke a jwt after logout",
+      "jwks key rotation",
+      "jwt audience check",
+      "how long should access tokens last"
+    ],
+    companionTerms: ["oauth2-pkce-token-rotation", "rbac-abac-rebac-authorization"],
+    relatedTerms: ["secret-rotation-workload-identity", "webhook-hmac-replay-protection", "capability-based-ephemeral-tokens", "api-gateway-bff-aggregation"],
+    promptRule: "Validate every JWT with a pinned algorithm allowlist, JWKS signature check by kid, and iss, aud, exp and nbf claims; keep access tokens short-lived with a jti denylist for revocation.",
+    promptAvoid: "trusting the alg header, skipping audience checks, long-lived access tokens and secrets in JWT payloads.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "The orders API's JWT validation rules, and five tokens presented to it. Breaking means the validator must reject the token; the impact shows what a lax validator would allow.",
+      baselineSchema: [
+        { field: "header.alg", type: "string", required: true, constraint: "in allowlist: RS256" },
+        { field: "header.kid", type: "string", required: true, constraint: "matches a key in the issuer JWKS" },
+        { field: "iss", type: "URI", required: true, constraint: "equals https://auth.example.com/" },
+        { field: "aud", type: "string or string[]", required: true, constraint: "includes orders-api" },
+        { field: "exp", type: "NumericDate", required: true, constraint: "in the future, 60 s leeway" },
+        { field: "jti", type: "string", required: false, constraint: "not on the revocation denylist" }
+      ],
+      mutations: [
+        {
+          id: "valid",
+          label: "Fresh token from the issuer for orders-api",
+          diffSummary: "all checks pass",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Accepted; the request proceeds with the token's subject and scopes."
+        },
+        {
+          id: "alg-none",
+          label: "Header alg: none, signature stripped",
+          diffSummary: "~ alg none; empty signature; role claim set to admin",
+          severity: "breaking",
+          failingChecks: ["alg not in allowlist", "signature missing"],
+          downstreamImpact: "A library that trusts the header would accept a forged admin token."
+        },
+        {
+          id: "wrong-audience",
+          label: "Valid token minted for billing-api",
+          diffSummary: "~ aud = billing-api",
+          severity: "breaking",
+          failingChecks: ["aud does not include orders-api"],
+          downstreamImpact: "Without the audience check, any token from the shared identity provider works against every service."
+        },
+        {
+          id: "revoked",
+          label: "Unexpired token for a user who logged out 2 minutes ago",
+          diffSummary: "~ jti on the denylist",
+          severity: "breaking",
+          failingChecks: ["jti on the revocation denylist"],
+          downstreamImpact: "With no denylist the token keeps working until exp, up to 15 more minutes."
+        },
+        {
+          id: "unknown-kid",
+          label: "Token signed with a newly rotated key",
+          diffSummary: "~ kid not in the cached JWKS",
+          severity: "warning",
+          failingChecks: ["refresh the JWKS once, then verify"],
+          downstreamImpact: "Rejecting without a refresh logs everyone out at each key rotation; refreshing on every unknown kid lets attackers hammer the identity provider."
+        }
+      ]
+    }
+  },
+  {
+    slug: "rbac-abac-rebac-authorization",
+    term: "RBAC vs. ABAC vs. ReBAC Authorization",
+    aka: ["role-based access control", "attribute-based access control", "relationship-based access control", "Zanzibar-style authorization", "policy engine"],
+    domain: "backend-apis-architecture",
+    short: "Roles, attribute policies or relationship graphs: pick the authorization model your sharing rules actually need.",
+    definition: "Role-based access control grants permissions to roles and roles to users, which is simple to audit but explodes into hundreds of roles once access depends on which project, team or document a user belongs to. Attribute-based access control evaluates policies over attributes of the user, resource, action and context, such as region, data classification or device, usually in a policy engine with rules written as code. Relationship-based access control, popularized by Google's Zanzibar paper, derives access from a graph of relationships such as a user being an editor of a folder that contains a document, which models sharing and inheritance naturally but needs a dedicated, consistently updated relationship store. Most products combine them, with coarse roles for staff functions, relationships for sharing and attributes for compliance, and enforce every decision server-side through one check.",
+    voiceLineage: {
+      primaryVoice: "Martin Fowler · Authorization Models",
+      voiceId: "ousterhout-fowler",
+      traditionNote: "Follows the enterprise-architecture habit of choosing a domain model that matches how the business really grants access, rather than bending every new sharing rule into an existing role table."
+    },
+    typicalValues: [
+      "RBAC stays manageable up to a few dozen roles; past that, role explosion is the usual symptom.",
+      "Authorization checks on the hot path budgeted at 1–10 ms, often with cached decisions or relationship lookups.",
+      "Relationship stores commonly hold tens to hundreds of tuples per active user."
+    ],
+    implementationNotes: [
+      "Put every decision behind one check(subject, action, resource) interface so the model can change without touching each handler.",
+      "Enforce authorization in the service that owns the data, not only in the UI or the gateway.",
+      "Write decision tests for each sharing rule, including denials, and run them in CI.",
+      "Log every denied and every privileged decision with the inputs used, for audits and debugging."
+    ],
+    antiPatterns: [
+      "Creating a new role for every customer-specific permission combination.",
+      "Checking permissions only in the frontend or the gateway, so direct API calls bypass them.",
+      "Admin checks scattered across hundreds of handlers with no central model.",
+      "Adopting a relationship graph store before any sharing requirement needs one."
+    ],
+    triggerPhrases: [
+      "users should only see documents shared with them",
+      "role explosion",
+      "rbac or abac",
+      "zanzibar style permissions",
+      "authorization model for a saas app",
+      "fine grained permissions"
+    ],
+    companionTerms: ["multi-tenant-row-level-security", "audit-log-tamper-evident-trail"],
+    relatedTerms: ["rbac-vs-abac", "least-privilege-data-access", "jwt-validation-revocation-pitfalls", "deep-modules-information-hiding"],
+    promptRule: "Choose roles, attribute policies or relationship-based checks to match the product's real sharing rules, and enforce every decision server-side through one central check.",
+    promptAvoid: "a role per permission combination, frontend-only permission checks and scattered ad hoc admin checks.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four authorization models scored on auditability, per-item sharing, context-aware rules and decision latency. Pick a product to see which model fits.",
+      axes: ["Simplicity to audit", "Per-resource sharing", "Context-aware rules", "Decision latency"],
+      options: [
+        { id: "rbac", label: "RBAC (roles)", scores: [95, 20, 15, 95], bestFor: "Internal tools and admin consoles with a handful of job functions.", avoidWhen: "Users share individual documents or projects with each other." },
+        { id: "acl", label: "Per-resource ACL table", scores: [70, 75, 10, 80], bestFor: "Moderate sharing needs without inheritance through folders or groups.", avoidWhen: "Permissions must flow through nested folders or teams." },
+        { id: "abac", label: "ABAC policy engine", scores: [50, 45, 95, 70], bestFor: "Compliance rules on region, data classification or device posture.", avoidWhen: "Access is mostly about who shared what with whom." },
+        { id: "rebac", label: "ReBAC relationship graph", scores: [45, 95, 50, 65], bestFor: "Collaboration products with folders, teams and per-item sharing.", avoidWhen: "A few roles already cover every case." }
+      ],
+      presets: [
+        { id: "admin-console", label: "Internal admin console", recommendedOptionId: "rbac", rationale: "Five job functions map cleanly to roles that auditors can read in one table." },
+        { id: "docs-product", label: "Docs product with nested folders and sharing", recommendedOptionId: "rebac", rationale: "Access inherits through folders and teams, which a relationship graph models directly." },
+        { id: "regulated-data", label: "Health records restricted by region and clearance", recommendedOptionId: "abac", rationale: "Decisions depend on attributes of user, record and request context, which policies express best." }
+      ]
+    }
+  },
+  {
+    slug: "ssrf-egress-allowlist-defense",
+    term: "SSRF Defense & Egress Allowlists",
+    aka: ["server-side request forgery", "cloud metadata endpoint", "DNS rebinding", "egress proxy", "IMDSv2"],
+    domain: "backend-apis-architecture",
+    short: "When the server fetches user-supplied URLs, check resolved IPs and use an egress proxy, or attackers reach internal hosts.",
+    definition: "Server-side request forgery happens when an attacker gets your server to make an HTTP request to a destination of their choosing, through features such as webhook URLs, link previews, PDF renderers or image imports, and uses your network position to reach internal services or the cloud metadata endpoint at 169.254.169.254, which can hand out credentials. String checks on the URL are easy to bypass with redirects, alternate IP encodings, IPv6 forms and hostnames that resolve to private addresses, including DNS rebinding that changes the answer between check and connect. Robust defenses resolve the hostname, reject private, loopback and link-local ranges, connect to the exact IP that was checked, refuse or re-validate redirects, and send all user-directed fetches through an egress proxy with its own allowlist. On AWS, requiring IMDSv2 session tokens blocks the classic metadata theft even when a bypass slips through.",
+    voiceLineage: {
+      primaryVoice: "Simon Willison · Egress Security",
+      voiceId: "context-security-practitioners",
+      traditionNote: "Comes from the practitioner security tradition that treats any feature fetching attacker-influenced URLs, including tools handed to LLM agents, as a confused deputy whose network reach must be fenced explicitly."
+    },
+    typicalValues: [
+      "Blocked ranges include 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16, ::1 and fc00::/7.",
+      "Outbound fetch timeouts of 5–10 s and response size caps of a few MB for previews and imports.",
+      "At most 3 redirects, each re-validated against the same address rules."
+    ],
+    implementationNotes: [
+      "Resolve the hostname once, validate every returned address, and connect to that validated IP with the original Host header and SNI.",
+      "Run user-directed fetches from an isolated worker or egress proxy with no route to internal networks.",
+      "Allow only the http and https schemes and standard ports unless the feature needs more.",
+      "Require IMDSv2 with a hop limit of 1 on cloud instances, and keep instance roles narrowly scoped."
+    ],
+    antiPatterns: [
+      "Blocking the strings localhost and 169.254.169.254 and calling it done.",
+      "Validating the hostname, then letting the HTTP client resolve it again and follow redirects freely.",
+      "Running the fetcher on the same network and with the same cloud role as core services.",
+      "Returning fetched bodies or detailed errors to the user, turning blind SSRF into data exfiltration."
+    ],
+    triggerPhrases: [
+      "user supplied webhook url",
+      "server side request forgery",
+      "link preview fetches internal urls",
+      "block requests to the metadata endpoint",
+      "dns rebinding attack",
+      "validate urls before fetching"
+    ],
+    companionTerms: ["request-body-size-streaming-limits", "webhook-hmac-replay-protection"],
+    relatedTerms: ["sandbox-filesystem-network-egress", "indirect-prompt-injection-channel", "least-privilege-data-access", "secret-rotation-workload-identity"],
+    promptRule: "Fetch user-supplied URLs only after resolving and validating every IP, connect to the checked address, re-validate redirects, route through an egress proxy and require IMDSv2.",
+    promptAvoid: "string blocklists, letting the HTTP client re-resolve or follow redirects freely, and fetchers with internal network access.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A SaaS app sends webhooks to customer-supplied URLs. An attacker registers a hostname that later resolves to the cloud metadata address.",
+      nodes: [
+        { id: "input", label: "customer sets webhook URL", layer: "Input" },
+        { id: "validator", label: "URL validator", layer: "API" },
+        { id: "sender", label: "webhook sender", layer: "Worker", defaultLatencyMs: 300 },
+        { id: "proxy", label: "egress proxy (IP allowlist)", layer: "Network" },
+        { id: "endpoint", label: "customer endpoint", layer: "Internet" },
+        { id: "metadata", label: "169.254.169.254 metadata", layer: "Internal" }
+      ],
+      edges: [
+        { from: "input", to: "validator" },
+        { from: "validator", to: "sender" },
+        { from: "sender", to: "proxy" },
+        { from: "proxy", to: "endpoint" },
+        { from: "sender", to: "metadata" }
+      ],
+      scenarios: [
+        {
+          id: "no-checks",
+          label: "No validation",
+          nodeStates: { input: "healthy", validator: "skipped", sender: "healthy", proxy: "skipped", endpoint: "skipped", metadata: "failed" },
+          summaryMetric: { label: "Exposed", value: "instance role credentials, echoed in the delivery log" },
+          explanation: "The sender requests the metadata path directly from inside the VPC, and the delivery log shows the response body to the attacker."
+        },
+        {
+          id: "string-blocklist",
+          label: "String blocklist, beaten by DNS rebinding",
+          nodeStates: { input: "healthy", validator: "degraded", sender: "healthy", proxy: "skipped", endpoint: "skipped", metadata: "failed" },
+          summaryMetric: { label: "Bypass", value: "public IP at check time, 169.254.169.254 at connect" },
+          explanation: "The validator resolves the attacker's hostname to a harmless address; seconds later the sender resolves it again and gets the metadata address."
+        },
+        {
+          id: "egress-proxy",
+          label: "Resolved-IP check + egress proxy",
+          nodeStates: { input: "healthy", validator: "healthy", sender: "healthy", proxy: "healthy", endpoint: "healthy", metadata: "skipped" },
+          summaryMetric: { label: "Internal destinations reachable", value: "0" },
+          explanation: "The sender has no direct route out; the proxy connects only to the validated public IP and refuses private and link-local ranges, including after redirects."
+        }
+      ]
+    }
+  },
+  {
+    slug: "request-body-size-streaming-limits",
+    term: "Request Body Limits & Streaming Uploads",
+    aka: ["max body size", "413 Payload Too Large", "streaming multipart parsing", "presigned upload URL", "decompression bomb"],
+    domain: "backend-apis-architecture",
+    short: "Cap request bodies at the edge, stream big uploads instead of buffering, and send large files straight to object storage.",
+    definition: "A server that reads whole request bodies into memory can be knocked over by a few concurrent large or slow uploads, and a small gzip or zip payload can expand to gigabytes when decompressed. Limits belong at several layers: a body size cap at the proxy or gateway that returns 413, per-route limits in the application, caps on JSON depth and array length, and timeouts for slow senders. Large files should be streamed to their destination in chunks with a running byte count, or better, uploaded by the client directly to object storage through a short-lived presigned URL so the API never carries the bytes. Decompressed size must be limited separately from compressed size.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · API Hardening",
+      voiceId: "leach-brooker",
+      traditionNote: "Reflects the service-operator view that every input dimension, including size, depth and duration, needs an explicit bound, because unbounded inputs let one client consume everyone's capacity."
+    },
+    typicalValues: [
+      "JSON API bodies capped at 100 KB–1 MB; upload routes at tens of MB, with larger files sent through presigned URLs.",
+      "Body read timeouts of 10–60 s to stop slow-drip senders.",
+      "Decompression ratio caps around 100:1 plus an absolute limit on decompressed size."
+    ],
+    implementationNotes: [
+      "Set a global body limit at the edge (proxy or gateway) and tighter per-route limits in the application.",
+      "Stream multipart uploads to disk or object storage with a running byte counter that aborts with 413 past the limit.",
+      "Issue presigned upload URLs with content-length-range and content-type conditions, then verify the object after upload.",
+      "Bound JSON nesting depth, array lengths and string sizes in the parser or schema validator."
+    ],
+    antiPatterns: [
+      "Reading the full body of an unbounded request into memory before checking anything.",
+      "Trusting the Content-Length header without enforcing the limit on bytes actually read.",
+      "Decompressing uploaded archives without checking expanded size, inviting zip bombs.",
+      "Proxying multi-gigabyte files through API servers instead of direct-to-storage uploads."
+    ],
+    triggerPhrases: [
+      "large uploads crash the server",
+      "413 payload too large",
+      "limit request body size",
+      "upload files directly to s3",
+      "zip bomb",
+      "out of memory on file upload"
+    ],
+    companionTerms: ["ssrf-egress-allowlist-defense", "token-bucket-rate-limiting"],
+    relatedTerms: ["load-shedding-admission-control", "batch-bulk-endpoint-partial-failure", "async-job-202-accepted-polling", "backpressure"],
+    promptRule: "Enforce body size limits at the edge and per route, stream uploads with a byte counter, cap decompressed size and JSON depth, and use presigned URLs for large files.",
+    promptAvoid: "buffering unbounded bodies, trusting Content-Length and proxying large files through API servers.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four ways to accept request bodies, scored on memory safety, simplicity, large-file support and the ability to validate before anything is stored.",
+      axes: ["Memory safety", "Implementation simplicity", "Large-file support", "Validation before accepting"],
+      options: [
+        { id: "buffer", label: "Buffer the whole body, no limit", scores: [5, 100, 30, 80], bestFor: "Internal tools with trusted, tiny payloads.", avoidWhen: "Any route reachable by untrusted clients." },
+        { id: "edge-limit", label: "Edge limit + buffer in the app", scores: [70, 85, 20, 85], bestFor: "JSON APIs with small, bounded payloads.", avoidWhen: "Uploads larger than a few MB." },
+        { id: "stream", label: "Streaming parse with a byte counter", scores: [90, 50, 75, 60], bestFor: "Uploads of tens of MB that the service must inspect or transform as they arrive.", avoidWhen: "Multi-gigabyte files that would tie up API workers." },
+        { id: "presigned", label: "Presigned direct-to-storage upload", scores: [100, 55, 100, 35], bestFor: "Large media and documents the API never needs to touch in flight.", avoidWhen: "The payload must be validated before anything is stored." }
+      ],
+      presets: [
+        { id: "json-api", label: "JSON API, payloads under 1 MB", recommendedOptionId: "edge-limit", rationale: "A 1 MB cap at the gateway makes buffering safe, and full-body validation stays simple." },
+        { id: "csv-import", label: "CSV import parsed row by row", recommendedOptionId: "stream", rationale: "Rows are validated as they stream in, with memory flat no matter how long the file is." },
+        { id: "video", label: "User video uploads up to 5 GB", recommendedOptionId: "presigned", rationale: "Bytes go straight to object storage; the API only issues the URL and checks the object afterwards." }
+      ]
+    }
+  },
+  {
+    slug: "audit-log-tamper-evident-trail",
+    term: "Tamper-Evident Audit Logs",
+    aka: ["hash-chained audit log", "append-only audit trail", "audit log anchoring", "WORM audit storage", "immutable audit events"],
+    domain: "backend-apis-architecture",
+    short: "Append audit events that each hash the previous one, and anchor the head externally, so edits and deletions show.",
+    definition: "An audit log records who did what, to which resource, when and from where, and its value depends on proving it was not altered by the very insiders or attackers it is meant to catch. Hash chaining makes tampering evident: each event stores a hash of its own content plus the previous event's hash, so editing or deleting any row breaks verification from that point on. A chain alone cannot detect truncation of the newest events or a full rewrite by someone with database write access, so the latest hash is periodically anchored somewhere the writer cannot change, such as write-once object storage in a separate account or a transparency log. Audit events are written in the same transaction as the action they describe, or through an outbox, so an action cannot happen without its record.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Tamper-Evident Logs",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Draws on the data-systems interest in immutable, append-only logs and cryptographic integrity, where history is the record of truth and any rewrite must be detectable."
+    },
+    typicalValues: [
+      "SHA-256 over a canonical serialization of each event plus the previous event's hash.",
+      "Chain heads anchored every 1–15 minutes to write-once storage in a separate account.",
+      "Audit retention of 1–7 years, depending on the regulatory regime."
+    ],
+    implementationNotes: [
+      "Insert audit rows through a role that can only INSERT; revoke UPDATE, DELETE and TRUNCATE.",
+      "Serialize events canonically, with sorted keys and a fixed timestamp format, so verification recomputes identical hashes.",
+      "Run a scheduled verifier that walks the chain and compares its head with the anchored value, alerting on any mismatch.",
+      "Record actor, action, resource, request id, source IP and, where appropriate, before and after values."
+    ],
+    antiPatterns: [
+      "Audit rows in an ordinary table that the application role can update or delete.",
+      "Writing audit events asynchronously with no outbox, so a crash leaves actions with no record.",
+      "Hash chaining without external anchoring, so anyone with write access can rebuild the whole chain.",
+      "Logging secrets or full card numbers into the audit trail."
+    ],
+    triggerPhrases: [
+      "audit log for compliance",
+      "prove audit logs were not modified",
+      "tamper proof audit trail",
+      "who changed this record",
+      "soc 2 audit logging",
+      "append only audit table"
+    ],
+    companionTerms: ["double-entry-ledger-immutability", "transactional-outbox-relay"],
+    relatedTerms: ["audit-log-immutable-action-ledger", "audit-trail-access-logging", "append-only-event-log", "rbac-abac-rebac-authorization"],
+    promptRule: "Write audit events in the same transaction as the action, hash-chain them over a canonical serialization, restrict the table to INSERT, and anchor the chain head externally.",
+    promptAvoid: "mutable audit tables, fire-and-forget audit writes and hash chains with no external anchor.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Four audit events; the head hash 51b8 at seq 4 was anchored to write-once storage. Ben tries to hide the customer export he ran.",
+      leftTable: {
+        name: "audit_events",
+        columns: ["seq", "actor", "action", "prev_hash", "hash"],
+        rows: [
+          [1, "ana", "role.grant admin to ben", "0000", "a41f"],
+          [2, "ben", "invoice.void 881", "a41f", "9c07"],
+          [3, "ben", "export.customers", "9c07", "e2d3"],
+          [4, "cy", "invoice.void 882", "e2d3", "51b8"]
+        ]
+      },
+      modes: [
+        {
+          id: "verify-clean",
+          label: "Verify the untouched chain",
+          sqlSnippet: "SELECT seq,\n  hash = sha256(prev_hash || canonical(event)) AND prev_hash = lag(hash) OVER (ORDER BY seq) AS ok\nFROM audit_events ORDER BY seq;",
+          outputColumns: ["seq", "chain ok"],
+          outputRows: [
+            [1, "yes"],
+            [2, "yes"],
+            [3, "yes"],
+            [4, "yes"]
+          ],
+          status: "ok",
+          metricReadout: { label: "Head vs. anchor", value: "51b8 = 51b8" }
+        },
+        {
+          id: "edited",
+          label: "Ben rewrites row 3 and recomputes its hash",
+          sqlSnippet: "UPDATE audit_events\nSET action = 'report.view', hash = sha256('9c07' || canonical(...))\nWHERE seq = 3;\n-- rerun the verifier",
+          outputColumns: ["seq", "chain ok"],
+          outputRows: [
+            [1, "yes"],
+            [2, "yes"],
+            [3, "yes (hash recomputed)"],
+            [4, "no: prev_hash no longer matches row 3"]
+          ],
+          status: "error",
+          metricReadout: { label: "Tampering detected at", value: "seq 3–4" },
+          highlightRows: [2, 3]
+        },
+        {
+          id: "truncated",
+          label: "Rows 3–4 deleted, no external anchor",
+          sqlSnippet: "DELETE FROM audit_events WHERE seq >= 3;\n-- verifier walks a valid two-row chain",
+          outputColumns: ["seq", "chain ok"],
+          outputRows: [
+            [1, "yes"],
+            [2, "yes"]
+          ],
+          status: "warn",
+          metricReadout: { label: "Deletion detected", value: "no, the chain looks complete" }
+        },
+        {
+          id: "anchored",
+          label: "Rows 3–4 deleted, head anchored externally",
+          sqlSnippet: "SELECT seq, hash FROM audit_events ORDER BY seq DESC LIMIT 1;\n-- compare with the anchored head in write-once storage",
+          outputColumns: ["check", "value"],
+          outputRows: [
+            ["local head", "9c07 at seq 2"],
+            ["anchored head", "51b8 at seq 4"]
+          ],
+          status: "error",
+          metricReadout: { label: "Truncation detected", value: "yes, 2 events missing" },
+          highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "structured-api-contract-testing",
+    term: "API Contract Testing (Schema & Consumer-Driven)",
+    aka: ["OpenAPI contract tests", "consumer-driven contracts", "Pact", "provider verification", "schema diff in CI"],
+    domain: "backend-apis-architecture",
+    short: "In CI, check that a provider still meets its OpenAPI spec and each consumer's recorded expectations before deploy.",
+    definition: "Contract tests verify the agreement between an API provider and its consumers without standing up every service together in an end-to-end environment. Schema-based contract testing validates real provider responses against the published OpenAPI or protobuf definition and diffs each change to that definition for breaking edits, such as removed fields or newly required parameters. Consumer-driven contract testing goes further: each consumer records the requests it makes and the response fields it relies on, and the provider's CI replays those expectations, so a change that breaks a real consumer fails before deploy while unused fields can change freely. Neither replaces a few end-to-end smoke tests, but together they catch most integration breaks in seconds instead of in production.",
+    voiceLineage: {
+      primaryVoice: "Martin Fowler · Contract Testing",
+      voiceId: "ousterhout-fowler",
+      traditionNote: "Follows the testing tradition that favors fast, isolated checks of each service's promises over slow end-to-end suites, with consumers' real usage defining what counts as a breaking change."
+    },
+    typicalValues: [
+      "Provider verification in under a minute per consumer on every pull request.",
+      "A deploy gate confirming the release satisfies every consumer version currently in production.",
+      "Schema diffs that flag removed fields, type changes, new required request fields and narrowed enums as breaking."
+    ],
+    implementationNotes: [
+      "Validate real handler responses against the OpenAPI document in CI, not against mocks.",
+      "Publish consumer contracts to a broker tagged by consumer version and environment.",
+      "Block provider deploys when any production consumer's contract fails, and name the field that broke for the owning team.",
+      "Keep contracts to the fields consumers actually use, so the provider can evolve everything else."
+    ],
+    antiPatterns: [
+      "A hand-written OpenAPI file that is never checked against real responses.",
+      "Relying only on a slow, flaky shared staging environment to find integration breaks.",
+      "Consumer contracts that snapshot whole responses, so any additive change fails verification.",
+      "Running contract checks after deploy, when the break is already live."
+    ],
+    triggerPhrases: [
+      "api change broke the mobile app",
+      "contract testing between services",
+      "pact consumer driven contracts",
+      "validate responses against openapi",
+      "detect breaking api changes in ci",
+      "end to end tests are too slow and flaky"
+    ],
+    companionTerms: ["api-versioning-backward-compatibility", "grpc-protobuf-wire-evolution"],
+    relatedTerms: ["consumer-driven-contract-testing", "contract-ci-breaking-check", "problem-details-rfc-9457-errors", "breaking-vs-non-breaking-change"],
+    promptRule: "Gate provider deploys on OpenAPI response validation, a breaking-change diff and verification of every production consumer's contract.",
+    promptAvoid: "unchecked hand-written specs, whole-response snapshot contracts and contract checks that run only after deploy.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "An orders API pull request flows through schema checks and consumer contract verification before it can reach the mobile app in production.",
+      nodes: [
+        { id: "pr", label: "provider pull request", layer: "CI" },
+        { id: "schema", label: "OpenAPI diff + response validation", layer: "CI", defaultLatencyMs: 20000 },
+        { id: "contracts", label: "consumer contract verification", layer: "CI", defaultLatencyMs: 45000 },
+        { id: "gate", label: "deploy gate", layer: "CI" },
+        { id: "prod", label: "production deploy", layer: "Deploy" },
+        { id: "mobile", label: "mobile app v5.2", layer: "Consumer" }
+      ],
+      edges: [
+        { from: "pr", to: "schema" },
+        { from: "pr", to: "contracts" },
+        { from: "schema", to: "gate" },
+        { from: "contracts", to: "gate" },
+        { from: "gate", to: "prod" },
+        { from: "prod", to: "mobile" }
+      ],
+      scenarios: [
+        {
+          id: "no-contracts",
+          label: "No contract checks; total renamed to total_amount",
+          nodeStates: { pr: "healthy", schema: "skipped", contracts: "skipped", gate: "skipped", prod: "healthy", mobile: "failed" },
+          summaryMetric: { label: "Break found by", value: "app store reviews, 3 hours after deploy" },
+          explanation: "Nothing compared the change with what clients use, so the order screen shows a blank total for every user."
+        },
+        {
+          id: "schema-catches",
+          label: "Same rename, schema diff in CI",
+          nodeStates: { pr: "healthy", schema: "failed", contracts: "skipped", gate: "failed", prod: "skipped", mobile: "healthy" },
+          summaryMetric: { label: "Deploy blocked by", value: "removed response field total" },
+          explanation: "The OpenAPI diff classifies a removed response field as breaking, so the pull request cannot merge without a versioned, additive alternative."
+        },
+        {
+          id: "consumer-catches",
+          label: "Optional delivery_eta dropped for pending orders",
+          nodeStates: { pr: "healthy", schema: "healthy", contracts: "failed", gate: "failed", prod: "skipped", mobile: "healthy" },
+          summaryMetric: { label: "Caught by", value: "mobile contract: pending orders need delivery_eta" },
+          explanation: "The spec marks the field optional, so schema checks pass, but the mobile app's recorded interaction relies on it and verification fails."
+        },
+        {
+          id: "additive",
+          label: "Add a new gift_note field",
+          nodeStates: { pr: "healthy", schema: "healthy", contracts: "healthy", gate: "healthy", prod: "healthy", mobile: "healthy" },
+          summaryMetric: { label: "Deploy", value: "allowed after 48 s of checks" },
+          explanation: "Additive fields break neither the spec diff nor any consumer contract, since contracts cover only the fields each consumer reads."
         }
       ]
     }
