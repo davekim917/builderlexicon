@@ -21,7 +21,7 @@ describe('50-query golden IR eval (Track 2)', () => {
     expect(summary.merRankServer).toBe(1);
     expect(summary.merRankClient).toBe(1);
     expect(summary.p95Ms).toBeLessThan(2);
-    expect(summary.indexGzKiB).toBeLessThan(165); // matches ci-guards BUDGET.indexGz for 20+ domains
+    expect(summary.indexGzKiB).toBeLessThan(185); // matches ci-guards BUDGET.indexGz for 25 domains
   });
 
   it('ranks exact acronyms ahead of prefix matches on both server and client', () => {

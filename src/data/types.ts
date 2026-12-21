@@ -26,7 +26,12 @@ export type DomainSlug =
   | 'security-appsec'
   | 'ui-ux-design'
   | 'financial-analysis-investing'
-  | 'algorithmic-quant-trading';
+  | 'algorithmic-quant-trading'
+  | 'ai-image-video-generation'
+  | 'ontology-knowledge-graphs'
+  | 'motion-visual-design'
+  | 'data-visualization'
+  | 'game-dev-graphics';
 
 /** Back-compat alias used throughout the app. */
 export type DomainId = DomainSlug;
@@ -60,7 +65,12 @@ export type VoiceId =
   | 'norman-wroblewski-design'
   | 'damodaran-buffett'
   | 'bogle-fama-portfolio'
-  | 'lopez-de-prado-thorp';
+  | 'lopez-de-prado-thorp'
+  | 'ai-creative-direction'
+  | 'meadows-ontology-systems'
+  | 'thomas-johnston-motion'
+  | 'tufte-munzner-viz'
+  | 'carmack-nystrom-gamedev';
 
 export interface Voice {
   id: VoiceId;

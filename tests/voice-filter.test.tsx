@@ -103,7 +103,7 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     // Contract change (v3 PR 4): Domains 7–9 add 139 terms; Tristan Handy +1 (semantic-layer-grounded-text-to-sql in AI Engineering).
     // Contract change (PR A): +product-management domain (18 terms, 2 voices): Chad Sanderson +1 (data-product-management).
     // Contract change (PR B): frontend, backend, systems add 54 terms under seven new voices plus Martin Kleppmann (+6).
-    expect(all.allCount).toBe(1145);
+    expect(all.allCount).toBe(1295);
     expect(all.primary.map((g) => g.domain)).toEqual(DOMAIN_IDS);
     expect(all.primary.flatMap((g) => g.options.map((o) => [o.voice.id, o.count])).slice(0, 4)).toEqual([
       ['joe-reis', 109],
@@ -111,7 +111,7 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
       ['kimball-inmon-linstedt', 35],
       ['tristan-handy-dbt', 83],
     ]);
-    expect(all.primary.flatMap((g) => g.options)).toHaveLength(29);
+    expect(all.primary.flatMap((g) => g.options)).toHaveLength(34);
     expect(all.other).toEqual([]);
 
     const de = voiceMenu(MATRIX, 'data-engineering');
@@ -123,7 +123,7 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
       ['martin-kleppmann', 32, false],
     ]);
     const other = de.other.flatMap((g) => g.options);
-    expect(other).toHaveLength(27); // 29 voices minus the 2 pinned in Data Engineering
+    expect(other).toHaveLength(32); // 34 voices minus the 2 pinned in Data Engineering
     expect(other.every((o) => o.switchesDomain)).toBe(true);
     expect(other.find((o) => o.voice.id === 'rob-hyndman')!.count).toBe(67); // global count in the secondary section
 
@@ -196,15 +196,15 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
     await key('ArrowUp');
     expect(focusedVoice()).toBe('martin-kleppmann');
     await key('End');
-    expect(focusedVoice()).toBe('lopez-de-prado-thorp'); // last voice in taxonomy order (Quant Trading)
+    expect(focusedVoice()).toBe('carmack-nystrom-gamedev'); // last voice in taxonomy order (Game Dev & Graphics)
     await key('Home');
     expect(focusedVoice()).toBe('all');
     await key('End');
     await key('Enter');
-    expect(onPick).toHaveBeenCalledWith('lopez-de-prado-thorp', false);
+    expect(onPick).toHaveBeenCalledWith('carmack-nystrom-gamedev', false);
     expect($('.vf-pop')).toBeNull(); // keyboard close is instant
     expect(document.activeElement).toBe(trigger);
-    expect(trigger.textContent).toBe('Voice: Marcos López de Prado · Quant & Market Microstructure30');
+    expect(trigger.textContent).toBe('Voice: John Carmack · Game Loops, ECS & Shaders30');
   });
 
   it('Escape closes in 0ms and restores focus to the trigger without selecting', async () => {
@@ -234,7 +234,7 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
     ]);
     expect(primary.querySelector('.vf-group-head')!.textContent).toBe('Voices in Forecasting & Time Series');
     expect($('.vf-section-head')!.textContent).toBe('Other domains (switches to all domains)');
-    expect(other.querySelectorAll('[role="option"]')).toHaveLength(28);
+    expect(other.querySelectorAll('[role="option"]')).toHaveLength(33);
     expect(other.contains($('.vf-divider'))).toBe(false); // divider and heading sit outside the listboxes
     await click(other.querySelector('[data-voice="chad-sanderson"]'));
     expect(onPick).toHaveBeenCalledWith('chad-sanderson', true);
@@ -258,7 +258,7 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
 describe('<VoiceFilter> mobile bottom sheet', () => {
   beforeEach(() => stubMatchMedia(true));
 
-  it('portals a modal sheet to <body>; "Other domains" stays collapsed behind "Show all 29 voices"', async () => {
+  it('portals a modal sheet to <body>; "Other domains" stays collapsed behind "Show all 34 voices"', async () => {
     const onPick = vi.fn();
     const box = await render(<VoiceFilter matrix={MATRIX} domain="data-engineering" voice="all" onPick={onPick} />);
     await click($('.vf-trigger'));
@@ -269,7 +269,7 @@ describe('<VoiceFilter> mobile bottom sheet', () => {
     expect($('.vf-handle')).not.toBeNull();
     expect($$('[role="listbox"]')).toHaveLength(1);
     const disclosure = $('.vf-disclosure')!;
-    expect(disclosure.textContent).toBe('Show all 29 voices');
+    expect(disclosure.textContent).toBe('Show all 34 voices');
     await click(disclosure);
     expect($$('[role="listbox"]')).toHaveLength(2);
     await click($('[role="option"][data-voice="andrew-ng"]'));

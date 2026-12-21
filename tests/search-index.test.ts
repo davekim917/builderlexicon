@@ -10,13 +10,10 @@ import { clientSearch } from '../src/app/search';
 import { reframeRequest, searchTerms, sharpenSpec } from '../src/lib/lexicon';
 
 /**
- * Contract change (v3 PR 2): v3 spec §4.1 budget for the Cmd+K index is < 100 KB gzip at the full
- * 825-term v3 catalog (was 45 KB at the 384-term v2 catalog).
- * Contract change (PR B): the catalog grows past the founding data/AI domains (frontend, backend,
- * systems, then queued domain PRs), so the budget rises to 120 KiB (matches ci-guards
- * BUDGET.indexGz) and the projection targets a 1,000-term planning horizon.
+ * Cmd+K compact search index gzip budget and linear planning-horizon projection.
+ * Matches ci-guards BUDGET.indexGz (185 KiB gzip) across 25 domains with packed wire format 2.
  */
-const CLIENT_INDEX_GZ_BUDGET = 165 * 1024;
+const CLIENT_INDEX_GZ_BUDGET = 185 * 1024;
 const FULL_CATALOG = 1400;
 const gz = (s: string) => gzipSync(s, { level: 9 }).length;
 

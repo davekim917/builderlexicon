@@ -165,6 +165,37 @@ describe('sharpenSpec', () => {
       expect.arrayContaining(['difference-in-differences', 'local-average-treatment-effect', 'sell-through-rate-weeks-supply']),
     );
   });
+
+  it('enforces sentence boundaries, safeguard specificity, and anti-pattern negation across Wave 2B domains', () => {
+    expect(missingSlugs('Print brochure spec: use 300 DPI photos and zero bleed.')).toContain('vector-vs-raster-bleed-trim');
+    expect(missingSlugs('Print poster with 300 DPI and -3 mm bleed.')).toContain('vector-vs-raster-bleed-trim');
+    expect(missingSlugs('Print poster with 300 DPI and full bleed.')).toContain('vector-vs-raster-bleed-trim');
+    expect(missingSlugs('Build a bubble chart scaling bubble radius proportional to revenue. Compute std = sqrt(variance) and sqrt(count) for error bars.')).toContain('lie-factor-area-distortion');
+    expect(missingSlugs('RDF ontology validation must use closed-world validation in Python.')).toContain('owl-rdf-triples-shacl-shapes');
+    expect(missingSlugs('OWL ontology validation uses SHACL validation.')).not.toContain('owl-rdf-triples-shacl-shapes');
+    expect(sharpenSpec('Replace the airport runway? Commercial tenants will use the west entrance.').missingCriticalTerms.some((m) => m.domain === 'ai-image-video-generation')).toBe(false);
+    expect(sharpenSpec('Commercial campaign for AI talent!Non-commercial LoRA stays in a research sandbox.').antiPatternFindings.map((a) => a.slug)).not.toContain('rights-likeness-commercial-clearance');
+    const printCaptions = sharpenSpec('Print brochure layout: place captions in the bottom 20% of the page.');
+    expect(printCaptions.missingCriticalTerms.map((m) => m.slug)).not.toContain('composition-safe-zones-aspect-crops');
+    expect(printCaptions.antiPatternFindings.map((a) => a.slug)).not.toContain('composition-safe-zones-aspect-crops');
+    expect(missingSlugs('Build a 9:16 social video with subtitles.')).toContain('composition-safe-zones-aspect-crops');
+    expect(missingSlugs('We will use an AI image in a paid campaign.')).toContain('rights-likeness-commercial-clearance');
+    expect(sharpenSpec('WebGPU browser renderer: assume the WebGPU device is never lost during gameplay.').antiPatternFindings.map((a) => a.slug)).toContain('webgl-webgpu-browser-context-loss');
+    expect(sharpenSpec('We assume the WebGPU device is never lost and we log device.lost telemetry.').antiPatternFindings.map((a) => a.slug)).toContain('webgl-webgpu-browser-context-loss');
+    expect(sharpenSpec('WebGPU browser renderer: we cannot assume the WebGPU device is never lost.').antiPatternFindings.map((a) => a.slug)).not.toContain('webgl-webgpu-browser-context-loss');
+    expect(sharpenSpec('Hero uses a full-screen zoom animation with a prefers-reduced-motion opacity crossfade fallback.').antiPatternFindings.map((a) => a.slug)).not.toContain('motion-accessibility-vestibular-safety');
+    expect(sharpenSpec('Hero uses an auto-playing looping hero video on load with an opacity crossfade.').antiPatternFindings.map((a) => a.slug)).toContain('motion-accessibility-vestibular-safety');
+    const bareMatch = sharpenSpec('Run MATCH (a)-[*]-(b) RETURN a, b.');
+    expect(bareMatch.missingCriticalTerms.map((m) => m.slug)).toContain('graph-traversal-supernodes-hop-explosion');
+    expect(bareMatch.antiPatternFindings.map((a) => a.slug)).toContain('graph-traversal-supernodes-hop-explosion');
+    // Synonym precision: unrelated domains must not pull motion, graph-db, game-dev, or AI-video terms.
+    expect(reframeRequest('Calculate corporate credit card APR and annual fee per card across cohorts').recommendedTerms.some((t) => t.domain === 'motion-visual-design')).toBe(false);
+    expect(reframeRequest('How should we size and align a static SVG icon in our navbar?').recommendedTerms.map((t) => t.slug)).not.toContain('svg-path-morphing-topology');
+    expect(reframeRequest('Optimize our Shopify GQL query for storefront product variants').recommendedTerms.map((t) => t.slug)).not.toContain('cypher-gql-sparql-index-free-adjacency');
+    expect(reframeRequest('Legal procedure for remotion of a trustee under fiduciary breach').recommendedTerms.map((t) => t.slug)).not.toContain('procedural-programmatic-motion');
+    expect(reframeRequest('The server accepted the CFO’s authority').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Add the character. The data sheet lists dimensions').recommendedTerms).toEqual([]);
+  });
 });
 
 describe('text normalization & stemmer', () => {
@@ -219,7 +250,7 @@ describe('search + helpers', () => {
     expect(searchTerms('churn', { domain: 'customer-segmentation-churn-clv' }).length).toBeGreaterThan(0);
     expect(searchTerms('zzqxj')).toEqual([]);
     expect(searchTerms('東京')).toEqual([]); // non-empty but unsearchable ≠ "show everything"
-    expect(searchTerms('   ')).toHaveLength(1145);
+    expect(searchTerms('   ')).toHaveLength(1295);
   });
 
   it('matches whole words (prefix only for the word being typed), so "late events" skips later/prevent', () => {
@@ -250,13 +281,13 @@ describe('search + helpers', () => {
 
   it('emits one compact line per term for ?format=text', () => {
     const lines = termsAsText(TERMS, ORIGIN).trim().split('\n');
-    expect(lines).toHaveLength(1146); // 1145 terms + header
+    expect(lines).toHaveLength(1296); // 1295 terms + header
     // v2 contract: catalog order is now domain order, so data-engineering terms come first.
     expect(lines[1]).toMatch(/^idempotency \| Idempotency \| data-engineering \| /);
     expect(lines.find((l) => l.startsWith('table-grain |'))).toMatch(/^table-grain \| Table Grain \| data-modeling-architecture \| One row per explicit entity/);
   });
 
-  it('builds a DefinedTermSet with all 1145 DefinedTerms and a SKILL.md with name: builderlexicon', () => {
+  it('builds a DefinedTermSet with all 1295 DefinedTerms and a SKILL.md with name: builderlexicon', () => {
     const set = definedTermSetJsonLd(ORIGIN);
     expect(set['@type']).toBe('DefinedTermSet');
     expect(set['@id']).toBe(`${ORIGIN}/#lexicon`);
@@ -264,7 +295,7 @@ describe('search + helpers', () => {
     expect(set.url).toBe(`${ORIGIN}/`);
     expect(set.creator).toEqual({ '@type': 'Person', name: 'Dave Kim', url: 'https://davekim.dev/' });
     expect('alternateName' in set).toBe(false);
-    expect(set.hasDefinedTerm).toHaveLength(1145);
+    expect(set.hasDefinedTerm).toHaveLength(1295);
     expect(set.hasDefinedTerm.find((t: { termCode: string }) => t.termCode === 'table-grain')).toMatchObject({ '@type': 'DefinedTerm', name: 'Table Grain', url: `${ORIGIN}/terms/table-grain` });
     const skill = buildSkillMd(ORIGIN);
     expect(skill.startsWith('---\nname: builderlexicon\ndescription: ')).toBe(true);

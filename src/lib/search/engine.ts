@@ -21,6 +21,9 @@ export interface NameEntry {
   slug: string;
   term: string;
   aka: string;
+  /** Precomputed hyphen-to-space forms for multi-word substring boosts without per-query regexes. */
+  termSpaced?: string;
+  akaSpaced?: string;
   /** Individual normalized aliases for exact-alias boosts. */
   akaList?: readonly string[];
   /** Leading or parenthetical acronym token of the canonical term (e.g. "mer", "rrf", "cdc"). */
@@ -262,42 +265,68 @@ export function correctOovToken(index: Bm25Index, word: string): string | null {
 // postings / idf are plain objects keyed by user-supplied tokens: "constructor" must not hit Object.prototype.
 const hasOwn = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
-/** Score `queryTokens` (already stemmed) with BM25F. Returns per-doc score, fields hit, and title word bitmask. */
+export interface Bm25Acc {
+  score: number;
+  fieldMask: number;
+  wordMask: number;
+  extraWords: Set<number> | null;
+  titleWordMask: number;
+  fuzzy: boolean;
+}
+
+/** Score `queryTokens` (already stemmed) with BM25F. Uses 30-bit word masks to avoid per-doc Set allocations. */
 export function bm25f(
   index: Bm25Index,
-  queryTokens: ReadonlyArray<{ tok: string; weight: number; word?: number }>,
+  queryTokens: ReadonlyArray<{ tok: string; weight: number; word?: number; fuzzy?: boolean }>,
   filter?: (doc: number) => boolean,
 ) {
-  const acc = new Map<number, { score: number; fieldMask: number; matched: Set<number>; titleWordMask: number }>();
-  queryTokens.forEach(({ tok, weight, word }, qi) => {
-    if (!hasOwn(index.postings, tok)) return;
+  const acc = new Map<number, Bm25Acc>();
+  for (let qi = 0; qi < queryTokens.length; qi++) {
+    const { tok, weight, word, fuzzy } = queryTokens[qi];
+    if (!hasOwn(index.postings, tok)) continue;
     const p = index.postings[tok];
     const idf = hasOwn(index.idf, tok) ? index.idf[tok] : 0;
+    const wIdx = word ?? qi;
+    const wordBit = wIdx < 30 ? 1 << wIdx : 0;
     const titleBit = word !== undefined && word < 30 ? 1 << word : 0;
     let i = 0;
     while (i < p.length) {
       const doc = p[i];
       let tfw = 0;
       let mask = 0;
+      const docLens = index.docLen[doc];
       while (i < p.length && p[i] === doc) {
         const f = p[i + 1];
         const tf = p[i + 2];
-        const len = index.docLen[doc][f];
+        const len = docLens[f];
         tfw += (index.weights[f] * tf) / (1 - BM25_B + (BM25_B * len) / (index.avgLen[f] || 1));
         mask |= 1 << f;
         i += 3;
       }
       if (filter && !filter(doc)) continue;
       const s = (idf * (tfw * (BM25_K1 + 1))) / (tfw + BM25_K1);
-      const cur = acc.get(doc) ?? { score: 0, fieldMask: 0, matched: new Set<number>(), titleWordMask: 0 };
+      let cur = acc.get(doc);
+      if (!cur) {
+        cur = { score: 0, fieldMask: 0, wordMask: 0, extraWords: null, titleWordMask: 0, fuzzy: false };
+        acc.set(doc, cur);
+      }
       cur.score += s * weight;
       cur.fieldMask |= mask;
-      cur.matched.add(qi);
+      if (wordBit) cur.wordMask |= wordBit;
+      else {
+        if (!cur.extraWords) cur.extraWords = new Set<number>();
+        cur.extraWords.add(wIdx);
+      }
       if (mask & 1) cur.titleWordMask |= titleBit;
-      acc.set(doc, cur);
+      if (fuzzy) cur.fuzzy = true;
     }
-  });
+  }
   return acc;
+}
+
+export function bm25MatchedCount(entry: Bm25Acc | undefined): number {
+  if (!entry) return 0;
+  return popcountSmall(entry.wordMask) + (entry.extraWords ? entry.extraWords.size : 0);
 }
 
 export interface ParsedQuery {
@@ -380,50 +409,49 @@ export function searchIndex(index: Bm25Index, query: string, opts: SearchOptions
   }
 
   const scored = bm25f(index, qTokens, opts.filter);
-  // Coverage counts query *words*, not expanded tokens.
-  const wordsMatched = new Map<number, Set<number>>();
-  const docFuzzy = new Set<number>();
-  for (const [doc, v] of scored) {
-    const ws = new Set<number>();
-    for (const qi of v.matched) {
-      ws.add(qTokens[qi].word);
-      if (qTokens[qi].fuzzy) docFuzzy.add(doc);
-    }
-    wordsMatched.set(doc, ws);
-  }
   const distinctQueryWords = new Set(q.words.map(stem)).size;
   const fullTitleMask = distinctQueryWords >= 2 && q.words.length <= 30 ? (1 << q.words.length) - 1 : 0;
 
   const syn = synonymScores(index, q.seq, queryStems);
-  const docs = new Set<number>([...scored.keys(), ...[...syn.keys()].filter((d) => !opts.filter || opts.filter(d))]);
   const slugQ = q.normalized.replace(/\s+/g, '-');
   const phraseQ = q.normalized.replace(/-/g, ' ');
+  const multiWord = q.words.length > 1;
+  const singleWord = q.words.length === 1;
+  const invWordCount = 1 / q.words.length;
   const hits: DocHit[] = [];
-  for (const doc of docs) {
-    const s = scored.get(doc);
+
+  const pushHit = (doc: number, s: Bm25Acc | undefined, synBoost: number | undefined) => {
     let score = s?.score ?? 0;
     const name = opts.names?.[doc];
     if (name) {
       if (name.slug === slugQ || name.term === q.normalized) score += 100;
-      else if (q.words.length === 1 && name.acronyms?.includes(q.normalized)) score += name.akaList?.includes(q.normalized) ? 98 : 95;
+      else if (singleWord && name.acronyms?.includes(q.normalized)) score += name.akaList?.includes(q.normalized) ? 98 : 95;
       else if (name.akaList?.includes(q.normalized)) score += 80;
-      else if (q.words.length > 1 && name.term.replace(/-/g, ' ').includes(phraseQ)) score += 30;
-      else if (q.words.length > 1 && name.aka.replace(/-/g, ' ').includes(phraseQ)) score += 24;
+      else if (multiWord && (name.termSpaced ?? name.term.replace(/-/g, ' ')).includes(phraseQ)) score += 30;
+      else if (multiWord && (name.akaSpaced ?? name.aka.replace(/-/g, ' ')).includes(phraseQ)) score += 24;
       else if (fullTitleMask && s && (s.titleWordMask & fullTitleMask) === fullTitleMask) score += 16;
     }
-    const synBoost = syn.get(doc);
     if (synBoost) score += synBoost;
-    const coverage = synBoost ? 1 : (wordsMatched.get(doc)?.size ?? 0) / q.words.length;
+    const coverage = synBoost ? 1 : bm25MatchedCount(s) * invWordCount;
     score *= 0.5 + 0.5 * coverage;
-    if (score <= 0) continue;
-    const fields = index.fields.filter((_, fi) => ((s?.fieldMask ?? 0) >> fi) & 1);
+    if (score <= 0) return;
+    const mask = s?.fieldMask ?? 0;
+    const fields: string[] = [];
+    for (let fi = 0; fi < index.fields.length; fi++) if ((mask >> fi) & 1) fields.push(index.fields[fi]);
     hits.push({
       doc,
       score: Math.round(score * 100) / 100,
       fields,
       synonym: Boolean(synBoost),
-      ...(usedFuzzy && docFuzzy.has(doc) ? { fuzzy: true } : {}),
+      ...(usedFuzzy && s?.fuzzy ? { fuzzy: true } : {}),
     });
+  };
+
+  for (const [doc, s] of scored) pushHit(doc, s, syn.get(doc));
+  for (const [doc, synBoost] of syn) {
+    if (scored.has(doc)) continue;
+    if (opts.filter && !opts.filter(doc)) continue;
+    pushHit(doc, undefined, synBoost);
   }
   hits.sort((a, b) => b.score - a.score || a.doc - b.doc);
   return hits;
@@ -465,6 +493,7 @@ export function namesFor(entries: ReadonlyArray<{ slug: string; term: string; ak
         if (inner && !acronyms.includes(inner)) acronyms.push(inner);
       }
     }
-    return { slug: e.slug, term, aka: akaList.join(' ; '), akaList, acronyms };
+    const aka = akaList.join(' ; ');
+    return { slug: e.slug, term, aka, termSpaced: term.replace(/-/g, ' '), akaSpaced: aka.replace(/-/g, ' '), akaList, acronyms };
   });
 }
