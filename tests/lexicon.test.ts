@@ -320,37 +320,53 @@ describe('reframeRequest', () => {
       'Use DiD\nDo not use IV.',
       'Do not use IV\nUse DiD.',
       'Use DiD, IV is out of scope.',
+      'Use DiD, you must not use IV.',
+      "We will use DiD but won't use IV.",
+      "Use DiD, we don't need IV.",
+      'We should use DiD and should not use IV.',
     ]) {
       expect(reframeRequest(compound, { includeCompanions: false }).recommendedTerms.map((t) => t.slug), compound).toEqual([
         'difference-in-differences',
       ]);
     }
+    expect(reframeRequest('Do not use IV because the instrument is weak.', { includeCompanions: false }).recommendedTerms).toEqual([]);
+    expect(reframeRequest('Do not use\nIV here.', { includeCompanions: false }).recommendedTerms).toEqual([]);
+    for (const contrastCompound of [
+      'Use DiD instead of IV and implement idempotency.',
+      'Instead of IV, use DiD and implement idempotency.',
+    ]) {
+      const slugs = reframeRequest(contrastCompound, { includeCompanions: false }).recommendedTerms.map((t) => t.slug);
+      expect(slugs, contrastCompound).toEqual(expect.arrayContaining(['difference-in-differences', 'idempotency']));
+      expect(slugs, contrastCompound).not.toContain('instrumental-variables');
+    }
     expect(
-      reframeRequest('Use DiD instead of IV and implement idempotency.', {
+      reframeRequest('Instead of using IV and implementing DiD, use a date spine.', {
         includeCompanions: false,
       }).recommendedTerms.map((t) => t.slug),
-    ).toEqual(expect.arrayContaining(['difference-in-differences', 'idempotency']));
-    expect(
-      reframeRequest('Use DiD instead of IV and implement idempotency.', {
-        includeCompanions: false,
-      }).recommendedTerms.map((t) => t.slug),
-    ).not.toContain('instrumental-variables');
+    ).toEqual(['date-spine-gap-filling']);
     expect(
       reframeRequest('Use integer cents and do not use floating point rounding.', {
         concepts: ['floating point rounding errors'],
       }).recommendedTerms.map((t) => t.slug),
     ).not.toContain('floating-point-vs-numeric-money');
-    expect(reframeRequest('No idempotency key is sent by the client.').recommendedTerms.map((t) => t.slug)).toContain('idempotency');
-    expect(reframeRequest('No idempotency key persists.').recommendedTerms.map((t) => t.slug)).toContain('idempotency');
-    expect(
-      reframeRequest('No idempotency key is sent, but batching is out of scope.').recommendedTerms.map((t) => t.slug),
-    ).toContain('idempotency');
-    expect(
-      reframeRequest('No idempotency key is sent by the client.', { concepts: ['idempotency'] }).recommendedTerms.map((t) => t.slug),
-    ).toContain('idempotency');
-    expect(
-      reframeRequest('There is no idempotency key, but batching is out of scope.').recommendedTerms.map((t) => t.slug),
-    ).toContain('idempotency');
+    for (const absenceReport of [
+      'No idempotency key is sent by the client.',
+      'No idempotency key persists.',
+      'No idempotency key is sent, but batching is out of scope.',
+      'Batching is out of scope, and no idempotency key is sent.',
+      'Batching is out of scope, no idempotency key persists.',
+      'Do not use batching, and no idempotency key is sent.',
+      'Use retries, not using idempotency keys causes duplicates.',
+      'Add checkout retries, but not every client sends an idempotency key, so customers get double-charged.',
+      'Implement checkout retries and never reuse an idempotency key across orders.',
+      'There is no idempotency key, but batching is out of scope.',
+    ]) {
+      expect(reframeRequest(absenceReport).recommendedTerms.map((t) => t.slug), absenceReport).toContain('idempotency');
+      expect(
+        reframeRequest(absenceReport, { concepts: ['idempotency'] }).recommendedTerms.map((t) => t.slug),
+        `${absenceReport} (concepts)`,
+      ).toContain('idempotency');
+    }
     expect(
       reframeRequest('No date spine, so quiet Sundays look empty on the chart.').recommendedTerms.map((t) => t.slug),
     ).toContain('date-spine-gap-filling');
@@ -415,6 +431,22 @@ describe('reframeRequest', () => {
         includeCompanions: false,
       }).recommendedTerms,
     ).toEqual([]);
+    // Rejected syntax stems must not inflate BM25 scores or flip ranking order against sibling candidates.
+    expect(reframeRequest('part of Shadow DOM', { includeCompanions: false }).recommendedTerms[0]?.score).toBe(
+      reframeRequest('Shadow DOM', { includeCompanions: false }).recommendedTerms[0]?.score,
+    );
+    expect(reframeRequest('expand (all) dynamic task mapping', { includeCompanions: false }).recommendedTerms[0]?.score).toBe(
+      reframeRequest('Dynamic task mapping', { includeCompanions: false }).recommendedTerms[0]?.score,
+    );
+    expect(
+      reframeRequest('Use cursor pagination and isolate widget styles from part of the host page.', {
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(
+      reframeRequest('Use cursor pagination and isolate widget styles from the host page.', {
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    );
 
     // When every supplied concept is negated, generic, or excluded, request-only companion expansion stays intact.
     const allFiltered = reframeRequest('Implement keyset pagination with retries.', {
@@ -539,6 +571,19 @@ describe('sharpenSpec', () => {
     expect(dontUse.coveredTerms.map((c) => c.slug)).not.toContain('walk-forward-validation');
     expect(dontUse.coveredTerms.map((c) => c.slug)).not.toContain('prediction-interval');
     expect(dontUse.missingCriticalTerms.map((m) => m.slug)).toEqual(expect.arrayContaining(['walk-forward-validation', 'prediction-interval']));
+
+    // Hard-wrapped mid-sentence newlines preserve negation scope, and leading-contrast compound directives cover both affirmed mechanisms.
+    expect(sharpenSpec('Forecast weekly demand. Walk-forward validation is\nnot used yet.').coveredTerms.map((c) => c.slug)).not.toContain(
+      'walk-forward-validation',
+    );
+    expect(
+      sharpenSpec('Daily revenue model joining orders to order_items. We must never\nuse SELECT DISTINCT to dedupe.').antiPatternFindings.map(
+        (a) => a.slug,
+      ),
+    ).not.toContain('fanout-join');
+    const leadingCompound = sharpenSpec('Instead of IV, use DiD and implement idempotency.');
+    expect(leadingCompound.coveredTerms.map((c) => c.slug)).toEqual(expect.arrayContaining(['difference-in-differences', 'idempotency']));
+    expect(leadingCompound.coveredTerms.map((c) => c.slug)).not.toContain('instrumental-variables');
   });
 
   it('fires while(not done) without suppressing sibling signatures, keeps "never while(true)" suppressed, and scopes walk-forward anti-patterns out of A/B tests', () => {
