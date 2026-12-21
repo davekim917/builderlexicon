@@ -22,10 +22,10 @@ Replace vague phrasing with exact practitioner vocabulary for pipelines, data mo
 - **CLI:** `curl -fsSL https://builderlexicon.com/cli/builderlexicon.mjs -o builderlexicon.mjs && node builderlexicon.mjs ground "<request>"`
 
 ## Domain Index
-- **AI, Agents & ML:** `machine-learning-deep-learning`, `ai-engineering-llms`, `agentic-systems-evals`
-- **Software, Systems & Security:** `frontend-ui-engineering`, `backend-apis-architecture`, `systems-design-infra`, `security-appsec`
-- **Product & Design:** `product-management`, `ui-ux-design`
-- **Data & Analytics:** `data-engineering`, `data-modeling-architecture`, `analytics-engineering`, `data-governance-contracts-quality`, `statistics-experimentation-causal`, `forecasting-time-series`, `product-behavior-analytics`, `customer-segmentation-churn-clv`, `ecommerce-retail-marketing-analytics`
+- **AI, Agents & ML:** `machine-learning-deep-learning`, `ai-engineering-llms`, `agentic-systems-evals`, `ontology-knowledge-graphs`
+- **Software, Systems & Security:** `frontend-ui-engineering`, `backend-apis-architecture`, `systems-design-infra`, `security-appsec`, `game-dev-graphics`
+- **Product & Design:** `product-management`, `ui-ux-design`, `ai-image-video-generation`, `motion-visual-design`
+- **Data & Analytics:** `data-engineering`, `data-modeling-architecture`, `analytics-engineering`, `data-governance-contracts-quality`, `statistics-experimentation-causal`, `forecasting-time-series`, `product-behavior-analytics`, `customer-segmentation-churn-clv`, `ecommerce-retail-marketing-analytics`, `data-visualization`
 - **Finance & Quant:** `financial-analysis-investing`, `algorithmic-quant-trading`
 
 Need live term counts? Call `list_domains`.

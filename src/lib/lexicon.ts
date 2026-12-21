@@ -8,7 +8,7 @@ import { ARCHETYPE_LABELS } from '../components/demos/labels';
 import { getLexiconIndex } from '../generated/lexiconIndex';
 import type { ServerIndex } from './search/compile';
 import { SKILL_MD_PRODUCTION_ORIGIN, SKILL_MD_TEMPLATE } from '../content/skillMd';
-import { bm25f, correctOovToken, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits } from './search/engine';
+import { bm25f, bm25MatchedCount, correctOovToken, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits } from './search/engine';
 import { STOPWORDS, containsPhrase, levenshtein, stem, stemmedSeq, tokens } from './search/text';
 import { renderCliScript } from './cliSource';
 
@@ -338,7 +338,7 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
   // AND the term matches >= 2 distinct BM25F query tokens.
   const hasDomainSignal = scored.some((x) => x.strongHit);
   const qualifies = (x: (typeof scored)[number]) =>
-    x.matched.length > 0 && (x.strongHit || (hasDomainSignal && (bm.get(x.i)?.matched.size ?? 0) >= 2));
+    x.matched.length > 0 && (x.strongHit || (hasDomainSignal && bm25MatchedCount(bm.get(x.i)) >= 2));
   const primary = scored.filter(qualifies).sort((a, b) => b.s - a.s || a.i - b.i);
   for (const top of primary.slice(0, 3)) {
     if (!top.strongHit) continue;
@@ -433,8 +433,10 @@ const ENGINEERING_DOMAINS = new Set<DomainSlug>([
   'backend-apis-architecture',
   'systems-design-infra',
   'security-appsec',
+  'ontology-knowledge-graphs',
+  'game-dev-graphics',
 ]);
-const DESIGN_DOMAINS = new Set<DomainSlug>(['ui-ux-design']);
+const DESIGN_DOMAINS = new Set<DomainSlug>(['ui-ux-design', 'ai-image-video-generation', 'motion-visual-design']);
 const FINANCE_QUANT_DOMAINS = new Set<DomainSlug>(['financial-analysis-investing', 'algorithmic-quant-trading']);
 const SQL_HINT = /\b(sql|warehouse|dbt|table|join|schema|postgres|snowflake|bigquery|redshift|databricks|iceberg)\b/i;
 

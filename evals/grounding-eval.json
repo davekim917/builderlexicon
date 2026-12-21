@@ -516,6 +516,199 @@
           "expected": [
             "statistical-arbitrage-cointegration"
           ]
+        },
+        {
+          "id": "tr-g-aigen-01",
+          "scenario": "aigen-garbled-packaging-label-optical-lock",
+          "bucket": "ai-image-video-generation",
+          "query": "our diffusion renders produce garbled product label typography with vae artifacts and mushy micro text on curved skincare bottles",
+          "expected": [
+            "optical-label-typography-lock",
+            "latent-diffusion-vae-artifacts"
+          ]
+        },
+        {
+          "id": "tr-g-aigen-02",
+          "scenario": "aigen-cfg-burn-oversaturated-highlights",
+          "bucket": "ai-image-video-generation",
+          "query": "raising guidance scale gives oversaturated diffusion output with cfg scale burn and ancestral sampler drift on portrait skin",
+          "expected": [
+            "cfg-guidance-scale-clipping",
+            "sampler-scheduler-flow-matching"
+          ]
+        },
+        {
+          "id": "tr-g-aigen-03",
+          "scenario": "aigen-9x16-safe-zone-ui-overlay",
+          "bucket": "ai-image-video-generation",
+          "query": "our 9:16 safe zones are broken because captions covered by ui buttons on reels tiktok ui overlay ruin our shot list pacing",
+          "expected": [
+            "composition-safe-zones-aspect-crops",
+            "shot-list-storyboarding-animatics"
+          ]
+        },
+        {
+          "id": "tr-g-aigen-04",
+          "scenario": "aigen-lora-overbaking-concept-bleed",
+          "bucket": "ai-image-video-generation",
+          "query": "our product lora training suffers from lora overbaking and concept bleed because we skipped a multi view turnaround character consistency sheet",
+          "expected": [
+            "lora-rank-overbaking-concept-bleed",
+            "character-product-consistency-sheets"
+          ]
+        },
+        {
+          "id": "tr-g-ont-01",
+          "scenario": "ont-operational-ontology-actions",
+          "bucket": "ontology",
+          "query": "how do we bind warehouse tables to canonical business Objects, typed Links, and governed Actions so apps and agents share one operational ontology",
+          "expected": [
+            "operational-ontology-objects-actions"
+          ]
+        },
+        {
+          "id": "tr-g-ont-02",
+          "scenario": "ont-shacl-vs-owl-validation",
+          "bucket": "ontology",
+          "query": "our OWL minCardinality axiom did not reject RDF triples missing a required owner because of the open-world assumption; how should we validate writes with SHACL shapes",
+          "expected": [
+            "owl-rdf-triples-shacl-shapes",
+            "open-world-vs-closed-world-assumption"
+          ]
+        },
+        {
+          "id": "tr-g-ont-03",
+          "scenario": "ont-supernode-hop-explosion",
+          "bucket": "ontology",
+          "query": "our 3-hop Cypher graph traversal times out whenever a path crosses the United States country supernode and explodes fanout",
+          "expected": [
+            "graph-traversal-supernodes-hop-explosion"
+          ]
+        },
+        {
+          "id": "tr-g-ont-04",
+          "scenario": "ont-stocks-flows-bathtub-inertia",
+          "bucket": "ontology",
+          "query": "we cut incoming bug tickets by 40 percent this month but our total open backlog stock is still rising due to accumulation delay",
+          "expected": [
+            "stocks-flows-accumulation-delays"
+          ]
+        },
+        {
+          "id": "tr-g-mv-01",
+          "scenario": "mv-swipe-sheet-velocity-loss",
+          "bucket": "motion-visual",
+          "query": "when users flick our mobile bottom sheet fast it stops dead and runs a slow 300ms CSS ease instead of carrying their thumb momentum",
+          "expected": [
+            "velocity-inheriting-spring-gestures",
+            "slow-in-slow-out-bezier-curves"
+          ]
+        },
+        {
+          "id": "tr-g-mv-02",
+          "scenario": "mv-svg-icon-morph-bowtie",
+          "bucket": "motion-visual",
+          "query": "morphing our play SVG icon into a pause icon twists inside out like a bowtie mid-transition and snaps abruptly in CSS",
+          "expected": [
+            "svg-path-morphing-topology",
+            "iconography-grid-keylines-weight"
+          ]
+        },
+        {
+          "id": "tr-g-mv-03",
+          "scenario": "mv-swiss-grid-wide-measure",
+          "bucket": "motion-visual",
+          "query": "our editorial article page has 140-character lines and columns whose text baselines drift out of alignment across gutters",
+          "expected": [
+            "swiss-typographic-grid-systems",
+            "micro-typography-kerning-measure"
+          ]
+        },
+        {
+          "id": "tr-g-mv-04",
+          "scenario": "mv-print-rgb-dull-bleed",
+          "bucket": "motion-visual",
+          "query": "our bright neon packaging design printed muddy and dull on matte paper with thin white slivers along the trimmed box edges",
+          "expected": [
+            "print-vs-screen-color-gamuts",
+            "vector-vs-raster-bleed-trim"
+          ]
+        },
+        {
+          "id": "tr-g-dv-01",
+          "scenario": "dv-bubble-area-lie-factor",
+          "bucket": "data-viz",
+          "query": "our bubble chart maps revenue linearly to circle radius so 2x revenue looks 4x bigger and distorts the lie factor",
+          "expected": [
+            "lie-factor-area-distortion",
+            "cleveland-mcgill-encoding-hierarchy"
+          ]
+        },
+        {
+          "id": "tr-g-dv-02",
+          "scenario": "dv-truncated-bar-zero-baseline",
+          "bucket": "data-viz",
+          "query": "someone truncated the y-axis on our quarterly bar chart at 90 percent so a 2 percent gain looks huge",
+          "expected": [
+            "zero-baseline-truncated-axis",
+            "lie-factor-area-distortion"
+          ]
+        },
+        {
+          "id": "tr-g-dv-03",
+          "scenario": "dv-spaghetti-lines-small-multiples",
+          "bucket": "data-viz",
+          "query": "our retention spaghetti chart has 12 overlapping colored lines that nobody can read without hovering",
+          "expected": [
+            "small-multiples-vs-spaghetti",
+            "pre-attentive-visual-popout"
+          ]
+        },
+        {
+          "id": "tr-g-dv-04",
+          "scenario": "dv-rainbow-colormap-viridis-a11y",
+          "bucket": "data-viz",
+          "query": "our heatmap uses a rainbow colormap that breaks for colorblind readers and looks uneven in grayscale",
+          "expected": [
+            "data-color-palettes-viridis",
+            "accessible-data-visualization-a11y"
+          ]
+        },
+        {
+          "id": "tr-g-gd-01",
+          "scenario": "gd-fixed-timestep-spiral",
+          "bucket": "game-dev",
+          "query": "our jump height changes between 60hz and 144hz monitors because physics multiplies by variable deltaTime and an OS hitch triggers a spiral of death",
+          "expected": [
+            "fixed-timestep-frame-interpolation"
+          ]
+        },
+        {
+          "id": "tr-g-gd-02",
+          "scenario": "gd-ecs-cache-locality",
+          "bucket": "game-dev",
+          "query": "updating 50000 game entities with virtual OOP methods causes L1 cache misses and pointer chasing so we want a Structure of Arrays archetype layout",
+          "expected": [
+            "ecs-data-oriented-design"
+          ]
+        },
+        {
+          "id": "tr-g-gd-03",
+          "scenario": "gd-draw-calls-instancing",
+          "bucket": "game-dev",
+          "query": "rendering 4000 forest trees with one draw call per mesh makes our render thread CPU bound so we need GPU instancing and texture atlases",
+          "expected": [
+            "draw-call-batching-gpu-instancing"
+          ]
+        },
+        {
+          "id": "tr-g-gd-04",
+          "scenario": "gd-client-prediction-rubberband",
+          "bucket": "game-dev",
+          "query": "players rubberband backward in our multiplayer shooter whenever the authoritative server packet arrives late because we do not replay unacknowledged inputs",
+          "expected": [
+            "client-side-prediction-reconciliation"
+          ]
         }
       ],
       "groundControls": [
@@ -918,6 +1111,137 @@
           "mustFlagAntiPattern": [
             "point-in-time-survivorship-free-data"
           ]
+        },
+        {
+          "id": "tr-a-aigen-01",
+          "scenario": "aigen-raw-diffusion-packaging-label",
+          "spec": "Skincare bottle campaign spec: generate hero product packaging renders in SDXL and ship raw diffusion-generated packaging text directly on the curved glass bottle after three full-canvas img2img passes.",
+          "mustBeMissing": [
+            "optical-label-typography-lock",
+            "latent-diffusion-vae-artifacts"
+          ],
+          "mustFlagAntiPattern": [
+            "optical-label-typography-lock"
+          ]
+        },
+        {
+          "id": "tr-a-aigen-02",
+          "scenario": "aigen-t2v-unanchored-flicker-safezone",
+          "spec": "9:16 Reels commercial AI video spec: generate the hero product shots with pure text-to-video for branded hero product shots, stylize B-roll using per-frame img2img at 0.65 denoise, and place subtitles in the bottom 15% over an unmixed background music track.",
+          "mustBeMissing": [
+            "i2v-keyframe-first-last-bridging",
+            "temporal-consistency-flicker-suppression",
+            "composition-safe-zones-aspect-crops",
+            "loudness-normalization-ducking-beds"
+          ],
+          "mustFlagAntiPattern": [
+            "i2v-keyframe-first-last-bridging",
+            "composition-safe-zones-aspect-crops"
+          ]
+        },
+        {
+          "id": "tr-a-ont-01",
+          "scenario": "ont-owl-validation-and-name-merge",
+          "spec": "Knowledge graph ingestion spec: load multi-source RDF triples into one default pool, rely solely on OWL minCardinality axioms for write-time validation, auto-merge knowledge graph entities purely by raw display name, and embed mutable company names inside canonical URIs.",
+          "mustBeMissing": [
+            "owl-rdf-triples-shacl-shapes",
+            "canonical-uri-entity-resolution",
+            "provenance-prov-o-named-graphs"
+          ],
+          "mustFlagAntiPattern": [
+            "owl-rdf-triples-shacl-shapes",
+            "canonical-uri-entity-resolution"
+          ]
+        },
+        {
+          "id": "tr-a-ont-02",
+          "scenario": "ont-unconstrained-graphrag-extraction",
+          "spec": "GraphRAG pipeline spec: run LLM triple extraction over PDFs by letting the LLM invent free-form predicates and writing raw LLM-extracted triples directly into the production knowledge graph, then dump all 2-hop neighbor edges into the prompt.",
+          "mustBeMissing": [
+            "kg-extraction-hallucination-guards",
+            "hybrid-vector-graph-subgraph-grounding"
+          ],
+          "mustFlagAntiPattern": [
+            "kg-extraction-hallucination-guards"
+          ]
+        },
+        {
+          "id": "tr-a-mv-01",
+          "scenario": "mv-parallax-autoplay-no-reduced-motion",
+          "spec": "Launch landing page motion spec: add full-screen parallax animation on scroll, auto-playing looping hero video on load, and ignore prefers-reduced-motion so every visitor gets the full showreel experience.",
+          "mustBeMissing": [
+            "motion-accessibility-vestibular-safety",
+            "exaggeration-vs-restraint-motion"
+          ],
+          "mustFlagAntiPattern": [
+            "motion-accessibility-vestibular-safety"
+          ]
+        },
+        {
+          "id": "tr-a-mv-02",
+          "scenario": "mv-transition-all-linear-modal",
+          "spec": "UI animation spec for modal and drawer transitions: use transition: all with hardcoded magic ms values and linear easing for modal entrances across all components.",
+          "mustBeMissing": [
+            "motion-design-tokens-scales",
+            "slow-in-slow-out-bezier-curves"
+          ],
+          "mustFlagAntiPattern": [
+            "motion-design-tokens-scales"
+          ]
+        },
+        {
+          "id": "tr-a-dv-01",
+          "scenario": "dv-truncated-bar-and-dual-axis-bubble",
+          "spec": "Executive growth chart spec: build a quarterly bar chart starting the bar chart y-axis at 85% to emphasize the Q4 lift, add a dual y-axis chart comparing different units (signups on left, ARR on right) by aligning the secondary y-axis floor so the lines cross in Q3, and draw a bubble chart that scales circle radius linearly with account spend.",
+          "mustBeMissing": [
+            "zero-baseline-truncated-axis",
+            "dual-axis-distortion-indexed-scale",
+            "lie-factor-area-distortion"
+          ],
+          "mustFlagAntiPattern": [
+            "zero-baseline-truncated-axis",
+            "dual-axis-distortion-indexed-scale",
+            "lie-factor-area-distortion"
+          ]
+        },
+        {
+          "id": "tr-a-dv-02",
+          "scenario": "dv-rainbow-heatmap-unlabeled-a11y",
+          "spec": "Regional performance heatmap spec: render a browser heatmap chart using a jet colormap and red-and-green-only heatmap highlights with 14 unique categorical hues in the sidebar legend, leaving screen-reader alt text and keyboard access out of scope.",
+          "mustBeMissing": [
+            "data-color-palettes-viridis",
+            "accessible-data-visualization-a11y"
+          ],
+          "mustFlagAntiPattern": [
+            "data-color-palettes-viridis"
+          ]
+        },
+        {
+          "id": "tr-a-gd-01",
+          "scenario": "gd-variable-dt-and-per-frame-alloc",
+          "spec": "2D action game loop spec: the physics loop steps physics directly with raw variable frame deltaTime inside requestAnimationFrame, and the particle spawner allocates new heap particles every frame in the hot game loop.",
+          "mustBeMissing": [
+            "fixed-timestep-frame-interpolation",
+            "object-pooling-arena-allocators"
+          ],
+          "mustFlagAntiPattern": [
+            "fixed-timestep-frame-interpolation",
+            "object-pooling-arena-allocators"
+          ]
+        },
+        {
+          "id": "tr-a-gd-02",
+          "scenario": "gd-unbatched-draws-lazy-pso",
+          "spec": "Vulkan renderer spec: render 3000 forest trees by issuing one individual draw call per tree with per-object material binds, and compile Vulkan PSOs lazily on first draw during gameplay.",
+          "mustBeMissing": [
+            "draw-call-batching-gpu-instancing",
+            "lod-frustum-occlusion-culling",
+            "shader-compilation-stutter-pso-warmup"
+          ],
+          "mustFlagAntiPattern": [
+            "draw-call-batching-gpu-instancing",
+            "shader-compilation-stutter-pso-warmup"
+          ]
         }
       ],
       "auditControls": [
@@ -1089,6 +1413,94 @@
           "mustNotFlagAntiPattern": [
             "purged-embargoed-kfold-cv",
             "point-in-time-survivorship-free-data"
+          ]
+        },
+        {
+          "id": "tr-ac-aigen-01",
+          "kind": "healthy-aigen-packaging-video-social",
+          "spec": "Skincare 9:16 Reels commercial AI video and packaging spec: keep refinement in latent space with a single final VAE decode and composite official vector artwork onto the bottle via SIFT+TPS cylindrical mesh warp with extracted specular shading; anchor image-to-video to verified hero stills with first-and-last frame bridging using native spatiotemporal attention and motion-compensated deflicker; frame all subjects and captions inside a verified safe-zone template (bottom margin 420 px, right margin 150 px) and master audio via two-pass loudness normalization to -14 LUFS (True Peak <= -1.0 dBTP) with sidechain-ducked music under dry VO.",
+          "mustNotFlagMissing": [
+            "optical-label-typography-lock",
+            "latent-diffusion-vae-artifacts",
+            "i2v-keyframe-first-last-bridging",
+            "temporal-consistency-flicker-suppression",
+            "composition-safe-zones-aspect-crops",
+            "loudness-normalization-ducking-beds"
+          ],
+          "mustNotFlagAntiPattern": [
+            "optical-label-typography-lock",
+            "i2v-keyframe-first-last-bridging",
+            "composition-safe-zones-aspect-crops"
+          ]
+        },
+        {
+          "id": "tr-ac-ont-01",
+          "kind": "healthy-ont-shacl-provenance-graphrag",
+          "spec": "Knowledge graph & GraphRAG spec: we separate our closed-world validation boundary from open-world inference, executing SHACL NodeShapes at ingest to block malformed RDF triples before commit. Entity resolution mints opaque immutable canonical URIs using blocking keys and precision thresholds with reversible source links, and stores every claim in a PROV-O Named Graph for surgical retraction. LLM triple extraction uses a closed ontology allowlist, verbatim source-span verification, and staging SHACL validation before promotion; retrieval fuses entity-linked chunks via RRF and expands an ACL-filtered 1-2 hop subgraph.",
+          "mustNotFlagMissing": [
+            "owl-rdf-triples-shacl-shapes",
+            "open-world-vs-closed-world-assumption",
+            "canonical-uri-entity-resolution",
+            "provenance-prov-o-named-graphs",
+            "kg-extraction-hallucination-guards",
+            "hybrid-vector-graph-subgraph-grounding"
+          ],
+          "mustNotFlagAntiPattern": [
+            "owl-rdf-triples-shacl-shapes",
+            "canonical-uri-entity-resolution",
+            "kg-extraction-hallucination-guards"
+          ]
+        },
+        {
+          "id": "tr-ac-mv-01",
+          "kind": "healthy-mv-accessibility-and-tokens",
+          "spec": "Product motion spec: respect prefers-reduced-motion by using an opacity crossfade substitute (0 px travel) and add a visible pause button for any auto-playing loop; keep high-frequency utility controls under 150 ms and reserve expressive choreography for hero moments; animate only transform and opacity via semantic motion tokens for duration, easing, and distance with asymmetric ease-out for entrances and brisk ease-in for exits.",
+          "mustNotFlagMissing": [
+            "motion-accessibility-vestibular-safety",
+            "exaggeration-vs-restraint-motion",
+            "motion-design-tokens-scales",
+            "slow-in-slow-out-bezier-curves"
+          ],
+          "mustNotFlagAntiPattern": [
+            "motion-accessibility-vestibular-safety",
+            "motion-design-tokens-scales"
+          ]
+        },
+        {
+          "id": "tr-ac-dv-01",
+          "kind": "healthy-dv-scales-dual-axis-color",
+          "spec": "Executive growth visualization spec: anchor all bar charts at zero on a linear zero-anchored axis and never truncate the bar chart y-axis; compare signups and ARR using base-100 indexed normalization across stacked single-axis small multiples rather than independent dual y-axes; size bubble chart marks via scaleSqrt(value) for area-proportional Lie Factor 1.0; color heatmaps with perceptually uniform sequential Viridis and ship 4-part alt-text summary, pattern redundancy, keyboard traversal, and an HTML data table toggle.",
+          "mustNotFlagMissing": [
+            "zero-baseline-truncated-axis",
+            "logarithmic-vs-linear-scales",
+            "dual-axis-distortion-indexed-scale",
+            "lie-factor-area-distortion",
+            "data-color-palettes-viridis",
+            "accessible-data-visualization-a11y"
+          ],
+          "mustNotFlagAntiPattern": [
+            "zero-baseline-truncated-axis",
+            "dual-axis-distortion-indexed-scale",
+            "lie-factor-area-distortion",
+            "data-color-palettes-viridis"
+          ]
+        },
+        {
+          "id": "tr-ac-gd-01",
+          "kind": "healthy-gd-loop-pool-draw-pso",
+          "spec": "Game engine loop & Vulkan renderer spec: the physics simulation loop runs a fixed-timestep accumulator at 1/60 s with a 100 ms frame-delta clamp against the spiral of death and interpolates previous and current state transforms for rendering. The particle spawner uses preallocated object pools and a per-frame linear arena allocator for a zero-GC frame budget. Rendering 3000 forest trees uses GPU instancing with texture arrays, frustum culling, Hi-Z occlusion culling, and screen-coverage LOD tiers. Vulkan shaders prune variant permutations and run async PSO warmup during load screens backed by VkPipelineCache.",
+          "mustNotFlagMissing": [
+            "fixed-timestep-frame-interpolation",
+            "object-pooling-arena-allocators",
+            "draw-call-batching-gpu-instancing",
+            "lod-frustum-occlusion-culling",
+            "shader-compilation-stutter-pso-warmup"
+          ],
+          "mustNotFlagAntiPattern": [
+            "fixed-timestep-frame-interpolation",
+            "object-pooling-arena-allocators",
+            "draw-call-batching-gpu-instancing",
+            "shader-compilation-stutter-pso-warmup"
           ]
         }
       ]
@@ -1562,6 +1974,198 @@
           "expected": [
             "implied-volatility-surface-skew"
           ]
+        },
+        {
+          "id": "va-g-aigen-01",
+          "scenario": "aigen-i2v-first-last-keyframe-bridging",
+          "bucket": "ai-image-video-generation",
+          "query": "we want image to video keyframe control and first last frame bridging to stop text to video drift and video flicker boiling",
+          "expected": [
+            "i2v-keyframe-first-last-bridging",
+            "temporal-consistency-flicker-suppression"
+          ]
+        },
+        {
+          "id": "va-g-aigen-02",
+          "scenario": "aigen-controlnet-canny-vs-depth",
+          "bucket": "ai-image-video-generation",
+          "query": "how do we combine controlnet conditioning canny vs depth map without conflicting controlnet ip adapter artifacts in multimodal reference prompting",
+          "expected": [
+            "controlnet-spatial-conditioning",
+            "multimodal-reference-prompt-fusion"
+          ]
+        },
+        {
+          "id": "va-g-aigen-03",
+          "scenario": "aigen-lufs-loudness-ducking-vo",
+          "bucket": "ai-image-video-generation",
+          "query": "our voice buried under music needs lufs loudness normalization to minus 14 lufs target and dry vocal stems for ai lip sync",
+          "expected": [
+            "loudness-normalization-ducking-beds",
+            "lip-sync-phoneme-facial-animation"
+          ]
+        },
+        {
+          "id": "va-g-aigen-04",
+          "scenario": "aigen-seed-cross-gpu-drift-comfyui",
+          "bucket": "ai-image-video-generation",
+          "query": "we get same seed different image due to cross gpu drift and broken custom node update in our comfyui workflow serialization",
+          "expected": [
+            "seed-determinism-cross-hardware",
+            "comfyui-node-graph-serialization"
+          ]
+        },
+        {
+          "id": "va-g-ont-01",
+          "scenario": "ont-lpg-vs-rdf-selection",
+          "bucket": "ontology",
+          "query": "should we choose a Labeled Property Graph with Cypher or an RDF Triple Store with SPARQL and SHACL for our enterprise knowledge graph",
+          "expected": [
+            "lpg-vs-rdf-triple-stores"
+          ]
+        },
+        {
+          "id": "va-g-ont-02",
+          "scenario": "ont-leiden-vs-louvain-communities",
+          "bucket": "ontology",
+          "query": "our Louvain community detection produced internally disconnected clusters that corrupted GraphRAG community summaries; how does Leiden modularity refinement fix this",
+          "expected": [
+            "graph-partitioning-leiden-modularity"
+          ]
+        },
+        {
+          "id": "va-g-ont-03",
+          "scenario": "ont-bitemporal-valid-vs-assertion",
+          "bucket": "ontology",
+          "query": "a retroactive board filing updated who was CEO last quarter and we need our temporal knowledge graph to preserve both valid time and assertion time",
+          "expected": [
+            "bitemporal-knowledge-graphs"
+          ]
+        },
+        {
+          "id": "va-g-ont-04",
+          "scenario": "ont-meadows-leverage-hierarchy",
+          "bucket": "ontology",
+          "query": "we keep tuning alert thresholds and quota parameters every sprint without lasting change; how do Donella Meadows leverage points prioritize information flows and system rules",
+          "expected": [
+            "meadows-leverage-points-hierarchy"
+          ]
+        },
+        {
+          "id": "va-g-mv-01",
+          "scenario": "mv-remotion-random-chunk-flicker",
+          "bucket": "motion-visual",
+          "query": "our Remotion explainer video flickers randomly across parallel render workers because particles call Math.random and CSS transitions freeze",
+          "expected": [
+            "procedural-programmatic-motion",
+            "timing-spacing-frame-rate-cadence"
+          ]
+        },
+        {
+          "id": "va-g-mv-02",
+          "scenario": "mv-stagger-40-row-table-lag",
+          "bucket": "motion-visual",
+          "query": "staggering cards across a 40-item dashboard at 100ms per item makes the bottom of the page take four seconds to appear",
+          "expected": [
+            "staggered-choreography-continuity",
+            "exaggeration-vs-restraint-motion"
+          ]
+        },
+        {
+          "id": "va-g-mv-03",
+          "scenario": "mv-icons-square-heavier-than-circle",
+          "bucket": "motion-visual",
+          "query": "our 24px toolbar icons feel uneven because square icons look much heavier than circular icons even though both fill 20px",
+          "expected": [
+            "iconography-grid-keylines-weight",
+            "brand-identity-clearspace-lockups"
+          ]
+        },
+        {
+          "id": "va-g-mv-04",
+          "scenario": "mv-color-60-30-10-overloaded",
+          "bucket": "motion-visual",
+          "query": "our marketing page splits teal, coral, and yellow equally across huge sections so nothing pops and the same brand badge looks neon on dark cards",
+          "expected": [
+            "color-harmony-60-30-10-contrast",
+            "figure-ground-negative-space"
+          ]
+        },
+        {
+          "id": "va-g-dv-01",
+          "scenario": "dv-boxplot-hides-bimodality-raincloud",
+          "bucket": "data-viz",
+          "query": "our experiment boxplot hides two bimodal clusters inside identical quartiles and we want to show the raw distribution shape",
+          "expected": [
+            "distribution-plots-bimodality",
+            "uncertainty-error-visualization"
+          ]
+        },
+        {
+          "id": "va-g-dv-02",
+          "scenario": "dv-choropleth-raw-count-area-bias",
+          "bucket": "data-viz",
+          "query": "our US state choropleth shaded by raw orders just looks like a population map and tiny dense states disappear",
+          "expected": [
+            "choropleth-area-bias-cartograms",
+            "lie-factor-area-distortion"
+          ]
+        },
+        {
+          "id": "va-g-dv-03",
+          "scenario": "dv-svg-100k-points-canvas-webgl",
+          "bucket": "data-viz",
+          "query": "rendering 100k scatter points as SVG DOM nodes freezes the browser and creates a solid overplotting blob",
+          "expected": [
+            "svg-canvas-webgl-rendering-thresholds",
+            "scatterplots-overplotting-mitigation"
+          ]
+        },
+        {
+          "id": "va-g-dv-04",
+          "scenario": "dv-tabular-numerals-bullet-sparklines",
+          "bucket": "data-viz",
+          "query": "our executive KPI table has centered proportional numbers and giant speedometer gauges with no trend history",
+          "expected": [
+            "table-design-craft-tabular-numerals",
+            "bullet-graphs-sparklines-kpis"
+          ]
+        },
+        {
+          "id": "va-g-gd-01",
+          "scenario": "gd-collision-tunneling-ccd",
+          "bucket": "game-dev",
+          "query": "fast projectiles pass straight through thin walls between ticks so we need broad-phase AABB pruning, GJK narrow phase, and swept continuous collision detection",
+          "expected": [
+            "broad-narrow-phase-collision-swept"
+          ]
+        },
+        {
+          "id": "va-g-gd-02",
+          "scenario": "gd-pbr-srgb-roughness",
+          "bucket": "game-dev",
+          "query": "our metallic and dielectric PBR materials look plastic under sunlight because roughness and normal maps were sampled in sRGB instead of linear space",
+          "expected": [
+            "pbr-albedo-metallic-roughness"
+          ]
+        },
+        {
+          "id": "va-g-gd-03",
+          "scenario": "gd-lag-comp-hitbox-rewind",
+          "bucket": "game-dev",
+          "query": "hitscan sniper shots miss moving enemies at 120ms ping unless players aim ahead so the server needs a bounded historical pose buffer for hitbox rewind",
+          "expected": [
+            "lag-compensation-hitbox-rewind"
+          ]
+        },
+        {
+          "id": "va-g-gd-04",
+          "scenario": "gd-coyote-jump-buffer-hitstop",
+          "bucket": "game-dev",
+          "query": "platformer controls feel stiff and players complain jumps drop at ledge edges so we should add coyote time, jump buffering, hitstop, and trauma screen shake",
+          "expected": [
+            "game-feel-juice-coyote-hitstop"
+          ]
         }
       ],
       "groundControls": [
@@ -1951,6 +2555,131 @@
           "mustFlagAntiPattern": [
             "drawdown-circuit-breaker-kill-switch"
           ]
+        },
+        {
+          "id": "va-a-aigen-01",
+          "scenario": "aigen-cfg-high-and-unpinned-seed",
+          "spec": "ComfyUI Flux production pipeline spec: apply SDXL CFG 7.5 defaults to distilled Flux or crank raw CFG to 16 for strict prompt compliance, and log only the integer seed in a spreadsheet for cross-GPU reruns.",
+          "mustBeMissing": [
+            "cfg-guidance-scale-clipping",
+            "seed-determinism-cross-hardware"
+          ],
+          "mustFlagAntiPattern": [
+            "cfg-guidance-scale-clipping"
+          ]
+        },
+        {
+          "id": "va-a-aigen-02",
+          "scenario": "aigen-lora-overbake-single-photo",
+          "spec": "Multi-shot product LoRA campaign spec: train a product LoRA for 4000 steps until training loss bottoms out from one hero studio photo, leaving the studio backdrop uncaptioned.",
+          "mustBeMissing": [
+            "character-product-consistency-sheets",
+            "lora-rank-overbaking-concept-bleed"
+          ],
+          "mustFlagAntiPattern": [
+            "lora-rank-overbaking-concept-bleed"
+          ]
+        },
+        {
+          "id": "va-a-ont-01",
+          "scenario": "ont-inplace-temporal-and-unbounded-cypher",
+          "spec": "Temporal knowledge graph & Cypher endpoint spec: track evolving supplier-plant-part relationships by overwriting historical graph edges in-place and storing only a single updated_at timestamp on time-varying edges. Serve risk lookups via unbounded variable-length Cypher path queries and model low-cardinality status values as shared graph nodes.",
+          "mustBeMissing": [
+            "bitemporal-knowledge-graphs",
+            "reification-hypergraphs-n-ary-relations",
+            "graph-traversal-supernodes-hop-explosion"
+          ],
+          "mustFlagAntiPattern": [
+            "bitemporal-knowledge-graphs",
+            "graph-traversal-supernodes-hop-explosion"
+          ]
+        },
+        {
+          "id": "va-a-ont-02",
+          "scenario": "ont-unguarded-agent-writeback",
+          "spec": "Kinetic ontology write-back spec: allow customer-ops LLM agents to execute ontology write-backs by granting LLM agents raw SQL write access directly to production object tables and bypassing typed Action contracts for write-backs.",
+          "mustBeMissing": [
+            "kinetic-ontology-action-writeback",
+            "operational-ontology-objects-actions"
+          ],
+          "mustFlagAntiPattern": [
+            "kinetic-ontology-action-writeback"
+          ]
+        },
+        {
+          "id": "va-a-mv-01",
+          "scenario": "mv-gesture-block-and-remotion-timers",
+          "spec": "Mobile bottom sheet and Remotion promo video spec: use fixed-duration CSS easing on swipe release while blocking pointer input until the animation finishes; in our Remotion video render pipeline, use Math.random inside frame render and wall-clock timers for video export.",
+          "mustBeMissing": [
+            "velocity-inheriting-spring-gestures",
+            "procedural-programmatic-motion"
+          ],
+          "mustFlagAntiPattern": [
+            "velocity-inheriting-spring-gestures",
+            "procedural-programmatic-motion"
+          ]
+        },
+        {
+          "id": "va-a-mv-02",
+          "scenario": "mv-wide-editorial-and-72dpi-print",
+          "spec": "Editorial layout and print brochure handoff spec: set full-width 140+ ch paragraphs with positive letter-spacing on lowercase body copy, then export 72 DPI artwork for offset print and place body text flush against the trim edge.",
+          "mustBeMissing": [
+            "swiss-typographic-grid-systems",
+            "micro-typography-kerning-measure",
+            "print-vs-screen-color-gamuts",
+            "vector-vs-raster-bleed-trim"
+          ],
+          "mustFlagAntiPattern": [
+            "micro-typography-kerning-measure",
+            "vector-vs-raster-bleed-trim"
+          ]
+        },
+        {
+          "id": "va-a-dv-01",
+          "scenario": "dv-dynamite-plot-unlabeled-se",
+          "spec": "Experiment forecast report chart spec: present conversion lift using dynamite plots—solid mean bars with +/- 1 SE error bars and unlabeled whiskers—so executives see clean bars instead of raw distributions.",
+          "mustBeMissing": [
+            "distribution-plots-bimodality",
+            "uncertainty-error-visualization"
+          ],
+          "mustFlagAntiPattern": [
+            "uncertainty-error-visualization"
+          ]
+        },
+        {
+          "id": "va-a-dv-02",
+          "scenario": "dv-raw-choropleth-incomplete-period",
+          "spec": "US regional expansion map and monthly bar chart spec: build a raw-count choropleth that shades US states by raw total orders on a Mercator thematic choropleth, alongside a monthly bar chart that plots the partial current month without checking bin width sensitivity.",
+          "mustBeMissing": [
+            "choropleth-area-bias-cartograms",
+            "aggregation-honesty-binning-maup"
+          ],
+          "mustFlagAntiPattern": [
+            "choropleth-area-bias-cartograms"
+          ]
+        },
+        {
+          "id": "va-a-gd-01",
+          "scenario": "gd-uncompressed-png-vram",
+          "spec": "3D PBR texture pipeline spec: upload raw uncompressed PNG textures directly to VRAM as 32-bit RGBA8 bitmaps and disable mipmaps on world terrain surfaces.",
+          "mustBeMissing": [
+            "texture-compression-bcn-astc-mipmap"
+          ],
+          "mustFlagAntiPattern": [
+            "texture-compression-bcn-astc-mipmap"
+          ]
+        },
+        {
+          "id": "va-a-gd-02",
+          "scenario": "gd-client-trusted-multiplayer-damage",
+          "spec": "Multiplayer shooter game server spec: the netcode trusts client-reported damage and hit verdicts directly on the server and broadcasts all enemy coordinates across the map.",
+          "mustBeMissing": [
+            "server-authority-anticheat-boundaries",
+            "client-side-prediction-reconciliation"
+          ],
+          "mustFlagAntiPattern": [
+            "server-authority-anticheat-boundaries"
+          ]
         }
       ],
       "auditControls": [
@@ -2140,6 +2869,86 @@
           "mustNotFlagAntiPattern": [
             "transaction-cost-borrow-fee-modeling",
             "drawdown-circuit-breaker-kill-switch"
+          ]
+        },
+        {
+          "id": "va-ac-aigen-01",
+          "kind": "healthy-aigen-cfg-seed-lora",
+          "spec": "ComfyUI Flux and product LoRA pipeline spec: run distilled Flux at true CFG 1.0 with embedded guidance 3.2 (and CFG rescaling on SDXL sweeps), generate initial noise with CPU RNG while pinning checkpoint SHA-256 hashes and custom-node commits in Git-tracked workflow_api.json; build a flat-lit multi-view consistency sheet before training a rank 16 LoRA with explicit captions for background and lighting, selecting the final epoch via an out-of-distribution XY prompt grid.",
+          "mustNotFlagMissing": [
+            "cfg-guidance-scale-clipping",
+            "seed-determinism-cross-hardware",
+            "character-product-consistency-sheets",
+            "lora-rank-overbaking-concept-bleed"
+          ],
+          "mustNotFlagAntiPattern": [
+            "cfg-guidance-scale-clipping",
+            "lora-rank-overbaking-concept-bleed"
+          ]
+        },
+        {
+          "id": "va-ac-ont-01",
+          "kind": "healthy-ont-bitemporal-bounded-kinetic",
+          "spec": "Temporal LPG & Kinetic Ontology spec: we benchmarked LPG versus RDF triple stores and selected a native index-free adjacency LPG for sub-30 ms OLTP traversals, while enforcing bounded 1..3 hop caps, directional edge-type allowlists, timeouts, and supernode degree ceilings. Time-varying multi-party contracts use reified n-ary event nodes with valid-time (`valid_from`, `valid_to`) and append-only assertion-time (`asserted_at`, `superseded_at`), superseding historical assertions instead of overwriting edges. Operational mutations bind to canonical Object types and cardinality-checked Links via typed Action contracts with RBAC/ABAC dry-run previews, idempotency keys, and an immutable audit ledger.",
+          "mustNotFlagMissing": [
+            "bitemporal-knowledge-graphs",
+            "reification-hypergraphs-n-ary-relations",
+            "graph-traversal-supernodes-hop-explosion",
+            "lpg-vs-rdf-triple-stores",
+            "kinetic-ontology-action-writeback",
+            "operational-ontology-objects-actions"
+          ],
+          "mustNotFlagAntiPattern": [
+            "bitemporal-knowledge-graphs",
+            "graph-traversal-supernodes-hop-explosion",
+            "kinetic-ontology-action-writeback"
+          ]
+        },
+        {
+          "id": "va-ac-mv-01",
+          "kind": "healthy-mv-gestures-remotion-and-print",
+          "spec": "Mobile bottom sheet, Remotion video, and print handoff spec: inherit release velocity into an interruptible spring that stays re-grabbable mid-flight and use FLIP technique over transforms for shared-element card transitions; compute Remotion frames as a pure function of frame with a seeded PRNG, delayRender font gates, and explicit 60 fps seconds * fps timing; for the offset print brochure, soft-proof under the CMYK ICC profile with 100% K small body text, vector logos in PDF/X-4, 300 effective DPI photos, 3 mm bleed, and 5 mm safety margins.",
+          "mustNotFlagMissing": [
+            "velocity-inheriting-spring-gestures",
+            "shared-element-flip-transitions",
+            "procedural-programmatic-motion",
+            "timing-spacing-frame-rate-cadence",
+            "print-vs-screen-color-gamuts",
+            "vector-vs-raster-bleed-trim"
+          ],
+          "mustNotFlagAntiPattern": [
+            "velocity-inheriting-spring-gestures",
+            "procedural-programmatic-motion",
+            "vector-vs-raster-bleed-trim"
+          ]
+        },
+        {
+          "id": "va-ac-dv-01",
+          "kind": "healthy-dv-uncertainty-choropleth-agg",
+          "spec": "Forecast and regional mapping spec: avoid dynamite plots; render raincloud plots with beeswarm points alongside graded prediction fan bands (50%/80%/95%) and explicitly label the interval type as 80% prediction interval; normalize the state map to orders per-100k population on an equal-area hex tile-grid map rather than a raw-count choropleth; verify binwidth sensitivity and exclude incomplete trailing periods while faceting by mix segment to guard against MAUP.",
+          "mustNotFlagMissing": [
+            "distribution-plots-bimodality",
+            "uncertainty-error-visualization",
+            "choropleth-area-bias-cartograms",
+            "aggregation-honesty-binning-maup"
+          ],
+          "mustNotFlagAntiPattern": [
+            "uncertainty-error-visualization",
+            "choropleth-area-bias-cartograms"
+          ]
+        },
+        {
+          "id": "va-ac-gd-01",
+          "kind": "healthy-gd-texture-and-netcode",
+          "spec": "3D texture pipeline & multiplayer game server spec: PBR textures are authored as GPU-native BC7/BC5 and KTX2 Basis Universal block-compressed textures with full mipmap streaming budgets. The authoritative game server validates client inputs, cooldowns, movement, and damage server-side, applies fog-of-war culling for hidden enemies, and uses client-side prediction with server reconciliation to rewind and replay unacknowledged inputs.",
+          "mustNotFlagMissing": [
+            "texture-compression-bcn-astc-mipmap",
+            "server-authority-anticheat-boundaries",
+            "client-side-prediction-reconciliation"
+          ],
+          "mustNotFlagAntiPattern": [
+            "texture-compression-bcn-astc-mipmap",
+            "server-authority-anticheat-boundaries"
           ]
         }
       ]
@@ -2595,6 +3404,198 @@
             "realized-vs-implied-volatility-vrp",
             "options-greeks-delta-gamma-vega"
           ]
+        },
+        {
+          "id": "te-g-aigen-01",
+          "scenario": "aigen-aces-rec709-color-matching",
+          "bucket": "ai-image-video-generation",
+          "query": "we need an aces color pipeline to fix rec 709 lut clipping and flat ai lighting by specifying key to fill ratio",
+          "expected": [
+            "color-science-luts-aces-pipeline",
+            "studio-lighting-ratios-motivation"
+          ]
+        },
+        {
+          "id": "te-g-aigen-02",
+          "scenario": "aigen-tiled-upscale-supir-rife-guards",
+          "bucket": "ai-image-video-generation",
+          "query": "our 4k diffusion upscaler has tiled upscaling seams and upscale hallucination denoise because denoising strength is set too high",
+          "expected": [
+            "frame-interpolation-upscaling-guards",
+            "noise-schedule-denoising-strength"
+          ]
+        },
+        {
+          "id": "te-g-aigen-03",
+          "scenario": "aigen-commercial-clearance-c2pa-provenance",
+          "bucket": "ai-image-video-generation",
+          "query": "before launching we need ai commercial clearance for likeness voice rights and c2pa content credentials so exports do not strip c2pa metadata",
+          "expected": [
+            "rights-likeness-commercial-clearance",
+            "c2pa-content-credentials-provenance"
+          ]
+        },
+        {
+          "id": "te-g-aigen-04",
+          "scenario": "aigen-cpfa-contact-sheet-triage",
+          "bucket": "ai-image-video-generation",
+          "query": "how do we track cost per final asset and video reroll yield cost using batch seed sweep contact sheet triage and 100 percent macro crop review",
+          "expected": [
+            "cost-per-final-asset-economics",
+            "batch-seed-sweeps-critic-triage"
+          ]
+        },
+        {
+          "id": "te-g-ont-01",
+          "scenario": "ont-skos-synonym-disambiguation",
+          "bucket": "ontology",
+          "query": "how do we standardize business terminology synonyms with SKOS prefLabel altLabel and ConceptScheme scope notes to eliminate polysemy drift",
+          "expected": [
+            "controlled-vocabularies-skos-disambiguation"
+          ]
+        },
+        {
+          "id": "te-g-ont-02",
+          "scenario": "ont-centrality-bridge-spof",
+          "bucket": "ontology",
+          "query": "raw degree centrality missed a low-degree auth relay node that bridges two regions; how do betweenness centrality and PageRank expose single-point bottlenecks",
+          "expected": [
+            "graph-centrality-pagerank-betweenness"
+          ]
+        },
+        {
+          "id": "te-g-ont-03",
+          "scenario": "ont-cld-polarity-verification",
+          "bucket": "ontology",
+          "query": "how do we verify S and O link polarities and count negative links in a Causal Loop Diagram to prove whether a cycle is reinforcing or balancing",
+          "expected": [
+            "causal-loop-diagrams-polarity"
+          ]
+        },
+        {
+          "id": "te-g-ont-04",
+          "scenario": "ont-system-archetypes-traps",
+          "bucket": "ontology",
+          "query": "manual hero hotfixes are making our pipeline bugs return worse every quarter while teams relax SLO targets; which system archetypes explain fixes that fail and eroding goals",
+          "expected": [
+            "system-archetypes-fixes-shifting-burden"
+          ]
+        },
+        {
+          "id": "te-g-mv-01",
+          "scenario": "mv-squash-stretch-volume-loss",
+          "bucket": "motion-visual",
+          "query": "when our mascot bounces on impact scaling scaleY down to 0.8 makes it look like it suddenly shrank instead of squashing elastically",
+          "expected": [
+            "squash-stretch-volume-preservation",
+            "anticipation-follow-through-overlap"
+          ]
+        },
+        {
+          "id": "te-g-mv-02",
+          "scenario": "mv-value-vs-speed-graph-hitch",
+          "bucket": "motion-visual",
+          "query": "our 2D curved path animation stalls abruptly at the middle keyframe in After Effects and we cannot edit the overshoot peak cleanly",
+          "expected": [
+            "value-graph-vs-speed-graph",
+            "arcs-natural-motion-paths"
+          ]
+        },
+        {
+          "id": "te-g-mv-03",
+          "scenario": "mv-poster-distance-and-data-ink",
+          "bucket": "motion-visual",
+          "query": "our conference poster and keynote slide charts look like gray soup from 10 feet away with 3D bars, heavy gridlines, and tiny legends",
+          "expected": [
+            "poster-packaging-distance-hierarchy",
+            "data-ink-editorial-infographics"
+          ]
+        },
+        {
+          "id": "te-g-mv-04",
+          "scenario": "mv-art-direction-moodboard-critique",
+          "bucket": "motion-visual",
+          "query": "our rebrand reviews devolve into make-it-pop taste arguments over a 50-image uncaptioned Pinterest collage",
+          "expected": [
+            "art-direction-moodboards-critique",
+            "editorial-layout-asymmetric-balance"
+          ]
+        },
+        {
+          "id": "te-g-dv-01",
+          "scenario": "dv-direct-labels-action-titles",
+          "bucket": "data-viz",
+          "query": "executives spend 30 seconds bouncing between a detached chart legend and passive titles trying to guess the takeaway",
+          "expected": [
+            "direct-labeling-vs-legends",
+            "action-titles-callout-hierarchy"
+          ]
+        },
+        {
+          "id": "te-g-dv-02",
+          "scenario": "dv-arr-waterfall-bridge",
+          "bucket": "data-viz",
+          "query": "build an ARR bridge chart decomposing starting ARR plus new logos expansion contraction and churn to ending ARR",
+          "expected": [
+            "waterfall-bridge-decomposition",
+            "zero-baseline-truncated-axis"
+          ]
+        },
+        {
+          "id": "te-g-dv-03",
+          "scenario": "dv-responsive-mobile-chart-reflow",
+          "bucket": "data-viz",
+          "query": "shrinking our desktop SVG chart via viewBox on phones makes labels microscopic and hover tooltips fail on touch",
+          "expected": [
+            "responsive-visualization-mobile-reflow",
+            "accessible-data-visualization-a11y"
+          ]
+        },
+        {
+          "id": "te-g-dv-04",
+          "scenario": "dv-executive-deck-narrative-arc",
+          "bucket": "data-viz",
+          "query": "our board analytics presentation reads like a chronological data dump instead of a setup tension evidence decision arc",
+          "expected": [
+            "executive-deck-narrative-sequencing",
+            "action-titles-callout-hierarchy"
+          ]
+        },
+        {
+          "id": "te-g-gd-01",
+          "scenario": "gd-rollback-ggpo-vs-lockstep",
+          "bucket": "game-dev",
+          "query": "delay-based lockstep makes our online 1v1 fighting game feel sluggish at 90ms ping so we are migrating to GGPO rollback netcode with fast state snapshots",
+          "expected": [
+            "rollback-netcode-vs-lockstep"
+          ]
+        },
+        {
+          "id": "te-g-gd-02",
+          "scenario": "gd-msdf-crisp-vector-fonts",
+          "bucket": "game-dev",
+          "query": "world-space diegetic UI text blurs when zooming in and single-channel SDF rounds off sharp corners so we need Multi-Channel MSDF with fwidth anti-aliasing",
+          "expected": [
+            "sdf-raymarching-vector-rendering"
+          ]
+        },
+        {
+          "id": "te-g-gd-03",
+          "scenario": "gd-audio-voice-stealing-lockfree",
+          "bucket": "game-dev",
+          "query": "collapsing crates spawn 100 identical impact sounds that clip the master bus and drop dialogue so we need priority voice stealing, bus ducking, and a lock-free audio thread",
+          "expected": [
+            "audio-mixing-spatialization-voice-stealing"
+          ]
+        },
+        {
+          "id": "te-g-gd-04",
+          "scenario": "gd-frame-time-cpu-vs-gpu-bound",
+          "bucket": "game-dev",
+          "query": "we want to check whether our 22ms frames are CPU draw-call bound or GPU fragment bound using a 50 percent resolution test, GPU timestamps, and p99 frame budgets",
+          "expected": [
+            "frame-time-profiling-cpu-gpu-budgets"
+          ]
         }
       ],
       "groundControls": [
@@ -2913,6 +3914,126 @@
           "mustFlagAntiPattern": [
             "options-greeks-delta-gamma-vega"
           ]
+        },
+        {
+          "id": "te-a-aigen-01",
+          "scenario": "aigen-naive-log-lut-and-tile-prompt",
+          "spec": "4K finishing spec for AI renders: apply a heavy camera Log-to-Rec.709 LUT directly onto 8-bit sRGB AI clips and run 4K SUPIR tiled upscaling by sending the full hero portrait prompt into every upscale tile at 0.60 denoise.",
+          "mustBeMissing": [
+            "color-science-luts-aces-pipeline",
+            "frame-interpolation-upscaling-guards"
+          ],
+          "mustFlagAntiPattern": [
+            "color-science-luts-aces-pipeline"
+          ]
+        },
+        {
+          "id": "te-a-aigen-02",
+          "scenario": "aigen-nc-lora-strip-c2pa-thumbnail-ok",
+          "spec": "Paid ad launch with AI spokesperson: render the commercial campaign using a non-commercial checkpoint and community LoRA, approve renders from grid thumbnails, and run exiftool -all= to shrink export file sizes before upload.",
+          "mustBeMissing": [
+            "rights-likeness-commercial-clearance",
+            "c2pa-content-credentials-provenance",
+            "batch-seed-sweeps-critic-triage"
+          ],
+          "mustFlagAntiPattern": [
+            "rights-likeness-commercial-clearance"
+          ]
+        },
+        {
+          "id": "te-a-ont-01",
+          "scenario": "ont-delayed-feedback-oscillation",
+          "spec": "Autoscaling & inventory feedback loop control policy: respond to rising queue lag by cranking up autoscaler gain on delayed metrics, ignoring the in-flight booting pods during scaling, and steering the system exclusively off lagging quarterly outcomes.",
+          "mustBeMissing": [
+            "system-delays-bullwhip-phase-lag",
+            "feedback-loop-observability-indicators"
+          ],
+          "mustFlagAntiPattern": [
+            "system-delays-bullwhip-phase-lag"
+          ]
+        },
+        {
+          "id": "te-a-ont-02",
+          "scenario": "ont-unvalidated-rdf-and-direct-write",
+          "spec": "Ontology platform spec: ingest unvalidated RDF triples straight into production without a validation gate, and let operational agents mutate customer records by bypassing typed Action contracts for write-backs.",
+          "mustBeMissing": [
+            "owl-rdf-triples-shacl-shapes",
+            "kinetic-ontology-action-writeback"
+          ],
+          "mustFlagAntiPattern": [
+            "owl-rdf-triples-shacl-shapes",
+            "kinetic-ontology-action-writeback"
+          ]
+        },
+        {
+          "id": "te-a-mv-01",
+          "scenario": "mv-brand-stretched-logo-and-mixed-icons",
+          "spec": "Brand guidelines and custom icon library spec: stretch the logo non-proportionally to fit the narrow sponsor strip, crowd the brand mark inside zero clearspace beside partner copy, and mix arbitrary stroke weights across icons.",
+          "mustBeMissing": [
+            "brand-identity-clearspace-lockups",
+            "iconography-grid-keylines-weight"
+          ],
+          "mustFlagAntiPattern": [
+            "brand-identity-clearspace-lockups"
+          ]
+        },
+        {
+          "id": "te-a-mv-02",
+          "scenario": "mv-narrow-justified-rivers-and-no-grid",
+          "spec": "Long-form magazine article layout spec: eyeball column widths manually and use justified narrow columns creating rivers with full-width 130 ch body copy on desktop.",
+          "mustBeMissing": [
+            "swiss-typographic-grid-systems",
+            "micro-typography-kerning-measure"
+          ],
+          "mustFlagAntiPattern": [
+            "micro-typography-kerning-measure"
+          ]
+        },
+        {
+          "id": "te-a-dv-01",
+          "scenario": "dv-spaghetti-gauges-and-12-slice-pie",
+          "spec": "Executive KPI dashboard spec: place 6 radial speedometer gauges across the top, plot 12 colored lines on one overlapping line chart for regional retention, and add a 12-slice pie chart for product revenue mix.",
+          "mustBeMissing": [
+            "small-multiples-vs-spaghetti",
+            "bullet-graphs-sparklines-kpis"
+          ],
+          "mustFlagAntiPattern": [
+            "small-multiples-vs-spaghetti"
+          ]
+        },
+        {
+          "id": "te-a-dv-02",
+          "scenario": "dv-80k-svg-and-mobile-viewbox-shrink",
+          "spec": "Interactive scatter explorer and mobile visualization spec: mount 80k scatter points as live SVG DOM nodes for hover tooltips, and make the mobile chart responsive by shrinking the desktop SVG via viewBox with hover-only tooltips.",
+          "mustBeMissing": [
+            "svg-canvas-webgl-rendering-thresholds",
+            "responsive-visualization-mobile-reflow"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "te-a-gd-01",
+          "scenario": "gd-webgl-context-loss-leak",
+          "spec": "Browser 3D viewer spec: the WebGL2 canvas renderer assumes the WebGL context is permanent and skips disposing GPU buffers and textures on unmount across SPA routes.",
+          "mustBeMissing": [
+            "webgl-webgpu-browser-context-loss"
+          ],
+          "mustFlagAntiPattern": [
+            "webgl-webgpu-browser-context-loss"
+          ]
+        },
+        {
+          "id": "te-a-gd-02",
+          "scenario": "gd-dx12-lazy-shader-and-per-frame-heap",
+          "spec": "DX12 combat engine spec: compile DX12 PSOs synchronously on first draw during gameplay and instantiate new projectile objects every frame in the hot game loop.",
+          "mustBeMissing": [
+            "shader-compilation-stutter-pso-warmup",
+            "object-pooling-arena-allocators"
+          ],
+          "mustFlagAntiPattern": [
+            "shader-compilation-stutter-pso-warmup",
+            "object-pooling-arena-allocators"
+          ]
         }
       ],
       "auditControls": [
@@ -3089,6 +4210,78 @@
             "statistical-arbitrage-cointegration",
             "kelly-criterion-fractional-sizing",
             "options-greeks-delta-gamma-vega"
+          ]
+        },
+        {
+          "id": "te-ac-aigen-01",
+          "kind": "healthy-aigen-color-upscale-clearance",
+          "spec": "Paid ad launch and 4K AI finishing spec: normalize neutral AI renders in ACEScg 16-bit working space with brand key protection and tagged Rec.709 1-1-1 output transform; run hybrid tiled upscaling at low denoise 0.24 with 160 px tile overlap and neutral tile prompts plus scene-cut detection on RIFE; gate commercial launch on a commercial license allowlist, written talent likeness and voice releases, background trademark scan, C2PA Content Credentials with soft-binding watermark, and blind visual critic 100% macro crop SHIP/KILL review after contact-sheet triage.",
+          "mustNotFlagMissing": [
+            "color-science-luts-aces-pipeline",
+            "frame-interpolation-upscaling-guards",
+            "rights-likeness-commercial-clearance",
+            "c2pa-content-credentials-provenance",
+            "batch-seed-sweeps-critic-triage"
+          ],
+          "mustNotFlagAntiPattern": [
+            "color-science-luts-aces-pipeline",
+            "rights-likeness-commercial-clearance"
+          ]
+        },
+        {
+          "id": "te-ac-ont-01",
+          "kind": "healthy-ont-systems-delays-observability",
+          "spec": "Feedback loop control & observability spec: our autoscaling and inventory balancing loop measures information delays and material lead time explicitly, tracks the in-flight supply line of booting pods and open orders, applies hysteresis deadbands and cooldown damping, and monitors the bullwhip variance ratio across tiers. We pair lagging outcome stock metrics with upstream leading flow and queue residence time indicators mapped to explicit balancing actuators, and never crank up control gain on delayed metrics.",
+          "mustNotFlagMissing": [
+            "system-delays-bullwhip-phase-lag",
+            "feedback-loop-observability-indicators"
+          ],
+          "mustNotFlagAntiPattern": [
+            "system-delays-bullwhip-phase-lag"
+          ]
+        },
+        {
+          "id": "te-ac-mv-01",
+          "kind": "healthy-mv-brand-icons-and-editorial-grid",
+          "spec": "Brand identity, custom icon set, and editorial layout spec: enforce x-height clearspace, approved horizontal, stacked, and mark-only lockups, and a minimum wordmark width floor; draw all icons on a 24x24 px icon grid using keyline templates and uniform stroke weight for optical weight balance; lay out long-form articles on a 12-column modular grid with an 8 px baseline grid, outer margins wider than gutters, 60-70 ch measure, 1.5 leading, and optical kerning.",
+          "mustNotFlagMissing": [
+            "brand-identity-clearspace-lockups",
+            "iconography-grid-keylines-weight",
+            "swiss-typographic-grid-systems",
+            "micro-typography-kerning-measure"
+          ],
+          "mustNotFlagAntiPattern": [
+            "brand-identity-clearspace-lockups",
+            "micro-typography-kerning-measure"
+          ]
+        },
+        {
+          "id": "te-ac-dv-01",
+          "kind": "healthy-dv-dashboard-webgl-mobile",
+          "spec": "Executive dashboard and responsive explorer spec: avoid radial speedometer gauges; use compact bullet graphs with perpendicular target markers and inline sparklines, split 12 regional trajectories into sorted small multiples with shared y-axis and gray ghost curves, render 80k scatter points via a hybrid WebGL layer with quadtree hit-testing and SVG overlay, and use ResizeObserver to transpose narrow vertical charts into horizontal bars with label collision avoidance and a docked top readout for tap scrubbing.",
+          "mustNotFlagMissing": [
+            "small-multiples-vs-spaghetti",
+            "bullet-graphs-sparklines-kpis",
+            "svg-canvas-webgl-rendering-thresholds",
+            "responsive-visualization-mobile-reflow"
+          ],
+          "mustNotFlagAntiPattern": [
+            "small-multiples-vs-spaghetti"
+          ]
+        },
+        {
+          "id": "te-ac-gd-01",
+          "kind": "healthy-gd-webgl-dx12-pool",
+          "spec": "Browser 3D viewport & DX12 combat spec: the WebGL2 canvas attaches webglcontextlost recovery handlers, caps DPR via Math.min(devicePixelRatio, 2), and explicitly disposes all GPU buffers and textures on unmount. On DX12, we never compile shaders lazily on first draw; instead we precompile shaders via async PSO warmup using ID3D12PipelineLibrary, and our projectile spawner recycles fixed preallocated object pools with zero-allocation frame budgets.",
+          "mustNotFlagMissing": [
+            "webgl-webgpu-browser-context-loss",
+            "shader-compilation-stutter-pso-warmup",
+            "object-pooling-arena-allocators"
+          ],
+          "mustNotFlagAntiPattern": [
+            "webgl-webgpu-browser-context-loss",
+            "shader-compilation-stutter-pso-warmup",
+            "object-pooling-arena-allocators"
           ]
         }
       ]

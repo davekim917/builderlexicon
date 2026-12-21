@@ -34,6 +34,11 @@ export const VOICES: readonly Voice[] = [
   { id: 'damodaran-buffett', label: 'Aswath Damodaran · Valuation & Corporate Finance', practitioners: 'Aswath Damodaran, Warren Buffett, Michael Mauboussin, Brad Feld & Howard Marks', tradition: 'Cash-flow-grounded valuation, accounting discipline, capital allocation, venture deal mechanics and market-cycle risk judgment.', primaryDomain: 'financial-analysis-investing', descriptor: 'Valuation, corporate finance & VC' },
   { id: 'bogle-fama-portfolio', label: 'Eugene Fama · Portfolio & Tax-Aware Investing', practitioners: 'Eugene Fama, John Bogle, William Bernstein & Cliff Asness', tradition: 'Evidence-based portfolio construction: factor discipline, low-cost diversification, asset location and tax-aware execution.', primaryDomain: 'financial-analysis-investing', descriptor: 'Portfolios, factors & tax-aware investing' },
   { id: 'lopez-de-prado-thorp', label: 'Marcos López de Prado · Quant & Market Microstructure', practitioners: 'Marcos López de Prado, Ed Thorp, Robert Almgren, Euan Sinclair & Ernest Chan', tradition: 'Quantitative trading discipline: leak-free backtesting, market microstructure and execution impact, fractional sizing and live risk controls.', primaryDomain: 'algorithmic-quant-trading', descriptor: 'Quant backtests, execution & risk' },
+  { id: 'ai-creative-direction', label: 'ComfyUI · Generative Image & Video Craft', practitioners: 'ComfyUI, Runway, Midjourney, Stability AI, Roger Deakins & ControlNet', tradition: 'Studio-grade generative media production: spatial conditioning, cinematography optics, temporal coherence, optical typography lock and visual QA.', primaryDomain: 'ai-image-video-generation', descriptor: 'AI imaging, video & direction' },
+  { id: 'meadows-ontology-systems', label: 'Donella Meadows · Systems Loops & Ontologies', practitioners: 'Donella Meadows, Tom Gruber, Tim Berners-Lee, Peter Senge & Palantir Ontology', tradition: 'Operational ontologies, semantic knowledge graphs and systems dynamics: feedback loops, delays, leverage points and kinetic action governance.', primaryDomain: 'ontology-knowledge-graphs', descriptor: 'Ontologies, GraphRAG & loops' },
+  { id: 'thomas-johnston-motion', label: 'Ollie Johnston · Motion, Graphic & Editorial Design', practitioners: 'Frank Thomas, Ollie Johnston, Josef Müller-Brockmann, Massimo Vignelli, Robert Bringhurst & Ellen Lupton', tradition: 'Classical animation craft paired with Swiss typographic discipline: timing, follow-through, modular grids, micro-typography and accessible motion.', primaryDomain: 'motion-visual-design', descriptor: 'Animation, grids & graphic design' },
+  { id: 'tufte-munzner-viz', label: 'Edward Tufte · Data Visualization & Visual Encoding', practitioners: 'Edward Tufte, Tamara Munzner, Mike Bostock, Claus Wilke & Alberto Cairo', tradition: 'Perceptually grounded information design: honest scales, high data-ink clarity, uncertainty visualization and insight-first narrative structure.', primaryDomain: 'data-visualization', descriptor: 'Visual encoding & honest charts' },
+  { id: 'carmack-nystrom-gamedev', label: 'John Carmack · Game Loops, ECS & Shaders', practitioners: 'John Carmack, Robert Nystrom, Glenn Fiedler, Inigo Quilez & Casey Muratori', tradition: 'Real-time interactive systems engineering: data-oriented ECS, fixed timesteps, GPU rendering pipelines, rollback netcode and responsive game feel.', primaryDomain: 'game-dev-graphics', descriptor: 'Game loops, shaders & netcode' },
 ];
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as VoiceId[];
@@ -72,6 +77,11 @@ export const VOICE_TAXONOMY_ORDER: readonly VoiceId[] = [
   'damodaran-buffett',
   'bogle-fama-portfolio',
   'lopez-de-prado-thorp',
+  'ai-creative-direction',
+  'meadows-ontology-systems',
+  'thomas-johnston-motion',
+  'tufte-munzner-viz',
+  'carmack-nystrom-gamedev',
 ];
 
 const byId = new Map(VOICES.map((v) => [v.id, v]));
@@ -155,6 +165,33 @@ const PERSON_TO_VOICE: Readonly<Record<string, VoiceId>> = {
   'Robert Almgren': 'lopez-de-prado-thorp',
   'Euan Sinclair': 'lopez-de-prado-thorp',
   'Ernest Chan': 'lopez-de-prado-thorp',
+  'ComfyUI': 'ai-creative-direction',
+  'Runway': 'ai-creative-direction',
+  'Midjourney': 'ai-creative-direction',
+  'Stability AI': 'ai-creative-direction',
+  'Roger Deakins': 'ai-creative-direction',
+  'ControlNet': 'ai-creative-direction',
+  'Donella Meadows': 'meadows-ontology-systems',
+  'Tom Gruber': 'meadows-ontology-systems',
+  'Tim Berners-Lee': 'meadows-ontology-systems',
+  'Peter Senge': 'meadows-ontology-systems',
+  'Palantir Ontology': 'meadows-ontology-systems',
+  'Frank Thomas': 'thomas-johnston-motion',
+  'Ollie Johnston': 'thomas-johnston-motion',
+  'Josef Müller-Brockmann': 'thomas-johnston-motion',
+  'Massimo Vignelli': 'thomas-johnston-motion',
+  'Robert Bringhurst': 'thomas-johnston-motion',
+  'Ellen Lupton': 'thomas-johnston-motion',
+  'Edward Tufte': 'tufte-munzner-viz',
+  'Tamara Munzner': 'tufte-munzner-viz',
+  'Mike Bostock': 'tufte-munzner-viz',
+  'Claus Wilke': 'tufte-munzner-viz',
+  'Alberto Cairo': 'tufte-munzner-viz',
+  'John Carmack': 'carmack-nystrom-gamedev',
+  'Robert Nystrom': 'carmack-nystrom-gamedev',
+  'Glenn Fiedler': 'carmack-nystrom-gamedev',
+  'Inigo Quilez': 'carmack-nystrom-gamedev',
+  'Casey Muratori': 'carmack-nystrom-gamedev',
 };
 
 /**

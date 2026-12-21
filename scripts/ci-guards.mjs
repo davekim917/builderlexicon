@@ -10,10 +10,10 @@ import { gzipSync } from 'node:zlib';
 
 const root = process.cwd();
 const ORIGIN = 'https://builderlexicon.com';
-// indexGz: raised to 165 KiB as the catalog expands across 20+ domains (1,145+ terms across
-// data, AI, software, security, product/design, finance and quant); packed format 2 keeps per-term
+// indexGz: raised to 185 KiB as the catalog expands to 25 domains (1,295+ terms across
+// data, AI, software, security, product/design, creative, game dev, finance and quant); packed format 2 keeps per-term
 // gzip cost ~0.10 KiB/term.
-const BUDGET = { indexGz: 165 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
+const BUDGET = { indexGz: 185 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
 /** v3 spec §1.3 taxonomy, verbatim — the independent contract src/data/voices.ts must match. */
 const SPEC_TAXONOMY = {
   'joe-reis': ['data-engineering', 'Data lifecycle & pipelines'],
@@ -46,6 +46,11 @@ const SPEC_TAXONOMY = {
   'damodaran-buffett': ['financial-analysis-investing', 'Valuation, corporate finance & VC'],
   'bogle-fama-portfolio': ['financial-analysis-investing', 'Portfolios, factors & tax-aware investing'],
   'lopez-de-prado-thorp': ['algorithmic-quant-trading', 'Quant backtests, execution & risk'],
+  'ai-creative-direction': ['ai-image-video-generation', 'AI imaging, video & direction'],
+  'meadows-ontology-systems': ['ontology-knowledge-graphs', 'Ontologies, GraphRAG & loops'],
+  'thomas-johnston-motion': ['motion-visual-design', 'Animation, grids & graphic design'],
+  'tufte-munzner-viz': ['data-visualization', 'Visual encoding & honest charts'],
+  'carmack-nystrom-gamedev': ['game-dev-graphics', 'Game loops, shaders & netcode'],
 };
 const VOICE_COUNT = Object.keys(SPEC_TAXONOMY).length;
 // Built by concatenation so the repo-wide guardrail scans never match this file.

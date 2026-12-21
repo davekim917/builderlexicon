@@ -19,6 +19,11 @@ import { SECURITY_APPSEC_TERMS } from './domains/security-appsec';
 import { UI_UX_DESIGN_TERMS } from './domains/ui-ux-design';
 import { FINANCIAL_ANALYSIS_INVESTING_TERMS } from './domains/financial-analysis-investing';
 import { ALGORITHMIC_QUANT_TRADING_TERMS } from './domains/algorithmic-quant-trading';
+import { AI_IMAGE_VIDEO_GENERATION_TERMS } from './domains/ai-image-video-generation';
+import { ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS } from './domains/ontology-knowledge-graphs';
+import { MOTION_VISUAL_DESIGN_TERMS } from './domains/motion-visual-design';
+import { DATA_VISUALIZATION_TERMS } from './domains/data-visualization';
+import { GAME_DEV_GRAPHICS_TERMS } from './domains/game-dev-graphics';
 
 /** Per-domain term arrays, keyed by domain slug, in catalog order. Every domain is wired even before it is full. */
 export const TERMS_BY_DOMAIN: Readonly<Record<DomainSlug, readonly LexiconTerm[]>> = {
@@ -42,6 +47,11 @@ export const TERMS_BY_DOMAIN: Readonly<Record<DomainSlug, readonly LexiconTerm[]
   'ui-ux-design': UI_UX_DESIGN_TERMS,
   'financial-analysis-investing': FINANCIAL_ANALYSIS_INVESTING_TERMS,
   'algorithmic-quant-trading': ALGORITHMIC_QUANT_TRADING_TERMS,
+  'ai-image-video-generation': AI_IMAGE_VIDEO_GENERATION_TERMS,
+  'ontology-knowledge-graphs': ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS,
+  'motion-visual-design': MOTION_VISUAL_DESIGN_TERMS,
+  'data-visualization': DATA_VISUALIZATION_TERMS,
+  'game-dev-graphics': GAME_DEV_GRAPHICS_TERMS,
 };
 
 /**

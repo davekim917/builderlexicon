@@ -37,6 +37,11 @@ export const DomainSlugSchema = z.enum([
   'ui-ux-design',
   'financial-analysis-investing',
   'algorithmic-quant-trading',
+  'ai-image-video-generation',
+  'ontology-knowledge-graphs',
+  'motion-visual-design',
+  'data-visualization',
+  'game-dev-graphics',
 ]);
 
 export const VoiceIdSchema = z.enum([
@@ -69,6 +74,11 @@ export const VoiceIdSchema = z.enum([
   'damodaran-buffett',
   'bogle-fama-portfolio',
   'lopez-de-prado-thorp',
+  'ai-creative-direction',
+  'meadows-ontology-systems',
+  'thomas-johnston-motion',
+  'tufte-munzner-viz',
+  'carmack-nystrom-gamedev',
 ]);
 
 /** Quotation marks attributed to an author are forbidden by the authoring rule (§2). */
