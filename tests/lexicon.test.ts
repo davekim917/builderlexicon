@@ -63,6 +63,135 @@ describe('reframeRequest', () => {
     const sql = reframeRequest('make our warehouse AI-ready and fix table-grain joins', { origin: ORIGIN });
     expect(sql.reframedPromptScaffold).toMatch(/SQL/i);
   });
+
+  it.each([
+    'Only report success if every file was saved',
+    'Build a desktop markdown editor with tabs',
+    'Calculate the date range between two holidays',
+    'Keep the customer notes history up to date',
+  ])('does not let generic legacy triggers solo-poison "%s"', (prompt) => {
+    expect(reframeRequest(prompt).recommendedTerms).toEqual([]);
+  });
+
+  it('preserves companions and multi-generic convergence when generic triggers are demoted', () => {
+    const slugs = reframeRequest('Implement keyset pagination with retries.').recommendedTerms.map((t) => t.slug);
+    expect(slugs[0]).toBe('keyset-cursor-pagination');
+    expect(slugs).toContain('idempotency');
+
+    const paymentRetry = reframeRequest('A payment retry creates duplicate charges.').recommendedTerms.map((t) => t.slug);
+    expect(paymentRetry[0]).toBe('idempotency');
+  });
+
+  it.each([
+    [
+      'Our SQL query comes back completely empty whenever the imported unsubscribe list contains a NULL email address.',
+      'not-in-null-empty-set-trap',
+      'cohort-retention',
+      'unsubscribe',
+    ],
+    [
+      'Rounding invoice totals like $1.005 to the nearest cent drops a penny because floating point cents accumulate error.',
+      'floating-point-vs-numeric-money',
+      'fanout-join',
+      'invoice',
+    ],
+    [
+      'Our bulk export endpoint reports success even when some files were not written and partial failures are silently dropped.',
+      'batch-bulk-endpoint-partial-failure',
+      'semantic-layer',
+      'bulk',
+    ],
+    [
+      'Can we parallelize gz compression if the archive is splittable?',
+      'file-compression-splittability',
+      'semantic-layer',
+      'splittable',
+    ],
+  ])('rescues high-signal symptom prompt via calibrated BM25F breakout -> %s', (prompt, expectedTop, forbiddenSlug, surfaceWord) => {
+    const res = reframeRequest(prompt);
+    expect(res.recommendedTerms[0]?.slug).toBe(expectedTop);
+    expect(res.recommendedTerms[0]?.matched.join(' ')).toContain(surfaceWord);
+    expect(res.recommendedTerms.map((t) => t.slug)).not.toContain(forbiddenSlug);
+  });
+
+  it('scopes breakout and generic-corroboration exclusions cleanly without regressing curated bug reports', () => {
+    // Scope exclusions block fuzzy BM25F breakout and generic-trigger corroboration (including contractions & split out-of-scope clauses).
+    expect(reframeRequest('We are not building an invoice rounding floating point cent calculator').recommendedTerms).toEqual([]);
+    expect(reframeRequest("We're not building an invoice rounding floating point cent calculator.").recommendedTerms).toEqual([]);
+    expect(reframeRequest("I'm not building an invoice rounding floating point cent calculator.").recommendedTerms).toEqual([]);
+    expect(reframeRequest('The line chart looks inflated. There is no need for totals or joins.').recommendedTerms).toEqual([]);
+    expect(
+      reframeRequest(
+        'There is no need for billing, including rounding invoice totals to the nearest cent with floating point arithmetic.',
+      ).recommendedTerms,
+    ).toEqual([]);
+    expect(
+      reframeRequest(
+        'There is no rounding invoice totals to the nearest cent with floating point arithmetic because the client cut it and it is out of scope.',
+      ).recommendedTerms,
+    ).toEqual([]);
+
+    const excludedGeneric = reframeRequest(
+      'Use cursor pagination. There is no need for a warehouse report that sums totals after a join',
+    ).recommendedTerms.map((t) => t.slug);
+    expect(excludedGeneric[0]).toBe('keyset-cursor-pagination');
+    expect(excludedGeneric).not.toContain('fanout-join');
+
+    const directiveContrast = reframeRequest(
+      'Implement cursor pagination for directory records instead of rounding invoice totals to the nearest cent with floating point arithmetic',
+    ).recommendedTerms.map((t) => t.slug);
+    expect(directiveContrast[0]).toBe('keyset-cursor-pagination');
+    expect(directiveContrast).not.toContain('floating-point-vs-numeric-money');
+
+    const coordinatedDirective = reframeRequest(
+      'Use a search box and use cursor pagination instead of rounding invoice totals to the nearest cent with floating point arithmetic.',
+    ).recommendedTerms.map((t) => t.slug);
+    expect(coordinatedDirective[0]).toBe('keyset-cursor-pagination');
+    expect(coordinatedDirective).not.toContain('floating-point-vs-numeric-money');
+
+    const politeDirectiveContrast = reframeRequest(
+      'Could you use cursor pagination instead of rounding invoice totals to the nearest cent with floating point arithmetic?',
+    ).recommendedTerms.map((t) => t.slug);
+    expect(politeDirectiveContrast[0]).toBe('keyset-cursor-pagination');
+    expect(politeDirectiveContrast).not.toContain('floating-point-vs-numeric-money');
+
+    const mixedPolarity = reframeRequest(
+      'There is no search box and rounding invoice totals to the nearest cent with floating point arithmetic loses a penny',
+    ).recommendedTerms.map((t) => t.slug);
+    expect(mixedPolarity[0]).toBe('floating-point-vs-numeric-money');
+
+    const symptomNegation = reframeRequest(
+      'Postgres is not using the index when filtering out customers whose unsubscribe email is NULL in an imported list',
+    ).recommendedTerms.map((t) => t.slug);
+    expect(symptomNegation[0]).toBe('not-in-null-empty-set-trap');
+
+    // Curated bug-report phrasing and third-person "creates/adds/writes ... instead of ..." never regress.
+    expect(
+      reframeRequest('The app is not using the cursor pagination we implemented.').recommendedTerms[0]?.slug,
+    ).toBe('keyset-cursor-pagination');
+    expect(
+      reframeRequest('There is no idempotency key; as a result, payment retries charge customers twice.').recommendedTerms.map((t) => t.slug),
+    ).toContain('idempotency');
+    expect(
+      reframeRequest('The migration adds a NOT NULL column instead of backfilling first.').recommendedTerms.map((t) => t.slug),
+    ).toContain('backfill');
+    expect(
+      reframeRequest('The report uses created_at instead of event time.').recommendedTerms.map((t) => t.slug),
+    ).toContain('late-arriving-data');
+    expect(
+      reframeRequest('Why does the app use a fixed CSS ease instead of preserving thumb momentum?').recommendedTerms.map((t) => t.slug),
+    ).toContain('velocity-inheriting-spring-gestures');
+  });
+
+  it('scopes acronym breakout guards per document so causal IV never blocks options implied volatility', () => {
+    const optionsIv = reframeRequest('Calculate iv across option strikes and expiry').recommendedTerms.map((t) => t.slug);
+    expect(optionsIv[0]).toBe('implied-volatility-surface-skew');
+    expect(optionsIv).not.toContain('instrumental-variables');
+
+    expect(
+      reframeRequest('Bake a loaf during the long afternoon while the main tasks take longer than expected').recommendedTerms,
+    ).toEqual([]);
+  });
 });
 
 describe('sharpenSpec', () => {
