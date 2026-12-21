@@ -221,17 +221,33 @@ export const TOOLS: ToolDef[] = [
     outputSchema: groundPromptOutputSchema,
     title: 'Ground a vague prompt',
     description:
-      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. Deterministic; no LLM.',
+      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, finance, design, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. When the prompt describes symptoms or domain metaphors without technical jargon, pass 2-4 inferred technical mechanisms or failure modes in `concepts`. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
         request: { type: 'string', minLength: 5, maxLength: 2000, description: 'Vague user prompt or problem statement' },
+        concepts: {
+          type: 'array',
+          items: { type: 'string', minLength: 2, maxLength: 160 },
+          maxItems: 8,
+          description:
+            'Optional 2-4 technical mechanisms, data patterns, or failure-mode hypotheses inferred from the request and visible schema/code (e.g. ["semi-additive inventory balance", "date spine gap filling"], ["CDC version deduplication", "window partition before filter"]). Omit for off-domain or trivial tasks.',
+        },
         maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Maximum terms to return (default 6)' },
       },
       required: ['request'],
       additionalProperties: false,
     },
-    run: (args, origin) => ({ result: mcpGroundView(groundPrompt(String(args.request), { maxTerms: args.maxTerms as number | undefined, origin }), origin) }),
+    run: (args, origin) => ({
+      result: mcpGroundView(
+        groundPrompt(String(args.request), {
+          concepts: args.concepts as string[] | undefined,
+          maxTerms: args.maxTerms as number | undefined,
+          origin,
+        }),
+        origin,
+      ),
+    }),
   },
   {
     name: 'audit_spec',
@@ -285,6 +301,7 @@ export const PROMPTS: PromptDef[] = [
       `Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
     arguments: [
       { name: 'request', description: 'Vague user prompt or problem statement (5-2000 chars)', required: true },
+      { name: 'concepts', description: 'Optional comma- or semicolon-separated technical mechanisms or failure-mode hypotheses inferred from the request/schema (up to 8)', required: false },
       { name: 'context', description: 'Optional repo, industry, stack, or constraint context', required: false },
       { name: 'mode', description: `Optional output shape override: ${MODE_CHOICES} (default auto picks the shape from the leading detected domain)`, required: false },
     ],
@@ -295,7 +312,14 @@ export const PROMPTS: PromptDef[] = [
       if (mode !== 'auto' && !isSynthesisMode(mode)) return { error: `"mode" must be one of: ${MODE_CHOICES}` };
       const context = args.context?.trim();
       if (context && context.length > 4000) return { error: '"context" must be at most 4000 characters' };
-      const built = buildSynthesisPrompt(request, { context, mode, origin });
+      let concepts: string[] | undefined;
+      if (args.concepts !== undefined && args.concepts.trim()) {
+        if (args.concepts.length > 1200) return { error: '"concepts" must be at most 1200 characters' };
+        concepts = args.concepts.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+        if (concepts.length > 8) return { error: '"concepts" must have at most 8 items' };
+        if (concepts.some((c) => c.length < 2 || c.length > 160)) return { error: 'each item in "concepts" must be between 2 and 160 characters' };
+      }
+      const built = buildSynthesisPrompt(request, { concepts, context, mode, origin });
       return { description: `Grounded ${built.label} rewrite prompt`, text: built.text };
     },
   },
@@ -391,7 +415,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (or invoke the ground-and-rewrite prompt) and adopt its terms as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (pass 2-4 inferred technical mechanisms in \`concepts\` when the user describes symptoms or domain metaphors without jargon, or invoke ground-and-rewrite) and adopt its terms as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {

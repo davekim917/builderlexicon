@@ -14,7 +14,7 @@ export const CLI_SOURCE = String.raw`#!/usr/bin/env node
 //   search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]
 //   get <slug>
 //   domains
-//   ground "<vague request>" [--max <n>]       (alias: reframe)
+//   ground "<vague request>" [--concepts "<c1, c2>"] [--max <n>]       (alias: reframe)
 //   audit <file.md | -> [--domain <id>] [--max <n>]   (alias: sharpen; reads the draft from a file or stdin)
 // Flags: --json  --origin <url>  --help/-h  --version/-v   Env: BUILDERLEXICON_ORIGIN
 import { readFileSync, realpathSync } from 'node:fs';
@@ -25,7 +25,7 @@ const DEFAULT_ORIGIN = '__BUILDERLEXICON_ORIGIN__';
 const PACKAGE_NAME = '__BUILDERLEXICON_SLUG__';
 const BAKED_VERSION = '__BUILDERLEXICON_VERSION__';
 const BOOLEAN_FLAGS = ['json', 'help', 'version'];
-const VALUE_FLAGS = ['domain', 'voice', 'limit', 'offset', 'max', 'origin'];
+const VALUE_FLAGS = ['domain', 'voice', 'limit', 'offset', 'max', 'concepts', 'origin'];
 const NUMERIC_FLAGS = ['limit', 'offset', 'max'];
 const GLOBAL_FLAGS = ['json', 'help', 'version', 'origin'];
 // Null-prototype maps: a positional such as "constructor" or "toString" must never resolve to an inherited key.
@@ -34,9 +34,9 @@ const COMMAND_FLAGS = Object.assign(Object.create(null), {
   search: ['domain', 'voice', 'limit', 'offset'],
   get: [],
   domains: [],
-  ground: ['max'],
+  ground: ['max', 'concepts'],
   audit: ['domain', 'max'],
-  reframe: ['max'],
+  reframe: ['max', 'concepts'],
   sharpen: ['domain', 'max'],
 });
 
@@ -117,7 +117,7 @@ function usageText() {
     '  search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]   Search terms',
     '  get <slug>                                          Full term record',
     '  domains                                             List domains',
-    '  ground "<request>" [--max <n>]                      Ground a vague request in precise terms (alias: reframe)',
+    '  ground "<request>" [--concepts "<c1, c2>"] [--max <n>]   Ground a vague request in precise terms (alias: reframe)',
     '  audit <file | -> [--domain <id>] [--max <n>]        Audit a draft spec for missing terms (- reads stdin; alias: sharpen)',
     '',
     'Flags:',
@@ -324,6 +324,11 @@ async function main() {
     const toolArgs = { request: request };
     const max = intFlag('max');
     if (max !== undefined) toolArgs.maxTerms = max;
+    if (args.concepts !== undefined) {
+      const concepts = args.concepts.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+      if (!concepts.length) fail('option --concepts requires at least one concept');
+      toolArgs.concepts = concepts;
+    }
     const r = await callTool(cmd === 'ground' ? 'ground_prompt' : 'reframe_request', toolArgs);
     print(r, (r) => r.reframedPromptScaffold);
   } else if (cmd === 'audit' || cmd === 'sharpen') {

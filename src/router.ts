@@ -276,6 +276,18 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     }
     let rawRequest = '';
     let maxTerms: number | undefined;
+    let concepts: string[] | undefined;
+    let includeCompanions: boolean | undefined;
+    const validateConcepts = (items: unknown[]): string[] | null => {
+      if (items.length > 8) return null;
+      const out: string[] = [];
+      for (const item of items) {
+        if (typeof item !== 'string') return null;
+        if (item.trim().length < 2 || item.length > 160) return null;
+        out.push(item);
+      }
+      return out;
+    };
     if (method === 'POST') {
       const rawBody = await readUtf8BodyWithinLimit(request, GROUND_BODY_MAX_BYTES);
       if (rawBody === null) {
@@ -285,7 +297,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
       try {
         body = JSON.parse(rawBody);
       } catch {
-        return noStoreJson({ error: 'invalid_json', message: 'Expected JSON body: { "request": "...", "maxTerms": 6 }' }, 400);
+        return noStoreJson({ error: 'invalid_json', message: 'Expected JSON body: { "request": "...", "concepts"?: [...], "maxTerms"?: 6 }' }, 400);
       }
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         return noStoreJson({ error: 'invalid_body', message: 'Expected a JSON object with a "request" string.' }, 400);
@@ -299,6 +311,22 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
         }
         maxTerms = obj.maxTerms;
       }
+      if (obj.concepts !== undefined) {
+        if (!Array.isArray(obj.concepts)) {
+          return noStoreJson({ error: 'invalid_concepts', message: '"concepts" must be an array of up to 8 strings (2-160 characters each).' }, 400);
+        }
+        const checked = validateConcepts(obj.concepts);
+        if (!checked) {
+          return noStoreJson({ error: 'invalid_concepts', message: '"concepts" must be an array of up to 8 strings (2-160 characters each).' }, 400);
+        }
+        concepts = checked;
+      }
+      if (obj.includeCompanions !== undefined) {
+        if (typeof obj.includeCompanions !== 'boolean') {
+          return noStoreJson({ error: 'invalid_include_companions', message: '"includeCompanions" must be a boolean.' }, 400);
+        }
+        includeCompanions = obj.includeCompanions;
+      }
     } else {
       rawRequest = url.searchParams.get('q') ?? url.searchParams.get('request') ?? '';
       const maxRaw = url.searchParams.get('maxTerms');
@@ -309,12 +337,32 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
         }
         maxTerms = parsed;
       }
+      const repeatedConcepts = url.searchParams.getAll('concept');
+      const csvConcepts = url.searchParams.get('concepts');
+      if (repeatedConcepts.length || csvConcepts !== null) {
+        const rawList = [
+          ...repeatedConcepts,
+          ...(csvConcepts !== null ? csvConcepts.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean) : []),
+        ];
+        const checked = validateConcepts(rawList);
+        if (!checked) {
+          return noStoreJson({ error: 'invalid_concepts', message: '"concepts" must provide up to 8 strings (2-160 characters each).' }, 400);
+        }
+        concepts = checked;
+      }
+      const compRaw = url.searchParams.get('includeCompanions');
+      if (compRaw !== null) {
+        if (compRaw !== 'true' && compRaw !== 'false') {
+          return noStoreJson({ error: 'invalid_include_companions', message: '"includeCompanions" must be "true" or "false".' }, 400);
+        }
+        includeCompanions = compRaw === 'true';
+      }
     }
     const trimmed = rawRequest.trim();
     if (trimmed.length < 5 || rawRequest.length > 2000) {
       return noStoreJson({ error: 'invalid_request', message: '"request" must be between 5 and 2000 characters.' }, 400);
     }
-    const res = groundPrompt(rawRequest, { maxTerms, origin });
+    const res = groundPrompt(rawRequest, { maxTerms, concepts, includeCompanions, origin });
     const synthesisMode = detectSynthesisMode(res.detectedDomains);
     return noStoreJson({ ...res, synthesisMode, synthesisLabel: SYNTHESIS_LABELS[synthesisMode] });
   }

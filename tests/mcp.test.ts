@@ -243,6 +243,16 @@ describe('MCP via the official SDK client', () => {
     expect((pmPrompt.messages[0].content as { text: string }).text).toContain('Product / Discovery Brief');
     const analyticsPrompt = await client.getPrompt({ name: 'ground-and-rewrite', arguments: { request: 'build a churn dashboard and forecast revenue' } });
     expect((analyticsPrompt.messages[0].content as { text: string }).text).toContain('Analysis / Decision Brief');
+    const conceptPrompt = await client.getPrompt({
+      name: 'ground-and-rewrite',
+      arguments: {
+        request: 'Quiet Sundays look like zero inventory because branches only send updates when counts change.',
+        concepts: 'semi-additive inventory balance, date spine gap filling',
+      },
+    });
+    const conceptPromptText = (conceptPrompt.messages[0].content as { text: string }).text;
+    expect(conceptPromptText).toContain('semi-additive-facts');
+    expect(conceptPromptText).toContain('date-spine-gap-filling');
     const hardenPrompt = await client.getPrompt({
       name: 'audit-and-harden',
       arguments: { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' },
@@ -420,6 +430,21 @@ describe('MCP tool outputSchema contract', () => {
     const canonical = (await call('ground_prompt', { request: 'make our warehouse AI-ready' })).body.result.structuredContent;
     const legacy = (await call('reframe_request', { request: 'make our warehouse AI-ready' })).body.result.structuredContent;
     expect(legacy).toEqual(canonical);
+
+    const viaConcepts = await expectConforms('ground_prompt', {
+      request: 'Quiet Sundays look like zero stock because branches only send readings when inventory changes.',
+      concepts: ['semi-additive inventory balance', 'date spine gap filling'],
+      maxTerms: 4,
+    });
+    expect(viaConcepts.structuredContent.recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual([
+      'date-spine-gap-filling',
+      'semi-additive-facts',
+    ]);
+    const emptyConcepts = await expectConforms('ground_prompt', { request: 'qqq zzz wwww', concepts: [] });
+    expect(emptyConcepts.structuredContent.recommendedTerms).toEqual([]);
+    const badConcepts = await expectConforms('ground_prompt', { request: 'make our warehouse AI-ready', concepts: ['x'] }, 'invalid concepts');
+    expect(badConcepts.isError).toBe(true);
+    expect(badConcepts.structuredContent.problems).toEqual(['"concepts[0]" must be at least 2 characters']);
   });
 
   it('audit_spec structuredContent conforms across findings, negation, companions, focusDomain and truncation, and legacy sharpen_spec alias matches identically', async () => {

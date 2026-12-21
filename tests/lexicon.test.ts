@@ -192,6 +192,68 @@ describe('reframeRequest', () => {
       reframeRequest('Bake a loaf during the long afternoon while the main tasks take longer than expected').recommendedTerms,
     ).toEqual([]);
   });
+
+  it('grounds zero-jargon metaphor requests via agent-extracted concepts without companion padding or off-domain noise', () => {
+    const metaphor = 'Branches only report stock readings when counts change, so quiet Sundays look empty on the chart.';
+    expect(reframeRequest(metaphor).recommendedTerms).toEqual([]);
+
+    const grounded = reframeRequest(metaphor, {
+      concepts: ['semi-additive inventory balance', 'date spine gap filling'],
+      maxTerms: 4,
+    });
+    expect(grounded.recommendedTerms.map((t) => t.slug)).toEqual(['date-spine-gap-filling', 'semi-additive-facts']);
+
+    // Single-concept grounding suppresses uncorroborated companion padding by default, unless includeCompanions: true is requested.
+    const singleFocused = reframeRequest('Customers find another workspace organization document in their bulk download.', {
+      concepts: ['object-level authorization IDOR'],
+      maxTerms: 4,
+    });
+    expect(singleFocused.recommendedTerms.map((t) => t.slug)).toEqual(['idor-bola-object-level-authz']);
+
+    const withCompanions = reframeRequest('Customers find another workspace organization document in their bulk download.', {
+      concepts: ['object-level authorization IDOR'],
+      includeCompanions: true,
+      maxTerms: 4,
+    });
+    expect(withCompanions.recommendedTerms.length).toBeGreaterThan(1);
+
+    // Off-domain or stdlib concept hypotheses must return 0 terms rather than snapping to weak lexical overlaps.
+    expect(
+      reframeRequest('Format each contact record as a vCard 3.0 export file.', {
+        concepts: ['vCard 3.0 contact formatting', 'CLI flag argument parser', 'sourdough bread fermentation'],
+      }).recommendedTerms,
+    ).toEqual([]);
+
+    // A concept whose words all came strictly from an excluded/negated clause of `request` must not resurrect the excluded term.
+    const contrast = reframeRequest(
+      'Implement cursor pagination for directory records instead of rounding invoice totals to the nearest cent with floating point arithmetic.',
+      { concepts: ['keyset cursor pagination', 'floating point invoice rounding'] },
+    ).recommendedTerms.map((t) => t.slug);
+    expect(contrast).toEqual(['keyset-cursor-pagination']);
+  });
+
+  it('guards syntax-decorated and everyday 1-word/multi-word aliases against plain-English collisions', () => {
+    expect(reframeRequest('Count the replacement parts needed for 12 bottle assemblies').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Expand the abbreviation list in our plain text glossary').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Give me the daily closing total, one row per day, oldest first').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Ship three cardboard packages before the holiday window closes').recommendedTerms).toEqual([]);
+
+    // Real ::part and Airflow expand() syntax still ground cleanly.
+    expect(reframeRequest('Expose internal button styles with ::part on our web component').recommendedTerms.map((t) => t.slug)).toContain(
+      'shadow-dom-style-encapsulation',
+    );
+    expect(reframeRequest('Fan out per-partition tasks in Airflow using expand()').recommendedTerms.map((t) => t.slug)).toContain(
+      'dynamic-task-mapping',
+    );
+
+    // sharpenSpec mention detection likewise requires ::part / expand() syntax instead of matching plain "parts" / "expand".
+    const plainAudit = sharpenSpec('Break the migration script into three sequential parts and expand the README examples.');
+    expect(plainAudit.coveredTerms).toEqual([]);
+    const syntaxAudit = sharpenSpec('Style the encapsulated button via ::part and fan out Airflow tasks with expand().');
+    expect(syntaxAudit.coveredTerms.map((c) => c.slug)).toEqual(
+      expect.arrayContaining(['shadow-dom-style-encapsulation', 'dynamic-task-mapping']),
+    );
+  });
 });
 
 describe('sharpenSpec', () => {
