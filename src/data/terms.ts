@@ -15,6 +15,10 @@ import { PRODUCT_MANAGEMENT_TERMS } from './domains/product-management';
 import { FRONTEND_UI_ENGINEERING_TERMS } from './domains/frontend-ui-engineering';
 import { BACKEND_APIS_ARCHITECTURE_TERMS } from './domains/backend-apis-architecture';
 import { SYSTEMS_DESIGN_INFRA_TERMS } from './domains/systems-design-infra';
+import { SECURITY_APPSEC_TERMS } from './domains/security-appsec';
+import { UI_UX_DESIGN_TERMS } from './domains/ui-ux-design';
+import { FINANCIAL_ANALYSIS_INVESTING_TERMS } from './domains/financial-analysis-investing';
+import { ALGORITHMIC_QUANT_TRADING_TERMS } from './domains/algorithmic-quant-trading';
 
 /** Per-domain term arrays, keyed by domain slug, in catalog order. Every domain is wired even before it is full. */
 export const TERMS_BY_DOMAIN: Readonly<Record<DomainSlug, readonly LexiconTerm[]>> = {
@@ -34,6 +38,10 @@ export const TERMS_BY_DOMAIN: Readonly<Record<DomainSlug, readonly LexiconTerm[]
   'frontend-ui-engineering': FRONTEND_UI_ENGINEERING_TERMS,
   'backend-apis-architecture': BACKEND_APIS_ARCHITECTURE_TERMS,
   'systems-design-infra': SYSTEMS_DESIGN_INFRA_TERMS,
+  'security-appsec': SECURITY_APPSEC_TERMS,
+  'ui-ux-design': UI_UX_DESIGN_TERMS,
+  'financial-analysis-investing': FINANCIAL_ANALYSIS_INVESTING_TERMS,
+  'algorithmic-quant-trading': ALGORITHMIC_QUANT_TRADING_TERMS,
 };
 
 /**

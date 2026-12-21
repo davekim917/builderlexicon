@@ -262,13 +262,18 @@ export function correctOovToken(index: Bm25Index, word: string): string | null {
 // postings / idf are plain objects keyed by user-supplied tokens: "constructor" must not hit Object.prototype.
 const hasOwn = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
-/** Score `queryTokens` (already stemmed) with BM25F. Returns per-doc score and the fields hit. */
-export function bm25f(index: Bm25Index, queryTokens: ReadonlyArray<{ tok: string; weight: number }>, filter?: (doc: number) => boolean) {
-  const acc = new Map<number, { score: number; fieldMask: number; matched: Set<number> }>();
-  queryTokens.forEach(({ tok, weight }, qi) => {
+/** Score `queryTokens` (already stemmed) with BM25F. Returns per-doc score, fields hit, and title word bitmask. */
+export function bm25f(
+  index: Bm25Index,
+  queryTokens: ReadonlyArray<{ tok: string; weight: number; word?: number }>,
+  filter?: (doc: number) => boolean,
+) {
+  const acc = new Map<number, { score: number; fieldMask: number; matched: Set<number>; titleWordMask: number }>();
+  queryTokens.forEach(({ tok, weight, word }, qi) => {
     if (!hasOwn(index.postings, tok)) return;
     const p = index.postings[tok];
     const idf = hasOwn(index.idf, tok) ? index.idf[tok] : 0;
+    const titleBit = word !== undefined && word < 30 ? 1 << word : 0;
     let i = 0;
     while (i < p.length) {
       const doc = p[i];
@@ -284,10 +289,11 @@ export function bm25f(index: Bm25Index, queryTokens: ReadonlyArray<{ tok: string
       }
       if (filter && !filter(doc)) continue;
       const s = (idf * (tfw * (BM25_K1 + 1))) / (tfw + BM25_K1);
-      const cur = acc.get(doc) ?? { score: 0, fieldMask: 0, matched: new Set<number>() };
+      const cur = acc.get(doc) ?? { score: 0, fieldMask: 0, matched: new Set<number>(), titleWordMask: 0 };
       cur.score += s * weight;
       cur.fieldMask |= mask;
       cur.matched.add(qi);
+      if (mask & 1) cur.titleWordMask |= titleBit;
       acc.set(doc, cur);
     }
   });
@@ -385,6 +391,8 @@ export function searchIndex(index: Bm25Index, query: string, opts: SearchOptions
     }
     wordsMatched.set(doc, ws);
   }
+  const distinctQueryWords = new Set(q.words.map(stem)).size;
+  const fullTitleMask = distinctQueryWords >= 2 && q.words.length <= 30 ? (1 << q.words.length) - 1 : 0;
 
   const syn = synonymScores(index, q.seq, queryStems);
   const docs = new Set<number>([...scored.keys(), ...[...syn.keys()].filter((d) => !opts.filter || opts.filter(d))]);
@@ -401,6 +409,7 @@ export function searchIndex(index: Bm25Index, query: string, opts: SearchOptions
       else if (name.akaList?.includes(q.normalized)) score += 80;
       else if (q.words.length > 1 && name.term.replace(/-/g, ' ').includes(phraseQ)) score += 30;
       else if (q.words.length > 1 && name.aka.replace(/-/g, ' ').includes(phraseQ)) score += 24;
+      else if (fullTitleMask && s && (s.titleWordMask & fullTitleMask) === fullTitleMask) score += 16;
     }
     const synBoost = syn.get(doc);
     if (synBoost) score += synBoost;

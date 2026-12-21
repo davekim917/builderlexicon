@@ -40,7 +40,9 @@ const SPOTLIGHT_IDS: DomainSlug[] = [
   'frontend-ui-engineering',
   'backend-apis-architecture',
   'systems-design-infra',
+  'security-appsec',
   'product-management',
+  'ui-ux-design',
   'data-engineering',
   'analytics-engineering',
   'statistics-experimentation-causal',
@@ -52,6 +54,8 @@ const SPECIALIST_IDS: DomainSlug[] = [
   'forecasting-time-series',
   'customer-segmentation-churn-clv',
   'ecommerce-retail-marketing-analytics',
+  'financial-analysis-investing',
+  'algorithmic-quant-trading',
 ];
 
 describe('DISCIPLINES registry', () => {
@@ -68,10 +72,13 @@ describe('DISCIPLINES registry', () => {
 
   it('groups every domain exactly once under its discipline and drops disciplines with no live domains', () => {
     const groups = domainsByDiscipline();
-    expect(groups.map((g) => g.discipline.id)).toEqual(['ai-agents', 'software-security', 'product-design', 'data-analytics']);
+    expect(groups.map((g) => g.discipline.id)).toEqual(['ai-agents', 'software-security', 'product-design', 'data-analytics', 'finance-quant']);
     expect(groups.find((g) => g.discipline.id === 'ai-agents')!.domains.map((d) => d.id)).toEqual(['machine-learning-deep-learning', 'ai-engineering-llms', 'agentic-systems-evals']);
     expect(groups.flatMap((g) => g.domains.map((d) => d.id)).sort()).toEqual(DOMAINS.map((d) => d.id).sort());
-    expect(domainsByDiscipline((d) => !d.spotlight).map((g) => [g.discipline.id, g.domains.length])).toEqual([['data-analytics', SPECIALIST_IDS.length]]);
+    expect(domainsByDiscipline((d) => !d.spotlight).map((g) => [g.discipline.id, g.domains.length])).toEqual([
+      ['data-analytics', 5],
+      ['finance-quant', 2],
+    ]);
   });
 });
 
@@ -93,7 +100,15 @@ describe('Hero domains: spotlight vs. all domains', () => {
     expect(more.hidden).toBe(false);
     const group = more.querySelector<HTMLUListElement>('ul[aria-labelledby="hero-discipline-data-analytics"]')!;
     expect(document.getElementById('hero-discipline-data-analytics')!.textContent).toBe('Data & Analytics');
-    expect([...group.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(SPECIALIST_IDS.map((id) => `/domains/${id}`));
+    expect([...group.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(
+      SPECIALIST_IDS.slice(0, 5).map((id) => `/domains/${id}`),
+    );
+    const finGroup = more.querySelector<HTMLUListElement>('ul[aria-labelledby="hero-discipline-finance-quant"]')!;
+    expect(document.getElementById('hero-discipline-finance-quant')!.textContent).toBe('Finance & Quant');
+    expect([...finGroup.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/domains/financial-analysis-investing',
+      '/domains/algorithmic-quant-trading',
+    ]);
 
     await act(async () => toggle.click());
     expect(more.hidden).toBe(true);
@@ -112,7 +127,7 @@ describe('FilterBar domain pills grouped by discipline', () => {
   it('renders one labelled group per discipline with live domains, every domain pill exactly once', async () => {
     await render(<FilterBar query="" onQuery={noop} filter="all" onFilter={noop} voice="all" onVoice={noop} savedCount={0} resultCount={0} isMac={false} onOpenPalette={noop} />);
     const groups = [...document.querySelectorAll<HTMLElement>('.pills[role="toolbar"] [role="group"]')];
-    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['AI, Agents & ML', 'Software, Systems & Security', 'Product & Design', 'Data & Analytics']);
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['AI, Agents & ML', 'Software, Systems & Security', 'Product & Design', 'Data & Analytics', 'Finance & Quant']);
     const pills = groups.flatMap((g) => [...g.querySelectorAll<HTMLButtonElement>('button.pill')].map((b) => b.title));
     expect(pills.sort()).toEqual(DOMAINS.map((d) => d.name).sort());
   });
@@ -206,6 +221,10 @@ describe('synthesis modes', () => {
       'frontend-ui-engineering': 'technical-spec',
       'backend-apis-architecture': 'technical-spec',
       'systems-design-infra': 'technical-spec',
+      'security-appsec': 'technical-spec',
+      'ui-ux-design': 'creative-brief',
+      'financial-analysis-investing': 'financial-memo',
+      'algorithmic-quant-trading': 'financial-memo',
     };
     for (const d of DOMAINS) expect(detectSynthesisMode([d.id, 'data-engineering']), d.id).toBe(expected[d.id]);
     expect(detectSynthesisMode([])).toBe('technical-spec');

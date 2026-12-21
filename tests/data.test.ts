@@ -39,6 +39,10 @@ describe('domains & voices', () => {
       ['frontend-ui-engineering', '#B91C1C'],
       ['backend-apis-architecture', '#4A7012'],
       ['systems-design-infra', '#475569'],
+      ['security-appsec', '#9F1239'],
+      ['ui-ux-design', '#6D28D9'],
+      ['financial-analysis-investing', '#065F46'],
+      ['algorithmic-quant-trading', '#075985'],
     ]);
   });
 
@@ -51,8 +55,8 @@ describe('domains & voices', () => {
   });
 
   // Contract change (PR A + PR B): two product-management voices and seven full-stack voices join the founding fifteen.
-  it('registers the 24 canonical voices and every domain names only registered voices', () => {
-    expect(VOICES).toHaveLength(24);
+  it('registers the 29 canonical voices and every domain names only registered voices', () => {
+    expect(VOICES).toHaveLength(29);
     const ids = new Set(VOICES.map((v) => v.id));
     for (const d of DOMAINS) for (const v of d.canonicalVoices) expect(ids.has(v), `${d.id} → ${v}`).toBe(true);
   });
@@ -111,6 +115,11 @@ describe('domains & voices', () => {
       'ousterhout-fowler': ['backend-apis-architecture', 'Deep modules, refactoring & migrations'],
       'hightower-google-sre': ['systems-design-infra', 'Cloud infra, SLOs & error budgets'],
       'charity-majors': ['systems-design-infra', 'Observability & high-cardinality events'],
+      'owasp-security-engineering': ['security-appsec', 'AppSec, threat modeling & crypto'],
+      'norman-wroblewski-design': ['ui-ux-design', 'UX craft, accessibility & tokens'],
+      'damodaran-buffett': ['financial-analysis-investing', 'Valuation, corporate finance & VC'],
+      'bogle-fama-portfolio': ['financial-analysis-investing', 'Portfolios, factors & tax-aware investing'],
+      'lopez-de-prado-thorp': ['algorithmic-quant-trading', 'Quant backtests, execution & risk'],
     });
     // Filter order groups by primary domain in canonical domain order.
     const domainIdx = (id: string) => DOMAINS.findIndex((d) => d.id === VOICES.find((v) => v.id === id)!.primaryDomain);
@@ -128,10 +137,10 @@ describe('domains & voices', () => {
 describe('spec §6 master catalog', () => {
   // Contract change (v3 PR 2): the catalog gains the 129 v3 spec §3.3 rows for Domains 1–3 (+48, +33, +48).
   // Contract change (PR A + PR B): product-management and Domains 14–16 (frontend, backend, systems) add 18 rows each.
-  it('indexes 1025 unique slugs (80 · 65 · 80 · 60 · 70 · 60 · 75 · 80 · 80 · 60 · 55 · 60 · 50 · 50 · 50 · 50), all mapped to a known archetype', () => {
-    expect(CATALOG).toHaveLength(1025);
-    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(1025);
-    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 50, 50, 50, 50]);
+  it('indexes 1145 unique slugs across 20 domains, all mapped to a known archetype', () => {
+    expect(CATALOG).toHaveLength(1145);
+    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(1145);
+    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 50, 50, 50, 50, 30, 30, 30, 30]);
     for (const e of CATALOG) expect(ARCHETYPE_FIXTURES[e.archetype], e.slug).toBeDefined();
   });
 
@@ -162,11 +171,11 @@ const V1_SLUGS = [
         'deterministic-guardrails', 'agent-loop-budget',
 ];
 
-describe('live catalog (16 domains, 1025 terms)', () => {
-  it('ships all 1025 terms: Domains 1–9 at 80 / 65 / 80 / 60 / 70 / 60 / 75 / 80 / 80, Domains 10–12 at 60 / 55 / 60, Domains 13–16 at 50; every domain is wired', () => {
-    expect(TERMS).toHaveLength(1025);
-    expect(slugs.size).toBe(1025);
-    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 50, 50, 50, 50]);
+describe('live catalog (20 domains, 1145 terms)', () => {
+  it('ships all 1145 terms across 20 wired domains', () => {
+    expect(TERMS).toHaveLength(1145);
+    expect(slugs.size).toBe(1145);
+    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 50, 50, 50, 50, 30, 30, 30, 30]);
     // Hand-authored post-v3 domain: live terms equal its catalog rows, in order.
     expect(TERMS_BY_DOMAIN['product-management'].map((t) => t.slug)).toEqual(CATALOG.filter((e) => e.domain === 'product-management').map((e) => e.slug));
     expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));

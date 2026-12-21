@@ -21,7 +21,7 @@ describe('50-query golden IR eval (Track 2)', () => {
     expect(summary.merRankServer).toBe(1);
     expect(summary.merRankClient).toBe(1);
     expect(summary.p95Ms).toBeLessThan(2);
-    expect(summary.indexGzKiB).toBeLessThan(120); // contract change (PR B): budget 100 → 120 KiB, matches ci-guards BUDGET.indexGz
+    expect(summary.indexGzKiB).toBeLessThan(165); // matches ci-guards BUDGET.indexGz for 20+ domains
   });
 
   it('ranks exact acronyms ahead of prefix matches on both server and client', () => {
@@ -43,6 +43,8 @@ describe('50-query golden IR eval (Track 2)', () => {
 
   it('recovers 1–2 edit typos via Damerau-Levenshtein fallback', () => {
     expect(damerauLevenshtein('fanuot', 'fanout')).toBe(1);
+    // Repeated single word must not trigger multi-word title coverage boost.
+    expect(searchTerms('context context', { limit: 1 })[0]?.term.slug).toBe(searchTerms('context', { limit: 1 })[0]?.term.slug);
     expect(damerauLevenshtein('chrun', 'churn')).toBe(1);
     expect(damerauLevenshtein('idempontent', 'idempotent')).toBe(1);
     expect(searchTerms('fanuot', { limit: 1 })[0]?.term.slug).toBe('fanout-join');

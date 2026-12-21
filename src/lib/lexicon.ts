@@ -432,7 +432,10 @@ const ENGINEERING_DOMAINS = new Set<DomainSlug>([
   'frontend-ui-engineering',
   'backend-apis-architecture',
   'systems-design-infra',
+  'security-appsec',
 ]);
+const DESIGN_DOMAINS = new Set<DomainSlug>(['ui-ux-design']);
+const FINANCE_QUANT_DOMAINS = new Set<DomainSlug>(['financial-analysis-investing', 'algorithmic-quant-trading']);
 const SQL_HINT = /\b(sql|warehouse|dbt|table|join|schema|postgres|snowflake|bigquery|redshift|databricks|iceberg)\b/i;
 
 function scaffoldFooter(request: string, terms: readonly LexiconTerm[]): string {
@@ -453,7 +456,13 @@ function scaffoldFooter(request: string, terms: readonly LexiconTerm[]): string 
     return 'Before scoping or building, state the target customer outcome, riskiest assumption, and launch/eval criteria you will use.';
   }
   if (domains.every((d) => ENGINEERING_DOMAINS.has(d))) {
-    return 'Before coding, state the failure modes, concurrency/latency constraints, and verification plan you will use.';
+    return 'Before coding, state the failure modes, trust boundaries, concurrency/latency constraints, and verification plan you will use.';
+  }
+  if (domains.every((d) => DESIGN_DOMAINS.has(d))) {
+    return 'Before designing or building, state the user job, interaction states, accessibility bar, and critique criteria you will use.';
+  }
+  if (domains.every((d) => FINANCE_QUANT_DOMAINS.has(d))) {
+    return 'Before modeling or trading, state the definitions, units, horizon, risk limits, and reconciliation or out-of-sample checks you will use.';
   }
   return 'Before implementing, state the key definitions, constraints, and validation plan you will use.';
 }
@@ -682,7 +691,7 @@ export interface SharpenResult {
 /** Words that turn a mention into an explicit omission ("walk-forward validation is deferred", "no lookback yet"). */
 // Deliberately narrow for coverage: a false "missing" is a safer audit error than a false "covered".
 const NEGATION =
-  /\b(no|not|never|without|lack|lacks|lacking|missing|skip|skipped|skipping|defer|deferred|tbd|out of scope|n\/a|omit|omitted|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t|none)\b/i;
+  /\b(no|not|never|without|lack|lacks|lacking|missing|skip|skipped|skipping|defer|(?<!tax[- ])deferred(?!\s+(?:revenue|tax(?:es)?|income|compensation)\b)|tbd|out of scope|n\/a|omit|omitted|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t|none)\b/i;
 /** Broader negation for anti-pattern signatures ("never use SELECT DISTINCT" is not a finding). */
 const SIGNATURE_NEGATION =
   /\b(not|never|avoid|avoids|avoiding|don['’]?t|do not|doesn['’]?t|does not|no longer|without using)\b/i;
@@ -690,7 +699,7 @@ const SIGNATURE_NEGATION =
 const splitSentences = (text: string) => text.split(/(?<=[.!?;\n])\s+/);
 const CONTRAST_SPLIT = /\b(?:instead of|rather than)\b/i;
 const CLAUSE_SPLIT =
-  /(?=\b(?:and|but|while|whereas)\s+(?:no|not|never|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t|use|using|we|it|they|i|pre-?aggregat\w*)\b|\bso\s+(?:that\s+)?(?:(?:[a-z0-9_-]+\s+){0,2})(?:no|not|never|don['’]?t|doesn['’]?t|won['’]?t|will not|no\s+longer)\b|\b(?:without|lacking|with\s+no)\b|,\s+(?:no|not|never|without|lack|lacks|lacking|missing|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not)\b)/i;
+  /(?=\b(?:and|but|while|whereas)\s+(?:no|not|never|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t|use|using|we|it|they|i|pre-?aggregat\w*)\b|\bso\s+(?:that\s+)?(?:(?:[a-z0-9_-]+\s+){0,2})(?:no|not|never|don['’]?t|doesn['’]?t|won['’]?t|will not|no\s+longer)\b|\bto\s+avoid\b|\b(?:without|lacking|with\s+no)\b|,\s+(?:no|not|never|without|lack|lacks|lacking|missing|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will not)\b)/i;
 
 /** Mask loop-condition syntax like `while(not done)` so it is not misread as English sentence negation. */
 const stripLoopConditionNot = (s: string) => s.replace(/\bwhile\s*\(?\s*not\s+\w+\)?/gi, 'while(cond)');
@@ -860,6 +869,9 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
     if (phrases.length) matchedTerms.push({ slug: t.slug, term: t.term, phrases });
   }
 
+  const canonicallyNamed = new Set<string>(
+    [...covered.values()].filter((c) => c.strong).map((c) => c.slug),
+  );
   const missing = new Map<string, MissingTerm & { order: number }>();
   const concepts: string[] = [];
   const detectedRuleIds = new Set<string>();
@@ -871,13 +883,14 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
     rule.requires.forEach((req, reqIdx) => {
       const t = getTerm(req.slug);
       if (!t) throw new Error(`auditRules references unknown slug ${req.slug}`);
-      // Naming the term canonically counts as covering it; a broad alias ("RAG") does not —
-      // the draft must show the specific constraint (coveredBy) instead.
-      if (covered.get(t.slug)?.strong) return;
+      // Naming the term canonically counts as covering it; a broad alias ("RAG") or another
+      // rule's different coveredBy check does not skip this rule's specific requirement.
+      if (canonicallyNamed.has(t.slug)) return;
       const evidence = req.coveredBy.find((re) => affirmed(re, clauses));
       if (evidence) {
-        covered.set(t.slug, { slug: t.slug, term: t.term, evidence: `matches ${String(evidence)}`, strong: true });
-        missing.delete(t.slug);
+        if (!missing.has(t.slug)) {
+          covered.set(t.slug, { slug: t.slug, term: t.term, evidence: `matches ${String(evidence)}`, strong: true });
+        }
         return;
       }
       covered.delete(t.slug);

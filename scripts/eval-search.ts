@@ -177,5 +177,5 @@ if (process.argv.some((a) => a.includes('eval-search'))) {
   console.log(`Client-vs-MCP top-3 parity:${(s.top3Parity * 100).toFixed(1)}% (${s.parityCount}/${s.total}, target >= 95%)`);
   console.log(`"MER" rank (server/client): #${s.merRankServer} / #${s.merRankClient} (target #1 / #1)`);
   console.log(`Warm search_terms latency: p50=${s.p50Ms.toFixed(3)} ms, p95=${s.p95Ms.toFixed(3)} ms (target p95 < 2 ms)`);
-  console.log(`/api/search-index.json:    ${s.indexRawKiB.toFixed(1)} KiB raw, ${s.indexGzKiB.toFixed(1)} KiB gzip (budget < 120 KiB)`);
+  console.log(`/api/search-index.json:    ${s.indexRawKiB.toFixed(1)} KiB raw, ${s.indexGzKiB.toFixed(1)} KiB gzip (budget < 165 KiB)`);
 }
