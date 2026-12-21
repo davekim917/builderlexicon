@@ -1279,14 +1279,14 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         if (!pq.normalized || !pq.words.length) continue;
         const cWordStems = pq.words.map(resolveToken);
         const cSeq = tokens(affirmedConcept).map(resolveToken);
-        // Purely generic 1-word (non-acronym) or multi-word idioms ("data", "one row per", "active customers") never solo-qualify a concept.
-        if (
-          (cSeq.length > 1 && GENERIC_MULTI_WORD_TRIGGERS.has(cSeq.join(' '))) ||
-          GENERIC_MULTI_WORD_TRIGGERS.has(cWordStems.join(' ')) ||
-          (cSeq.length === 1 && !/[A-Z]/.test(affirmedConcept) && GENERIC_SINGLE_WORD_TRIGGERS.has(cSeq[0]))
-        ) {
+        // Purely generic multi-word idioms ("one row per", "active customers") never solo-qualify a concept;
+        // lowercase 1-word generic stems still reach `curatedByDoc` so context-cued acronym aliases (e.g. `late` + `treatment effect`)
+        // run through `matchesAcronymGuard` before generic rejection.
+        if ((cSeq.length > 1 && GENERIC_MULTI_WORD_TRIGGERS.has(cSeq.join(' '))) || GENERIC_MULTI_WORD_TRIGGERS.has(cWordStems.join(' '))) {
           continue;
         }
+        const isLowerSingleGeneric =
+          cSeq.length === 1 && !/[A-Z]/.test(affirmedConcept) && GENERIC_SINGLE_WORD_TRIGGERS.has(cSeq[0]);
         const cContextText = breakoutText ? `${affirmedConcept} ${breakoutText}` : affirmedConcept;
         const rawHits = searchIndex(idx, affirmedConcept, { prefixLast: false, names });
         let hits = rawHits;
@@ -1334,10 +1334,12 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
           const prev = curatedByDoc.get(p.doc);
           if (!prev || boost > prev.boost) curatedByDoc.set(p.doc, { boost, label });
         }
-        for (const [doc, phrase] of synonymHits(idx, cSeq)) {
-          const boost = W_SYNONYM * 1.25;
-          const prev = curatedByDoc.get(doc);
-          if (!prev || boost > prev.boost) curatedByDoc.set(doc, { boost, label: phrase });
+        if (!isLowerSingleGeneric) {
+          for (const [doc, phrase] of synonymHits(idx, cSeq)) {
+            const boost = W_SYNONYM * 1.25;
+            const prev = curatedByDoc.get(doc);
+            if (!prev || boost > prev.boost) curatedByDoc.set(doc, { boost, label: phrase });
+          }
         }
 
         if (curatedByDoc.size > 0) {

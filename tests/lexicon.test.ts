@@ -706,9 +706,21 @@ describe('reframeRequest', () => {
     expect(reframeRequest('Give me the daily closing total, one row per day, oldest first').recommendedTerms).toEqual([]);
     expect(reframeRequest('Ship three cardboard packages before the holiday window closes').recommendedTerms).toEqual([]);
     expect(reframeRequest('The daily report arrived late yesterday').recommendedTerms).toEqual([]);
+    expect(reframeRequest('The daily report arrived late yesterday', { concepts: ['late'] }).recommendedTerms).toEqual([]);
+    expect(reframeRequest('Please help with this.', { concepts: ['late'] }).recommendedTerms).toEqual([]);
 
-    // Uppercase LATE and slash-separated acronyms on raw text still match, and real ::part / expand() syntax grounds cleanly.
+    // Uppercase LATE, context-cued lowercase `late`, and slash-separated acronyms on raw text still match, and real ::part / expand() syntax grounds cleanly.
     expect(reframeRequest('Estimate LATE').recommendedTerms.map((t) => t.slug)).toContain('local-average-treatment-effect');
+    for (const lateVariant of ['late', 'Late', 'LATE']) {
+      expect(
+        reframeRequest('Estimate the treatment effect.', { concepts: [lateVariant] }).recommendedTerms.map((t) => t.slug),
+        `treatment effect + ${lateVariant}`,
+      ).toEqual(['local-average-treatment-effect']);
+      expect(
+        reframeRequest('Estimate LATE.', { concepts: [lateVariant] }).recommendedTerms.map((t) => t.slug),
+        `Estimate LATE + ${lateVariant}`,
+      ).toEqual(['local-average-treatment-effect']);
+    }
     expect(reframeRequest('Please help with this.', { concepts: ['LATE'] }).recommendedTerms.map((t) => t.slug)).toEqual([
       'local-average-treatment-effect',
     ]);
