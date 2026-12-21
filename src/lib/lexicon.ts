@@ -31,7 +31,7 @@ let cachedPhrases: PhraseEntry[] | undefined;
 let cachedPhraseLookup:
   | {
       byFirstTok: Map<string, PhraseEntry[]>;
-      acronymPhrases: PhraseEntry[];
+      rawGuardPhrases: PhraseEntry[];
       nonSyntaxIdentityStems: Map<number, Set<string>>;
     }
   | undefined;
@@ -84,7 +84,11 @@ function syntaxAliasGuard(phrase: string, seqLen: number): RegExp | undefined {
   if (seqLen !== 1) return undefined;
   if (phrase.startsWith('::')) return new RegExp(`::${escapeRegex(phrase.slice(2))}(?![A-Za-z0-9_-])`, 'i');
   if (phrase.endsWith('()')) {
-    return new RegExp(`(?<![A-Za-z0-9_])${escapeRegex(phrase.slice(0, -2))}\\(\\s*(?:\\)|[A-Za-z_][A-Za-z0-9_]*\\s*=)`, 'i');
+    const fn = escapeRegex(phrase.slice(0, -2));
+    // Airflow's expand() only takes keyword args or empty parens; any other `fn()` alias allows positional args without whitespace before `(`.
+    return phrase.toLowerCase() === 'expand()'
+      ? new RegExp(`(?<![A-Za-z0-9_])${fn}\\(\\s*(?:\\)|[A-Za-z_][A-Za-z0-9_]*\\s*=)`, 'i')
+      : new RegExp(`(?<![A-Za-z0-9_])${fn}\\(`, 'i');
   }
   return undefined;
 }
@@ -108,10 +112,12 @@ function getNames() {
 function getPhrases(): PhraseEntry[] {
   return (cachedPhrases ??= getSearchIndex().phrases.map(([doc, kind, seqStr, phrase]) => {
     const seq = seqStr.split(' ');
-    const isGeneric =
-      (seq.length === 1 && GENERIC_SINGLE_WORD_TRIGGERS.has(seq[0])) ||
-      (seq.length > 1 && GENERIC_MULTI_WORD_TRIGGERS.has(seqStr));
     const guard = kind === 1 ? acronymGuard(phrase, seq.length) : undefined;
+    // Acronym-guarded aliases (e.g. uppercase LATE) already enforce case/context guards, so never generic-demote them.
+    const isGeneric =
+      !guard &&
+      ((seq.length === 1 && GENERIC_SINGLE_WORD_TRIGGERS.has(seq[0])) ||
+        (seq.length > 1 && GENERIC_MULTI_WORD_TRIGGERS.has(seqStr)));
     const syntaxRe = syntaxAliasGuard(phrase, seq.length);
     return { doc, kind, seq, phrase, isGeneric, ...(guard ?? {}), ...(syntaxRe ? { syntaxRe } : {}) };
   }));
@@ -124,7 +130,8 @@ function getDocSyntaxGuards(): Map<number, Map<string, RegExp>> {
       if (!p.syntaxRe || p.seq.length !== 1) continue;
       let byTok = cachedDocSyntaxGuards.get(p.doc);
       if (!byTok) cachedDocSyntaxGuards.set(p.doc, (byTok = new Map()));
-      byTok.set(p.seq[0], p.syntaxRe);
+      const prev = byTok.get(p.seq[0]);
+      byTok.set(p.seq[0], prev ? new RegExp(`(?:${prev.source}|${p.syntaxRe.source})`, 'i') : p.syntaxRe);
     }
   }
   return cachedDocSyntaxGuards;
@@ -133,12 +140,14 @@ function getDocSyntaxGuards(): Map<number, Map<string, RegExp>> {
 function getPhraseLookup() {
   if (!cachedPhraseLookup) {
     const byFirstTok = new Map<string, PhraseEntry[]>();
-    const acronymPhrases: PhraseEntry[] = [];
+    const rawGuardPhrases: PhraseEntry[] = [];
     const syntaxDocs = new Set<number>();
     for (const p of getPhrases()) {
       if (p.syntaxRe) syntaxDocs.add(p.doc);
-      if (p.acronymRe) {
-        acronymPhrases.push(p);
+      // Acronym-guarded and syntax-guarded 1-token entries test raw text directly so slash-separated
+      // acronyms ("DiD/IV") and dotted calls ("task.expand(day=dates)") match regardless of word boundaries.
+      if (p.acronymRe || p.syntaxRe) {
+        rawGuardPhrases.push(p);
         continue;
       }
       const first = p.seq[0];
@@ -159,7 +168,7 @@ function getPhraseLookup() {
       }
       nonSyntaxIdentityStems.set(doc, stems);
     }
-    cachedPhraseLookup = { byFirstTok, acronymPhrases, nonSyntaxIdentityStems };
+    cachedPhraseLookup = { byFirstTok, rawGuardPhrases, nonSyntaxIdentityStems };
   }
   return cachedPhraseLookup;
 }
@@ -362,7 +371,8 @@ export interface ReframeOptions {
   concepts?: readonly string[];
   /**
    * Whether to pad uncorroborated `companionTerms` onto primary hits. Defaults to `true` for
-   * request-only calls and `false` when explicit `concepts` are supplied.
+   * request-only calls (or when all supplied `concepts` are negated, generic, or excluded) and
+   * `false` when at least one active concept slot survives filtering.
    */
   includeCompanions?: boolean;
 }
@@ -597,16 +607,27 @@ const DIRECTIVE_CONTRAST_RE =
   /(?:^(?:(?:and|but|then|so|or)\s+)?|\b(?:we|i|let['’]s|please|should|must|could\s+you|can\s+you|would\s+you)\s+)(?:implement|build|use|add|create|write|design|prefer|choose|switch|migrate|want|focus|stick|go\s+with)\b/i;
 const QUESTION_DIAGNOSTIC_RE = /^\s*(?:why|how\s+come)\b/i;
 
-/** Return only affirmed clauses for fuzzy BM25F breakout and generic-trigger corroboration. */
-function breakoutAffirmedText(request: string): string {
-  if (!BREAKOUT_SCOPE_EXCLUSION.test(request) && !CONTRAST_SPLIT.test(request)) return request;
+/**
+ * Partition request clauses into:
+ * - `curatedText`: clauses eligible for curated phrases/aliases/synonyms (excludes explicit out-of-scope
+ *   declarations and leading/directive contrasts, while preserving existential bug reports like "There is no idempotency key; ...").
+ * - `breakoutText`: clauses eligible for fuzzy BM25F breakout and generic triggers (additionally excludes bare existential "There is no X").
+ * - `excludedText`: clauses explicitly declared out of scope or rejected by leading/directive contrast.
+ */
+function partitionRequestPolarity(request: string): { curatedText: string; breakoutText: string; excludedText: string } {
+  if (!BREAKOUT_SCOPE_EXCLUSION.test(request) && !CONTRAST_SPLIT.test(request)) {
+    return { curatedText: request, breakoutText: request, excludedText: '' };
+  }
   const clauses = splitClauses(request);
   const outOfScopeSentences = new Set<number>();
   for (const c of clauses) {
     if (EXPLICIT_OUT_OF_SCOPE_RE.test(c.lower)) outOfScopeSentences.add(c.sentenceIdx);
   }
-  const kept: string[] = [];
-  let prevExcludedSentence = -1;
+  const curatedKept: string[] = [];
+  const breakoutKept: string[] = [];
+  const excluded: string[] = [];
+  let prevBreakoutExcludedSentence = -1;
+  let prevExplicitOutSentence = -1;
   for (let i = 0; i < clauses.length; i++) {
     const c = clauses[i];
     if (c.negatedByContrast) {
@@ -618,25 +639,36 @@ function breakoutAffirmedText(request: string): string {
           DIRECTIVE_CONTRAST_RE.test(prevSameSentence.lower.trim()),
       );
       if (isLeadingContrast || isDirectiveContrast) {
+        excluded.push(c.raw);
         continue;
       }
     }
     const cleanLower = c.lower.replace(/^[,;\s]+/, '');
-    if (prevExcludedSentence === c.sentenceIdx && LEADING_NEGATED_PART_RE.test(cleanLower)) {
+    if (prevBreakoutExcludedSentence === c.sentenceIdx && LEADING_NEGATED_PART_RE.test(cleanLower)) {
+      if (prevExplicitOutSentence === c.sentenceIdx) excluded.push(c.raw);
+      else curatedKept.push(c.raw);
       continue;
     }
     if (!BREAKOUT_SCOPE_EXCLUSION.test(c.lower)) {
-      prevExcludedSentence = -1;
-      kept.push(c.raw);
+      prevBreakoutExcludedSentence = -1;
+      prevExplicitOutSentence = -1;
+      curatedKept.push(c.raw);
+      breakoutKept.push(c.raw);
       continue;
     }
+    const isExplicitOut = EXPLICIT_OUT_OF_SCOPE_RE.test(c.lower) || outOfScopeSentences.has(c.sentenceIdx);
     // Existential "there is no X so Y" / "because ..." without explicit out-of-scope language in the sentence reports a bug, not an exclusion.
-    if (EXISTENTIAL_NO_RE.test(c.lower) && EXISTENTIAL_CAUSAL_RE.test(c.lower) && !outOfScopeSentences.has(c.sentenceIdx)) {
-      prevExcludedSentence = -1;
-      kept.push(c.raw);
+    if (EXISTENTIAL_NO_RE.test(c.lower) && EXISTENTIAL_CAUSAL_RE.test(c.lower) && !isExplicitOut) {
+      prevBreakoutExcludedSentence = -1;
+      prevExplicitOutSentence = -1;
+      curatedKept.push(c.raw);
+      breakoutKept.push(c.raw);
       continue;
     }
-    prevExcludedSentence = c.sentenceIdx;
+    prevBreakoutExcludedSentence = c.sentenceIdx;
+    if (isExplicitOut) prevExplicitOutSentence = c.sentenceIdx;
+    else curatedKept.push(c.raw);
+
     const parts = EXISTENTIAL_NO_RE.test(c.lower)
       ? c.raw.split(SUBCLAUSE_RESCUE_SPLIT).flatMap((p) => p.split(AFFIRMATIVE_AND_TAIL_RE))
       : c.raw.split(SUBCLAUSE_RESCUE_SPLIT);
@@ -644,13 +676,27 @@ function breakoutAffirmedText(request: string): string {
       for (const part of parts) {
         const trimmed = part.trim();
         const lower = trimmed.toLowerCase();
-        if (trimmed && !BREAKOUT_SCOPE_EXCLUSION.test(lower) && !LEADING_NEGATED_PART_RE.test(lower)) {
-          kept.push(trimmed);
+        if (!trimmed) continue;
+        if (!BREAKOUT_SCOPE_EXCLUSION.test(lower) && !LEADING_NEGATED_PART_RE.test(lower)) {
+          if (isExplicitOut) curatedKept.push(trimmed);
+          breakoutKept.push(trimmed);
+        } else if (isExplicitOut) {
+          excluded.push(trimmed);
         }
       }
+    } else if (isExplicitOut) {
+      excluded.push(c.raw);
     }
   }
-  return kept.join('. ');
+  return {
+    curatedText: curatedKept.join('. '),
+    breakoutText: breakoutKept.join('. '),
+    excludedText: excluded.join('. '),
+  };
+}
+
+function breakoutAffirmedText(request: string): string {
+  return partitionRequestPolarity(request).breakoutText;
 }
 
 /** BM25F field bitmasks (fields order: term=0, aka=1, trigger=2, short=3, definition=4, anti=5, voice=6). */
@@ -717,7 +763,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     return out;
   };
   const collectCandidatePhrases = (tokenSeq: readonly string[]): PhraseEntry[] => {
-    const out: PhraseEntry[] = [...phraseLookup.acronymPhrases];
+    const out: PhraseEntry[] = [...phraseLookup.rawGuardPhrases];
     const seenFirst = new Set<string>();
     for (let i = 0; i < tokenSeq.length; i++) {
       const tok = tokenSeq[i];
@@ -728,14 +774,24 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     }
     return out;
   };
+  /** Canonical phrase matcher shared across full request, affirmed/excluded clauses, and concepts. */
+  const phraseMatches = (p: PhraseEntry, rawText: string, tokenSeq: readonly string[], cueText = rawText): boolean => {
+    if (p.syntaxRe && !p.syntaxRe.test(rawText)) return false;
+    if (p.acronymRe) {
+      if (matchesAcronymGuard(rawText, p)) return true;
+      return cueText !== rawText && containsPhrase(tokenSeq, p.seq) && matchesAcronymGuard(cueText, p);
+    }
+    if (p.syntaxRe) return true;
+    return tokenSeq.length > 0 && containsPhrase(tokenSeq, p.seq);
+  };
 
-  const seq = tokens(request).map(resolveToken);
-  const breakoutText = breakoutAffirmedText(request);
-  const breakoutSeq = breakoutText === request ? seq : tokens(breakoutText).map(resolveToken);
-  const bmTokens = buildBmTokens(request);
+  const { curatedText, breakoutText, excludedText } = partitionRequestPolarity(request);
+  const seq = tokens(curatedText).map(resolveToken);
+  const breakoutSeq = breakoutText === curatedText ? seq : tokens(breakoutText).map(resolveToken);
+  const bmTokens = buildBmTokens(curatedText);
   const bm = bmTokens.length ? bm25f(idx, bmTokens) : new Map();
-  const breakoutTokens = breakoutText === request ? bmTokens : buildBmTokens(breakoutText);
-  const breakoutBm = breakoutText === request ? bm : breakoutTokens.length ? bm25f(idx, breakoutTokens) : new Map();
+  const breakoutTokens = breakoutText === curatedText ? bmTokens : buildBmTokens(breakoutText);
+  const breakoutBm = breakoutText === curatedText ? bm : breakoutTokens.length ? bm25f(idx, breakoutTokens) : new Map();
   const syn = seq.length ? synonymHits(idx, seq) : new Map<number, string>();
   const scored = TERMS.map((t, i) => ({
     t,
@@ -746,19 +802,13 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     curatedHit: false,
     strongHit: false,
   }));
-  if (seq.length || request.trim()) {
+  if (seq.length || curatedText.trim()) {
     for (const p of collectCandidatePhrases(seq)) {
-      if (p.acronymRe) {
-        // Test raw text directly so slash-separated acronyms ("DiD/IV") match as on baseline,
-        // and apply acronym guard before generic demotion so plain "late" never credits LATE.
-        if (!matchesAcronymGuard(request, p)) continue;
-        if (p.isGeneric && (!breakoutText || !matchesAcronymGuard(breakoutText, p))) continue;
-      } else if (p.isGeneric) {
-        if (!breakoutSeq.length || !containsPhrase(breakoutSeq, p.seq)) continue;
-      } else if (!containsPhrase(seq, p.seq)) {
+      if (p.isGeneric) {
+        if (!breakoutText || !phraseMatches(p, breakoutText, breakoutSeq)) continue;
+      } else if (!phraseMatches(p, curatedText, seq)) {
         continue;
       }
-      if (p.syntaxRe && !p.syntaxRe.test(request)) continue;
       const x = scored[p.doc];
       x.s += (p.kind === 0 ? (p.isGeneric ? W_TRIGGER * 0.5 : W_TRIGGER) : p.isGeneric ? W_AKA * 0.5 : W_AKA) * (p.seq.length > 1 ? 1.25 : 1);
       const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
@@ -778,6 +828,66 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     }
   }
 
+  // Calibrated BM25F breakout on affirmed request text: runs before `concepts` so affirmed
+  // qualification is settled before computing rejected-clause `excludedDocs`.
+  if (breakoutTokens.length >= BREAKOUT_MIN_TOKENS && breakoutBm.size > 0) {
+    const docAcronymGuards = getDocAcronymGuards();
+    const docSyntaxGuards = getDocSyntaxGuards();
+    const top5: Array<{ doc: number; score: number }> = [];
+    for (const [doc, v] of breakoutBm) {
+      if (top5.length < 5 || v.score > top5[top5.length - 1].score || (v.score === top5[top5.length - 1].score && doc < top5[top5.length - 1].doc)) {
+        top5.push({ doc, score: v.score });
+        top5.sort((a, b) => b.score - a.score || a.doc - b.doc);
+        if (top5.length > 5) top5.pop();
+      }
+    }
+    const runnerUp = top5[1]?.score ?? 0;
+    const fifth = top5[4]?.score ?? 0;
+    for (let rank = 0; rank < Math.min(2, top5.length); rank++) {
+      const { doc, score } = top5[rank];
+      if (score < BREAKOUT_MIN_SCORE) break;
+      const x = scored[doc];
+      if (x.strongHit) continue;
+      const v = breakoutBm.get(doc)!;
+      if ((v.fieldMask & BM25_IDENTITY_FIELD_MASK) === 0 || (v.fieldMask & BM25_SIGNAL_FIELD_MASK) === 0) continue;
+      if (bm25MatchedCount(v) < BREAKOUT_MIN_TOKENS) continue;
+      const peaksOverPack =
+        (rank === 0 && (runnerUp === 0 || score >= runnerUp * BREAKOUT_RUNNER_UP_RATIO)) ||
+        (fifth > 0 && score >= fifth * BREAKOUT_FIFTH_RATIO);
+      if (!peaksOverPack) continue;
+      const selfGuards = docAcronymGuards.get(doc);
+      const selfSyntaxGuards = docSyntaxGuards.get(doc);
+      const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(doc);
+      let blockedSelfGuard = false;
+      let idfSum = 0;
+      const hitToks: Array<{ surface: string; idf: number }> = [];
+      for (let i = 0; i < breakoutTokens.length; i++) {
+        const bit = i < 30 ? 1 << i : 0;
+        const hit = bit ? Boolean(v.wordMask & bit) : Boolean(v.extraWords?.has(i));
+        if (!hit) continue;
+        const { tok, surface } = breakoutTokens[i];
+        const guard = selfGuards?.get(tok);
+        if (guard && !matchesAcronymGuard(breakoutText, guard)) {
+          blockedSelfGuard = true;
+          break;
+        }
+        const sGuard = selfSyntaxGuards?.get(tok);
+        if (sGuard && !sGuard.test(breakoutText) && !nonSyntaxStems?.has(tok)) {
+          blockedSelfGuard = true;
+          break;
+        }
+        const idf = Object.hasOwn(idx.idf, tok) ? idx.idf[tok] : 0;
+        idfSum += idf;
+        hitToks.push({ surface, idf });
+      }
+      if (blockedSelfGuard || idfSum < BREAKOUT_MIN_IDF) continue;
+      hitToks.sort((a, b) => b.idf - a.idf);
+      x.strongHit = true;
+      const label = hitToks.slice(0, 3).map((h) => h.surface).join(' + ');
+      if (label && !x.matched.includes(label)) x.matched.push(label);
+    }
+  }
+
   // Score agent-extracted mechanism hypotheses (`concepts`) when provided. Each concept slot
   // resolves to at most one best-matching catalog term so partial sub-phrases never spray off-domain bystanders.
   let activeConcepts = 0;
@@ -786,40 +896,72 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     const docSyntaxGuards = getDocSyntaxGuards();
     const names = getNames();
     let excludedDocs: Set<number> | null = null;
-    if (breakoutText !== request) {
+    if (excludedText) {
       excludedDocs = new Set<number>();
-      const affirmedCuratedDocs = new Set<number>();
-      if (breakoutSeq.length || breakoutText.trim()) {
-        for (const p of collectCandidatePhrases(breakoutSeq)) {
-          if (p.isGeneric) continue;
-          if (p.acronymRe ? !matchesAcronymGuard(breakoutText, p) : !containsPhrase(breakoutSeq, p.seq)) continue;
-          if (p.syntaxRe && !p.syntaxRe.test(breakoutText)) continue;
-          affirmedCuratedDocs.add(p.doc);
-        }
-        for (const [doc] of breakoutSeq.length ? synonymHits(idx, breakoutSeq) : new Map<number, string>()) {
-          affirmedCuratedDocs.add(doc);
-        }
-      }
+      // Build affirmed-qualified docs first so an affirmed mechanism is never suppressed by an unrelated excluded clause.
+      const affirmedQualifiedDocs = new Set<number>();
+      const hasAffirmedCurated = scored.some((x) => x.curatedHit);
       for (let doc = 0; doc < TERMS.length; doc++) {
-        if (affirmedCuratedDocs.has(doc)) continue;
-        if (scored[doc].curatedHit) {
-          excludedDocs.add(doc);
+        const x = scored[doc];
+        if (x.strongHit) {
+          affirmedQualifiedDocs.add(doc);
           continue;
         }
-        const fullB = bm.get(doc);
-        if (
-          fullB &&
-          bm25MatchedCount(fullB) >= 2 &&
-          bm25MatchedCount(breakoutBm.get(doc)) === 0 &&
-          (fullB.fieldMask & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) !== 0
-        ) {
-          excludedDocs.add(doc);
+        if (x.genericStems.size > 0) {
+          const b = breakoutBm.get(doc);
+          const hasIdOrTrig = ((b?.fieldMask ?? 0) & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) !== 0;
+          const m = bm25MatchedCount(b);
+          const s = b?.score ?? 0;
+          if (
+            hasIdOrTrig &&
+            ((x.genericStems.size >= 2 && m >= MULTI_GENERIC_MIN_TOKENS && s >= MULTI_GENERIC_MIN_SCORE) ||
+              (hasAffirmedCurated && m >= GENERIC_CORROBORATE_MIN_TOKENS && s >= GENERIC_CORROBORATE_MIN_SCORE))
+          ) {
+            affirmedQualifiedDocs.add(doc);
+          }
         }
+      }
+
+      // Now score the rejected clauses directly: any mechanism evidenced in `excludedText` and not
+      // independently qualified in `breakoutText` is excluded.
+      const excludedSeq = tokens(excludedText).map(resolveToken);
+      for (const p of collectCandidatePhrases(excludedSeq)) {
+        if (affirmedQualifiedDocs.has(p.doc)) continue;
+        if (phraseMatches(p, excludedText, excludedSeq)) excludedDocs.add(p.doc);
+      }
+      for (const [doc] of excludedSeq.length ? synonymHits(idx, excludedSeq) : new Map<number, string>()) {
+        if (!affirmedQualifiedDocs.has(doc)) excludedDocs.add(doc);
+      }
+      const excludedTokens = buildBmTokens(excludedText);
+      const excludedBm = excludedTokens.length ? bm25f(idx, excludedTokens) : new Map();
+      for (const [doc, exB] of excludedBm) {
+        if (affirmedQualifiedDocs.has(doc) || excludedDocs.has(doc)) continue;
+        if ((exB.fieldMask & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) === 0) continue;
+        if (bm25MatchedCount(exB) < 2) continue;
+        const selfGuards = docAcronymGuards.get(doc);
+        const selfSyntaxGuards = docSyntaxGuards.get(doc);
+        const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(doc);
+        let validHits = 0;
+        let blocked = false;
+        for (let i = 0; i < excludedTokens.length; i++) {
+          const bit = i < 30 ? 1 << i : 0;
+          const hit = bit ? Boolean(exB.wordMask & bit) : Boolean(exB.extraWords?.has(i));
+          if (!hit) continue;
+          const { tok } = excludedTokens[i];
+          const aGuard = selfGuards?.get(tok);
+          if (aGuard && !matchesAcronymGuard(excludedText, aGuard)) {
+            blocked = true;
+            break;
+          }
+          const sGuard = selfSyntaxGuards?.get(tok);
+          if (sGuard && !sGuard.test(excludedText) && !nonSyntaxStems?.has(tok)) continue;
+          validHits++;
+        }
+        if (!blocked && validHits >= 2) excludedDocs.add(doc);
       }
     }
 
     for (const variants of conceptSlots.values()) {
-      let slotValid = false;
       let slotWinnerDoc = -1;
       let slotWinnerDelta = 0;
       let slotWinnerLabel = '';
@@ -833,12 +975,11 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         if (!pq.normalized || !pq.words.length) continue;
         const cWordStems = pq.words.map(resolveToken);
         const cSeq = tokens(affirmedConcept).map(resolveToken);
-        slotValid = true;
-        // Purely generic 1-word or multi-word idioms ("data", "one row per", "active customers") never solo-qualify a concept.
+        // Purely generic 1-word (non-acronym) or multi-word idioms ("data", "one row per", "active customers") never solo-qualify a concept.
         if (
-          (cSeq.length === 1 && GENERIC_SINGLE_WORD_TRIGGERS.has(cSeq[0])) ||
           (cSeq.length > 1 && GENERIC_MULTI_WORD_TRIGGERS.has(cSeq.join(' '))) ||
-          GENERIC_MULTI_WORD_TRIGGERS.has(cWordStems.join(' '))
+          GENERIC_MULTI_WORD_TRIGGERS.has(cWordStems.join(' ')) ||
+          (cSeq.length === 1 && !/[A-Z]/.test(affirmedConcept) && GENERIC_SINGLE_WORD_TRIGGERS.has(cSeq[0]))
         ) {
           continue;
         }
@@ -852,14 +993,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         const curatedByDoc = new Map<number, { boost: number; label: string }>();
         for (const p of collectCandidatePhrases(cSeq)) {
           if (p.isGeneric) continue;
-          if (p.acronymRe) {
-            if (!matchesAcronymGuard(affirmedConcept, p) && !(containsPhrase(cSeq, p.seq) && matchesAcronymGuard(cContextText, p))) {
-              continue;
-            }
-          } else if (!containsPhrase(cSeq, p.seq)) {
-            continue;
-          }
-          if (p.syntaxRe && !p.syntaxRe.test(affirmedConcept)) continue;
+          if (!phraseMatches(p, affirmedConcept, cSeq, cContextText)) continue;
           const boost = (p.kind === 0 ? W_TRIGGER : W_AKA) * (1 + 0.35 * (p.seq.length - 1));
           const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
           const prev = curatedByDoc.get(p.doc);
@@ -900,14 +1034,13 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         // Single-word concepts never use searchIndex rescue (real 1-token terms/aliases/synonyms already match curatedByDoc,
         // avoiding leading-title-word acronym boosts like "data" -> data-mesh or "part" -> part-to-whole).
         if (pq.words.length < 2) continue;
-        if (GENERIC_MULTI_WORD_TRIGGERS.has(cWordStems.join(' '))) continue;
         const top1 = hits[0];
         if (!top1 || top1.fuzzy) continue;
         const cBmTokens = buildBmTokens(affirmedConcept);
         const cBm = cBmTokens.length ? bm25f(idx, cBmTokens) : new Map();
         const b1 = cBm.get(top1.doc);
-        let mc = bm25MatchedCount(b1);
-        let idCount = bm25IdentityCount(b1);
+        const mc = bm25MatchedCount(b1);
+        const idCount = bm25IdentityCount(b1);
         const selfAcronymGuards = docAcronymGuards.get(top1.doc);
         const selfSyntaxGuards = docSyntaxGuards.get(top1.doc);
         const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(top1.doc);
@@ -924,8 +1057,8 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
           }
           const sGuard = selfSyntaxGuards?.get(tok);
           if (sGuard && !sGuard.test(affirmedConcept) && !nonSyntaxStems?.has(tok)) {
-            mc--;
-            if (bit && ((b1?.identityWordMask ?? 0) & bit) !== 0) idCount--;
+            blockedGuard = true;
+            break;
           }
         }
         if (blockedGuard) continue;
@@ -954,8 +1087,8 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
       if (slotWinnerDoc >= 0 && excludedDocs?.has(slotWinnerDoc)) {
         continue;
       }
-      if (slotValid) activeConcepts++;
       if (slotWinnerDoc >= 0) {
+        activeConcepts++;
         const x = scored[slotWinnerDoc];
         x.s += slotWinnerDelta;
         if (!x.matched.includes(slotWinnerLabel)) x.matched.push(slotWinnerLabel);
@@ -965,60 +1098,6 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     }
   }
   const includeCompanions = opts.includeCompanions ?? activeConcepts === 0;
-
-  // Calibrated BM25F breakout: when natural symptom prose shares no verbatim trigger/synonym
-  // substring, promote a doc ONLY if it spikes cleanly above the uncensored catalog background
-  // on multiple high-IDF affirmed tokens hitting both identity (term/aka) and signal (trigger/short/anti) fields.
-  if (breakoutTokens.length >= BREAKOUT_MIN_TOKENS && breakoutBm.size > 0) {
-    const docAcronymGuards = getDocAcronymGuards();
-    // Track uncensored top-5 BM25F scores in O(N) so lone spikes and clear leaders always see their true baseline.
-    const top5: Array<{ doc: number; score: number }> = [];
-    for (const [doc, v] of breakoutBm) {
-      if (top5.length < 5 || v.score > top5[top5.length - 1].score || (v.score === top5[top5.length - 1].score && doc < top5[top5.length - 1].doc)) {
-        top5.push({ doc, score: v.score });
-        top5.sort((a, b) => b.score - a.score || a.doc - b.doc);
-        if (top5.length > 5) top5.pop();
-      }
-    }
-    const runnerUp = top5[1]?.score ?? 0;
-    const fifth = top5[4]?.score ?? 0;
-    for (let rank = 0; rank < Math.min(2, top5.length); rank++) {
-      const { doc, score } = top5[rank];
-      if (score < BREAKOUT_MIN_SCORE) break;
-      const x = scored[doc];
-      if (x.strongHit) continue;
-      const v = breakoutBm.get(doc)!;
-      if ((v.fieldMask & BM25_IDENTITY_FIELD_MASK) === 0 || (v.fieldMask & BM25_SIGNAL_FIELD_MASK) === 0) continue;
-      if (bm25MatchedCount(v) < BREAKOUT_MIN_TOKENS) continue;
-      const peaksOverPack =
-        (rank === 0 && (runnerUp === 0 || score >= runnerUp * BREAKOUT_RUNNER_UP_RATIO)) ||
-        (fifth > 0 && score >= fifth * BREAKOUT_FIFTH_RATIO);
-      if (!peaksOverPack) continue;
-      const selfGuards = docAcronymGuards.get(doc);
-      let blockedSelfAcronym = false;
-      let idfSum = 0;
-      const hitToks: Array<{ surface: string; idf: number }> = [];
-      for (let i = 0; i < breakoutTokens.length; i++) {
-        const bit = i < 30 ? 1 << i : 0;
-        const hit = bit ? Boolean(v.wordMask & bit) : Boolean(v.extraWords?.has(i));
-        if (!hit) continue;
-        const { tok, surface } = breakoutTokens[i];
-        const guard = selfGuards?.get(tok);
-        if (guard && !matchesAcronymGuard(breakoutText, guard)) {
-          blockedSelfAcronym = true;
-          break;
-        }
-        const idf = Object.hasOwn(idx.idf, tok) ? idx.idf[tok] : 0;
-        idfSum += idf;
-        hitToks.push({ surface, idf });
-      }
-      if (blockedSelfAcronym || idfSum < BREAKOUT_MIN_IDF) continue;
-      hitToks.sort((a, b) => b.idf - a.idf);
-      x.strongHit = true;
-      const label = hitToks.slice(0, 3).map((h) => h.surface).join(' + ');
-      if (label && !x.matched.includes(label)) x.matched.push(label);
-    }
-  }
 
   // Only terms with at least one non-generic curated phrase / alias / symptom / BM25F-breakout hit
   // qualify directly; generic-only triggers qualify when either (a) corroborated by a curated domain

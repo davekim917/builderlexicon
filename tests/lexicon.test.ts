@@ -249,10 +249,20 @@ describe('reframeRequest', () => {
         concepts: ['floating point rounding errors'],
       }).recommendedTerms,
     ).toEqual([]);
+    expect(
+      reframeRequest('Implement money transfers. Floating point rounding is out of scope.', {
+        concepts: ['floating point rounding errors'],
+      }).recommendedTerms,
+    ).toEqual([]);
+    expect(
+      reframeRequest('LATE is out of scope.', {
+        concepts: ['local average treatment effect'],
+      }).recommendedTerms,
+    ).toEqual([]);
 
-    // When every supplied concept is negated or excluded, request-only companion expansion stays intact.
+    // When every supplied concept is negated, generic, or excluded, request-only companion expansion stays intact.
     const allFiltered = reframeRequest('Implement keyset pagination with retries.', {
-      concepts: ['not fanout join'],
+      concepts: ['not fanout join', 'one row per'],
     }).recommendedTerms.map((t) => t.slug);
     expect(allFiltered).toEqual(reframeRequest('Implement keyset pagination with retries.').recommendedTerms.map((t) => t.slug));
   });
@@ -261,12 +271,22 @@ describe('reframeRequest', () => {
     expect(reframeRequest('Count the replacement parts needed for 12 bottle assemblies').recommendedTerms).toEqual([]);
     expect(reframeRequest('Expand the abbreviation list in our plain text glossary').recommendedTerms).toEqual([]);
     expect(reframeRequest('Expand (all) acronyms in the text.').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Expand (all) scheduler instances in the file list.').recommendedTerms).toEqual([]);
+    expect(
+      reframeRequest('Please help with this.', {
+        concepts: ['expand (all) scheduler instances'],
+      }).recommendedTerms,
+    ).toEqual([]);
     expect(reframeRequest('Please expand (see below) the summary paragraph.').recommendedTerms).toEqual([]);
     expect(reframeRequest('Give me the daily closing total, one row per day, oldest first').recommendedTerms).toEqual([]);
     expect(reframeRequest('Ship three cardboard packages before the holiday window closes').recommendedTerms).toEqual([]);
     expect(reframeRequest('The daily report arrived late yesterday').recommendedTerms).toEqual([]);
 
-    // Slash-separated acronyms on raw text still match both terms, and real ::part / expand() syntax still grounds cleanly.
+    // Uppercase LATE and slash-separated acronyms on raw text still match, and real ::part / expand() syntax grounds cleanly.
+    expect(reframeRequest('Estimate LATE').recommendedTerms.map((t) => t.slug)).toContain('local-average-treatment-effect');
+    expect(reframeRequest('Please help with this.', { concepts: ['LATE'] }).recommendedTerms.map((t) => t.slug)).toEqual([
+      'local-average-treatment-effect',
+    ]);
     expect(reframeRequest('Compare DiD/IV for the analysis.').recommendedTerms.map((t) => t.slug)).toEqual(
       expect.arrayContaining(['difference-in-differences', 'instrumental-variables']),
     );
@@ -276,9 +296,9 @@ describe('reframeRequest', () => {
     expect(reframeRequest('Fan out per-partition tasks in Airflow using expand()').recommendedTerms.map((t) => t.slug)).toContain(
       'dynamic-task-mapping',
     );
-    expect(reframeRequest('Fan out tasks in Airflow using task.expand(day=dates)').recommendedTerms.map((t) => t.slug)).toContain(
-      'dynamic-task-mapping',
-    );
+    const dottedExpand = reframeRequest('Use task.expand(day=dates) in the workflow.');
+    expect(dottedExpand.recommendedTerms.map((t) => t.slug)).toContain('dynamic-task-mapping');
+    expect(dottedExpand.recommendedTerms.find((t) => t.slug === 'dynamic-task-mapping')?.matched).toContain('expand()');
 
     // sharpenSpec mention detection likewise requires ::part / expand() call syntax instead of matching parenthetical prose.
     const plainAudit = sharpenSpec('Break the migration script into three sequential parts and expand (all) the README examples.');
