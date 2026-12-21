@@ -319,26 +319,49 @@ describe('reframeRequest', () => {
       'Use DiD. Do not use IV.',
       'Use DiD\nDo not use IV.',
       'Do not use IV\nUse DiD.',
+      'Use DiD\ndo not use IV.',
+      'Do not use IV\nuse DiD.',
+      '- Use DiD\n- Do not use IV.',
+      'Use DiD instead\nof IV.',
       'Use DiD, IV is out of scope.',
       'Use DiD, you must not use IV.',
       "We will use DiD but won't use IV.",
       "Use DiD, we don't need IV.",
       'We should use DiD and should not use IV.',
+      'Use DiD while you must not use IV.',
+      'Use DiD, not IV and not LATE.',
+      'Run DiD, not IV.',
+      'Apply DiD instead of IV.',
+      "Use DiD for the rollout analysis, but skip IV since it's out of scope.",
+      "Use DiD, and skip IV since it's out of scope.",
     ]) {
       expect(reframeRequest(compound, { includeCompanions: false }).recommendedTerms.map((t) => t.slug), compound).toEqual([
         'difference-in-differences',
       ]);
     }
-    expect(reframeRequest('Do not use IV because the instrument is weak.', { includeCompanions: false }).recommendedTerms).toEqual([]);
-    expect(reframeRequest('Do not use\nIV here.', { includeCompanions: false }).recommendedTerms).toEqual([]);
+    expect(
+      reframeRequest("Use DiD for the rollout analysis, but skip IV since it's out of scope.", {
+        concepts: ['difference in differences'],
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['difference-in-differences']);
+    for (const wrappedProhibition of ['Do not use IV because the instrument is weak.', 'Do not use\nIV here.', 'Do not\n  use IV.', 'We must not\n  use IV here.', 'Do not use\r\nIV here.']) {
+      expect(reframeRequest(wrappedProhibition, { includeCompanions: false }).recommendedTerms, wrappedProhibition).toEqual([]);
+    }
     for (const contrastCompound of [
       'Use DiD instead of IV and implement idempotency.',
       'Instead of IV, use DiD and implement idempotency.',
+      'Use DiD instead of IV and focus on idempotency keys.',
     ]) {
       const slugs = reframeRequest(contrastCompound, { includeCompanions: false }).recommendedTerms.map((t) => t.slug);
       expect(slugs, contrastCompound).toEqual(expect.arrayContaining(['difference-in-differences', 'idempotency']));
       expect(slugs, contrastCompound).not.toContain('instrumental-variables');
     }
+    expect(
+      reframeRequest('Instead of using IV, implementing DiD, or estimating LATE, we use a synthetic control.', {
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['synthetic-control']);
     expect(
       reframeRequest('Instead of using IV and implementing DiD, use a date spine.', {
         includeCompanions: false,
@@ -349,6 +372,15 @@ describe('reframeRequest', () => {
         concepts: ['floating point rounding errors'],
       }).recommendedTerms.map((t) => t.slug),
     ).not.toContain('floating-point-vs-numeric-money');
+    // Shared directive-verb vocabulary stays synchronized across prohibition, contrast, comma-not, and conjunction resumption.
+    for (const verb of ['use', 'build', 'implement', 'apply', 'run', 'focus on', 'go with']) {
+      expect(
+        reframeRequest(`${verb[0].toUpperCase()}${verb.slice(1)} DiD instead of IV and ${verb} idempotency keys.`, {
+          includeCompanions: false,
+        }).recommendedTerms.map((t) => t.slug),
+        verb,
+      ).toEqual(expect.arrayContaining(['difference-in-differences', 'idempotency']));
+    }
     for (const absenceReport of [
       'No idempotency key is sent by the client.',
       'No idempotency key persists.',
@@ -356,6 +388,11 @@ describe('reframeRequest', () => {
       'Batching is out of scope, and no idempotency key is sent.',
       'Batching is out of scope, no idempotency key persists.',
       'Do not use batching, and no idempotency key is sent.',
+      'Do not use batching because no idempotency key is sent.',
+      'Do not use batching because we are not using idempotency keys yet.',
+      "We don't use idempotency keys, so retries cause duplicate charges.",
+      'Add checkout retries, not more than one idempotency key per order.',
+      'Add checkout retries, not a single client sends an idempotency key.',
       'Use retries, not using idempotency keys causes duplicates.',
       'Add checkout retries, but not every client sends an idempotency key, so customers get double-charged.',
       'Implement checkout retries and never reuse an idempotency key across orders.',
@@ -572,18 +609,26 @@ describe('sharpenSpec', () => {
     expect(dontUse.coveredTerms.map((c) => c.slug)).not.toContain('prediction-interval');
     expect(dontUse.missingCriticalTerms.map((m) => m.slug)).toEqual(expect.arrayContaining(['walk-forward-validation', 'prediction-interval']));
 
-    // Hard-wrapped mid-sentence newlines preserve negation scope, and leading-contrast compound directives cover both affirmed mechanisms.
-    expect(sharpenSpec('Forecast weekly demand. Walk-forward validation is\nnot used yet.').coveredTerms.map((c) => c.slug)).not.toContain(
-      'walk-forward-validation',
-    );
-    expect(
-      sharpenSpec('Daily revenue model joining orders to order_items. We must never\nuse SELECT DISTINCT to dedupe.').antiPatternFindings.map(
-        (a) => a.slug,
-      ),
-    ).not.toContain('fanout-join');
+    // Hard-wrapped mid-sentence newlines (indented and unindented) preserve negation scope, and leading-contrast compound/gerund lists cover only affirmed mechanisms.
+    for (const wrappedDraft of [
+      'Forecast weekly demand. Walk-forward validation is\nnot used yet.',
+      'Forecast weekly demand. Walk-forward validation is\n  not used yet.',
+    ]) {
+      expect(sharpenSpec(wrappedDraft).coveredTerms.map((c) => c.slug), wrappedDraft).not.toContain('walk-forward-validation');
+    }
+    for (const wrappedDistinct of [
+      'Daily revenue model joining orders to order_items. We must never\nuse SELECT DISTINCT to dedupe.',
+      'Daily revenue model joining orders to order_items. We must never\n  use SELECT DISTINCT to dedupe.',
+    ]) {
+      expect(sharpenSpec(wrappedDistinct).antiPatternFindings.map((a) => a.slug), wrappedDistinct).not.toContain('fanout-join');
+    }
     const leadingCompound = sharpenSpec('Instead of IV, use DiD and implement idempotency.');
     expect(leadingCompound.coveredTerms.map((c) => c.slug)).toEqual(expect.arrayContaining(['difference-in-differences', 'idempotency']));
     expect(leadingCompound.coveredTerms.map((c) => c.slug)).not.toContain('instrumental-variables');
+    const leadingGerundList = sharpenSpec('Instead of using IV, implementing DiD, or estimating LATE, we use a synthetic control.');
+    expect(leadingGerundList.coveredTerms.map((c) => c.slug)).toContain('synthetic-control');
+    expect(leadingGerundList.coveredTerms.map((c) => c.slug)).not.toContain('difference-in-differences');
+    expect(leadingGerundList.coveredTerms.map((c) => c.slug)).not.toContain('local-average-treatment-effect');
   });
 
   it('fires while(not done) without suppressing sibling signatures, keeps "never while(true)" suppressed, and scopes walk-forward anti-patterns out of A/B tests', () => {

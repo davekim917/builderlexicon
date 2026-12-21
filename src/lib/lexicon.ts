@@ -607,38 +607,52 @@ const GENERIC_MULTI_WORD_TRIGGERS = new Set(
 const EXPLICIT_OUT_OF_SCOPE_RE =
   /\b(?:(?:we|i|this|project|app|system|scope)(?:\s+(?:are|am|is)|['’](?:re|m|s))?\s+(?:not|aren['’]?t|isn['’]?t)\s+(?:building|needing|forecasting|modeling)\b|no\s+need\s+for\b|(?:we|i|you)\s+don['’]?t\s+need\b|doesn['’]?t\s+need\b|out\s+of\s+scope\b|not\s+interested\s+in\b)/i;
 const ANAPHORIC_OUT_OF_SCOPE_RE = /\b(?:it|that|this)(?:\s+is|['’]s)\s+out\s+of\s+scope\b/i;
+const COORD_CONJ_SRC = '(?:and|but|while|whereas|also)';
 const PROHIBITION_MODAL_NEG_SRC =
   "(?:do\\s+not|don['’]?t|never|must\\s+not|mustn['’]?t|should\\s+not|shouldn['’]?t|will\\s+not|won['’]?t|cannot|can['’]?t)";
-const PROHIBITION_BUILD_VERBS_SRC = '(?:use|build|implement|add|include|apply|introduce|enable|run|rely\\s+on)';
+/** Canonical base-infinitive directive verbs shared across prohibition, contrast, and clause-boundary primitives. */
+export const DIRECTIVE_BASE_VERBS_SRC =
+  '(?:use|build|implement|add|include|apply|introduce|enable|run|rely\\s+on|create|write|design|prefer|choose|switch|migrate|keep|enforce|require|handle|support|make|preserve|route|emit|focus(?:\\s+on)?|stick(?:\\s+(?:to|with))?|go\\s+with)';
 const DIRECTIVE_PROHIBITION_RE = new RegExp(
-  `^(?:(?:and|but|also)\\s+)?(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}\\s+${PROHIBITION_BUILD_VERBS_SRC}\\b|avoid\\s+using\\b)`,
+  `^(?:${COORD_CONJ_SRC}\\s+)?(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}\\s+${DIRECTIVE_BASE_VERBS_SRC}\\b|avoid\\s+using\\b)`,
   'i',
 );
+const FIRST_PERSON_SIMPLE_PRESENT_NEG_RE = new RegExp(
+  `^(?:${COORD_CONJ_SRC}\\s+)?(?:we|i)\\s+(?:do\\s+not|don['’]?t)\\s+`,
+  'i',
+);
+const CONSEQUENCE_TAIL_RE = /\b(?:so(?!\s+far\b)|causing|causes?|resulting\s+in|leading\s+to)\b/i;
 const HEAD_PROHIBITION_RE = new RegExp(
-  `^(?:(?:and|but|also)\\s+)?(?:please\\s+)?(?:${PROHIBITION_MODAL_NEG_SRC}|avoid|forbid|prohibit)\\b`,
+  `^(?:${COORD_CONJ_SRC}\\s+)?(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|avoid|forbid|prohibit)\\b`,
   'i',
 );
 const TRAILING_COMMA_NOT_RAW_RE = /^\s*,\s*not\b/i;
+const COORDINATED_AND_NOT_RE = /^(?:and|or)\s+not\b/i;
 const TRAILING_NOT_EXEMPT_RE =
-  /^not\s+(?:using\b|only\b|every\b|all\b|always\b|each\b|any\b|many\b|most\b|enough\b|yet\b|just\b|necessarily\b)/i;
+  /^not\s+(?:using\b|only\b|every\b|all\b|always\b|each\b|any\b|many\b|most\b|enough\b|yet\b|just\b|necessarily\b|a\s+single\b|(?:more|less|fewer)\s+than\b|at\s+(?:all|least|most)\b|over\b|under\b|exceeding\b)/i;
 const DIRECTIVE_NEGATION_HINT_RE = new RegExp(`\\b(?:${PROHIBITION_MODAL_NEG_SRC}|avoid\\s+using|not)\\b`, 'i');
 const EXCLUDED_BOILERPLATE_RE = new RegExp(
-  `\\b(?:out\\s+of\\s+scope|no\\s+need\\s+for|not\\s+interested\\s+in|avoid\\s+using|${PROHIBITION_MODAL_NEG_SRC}\\s+${PROHIBITION_BUILD_VERBS_SRC}|(?:are|am|is|aren['’]?t|isn['’]?t)\\s+(?:not\\s+)?(?:building|needing|forecasting|modeling))\\b`,
+  `\\b(?:out\\s+of\\s+scope|no\\s+need\\s+for|not\\s+interested\\s+in|avoid\\s+using|${PROHIBITION_MODAL_NEG_SRC}\\s+${DIRECTIVE_BASE_VERBS_SRC}|(?:are|am|is|aren['’]?t|isn['’]?t)\\s+(?:not\\s+)?(?:building|needing|forecasting|modeling))\\b`,
   'gi',
 );
 const EXISTENTIAL_NO_RE = /\bthere(?:\s+(?:is|are|was|were)|['’]s)\s+no\b/i;
 const BREAKOUT_SCOPE_EXCLUSION = new RegExp(`(?:${EXISTENTIAL_NO_RE.source}|${EXPLICIT_OUT_OF_SCOPE_RE.source})`, 'i');
 const EXISTENTIAL_CAUSAL_RE = /\b(?:so(?!\s+far\b)|because|causing|causes?|resulting\s+in|leading\s+to)\b/i;
+const PROHIBITION_RATIONALE_SPLIT = /\s+\b(?:because|since)\b\s+/i;
 const INHERITED_NOR_PART_RE = /^(?:(?:and|or)\s+)?(?:neither|nor)\b/i;
 const CONCEPT_NEGATED_PREFIX_RE = /^(?:(?:and|or)\s+)?(?:no|not|never|neither|nor|without)\b/i;
-const AFFIRMATIVE_AND_TAIL_RE =
-  /\s+\band\b\s+(?!(?:no|not|never|neither|nor)\b)(?=(?:add|build|use|implement|create|write|fix|keep|handle|support|enable|make|enforce|require|we|i)\b|\S+(?:\s+\S+){4,})/i;
+const AFFIRMATIVE_AND_TAIL_RE = new RegExp(
+  `\\s+\\band\\b\\s+(?!(?:no|not|never|neither|nor)\\b)(?=(?:${DIRECTIVE_BASE_VERBS_SRC}|fix|we|i)\\b|\\S+(?:\\s+\\S+){4,})`,
+  'i',
+);
 const SUBCLAUSE_RESCUE_SPLIT =
   /(?:\s+\b(?:but|while|however|whereas)\b\s+|,?\s+\bbecause\b\s+(?=.*\b(?:out\s+of\s+scope|no\s+need\s+for|don['’]?t\s+need|doesn['’]?t\s+need|not\s+(?:building|needing|forecasting|modeling|interested\s+in))\b))/i;
 const DIRECTIVE_COMMA_OUT_OF_SCOPE_SPLIT =
   /,(?=\s+(?!(?:including|such\s+as|like|e\.g\.|i\.e\.|especially|namely|or|nor)\b)[^,]*\b(?:out\s+of\s+scope|no\s+need\s+for|don['’]?t\s+need|doesn['’]?t\s+need|not\s+(?:building|needing|forecasting|modeling|interested\s+in))\b)/i;
-const DIRECTIVE_CONTRAST_RE =
-  /(?:^(?:(?:and|but|then|so|or)\s+)?|\b(?:(?:we|i|you)(?:\s+(?:will|should|must|can|could|would)|['’](?:ll|d))?|let['’]s|please|should|must|could\s+you|can\s+you|would\s+you)\s+)(?:implement|build|use|add|create|write|design|prefer|choose|switch|migrate|want|focus|stick|go\s+with)\b/i;
+const DIRECTIVE_CONTRAST_RE = new RegExp(
+  `(?:^(?:(?:and|but|then|so|or)\\s+)?|\\b(?:(?:we|i|you)(?:\\s+(?:will|should|must|can|could|would)|['’](?:ll|d))?|let['’]s|please|should|must|could\\s+you|can\\s+you|would\\s+you)\\s+)(?:${DIRECTIVE_BASE_VERBS_SRC}|want)\\b`,
+  'i',
+);
 const QUESTION_DIAGNOSTIC_RE = /^\s*(?:why|how\s+come)\b/i;
 
 /**
@@ -670,19 +684,23 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
   const directiveSentences = new Set<number>();
   let prevBreakoutExcludedSentence = -1;
   let prevExplicitOutSentence = -1;
-  const isProhibitedPart = (lowerPart: string) => DIRECTIVE_PROHIBITION_RE.test(lowerPart);
+  let prevCommaContrastSentence = -1;
+  const isProhibitedPart = (lowerPart: string) =>
+    DIRECTIVE_PROHIBITION_RE.test(lowerPart) &&
+    !(FIRST_PERSON_SIMPLE_PRESENT_NEG_RE.test(lowerPart) && CONSEQUENCE_TAIL_RE.test(lowerPart));
+  const isValidNotContrastBody = (notBody: string) =>
+    !TRAILING_NOT_EXEMPT_RE.test(notBody) && !EXISTENTIAL_CAUSAL_RE.test(notBody) && !PROBLEM_FRAME.test(notBody);
   const isTrailingCommaContrast = (rawPart: string, lowerPart: string) =>
-    TRAILING_COMMA_NOT_RAW_RE.test(rawPart) &&
-    !TRAILING_NOT_EXEMPT_RE.test(lowerPart) &&
-    !EXISTENTIAL_CAUSAL_RE.test(lowerPart) &&
-    !PROBLEM_FRAME.test(lowerPart);
+    TRAILING_COMMA_NOT_RAW_RE.test(rawPart) && isValidNotContrastBody(lowerPart);
 
   for (let i = 0; i < clauses.length; i++) {
     const c = clauses[i];
     const prevSameSentence = i > 0 && clauses[i - 1].sentenceIdx === c.sentenceIdx ? clauses[i - 1] : undefined;
     const isSentenceStart = !prevSameSentence;
+    if (isSentenceStart) prevCommaContrastSentence = -1;
     const isQuestionSentence = questionSentences.has(c.sentenceIdx);
     if (c.negatedByContrast) {
+      prevCommaContrastSentence = -1;
       const isLeadingContrast = isSentenceStart;
       const isDirectiveContrast = Boolean(
         prevSameSentence &&
@@ -695,6 +713,14 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
       }
     }
     const cleanLower = c.lower.replace(/^[,;\s]+/, '');
+    if (
+      prevCommaContrastSentence === c.sentenceIdx &&
+      COORDINATED_AND_NOT_RE.test(cleanLower) &&
+      isValidNotContrastBody(cleanLower.replace(/^(?:and|or)\s+/i, ''))
+    ) {
+      excluded.push(c.raw);
+      continue;
+    }
     if (prevBreakoutExcludedSentence === c.sentenceIdx && INHERITED_NOR_PART_RE.test(cleanLower)) {
       if (prevExplicitOutSentence === c.sentenceIdx) excluded.push(c.raw);
       else curatedKept.push(c.raw);
@@ -709,6 +735,7 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
     ) {
       prevBreakoutExcludedSentence = c.sentenceIdx;
       prevExplicitOutSentence = c.sentenceIdx;
+      prevCommaContrastSentence = c.sentenceIdx;
       const parts = c.raw.split(SUBCLAUSE_RESCUE_SPLIT);
       if (parts.length > 1) {
         parts.forEach((part, pIdx) => {
@@ -718,6 +745,7 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
           if (pIdx === 0 || isTrailingCommaContrast(trimmed, lower) || BREAKOUT_SCOPE_EXCLUSION.test(lower) || isProhibitedPart(lower)) {
             excluded.push(trimmed);
           } else {
+            prevCommaContrastSentence = -1;
             curatedKept.push(trimmed);
             breakoutKept.push(trimmed);
           }
@@ -727,6 +755,7 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
       }
       continue;
     }
+    prevCommaContrastSentence = -1;
 
     const hasDirectProhibition = !isQuestionSentence && isProhibitedPart(cleanLower);
     if (!BREAKOUT_SCOPE_EXCLUSION.test(c.lower) && !hasDirectProhibition) {
@@ -740,7 +769,10 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
       continue;
     }
     const isSentenceAnaphoricOut = anaphoricOutSentences.has(c.sentenceIdx);
-    const clauseExplicitOut = hasDirectProhibition || EXPLICIT_OUT_OF_SCOPE_RE.test(c.lower) || isSentenceAnaphoricOut;
+    const clauseExplicitOut =
+      hasDirectProhibition ||
+      EXPLICIT_OUT_OF_SCOPE_RE.test(c.lower) ||
+      (isSentenceAnaphoricOut && EXISTENTIAL_NO_RE.test(c.lower));
     // Existential "there is no X so Y" / "because ..." without explicit out-of-scope language reports a bug, not an exclusion.
     if (!clauseExplicitOut && EXISTENTIAL_NO_RE.test(c.lower) && EXISTENTIAL_CAUSAL_RE.test(c.lower)) {
       prevBreakoutExcludedSentence = -1;
@@ -754,6 +786,9 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
     let parts = EXISTENTIAL_NO_RE.test(c.lower)
       ? c.raw.split(SUBCLAUSE_RESCUE_SPLIT).flatMap((p) => p.split(AFFIRMATIVE_AND_TAIL_RE))
       : c.raw.split(SUBCLAUSE_RESCUE_SPLIT);
+    if (hasDirectProhibition) {
+      parts = parts.flatMap((p) => p.split(PROHIBITION_RATIONALE_SPLIT));
+    }
     if (!isQuestionSentence && !HEAD_PROHIBITION_RE.test(cleanLower) && DIRECTIVE_CONTRAST_RE.test(cleanLower)) {
       parts = parts.flatMap((p) => p.split(DIRECTIVE_COMMA_OUT_OF_SCOPE_SPLIT));
     }
@@ -763,7 +798,10 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
         const trimmed = part.trim();
         const lower = trimmed.toLowerCase().replace(/^[,;\s]+/, '');
         if (!trimmed) continue;
-        const partExplicitOut = isSentenceAnaphoricOut || EXPLICIT_OUT_OF_SCOPE_RE.test(lower) || isProhibitedPart(lower);
+        const partExplicitOut =
+          EXPLICIT_OUT_OF_SCOPE_RE.test(lower) ||
+          isProhibitedPart(lower) ||
+          (isSentenceAnaphoricOut && EXISTENTIAL_NO_RE.test(lower));
         if (partExplicitOut || (prevPartExplicitOut && INHERITED_NOR_PART_RE.test(lower))) {
           prevPartExplicitOut = true;
           prevExplicitOutSentence = c.sentenceIdx;
@@ -823,17 +861,19 @@ const MULTI_GENERIC_MIN_TOKENS = 2;
  */
 export function reframeRequest(request: string, opts: ReframeOptions = {}): ReframeResult {
   const maxTerms = Math.min(12, Math.max(3, Math.floor(opts.maxTerms ?? 6)));
-  // Group up to MAX_CONCEPTS case-insensitive slots while keeping distinct spellings (e.g. ["iv", "IV"])
+  // Group up to MAX_CONCEPTS raw concept entries into case-insensitive slots while keeping distinct spellings (e.g. ["iv", "IV"])
   // within a slot so case-sensitive acronym guards see uppercase variants regardless of input order.
   const conceptSlots = new Map<string, string[]>();
+  let seenRawConcepts = 0;
   for (const raw of opts.concepts ?? []) {
+    if (seenRawConcepts >= MAX_CONCEPTS) break;
+    seenRawConcepts++;
     if (typeof raw !== 'string') continue;
     const trimmed = raw.trim().slice(0, MAX_CONCEPT_CHARS).trim();
     if (trimmed.length < MIN_CONCEPT_CHARS) continue;
     const lowerKey = trimmed.toLowerCase();
     let variants = conceptSlots.get(lowerKey);
     if (!variants) {
-      if (conceptSlots.size >= MAX_CONCEPTS) continue;
       conceptSlots.set(lowerKey, (variants = []));
     }
     if (!variants.includes(trimmed)) variants.push(trimmed);
@@ -1622,13 +1662,50 @@ const NEGATION =
 const SIGNATURE_NEGATION =
   /\b(not|never|avoid|avoids|avoiding|don['’]?t|do not|doesn['’]?t|does not|no longer|without using)\b/i;
 
-const splitSentences = (text: string) =>
-  text.split(
-    /(?:\r?\n\s*\r?\n+|(?<!\b(?:is|are|was|were|be|do|does|did|not|never|must|should|will|can|cannot|don['’]?t|won['’]?t|shouldn['’]?t|use|using|of|for|to|with|in|on|by|and|or|but|a|an|the))\r?\n(?=\s*(?:[-*•]|\d+[.)]|[A-Z]))|(?<=[.!?;\n])\s+)/,
-  );
-const CONTRAST_SPLIT = /\b(?:instead of|rather than)\b/i;
+const LIST_MARKER_PREFIX_RE = /^\s*(?:[-*•]+|\d+[.)])\s+/;
+// Case-sensitive on trailing word so mixed/uppercase acronyms like `DiD` never match auxiliary `did`.
+const DANGLING_WRAP_TAIL_RE =
+  /\b(?:is|are|was|were|be|do|does|did|not|never|must|should|will|would|can|could|cannot|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|shouldn['’]?t|mustn['’]?t|can['’]?t|avoid|instead|rather|no\s+need|out|out\s+of|use|using|build|implement|add|include|apply|introduce|enable|run|rely|of|for|to|with|without|in|on|by|from|into|than|and|or|but|while|whereas|because|since|so|a|an|the)\s*$/;
+
+function splitSentences(rawText: string): string[] {
+  const rawLines = rawText.replace(/\r\n?/g, '\n').split('\n');
+  const logicalLines: string[] = [];
+  for (const rawLine of rawLines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      logicalLines.push('');
+      continue;
+    }
+    const isListItem = LIST_MARKER_PREFIX_RE.test(rawLine);
+    const cleanLine = trimmed.replace(LIST_MARKER_PREFIX_RE, '');
+    const prev = logicalLines.length > 0 ? logicalLines[logicalLines.length - 1] : '';
+    if (!prev) {
+      if (logicalLines.length > 0 && logicalLines[logicalLines.length - 1] === '') logicalLines[logicalLines.length - 1] = cleanLine;
+      else logicalLines.push(cleanLine);
+      continue;
+    }
+    const prevEndsTerminal = /[.!?;:]$/.test(prev);
+    const prevDeCap = prev.slice(0, 1).toLowerCase() + prev.slice(1);
+    const prevIsDangling = !prevEndsTerminal && DANGLING_WRAP_TAIL_RE.test(prevDeCap);
+    const cleanLower = cleanLine.toLowerCase();
+    const startsNewDirectiveOrCap =
+      isListItem ||
+      /^[A-Z]/.test(cleanLine) ||
+      HEAD_PROHIBITION_RE.test(cleanLower) ||
+      DIRECTIVE_CONTRAST_RE.test(cleanLower) ||
+      EXPLICIT_OUT_OF_SCOPE_RE.test(cleanLower);
+    if (!prevEndsTerminal && !isListItem && (prevIsDangling || !startsNewDirectiveOrCap)) {
+      logicalLines[logicalLines.length - 1] = `${prev} ${cleanLine}`;
+    } else {
+      logicalLines.push(cleanLine);
+    }
+  }
+  return logicalLines.filter(Boolean).flatMap((line) => line.split(/(?<=[.!?;])\s+/));
+}
+
+const CONTRAST_SPLIT = /\b(?:instead\s+of|rather\s+than)\b/i;
 const CLAUSE_SPLIT = new RegExp(
-  `(?=\\b(?:and|but|while|whereas)\\s+(?:(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|does\\s+not|doesn['’]?t|didn['’]?t|did\\s+not|no|not|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t)|(?:(?:we|i|you|let['’]s|please)\\s+)?(?:use|using|build|building|implement|implementing|add|adding|create|creating|write|writing|design|prefer|choose|switch|migrate|keep|enforce|require|handle|support|enable|make)|we|it|they|i|pre-?aggregat\\w*)\\b|\\bso\\s+(?:that\\s+)?(?:(?:[a-z0-9_-]+\\s+){0,2})(?:no|not|never|do\\s+not|does\\s+not|don['’]?t|doesn['’]?t|won['’]?t|will\\s+not|no\\s+longer)\\b|\\bto\\s+avoid\\b|\\b(?:without|lacking|with\\s+no)\\b|,\\s+(?:(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|does\\s+not|doesn['’]?t|didn['’]?t|did\\s+not|no|not|without|lack|lacks|lacking|missing|avoid\\s+using)|(?:(?:and|but|so|then)\\s+)?(?:(?:we|i|you|let['’]s|please)\\s+)?(?:use|using|build|implement|add|create|write|design|prefer|choose|switch|migrate|keep|enforce|require|handle|support|enable|make))\\b)`,
+  `(?=\\b(?:and|but|while|whereas)\\s+(?:(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|does\\s+not|doesn['’]?t|didn['’]?t|did\\s+not|no|not|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|skip|skipping|omit|omitting|drop|dropping|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t)|(?:(?:we|i|you|let['’]s|please)\\s+)?(?:${DIRECTIVE_BASE_VERBS_SRC}|using|building|implementing|adding|creating|writing)|we|it|they|i|pre-?aggregat\\w*)\\b|\\bso\\s+(?:that\\s+)?(?:(?:[a-z0-9_-]+\\s+){0,2})(?:no|not|never|do\\s+not|does\\s+not|don['’]?t|doesn['’]?t|won['’]?t|will\\s+not|no\\s+longer)\\b|\\bto\\s+avoid\\b|\\b(?:without|lacking|with\\s+no)\\b|,\\s+(?:(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|does\\s+not|doesn['’]?t|didn['’]?t|did\\s+not|no|not|without|lack|lacks|lacking|missing|avoid\\s+using)|(?:(?:and|but|so|then)\\s+)?(?:(?:we|i|you|let['’]s|please)\\s+)?${DIRECTIVE_BASE_VERBS_SRC})\\b)`,
   'i',
 );
 
@@ -1642,10 +1719,18 @@ const PROBLEM_FRAME =
 /** Prohibitions before a "without X" / "no X" clause flip it into a positive rule ("never serve without coalescing"). */
 const PROHIBITION_PREFIX = /\b(never|don['’]?t|do not|must not|cannot|can't|avoid|forbid|prohibit)\b/i;
 
-const POSITIVE_COMMA_RESUME =
-  /,\s+(?=(?:we|it|they|i|our|the|this|outputting|use|using|build|building|implement|implementing|create|creating|write|writing|design|prefer|choose|switch|migrate|focus|stick|go\s+with|with|which|while|enforce|enforcing|emit|emitting|handle|handling|keep|keeping|preserve|preserving|route|routing|add|adding|require|requiring)\b|and\s+(?:we|use|using|build|implement|handle|handling|emit|emitting|enforce|enforcing|preserve|preserving|route|routing|add|adding)\b)/i;
-const POSITIVE_CONJUNCTION_RESUME =
-  /\s+(?=\b(?:and|but|while|whereas)\s+(?:(?:we|i|you)\s+(?:are|am|['’]re|['’]m)\s+(?:using|building|implementing)|(?:(?:we|i|you|let['’]s|please)\s+)?(?:use|build|implement|add|create|write|design|prefer|choose|switch|migrate|keep|enforce|require|handle|support|enable|make))\b)/i;
+const POSITIVE_LEADING_COMMA_RESUME = new RegExp(
+  `,\\s+(?=(?:we|it|they|i|our|the|this|with|which|while|${DIRECTIVE_BASE_VERBS_SRC})\\b|(?:and|so|then)\\s+(?:(?:we|i|you|let['’]s|please)\\s+)?${DIRECTIVE_BASE_VERBS_SRC}\\b)`,
+  'i',
+);
+const POSITIVE_MID_COMMA_RESUME = new RegExp(
+  `,\\s+(?=(?:we|it|they|i|our|the|this|outputting|using|with|which|while|enforcing|emitting|handling|keeping|preserving|routing|adding|requiring|${DIRECTIVE_BASE_VERBS_SRC})\\b|(?:and|so|then)\\s+(?:(?:we|i|you|let['’]s|please)\\s+)?(?:${DIRECTIVE_BASE_VERBS_SRC}|using|handling|emitting|enforcing|preserving|routing|adding)\\b)`,
+  'i',
+);
+const POSITIVE_CONJUNCTION_RESUME = new RegExp(
+  `\\s+(?=\\b(?:and|but|while|whereas)\\s+(?:(?:we|i|you)\\s+(?:are|am|['’]re|['’]m)\\s+(?:using|building|implementing)|(?:(?:we|i|you|let['’]s|please)\\s+)?${DIRECTIVE_BASE_VERBS_SRC})\\b)`,
+  'i',
+);
 
 interface Clause {
   raw: string;
@@ -1682,10 +1767,10 @@ function splitClauses(rawText: string): Clause[] {
       }
       // "Instead of A, B, or C, we use D", "X rather than Y, enforce Z", or "Use A instead of B and implement C":
       // resume positive polarity at the earliest subject/verb comma or affirmative directive conjunction.
-      const commaResumeIdx = p.search(POSITIVE_COMMA_RESUME);
+      const isLeadingContrast = contrastParts[0].trim() === '';
+      const commaResumeIdx = p.search(isLeadingContrast ? POSITIVE_LEADING_COMMA_RESUME : POSITIVE_MID_COMMA_RESUME);
       const conjResumeIdx = p.search(POSITIVE_CONJUNCTION_RESUME);
-      const leadingFirstComma =
-        contrastParts[0].trim() === '' && commaResumeIdx < 0 ? p.indexOf(',') : -1;
+      const leadingFirstComma = isLeadingContrast && commaResumeIdx < 0 ? p.indexOf(',') : -1;
       const effectiveCommaIdx = commaResumeIdx >= 0 ? commaResumeIdx : leadingFirstComma;
       let splitIdx = -1;
       let skipComma = false;
