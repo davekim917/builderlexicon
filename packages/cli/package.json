@@ -30,7 +30,7 @@
   "type": "module",
   "bin": {
     "builderlexicon": "bin/builderlexicon.mjs",
-    "blex": "bin/builderlexicon.mjs"
+    "blexi": "bin/builderlexicon.mjs"
   },
   "files": [
     "bin/builderlexicon.mjs"
