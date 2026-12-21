@@ -330,8 +330,15 @@ describe('reframeRequest', () => {
       'We should use DiD and should not use IV.',
       'Use DiD while you must not use IV.',
       'Use DiD and not IV.',
+      'Use DiD or not IV.',
+      'Use DiD or not `IV`.',
+      'Use DiD or not (IV).',
+      'Use DiD or not ::part.',
       'Use DiD, or not IV.',
       'Use DiD\nand not IV.',
+      'Use DiD. Not modeling IV.',
+      'Use DiD. We are not building IV.',
+      'Do not use IV\nor\nuse DiD.',
       'Use DiD, not IV and not LATE.',
       'Use DiD, not IV, because the instrument is weak.',
       "We don't use IV, so use DiD.",
@@ -362,11 +369,17 @@ describe('reframeRequest', () => {
       'Do not use IV because we tried it and we found IV unreliable.',
       'Do not use IV since the IV assumptions fail.',
       "Do not use DiD because parallel trends don't hold.",
+      'Do not use DiD because the parallel trends assumption failed.',
+      'Do not use DiD because the parallel trends assumption is failing.',
+      'Do not use DiD because parallel trends were tested and failed.',
       "Do not use DiD because we checked and we know parallel trends don't hold.",
+      'Not building a date spine.',
+      "We're not building a date spine.",
       'There is no idempotency key, but it is out of scope.',
       "There is no idempotency key, but it's out of scope.",
       "There is no idempotency key, and it's out of scope.",
       "We don't use IV, and the backfill is so slow.",
+      "We don't use IV, and the backfill is so expensive.",
       'IV is out of scope.',
       'IV is out\nof scope.',
       'IV is out\r\n  of scope.',
@@ -392,6 +405,8 @@ describe('reframeRequest', () => {
       const prohibitedConcepts: string[] = [];
       if (/\b(?:IV|instrumental)\b/.test(wrappedProhibition)) prohibitedConcepts.push('IV');
       if (/\bDiD\b/.test(wrappedProhibition)) prohibitedConcepts.push('DiD');
+      if (/\bparallel trends\b/i.test(wrappedProhibition)) prohibitedConcepts.push('parallel trends');
+      if (/\bdate spine\b/i.test(wrappedProhibition)) prohibitedConcepts.push('date spine');
       if (/\bLATE\b/.test(wrappedProhibition)) prohibitedConcepts.push('LATE');
       if (/\bidempotency\b/i.test(wrappedProhibition)) prohibitedConcepts.push('idempotency');
       expect(
@@ -409,11 +424,23 @@ describe('reframeRequest', () => {
         wrappedContrastDid,
       ).toEqual(['difference-in-differences']);
     }
-    expect(
-      reframeRequest('Use DiD instead of IV, using event-study plots or placebo tests.', {
+    for (const resumedContrast of [
+      ['Instead of IV, the team uses synthetic control, and we add placebo tests.', ['synthetic-control', 'parallel-trends-assumption']],
+      ['Instead of IV, synthetic control is used, and placebo tests run, too.', ['synthetic-control', 'parallel-trends-assumption']],
+      ['Use DiD instead of IV, the parallel trends assumption is checked.', ['difference-in-differences', 'parallel-trends-assumption']],
+      ['Use DiD instead of IV, using event-study plots or placebo tests.', ['difference-in-differences', 'parallel-trends-assumption']],
+    ] as const) {
+      const slugs = reframeRequest(resumedContrast[0], {
+        concepts: ['IV', ...resumedContrast[1]],
         includeCompanions: false,
-      }).recommendedTerms.map((t) => t.slug),
-    ).toEqual(expect.arrayContaining(['difference-in-differences', 'parallel-trends-assumption']));
+      }).recommendedTerms.map((t) => t.slug);
+      expect(slugs, resumedContrast[0]).toEqual(expect.arrayContaining([...resumedContrast[1]]));
+      expect(slugs, resumedContrast[0]).not.toContain('instrumental-variables');
+    }
+    // Linear O(N) contrast comma scanner: 60+ comma segments complete in < 5 ms with zero backtracking explosion.
+    const t0 = performance.now();
+    reframeRequest(`Instead of ${Array.from({ length: 65 }, (_, k) => (k === 1 ? 'the x' : 'x')).join(', ')}.`);
+    expect(performance.now() - t0).toBeLessThan(20);
     for (const contrastCompound of [
       'Use DiD instead of IV and implement idempotency.',
       'Instead of IV, use DiD and implement idempotency.',
@@ -428,6 +455,7 @@ describe('reframeRequest', () => {
       'Instead of using IV, implementing DiD, or estimating LATE, we use a synthetic control.',
       'Use a synthetic control instead of using IV, using DiD, or estimating LATE.',
       'Use a synthetic control instead of IV, using DiD, or estimating LATE.',
+      'Use a synthetic control instead of IV, using DiD, using LATE, or estimating ATE.',
       'Use a synthetic control instead of IV, DiD, or LATE.',
       'Use a synthetic control instead of the IV estimator, the DiD estimator, or LATE.',
       'Instead of the IV estimator, the DiD estimator, or LATE, use a synthetic control.',
@@ -521,12 +549,21 @@ describe('reframeRequest', () => {
       'Batching is out of scope, and no idempotency key is sent.',
       'Batching is out of scope, no idempotency key persists.',
       'Do not use batching, and no idempotency key is sent.',
+      'Do not use batching\nno idempotency key is sent.',
+      'Do not use batching\nNo idempotency key is sent.',
+      'Do not use batching\nwe are not using idempotency keys yet.',
+      "don't use IV\nretries double charge customers",
+      'Use DiD instead of IV\nidempotency keys are missing on retries',
       'Do not use batching because no idempotency key is sent.',
       'Do not use automatic retries because no idempotency key is sent.',
       'Do not use automatic retries because idempotency keys fail to dedupe.',
       'Do not use batching because we are not using idempotency keys yet.',
       "We don't use idempotency keys, causing duplicate charges.",
       "We don't use idempotency keys, causing duplicate charges, so add logging.",
+      "We don't use idempotency keys, so requests are processed twice.",
+      "We don't use idempotency keys, so new requests are processed twice.",
+      "We don't use idempotency keys, so many requests are processed twice.",
+      "We don't use idempotency keys, so late retries double-charge customers.",
       "We don't use idempotency keys, so retries cause duplicate charges.",
       "We don't use idempotency keys, so we keep double-charging customers on retries.",
       "We don't use idempotency keys, so we run into duplicate charges.",
@@ -776,6 +813,7 @@ describe('sharpenSpec', () => {
       'Instead of using IV, implementing DiD, or estimating LATE, we use a synthetic control.',
       'Use a synthetic control instead of using IV, using DiD, or estimating LATE.',
       'Use a synthetic control instead of IV, using DiD, or estimating LATE.',
+      'Use a synthetic control instead of IV, using DiD, using LATE, or estimating ATE.',
       'Use a synthetic control instead of the IV estimator, the DiD estimator, or LATE.',
       'Instead of the IV estimator, the DiD estimator, or LATE, use a synthetic control.',
       'Use a synthetic control rather than the IV estimator, the DiD estimator, or LATE.',
@@ -785,11 +823,13 @@ describe('sharpenSpec', () => {
       expect(res.coveredTerms.map((c) => c.slug), gerundSpec).not.toContain('difference-in-differences');
       expect(res.coveredTerms.map((c) => c.slug), gerundSpec).not.toContain('local-average-treatment-effect');
       expect(res.coveredTerms.map((c) => c.slug), gerundSpec).not.toContain('instrumental-variables');
+      expect(res.coveredTerms.map((c) => c.slug), gerundSpec).not.toContain('average-treatment-effect');
     }
-    for (const coordNotSpec of ['Use DiD and not IV.', 'Use DiD, or not IV.']) {
+    for (const coordNotSpec of ['Use DiD and not IV.', 'Use DiD, or not IV.', 'Use DiD or not `IV`.', 'Use DiD or not (IV).', 'Use DiD or not ::part.']) {
       const res = sharpenSpec(coordNotSpec);
       expect(res.coveredTerms.map((c) => c.slug), coordNotSpec).toContain('difference-in-differences');
       expect(res.coveredTerms.map((c) => c.slug), coordNotSpec).not.toContain('instrumental-variables');
+      expect(res.coveredTerms.map((c) => c.slug), coordNotSpec).not.toContain('shadow-dom-style-encapsulation');
     }
     expect(
       sharpenSpec('Forecast weekly demand. Keep walk-forward validation whether or not seasonality is strong.').coveredTerms.map((c) => c.slug),
@@ -800,10 +840,13 @@ describe('sharpenSpec', () => {
     for (const emptyWrappedAudit of ['Do not use IV,\n  DiD, or LATE.', 'Do not use IV\nor DiD.', 'IV is out\nof scope.', 'IV is out\r\n  of scope.']) {
       expect(sharpenSpec(emptyWrappedAudit).coveredTerms, emptyWrappedAudit).toEqual([]);
     }
-    const lowercaseSql = sharpenSpec(
+    for (const sqlDraft of [
       'select distinct o.order_id, o.amount\nfrom orders o\nleft join order_items i on i.order_id = o.order_id\nwhere o.status is not null',
-    );
-    expect(lowercaseSql.antiPatternFindings.map((a) => a.slug)).toContain('fanout-join');
+      'Do not use offset pagination\nselect distinct o.order_id, o.amount\nfrom orders o\nleft join order_items i on i.order_id = o.order_id\nwhere o.status is not null',
+      'Do not use offset pagination\r\nselect distinct o.order_id, o.amount\r\nfrom orders o\r\nleft join order_items i on i.order_id = o.order_id\r\nwhere o.status is not null',
+    ]) {
+      expect(sharpenSpec(sqlDraft).antiPatternFindings.map((a) => a.slug), sqlDraft).toContain('fanout-join');
+    }
   });
 
   it('fires while(not done) without suppressing sibling signatures, keeps "never while(true)" suppressed, and scopes walk-forward anti-patterns out of A/B tests', () => {

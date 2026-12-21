@@ -624,7 +624,7 @@ const GENERIC_MULTI_WORD_TRIGGERS = new Set(
  * out of scope, or rejected via a leading/directive contrast.
  */
 const EXPLICIT_OUT_OF_SCOPE_RE =
-  /\b(?:(?:we|i|this|project|app|system|scope)(?:\s+(?:are|am|is)|['’](?:re|m|s))?\s+(?:not|aren['’]?t|isn['’]?t)\s+(?:building|needing|forecasting|modeling)\b|no\s+need\s+for\b|(?:we|i|you)\s+don['’]?t\s+need\b|doesn['’]?t\s+need\b|out\s+of\s+scope\b|not\s+interested\s+in\b)/i;
+  /(?:(?:^|,\s*)not\s+(?:building|needing|forecasting|modeling)\b|\b(?:(?:we|i|this|project|app|system|scope)(?:\s+(?:are|am|is)|['’](?:re|m|s))?\s+(?:not|aren['’]?t|isn['’]?t)\s+(?:building|needing|forecasting|modeling)\b|no\s+need\s+for\b|(?:we|i|you)\s+don['’]?t\s+need\b|doesn['’]?t\s+need\b|out\s+of\s+scope\b|not\s+interested\s+in\b))/i;
 const ANAPHORIC_OUT_OF_SCOPE_RE = /\b(?:it|that|this)(?:\s+is|['’]s)\s+out\s+of\s+scope\b/i;
 const DIRECT_ANAPHORIC_CLAUSE_RE =
   /^\s*(?:,\s*)?(?:(?:and|but|while|whereas|however|because|since|as|so)\s+)?(?:it|that|this)(?:\s+is|['’]s)\s+out\s+of\s+scope\b/i;
@@ -644,9 +644,8 @@ const FIRST_PERSON_SIMPLE_PRESENT_NEG_RE = new RegExp(
   'i',
 );
 const LOCAL_CONSEQUENCE_IN_CLAUSE_RE =
-  /(?:,\s*|\s+)\b(?:so\s+(?!(?:far|slow|fast|much|many|long|often|hard|bad|good|high|low|small|large|big|little|few|late|early|old|new)\b)|causing\b|causes?\b|resulting\s+in\b|leading\s+to\b)/i;
-const IMMEDIATE_SO_CLAUSE_RE =
-  /^\s*(?:,\s*)?\bso\s+(?!(?:far|slow|fast|much|many|long|often|hard|bad|good|high|low|small|large|big|little|few|late|early|old|new)\b)/i;
+  /(?:,\s*so\s+(?!far\b)|\bso\s+that\b|\b(?:causing|causes?|resulting\s+in|leading\s+to)\b)/i;
+const IMMEDIATE_SO_CLAUSE_RE = /^\s*(?:,\s*)?\bso\s+(?!far\b)/i;
 const DIRECTIVE_SO_TAIL_RE = new RegExp(
   `\\bso\\s+(?:(?:please|let['’]s)\\s+(?:${DIRECTIVE_BASE_VERBS_SRC}|want)\\b|${DIRECTIVE_BASE_VERBS_SRC}\\b|you(?:\\s+(?:will|should|must|can|could)|['’]ll)?\\s+(?:${DIRECTIVE_BASE_VERBS_SRC}|want)\\b|(?:we|i)(?:\\s+(?:will|should|must)|['’]ll)\\s+(?:${DIRECTIVE_BASE_VERBS_SRC}|want)\\b)`,
   'i',
@@ -668,7 +667,7 @@ const BREAKOUT_SCOPE_EXCLUSION = new RegExp(`(?:${EXISTENTIAL_NO_RE.source}|${EX
 const EXISTENTIAL_CAUSAL_RE = /\b(?:so(?!\s+far\b)|because|causing|causes?|resulting\s+in|leading\s+to)\b/i;
 const PROHIBITION_RATIONALE_SPLIT = /,?\s+\b(?:because|since)\b\s+/i;
 const ASSUMPTION_VIOLATION_RATIONALE_RE =
-  /\b(?:(?:do\s+not|don['’]?t|does\s+not|doesn['’]?t|did\s+not|didn['’]?t|cannot|can['’]?t|will\s+not|won['’]?t)\s+(?:hold|apply|identify)\b|(?:assumptions?|identif\w+|restrictions?|instruments?|trends?)\s+(?:[\w'’-]+\s+){0,2}(?:fail(?:s|ed)?|break(?:s|ing)?|broken|weak|invalid|violat\w+|unmet|diverg\w+)\b|violat(?:e|es|ed|ing|ion)\b|unmet\b|diverg(?:e|es|ed|ing)\b)/i;
+  /\b(?:(?:do\s+not|don['’]?t|does\s+not|doesn['’]?t|did\s+not|didn['’]?t|cannot|can['’]?t|will\s+not|won['’]?t)\s+(?:hold|apply|identify)\b|(?:assumptions?|identif\w+|restrictions?|instruments?|trends?)\b[^.!?;]*\b(?:fail(?:s|ed|ing)?|break(?:s|ing)?|broken|weak|invalid|violat\w+|unmet|diverg\w+)\b|violat(?:e|es|ed|ing|ion)\b|unmet\b|diverg(?:e|es|ed|ing)\b)/i;
 const INHERITED_NOR_PART_RE = /^(?:(?:and|or)\s+)?(?:neither|nor)\b/i;
 const CONCEPT_NEGATED_PREFIX_RE = /^(?:(?:and|or)\s+)?(?:no|not|never|neither|nor|without)\b/i;
 const AFFIRMATIVE_AND_TAIL_RE = new RegExp(
@@ -1826,10 +1825,13 @@ const LIST_MARKER_PREFIX_RE = /^\s*(?:[-*•]+|\d+[.)])\s+/;
 // Function words always fold across a line break; verb tails (derived from DIRECTIVE_BASE_VERBS_SRC) and trailing commas
 // fold only when the next line does not begin an independent directive, prohibition, or scope exclusion.
 const DANGLING_FUNCTION_TAIL_RE =
-  /\b(?:is|are|was|were|be|do|does|did|not|never|must|should|will|would|can|could|cannot|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|shouldn['’]?t|mustn['’]?t|can['’]?t|avoid|instead|rather|no\s+need|out\s+of|of|for|to|with|without|in|on|by|from|into|than|and|or|but|while|whereas|because|since|a|an|the)\s*$/;
+  /\b(?:is|are|was|were|be|do|does|did|not|never|must|should|will|would|can|could|cannot|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|shouldn['’]?t|mustn['’]?t|can['’]?t|avoid|instead|rather|no\s+need|out\s+of|of|for|to|with|without|in|on|by|from|into|than|because|since|a|an|the)\s*$/;
+const DANGLING_COORD_TAIL_RE = /\b(?:and|or|nor|but|while|whereas)\s*$/;
 const DANGLING_VERB_OR_COMMA_TAIL_RE = new RegExp(
   `(?:,\\s*$|\\b(?:${DIRECTIVE_BASE_VERBS_SRC}|using|rely|focus|stick|go)\\s*$)`,
 );
+const INDEPENDENT_LOWERCASE_LINE_START_RE =
+  /^(?:no\b|there\b|(?:we|i|you|they|it)(?:\s|['’])|select\b|with\b|from\b|where\b|left\b|right\b|inner\b|outer\b|full\b|cross\b|join\b|group\b|order\b|having\b|limit\b|union\b|insert\b|update\b|delete\b|create\b|alter\b|drop\b)/;
 
 function splitSentences(rawText: string): string[] {
   const rawLines = rawText.replace(/\r\n?/g, '\n').split('\n');
@@ -1852,6 +1854,7 @@ function splitSentences(rawText: string): string[] {
     // Lowercase only Title-Cased trailing words (uppercase only at index 0, e.g. `. Avoid`, `. Never`) so mixed/all-caps acronyms (`DiD`, `IN`, `IV`) stay untouched.
     const prevNorm = prev.replace(/\b([A-Z])([a-z'’]+)\s*$/, (_, c: string, rest: string) => c.toLowerCase() + rest);
     const hasFunctionTail = !prevEndsTerminal && DANGLING_FUNCTION_TAIL_RE.test(prevNorm);
+    const hasCoordTail = !prevEndsTerminal && DANGLING_COORD_TAIL_RE.test(prevNorm);
     const hasVerbOrCommaTail = !prevEndsTerminal && DANGLING_VERB_OR_COMMA_TAIL_RE.test(prevNorm);
     const cleanLower = cleanLine.toLowerCase();
     const startsAnchoredDirectiveOrProhibition =
@@ -1864,11 +1867,15 @@ function splitSentences(rawText: string): string[] {
       /^[a-z]/.test(cleanLine) &&
       !startsAnchoredDirectiveOrProhibition &&
       !startsScopeSentence &&
+      !INDEPENDENT_LOWERCASE_LINE_START_RE.test(cleanLower) &&
+      !CLAUSE_FINITE_AUX_OR_VERB_RE.test(cleanLower) &&
+      !PROBLEM_FRAME.test(cleanLower) &&
       (HEAD_PROHIBITION_RE.test(prevLower) || CONTRAST_SPLIT.test(prevLower));
     if (
       !prevEndsTerminal &&
       !isListItem &&
       (hasFunctionTail ||
+        (hasCoordTail && !startsAnchoredDirectiveOrProhibition) ||
         continuesScopeOrCoord ||
         continuesOpenRejection ||
         (hasVerbOrCommaTail && !startsAnchoredDirectiveOrProhibition && !startsScopeSentence))
@@ -1883,7 +1890,7 @@ function splitSentences(rawText: string): string[] {
 
 const CONTRAST_SPLIT = /\b(?:instead\s+of|rather\s+than)\b/i;
 const CLAUSE_SPLIT = new RegExp(
-  `(?=\\b(?:and|but|while|whereas)\\s+(?:(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|does\\s+not|doesn['’]?t|didn['’]?t|did\\s+not|no|not|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|skip|skipping|omit|omitting|drop|dropping|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t)|(?:${DIRECTIVE_ACTOR_SRC}\\s+)?(?:${DIRECTIVE_BASE_VERBS_SRC}|using|building|implementing|adding|creating|writing)|we|it|they|i|pre-?aggregat\\w*)\\b|(?<!\\bwhether\\s+)\\bor\\s+not(?=\\s+[a-z0-9])|\\bso\\s+(?:that\\s+)?(?:(?:[a-z0-9_-]+\\s+){0,2})(?:no|not|never|do\\s+not|does\\s+not|don['’]?t|doesn['’]?t|won['’]?t|will\\s+not|no\\s+longer)\\b|\\bto\\s+avoid\\b|\\b(?:without|lacking|with\\s+no)\\b|,\\s+(?:(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|does\\s+not|doesn['’]?t|didn['’]?t|did\\s+not|no|(?:(?:and|or)\\s+)?not|without|lack|lacks|lacking|missing|avoid\\s+using)|(?:(?:and|but|so|then)\\s+)?(?:${DIRECTIVE_ACTOR_SRC}\\s+)?${DIRECTIVE_BASE_VERBS_SRC})\\b)`,
+  `(?=\\b(?:and|but|while|whereas)\\s+(?:(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|does\\s+not|doesn['’]?t|didn['’]?t|did\\s+not|no|not|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|skip|skipping|omit|omitting|drop|dropping|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t)|(?:${DIRECTIVE_ACTOR_SRC}\\s+)?(?:${DIRECTIVE_BASE_VERBS_SRC}|using|building|implementing|adding|creating|writing)|we|it|they|i|pre-?aggregat\\w*)\\b|(?<!\\bwhether\\s+)\\bor\\s+not(?=\\s+[^\\s.!?;,)\\]}])|\\bso\\s+(?:that\\s+)?(?:(?:[a-z0-9_-]+\\s+){0,2})(?:no|not|never|do\\s+not|does\\s+not|don['’]?t|doesn['’]?t|won['’]?t|will\\s+not|no\\s+longer)\\b|\\bto\\s+avoid\\b|\\b(?:without|lacking|with\\s+no)\\b|,\\s+(?:(?:please\\s+)?(?:(?:(?:we|i|you)\\s+)?${PROHIBITION_MODAL_NEG_SRC}|does\\s+not|doesn['’]?t|didn['’]?t|did\\s+not|no|(?:(?:and|or)\\s+)?not|without|lack|lacks|lacking|missing|avoid\\s+using)|(?:(?:and|but|so|then)\\s+)?(?:${DIRECTIVE_ACTOR_SRC}\\s+)?${DIRECTIVE_BASE_VERBS_SRC})\\b)`,
   'i',
 );
 
@@ -1898,12 +1905,16 @@ const PROBLEM_FRAME =
 /** Prohibitions before a "without X" / "no X" clause flip it into a positive rule ("never serve without coalescing"). */
 const PROHIBITION_PREFIX = /\b(never|don['’]?t|do not|must not|cannot|can't|avoid|forbid|prohibit)\b/i;
 
-const POSITIVE_COMMA_NON_GERUND_RESUME = new RegExp(
-  `,\\s+(?=(?!(?:the|our|this)\\b[^,;.]*(?:,\\s*(?:[^,;.]*,\\s*)*(?:or|nor|and)\\b|\\s+(?:or|nor)\\b))(?:${DIRECTIVE_ACTOR_SRC}|it|they|our|the|this|with|which|while|${DIRECTIVE_BASE_VERBS_SRC})\\b|(?:and|so|then)\\s+(?:${DIRECTIVE_ACTOR_SRC}\\s+)?${DIRECTIVE_BASE_VERBS_SRC}\\b)`,
+const CLAUSE_FINITE_AUX_OR_VERB_RE = new RegExp(
+  `\\b(?:is|are|was|were|will|would|should|must|can|could|cannot|has|have|had|do|does|did|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|shouldn['’]?t|mustn['’]?t|can['’]?t|${DIRECTIVE_BASE_VERBS_SRC}|uses|builds|implements|adds|includes|applies|enables|runs|creates|writes|designs|prefers|chooses|switches|migrates|keeps|enforces|requires|handles|supports|makes|preserves|routes|emits|double[-\\s]charg\\w*)\\b`,
+);
+const DETERMINER_CLAUSE_HEAD_RE = /^(?:the|our|this)\b/i;
+const LEADING_NON_DET_RESUME_RE = new RegExp(
+  `^(?:${DIRECTIVE_ACTOR_SRC}|it|they|with|which|while|${DIRECTIVE_BASE_VERBS_SRC})\\b|^(?:and|so|then)\\s+(?:${DIRECTIVE_ACTOR_SRC}\\s+)?${DIRECTIVE_BASE_VERBS_SRC}\\b`,
   'i',
 );
-const POSITIVE_COMMA_PARTICIPIAL_RESUME = new RegExp(
-  `,\\s+(?=(?!using\\b[^,;.]*(?:,\\s*(?:or|nor)\\b|\\s+(?:or|nor)\\s+[a-z]+ing\\b))(?:${DIRECTIVE_ACTOR_SRC}|it|they|(?:(?:the|our|this)\\s+[a-z0-9_-]+\\s+(?:is|are|was|were|will|should|must|can|cannot|has|have))|outputting|using|with|which|while|enforcing|emitting|handling|keeping|preserving|routing|adding|requiring|${DIRECTIVE_BASE_VERBS_SRC})\\b|(?:and|so|then)\\s+(?:${DIRECTIVE_ACTOR_SRC}\\s+)?(?:${DIRECTIVE_BASE_VERBS_SRC}|using|handling|emitting|enforcing|preserving|routing|adding)\\b)`,
+const MID_PARTICIPIAL_HEAD_RE = new RegExp(
+  `^(?:${DIRECTIVE_ACTOR_SRC}|it|they|outputting|using|with|which|while|enforcing|emitting|handling|keeping|preserving|routing|adding|requiring|${DIRECTIVE_BASE_VERBS_SRC})\\b|^(?:and|so|then)\\s+(?:${DIRECTIVE_ACTOR_SRC}\\s+)?(?:${DIRECTIVE_BASE_VERBS_SRC}|using|handling|emitting|enforcing|preserving|routing|adding)\\b`,
   'i',
 );
 const POSITIVE_CONJUNCTION_RESUME = new RegExp(
@@ -1911,10 +1922,52 @@ const POSITIVE_CONJUNCTION_RESUME = new RegExp(
   'i',
 );
 
-function findLeadingFallbackComma(p: string): number {
-  const listMatch = /^[^,;]+(?:,\s*[^,;]+)*,\s*(?:or|nor|and)\s+[^,;]+(?=,)/i.exec(p);
-  if (listMatch) return listMatch[0].length;
-  return p.indexOf(',');
+/** Linear O(N) comma-segment scanner for contrast clauses (avoids nested-quantifier regex backtracking). */
+function findContrastCommaSplit(p: string, isLeadingContrast: boolean, startsWithGerund: boolean): number {
+  const commaOffsets: number[] = [];
+  for (let i = 0; i < p.length; i++) {
+    if (p[i] === ',') commaOffsets.push(i);
+  }
+  if (commaOffsets.length === 0) return -1;
+
+  const segText = (segIdx: number): string => {
+    const start = segIdx === 0 ? 0 : commaOffsets[segIdx - 1] + 1;
+    const end = segIdx < commaOffsets.length ? commaOffsets[segIdx] : p.length;
+    return p.slice(start, end).trim();
+  };
+
+  let listEndSeg = 0;
+  for (let s = 1; s <= commaOffsets.length; s++) {
+    const seg = segText(s);
+    if (/^(?:or|nor)\b/i.test(seg) || (startsWithGerund && /^and\s+[a-z]+ing\b/i.test(seg))) {
+      listEndSeg = s;
+      continue;
+    }
+    if (LEADING_NON_DET_RESUME_RE.test(seg) || CLAUSE_FINITE_AUX_OR_VERB_RE.test(seg)) {
+      break;
+    }
+  }
+
+  const firstCandidateSeg = listEndSeg + 1;
+  for (let s = firstCandidateSeg; s <= commaOffsets.length; s++) {
+    const seg = segText(s);
+    if (!seg) continue;
+    if (isLeadingContrast || startsWithGerund) {
+      if (LEADING_NON_DET_RESUME_RE.test(seg)) return commaOffsets[s - 1];
+      if (DETERMINER_CLAUSE_HEAD_RE.test(seg) && CLAUSE_FINITE_AUX_OR_VERB_RE.test(seg)) return commaOffsets[s - 1];
+    } else {
+      if (DETERMINER_CLAUSE_HEAD_RE.test(seg) && CLAUSE_FINITE_AUX_OR_VERB_RE.test(seg)) return commaOffsets[s - 1];
+      if (MID_PARTICIPIAL_HEAD_RE.test(seg)) {
+        if (/^using\b/i.test(seg) && /\s+(?:or|nor)\s+[a-z]+ing\b/i.test(seg)) continue;
+        return commaOffsets[s - 1];
+      }
+    }
+  }
+
+  if (isLeadingContrast && firstCandidateSeg <= commaOffsets.length) {
+    return commaOffsets[firstCandidateSeg - 1];
+  }
+  return -1;
 }
 
 interface Clause {
@@ -1954,12 +2007,8 @@ function splitClauses(rawText: string): Clause[] {
       // resume positive polarity at the earliest subject/verb comma or affirmative directive conjunction.
       const isLeadingContrast = contrastParts[0].trim() === '';
       const startsWithGerund = /^[a-z]+ing\b/i.test(p);
-      const commaResumeIdx = p.search(
-        isLeadingContrast || startsWithGerund ? POSITIVE_COMMA_NON_GERUND_RESUME : POSITIVE_COMMA_PARTICIPIAL_RESUME,
-      );
+      const effectiveCommaIdx = findContrastCommaSplit(p, isLeadingContrast, startsWithGerund);
       const conjResumeIdx = p.search(POSITIVE_CONJUNCTION_RESUME);
-      const leadingFirstComma = isLeadingContrast && commaResumeIdx < 0 ? findLeadingFallbackComma(p) : -1;
-      const effectiveCommaIdx = commaResumeIdx >= 0 ? commaResumeIdx : leadingFirstComma;
       let splitIdx = -1;
       let skipComma = false;
       if (effectiveCommaIdx >= 0 && (conjResumeIdx < 0 || effectiveCommaIdx <= conjResumeIdx)) {
