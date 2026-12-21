@@ -293,13 +293,76 @@ describe('reframeRequest', () => {
         concepts: ['list virtualization'],
       }).recommendedTerms,
     ).toEqual([]);
-    // Mixed-clause exclusions preserve affirmative directives in the same sentence.
+    // Mixed-clause exclusions preserve affirmative directives in the same sentence, in both orders, and preserve declarative/existential bug reports.
     expect(reframeRequest('No need for offset pagination, use keyset pagination.').recommendedTerms.map((t) => t.slug)).toContain(
       'keyset-cursor-pagination',
     );
     expect(
       reframeRequest('Use keyset pagination, because offset pagination is out of scope.').recommendedTerms.map((t) => t.slug),
     ).toContain('keyset-cursor-pagination');
+    expect(
+      reframeRequest('Fix layout thrashing when adjusting the window height on scroll. List virtualization is out of scope.', {
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['layout-thrashing-reflow']);
+    expect(
+      reframeRequest('Fix layout thrashing when adjusting the window height on scroll. List virtualization is out of scope.', {
+        concepts: ['list virtualization', 'layout thrashing'],
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['layout-thrashing-reflow']);
+    for (const compound of [
+      'Use DiD and do not use IV.',
+      'Use DiD, but do not use IV.',
+      'Use DiD, avoid using IV.',
+      'Do not use IV and implement DiD.',
+      'Use DiD. Do not use IV.',
+    ]) {
+      expect(reframeRequest(compound, { includeCompanions: false }).recommendedTerms.map((t) => t.slug), compound).toEqual([
+        'difference-in-differences',
+      ]);
+    }
+    expect(
+      reframeRequest('Use integer cents and do not use floating point rounding.', {
+        concepts: ['floating point rounding errors'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).not.toContain('floating-point-vs-numeric-money');
+    expect(reframeRequest('No idempotency key is sent by the client.').recommendedTerms.map((t) => t.slug)).toContain('idempotency');
+    expect(
+      reframeRequest('No idempotency key is sent by the client.', { concepts: ['idempotency'] }).recommendedTerms.map((t) => t.slug),
+    ).toContain('idempotency');
+    expect(
+      reframeRequest('There is no idempotency key, but batching is out of scope.').recommendedTerms.map((t) => t.slug),
+    ).toContain('idempotency');
+    expect(
+      reframeRequest('No date spine, so quiet Sundays look empty on the chart.').recommendedTerms.map((t) => t.slug),
+    ).toContain('date-spine-gap-filling');
+    expect(
+      reframeRequest('No date spine, so quiet Sundays look empty on the chart.', {
+        concepts: ['date spine gap filling', 'semi-additive inventory balance'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['date-spine-gap-filling', 'semi-additive-facts']);
+    expect(
+      reframeRequest('No freshness SLA alerts fire when the nightly load fails.').recommendedTerms.map((t) => t.slug),
+    ).toContain('freshness-sla');
+    expect(
+      reframeRequest('No alerts fire when the nightly load fails.', {
+        concepts: ['freshness SLA'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toContain('freshness-sla');
+    const howInstead = reframeRequest('How do we build keyset pagination instead of floating point money rounding?', {
+      includeCompanions: false,
+    }).recommendedTerms.map((t) => t.slug);
+    expect(howInstead).toContain('keyset-cursor-pagination');
+    expect(howInstead).not.toContain('floating-point-vs-numeric-money');
+    expect(
+      reframeRequest('The maintenance window is out of scope.', {
+        concepts: ['list virtualization'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['virtualized-list-windowing']);
+    expect(reframeRequest('isolate widget styles from part of the host page').recommendedTerms.map((t) => t.slug)).toContain(
+      'shadow-dom-style-encapsulation',
+    );
 
     // When every supplied concept is negated, generic, or excluded, request-only companion expansion stays intact.
     const allFiltered = reframeRequest('Implement keyset pagination with retries.', {
