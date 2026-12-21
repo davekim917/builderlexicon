@@ -224,30 +224,64 @@ describe('reframeRequest', () => {
       }).recommendedTerms,
     ).toEqual([]);
 
-    // A concept whose words all came strictly from an excluded/negated clause of `request` must not resurrect the excluded term.
+    // Single-word leading-title prefixes, generic idioms, and syntax-stripped stems must not rescue off-domain terms.
+    for (const concept of ['data', 'expand', 'part', 'one row per', 'expand mapping']) {
+      expect(reframeRequest('Please help with this.', { concepts: [concept] }).recommendedTerms, concept).toEqual([]);
+    }
+
+    // Distinct-casing variants within a concept slot preserve uppercase acronym evidence regardless of order.
+    expect(reframeRequest('Please help with this.', { concepts: ['iv', 'IV'] }).recommendedTerms.map((t) => t.slug)).toContain(
+      'instrumental-variables',
+    );
+    expect(reframeRequest('Please help with this.', { concepts: ['IV', 'iv'] }).recommendedTerms.map((t) => t.slug)).toContain(
+      'instrumental-variables',
+    );
+
+    // An excluded/negated mechanism in `request` must not be reintroduced even when `concepts` adds qualifier words not in `request`.
     const contrast = reframeRequest(
       'Implement cursor pagination for directory records instead of rounding invoice totals to the nearest cent with floating point arithmetic.',
-      { concepts: ['keyset cursor pagination', 'floating point invoice rounding'] },
+      { concepts: ['keyset cursor pagination', 'floating point money rounding'] },
     ).recommendedTerms.map((t) => t.slug);
     expect(contrast).toEqual(['keyset-cursor-pagination']);
+
+    expect(
+      reframeRequest('Build a directory. Floating point rounding is out of scope.', {
+        concepts: ['floating point rounding errors'],
+      }).recommendedTerms,
+    ).toEqual([]);
+
+    // When every supplied concept is negated or excluded, request-only companion expansion stays intact.
+    const allFiltered = reframeRequest('Implement keyset pagination with retries.', {
+      concepts: ['not fanout join'],
+    }).recommendedTerms.map((t) => t.slug);
+    expect(allFiltered).toEqual(reframeRequest('Implement keyset pagination with retries.').recommendedTerms.map((t) => t.slug));
   });
 
-  it('guards syntax-decorated and everyday 1-word/multi-word aliases against plain-English collisions', () => {
+  it('guards syntax-decorated, parenthetical, slash-separated acronym, and everyday aliases accurately', () => {
     expect(reframeRequest('Count the replacement parts needed for 12 bottle assemblies').recommendedTerms).toEqual([]);
     expect(reframeRequest('Expand the abbreviation list in our plain text glossary').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Expand (all) acronyms in the text.').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Please expand (see below) the summary paragraph.').recommendedTerms).toEqual([]);
     expect(reframeRequest('Give me the daily closing total, one row per day, oldest first').recommendedTerms).toEqual([]);
     expect(reframeRequest('Ship three cardboard packages before the holiday window closes').recommendedTerms).toEqual([]);
+    expect(reframeRequest('The daily report arrived late yesterday').recommendedTerms).toEqual([]);
 
-    // Real ::part and Airflow expand() syntax still ground cleanly.
+    // Slash-separated acronyms on raw text still match both terms, and real ::part / expand() syntax still grounds cleanly.
+    expect(reframeRequest('Compare DiD/IV for the analysis.').recommendedTerms.map((t) => t.slug)).toEqual(
+      expect.arrayContaining(['difference-in-differences', 'instrumental-variables']),
+    );
     expect(reframeRequest('Expose internal button styles with ::part on our web component').recommendedTerms.map((t) => t.slug)).toContain(
       'shadow-dom-style-encapsulation',
     );
     expect(reframeRequest('Fan out per-partition tasks in Airflow using expand()').recommendedTerms.map((t) => t.slug)).toContain(
       'dynamic-task-mapping',
     );
+    expect(reframeRequest('Fan out tasks in Airflow using task.expand(day=dates)').recommendedTerms.map((t) => t.slug)).toContain(
+      'dynamic-task-mapping',
+    );
 
-    // sharpenSpec mention detection likewise requires ::part / expand() syntax instead of matching plain "parts" / "expand".
-    const plainAudit = sharpenSpec('Break the migration script into three sequential parts and expand the README examples.');
+    // sharpenSpec mention detection likewise requires ::part / expand() call syntax instead of matching parenthetical prose.
+    const plainAudit = sharpenSpec('Break the migration script into three sequential parts and expand (all) the README examples.');
     expect(plainAudit.coveredTerms).toEqual([]);
     const syntaxAudit = sharpenSpec('Style the encapsulated button via ::part and fan out Airflow tasks with expand().');
     expect(syntaxAudit.coveredTerms.map((c) => c.slug)).toEqual(

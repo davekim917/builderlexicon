@@ -9,7 +9,25 @@ import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
 import type { DomainSlug, VoiceId } from '../data/types';
-import { SYNTHESIS_LABELS, SYNTHESIS_MODES, auditSpec, buildHardenPrompt, buildSynthesisPrompt, canonicalVoices, closestSlugs, groundPrompt, isSynthesisMode, searchPage, termSummary, termToApi } from '../lib/lexicon';
+import {
+  MAX_CONCEPTS,
+  MAX_CONCEPT_CHARS,
+  MIN_CONCEPT_CHARS,
+  SYNTHESIS_LABELS,
+  SYNTHESIS_MODES,
+  auditSpec,
+  buildHardenPrompt,
+  buildSynthesisPrompt,
+  canonicalVoices,
+  closestSlugs,
+  groundPrompt,
+  isSynthesisMode,
+  searchPage,
+  splitConceptString,
+  termSummary,
+  termToApi,
+  validateConceptList,
+} from '../lib/lexicon';
 import { auditSpecOutputSchema, getTermOutputSchema, getTermsOutputSchema, groundPromptOutputSchema, listDomainsOutputSchema, searchTermsOutputSchema } from './outputSchemas';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
@@ -75,7 +93,7 @@ type JsonSchema = {
   properties: Record<
     string,
     {
-      type: 'string' | 'integer' | 'array';
+      type: 'string' | 'integer' | 'boolean' | 'array';
       description?: string;
       enum?: readonly string[];
       minLength?: number;
@@ -228,10 +246,15 @@ export const TOOLS: ToolDef[] = [
         request: { type: 'string', minLength: 5, maxLength: 2000, description: 'Vague user prompt or problem statement' },
         concepts: {
           type: 'array',
-          items: { type: 'string', minLength: 2, maxLength: 160 },
-          maxItems: 8,
+          items: { type: 'string', minLength: MIN_CONCEPT_CHARS, maxLength: MAX_CONCEPT_CHARS },
+          maxItems: MAX_CONCEPTS,
           description:
             'Optional 2-4 technical mechanisms, data patterns, or failure-mode hypotheses inferred from the request and visible schema/code (e.g. ["semi-additive inventory balance", "date spine gap filling"], ["CDC version deduplication", "window partition before filter"]). Omit for off-domain or trivial tasks.',
+        },
+        includeCompanions: {
+          type: 'boolean',
+          description:
+            'Optional override for companion-term expansion (defaults to true for request-only calls and false when active concepts are supplied)',
         },
         maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Maximum terms to return (default 6)' },
       },
@@ -242,6 +265,7 @@ export const TOOLS: ToolDef[] = [
       result: mcpGroundView(
         groundPrompt(String(args.request), {
           concepts: args.concepts as string[] | undefined,
+          includeCompanions: args.includeCompanions as boolean | undefined,
           maxTerms: args.maxTerms as number | undefined,
           origin,
         }),
@@ -301,7 +325,8 @@ export const PROMPTS: PromptDef[] = [
       `Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
     arguments: [
       { name: 'request', description: 'Vague user prompt or problem statement (5-2000 chars)', required: true },
-      { name: 'concepts', description: 'Optional comma- or semicolon-separated technical mechanisms or failure-mode hypotheses inferred from the request/schema (up to 8)', required: false },
+      { name: 'concepts', description: `Optional comma- or semicolon-separated technical mechanisms or failure-mode hypotheses inferred from the request/schema (up to ${MAX_CONCEPTS})`, required: false },
+      { name: 'includeCompanions', description: 'Optional "true" or "false" override for companion-term expansion', required: false },
       { name: 'context', description: 'Optional repo, industry, stack, or constraint context', required: false },
       { name: 'mode', description: `Optional output shape override: ${MODE_CHOICES} (default auto picks the shape from the leading detected domain)`, required: false },
     ],
@@ -314,12 +339,22 @@ export const PROMPTS: PromptDef[] = [
       if (context && context.length > 4000) return { error: '"context" must be at most 4000 characters' };
       let concepts: string[] | undefined;
       if (args.concepts !== undefined && args.concepts.trim()) {
-        if (args.concepts.length > 1200) return { error: '"concepts" must be at most 1200 characters' };
-        concepts = args.concepts.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
-        if (concepts.length > 8) return { error: '"concepts" must have at most 8 items' };
-        if (concepts.some((c) => c.length < 2 || c.length > 160)) return { error: 'each item in "concepts" must be between 2 and 160 characters' };
+        if (args.concepts.length > 1400) return { error: '"concepts" must be at most 1400 characters' };
+        const parsed = validateConceptList(splitConceptString(args.concepts));
+        if (!parsed) {
+          return {
+            error: `"concepts" must provide at most ${MAX_CONCEPTS} items between ${MIN_CONCEPT_CHARS} and ${MAX_CONCEPT_CHARS} characters each`,
+          };
+        }
+        concepts = parsed;
       }
-      const built = buildSynthesisPrompt(request, { concepts, context, mode, origin });
+      let includeCompanions: boolean | undefined;
+      if (args.includeCompanions !== undefined && args.includeCompanions.trim()) {
+        const rawComp = args.includeCompanions.trim();
+        if (rawComp !== 'true' && rawComp !== 'false') return { error: '"includeCompanions" must be "true" or "false"' };
+        includeCompanions = rawComp === 'true';
+      }
+      const built = buildSynthesisPrompt(request, { concepts, includeCompanions, context, mode, origin });
       return { description: `Grounded ${built.label} rewrite prompt`, text: built.text };
     },
   },
@@ -395,6 +430,8 @@ export function validateArgs(schema: JsonSchema, args: unknown): string[] {
       }
       if (spec.minimum !== undefined && v < spec.minimum) errors.push(`"${key}" must be >= ${spec.minimum}`);
       if (spec.maximum !== undefined && v > spec.maximum) errors.push(`"${key}" must be <= ${spec.maximum}`);
+    } else if (spec.type === 'boolean') {
+      if (typeof v !== 'boolean') errors.push(`"${key}" must be a boolean`);
     }
   }
   return errors;

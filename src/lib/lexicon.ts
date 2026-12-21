@@ -28,6 +28,13 @@ type PhraseEntry = {
 let cachedIndex: ReturnType<typeof hydrateIndex<ServerIndex>> | undefined;
 let cachedNames: ReturnType<typeof namesFor> | undefined;
 let cachedPhrases: PhraseEntry[] | undefined;
+let cachedPhraseLookup:
+  | {
+      byFirstTok: Map<string, PhraseEntry[]>;
+      acronymPhrases: PhraseEntry[];
+      nonSyntaxIdentityStems: Map<number, Set<string>>;
+    }
+  | undefined;
 let cachedDocAcronymGuards: Map<number, Map<string, PhraseEntry>> | undefined;
 let cachedDocSyntaxGuards: Map<number, Map<string, RegExp>> | undefined;
 
@@ -72,11 +79,13 @@ function matchesAcronymGuard(rawText: string, g: { acronymRe?: RegExp; lowerWord
   return Boolean(g.lowerWordRe && g.contextCueRe && g.lowerWordRe.test(rawText) && g.contextCueRe.test(rawText));
 }
 
-/** Guard 1-token syntax-decorated aliases (`::part`, `expand()`) so punctuation stripping never matches plain English ("part", "expand"). */
+/** Guard 1-token syntax-decorated aliases (`::part`, `expand()`) so punctuation stripping never matches plain English ("part", "expand (all)"). */
 function syntaxAliasGuard(phrase: string, seqLen: number): RegExp | undefined {
   if (seqLen !== 1) return undefined;
   if (phrase.startsWith('::')) return new RegExp(`::${escapeRegex(phrase.slice(2))}(?![A-Za-z0-9_-])`, 'i');
-  if (phrase.endsWith('()')) return new RegExp(`(?<![A-Za-z0-9_])${escapeRegex(phrase.slice(0, -2))}\\s*\\(`, 'i');
+  if (phrase.endsWith('()')) {
+    return new RegExp(`(?<![A-Za-z0-9_])${escapeRegex(phrase.slice(0, -2))}\\(\\s*(?:\\)|[A-Za-z_][A-Za-z0-9_]*\\s*=)`, 'i');
+  }
   return undefined;
 }
 
@@ -119,6 +128,40 @@ function getDocSyntaxGuards(): Map<number, Map<string, RegExp>> {
     }
   }
   return cachedDocSyntaxGuards;
+}
+
+function getPhraseLookup() {
+  if (!cachedPhraseLookup) {
+    const byFirstTok = new Map<string, PhraseEntry[]>();
+    const acronymPhrases: PhraseEntry[] = [];
+    const syntaxDocs = new Set<number>();
+    for (const p of getPhrases()) {
+      if (p.syntaxRe) syntaxDocs.add(p.doc);
+      if (p.acronymRe) {
+        acronymPhrases.push(p);
+        continue;
+      }
+      const first = p.seq[0];
+      if (!first) continue;
+      let list = byFirstTok.get(first);
+      if (!list) byFirstTok.set(first, (list = []));
+      list.push(p);
+    }
+    const nonSyntaxIdentityStems = new Map<number, Set<string>>();
+    for (const doc of syntaxDocs) {
+      const t = TERMS[doc];
+      const stems = new Set<string>(stemmedSeq(t.term));
+      for (const a of t.aka) {
+        const aSeq = stemmedSeq(a);
+        if (!syntaxAliasGuard(a, aSeq.length)) {
+          for (const st of aSeq) stems.add(st);
+        }
+      }
+      nonSyntaxIdentityStems.set(doc, stems);
+    }
+    cachedPhraseLookup = { byFirstTok, acronymPhrases, nonSyntaxIdentityStems };
+  }
+  return cachedPhraseLookup;
 }
 
 function getDocAcronymGuards(): Map<number, Map<string, PhraseEntry>> {
@@ -330,10 +373,31 @@ const W_SYNONYM = 5;
 const W_BM25 = 1;
 const W_COMPANION = 1.5;
 const W_CONCEPT = 8;
-const MAX_CONCEPTS = 8;
-const MAX_CONCEPT_CHARS = 160;
+export const MAX_CONCEPTS = 8;
+export const MIN_CONCEPT_CHARS = 2;
+export const MAX_CONCEPT_CHARS = 160;
 /** Each extra pick from an already-represented domain keeps this share of its score. */
 const DOMAIN_DIVERSITY = 0.8;
+
+/** Split comma-, semicolon-, or newline-delimited concept text into trimmed non-empty strings. */
+export function splitConceptString(raw: string): string[] {
+  return raw
+    .split(/[,;\n]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** Validate an external list of concept strings (HTTP / MCP prompt), returning null on violation. */
+export function validateConceptList(items: readonly unknown[]): string[] | null {
+  if (items.length > MAX_CONCEPTS) return null;
+  const out: string[] = [];
+  for (const item of items) {
+    if (typeof item !== 'string') return null;
+    if (item.trim().length < MIN_CONCEPT_CHARS || item.length > MAX_CONCEPT_CHARS) return null;
+    out.push(item);
+  }
+  return out;
+}
 
 /**
  * Everyday English or cross-domain single-word stems that appear in legacy triggerPhrases (e.g.
@@ -613,22 +677,24 @@ const MULTI_GENERIC_MIN_TOKENS = 2;
  */
 export function reframeRequest(request: string, opts: ReframeOptions = {}): ReframeResult {
   const maxTerms = Math.min(12, Math.max(3, Math.floor(opts.maxTerms ?? 6)));
-  const cleanConcepts: string[] = [];
-  const seenConcepts = new Set<string>();
+  // Group up to MAX_CONCEPTS case-insensitive slots while keeping distinct spellings (e.g. ["iv", "IV"])
+  // within a slot so case-sensitive acronym guards see uppercase variants regardless of input order.
+  const conceptSlots = new Map<string, string[]>();
   for (const raw of opts.concepts ?? []) {
     if (typeof raw !== 'string') continue;
     const trimmed = raw.trim().slice(0, MAX_CONCEPT_CHARS).trim();
-    if (trimmed.length < 2) continue;
-    const key = trimmed.toLowerCase();
-    if (seenConcepts.has(key)) continue;
-    seenConcepts.add(key);
-    cleanConcepts.push(trimmed);
-    if (cleanConcepts.length >= MAX_CONCEPTS) break;
+    if (trimmed.length < MIN_CONCEPT_CHARS) continue;
+    const lowerKey = trimmed.toLowerCase();
+    let variants = conceptSlots.get(lowerKey);
+    if (!variants) {
+      if (conceptSlots.size >= MAX_CONCEPTS) continue;
+      conceptSlots.set(lowerKey, (variants = []));
+    }
+    if (!variants.includes(trimmed)) variants.push(trimmed);
   }
-  const hasConcepts = cleanConcepts.length > 0;
-  const includeCompanions = opts.includeCompanions ?? !hasConcepts;
 
   const idx = getSearchIndex();
+  const phraseLookup = getPhraseLookup();
   const oovCache = new Map<string, string>();
   const resolveToken = (w: string) => {
     let hit = oovCache.get(w);
@@ -650,12 +716,26 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     }
     return out;
   };
+  const collectCandidatePhrases = (tokenSeq: readonly string[]): PhraseEntry[] => {
+    const out: PhraseEntry[] = [...phraseLookup.acronymPhrases];
+    const seenFirst = new Set<string>();
+    for (let i = 0; i < tokenSeq.length; i++) {
+      const tok = tokenSeq[i];
+      if (seenFirst.has(tok)) continue;
+      seenFirst.add(tok);
+      const bucket = phraseLookup.byFirstTok.get(tok);
+      if (bucket) for (let j = 0; j < bucket.length; j++) out.push(bucket[j]);
+    }
+    return out;
+  };
 
   const seq = tokens(request).map(resolveToken);
   const breakoutText = breakoutAffirmedText(request);
   const breakoutSeq = breakoutText === request ? seq : tokens(breakoutText).map(resolveToken);
   const bmTokens = buildBmTokens(request);
   const bm = bmTokens.length ? bm25f(idx, bmTokens) : new Map();
+  const breakoutTokens = breakoutText === request ? bmTokens : buildBmTokens(breakoutText);
+  const breakoutBm = breakoutText === request ? bm : breakoutTokens.length ? bm25f(idx, breakoutTokens) : new Map();
   const syn = seq.length ? synonymHits(idx, seq) : new Map<number, string>();
   const scored = TERMS.map((t, i) => ({
     t,
@@ -666,13 +746,17 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     curatedHit: false,
     strongHit: false,
   }));
-  if (seq.length) {
-    for (const p of getPhrases()) {
-      if (p.isGeneric) {
+  if (seq.length || request.trim()) {
+    for (const p of collectCandidatePhrases(seq)) {
+      if (p.acronymRe) {
+        // Test raw text directly so slash-separated acronyms ("DiD/IV") match as on baseline,
+        // and apply acronym guard before generic demotion so plain "late" never credits LATE.
+        if (!matchesAcronymGuard(request, p)) continue;
+        if (p.isGeneric && (!breakoutText || !matchesAcronymGuard(breakoutText, p))) continue;
+      } else if (p.isGeneric) {
         if (!breakoutSeq.length || !containsPhrase(breakoutSeq, p.seq)) continue;
-      } else {
-        if (!containsPhrase(seq, p.seq)) continue;
-        if (p.acronymRe && !matchesAcronymGuard(request, p)) continue;
+      } else if (!containsPhrase(seq, p.seq)) {
+        continue;
       }
       if (p.syntaxRe && !p.syntaxRe.test(request)) continue;
       const x = scored[p.doc];
@@ -694,141 +778,197 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     }
   }
 
-  // Score agent-extracted mechanism hypotheses (`concepts`) when provided. Each concept hypothesis
+  // Score agent-extracted mechanism hypotheses (`concepts`) when provided. Each concept slot
   // resolves to at most one best-matching catalog term so partial sub-phrases never spray off-domain bystanders.
-  if (hasConcepts) {
+  let activeConcepts = 0;
+  if (conceptSlots.size > 0) {
     const docAcronymGuards = getDocAcronymGuards();
     const docSyntaxGuards = getDocSyntaxGuards();
-    const fullReqStems = breakoutText === request ? null : new Set(seq);
-    const affirmedReqStems = breakoutText === request ? null : new Set(breakoutSeq);
     const names = getNames();
-    for (const rawConcept of cleanConcepts) {
-      if (EXPLICIT_OUT_OF_SCOPE_RE.test(rawConcept)) continue;
-      const affirmedConcept = breakoutAffirmedText(rawConcept).trim();
-      const lowerConcept = affirmedConcept.toLowerCase();
-      if (!affirmedConcept || LEADING_NEGATED_PART_RE.test(lowerConcept) || /^without\b/i.test(lowerConcept)) continue;
-      const pq = parseQuery(affirmedConcept);
-      if (!pq.normalized || !pq.words.length) continue;
-      const cWordStems = pq.words.map(resolveToken);
-      // Never resurrect a concept whose tokens all came strictly from a negated/out-of-scope clause of `request`.
-      if (
-        fullReqStems &&
-        affirmedReqStems &&
-        cWordStems.length > 0 &&
-        cWordStems.every((t) => fullReqStems.has(t)) &&
-        cWordStems.every((t) => !affirmedReqStems.has(t))
-      ) {
-        continue;
+    let excludedDocs: Set<number> | null = null;
+    if (breakoutText !== request) {
+      excludedDocs = new Set<number>();
+      const affirmedCuratedDocs = new Set<number>();
+      if (breakoutSeq.length || breakoutText.trim()) {
+        for (const p of collectCandidatePhrases(breakoutSeq)) {
+          if (p.isGeneric) continue;
+          if (p.acronymRe ? !matchesAcronymGuard(breakoutText, p) : !containsPhrase(breakoutSeq, p.seq)) continue;
+          if (p.syntaxRe && !p.syntaxRe.test(breakoutText)) continue;
+          affirmedCuratedDocs.add(p.doc);
+        }
+        for (const [doc] of breakoutSeq.length ? synonymHits(idx, breakoutSeq) : new Map<number, string>()) {
+          affirmedCuratedDocs.add(doc);
+        }
       }
-      const cSeq = tokens(affirmedConcept).map(resolveToken);
-      const cContextText = breakoutText ? `${affirmedConcept} ${breakoutText}` : affirmedConcept;
-      const hits = searchIndex(idx, affirmedConcept, { prefixLast: false, names });
-      const searchScoreByDoc = new Map<number, number>();
-      for (const h of hits) {
-        if (!h.fuzzy) searchScoreByDoc.set(h.doc, h.score);
+      for (let doc = 0; doc < TERMS.length; doc++) {
+        if (affirmedCuratedDocs.has(doc)) continue;
+        if (scored[doc].curatedHit) {
+          excludedDocs.add(doc);
+          continue;
+        }
+        const fullB = bm.get(doc);
+        if (
+          fullB &&
+          bm25MatchedCount(fullB) >= 2 &&
+          bm25MatchedCount(breakoutBm.get(doc)) === 0 &&
+          (fullB.fieldMask & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) !== 0
+        ) {
+          excludedDocs.add(doc);
+        }
       }
+    }
 
-      const curatedByDoc = new Map<number, { boost: number; label: string }>();
-      for (const p of getPhrases()) {
-        if (p.isGeneric) continue;
-        if (!containsPhrase(cSeq, p.seq)) continue;
-        if (p.syntaxRe && !p.syntaxRe.test(affirmedConcept)) continue;
-        if (p.acronymRe && !matchesAcronymGuard(cContextText, p)) continue;
-        const boost = (p.kind === 0 ? W_TRIGGER : W_AKA) * (1 + 0.35 * (p.seq.length - 1));
-        const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
-        const prev = curatedByDoc.get(p.doc);
-        if (!prev || boost > prev.boost) curatedByDoc.set(p.doc, { boost, label });
-      }
-      for (const [doc, phrase] of synonymHits(idx, cSeq)) {
-        const boost = W_SYNONYM * 1.25;
-        const prev = curatedByDoc.get(doc);
-        if (!prev || boost > prev.boost) curatedByDoc.set(doc, { boost, label: phrase });
-      }
+    for (const variants of conceptSlots.values()) {
+      let slotValid = false;
+      let slotWinnerDoc = -1;
+      let slotWinnerDelta = 0;
+      let slotWinnerLabel = '';
 
-      if (curatedByDoc.size > 0) {
-        let bestDoc = -1;
-        let bestRankScore = -Infinity;
-        let bestLabel = '';
-        let bestBoost = 0;
-        for (const [doc, info] of curatedByDoc) {
-          const rankScore = info.boost + (searchScoreByDoc.get(doc) ?? 0) * 0.5;
-          if (rankScore > bestRankScore || (rankScore === bestRankScore && doc < bestDoc)) {
-            bestRankScore = rankScore;
-            bestDoc = doc;
-            bestLabel = info.label;
-            bestBoost = info.boost;
+      for (const rawConcept of variants) {
+        if (EXPLICIT_OUT_OF_SCOPE_RE.test(rawConcept)) continue;
+        const affirmedConcept = breakoutAffirmedText(rawConcept).trim();
+        const lowerConcept = affirmedConcept.toLowerCase();
+        if (!affirmedConcept || LEADING_NEGATED_PART_RE.test(lowerConcept) || /^without\b/i.test(lowerConcept)) continue;
+        const pq = parseQuery(affirmedConcept);
+        if (!pq.normalized || !pq.words.length) continue;
+        const cWordStems = pq.words.map(resolveToken);
+        const cSeq = tokens(affirmedConcept).map(resolveToken);
+        slotValid = true;
+        // Purely generic 1-word or multi-word idioms ("data", "one row per", "active customers") never solo-qualify a concept.
+        if (
+          (cSeq.length === 1 && GENERIC_SINGLE_WORD_TRIGGERS.has(cSeq[0])) ||
+          (cSeq.length > 1 && GENERIC_MULTI_WORD_TRIGGERS.has(cSeq.join(' '))) ||
+          GENERIC_MULTI_WORD_TRIGGERS.has(cWordStems.join(' '))
+        ) {
+          continue;
+        }
+        const cContextText = breakoutText ? `${affirmedConcept} ${breakoutText}` : affirmedConcept;
+        const hits = searchIndex(idx, affirmedConcept, { prefixLast: false, names });
+        const searchScoreByDoc = new Map<number, number>();
+        for (const h of hits) {
+          if (!h.fuzzy) searchScoreByDoc.set(h.doc, h.score);
+        }
+
+        const curatedByDoc = new Map<number, { boost: number; label: string }>();
+        for (const p of collectCandidatePhrases(cSeq)) {
+          if (p.isGeneric) continue;
+          if (p.acronymRe) {
+            if (!matchesAcronymGuard(affirmedConcept, p) && !(containsPhrase(cSeq, p.seq) && matchesAcronymGuard(cContextText, p))) {
+              continue;
+            }
+          } else if (!containsPhrase(cSeq, p.seq)) {
+            continue;
+          }
+          if (p.syntaxRe && !p.syntaxRe.test(affirmedConcept)) continue;
+          const boost = (p.kind === 0 ? W_TRIGGER : W_AKA) * (1 + 0.35 * (p.seq.length - 1));
+          const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
+          const prev = curatedByDoc.get(p.doc);
+          if (!prev || boost > prev.boost) curatedByDoc.set(p.doc, { boost, label });
+        }
+        for (const [doc, phrase] of synonymHits(idx, cSeq)) {
+          const boost = W_SYNONYM * 1.25;
+          const prev = curatedByDoc.get(doc);
+          if (!prev || boost > prev.boost) curatedByDoc.set(doc, { boost, label: phrase });
+        }
+
+        if (curatedByDoc.size > 0) {
+          let bestDoc = -1;
+          let bestRankScore = -Infinity;
+          let bestLabel = '';
+          let bestBoost = 0;
+          for (const [doc, info] of curatedByDoc) {
+            const rankScore = info.boost + (searchScoreByDoc.get(doc) ?? 0) * 0.5;
+            if (rankScore > bestRankScore || (rankScore === bestRankScore && doc < bestDoc)) {
+              bestRankScore = rankScore;
+              bestDoc = doc;
+              bestLabel = info.label;
+              bestBoost = info.boost;
+            }
+          }
+          if (bestDoc >= 0) {
+            const delta = W_CONCEPT + bestBoost + Math.min(12, (searchScoreByDoc.get(bestDoc) ?? 0) * 0.15);
+            if (delta > slotWinnerDelta) {
+              slotWinnerDoc = bestDoc;
+              slotWinnerDelta = delta;
+              slotWinnerLabel = bestLabel;
+            }
+          }
+          continue;
+        }
+
+        // Focused multi-token concept-index rescue for standard textbook phrasing without a verbatim trigger substring.
+        // Single-word concepts never use searchIndex rescue (real 1-token terms/aliases/synonyms already match curatedByDoc,
+        // avoiding leading-title-word acronym boosts like "data" -> data-mesh or "part" -> part-to-whole).
+        if (pq.words.length < 2) continue;
+        if (GENERIC_MULTI_WORD_TRIGGERS.has(cWordStems.join(' '))) continue;
+        const top1 = hits[0];
+        if (!top1 || top1.fuzzy) continue;
+        const cBmTokens = buildBmTokens(affirmedConcept);
+        const cBm = cBmTokens.length ? bm25f(idx, cBmTokens) : new Map();
+        const b1 = cBm.get(top1.doc);
+        let mc = bm25MatchedCount(b1);
+        let idCount = bm25IdentityCount(b1);
+        const selfAcronymGuards = docAcronymGuards.get(top1.doc);
+        const selfSyntaxGuards = docSyntaxGuards.get(top1.doc);
+        const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(top1.doc);
+        let blockedGuard = false;
+        for (let i = 0; i < cBmTokens.length; i++) {
+          const bit = i < 30 ? 1 << i : 0;
+          const hit = bit ? Boolean((b1?.wordMask ?? 0) & bit) : Boolean(b1?.extraWords?.has(i));
+          if (!hit) continue;
+          const { tok } = cBmTokens[i];
+          const aGuard = selfAcronymGuards?.get(tok);
+          if (aGuard && !matchesAcronymGuard(cContextText, aGuard)) {
+            blockedGuard = true;
+            break;
+          }
+          const sGuard = selfSyntaxGuards?.get(tok);
+          if (sGuard && !sGuard.test(affirmedConcept) && !nonSyntaxStems?.has(tok)) {
+            mc--;
+            if (bit && ((b1?.identityWordMask ?? 0) & bit) !== 0) idCount--;
           }
         }
-        if (bestDoc >= 0) {
-          const x = scored[bestDoc];
-          x.s += W_CONCEPT + bestBoost + Math.min(12, (searchScoreByDoc.get(bestDoc) ?? 0) * 0.15);
-          if (!x.matched.includes(bestLabel)) x.matched.push(bestLabel);
-          x.curatedHit = true;
-          x.strongHit = true;
-        }
-        continue;
-      }
+        if (blockedGuard) continue;
 
-      // Focused concept-index rescue for standard textbook phrasing without a verbatim trigger substring.
-      const top1 = hits[0];
-      if (!top1 || top1.fuzzy) continue;
-      const cBmTokens = buildBmTokens(affirmedConcept);
-      const cBm = cBmTokens.length ? bm25f(idx, cBmTokens) : new Map();
-      const b1 = cBm.get(top1.doc);
-      const mc = bm25MatchedCount(b1);
-      const idCount = bm25IdentityCount(b1);
-      const selfAcronymGuards = docAcronymGuards.get(top1.doc);
-      const selfSyntaxGuards = docSyntaxGuards.get(top1.doc);
-      let blockedGuard = false;
-      for (let i = 0; i < cBmTokens.length; i++) {
-        const bit = i < 30 ? 1 << i : 0;
-        const hit = bit ? Boolean((b1?.wordMask ?? 0) & bit) : Boolean(b1?.extraWords?.has(i));
-        if (!hit) continue;
-        const { tok } = cBmTokens[i];
-        const aGuard = selfAcronymGuards?.get(tok);
-        if (aGuard && !matchesAcronymGuard(cContextText, aGuard)) {
-          blockedGuard = true;
-          break;
-        }
-        const sGuard = selfSyntaxGuards?.get(tok);
-        if (sGuard && pq.words.length === 1 && !sGuard.test(affirmedConcept)) {
-          blockedGuard = true;
-          break;
-        }
-      }
-      if (blockedGuard) continue;
-
-      let admitted = false;
-      if (pq.words.length === 1) {
-        const onlyTok = cBmTokens[0]?.tok ?? '';
-        admitted = mc >= 1 && top1.score >= 80 && !GENERIC_SINGLE_WORD_TRIGGERS.has(onlyTok);
-      } else {
         const coverage = mc / pq.words.length;
         const hasSignal =
           top1.fields.includes('term') || top1.fields.includes('aka') || top1.fields.includes('trigger') || top1.synonym;
         const r12 = hits[1]?.score ? top1.score / hits[1].score : Infinity;
         const r15 = hits[4]?.score ? top1.score / hits[4].score : Infinity;
-        admitted =
+        const admitted =
           mc >= 2 &&
           coverage >= 0.6 &&
           hasSignal &&
           ((top1.score >= 22 && (r12 >= 1.2 || r15 >= 1.8)) || (idCount >= 2 && top1.score >= 15 && (r12 >= 1.25 || r15 >= 1.8)));
+        if (admitted) {
+          const delta = W_CONCEPT + Math.min(16, top1.score * 0.25);
+          if (delta > slotWinnerDelta) {
+            slotWinnerDoc = top1.doc;
+            slotWinnerDelta = delta;
+            slotWinnerLabel = affirmedConcept;
+          }
+        }
       }
-      if (admitted) {
-        const x = scored[top1.doc];
-        x.s += W_CONCEPT + Math.min(16, top1.score * 0.25);
-        if (!x.matched.includes(affirmedConcept)) x.matched.push(affirmedConcept);
+
+      // If this concept slot resolved to a mechanism explicitly excluded/negated in `request`, drop the slot completely.
+      if (slotWinnerDoc >= 0 && excludedDocs?.has(slotWinnerDoc)) {
+        continue;
+      }
+      if (slotValid) activeConcepts++;
+      if (slotWinnerDoc >= 0) {
+        const x = scored[slotWinnerDoc];
+        x.s += slotWinnerDelta;
+        if (!x.matched.includes(slotWinnerLabel)) x.matched.push(slotWinnerLabel);
         x.curatedHit = true;
         x.strongHit = true;
       }
     }
   }
+  const includeCompanions = opts.includeCompanions ?? activeConcepts === 0;
 
   // Calibrated BM25F breakout: when natural symptom prose shares no verbatim trigger/synonym
   // substring, promote a doc ONLY if it spikes cleanly above the uncensored catalog background
   // on multiple high-IDF affirmed tokens hitting both identity (term/aka) and signal (trigger/short/anti) fields.
-  const breakoutTokens = breakoutText === request ? bmTokens : buildBmTokens(breakoutText);
-  const breakoutBm = breakoutText === request ? bm : breakoutTokens.length ? bm25f(idx, breakoutTokens) : new Map();
   if (breakoutTokens.length >= BREAKOUT_MIN_TOKENS && breakoutBm.size > 0) {
     const docAcronymGuards = getDocAcronymGuards();
     // Track uncensored top-5 BM25F scores in O(N) so lone spikes and clear leaders always see their true baseline.
@@ -1401,7 +1541,13 @@ function getMentionPhrases(): MentionEntry[][] {
   return cachedMentionPhrases;
 }
 
-function mentionEvidence(termIndex_: number, rawText: string, lowerText: string, seq: string[]): { evidence: string; strong: boolean } | null {
+function mentionEvidence(
+  termIndex_: number,
+  rawText: string,
+  lowerText: string,
+  seq: string[],
+  seqSet: ReadonlySet<string>,
+): { evidence: string; strong: boolean } | null {
   for (const m of getMentionPhrases()[termIndex_]) {
     if (m.syntaxRe) {
       if (m.syntaxRe.test(rawText)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
@@ -1412,7 +1558,12 @@ function mentionEvidence(termIndex_: number, rawText: string, lowerText: string,
       continue;
     }
     // Short aliases (e.g. "RAG", "CDC") must match as whole tokens, longer ones as phrases.
-    if ((m.lower.length > 6 && lowerText.includes(m.lower)) || containsPhrase(seq, m.seq)) return { evidence: `mentions "${m.p}"`, strong: m.strong };
+    if (
+      (m.lower.length > 6 && lowerText.includes(m.lower)) ||
+      (m.seq.length > 0 && seqSet.has(m.seq[0]) && containsPhrase(seq, m.seq))
+    ) {
+      return { evidence: `mentions "${m.p}"`, strong: m.strong };
+    }
   }
   return null;
 }
@@ -1436,9 +1587,10 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   const affirmedRawText = affirmedClauses.map((c) => c.raw).join(' ');
   const affirmedText = affirmedClauses.map((c) => c.lower).join(' ');
   const affirmedSeq = stemmedSeq(affirmedText);
+  const affirmedTokSet = new Set(affirmedSeq);
   const covered = new Map<string, Mention>();
   for (const [i, t] of TERMS.entries()) {
-    const ev = mentionEvidence(i, affirmedRawText, affirmedText, affirmedSeq);
+    const ev = mentionEvidence(i, affirmedRawText, affirmedText, affirmedSeq, affirmedTokSet);
     if (ev) covered.set(t.slug, { slug: t.slug, term: t.term, ...ev });
   }
 
@@ -1446,7 +1598,7 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   for (const [i, t] of TERMS.entries()) {
     const phrases: string[] = [];
     for (const p of getTriggerPhrasesByDoc()[i]) {
-      if (containsPhrase(affirmedSeq, p.seq)) {
+      if (p.seq.length > 0 && affirmedTokSet.has(p.seq[0]) && containsPhrase(affirmedSeq, p.seq)) {
         phrases.push(p.phrase);
         if (phrases.length >= 4) break;
       }

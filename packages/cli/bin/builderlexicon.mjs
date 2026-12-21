@@ -4,7 +4,7 @@
 //   search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]
 //   get <slug>
 //   domains
-//   ground "<vague request>" [--concepts "<c1, c2>"] [--max <n>]       (alias: reframe)
+//   ground "<vague request>" [--concepts "<c1, c2>"] [--[no-]companions] [--max <n>]   (alias: reframe)
 //   audit <file.md | -> [--domain <id>] [--max <n>]   (alias: sharpen; reads the draft from a file or stdin)
 // Flags: --json  --origin <url>  --help/-h  --version/-v   Env: BUILDERLEXICON_ORIGIN
 import { readFileSync, realpathSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const DEFAULT_ORIGIN = 'https://builderlexicon.com';
 const PACKAGE_NAME = 'builderlexicon';
 const BAKED_VERSION = '2.0.0';
-const BOOLEAN_FLAGS = ['json', 'help', 'version'];
+const BOOLEAN_FLAGS = ['json', 'help', 'version', 'companions', 'no-companions'];
 const VALUE_FLAGS = ['domain', 'voice', 'limit', 'offset', 'max', 'concepts', 'origin'];
 const NUMERIC_FLAGS = ['limit', 'offset', 'max'];
 const GLOBAL_FLAGS = ['json', 'help', 'version', 'origin'];
@@ -24,9 +24,9 @@ const COMMAND_FLAGS = Object.assign(Object.create(null), {
   search: ['domain', 'voice', 'limit', 'offset'],
   get: [],
   domains: [],
-  ground: ['max', 'concepts'],
+  ground: ['max', 'concepts', 'companions', 'no-companions'],
   audit: ['domain', 'max'],
-  reframe: ['max', 'concepts'],
+  reframe: ['max', 'concepts', 'companions', 'no-companions'],
   sharpen: ['domain', 'max'],
 });
 
@@ -107,7 +107,7 @@ function usageText() {
     '  search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]   Search terms',
     '  get <slug>                                          Full term record',
     '  domains                                             List domains',
-    '  ground "<request>" [--concepts "<c1, c2>"] [--max <n>]   Ground a vague request in precise terms (alias: reframe)',
+    '  ground "<request>" [--concepts "<c1, c2>"] [--[no-]companions] [--max <n>]   Ground a vague request in precise terms (alias: reframe)',
     '  audit <file | -> [--domain <id>] [--max <n>]        Audit a draft spec for missing terms (- reads stdin; alias: sharpen)',
     '',
     'Flags:',
@@ -311,6 +311,7 @@ async function main() {
   } else if (cmd === 'ground' || cmd === 'reframe') {
     const request = args._.slice(1).join(' ');
     if (!request) fail(cmd + ' needs a request');
+    if (args.companions && args['no-companions']) fail('cannot combine --companions and --no-companions');
     const toolArgs = { request: request };
     const max = intFlag('max');
     if (max !== undefined) toolArgs.maxTerms = max;
@@ -319,6 +320,8 @@ async function main() {
       if (!concepts.length) fail('option --concepts requires at least one concept');
       toolArgs.concepts = concepts;
     }
+    if (args.companions) toolArgs.includeCompanions = true;
+    else if (args['no-companions']) toolArgs.includeCompanions = false;
     const r = await callTool(cmd === 'ground' ? 'ground_prompt' : 'reframe_request', toolArgs);
     print(r, (r) => r.reframedPromptScaffold);
   } else if (cmd === 'audit' || cmd === 'sharpen') {

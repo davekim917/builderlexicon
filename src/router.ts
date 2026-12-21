@@ -12,6 +12,9 @@ import { buildVoiceMatrix, normalizeFilters } from './lib/voiceFilter';
 import { getPackedSearchIndex } from './generated/searchIndex';
 import { TERMS, getTerm, resolveSlug } from './data/terms';
 import {
+  MAX_CONCEPTS,
+  MAX_CONCEPT_CHARS,
+  MIN_CONCEPT_CHARS,
   buildCliScript,
   buildSkillMd,
   closestSlugs,
@@ -23,9 +26,11 @@ import {
   domainsToApi,
   groundPrompt,
   searchPage,
+  splitConceptString,
   termToApi,
   termToFullApi,
   termsAsText,
+  validateConceptList,
 } from './lib/lexicon';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
@@ -278,16 +283,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     let maxTerms: number | undefined;
     let concepts: string[] | undefined;
     let includeCompanions: boolean | undefined;
-    const validateConcepts = (items: unknown[]): string[] | null => {
-      if (items.length > 8) return null;
-      const out: string[] = [];
-      for (const item of items) {
-        if (typeof item !== 'string') return null;
-        if (item.trim().length < 2 || item.length > 160) return null;
-        out.push(item);
-      }
-      return out;
-    };
+    const conceptErrMsg = `"concepts" must provide up to ${MAX_CONCEPTS} strings (${MIN_CONCEPT_CHARS}-${MAX_CONCEPT_CHARS} characters each).`;
     if (method === 'POST') {
       const rawBody = await readUtf8BodyWithinLimit(request, GROUND_BODY_MAX_BYTES);
       if (rawBody === null) {
@@ -313,11 +309,11 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
       }
       if (obj.concepts !== undefined) {
         if (!Array.isArray(obj.concepts)) {
-          return noStoreJson({ error: 'invalid_concepts', message: '"concepts" must be an array of up to 8 strings (2-160 characters each).' }, 400);
+          return noStoreJson({ error: 'invalid_concepts', message: conceptErrMsg }, 400);
         }
-        const checked = validateConcepts(obj.concepts);
+        const checked = validateConceptList(obj.concepts);
         if (!checked) {
-          return noStoreJson({ error: 'invalid_concepts', message: '"concepts" must be an array of up to 8 strings (2-160 characters each).' }, 400);
+          return noStoreJson({ error: 'invalid_concepts', message: conceptErrMsg }, 400);
         }
         concepts = checked;
       }
@@ -340,13 +336,10 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
       const repeatedConcepts = url.searchParams.getAll('concept');
       const csvConcepts = url.searchParams.get('concepts');
       if (repeatedConcepts.length || csvConcepts !== null) {
-        const rawList = [
-          ...repeatedConcepts,
-          ...(csvConcepts !== null ? csvConcepts.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean) : []),
-        ];
-        const checked = validateConcepts(rawList);
+        const rawList = [...repeatedConcepts, ...(csvConcepts !== null ? splitConceptString(csvConcepts) : [])];
+        const checked = validateConceptList(rawList);
         if (!checked) {
-          return noStoreJson({ error: 'invalid_concepts', message: '"concepts" must provide up to 8 strings (2-160 characters each).' }, 400);
+          return noStoreJson({ error: 'invalid_concepts', message: conceptErrMsg }, 400);
         }
         concepts = checked;
       }
