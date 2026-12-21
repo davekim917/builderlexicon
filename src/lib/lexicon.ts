@@ -11,6 +11,7 @@ import { SKILL_MD_PRODUCTION_ORIGIN, SKILL_MD_TEMPLATE } from '../content/skillM
 import { bm25f, bm25MatchedCount, correctOovToken, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits } from './search/engine';
 import { STOPWORDS, containsPhrase, levenshtein, stem, stemmedSeq, tokens } from './search/text';
 import { renderCliScript } from './cliSource';
+import { computeCatalogEmbeddingHash, formatQueryForEmbedding, scoreEmbeddingBatch, type EmbeddingIndex } from './embeddings';
 
 // ───────────────────────────── Precompiled index (build time) ─────────────────────────────
 
@@ -539,6 +540,89 @@ const GENERIC_CORROBORATE_MIN_TOKENS = 3;
 const MULTI_GENERIC_MIN_SCORE = 8; // >= 2 distinct generic triggers on the same term self-corroborate (e.g. retry + duplicates -> idempotency)
 const MULTI_GENERIC_MIN_TOKENS = 2;
 
+/** Calibrated semantic thresholds for hybrid lexical + dense embedding grounding (`@cf/qwen/qwen3-embedding-0.6b`). */
+const SEMANTIC_MIN_COS = 0.52; // clears off-domain controls (max 0.468 on train/val empty controls, 0.514 on extra controls)
+const SEMANTIC_MIN_Z = 3.8; // requires a sharp per-query spike above catalog background similarity
+const SEMANTIC_CHUNK_MIN_COS = 0.54; // slightly stricter floor when a long-prompt sub-chunk drives the peak
+const SEMANTIC_CHUNK_MIN_Z = 4.0;
+const SEMANTIC_MAX_DROP = 0.06; // prevents padding slots #2..#k with weak tail hits when #1 is a clear spike
+const SEMANTIC_COMPANION_MIN_COS = 0.45; // prunes irrelevant companions on focused single-trap prompts
+const SEMANTIC_COMPANION_MIN_Z = 2.8;
+const SEMANTIC_LEX_VETO_COS = 0.34; // vetoes weak generic-only hits strongly contradicted by dense semantics
+const SEMANTIC_LEX_VETO_Z = 2.0;
+const SEMANTIC_MIN_STD = 1e-3; // never veto when a degenerate/flat embedding yields near-zero catalog variance
+const HYBRID_CHUNK_MIN_WORDS = 45; // only split long multi-sentence prompts into chunks (still 1 batch RPC)
+const HYBRID_MAX_CHUNKS = 4;
+
+let cachedCatalogEmbeddingHash: string | undefined;
+function getCatalogEmbeddingHash(): string {
+  return (cachedCatalogEmbeddingHash ??= computeCatalogEmbeddingHash(TERMS));
+}
+
+/**
+ * Prepare instruction-prefixed query text(s) for dense embedding in a single batch RPC:
+ * returns `[]` when fully excluded, `[whole]` for short requests (<= 45 words), or
+ * `[whole, ...chunks]` (up to 4 sentence-packed chunks) for long specs so boilerplate does not dilute the signal.
+ */
+export function prepareHybridQueries(request: string, instruction?: string): string[] {
+  const affirmed = breakoutAffirmedText(request).trim();
+  if (!affirmed) return [];
+  const words = affirmed.split(/\s+/);
+  if (words.length <= HYBRID_CHUNK_MIN_WORDS) return [formatQueryForEmbedding(affirmed, instruction)];
+  const sents = affirmed
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 15);
+  const chunks: string[] = [];
+  let buf = '';
+  for (const s of sents) {
+    const next = buf ? `${buf} ${s}` : s;
+    if (buf && next.split(/\s+/).length > 50) {
+      chunks.push(buf);
+      buf = s;
+    } else {
+      buf = next;
+    }
+  }
+  if (buf) chunks.push(buf);
+  const capped = chunks.slice(0, HYBRID_MAX_CHUNKS);
+  const parts = capped.length > 1 ? [affirmed, ...capped] : [affirmed];
+  return parts.map((p) => formatQueryForEmbedding(p, instruction));
+}
+
+/** Single-query convenience helper: returns the primary formatted query string or `null` when excluded. */
+export function prepareHybridQuery(request: string, instruction?: string): string | null {
+  return prepareHybridQueries(request, instruction)[0] ?? null;
+}
+
+/**
+ * Hybrid lexical + dense semantic grounding. Accepts either a single whole-query vector or a
+ * batch `[wholeVec, ...chunkVecs]` from `prepareHybridQueries()`. Fails loud if the embedding index is stale.
+ */
+export function reframeRequestWithEmbedding(
+  request: string,
+  embeddingIndex: EmbeddingIndex,
+  queryVecOrBatch: ArrayLike<number> | ReadonlyArray<ArrayLike<number>> | null,
+  opts: { maxTerms?: number; origin?: string } = {},
+): ReframeResult {
+  if (
+    embeddingIndex.meta.termCount !== TERMS.length ||
+    embeddingIndex.meta.slugs.length !== TERMS.length ||
+    embeddingIndex.meta.slugs.some((s, i) => s !== TERMS[i].slug) ||
+    embeddingIndex.meta.catalogHash !== getCatalogEmbeddingHash()
+  ) {
+    throw new Error('[builderlexicon] embedding index is stale — rebuild with `node scripts/run-ts.mjs scripts/build-embeddings.ts`');
+  }
+  if (!queryVecOrBatch) return reframeRequestCore(request, opts);
+  const queryVecs: ReadonlyArray<ArrayLike<number>> =
+    Array.isArray(queryVecOrBatch) && queryVecOrBatch.length > 0 && typeof queryVecOrBatch[0] !== 'number'
+      ? (queryVecOrBatch as ReadonlyArray<ArrayLike<number>>)
+      : Array.isArray(queryVecOrBatch) && queryVecOrBatch.length === 0
+        ? []
+        : [queryVecOrBatch as ArrayLike<number>];
+  return reframeRequestCore(request, opts, queryVecs.length ? { index: embeddingIndex, queryVecs } : undefined);
+}
+
 /**
  * Deterministic request → vocabulary mapping. Scores every term with curated trigger phrases
  * (×4), aliases (×3) and the symptom map (×5), adds BM25F relevance over the precompiled index
@@ -547,6 +631,14 @@ const MULTI_GENERIC_MIN_TOKENS = 2;
  * decay so a cross-domain request gets cross-domain terms. Ties break on catalog order.
  */
 export function reframeRequest(request: string, opts: { maxTerms?: number; origin?: string } = {}): ReframeResult {
+  return reframeRequestCore(request, opts);
+}
+
+function reframeRequestCore(
+  request: string,
+  opts: { maxTerms?: number; origin?: string },
+  semantic?: { index: EmbeddingIndex; queryVecs: ReadonlyArray<ArrayLike<number>> },
+): ReframeResult {
   const maxTerms = Math.min(12, Math.max(3, Math.floor(opts.maxTerms ?? 6)));
   const idx = getSearchIndex();
   const oovCache = new Map<string, string>();
@@ -622,7 +714,7 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
   const breakoutBm = breakoutText === request ? bm : breakoutTokens.length ? bm25f(idx, breakoutTokens) : new Map();
   if (breakoutTokens.length >= BREAKOUT_MIN_TOKENS && breakoutBm.size > 0) {
     const docAcronymGuards = getDocAcronymGuards();
-    // Track uncensored top-5 BM25F scores in O(N) so lone spikes and clear leaders always see their true baseline.
+    // Track uncensored top-5 BM25F scores so lone spikes and clear leaders always see their true baseline.
     const top5: Array<{ doc: number; score: number }> = [];
     for (const [doc, v] of breakoutBm) {
       if (top5.length < 5 || v.score > top5[top5.length - 1].score || (v.score === top5[top5.length - 1].score && doc < top5[top5.length - 1].doc)) {
@@ -671,7 +763,52 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
     }
   }
 
-  // Only terms with at least one non-generic curated phrase / alias / symptom / BM25F-breakout hit
+  // Optional hybrid dense semantic fusion: gates each query view independently before pooling
+  // (so adding chunks can never suppress a whole-query hit), measures dropoff from the highest
+  // eligible hit, corroborates aligned lexical hits, and vetoes generic-only hits contradicted by semantics.
+  let sem: ReturnType<typeof scoreEmbeddingBatch> | undefined;
+  const semZ = (doc: number) => (sem ? sem.maxZScores[doc] : 0);
+  if (semantic && breakoutText.trim().length > 0) {
+    sem = scoreEmbeddingBatch(semantic.index, semantic.queryVecs, {
+      wholeMinCos: SEMANTIC_MIN_COS,
+      wholeMinZ: SEMANTIC_MIN_Z,
+      chunkMinCos: SEMANTIC_CHUNK_MIN_COS,
+      chunkMinZ: SEMANTIC_CHUNK_MIN_Z,
+      maxDrop: SEMANTIC_MAX_DROP,
+    });
+    const canVeto = sem.wholeStd >= SEMANTIC_MIN_STD;
+    for (const x of scored) {
+      if (!x.matched.length) continue;
+      const cos = sem.maxCosines[x.i];
+      const z = semZ(x.i);
+      if (canVeto && !x.curatedHit && !x.strongHit && cos < SEMANTIC_LEX_VETO_COS && z < SEMANTIC_LEX_VETO_Z) {
+        x.s = 0;
+        x.matched = [];
+        x.genericStems.clear();
+        continue;
+      }
+      if (cos >= SEMANTIC_MIN_COS) {
+        x.s += (cos - SEMANTIC_MIN_COS) * 40 + Math.max(0, z - 2.5) * 2;
+      }
+    }
+    for (let rank = 0; rank < Math.min(maxTerms, sem.eligible.length); rank++) {
+      const h = sem.eligible[rank];
+      const minCos = h.fromChunk ? SEMANTIC_CHUNK_MIN_COS : SEMANTIC_MIN_COS;
+      const minZ = h.fromChunk ? SEMANTIC_CHUNK_MIN_Z : SEMANTIC_MIN_Z;
+      const semScore = 24 + (h.cosine - minCos) * 80 + Math.max(0, h.z - minZ) * 4;
+      const x = scored[h.doc];
+      if (x.strongHit) {
+        x.s += semScore * 0.5;
+      } else {
+        x.strongHit = true;
+        x.s = Math.max(x.s, 0) + semScore;
+        const label = `semantic (${h.cosine.toFixed(2)})`;
+        if (!x.matched.includes(label)) x.matched.push(label);
+      }
+    }
+  }
+
+  // Only terms with at least one non-generic curated phrase / alias / symptom / BM25F-breakout / semantic hit
   // qualify directly; generic-only triggers qualify when either (a) corroborated by a curated domain
   // signal plus multi-token affirmed BM25F evidence, or (b) >= 2 distinct generic triggers converge
   // on the same term with affirmed BM25F identity/trigger backing (e.g. "retry" + "duplicates" -> idempotency).
@@ -696,6 +833,11 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
       if (qualifies(target) && target.matched.some((m) => !m.startsWith('companion of'))) {
         target.s += W_COMPANION;
       } else {
+        // When dense embeddings are active, gate companion-only expansion on semantic relevance so
+        // focused single-trap prompts are not padded with off-target companions.
+        if (sem && (sem.maxCosines[target.i] < SEMANTIC_COMPANION_MIN_COS || semZ(target.i) < SEMANTIC_COMPANION_MIN_Z)) {
+          continue;
+        }
         // A companion-only (or uncorroborated generic-hit) term ranks below the term that pulled it in, never above it.
         if (!target.matched.some((m) => m.startsWith('companion of'))) target.matched.push(`companion of ${top.t.slug}`);
         target.s = Math.min(target.s + W_COMPANION, top.s * 0.9);
@@ -754,7 +896,9 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
     detectedDomains,
     recommendedTerms,
     reframedPromptScaffold: buildReframeScaffold(request, ranked.map((r) => r.t), opts.origin),
-    engine: 'deterministic: trigger phrases ×4, aliases ×3, symptom map ×5, peakiness-gated BM25F breakout & ×1 boost, companion boost, domain diversification; no LLM',
+    engine: semantic
+      ? `hybrid: lexical (trigger ×4, alias ×3, symptom ×5, BM25F breakout) + dense cosine (${semantic.index.meta.model}) + semantic companion gate, domain diversification; no LLM`
+      : 'deterministic: trigger phrases ×4, aliases ×3, symptom map ×5, peakiness-gated BM25F breakout & ×1 boost, companion boost, domain diversification; no LLM',
   };
 }
 
