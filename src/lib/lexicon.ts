@@ -667,7 +667,7 @@ const BREAKOUT_SCOPE_EXCLUSION = new RegExp(`(?:${EXISTENTIAL_NO_RE.source}|${EX
 const EXISTENTIAL_CAUSAL_RE = /\b(?:so(?!\s+far\b)|because|causing|causes?|resulting\s+in|leading\s+to)\b/i;
 const PROHIBITION_RATIONALE_SPLIT = /,?\s+\b(?:because|since)\b\s+/i;
 const ASSUMPTION_VIOLATION_RATIONALE_RE =
-  /\b(?:(?:do\s+not|don['’]?t|does\s+not|doesn['’]?t|did\s+not|didn['’]?t|cannot|can['’]?t|will\s+not|won['’]?t)\s+(?:hold|apply|identify)\b|(?:assumptions?|identif\w+|restrictions?|instruments?|trends?)\b[^.!?;]*\b(?:fail(?:s|ed|ing)?|break(?:s|ing)?|broken|weak|invalid|violat\w+|unmet|diverg\w+)\b|violat(?:e|es|ed|ing|ion)\b|unmet\b|diverg(?:e|es|ed|ing)\b)/i;
+  /\b(?:(?:do\s+not|don['’]?t|does\s+not|doesn['’]?t|did\s+not|didn['’]?t|cannot|can['’]?t|will\s+not|won['’]?t)\s+(?:hold|apply|identify)\b|(?:assumptions?|identif\w+|restrictions?|instruments?|trends?)\b(?![^,;.!?]*\b(?:pass(?:ed|es)?|hold(?:s)?|held|met|valid)\b)(?:(?!\band\s+(?:the|our|a|an)\b)[^;.!?])*\b(?:fail(?:s|ed|ing)?|break(?:s|ing)?|broken|weak|invalid|violat\w+|unmet|diverg\w+)\b|violat(?:e|es|ed|ing|ion)\b|unmet\b|diverg(?:e|es|ed|ing)\b)/i;
 const INHERITED_NOR_PART_RE = /^(?:(?:and|or)\s+)?(?:neither|nor)\b/i;
 const CONCEPT_NEGATED_PREFIX_RE = /^(?:(?:and|or)\s+)?(?:no|not|never|neither|nor|without)\b/i;
 const AFFIRMATIVE_AND_TAIL_RE = new RegExp(
@@ -1863,13 +1863,15 @@ function splitSentences(rawText: string): string[] {
     const continuesScopeOrCoord =
       /^(?:of\s+scope\b|need\s+for\b|(?:and|or|nor)\b)/.test(cleanLower) && !startsAnchoredDirectiveOrProhibition;
     const prevLower = prev.toLowerCase();
+    const cleanHead = cleanLine.split(/[,;]/)[0] ?? cleanLine;
+    const cleanHeadLower = cleanHead.toLowerCase();
     const continuesOpenRejection =
       /^[a-z]/.test(cleanLine) &&
       !startsAnchoredDirectiveOrProhibition &&
       !startsScopeSentence &&
       !INDEPENDENT_LOWERCASE_LINE_START_RE.test(cleanLower) &&
-      !CLAUSE_FINITE_AUX_OR_VERB_RE.test(cleanLower) &&
-      !PROBLEM_FRAME.test(cleanLower) &&
+      !CLAUSE_FINITE_AUX_OR_VERB_RE.test(cleanHead) &&
+      !PROBLEM_FRAME.test(cleanHeadLower) &&
       (HEAD_PROHIBITION_RE.test(prevLower) || CONTRAST_SPLIT.test(prevLower));
     if (
       !prevEndsTerminal &&
@@ -1908,6 +1910,8 @@ const PROHIBITION_PREFIX = /\b(never|don['’]?t|do not|must not|cannot|can't|av
 const CLAUSE_FINITE_AUX_OR_VERB_RE = new RegExp(
   `\\b(?:is|are|was|were|will|would|should|must|can|could|cannot|has|have|had|do|does|did|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|shouldn['’]?t|mustn['’]?t|can['’]?t|${DIRECTIVE_BASE_VERBS_SRC}|uses|builds|implements|adds|includes|applies|enables|runs|creates|writes|designs|prefers|chooses|switches|migrates|keeps|enforces|requires|handles|supports|makes|preserves|routes|emits|double[-\\s]charg\\w*)\\b`,
 );
+const CLAUSE_AUX_OR_3SG_VERB_RE =
+  /\b(?:is|are|was|were|will|would|should|must|can|could|cannot|has|have|had|does|did|doesn['’]?t|didn['’]?t|won['’]?t|shouldn['’]?t|mustn['’]?t|can['’]?t|uses|builds|implements|adds|includes|applies|enables|runs|creates|writes|designs|prefers|chooses|switches|migrates|keeps|enforces|requires|handles|supports|makes|preserves|routes|emits|works|fits|holds|matches|constructs|duplicates)\b/;
 const DETERMINER_CLAUSE_HEAD_RE = /^(?:the|our|this)\b/i;
 const LEADING_NON_DET_RESUME_RE = new RegExp(
   `^(?:${DIRECTIVE_ACTOR_SRC}|it|they|with|which|while|${DIRECTIVE_BASE_VERBS_SRC})\\b|^(?:and|so|then)\\s+(?:${DIRECTIVE_ACTOR_SRC}\\s+)?${DIRECTIVE_BASE_VERBS_SRC}\\b`,
@@ -1918,11 +1922,11 @@ const MID_PARTICIPIAL_HEAD_RE = new RegExp(
   'i',
 );
 const POSITIVE_CONJUNCTION_RESUME = new RegExp(
-  `\\s+(?=\\b(?:and|but|while|whereas)\\s+(?:(?:we|i|you)\\s+(?:are|am|['’]re|['’]m)\\s+(?:using|building|implementing)|(?:${DIRECTIVE_ACTOR_SRC}\\s+)?${DIRECTIVE_BASE_VERBS_SRC})\\b)`,
+  `(?<=\\s)(?=\\b(?:and|but|while|whereas)\\s+(?:(?:we|i|you)\\s+(?:are|am|['’]re|['’]m)\\s+(?:using|building|implementing)|(?:${DIRECTIVE_ACTOR_SRC}\\s+)?${DIRECTIVE_BASE_VERBS_SRC})\\b)`,
   'i',
 );
 
-/** Linear O(N) comma-segment scanner for contrast clauses (avoids nested-quantifier regex backtracking). */
+/** Non-recursive comma-segment scanner for contrast clauses (avoids nested-quantifier regex backtracking). */
 function findContrastCommaSplit(p: string, isLeadingContrast: boolean, startsWithGerund: boolean): number {
   const commaOffsets: number[] = [];
   for (let i = 0; i < p.length; i++) {
@@ -1939,11 +1943,16 @@ function findContrastCommaSplit(p: string, isLeadingContrast: boolean, startsWit
   let listEndSeg = 0;
   for (let s = 1; s <= commaOffsets.length; s++) {
     const seg = segText(s);
-    if (/^(?:or|nor)\b/i.test(seg) || (startsWithGerund && /^and\s+[a-z]+ing\b/i.test(seg))) {
+    const isFiniteSeg = LEADING_NON_DET_RESUME_RE.test(seg) || CLAUSE_AUX_OR_3SG_VERB_RE.test(seg);
+    if (
+      /^(?:or|nor)\b/i.test(seg) ||
+      (startsWithGerund && /^and\s+[a-z]+ing\b/i.test(seg)) ||
+      (s >= 2 && /^and\b/i.test(seg) && !isFiniteSeg)
+    ) {
       listEndSeg = s;
       continue;
     }
-    if (LEADING_NON_DET_RESUME_RE.test(seg) || CLAUSE_FINITE_AUX_OR_VERB_RE.test(seg)) {
+    if (isFiniteSeg) {
       break;
     }
   }
@@ -1954,11 +1963,11 @@ function findContrastCommaSplit(p: string, isLeadingContrast: boolean, startsWit
     if (!seg) continue;
     if (isLeadingContrast || startsWithGerund) {
       if (LEADING_NON_DET_RESUME_RE.test(seg)) return commaOffsets[s - 1];
-      if (DETERMINER_CLAUSE_HEAD_RE.test(seg) && CLAUSE_FINITE_AUX_OR_VERB_RE.test(seg)) return commaOffsets[s - 1];
+      if (!/^(?:or|nor|and)\b/i.test(seg) && CLAUSE_AUX_OR_3SG_VERB_RE.test(seg)) return commaOffsets[s - 1];
     } else {
-      if (DETERMINER_CLAUSE_HEAD_RE.test(seg) && CLAUSE_FINITE_AUX_OR_VERB_RE.test(seg)) return commaOffsets[s - 1];
+      if (DETERMINER_CLAUSE_HEAD_RE.test(seg) && CLAUSE_AUX_OR_3SG_VERB_RE.test(seg)) return commaOffsets[s - 1];
       if (MID_PARTICIPIAL_HEAD_RE.test(seg)) {
-        if (/^using\b/i.test(seg) && /\s+(?:or|nor)\s+[a-z]+ing\b/i.test(seg)) continue;
+        if (/^using\b/i.test(seg) && /\b(?:or|nor)\s+[a-z]+ing\b/i.test(seg)) continue;
         return commaOffsets[s - 1];
       }
     }

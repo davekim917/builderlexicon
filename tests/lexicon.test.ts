@@ -339,6 +339,7 @@ describe('reframeRequest', () => {
       'Use DiD. Not modeling IV.',
       'Use DiD. We are not building IV.',
       'Do not use IV\nor\nuse DiD.',
+      'Do not use instrumental\nvariables, use DiD.',
       'Use DiD, not IV and not LATE.',
       'Use DiD, not IV, because the instrument is weak.',
       "We don't use IV, so use DiD.",
@@ -388,6 +389,8 @@ describe('reframeRequest', () => {
       'Do not use IV\r\n  or DiD.',
       'Do not use IV or\nDiD.',
       'Do not use instrumental\nvariables or LATE.',
+      'Do not use instrumental\nvariables or DiD.',
+      'Do not use instrumental\r\n  variables or DiD.',
       'Do not use\nIV here.',
       'Do not\n  use IV.',
       'We must not\n  use IV here.',
@@ -427,9 +430,14 @@ describe('reframeRequest', () => {
     for (const resumedContrast of [
       ['Instead of IV, the team uses synthetic control, and we add placebo tests.', ['synthetic-control', 'parallel-trends-assumption']],
       ['Instead of IV, synthetic control is used, and placebo tests run, too.', ['synthetic-control', 'parallel-trends-assumption']],
+      ['Instead of IV, synthetic control is used, and we add placebo tests.', ['synthetic-control', 'parallel-trends-assumption']],
+      ['Instead of IV, synthetic control works, and we add placebo tests.', ['synthetic-control', 'parallel-trends-assumption']],
       ['Use DiD instead of IV, the parallel trends assumption is checked.', ['difference-in-differences', 'parallel-trends-assumption']],
       ['Use DiD instead of IV, using event-study plots or placebo tests.', ['difference-in-differences', 'parallel-trends-assumption']],
     ] as const) {
+      const reqOnlySlugs = reframeRequest(resumedContrast[0], { includeCompanions: false }).recommendedTerms.map((t) => t.slug);
+      expect(reqOnlySlugs, `${resumedContrast[0]} (request-only)`).toEqual(expect.arrayContaining([...resumedContrast[1]]));
+      expect(reqOnlySlugs, `${resumedContrast[0]} (request-only)`).not.toContain('instrumental-variables');
       const slugs = reframeRequest(resumedContrast[0], {
         concepts: ['IV', ...resumedContrast[1]],
         includeCompanions: false,
@@ -437,9 +445,16 @@ describe('reframeRequest', () => {
       expect(slugs, resumedContrast[0]).toEqual(expect.arrayContaining([...resumedContrast[1]]));
       expect(slugs, resumedContrast[0]).not.toContain('instrumental-variables');
     }
-    // Linear O(N) contrast comma scanner: 60+ comma segments complete in < 5 ms with zero backtracking explosion.
+    expect(
+      reframeRequest('Do not use DiD because the parallel trends check passed and the data pipeline failed.', {
+        concepts: ['parallel trends'],
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toContain('parallel-trends-assumption');
+    // Non-recursive contrast comma scanner: 65 comma segments and long whitespace runs complete in < 20 ms without backtracking explosion.
     const t0 = performance.now();
     reframeRequest(`Instead of ${Array.from({ length: 65 }, (_, k) => (k === 1 ? 'the x' : 'x')).join(', ')}.`);
+    reframeRequest(`Use DiD instead of IV, using${' '.repeat(2000)}event-study plots.`);
     expect(performance.now() - t0).toBeLessThan(20);
     for (const contrastCompound of [
       'Use DiD instead of IV and implement idempotency.',
@@ -458,7 +473,11 @@ describe('reframeRequest', () => {
       'Use a synthetic control instead of IV, using DiD, using LATE, or estimating ATE.',
       'Use a synthetic control instead of IV, DiD, or LATE.',
       'Use a synthetic control instead of the IV estimator, the DiD estimator, or LATE.',
+      'Use a synthetic control instead of the IV estimate, the DiD design, or LATE.',
+      'Use a synthetic control instead of the IV estimator, the DiD estimator, and LATE.',
       'Instead of the IV estimator, the DiD estimator, or LATE, use a synthetic control.',
+      'Instead of the IV estimate, the DiD design, or LATE, use a synthetic control.',
+      'Instead of the IV estimator, the DiD estimator, and LATE, donor pools construct a synthetic control.',
       'Instead of the IV estimator, the DiD estimator, or LATE, donor pools construct a synthetic control.',
       'Use a synthetic control rather than the IV estimator, the DiD estimator, or LATE.',
       'Use synthetic control, not IV, because DiD is out of scope.',
@@ -815,7 +834,10 @@ describe('sharpenSpec', () => {
       'Use a synthetic control instead of IV, using DiD, or estimating LATE.',
       'Use a synthetic control instead of IV, using DiD, using LATE, or estimating ATE.',
       'Use a synthetic control instead of the IV estimator, the DiD estimator, or LATE.',
+      'Use a synthetic control instead of the IV estimate, the DiD design, or LATE.',
       'Instead of the IV estimator, the DiD estimator, or LATE, use a synthetic control.',
+      'Instead of the IV estimate, the DiD design, or LATE, use a synthetic control.',
+      'Instead of the IV estimator, the DiD estimator, and LATE, donor pools construct a synthetic control.',
       'Use a synthetic control rather than the IV estimator, the DiD estimator, or LATE.',
     ]) {
       const res = sharpenSpec(gerundSpec);
@@ -837,7 +859,14 @@ describe('sharpenSpec', () => {
     expect(
       sharpenSpec('Forecast weekly demand. Decide whether walk-forward validation is needed or not.').coveredTerms.map((c) => c.slug),
     ).not.toContain('walk-forward-validation');
-    for (const emptyWrappedAudit of ['Do not use IV,\n  DiD, or LATE.', 'Do not use IV\nor DiD.', 'IV is out\nof scope.', 'IV is out\r\n  of scope.']) {
+    for (const emptyWrappedAudit of [
+      'Do not use IV,\n  DiD, or LATE.',
+      'Do not use IV\nor DiD.',
+      'Do not use instrumental\nvariables or DiD.',
+      'Do not use instrumental\r\n  variables or DiD.',
+      'IV is out\nof scope.',
+      'IV is out\r\n  of scope.',
+    ]) {
       expect(sharpenSpec(emptyWrappedAudit).coveredTerms, emptyWrappedAudit).toEqual([]);
     }
     for (const sqlDraft of [
