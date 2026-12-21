@@ -15,8 +15,8 @@ const hash = createHash('sha256').update(js).update(css).digest('hex').slice(0, 
 
 // Write /api/search-index.json into dist/client/api/ so Cloudflare serves it as a static asset.
 const searchIdxSrc = readFileSync(new URL('../src/generated/searchIndex.ts', import.meta.url), 'utf8');
-const m = searchIdxSrc.match(/export const SEARCH_INDEX: ClientIndex = (\{[\s\S]*?\});\n/);
-if (!m) throw new Error('[prepare-assets] could not extract SEARCH_INDEX from src/generated/searchIndex.ts');
+const m = searchIdxSrc.match(/export const PACKED_SEARCH_INDEX: PackedClientIndex = (\{[\s\S]*?\});\n/);
+if (!m) throw new Error('[prepare-assets] could not extract PACKED_SEARCH_INDEX from src/generated/searchIndex.ts');
 const searchIdxJson = m[1];
 mkdirSync(new URL('../dist/client/api/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../dist/client/api/search-index.json', import.meta.url), searchIdxJson);

@@ -1,7 +1,7 @@
 /**
  * Stateless MCP server over Streamable HTTP (JSON responses, no SSE stream, no sessions).
  * Implements initialize, notifications/initialized, ping, tools/list and tools/call for the
- * five deterministic BuilderLexicon tools. No auth, no LLM key: every tool is a pure function
+ * six deterministic BuilderLexicon tools. No auth, no LLM key: every tool is a pure function
  * of the typed lexicon data.
  */
 import { BRAND, originUrls } from '../config/brand';
@@ -9,8 +9,8 @@ import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
 import type { DomainSlug, VoiceId } from '../data/types';
-import { auditSpec, buildHardenPrompt, buildSynthesisPrompt, canonicalVoices, closestSlugs, groundPrompt, searchPage, termSummary, termToApi, type SynthesisMode } from '../lib/lexicon';
-import { auditSpecOutputSchema, getTermOutputSchema, groundPromptOutputSchema, listDomainsOutputSchema, searchTermsOutputSchema } from './outputSchemas';
+import { SYNTHESIS_LABELS, SYNTHESIS_MODES, auditSpec, buildHardenPrompt, buildSynthesisPrompt, canonicalVoices, closestSlugs, groundPrompt, isSynthesisMode, searchPage, termSummary, termToApi } from '../lib/lexicon';
+import { auditSpecOutputSchema, getTermOutputSchema, getTermsOutputSchema, groundPromptOutputSchema, listDomainsOutputSchema, searchTermsOutputSchema } from './outputSchemas';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
 /** Per the transport spec, a request without MCP-Protocol-Version is assumed to be 2025-03-26. */
@@ -20,11 +20,74 @@ export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03
 /** search_terms page-size cap (spec §5.2). */
 export const SEARCH_MAX_LIMIT = 25;
 
+// ───────────────────────────── MCP result views ─────────────────────────────
+// MCP results land in the calling model's context on every call, so they carry each fact once.
+// The HTTP API keeps the full shapes for programmatic clients; these views only trim duplicates
+// and retrieval internals the model never acts on.
+
+/** Max slugs per get_terms call: enough for the load-bearing terms of one grounding, small enough to stay cheap. */
+export const GET_TERMS_MAX = 5;
+
+type Ground = ReturnType<typeof groundPrompt>;
+type Audit = ReturnType<typeof auditSpec>;
+
+function termUrlTemplate(origin: string): string {
+  return `${originUrls(origin).origin}/terms/{slug}`;
+}
+
+/** Each term's rule already appears once in the scaffold's acceptance criteria and its summary in the numbered list. */
+export function mcpGroundView(g: Ground, origin: string) {
+  return {
+    detectedDomains: g.detectedDomains,
+    recommendedTerms: g.recommendedTerms.map((t) => ({ slug: t.slug, term: t.term, domain: t.domain, matched: t.matched, antiPatternsToAvoid: t.antiPatternsToAvoid })),
+    reframedPromptScaffold: g.reframedPromptScaffold,
+    termUrl: termUrlTemplate(origin),
+  };
+}
+
+/** Each missing term's constraint and each finding's fix already appear in sharpenedChecklist. */
+export function mcpAuditView(a: Audit, origin: string) {
+  return {
+    coveredTerms: a.coveredTerms,
+    matchedTerms: a.matchedTerms,
+    missingCriticalTerms: a.missingCriticalTerms.map((m) => ({ slug: m.slug, term: m.term, domain: m.domain, severity: m.severity, triggeredBy: m.triggeredBy, riskIfOmitted: m.riskIfOmitted })),
+    antiPatternFindings: a.antiPatternFindings.map((f) => ({ slug: f.slug, term: f.term, evidence: f.evidence, risk: f.risk })),
+    missingCompanions: a.missingCompanions.map((c) => ({ slug: c.slug, term: c.term, companionOf: c.companionOf, why: c.why })),
+    sharpenedChecklist: a.sharpenedChecklist,
+    detectedConcepts: a.detectedConcepts,
+    focusDomain: a.focusDomain,
+    totalFindings: a.totalFindings,
+    truncated: a.truncated,
+    termUrl: termUrlTemplate(origin),
+  };
+}
+
+/** Trigger phrases are retrieval input and `json` duplicates `url`; neither helps the model apply the term. */
+export function mcpTermView(slug: string, origin: string) {
+  const { triggerPhrases: _triggers, json: _json, ...rest } = termToApi(getTerm(slug)!, origin);
+  return rest;
+}
+
 // ───────────────────────────── Tool definitions ─────────────────────────────
 
 type JsonSchema = {
   type: 'object';
-  properties: Record<string, { type: 'string' | 'integer'; description?: string; enum?: readonly string[]; minLength?: number; maxLength?: number; minimum?: number; maximum?: number; default?: unknown }>;
+  properties: Record<
+    string,
+    {
+      type: 'string' | 'integer' | 'array';
+      description?: string;
+      enum?: readonly string[];
+      minLength?: number;
+      maxLength?: number;
+      minimum?: number;
+      maximum?: number;
+      default?: unknown;
+      items?: { type: 'string'; minLength?: number; maxLength?: number };
+      minItems?: number;
+      maxItems?: number;
+    }
+  >;
   required?: string[];
   additionalProperties: false;
 };
@@ -117,8 +180,40 @@ export const TOOLS: ToolDef[] = [
       if (!slug) {
         return { isError: true, result: { error: 'not_found', slug: raw, message: `No term with slug "${raw}".`, suggestions: closestSlugs(raw, 3) } };
       }
-      const t = getTerm(slug)!;
-      return { result: { ...termToApi(t, origin), ...(slug !== raw ? { resolvedFrom: raw } : {}) } };
+      return { result: { ...mcpTermView(slug, origin), ...(slug !== raw ? { resolvedFrom: raw } : {}) } };
+    },
+  },
+  {
+    name: 'get_terms',
+    outputSchema: getTermsOutputSchema,
+    title: 'Get several terms',
+    description: `Same records as get_term for up to ${GET_TERMS_MAX} slugs in one call; use it to fetch the load-bearing terms from ground_prompt together.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slugs: { type: 'array', items: { type: 'string', minLength: 1, maxLength: 120 }, minItems: 1, maxItems: GET_TERMS_MAX, description: 'Term slugs or aliases' },
+      },
+      required: ['slugs'],
+      additionalProperties: false,
+    },
+    run: (args, origin) => {
+      const terms: Array<ReturnType<typeof mcpTermView> & { resolvedFrom?: string }> = [];
+      const notFound: Array<{ slug: string; suggestions: string[] }> = [];
+      const seen = new Set<string>();
+      for (const raw of args.slugs as string[]) {
+        const slug = resolveSlug(raw);
+        if (!slug) {
+          if (!notFound.some((n) => n.slug === raw)) notFound.push({ slug: raw, suggestions: closestSlugs(raw, 3) });
+          continue;
+        }
+        if (seen.has(slug)) continue;
+        seen.add(slug);
+        terms.push({ ...mcpTermView(slug, origin), ...(slug !== raw ? { resolvedFrom: raw } : {}) });
+      }
+      if (!terms.length) {
+        return { isError: true, result: { error: 'not_found', message: `No term matched any of: ${notFound.map((n) => n.slug).join(', ')}.`, terms, notFound } };
+      }
+      return { result: { terms, notFound } };
     },
   },
   {
@@ -136,7 +231,7 @@ export const TOOLS: ToolDef[] = [
       required: ['request'],
       additionalProperties: false,
     },
-    run: (args, origin) => ({ result: groundPrompt(String(args.request), { maxTerms: args.maxTerms as number | undefined, origin }) }),
+    run: (args, origin) => ({ result: mcpGroundView(groundPrompt(String(args.request), { maxTerms: args.maxTerms as number | undefined, origin }), origin) }),
   },
   {
     name: 'audit_spec',
@@ -155,7 +250,7 @@ export const TOOLS: ToolDef[] = [
       additionalProperties: false,
     },
     run: (args, origin) => ({
-      result: auditSpec(String(args.spec), { focusDomain: args.focusDomain as DomainSlug | undefined, maxFindings: args.maxFindings as number | undefined, origin }),
+      result: mcpAuditView(auditSpec(String(args.spec), { focusDomain: args.focusDomain as DomainSlug | undefined, maxFindings: args.maxFindings as number | undefined, origin }), origin),
     }),
   },
 ];
@@ -180,27 +275,27 @@ interface PromptDef {
   render: (args: Record<string, string>, origin: string) => { description: string; text: string } | { error: string };
 }
 
-const VALID_SYNTHESIS_MODES = new Set<string>(['auto', 'technical-spec', 'analysis-brief', 'product-brief']);
+const MODE_CHOICES = ['auto', ...SYNTHESIS_MODES].join(', ');
 
 export const PROMPTS: PromptDef[] = [
   {
     name: 'ground-and-rewrite',
     title: 'Ground and rewrite a vague request',
     description:
-      'Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (Technical Spec, Analysis / Decision Brief, or Product / Discovery Brief) for your LLM to execute.',
+      `Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
     arguments: [
       { name: 'request', description: 'Vague user prompt or problem statement (5-2000 chars)', required: true },
       { name: 'context', description: 'Optional repo, industry, stack, or constraint context', required: false },
-      { name: 'mode', description: 'Optional output shape override: auto (default), technical-spec, analysis-brief, or product-brief', required: false },
+      { name: 'mode', description: `Optional output shape override: ${MODE_CHOICES} (default auto picks the shape from the leading detected domain)`, required: false },
     ],
     render: (args, origin) => {
       const request = (args.request ?? '').trim();
       if (request.length < 5 || request.length > 2000) return { error: '"request" must be a string between 5 and 2000 characters' };
       const mode = (args.mode ?? 'auto').trim() || 'auto';
-      if (!VALID_SYNTHESIS_MODES.has(mode)) return { error: '"mode" must be one of: auto, technical-spec, analysis-brief, product-brief' };
+      if (mode !== 'auto' && !isSynthesisMode(mode)) return { error: `"mode" must be one of: ${MODE_CHOICES}` };
       const context = args.context?.trim();
       if (context && context.length > 4000) return { error: '"context" must be at most 4000 characters' };
-      const built = buildSynthesisPrompt(request, { context, mode: mode as SynthesisMode | 'auto', origin });
+      const built = buildSynthesisPrompt(request, { context, mode, origin });
       return { description: `Grounded ${built.label} rewrite prompt`, text: built.text };
     },
   },
@@ -251,6 +346,24 @@ export function validateArgs(schema: JsonSchema, args: unknown): string[] {
       if (spec.minLength !== undefined && v.trim().length < spec.minLength) errors.push(`"${key}" must be at least ${spec.minLength} characters`);
       if (spec.maxLength !== undefined && v.length > spec.maxLength) errors.push(`"${key}" must be at most ${spec.maxLength} characters`);
       if (spec.enum && !spec.enum.includes(v)) errors.push(`"${key}" must be one of: ${spec.enum.join(', ')}`);
+    } else if (spec.type === 'array') {
+      if (!Array.isArray(v)) {
+        errors.push(`"${key}" must be an array`);
+        continue;
+      }
+      if (spec.minItems !== undefined && v.length < spec.minItems) {
+        errors.push(`"${key}" must have at least ${spec.minItems} item(s)`);
+        continue;
+      }
+      if (spec.maxItems !== undefined && v.length > spec.maxItems) {
+        errors.push(`"${key}" must have at most ${spec.maxItems} items`);
+        continue;
+      }
+      v.forEach((item, i) => {
+        if (typeof item !== 'string') errors.push(`"${key}[${i}]" must be a string`);
+        else if (spec.items?.minLength !== undefined && item.trim().length < spec.items.minLength) errors.push(`"${key}[${i}]" must be at least ${spec.items.minLength} characters`);
+        else if (spec.items?.maxLength !== undefined && item.length > spec.items.maxLength) errors.push(`"${key}[${i}]" must be at most ${spec.items.maxLength} characters`);
+      });
     } else if (spec.type === 'integer') {
       if (typeof v !== 'number' || !Number.isInteger(v)) {
         errors.push(`"${key}" must be an integer`);
@@ -278,7 +391,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (or invoke the ground-and-rewrite prompt) and adopt its terms as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Look up details with get_term. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (or invoke the ground-and-rewrite prompt) and adopt its terms as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
@@ -335,13 +448,13 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
       const problems = validateArgs(tool.inputSchema, args);
       if (problems.length) {
         const payload = { error: 'invalid_arguments', tool: requestedName, problems, inputSchema: tool.inputSchema };
-        return { response: ok(id, { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }], structuredContent: payload, isError: true }) };
+        return { response: ok(id, { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload, isError: true }) };
       }
       try {
         const { result, isError } = tool.run(args, origin);
         return {
           response: ok(id, {
-            content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+            content: [{ type: 'text', text: JSON.stringify(result) }],
             structuredContent: result,
             ...(isError ? { isError: true } : {}),
           }),

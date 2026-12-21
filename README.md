@@ -19,7 +19,7 @@ codex mcp add builderlexicon --url https://builderlexicon.com/mcp
 
 Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "https://builderlexicon.com/mcp" } } }`
 
-- **MCP tools** (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `ground_prompt`, `audit_spec` (legacy aliases `reframe_request` and `sharpen_spec` remain supported).
+- **MCP tools** (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `get_terms` (up to 5 slugs per call), `ground_prompt`, `audit_spec` (legacy aliases `reframe_request` and `sharpen_spec` remain supported).
 - **MCP prompts** (adaptive Layer 2 synthesis on your LLM, $0 server LLM cost): `ground-and-rewrite` (adapts to Technical Spec, Analysis / Decision Brief, or Product / Discovery Brief) and `audit-and-harden`.
 
 ## Install as a plugin
@@ -67,8 +67,8 @@ The plugin (`opencode/builderlexicon/index.js`, no dependencies) registers the M
 | Route | What |
 | --- | --- |
 | `/`, `/domains/:slug`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD; `/?studio=<slug>` opens the Live Studio drawer; `/?domain=<id>&voice=<id>` (and `/domains/:slug?voice=<id>`) server-render filtered views; the grid renders 36 cards, then "Show more terms"; ⌘K quick search |
-| `/api/domains.json` | every domain with live term counts and canonical voices |
-| `/api/search-index.json` | compact client index: `{ version, count, entries: [{ s, t, a, d, v, sh }], syn }` (gzip budget < 120 KiB); the browser's only catalog source |
+| `/api/domains.json` | every domain with live term counts, canonical voices, its `discipline` and `spotlight` flag |
+| `/api/search-index.json` | packed client index (`format: 2`: `{ format, version, count, domains, voices, rows, syn }`, decoded by `unpackClientIndex` in `src/lib/search/clientIndex.ts` into `{ s, t, a, d, v, sh }` entries; gzip budget < 120 KiB); the same index the browser bundles |
 | `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` (truncated text pages end with a `# Showing a-b of N (pass ?offset=…&limit=…)` line) |
 | `/api/terms/:slug.json` | one full term (incl. `demoConfig`, resolved `promptRule` / `promptAvoid`); 404 includes suggestions |
 | `/api/ground.json` | `POST { "request": "...", "maxTerms": 6 }` (or `GET ?q=`) — deterministic prompt grounding + detected brief shape |
@@ -78,10 +78,12 @@ The plugin (`opencode/builderlexicon/index.js`, no dependencies) registers the M
 
 All links are built from the request origin, so `*.workers.dev` previews self-reference correctly. Brand, domain and author links live in `src/config/brand.ts`.
 
+> **Search index `format: 2` migration:** `/api/search-index.json` now serves a packed payload (`{ format: 2, version, count, domains, voices, rows, syn }`) instead of the v1 `entries` array to keep the wire response under the 120 KiB gzip budget as the catalog grows. Decode it back to `{ s, t, a, d, v, sh }` entries with `unpackClientIndex` from `src/lib/search/clientIndex.ts`, or query `/api/terms.json` for unpacked JSON objects directly.
+
 ## Source of truth
 
 - `src/data/types.ts` + `src/data/schema.ts`: `LexiconTerm`, `VoiceLineage`, the 14-archetype `DemoConfig` union and its Zod mirror (with engine-id refinements)
-- `src/data/domains.ts`, `src/data/voices.ts`: the domain registry (accent tokens, canonical voices) and the voice registry (primary domain + descriptor for the grouped Voice filter)
+- `src/data/domains.ts`, `src/data/voices.ts`: the discipline and domain registries (accent tokens, canonical voices, discipline, hero `spotlight` flag, rewrite `synthesisMode`) and the voice registry (primary domain + descriptor for the grouped Voice filter)
 - `src/data/domains/<domain>.ts`: terms per domain, aggregated by `src/data/terms.ts` (plus slug aliases)
 - `src/data/catalog.ts`: the slug plan (v2 spec §6 + v3 spec §3.3 rows, then hand-authored rows for post-v3 domains: domain, voice tag, archetype) every live term must match
 - `src/data/synonyms.ts`, `src/data/auditRules.ts`: symptom map, concept rules and anti-pattern signatures

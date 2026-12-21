@@ -1,6 +1,6 @@
 /**
- * The browser's catalog: the compact search index (src/generated/searchIndex.ts, identical to
- * GET /api/search-index.json) plus the card archetype sidecar. SSR renders from the same module so
+ * The browser's catalog: the compact search index (src/generated/searchIndex.ts, decoded from the
+ * packed form GET /api/search-index.json serves) plus the card archetype sidecar. SSR renders from the same module so
  * hydration matches. Nothing here imports src/data/terms — full records load per slug (termStore).
  */
 import { CARD_ARCHETYPES, SEARCH_INDEX } from '../generated/searchIndex';

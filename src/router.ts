@@ -9,7 +9,7 @@ import { DOMAINS, getDomain, isDomainId } from './data/domains';
 import { isVoiceId, VOICE_IDS } from './data/voices';
 import type { DomainSlug, VoiceId } from './data/types';
 import { buildVoiceMatrix, normalizeFilters } from './lib/voiceFilter';
-import { SEARCH_INDEX } from './generated/searchIndex';
+import { getPackedSearchIndex } from './generated/searchIndex';
 import { TERMS, getTerm, resolveSlug } from './data/terms';
 import {
   buildCliScript,
@@ -17,6 +17,7 @@ import {
   closestSlugs,
   definedTermJsonLd,
   definedTermSetJsonLd,
+  SYNTHESIS_LABELS,
   detectSynthesisMode,
   domainTermSetJsonLd,
   domainsToApi,
@@ -48,12 +49,6 @@ const CORS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Accept',
 };
-
-const SYNTHESIS_LABELS = {
-  'technical-spec': 'Technical Spec',
-  'analysis-brief': 'Analysis / Decision Brief',
-  'product-brief': 'Product / Discovery Brief',
-} as const;
 
 const SECURITY: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -227,7 +222,7 @@ function sitemap(origin: string) {
 
 function llmsTxt(origin: string) {
   const u = originUrls(origin);
-  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the domain index and the ground -> rewrite -> audit loop\n- [Terms JSON](${u.termsJson}): the live catalog (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): domains with canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — tools (list_domains, search_terms, get_term, ground_prompt, audit_spec) and prompts (ground-and-rewrite, audit-and-harden)\n`;
+  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the domain index and the ground -> rewrite -> audit loop\n- [Terms JSON](${u.termsJson}): the live catalog (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): domains with canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — tools (list_domains, search_terms, get_term, get_terms, ground_prompt, audit_spec) and prompts (ground-and-rewrite, audit-and-harden)\n`;
 }
 
 async function staticAssetResponse(request: Request, env: WorkerEnv | undefined, type: string, version: string | null): Promise<Response> {
@@ -368,7 +363,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
         return new Response(assetRes.body, { status: assetRes.status, headers });
       }
     }
-    searchIndexBody ??= JSON.stringify(SEARCH_INDEX);
+    searchIndexBody ??= JSON.stringify(getPackedSearchIndex());
     return respond(searchIndexBody, { type: 'application/json; charset=utf-8', cors: true });
   }
   if (path === '/api/terms.json' || path === '/api/terms' || path === '/api/terms/') {

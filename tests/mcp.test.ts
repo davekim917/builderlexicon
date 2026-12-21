@@ -4,6 +4,8 @@ import { DOMAINS } from '../src/data/domains';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { handle } from '../src/router';
+import { auditSpec, groundPrompt } from '../src/lib/lexicon';
+import { mcpAuditView, mcpGroundView } from '../src/mcp/server';
 
 const ORIGIN = 'https://builderlexicon.com';
 let nextId = 1;
@@ -50,15 +52,15 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     expect((await rpc({ jsonrpc: '2.0', id: 9, method: 'ping' })).body).toEqual({ jsonrpc: '2.0', id: 9, result: {} });
   });
 
-  it('tools/list exposes the 5 read-only tools with strict input schemas', async () => {
+  it('tools/list exposes the 6 read-only tools with strict input schemas', async () => {
     const { body } = await rpc({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
     const tools = body.result.tools;
-    expect(tools.map((t: { name: string }) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'ground_prompt', 'audit_spec']);
+    expect(tools.map((t: { name: string }) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'get_terms', 'ground_prompt', 'audit_spec']);
     for (const t of tools) {
       expect(t.inputSchema.additionalProperties).toBe(false);
       expect(t.annotations.readOnlyHint).toBe(true);
     }
-    expect(tools[3].inputSchema.properties.request).toMatchObject({ minLength: 5, maxLength: 2000 });
+    expect(tools.find((t: { name: string }) => t.name === 'ground_prompt').inputSchema.properties.request).toMatchObject({ minLength: 5, maxLength: 2000 });
   });
 
   it('tools/call: list_domains, search_terms, get_term (+ not_found suggestions)', async () => {
@@ -66,7 +68,7 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     // v2 contract: domains in spec order, each with canonical voices and ≤ 3 sample terms.
     // Contract change (PR A + PR B): +product-management, then frontend, backend, systems (18 terms each): 16 domains, 897 terms.
     expect(d.domains).toHaveLength(16);
-    expect(d.totalTerms).toBe(897);
+    expect(d.totalTerms).toBe(1025);
     expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 80, canonicalVoices: [{ id: 'joe-reis' }, { id: 'martin-kleppmann' }] });
     expect(d.domains[0].sampleTerms).toEqual(['idempotency', 'backfill', 'change-data-capture']);
     const s = (await call('search_terms', { query: 'double count', limit: 3 })).body.result.structuredContent;
@@ -207,7 +209,7 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
 });
 
 describe('MCP via the official SDK client', () => {
-  it('completes initialize → tools/list → tools/call for all 5 tools', async () => {
+  it('completes initialize → tools/list → tools/call for all 6 tools', async () => {
     const transport = new StreamableHTTPClientTransport(new URL(`${ORIGIN}/mcp`), {
       fetch: (input, init) => handle(new Request(input as string | URL, init)),
     });
@@ -215,11 +217,12 @@ describe('MCP via the official SDK client', () => {
     await client.connect(transport);
     expect(client.getServerVersion()?.name).toBe('builderlexicon');
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(5);
+    expect(tools).toHaveLength(6);
     const args: Record<string, Record<string, unknown>> = {
       list_domains: {},
       search_terms: { query: 'lookahead' },
       get_term: { slug: 'fanout-join' },
+      get_terms: { slugs: ['fanout-join', 'table-grain'] },
       ground_prompt: { request: 'make our warehouse AI-ready' },
       audit_spec: { spec: 'A RAG agent over our docs with vector search and tool calls.' },
     };
@@ -276,8 +279,8 @@ describe('MCP tool outputSchema contract', () => {
     return result;
   }
 
-  it('advertises a valid object outputSchema on all 5 tools and keeps resources deferred', async () => {
-    expect(tools.map((t) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'ground_prompt', 'audit_spec']);
+  it('advertises a valid object outputSchema on all 6 tools and keeps resources deferred', async () => {
+    expect(tools.map((t) => t.name)).toEqual(['list_domains', 'search_terms', 'get_term', 'get_terms', 'ground_prompt', 'audit_spec']);
     for (const tool of tools) {
       const schema = tool.outputSchema;
       expect(schema, tool.name).toBeTruthy();
@@ -327,6 +330,61 @@ describe('MCP tool outputSchema contract', () => {
     for (const args of cases) await expectConforms('search_terms', args);
     const empty = (await call('search_terms', { query: 'data', offset: 10000 })).body.result.structuredContent;
     expect(empty.results).toEqual([]);
+  });
+
+  it('get_terms returns get_term records for several slugs in one call, in order, deduplicated', async () => {
+    const r = await expectConforms('get_terms', { slugs: ['fanout-join', 'lookahead-bias', 'data-leakage', 'semantic-layr', 'semantic-layr'] });
+    expect(r.isError).toBeFalsy();
+    expect(r.structuredContent.terms.map((t: { slug: string }) => t.slug)).toEqual(['fanout-join', 'data-leakage']);
+    expect(r.structuredContent.terms[1].resolvedFrom).toBe('lookahead-bias');
+    // Every batched record is exactly the get_term record, so it conforms to get_term's schema too.
+    for (const t of r.structuredContent.terms) {
+      const single = (await call('get_term', { slug: t.resolvedFrom ?? t.slug })).body.result.structuredContent;
+      expect(t).toEqual(single);
+      expect(validators.get('get_term')!(single)).toBe(true);
+    }
+    expect(r.structuredContent.notFound).toEqual([{ slug: 'semantic-layr', suggestions: expect.arrayContaining(['semantic-layer']) }]);
+    const none = await expectConforms('get_terms', { slugs: ['zzzz-qqqq'] }, 'none found');
+    expect(none.isError).toBe(true);
+    expect(none.structuredContent).toMatchObject({ error: 'not_found', terms: [] });
+    expect((await call('get_terms', { slugs: ['fanout-join', 7] })).body.result.structuredContent.problems).toEqual(['"slugs[1]" must be a string']);
+    const tooMany = await expectConforms('get_terms', { slugs: ['a', 'b', 'c', 'd', 'e', 'f'] }, 'invalid arguments');
+    expect(tooMany.isError).toBe(true);
+    expect(tooMany.structuredContent.problems).toEqual(['"slugs" must have at most 5 items']);
+    expect((await call('get_terms', { slugs: 'fanout-join' })).body.result.structuredContent.problems).toEqual(['"slugs" must be an array']);
+    expect((await call('get_terms', { slugs: [] })).body.result.structuredContent.problems).toEqual(['"slugs" must have at least 1 item(s)']);
+  });
+
+  it('keeps tool results inside their context budgets: each fact once, compact text', async () => {
+    const ground = (await call('ground_prompt', { request: 'our ROAS looks great but revenue is flat and repeat purchases dropped after Q4 promos; which channels work and who will churn' })).body.result;
+    const term = (await call('get_term', { slug: 'fanout-join' })).body.result;
+    const audit = (await call('audit_spec', { spec: 'Build a daily dbt model joining orders to order_items and sum order_total by day. Use random k-fold CV for the demand forecast.' })).body.result;
+    // Measured lean payloads for these inputs: 5.7k, 2.0k, 4.1k characters; the pre-trim shapes (8.3k, 2.3k, 5.3k) fail these budgets.
+    expect(JSON.stringify(ground.structuredContent).length).toBeLessThan(6500);
+    expect(JSON.stringify(term.structuredContent).length).toBeLessThan(2250);
+    expect(JSON.stringify(audit.structuredContent).length).toBeLessThan(4700);
+    for (const r of [ground, term, audit]) expect(r.content[0].text).toBe(JSON.stringify(r.structuredContent));
+    // The scaffold carries each rule; the term list must not repeat it.
+    const scaffold: string = ground.structuredContent.reframedPromptScaffold;
+    for (const t of ground.structuredContent.recommendedTerms) expect(scaffold).toContain('`' + t.slug + '`');
+    expect(Object.keys(ground.structuredContent.recommendedTerms[0]).sort()).toEqual(['antiPatternsToAvoid', 'domain', 'matched', 'slug', 'term']);
+  });
+
+  it('the lean MCP views drop only facts the scaffold and checklist already carry', () => {
+    const request = 'build a churn dashboard, forecast revenue and stop our agent looping forever';
+    const full = groundPrompt(request, { origin: ORIGIN });
+    const lean = mcpGroundView(full, ORIGIN);
+    expect(full.recommendedTerms.length).toBeGreaterThan(2);
+    for (const t of full.recommendedTerms) {
+      expect(lean.reframedPromptScaffold, t.slug + ' rule').toContain(t.implementationNote);
+      expect(lean.reframedPromptScaffold, t.slug + ' summary').toContain(t.whyItMatters.split(' — ').pop()!);
+    }
+    const spec = 'Write an incremental SQL model joining orders to order_items for daily revenue. Use random k-fold CV for the demand forecast. Retry until it succeeds.';
+    const audit = auditSpec(spec, { origin: ORIGIN });
+    const leanAudit = mcpAuditView(audit, ORIGIN);
+    expect(audit.missingCriticalTerms.length + audit.antiPatternFindings.length).toBeGreaterThan(2);
+    for (const m of audit.missingCriticalTerms) expect(leanAudit.sharpenedChecklist, m.slug).toContain(m.constraintToAdd);
+    for (const f of audit.antiPatternFindings) expect(leanAudit.sharpenedChecklist, f.slug).toContain(f.fix);
   });
 
   it('get_term structuredContent conforms for every live term, alias resolution, secondaryVoice, and not_found', async () => {

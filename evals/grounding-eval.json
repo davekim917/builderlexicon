@@ -9,84 +9,363 @@
           "scenario": "bev-alcohol-promo-did-lowercase",
           "bucket": "lowercase-acronym",
           "query": "run did across treatment and control states for our craft spirits promo launch",
-          "expected": ["difference-in-differences", "incrementality-geo-lift"]
+          "expected": [
+            "difference-in-differences",
+            "incrementality-geo-lift"
+          ]
         },
         {
           "id": "tr-g-02",
           "scenario": "cpg-price-iv-lowercase",
           "bucket": "lowercase-acronym",
           "query": "use iv estimation to measure price elasticity when retail promos are endogenous",
-          "expected": ["instrumental-variables", "price-elasticity-of-demand"]
+          "expected": [
+            "instrumental-variables",
+            "price-elasticity-of-demand"
+          ]
         },
         {
           "id": "tr-g-03",
           "scenario": "typo-fanout-ecom",
           "bucket": "typo",
           "query": "fix fanuot join inflating ecommerce order totals",
-          "expected": ["fanout-join", "table-grain"]
+          "expected": [
+            "fanout-join",
+            "table-grain"
+          ]
         },
         {
           "id": "tr-g-04",
           "scenario": "typo-idempotent-supply",
           "bucket": "typo",
           "query": "make nightly inventory load idempontent so retries stop duplicating rows",
-          "expected": ["idempotency", "dag-idempotent-logical-date"]
+          "expected": [
+            "idempotency",
+            "dag-idempotent-logical-date"
+          ]
         },
         {
           "id": "tr-g-05",
           "scenario": "typo-watermark-mobile",
           "bucket": "typo",
           "query": "handle watermraking for delayed mobile checkout events",
-          "expected": ["watermarking", "late-arriving-data"]
+          "expected": [
+            "watermarking",
+            "late-arriving-data"
+          ]
         },
         {
           "id": "tr-g-06",
           "scenario": "pm-discovery-feature-factory",
           "bucket": "pm-vertical",
           "query": "our B2B SaaS team ships lots of features every sprint but retention metrics dont move",
-          "expected": ["outcome-vs-output-roadmap", "opportunity-solution-tree"]
+          "expected": [
+            "outcome-vs-output-roadmap",
+            "opportunity-solution-tree"
+          ]
         },
         {
           "id": "tr-g-07",
           "scenario": "pm-ai-eval-spec",
           "bucket": "pm-vertical",
           "query": "write requirements for an LLM copilot feature and decide how good the AI needs to be before launch",
-          "expected": ["eval-driven-ai-product-spec", "eval-harness", "golden-dataset-eval-curation"]
+          "expected": [
+            "eval-driven-ai-product-spec",
+            "eval-harness",
+            "golden-dataset-eval-curation"
+          ]
         },
         {
           "id": "tr-g-08",
           "scenario": "fe-cwv-ecommerce",
           "bucket": "frontend",
           "query": "our storefront page loads slow and product cards jump around while loading",
-          "expected": ["core-web-vitals-lcp-inp-cls", "code-splitting-tree-shaking"]
+          "expected": [
+            "core-web-vitals-lcp-inp-cls",
+            "code-splitting-tree-shaking"
+          ]
         },
         {
           "id": "tr-g-09",
           "scenario": "fe-a11y-modal-keyboard",
           "bucket": "frontend",
           "query": "keyboard focus gets lost when opening our checkout dialog and screen readers miss the landmarks",
-          "expected": ["aria-landmarks-keyboard-roving", "reduced-motion-accessible-focus"]
+          "expected": [
+            "aria-landmarks-keyboard-roving",
+            "reduced-motion-accessible-focus"
+          ]
         },
         {
           "id": "tr-g-10",
           "scenario": "be-fintech-double-charge",
           "bucket": "backend",
           "query": "mobile retries on checkout POST endpoints caused customers to get double charged",
-          "expected": ["api-idempotency-keys", "webhook-deduplication-window"]
+          "expected": [
+            "api-idempotency-keys",
+            "webhook-deduplication-window"
+          ]
         },
         {
           "id": "tr-g-11",
           "scenario": "be-pagination-offset-slow",
           "bucket": "backend",
           "query": "deep page OFFSET queries on our orders API time out and skip records when new rows insert",
-          "expected": ["keyset-cursor-pagination"]
+          "expected": [
+            "keyset-cursor-pagination"
+          ]
         },
         {
           "id": "tr-g-12",
           "scenario": "sys-cache-stampede-retail",
           "bucket": "systems",
           "query": "when a popular SKU cache key expires during flash sales thousands of requests slam postgres at once",
-          "expected": ["cache-stampede-singleflight", "load-shedding-admission-control"]
+          "expected": [
+            "cache-stampede-singleflight",
+            "load-shedding-admission-control"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-disc-01",
+          "scenario": "pm-mom-test-polite-yes",
+          "bucket": "pm-vertical",
+          "query": "customers in interviews say they love the idea and would pay but nobody signs up for the pilot",
+          "expected": [
+            "customer-interview-mom-test",
+            "continuous-discovery-habits"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-disc-02",
+          "scenario": "pm-overbuilt-mvp",
+          "bucket": "pm-vertical",
+          "query": "our mvp took six months to build and nobody used it, should we have prototyped first",
+          "expected": [
+            "prototype-vs-mvp-trap",
+            "assumption-mapping-riskiest-test"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-disc-03",
+          "scenario": "pm-feature-requests-problem",
+          "bucket": "pm-vertical",
+          "query": "sales keeps forwarding feature requests, how do we define the problem first before picking a solution",
+          "expected": [
+            "problem-vs-solution-space",
+            "jobs-to-be-done-forces"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-ai-01",
+          "scenario": "pm-ai-autonomy-review",
+          "bucket": "pm-vertical",
+          "query": "should the ai auto apply changes or put them in a review queue for a human",
+          "expected": [
+            "human-in-the-loop-ux-handoff",
+            "human-in-the-loop-approval"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-ai-02",
+          "scenario": "pm-ai-provider-outage",
+          "bucket": "pm-vertical",
+          "query": "what should our copilot show users when the llm provider is down or times out",
+          "expected": [
+            "graceful-degradation-ai-fallback",
+            "provider-fallback-circuit-breaker"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-strategy-01",
+          "scenario": "pm-rice-gamed-scores",
+          "bucket": "pm-vertical",
+          "query": "our rice scores feel gamed, every pm sets confidence to 100% and reach uses different windows",
+          "expected": [
+            "rice-ice-scoring-traps",
+            "cost-of-delay-cd3"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-strategy-02",
+          "scenario": "pm-build-buy-billing",
+          "bucket": "pm-vertical",
+          "query": "should we build our own billing system in house or buy a vendor, what is the total cost of ownership",
+          "expected": [
+            "build-buy-partner-matrix"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-strategy-03",
+          "scenario": "pm-wsjf-pi-planning",
+          "bucket": "pm-vertical",
+          "query": "in pi planning everything scores 13 so our wsjf ranking is useless",
+          "expected": [
+            "weighted-shortest-job-first",
+            "cost-of-delay-cd3"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-gtm-01",
+          "scenario": "pm-gtm-plan-fencing",
+          "bucket": "pm-vertical",
+          "query": "everyone picks the cheapest plan and nobody upgrades to the top plan, what goes in each plan",
+          "expected": [
+            "good-better-best-tier-fencing",
+            "value-metric-packaging"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-gtm-02",
+          "scenario": "pm-gtm-wtp-survey",
+          "bucket": "pm-vertical",
+          "query": "how much should we charge for a new product, what price will customers accept",
+          "expected": [
+            "willingness-to-pay-van-westendorp",
+            "price-elasticity-of-demand"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-execution-01",
+          "scenario": "pm-exec-scope-slip",
+          "bucket": "pm-vertical",
+          "query": "our six week project keeps slipping and we cannot move the deadline, what can we drop, must have vs nice to have",
+          "expected": [
+            "scope-hammering-fixed-time",
+            "shape-up-appetite-betting"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-execution-02",
+          "scenario": "pm-exec-cross-team-blocked",
+          "bucket": "pm-vertical",
+          "query": "launch date keeps moving because we are blocked by another team, how do we map cross team dependencies and the critical path",
+          "expected": [
+            "dependency-mapping-critical-path"
+          ]
+        },
+        {
+          "id": "tr-g-pm2-execution-03",
+          "scenario": "pm-exec-prd-bloat",
+          "bucket": "pm-vertical",
+          "query": "nobody reads the spec anymore, what goes in a one pager prd that stays current",
+          "expected": [
+            "prd-one-pager-working-spec",
+            "working-backwards-pr-faq"
+          ]
+        },
+        {
+          "id": "tr-g-fe-01",
+          "scenario": "fe-fetch-race-abort",
+          "bucket": "frontend",
+          "query": "typing quickly in our search box causes older slower API responses to overwrite newer results",
+          "expected": [
+            "request-race-abort-controller",
+            "debouncing-throttling-input-scheduling"
+          ]
+        },
+        {
+          "id": "tr-g-fe-02",
+          "scenario": "fe-streaming-ssr-ttfb",
+          "bucket": "frontend",
+          "query": "our SSR product page TTFB is slow because one reviews API query blocks sending the initial HTML shell",
+          "expected": [
+            "streaming-ssr-suspense-boundaries",
+            "suspense-waterfall-elimination"
+          ]
+        },
+        {
+          "id": "tr-g-fe-03",
+          "scenario": "fe-xss-llm-markdown-csp",
+          "bucket": "frontend",
+          "query": "how do we safely render LLM generated markdown HTML with dangerouslySetInnerHTML and strict CSP without XSS",
+          "expected": [
+            "xss-csp-trusted-types-sanitization"
+          ]
+        },
+        {
+          "id": "tr-g-fe-04",
+          "scenario": "fe-container-queries-subgrid",
+          "bucket": "frontend",
+          "query": "our reusable card layout breaks when placed inside a narrow sidebar and card footers dont align across grid rows",
+          "expected": [
+            "css-container-queries-subgrid",
+            "intrinsic-sizing-min-max-clamp"
+          ]
+        },
+        {
+          "id": "tr-g-be-01",
+          "scenario": "be-write-skew-on-call",
+          "bucket": "backend",
+          "query": "two concurrent Postgres REPEATABLE READ transactions both read two on-call doctors and each took themselves off call leaving zero doctors on shift",
+          "expected": [
+            "serializable-vs-snapshot-isolation"
+          ]
+        },
+        {
+          "id": "tr-g-be-02",
+          "scenario": "be-composite-index-order",
+          "bucket": "backend",
+          "query": "our Postgres orders query filters by tenant_id and status then sorts by created_at DESC but the index on created_at and tenant_id still does a slow scan",
+          "expected": [
+            "composite-index-leftmost-prefix",
+            "covering-index-index-only-scan"
+          ]
+        },
+        {
+          "id": "tr-g-be-03",
+          "scenario": "be-ssrf-webhook-metadata",
+          "bucket": "backend",
+          "query": "customers enter custom webhook URLs and a security review warned about SSRF and DNS rebinding reaching AWS 169.254.169.254 metadata",
+          "expected": [
+            "ssrf-egress-allowlist-defense"
+          ]
+        },
+        {
+          "id": "tr-g-be-04",
+          "scenario": "be-wallet-double-entry-ledger",
+          "bucket": "backend",
+          "query": "wallet balances drifted from transaction history after a retried refund and we need an immutable double-entry ledger",
+          "expected": [
+            "double-entry-ledger-immutability"
+          ]
+        },
+        {
+          "id": "tr-g-sys-01",
+          "scenario": "sys-zombie-leader-fencing",
+          "bucket": "systems",
+          "query": "our old leader woke up after a long GC pause and overwrote newer commits in shared storage despite a Redis TTL lock",
+          "expected": [
+            "split-brain-quorum-fencing",
+            "leader-lease-clock-drift"
+          ]
+        },
+        {
+          "id": "tr-g-sys-02",
+          "scenario": "sys-k8s-cfs-throttling-oom",
+          "bucket": "systems",
+          "query": "our Kubernetes API pods suffer 100ms p99 CPU throttling spikes on idle nodes and frequent OOMKilled exit code 137 restarts",
+          "expected": [
+            "kubernetes-requests-limits-oomkill"
+          ]
+        },
+        {
+          "id": "tr-g-sys-03",
+          "scenario": "sys-prestop-502-rolling-deploy",
+          "bucket": "systems",
+          "query": "every Kubernetes rolling deploy causes a burst of 502 errors because kube-proxy keeps routing to terminating pods after SIGTERM",
+          "expected": [
+            "connection-draining-zero-downtime-deploy",
+            "graceful-shutdown-connection-draining"
+          ]
+        },
+        {
+          "id": "tr-g-sys-04",
+          "scenario": "sys-tail-sampling-missed-errors",
+          "bucket": "systems",
+          "query": "our 1 percent head-based OpenTelemetry trace sampling keeps dropping the rare 500 checkout errors we need to debug",
+          "expected": [
+            "tail-based-vs-head-based-sampling",
+            "distributed-tracing-context-propagation"
+          ]
         }
       ],
       "groundControls": [
@@ -100,7 +379,11 @@
           "id": "tr-gc-02",
           "kind": "empty",
           "query": "did you eat late yesterday after the movie",
-          "forbidden": ["difference-in-differences", "local-average-treatment-effect", "counterfactual-potential-outcomes"]
+          "forbidden": [
+            "difference-in-differences",
+            "local-average-treatment-effect",
+            "counterfactual-potential-outcomes"
+          ]
         },
         {
           "id": "tr-gc-03",
@@ -112,20 +395,35 @@
           "id": "tr-gc-04",
           "kind": "near-miss",
           "query": "why did our nightly ETL pipeline fail when late mobile records arrived as a raw string",
-          "expected": ["late-arriving-data", "freshness-sla", "data-contract", "idempotency"],
-          "forbidden": ["difference-in-differences", "local-average-treatment-effect", "sell-through-rate-weeks-supply"]
+          "expected": [
+            "late-arriving-data",
+            "freshness-sla",
+            "data-contract",
+            "idempotency"
+          ],
+          "forbidden": [
+            "difference-in-differences",
+            "local-average-treatment-effect",
+            "sell-through-rate-weeks-supply"
+          ]
         },
         {
           "id": "tr-gc-05",
           "kind": "near-miss",
           "query": "our API ate too much memory while parsing a giant JSON string payload",
-          "forbidden": ["counterfactual-potential-outcomes", "sell-through-rate-weeks-supply"]
+          "forbidden": [
+            "counterfactual-potential-outcomes",
+            "sell-through-rate-weeks-supply"
+          ]
         },
         {
           "id": "tr-gc-06",
           "kind": "near-miss",
           "query": "we saw a slight dip in afternoon traffic after deploying our marketing landing page",
-          "forbidden": ["difference-in-differences", "instrumental-variables"]
+          "forbidden": [
+            "difference-in-differences",
+            "instrumental-variables"
+          ]
         }
       ],
       "audit": [
@@ -133,57 +431,251 @@
           "id": "tr-a-01",
           "scenario": "pm-output-roadmap-spec",
           "spec": "Q3 Product Roadmap PRD: ship 14 customer-requested features across our SaaS app by September. Success is measured by sprint velocity and story points delivered on schedule.",
-          "mustBeMissing": ["outcome-vs-output-roadmap", "opportunity-solution-tree"],
-          "mustFlagAntiPattern": ["outcome-vs-output-roadmap"]
+          "mustBeMissing": [
+            "outcome-vs-output-roadmap",
+            "opportunity-solution-tree"
+          ],
+          "mustFlagAntiPattern": [
+            "outcome-vs-output-roadmap"
+          ]
         },
         {
           "id": "tr-a-02",
           "scenario": "pm-ai-copilot-vibes",
           "spec": "AI Product Spec: launch an LLM support assistant next month. We will eyeball a few sample chats before launch and ship when it looks good to the PM.",
-          "mustBeMissing": ["eval-driven-ai-product-spec", "eval-harness"],
-          "mustFlagAntiPattern": ["eval-harness"]
+          "mustBeMissing": [
+            "eval-driven-ai-product-spec",
+            "eval-harness"
+          ],
+          "mustFlagAntiPattern": [
+            "eval-harness"
+          ]
         },
         {
           "id": "tr-a-03",
           "scenario": "fe-unvirtualized-table-cwv",
           "spec": "Frontend React dashboard spec: render all 10,000 inventory rows directly in the DOM inside a scrollable div and load all chart libraries eagerly on initial page load.",
-          "mustBeMissing": ["virtualized-list-windowing", "core-web-vitals-lcp-inp-cls"],
-          "mustFlagAntiPattern": ["virtualized-list-windowing"]
+          "mustBeMissing": [
+            "virtualized-list-windowing",
+            "core-web-vitals-lcp-inp-cls"
+          ],
+          "mustFlagAntiPattern": [
+            "virtualized-list-windowing"
+          ]
         },
         {
           "id": "tr-a-04",
           "scenario": "be-payment-post-no-idem",
           "spec": "Payments REST API spec: POST /v1/charges debits the customer card and writes an order row. Clients retry automatically on 504 timeout without any deduplication header.",
-          "mustBeMissing": ["api-idempotency-keys"],
-          "mustFlagAntiPattern": ["api-idempotency-keys"]
+          "mustBeMissing": [
+            "api-idempotency-keys"
+          ],
+          "mustFlagAntiPattern": [
+            "api-idempotency-keys"
+          ]
         },
         {
           "id": "tr-a-05",
           "scenario": "be-orm-n-plus-one",
           "spec": "GraphQL backend spec: fetch all orders and inside a for loop query the database for each order's customer and line items using ORM lazy loading.",
-          "mustBeMissing": ["n-plus-one-query-problem"],
-          "mustFlagAntiPattern": ["n-plus-one-query-problem"]
+          "mustBeMissing": [
+            "n-plus-one-query-problem"
+          ],
+          "mustFlagAntiPattern": [
+            "n-plus-one-query-problem"
+          ]
         },
         {
           "id": "tr-a-06",
           "scenario": "sys-unbounded-retry-no-jitter",
           "spec": "Microservice HTTP client spec: call downstream billing service with immediate fixed-interval retries in a tight loop and no circuit breaker.",
-          "mustBeMissing": ["exponential-backoff-jitter", "service-circuit-breaker-bulkhead"],
-          "mustFlagAntiPattern": ["exponential-backoff-jitter"]
+          "mustBeMissing": [
+            "exponential-backoff-jitter",
+            "service-circuit-breaker-bulkhead"
+          ],
+          "mustFlagAntiPattern": [
+            "exponential-backoff-jitter"
+          ]
         },
         {
           "id": "tr-a-07",
           "scenario": "sys-cpu-paging-no-slo",
           "spec": "Production SRE alerting spec: page the on-call engineer immediately whenever CPU exceeds 80% on any pod. No availability SLO or error budget is defined yet.",
-          "mustBeMissing": ["service-slo-error-budget"],
-          "mustFlagAntiPattern": ["service-slo-error-budget"]
+          "mustBeMissing": [
+            "service-slo-error-budget"
+          ],
+          "mustFlagAntiPattern": [
+            "service-slo-error-budget"
+          ]
         },
         {
           "id": "tr-a-08",
           "scenario": "data-warehouse-fanout-distinct",
           "spec": "Write an incremental SQL model joining orders to order_items for daily revenue using SELECT DISTINCT and INSERT INTO with CURRENT_DATE - 1.",
-          "mustBeMissing": ["table-grain", "fanout-join", "idempotency", "late-arriving-data"],
-          "mustFlagAntiPattern": ["fanout-join", "idempotency", "backfill"]
+          "mustBeMissing": [
+            "table-grain",
+            "fanout-join",
+            "idempotency",
+            "late-arriving-data"
+          ],
+          "mustFlagAntiPattern": [
+            "fanout-join",
+            "idempotency",
+            "backfill"
+          ]
+        },
+        {
+          "id": "tr-a-pm2-disc-01",
+          "scenario": "pm-six-month-mvp",
+          "spec": "MVP plan: build the full MVP of our scheduling assistant over the next six months with integrations, billing and an admin console, then launch to all beta users. Prospects we demoed to said they loved it.",
+          "mustBeMissing": [
+            "prototype-vs-mvp-trap",
+            "customer-interview-mom-test"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "tr-a-pm2-ai-01",
+          "scenario": "pm-ai-auto-send",
+          "spec": "AI inbox feature: the LLM assistant will automatically send replies to customer emails it is confident about and auto-apply refunds under the policy limit.",
+          "mustBeMissing": [
+            "human-in-the-loop-ux-handoff",
+            "graceful-degradation-ai-fallback"
+          ],
+          "mustFlagAntiPattern": [
+            "human-in-the-loop-ux-handoff"
+          ]
+        },
+        {
+          "id": "tr-a-pm2-strategy-01",
+          "scenario": "pm-north-star-bonus-unguarded",
+          "spec": "Q1 goals: our North Star target is +25% weekly active teams this quarter and the growth squad bonus is tied to hitting it. Tactics include notification campaigns and a free-seat referral promo.",
+          "mustBeMissing": [
+            "north-star-vs-guardrail-metrics",
+            "counter-metrics-goodhart-guard"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "tr-a-pm2-gtm-01",
+          "scenario": "pm-gtm-price-raise-benchmark",
+          "spec": "Pricing strategy PRD: raise prices on the Pro plan by 30% next quarter to match a competitor benchmark. The new price applies to all customers at renewal.",
+          "mustBeMissing": [
+            "willingness-to-pay-van-westendorp"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "tr-a-pm2-execution-01",
+          "scenario": "pm-exec-cross-team-launch-no-deps",
+          "spec": "Checkout redesign: hard launch date of March 3 for this cross-team project. Checkout depends on the payments team shipping their new API and on legal approving the updated terms. All 22 features are committed and the team will work overtime if needed.",
+          "mustBeMissing": [
+            "dependency-mapping-critical-path",
+            "pre-mortem-risk-register",
+            "scope-hammering-fixed-time"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "tr-a-fe-01",
+          "scenario": "fe-raw-html-unsafe-inline-csp",
+          "spec": "AI chat frontend spec: render LLM-generated HTML using dangerouslySetInnerHTML directly after a regex replace(/<script/gi) check, and set Content-Security-Policy script-src 'self' 'unsafe-inline'.",
+          "mustBeMissing": [
+            "xss-csp-trusted-types-sanitization"
+          ],
+          "mustFlagAntiPattern": [
+            "xss-csp-trusted-types-sanitization"
+          ]
+        },
+        {
+          "id": "tr-a-fe-02",
+          "scenario": "fe-search-keystroke-race",
+          "spec": "Autocomplete search box spec: fire a fetch on every keystroke without request cancellation and write the JSON response directly into state.",
+          "mustBeMissing": [
+            "request-race-abort-controller",
+            "debouncing-throttling-input-scheduling"
+          ],
+          "mustFlagAntiPattern": [
+            "request-race-abort-controller"
+          ]
+        },
+        {
+          "id": "tr-a-fe-03",
+          "scenario": "fe-csv-parse-main-thread",
+          "spec": "Browser analytics importer spec: parse a 25 MB CSV synchronously on the browser main thread when the user drops the file.",
+          "mustBeMissing": [
+            "web-workers-off-main-thread",
+            "main-thread-long-tasks-yielding"
+          ],
+          "mustFlagAntiPattern": [
+            "web-workers-off-main-thread"
+          ]
+        },
+        {
+          "id": "tr-a-be-01",
+          "scenario": "be-multi-tenant-no-rls",
+          "spec": "Multi-tenant SaaS Postgres spec: all tenants share one schema with a tenant_id column on every table. Developers add WHERE tenant_id in application code only without enabling Postgres RLS, and the app connects as the table owner.",
+          "mustBeMissing": [
+            "multi-tenant-row-level-security"
+          ],
+          "mustFlagAntiPattern": [
+            "multi-tenant-row-level-security"
+          ]
+        },
+        {
+          "id": "tr-a-be-02",
+          "scenario": "be-ssrf-string-blocklist",
+          "spec": "Webhook sender spec: the backend fetches the customer-supplied URL directly from the app VPC after blocking the strings localhost and 169.254, and follows redirects without re-validating.",
+          "mustBeMissing": [
+            "ssrf-egress-allowlist-defense"
+          ],
+          "mustFlagAntiPattern": [
+            "ssrf-egress-allowlist-defense"
+          ]
+        },
+        {
+          "id": "tr-a-be-03",
+          "scenario": "be-cron-every-pod",
+          "spec": "Nightly billing spec: run the invoice email cron job in every pod with no lock or coordination across the three API replicas.",
+          "mustBeMissing": [
+            "scheduled-cron-distributed-locking"
+          ],
+          "mustFlagAntiPattern": [
+            "scheduled-cron-distributed-locking"
+          ]
+        },
+        {
+          "id": "tr-a-sys-01",
+          "scenario": "sys-unfenced-redis-lock",
+          "spec": "Leader election spec: acquire a Redis SET NX TTL lock to coordinate shared storage writes without a monotonic fencing token.",
+          "mustBeMissing": [
+            "split-brain-quorum-fencing"
+          ],
+          "mustFlagAntiPattern": [
+            "split-brain-quorum-fencing"
+          ]
+        },
+        {
+          "id": "tr-a-sys-02",
+          "scenario": "sys-k8s-besteffort-tight-cpu",
+          "spec": "Kubernetes pod spec for checkout: omit all resource requests and limits on worker pods (BestEffort QoS) and set a tight CPU limit of 200m on our latency-sensitive API.",
+          "mustBeMissing": [
+            "kubernetes-requests-limits-oomkill"
+          ],
+          "mustFlagAntiPattern": [
+            "kubernetes-requests-limits-oomkill"
+          ]
+        },
+        {
+          "id": "tr-a-sys-03",
+          "scenario": "sys-static-ci-keys-rotation",
+          "spec": "CI pipeline & secret rotation spec: store a long-lived static AWS IAM access key in GitHub Actions and overwrite the single shared database password in place without a dual-slot overlap.",
+          "mustBeMissing": [
+            "secret-rotation-short-lived-credentials"
+          ],
+          "mustFlagAntiPattern": [
+            "secret-rotation-short-lived-credentials"
+          ]
         }
       ],
       "auditControls": [
@@ -191,29 +683,59 @@
           "id": "tr-ac-01",
           "kind": "healthy-backend",
           "spec": "Payments REST API spec: POST /v1/charges requires a client-generated Idempotency-Key header stored in Postgres with a unique constraint and 24-hour response replay so client retries never double charge. We avoid offset pagination and use keyset cursor pagination with a compound index.",
-          "mustNotFlagMissing": ["api-idempotency-keys", "keyset-cursor-pagination"],
-          "mustNotFlagAntiPattern": ["api-idempotency-keys", "keyset-cursor-pagination"]
+          "mustNotFlagMissing": [
+            "api-idempotency-keys",
+            "keyset-cursor-pagination"
+          ],
+          "mustNotFlagAntiPattern": [
+            "api-idempotency-keys",
+            "keyset-cursor-pagination"
+          ]
         },
         {
           "id": "tr-ac-02",
           "kind": "healthy-systems",
           "spec": "Production SRE spec: define a 99.9% availability SLO with multi-window burn-rate alerts on error budget consumption rather than paging on raw CPU spikes. Downstream RPC calls use exponential backoff with full jitter, a retry budget, and a circuit breaker with bulkhead isolation.",
-          "mustNotFlagMissing": ["service-slo-error-budget", "exponential-backoff-jitter", "service-circuit-breaker-bulkhead"],
-          "mustNotFlagAntiPattern": ["service-slo-error-budget", "exponential-backoff-jitter"]
+          "mustNotFlagMissing": [
+            "service-slo-error-budget",
+            "exponential-backoff-jitter",
+            "service-circuit-breaker-bulkhead"
+          ],
+          "mustNotFlagAntiPattern": [
+            "service-slo-error-budget",
+            "exponential-backoff-jitter"
+          ]
         },
         {
           "id": "tr-ac-03",
           "kind": "healthy-pm",
           "spec": "Q3 Product Discovery spec: organize bets around an Opportunity Solution Tree tied to 90-day activation outcomes rather than measuring sprint velocity or feature output counts. Run riskiest-assumption tests before committing full engineering build.",
-          "mustNotFlagMissing": ["outcome-vs-output-roadmap", "opportunity-solution-tree", "assumption-mapping-riskiest-test"],
-          "mustNotFlagAntiPattern": ["outcome-vs-output-roadmap"]
+          "mustNotFlagMissing": [
+            "outcome-vs-output-roadmap",
+            "opportunity-solution-tree",
+            "assumption-mapping-riskiest-test"
+          ],
+          "mustNotFlagAntiPattern": [
+            "outcome-vs-output-roadmap"
+          ]
         },
         {
           "id": "tr-ac-04",
           "kind": "healthy-data",
           "spec": "Daily orders mart joining orders to pre-aggregated order_items CTE. Grain: one row per order_id enforced with unique + not_null tests. Uses DELETE+INSERT idempotent partition overwrite parameterized by start_date/end_date with a 3-day lookback window on ingested_at and freshness SLA checks. Never uses SELECT DISTINCT.",
-          "mustNotFlagMissing": ["table-grain", "fanout-join", "idempotency", "late-arriving-data", "backfill", "freshness-sla"],
-          "mustNotFlagAntiPattern": ["fanout-join", "idempotency", "backfill"]
+          "mustNotFlagMissing": [
+            "table-grain",
+            "fanout-join",
+            "idempotency",
+            "late-arriving-data",
+            "backfill",
+            "freshness-sla"
+          ],
+          "mustNotFlagAntiPattern": [
+            "fanout-join",
+            "idempotency",
+            "backfill"
+          ]
         },
         {
           "id": "tr-ac-05",
@@ -221,6 +743,54 @@
           "spec": "Team offsite agenda: meet at the ferry terminal at 9am, walk to the park for coffee, split into cooking teams for lunch, and wrap up by 4pm.",
           "expectZeroConcepts": true,
           "expectZeroFindings": true
+        },
+        {
+          "id": "tr-ac-fe-01",
+          "kind": "healthy-frontend-security-search",
+          "spec": "AI chat & search frontend spec: sanitize rendered HTML with DOMPurify and Trusted Types under a nonce-based Strict CSP, debounce autocomplete queries by 200 ms while cancelling previous requests with AbortController, and parse large CSV files inside a Web Worker using Transferable ArrayBuffers with scheduler.yield for UI updates.",
+          "mustNotFlagMissing": [
+            "xss-csp-trusted-types-sanitization",
+            "request-race-abort-controller",
+            "debouncing-throttling-input-scheduling",
+            "web-workers-off-main-thread",
+            "main-thread-long-tasks-yielding"
+          ],
+          "mustNotFlagAntiPattern": [
+            "xss-csp-trusted-types-sanitization",
+            "request-race-abort-controller",
+            "web-workers-off-main-thread"
+          ]
+        },
+        {
+          "id": "tr-ac-be-01",
+          "kind": "healthy-be-rls-ssrf-cron",
+          "spec": "Multi-tenant Postgres SaaS spec: enable FORCE ROW LEVEL SECURITY on every tenant_id table, bind SET LOCAL app.tenant_id inside each transaction, and connect as a non-owner role without BYPASSRLS. Outbound customer-supplied webhook URLs route through an isolated egress proxy that resolves DNS once, rejects private and link-local IP ranges across redirects, and enforces IMDSv2. Scheduled invoice cron jobs claim slots in a job_runs run ledger with a unique constraint on (job_name, scheduled_for) and catch up missed slots.",
+          "mustNotFlagMissing": [
+            "multi-tenant-row-level-security",
+            "ssrf-egress-allowlist-defense",
+            "scheduled-cron-distributed-locking"
+          ],
+          "mustNotFlagAntiPattern": [
+            "multi-tenant-row-level-security",
+            "ssrf-egress-allowlist-defense",
+            "scheduled-cron-distributed-locking"
+          ]
+        },
+        {
+          "id": "tr-ac-sys-01",
+          "kind": "healthy-sys-fencing-k8s-secrets",
+          "spec": "Distributed coordination & K8s spec: elect leaders with a majority quorum and validate a monotonic fencing token inside the storage layer using monotonic clocks with drift margins. Production Kubernetes pods set memory requests equal to limits with GOMEMLIMIT at 80% and omit tight CPU limits. GitHub Actions uses OIDC workload federation for 15-minute STS tokens and automated dual-slot secret rotation.",
+          "mustNotFlagMissing": [
+            "split-brain-quorum-fencing",
+            "leader-lease-clock-drift",
+            "kubernetes-requests-limits-oomkill",
+            "secret-rotation-short-lived-credentials"
+          ],
+          "mustNotFlagAntiPattern": [
+            "split-brain-quorum-fencing",
+            "kubernetes-requests-limits-oomkill",
+            "secret-rotation-short-lived-credentials"
+          ]
         }
       ]
     },
@@ -231,84 +801,321 @@
           "scenario": "causal-ate-lowercase",
           "bucket": "lowercase-acronym",
           "query": "compute the ate for our free shipping experiment on returning beverage buyers",
-          "expected": ["counterfactual-potential-outcomes", "heterogeneous-treatment-effect-cate"]
+          "expected": [
+            "counterfactual-potential-outcomes",
+            "heterogeneous-treatment-effect-cate"
+          ]
         },
         {
           "id": "va-g-02",
           "scenario": "retail-str-lowercase",
           "bucket": "lowercase-acronym",
           "query": "monitor weekly str and inventory turnover across seasonal retail skus",
-          "expected": ["sell-through-rate-weeks-supply", "inventory-turnover-vs-dio"]
+          "expected": [
+            "sell-through-rate-weeks-supply",
+            "inventory-turnover-vs-dio"
+          ]
         },
         {
           "id": "va-g-03",
           "scenario": "typo-backfill-warehouse",
           "bucket": "typo",
           "query": "design safe historical backfil for our snowflake fact table",
-          "expected": ["backfill", "idempotency"]
+          "expected": [
+            "backfill",
+            "idempotency"
+          ]
         },
         {
           "id": "va-g-04",
           "scenario": "typo-calibration-churn",
           "bucket": "typo",
           "query": "check calibraton curve on our subscription churn probabilities before multiplying by LTV",
-          "expected": ["calibration-curve", "precision-recall-threshold"]
+          "expected": [
+            "calibration-curve",
+            "precision-recall-threshold"
+          ]
         },
         {
           "id": "va-g-05",
           "scenario": "typo-hallucination-rag",
           "bucket": "typo",
           "query": "reduce hallucniation in our enterprise knowledge base assistant",
-          "expected": ["hallucination-faithfulness-vs-factuality", "rag-chunking-hybrid-search", "citation-grounding-attribution"]
+          "expected": [
+            "hallucination-faithfulness-vs-factuality",
+            "rag-chunking-hybrid-search",
+            "citation-grounding-attribution"
+          ]
         },
         {
           "id": "va-g-06",
           "scenario": "pm-pmf-survey-saas",
           "bucket": "pm-vertical",
           "query": "how do we measure whether our new B2B product has true product-market fit and is a must have",
-          "expected": ["sean-ellis-pmf-survey", "retention-flattening-asymptote"]
+          "expected": [
+            "sean-ellis-pmf-survey",
+            "retention-flattening-asymptote"
+          ]
         },
         {
           "id": "va-g-07",
           "scenario": "pm-pricing-value-metric",
           "bucket": "pm-vertical",
           "query": "should we monetize our analytics product per seat or with a usage based value metric",
-          "expected": ["value-metric-packaging", "product-led-vs-sales-led-motion"]
+          "expected": [
+            "value-metric-packaging",
+            "product-led-vs-sales-led-motion"
+          ]
         },
         {
           "id": "va-g-08",
           "scenario": "fe-hydration-ssr-mismatch",
           "bucket": "frontend",
           "query": "Next.js throws a hydration error because server HTML does not match client render",
-          "expected": ["hydration-selective-hydration", "react-server-components-boundary"]
+          "expected": [
+            "hydration-selective-hydration",
+            "react-server-components-boundary"
+          ]
         },
         {
           "id": "va-g-09",
           "scenario": "fe-optimistic-rollback",
           "bucket": "frontend",
           "query": "clicking like or save button feels laggy because the UI waits for the server round trip",
-          "expected": ["optimistic-ui-updates", "client-cache-stale-while-revalidate"]
+          "expected": [
+            "optimistic-ui-updates",
+            "client-cache-stale-while-revalidate"
+          ]
         },
         {
           "id": "va-g-10",
           "scenario": "be-dual-write-outbox",
           "bucket": "backend",
           "query": "our postgres commit succeeded but publishing to Kafka failed leaving db and queue out of sync",
-          "expected": ["transactional-outbox-relay", "dual-write-inconsistency", "outbox-pattern"]
+          "expected": [
+            "transactional-outbox-relay",
+            "dual-write-inconsistency",
+            "outbox-pattern"
+          ]
         },
         {
           "id": "va-g-11",
           "scenario": "be-zero-downtime-alter",
           "bucket": "backend",
           "query": "running ALTER TABLE to rename a column locked our production orders table during checkout",
-          "expected": ["zero-downtime-schema-migration", "expand-and-contract-migration"]
+          "expected": [
+            "zero-downtime-schema-migration",
+            "expand-and-contract-migration"
+          ]
         },
         {
           "id": "va-g-12",
           "scenario": "sys-observability-wide-events",
           "bucket": "systems",
           "query": "our dashboards dont explain production outages and we cant slice errors by tenant or request id",
-          "expected": ["high-cardinality-wide-events", "structured-observability-unknown-unknowns", "distributed-tracing-context-propagation"]
+          "expected": [
+            "high-cardinality-wide-events",
+            "structured-observability-unknown-unknowns",
+            "distributed-tracing-context-propagation"
+          ]
+        },
+        {
+          "id": "va-g-pm2-disc-01",
+          "scenario": "pm-bottom-up-sizing",
+          "bucket": "pm-vertical",
+          "query": "how big is this opportunity, build a bottom up tam sam som for our new analytics add-on",
+          "expected": [
+            "opportunity-sizing-tam-sam-som"
+          ]
+        },
+        {
+          "id": "va-g-pm2-ai-01",
+          "scenario": "pm-ai-latency-budget",
+          "bucket": "pm-vertical",
+          "query": "our ai feature is too slow, is the bigger model worth the extra latency",
+          "expected": [
+            "latency-vs-accuracy-product-budget",
+            "latency-cost-accuracy-pareto-eval"
+          ]
+        },
+        {
+          "id": "va-g-pm2-disc-02",
+          "scenario": "pm-manual-first-mvp",
+          "bucket": "pm-vertical",
+          "query": "concierge mvp or wizard of oz test before we build the backend",
+          "expected": [
+            "painted-door-concierge-mvp",
+            "fake-door-test"
+          ]
+        },
+        {
+          "id": "va-g-pm2-strategy-01",
+          "scenario": "pm-okr-notification-gaming",
+          "bucket": "pm-vertical",
+          "query": "the team hit its weekly actives okr by spamming notifications, how do we set goals with a counter metric",
+          "expected": [
+            "counter-metrics-goodhart-guard",
+            "metric-gaming-goodharts-law"
+          ]
+        },
+        {
+          "id": "va-g-pm2-strategy-02",
+          "scenario": "pm-moat-copyable",
+          "bucket": "pm-vertical",
+          "query": "competitors can copy us in a quarter, what is our moat and do switching costs count",
+          "expected": [
+            "porter-moats-switching-costs"
+          ]
+        },
+        {
+          "id": "va-g-pm2-gtm-01",
+          "scenario": "pm-gtm-upmarket-sso",
+          "bucket": "pm-vertical",
+          "query": "big companies use us but don't pay, the security review stalled the deal, do we need sso to move upmarket",
+          "expected": [
+            "self-serve-to-enterprise-chasm",
+            "product-led-vs-sales-led-motion"
+          ]
+        },
+        {
+          "id": "va-g-pm2-gtm-02",
+          "scenario": "pm-gtm-icp-churn",
+          "bucket": "pm-vertical",
+          "query": "we sell to everyone and have high churn from small customers, who is our ideal customer profile",
+          "expected": [
+            "ideal-customer-profile-icp"
+          ]
+        },
+        {
+          "id": "va-g-pm2-execution-01",
+          "scenario": "pm-exec-debt-capacity",
+          "bucket": "pm-vertical",
+          "query": "engineering wants a refactor sprint every quarter and every change takes longer, how much time for technical debt vs features",
+          "expected": [
+            "technical-debt-product-allocation"
+          ]
+        },
+        {
+          "id": "va-g-pm2-execution-02",
+          "scenario": "pm-exec-launch-risks",
+          "bucket": "pm-vertical",
+          "query": "we got blindsided at our last launch, how do we run a pre-mortem and keep a risk register this time",
+          "expected": [
+            "pre-mortem-risk-register"
+          ]
+        },
+        {
+          "id": "va-g-fe-01",
+          "scenario": "fe-bfcache-back-reload",
+          "bucket": "frontend",
+          "query": "pressing the browser back button triggers a full reload instead of instant bfcache restore because of unload listeners",
+          "expected": [
+            "bfcache-back-forward-cache"
+          ]
+        },
+        {
+          "id": "va-g-fe-02",
+          "scenario": "fe-derived-state-effect-flash",
+          "bucket": "frontend",
+          "query": "syncing filtered props into useState inside useEffect causes double renders and flashes stale rows for one frame",
+          "expected": [
+            "derived-state-vs-effect-sync"
+          ]
+        },
+        {
+          "id": "va-g-fe-03",
+          "scenario": "fe-ime-enter-chat-bug",
+          "bucket": "frontend",
+          "query": "pressing Enter to confirm Japanese kanji in an IME sends the chat message prematurely in Safari and Chrome",
+          "expected": [
+            "ime-composition-keyboard-handling"
+          ]
+        },
+        {
+          "id": "va-g-fe-04",
+          "scenario": "fe-font-swap-cls",
+          "bucket": "frontend",
+          "query": "custom web fonts either hide headlines during load or cause a huge layout shift when font-display swap finishes",
+          "expected": [
+            "font-loading-display-swap-fallback",
+            "layout-shift-aspect-ratio-reservation"
+          ]
+        },
+        {
+          "id": "va-g-be-01",
+          "scenario": "be-mvcc-autovacuum-bloat",
+          "bucket": "backend",
+          "query": "our Postgres job queue table keeps bloating and slowing down because dead tuples pile up and an idle-in-transaction session blocks autovacuum",
+          "expected": [
+            "mvcc-bloat-autovacuum-tuning"
+          ]
+        },
+        {
+          "id": "va-g-be-02",
+          "scenario": "be-jwt-alg-none-revocation",
+          "bucket": "backend",
+          "query": "how should our API middleware validate JWTs against alg none attacks, audience mismatches, JWKS rotation, and logout revocation",
+          "expected": [
+            "jwt-validation-revocation-pitfalls"
+          ]
+        },
+        {
+          "id": "va-g-be-03",
+          "scenario": "be-inbox-consumer-redelivery",
+          "bucket": "backend",
+          "query": "SQS and Kafka redeliveries after worker crashes keep applying the same payment event twice and we need an inbox table dedupe pattern",
+          "expected": [
+            "idempotent-consumer-inbox-pattern"
+          ]
+        },
+        {
+          "id": "va-g-be-04",
+          "scenario": "be-problem-details-rfc9457",
+          "bucket": "backend",
+          "query": "standardize our REST API error responses using application/problem+json RFC 9457 with stable error type URIs and field validation pointers",
+          "expected": [
+            "problem-details-rfc-9457-errors"
+          ]
+        },
+        {
+          "id": "va-g-sys-01",
+          "scenario": "sys-lsm-bloom-negative-lookup",
+          "bucket": "systems",
+          "query": "missing key lookups across our RocksDB LSM-tree SSTable levels are saturating NVMe disk IOPS",
+          "expected": [
+            "bloom-filter-negative-lookup",
+            "lsm-tree-vs-b-tree-storage"
+          ]
+        },
+        {
+          "id": "va-g-sys-02",
+          "scenario": "sys-cell-blast-radius-isolation",
+          "bucket": "systems",
+          "query": "how do we partition our SaaS fleet into independent cells behind a thin router so a bad config deploy hits at most 5 percent of accounts",
+          "expected": [
+            "cell-based-architecture-blast-radius",
+            "multi-tenant-noisy-neighbor-isolation"
+          ]
+        },
+        {
+          "id": "va-g-sys-03",
+          "scenario": "sys-multi-window-burn-rate",
+          "bucket": "systems",
+          "query": "our 6-hour SLO burn-rate alert stays firing for hours after we mitigate an incident and wakes on-call for slow leaks",
+          "expected": [
+            "multi-window-burn-rate-alerting",
+            "service-slo-error-budget"
+          ]
+        },
+        {
+          "id": "va-g-sys-04",
+          "scenario": "sys-ebpf-flamegraph-profiling",
+          "bucket": "systems",
+          "query": "fleet CPU doubled after last week's release and we need low-overhead eBPF continuous profiling flamegraphs to find the hot function",
+          "expected": [
+            "continuous-profiling-flamegraphs",
+            "red-use-golden-signals-metrics"
+          ]
         }
       ],
       "groundControls": [
@@ -322,7 +1129,11 @@
           "id": "va-gc-02",
           "kind": "empty",
           "query": "we ate late after the concert and did not feel like cooking",
-          "forbidden": ["counterfactual-potential-outcomes", "local-average-treatment-effect", "difference-in-differences"]
+          "forbidden": [
+            "counterfactual-potential-outcomes",
+            "local-average-treatment-effect",
+            "difference-in-differences"
+          ]
         },
         {
           "id": "va-gc-03",
@@ -334,20 +1145,33 @@
           "id": "va-gc-04",
           "kind": "near-miss",
           "query": "our warehouse job did a late load after the vendor uploaded a malformed string CSV",
-          "expected": ["late-arriving-data", "freshness-sla", "data-contract"],
-          "forbidden": ["difference-in-differences", "local-average-treatment-effect", "sell-through-rate-weeks-supply"]
+          "expected": [
+            "late-arriving-data",
+            "freshness-sla",
+            "data-contract"
+          ],
+          "forbidden": [
+            "difference-in-differences",
+            "local-average-treatment-effect",
+            "sell-through-rate-weeks-supply"
+          ]
         },
         {
           "id": "va-gc-05",
           "kind": "near-miss",
           "query": "the spark cluster ate all available disk space during a large shuffle",
-          "forbidden": ["counterfactual-potential-outcomes"]
+          "forbidden": [
+            "counterfactual-potential-outcomes"
+          ]
         },
         {
           "id": "va-gc-06",
           "kind": "near-miss",
           "query": "we ran a quick office poll to pick the team lunch restaurant",
-          "forbidden": ["sean-ellis-pmf-survey", "sample-ratio-mismatch-srm"]
+          "forbidden": [
+            "sean-ellis-pmf-survey",
+            "sample-ratio-mismatch-srm"
+          ]
         }
       ],
       "audit": [
@@ -355,57 +1179,235 @@
           "id": "va-a-01",
           "scenario": "pm-no-discovery-build-first",
           "spec": "Feature PRD: build a full enterprise analytics export suite over 3 months because two sales reps requested it. We will validate demand only after the full build launches.",
-          "mustBeMissing": ["assumption-mapping-riskiest-test", "continuous-discovery-habits"],
-          "mustFlagAntiPattern": ["assumption-mapping-riskiest-test"]
+          "mustBeMissing": [
+            "assumption-mapping-riskiest-test",
+            "continuous-discovery-habits"
+          ],
+          "mustFlagAntiPattern": [
+            "assumption-mapping-riskiest-test"
+          ]
         },
         {
           "id": "va-a-02",
           "scenario": "fe-boolean-flag-soup",
           "spec": "React checkout form component spec: manage submit state with separate isLoading, isError, isSuccess, and isRetrying boolean flags across five useEffect hooks.",
-          "mustBeMissing": ["ui-state-machines"],
-          "mustFlagAntiPattern": ["ui-state-machines"]
+          "mustBeMissing": [
+            "ui-state-machines"
+          ],
+          "mustFlagAntiPattern": [
+            "ui-state-machines"
+          ]
         },
         {
           "id": "va-a-03",
           "scenario": "fe-missing-a11y-div-buttons",
           "spec": "UI component spec: build custom dropdown menus and modal dialogs using clickable div elements with outline: none so focus rings are hidden.",
-          "mustBeMissing": ["aria-landmarks-keyboard-roving", "reduced-motion-accessible-focus"],
-          "mustFlagAntiPattern": ["reduced-motion-accessible-focus"]
+          "mustBeMissing": [
+            "aria-landmarks-keyboard-roving",
+            "reduced-motion-accessible-focus"
+          ],
+          "mustFlagAntiPattern": [
+            "reduced-motion-accessible-focus"
+          ]
         },
         {
           "id": "va-a-04",
           "scenario": "be-offset-pagination-large-table",
           "spec": "REST API spec: GET /v1/events returns paginated history using SQL LIMIT 50 OFFSET page * 50 over a 500M-row events table.",
-          "mustBeMissing": ["keyset-cursor-pagination"],
-          "mustFlagAntiPattern": ["keyset-cursor-pagination"]
+          "mustBeMissing": [
+            "keyset-cursor-pagination"
+          ],
+          "mustFlagAntiPattern": [
+            "keyset-cursor-pagination"
+          ]
         },
         {
           "id": "va-a-05",
           "scenario": "be-dual-write-db-kafka",
           "spec": "Order service spec: commit the order row to Postgres and then directly call kafka.send() from the request handler to notify fulfillment.",
-          "mustBeMissing": ["transactional-outbox-relay"],
-          "mustFlagAntiPattern": ["transactional-outbox-relay"]
+          "mustBeMissing": [
+            "transactional-outbox-relay"
+          ],
+          "mustFlagAntiPattern": [
+            "transactional-outbox-relay"
+          ]
         },
         {
           "id": "va-a-06",
           "scenario": "be-destructive-alter-table",
           "spec": "Database migration plan: run ALTER TABLE orders RENAME COLUMN total_cents TO amount_cents directly in production before deploying the new app code.",
-          "mustBeMissing": ["zero-downtime-schema-migration"],
-          "mustFlagAntiPattern": ["zero-downtime-schema-migration"]
+          "mustBeMissing": [
+            "zero-downtime-schema-migration"
+          ],
+          "mustFlagAntiPattern": [
+            "zero-downtime-schema-migration"
+          ]
         },
         {
           "id": "va-a-07",
           "scenario": "sys-cache-stampede-no-lock",
           "spec": "Caching layer spec: cache hot product catalog pages in Redis with a fixed 60-second TTL; on cache miss every incoming request queries Postgres directly without request coalescing.",
-          "mustBeMissing": ["cache-stampede-singleflight"],
-          "mustFlagAntiPattern": ["cache-stampede-singleflight"]
+          "mustBeMissing": [
+            "cache-stampede-singleflight"
+          ],
+          "mustFlagAntiPattern": [
+            "cache-stampede-singleflight"
+          ]
         },
         {
           "id": "va-a-08",
           "scenario": "sys-read-replica-lag-read-own-write",
           "spec": "User profile API spec: write profile updates to the Postgres primary and immediately redirect to GET /profile served from an async read replica.",
-          "mustBeMissing": ["replication-lag-read-your-writes"],
-          "mustFlagAntiPattern": ["replication-lag-read-your-writes"]
+          "mustBeMissing": [
+            "replication-lag-read-your-writes"
+          ],
+          "mustFlagAntiPattern": [
+            "replication-lag-read-your-writes"
+          ]
+        },
+        {
+          "id": "va-a-pm2-disc-01",
+          "scenario": "pm-top-down-tam",
+          "spec": "Business case: the TAM for AI note-taking is $12B, so capturing 1% of the market gives us a $120M opportunity within three years.",
+          "mustBeMissing": [
+            "opportunity-sizing-tam-sam-som"
+          ],
+          "mustFlagAntiPattern": [
+            "opportunity-sizing-tam-sam-som"
+          ]
+        },
+        {
+          "id": "va-a-pm2-strategy-01",
+          "scenario": "pm-rice-score-order",
+          "spec": "H2 prioritization: score the backlog with RICE scoring in a spreadsheet, each PM scores their own items, and engineering builds the top 10 items in score order.",
+          "mustBeMissing": [
+            "rice-ice-scoring-traps",
+            "weighted-shortest-job-first"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "va-a-pm2-gtm-01",
+          "scenario": "pm-gtm-enterprise-reps-no-readiness",
+          "spec": "Go-to-market plan: our product-led self-serve app has 40 companies with 50+ active users each. Hire 5 enterprise account executives next quarter to close company-wide enterprise deals.",
+          "mustBeMissing": [
+            "self-serve-to-enterprise-chasm",
+            "ideal-customer-profile-icp"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "va-a-pm2-execution-01",
+          "scenario": "pm-exec-prd-solution-first",
+          "spec": "PRD: add bulk edit to the invoices table. Requirements: select up to 500 rows, edit status and due date, undo the last action. Success: feature launched by end of Q2.",
+          "mustBeMissing": [
+            "prd-one-pager-working-spec",
+            "post-launch-retrospective-learning"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "va-a-fe-01",
+          "scenario": "fe-modal-no-inert",
+          "spec": "Custom modal dialog spec: render a modal overlay with a div backdrop, leaving background buttons focusable by Tab and dropping focus on close.",
+          "mustBeMissing": [
+            "focus-trap-inert-modal-dialog"
+          ],
+          "mustFlagAntiPattern": [
+            "focus-trap-inert-modal-dialog"
+          ]
+        },
+        {
+          "id": "va-a-fe-02",
+          "scenario": "fe-dimensionless-img-cls",
+          "spec": "Storefront hero spec: render dimensionless <img> product images without width or height and inject a promo banner above the header after hydration.",
+          "mustBeMissing": [
+            "layout-shift-aspect-ratio-reservation"
+          ],
+          "mustFlagAntiPattern": [
+            "layout-shift-aspect-ratio-reservation"
+          ]
+        },
+        {
+          "id": "va-a-fe-03",
+          "scenario": "fe-websocket-fixed-reconnect",
+          "spec": "Browser WebSocket client spec: when the live socket drops, reconnect immediately in a fixed-interval 1s loop without tracking missed message cursors.",
+          "mustBeMissing": [
+            "websocket-sse-client-reconnection"
+          ],
+          "mustFlagAntiPattern": [
+            "websocket-sse-client-reconnection"
+          ]
+        },
+        {
+          "id": "va-a-be-01",
+          "scenario": "be-jwt-lax-middleware",
+          "spec": "Auth middleware spec: verify incoming JWT access tokens by trusting the JWT alg header, skipping the audience check, and issuing 30-day access tokens with no revocation for our SPA.",
+          "mustBeMissing": [
+            "jwt-validation-revocation-pitfalls",
+            "oauth2-pkce-token-rotation"
+          ],
+          "mustFlagAntiPattern": [
+            "jwt-validation-revocation-pitfalls"
+          ]
+        },
+        {
+          "id": "va-a-be-02",
+          "scenario": "be-wallet-mutable-balance",
+          "spec": "Wallet balance API spec: on every deposit or refund run UPDATE wallets SET balance = balance + amount directly on a mutable balance column with no entry history.",
+          "mustBeMissing": [
+            "double-entry-ledger-immutability",
+            "audit-log-tamper-evident-trail"
+          ],
+          "mustFlagAntiPattern": [
+            "double-entry-ledger-immutability"
+          ]
+        },
+        {
+          "id": "va-a-be-03",
+          "scenario": "be-sqs-infinite-retries",
+          "spec": "Fulfillment SQS consumer spec: the worker consumes from an SQS queue and uses infinite retries with no DLQ, processing every delivery directly without storing processed event IDs.",
+          "mustBeMissing": [
+            "dead-letter-queue-poison-pill",
+            "idempotent-consumer-inbox-pattern"
+          ],
+          "mustFlagAntiPattern": [
+            "dead-letter-queue-poison-pill"
+          ]
+        },
+        {
+          "id": "va-a-sys-01",
+          "scenario": "sys-no-pdb-cluster-upgrade",
+          "spec": "Kubernetes cluster upgrade spec: run node-pool upgrades across our 6-replica payments deployment without a Pod Disruption Budget and kill pods immediately on SIGTERM.",
+          "mustBeMissing": [
+            "pod-disruption-budget-autoscaling",
+            "connection-draining-zero-downtime-deploy"
+          ],
+          "mustFlagAntiPattern": [
+            "pod-disruption-budget-autoscaling"
+          ]
+        },
+        {
+          "id": "va-a-sys-02",
+          "scenario": "sys-untested-dr-plan",
+          "spec": "Disaster recovery plan spec: target 5-minute RPO and 15-minute RTO for regional failover while keeping same cloud account mutable backups and having never tested a real backup restore.",
+          "mustBeMissing": [
+            "disaster-recovery-rpo-rto-game-days"
+          ],
+          "mustFlagAntiPattern": [
+            "disaster-recovery-rpo-rto-game-days"
+          ]
+        },
+        {
+          "id": "va-a-sys-03",
+          "scenario": "sys-head-sampling-misses-5xx",
+          "spec": "OpenTelemetry trace sampling spec: apply uniform 2% head-based sampling across all checkout requests and drop the remaining 98% at entry.",
+          "mustBeMissing": [
+            "tail-based-vs-head-based-sampling"
+          ],
+          "mustFlagAntiPattern": [
+            "tail-based-vs-head-based-sampling"
+          ]
         }
       ],
       "auditControls": [
@@ -413,29 +1415,58 @@
           "id": "va-ac-01",
           "kind": "healthy-frontend",
           "spec": "Frontend React table spec: use virtualized list windowing to render only visible rows, code-split heavy chart bundles, model async form states as a finite state machine instead of boolean flag soup, and preserve visible keyboard focus rings with ARIA landmarks and prefers-reduced-motion support.",
-          "mustNotFlagMissing": ["virtualized-list-windowing", "ui-state-machines", "aria-landmarks-keyboard-roving", "reduced-motion-accessible-focus"],
-          "mustNotFlagAntiPattern": ["virtualized-list-windowing", "ui-state-machines", "reduced-motion-accessible-focus"]
+          "mustNotFlagMissing": [
+            "virtualized-list-windowing",
+            "ui-state-machines",
+            "aria-landmarks-keyboard-roving",
+            "reduced-motion-accessible-focus"
+          ],
+          "mustNotFlagAntiPattern": [
+            "virtualized-list-windowing",
+            "ui-state-machines",
+            "reduced-motion-accessible-focus"
+          ]
         },
         {
           "id": "va-ac-02",
           "kind": "healthy-outbox-migration",
           "spec": "Order service spec: write the order row and an outbox event in the same Postgres transaction rather than dual-writing directly to Kafka, and use an expand-and-contract zero-downtime schema migration instead of renaming columns in place.",
-          "mustNotFlagMissing": ["transactional-outbox-relay", "zero-downtime-schema-migration"],
-          "mustNotFlagAntiPattern": ["transactional-outbox-relay", "zero-downtime-schema-migration"]
+          "mustNotFlagMissing": [
+            "transactional-outbox-relay",
+            "zero-downtime-schema-migration"
+          ],
+          "mustNotFlagAntiPattern": [
+            "transactional-outbox-relay",
+            "zero-downtime-schema-migration"
+          ]
         },
         {
           "id": "va-ac-03",
           "kind": "healthy-cache-replica",
           "spec": "Caching & replication spec: coalesce concurrent cache misses with singleflight locking and jittered TTLs to prevent cache stampedes, and route post-write reads to the primary (or enforce LSN read-your-writes gating) instead of reading stale async replicas.",
-          "mustNotFlagMissing": ["cache-stampede-singleflight", "replication-lag-read-your-writes"],
-          "mustNotFlagAntiPattern": ["cache-stampede-singleflight", "replication-lag-read-your-writes"]
+          "mustNotFlagMissing": [
+            "cache-stampede-singleflight",
+            "replication-lag-read-your-writes"
+          ],
+          "mustNotFlagAntiPattern": [
+            "cache-stampede-singleflight",
+            "replication-lag-read-your-writes"
+          ]
         },
         {
           "id": "va-ac-04",
           "kind": "healthy-ai-eval",
           "spec": "AI assistant product spec: define an eval-driven AI product spec with a 60-case golden dataset, deterministic guardrails, strict JSON Schema tool definitions, hybrid BM25 + vector retrieval with RRF, and Pass^k CI gating rather than eyeballing sample chats.",
-          "mustNotFlagMissing": ["eval-driven-ai-product-spec", "eval-harness", "deterministic-guardrails", "tool-calling-schema", "rag-chunking-hybrid-search"],
-          "mustNotFlagAntiPattern": ["eval-harness"]
+          "mustNotFlagMissing": [
+            "eval-driven-ai-product-spec",
+            "eval-harness",
+            "deterministic-guardrails",
+            "tool-calling-schema",
+            "rag-chunking-hybrid-search"
+          ],
+          "mustNotFlagAntiPattern": [
+            "eval-harness"
+          ]
         },
         {
           "id": "va-ac-05",
@@ -443,6 +1474,69 @@
           "spec": "Gardening checklist for spring: prune the rose bushes before buds open, add compost to the tomato beds, and set up drip irrigation tubing.",
           "expectZeroConcepts": true,
           "expectZeroFindings": true
+        },
+        {
+          "id": "va-ac-pm2-ai-01",
+          "kind": "healthy-ai-product",
+          "spec": "AI inbox spec: the LLM assistant auto-applies ticket tags, while refunds and outbound replies go to a human-in-the-loop review queue ranked by blast radius. A fallback ladder covers provider timeouts and low-confidence retrieval. We ship the AI assistant once a severity-tiered launch bar passes on the frozen eval set, within a p95 latency budget of 3 seconds.",
+          "mustNotFlagMissing": [
+            "human-in-the-loop-ux-handoff",
+            "graceful-degradation-ai-fallback",
+            "ai-eval-acceptance-criteria",
+            "latency-vs-accuracy-product-budget"
+          ],
+          "mustNotFlagAntiPattern": [
+            "human-in-the-loop-ux-handoff"
+          ]
+        },
+        {
+          "id": "va-ac-fe-01",
+          "kind": "healthy-frontend-modal-cls-ws",
+          "spec": "Storefront & realtime UI spec: open modals with native <dialog>.showModal() so background roots stay inert and focus restores to the trigger, declare explicit width and height plus CSS aspect-ratio on all hero images to reserve space, and reconnect dropped WebSockets using jittered exponential backoff with heartbeats and Last-Event-ID cursor replay.",
+          "mustNotFlagMissing": [
+            "focus-trap-inert-modal-dialog",
+            "layout-shift-aspect-ratio-reservation",
+            "websocket-sse-client-reconnection"
+          ],
+          "mustNotFlagAntiPattern": [
+            "focus-trap-inert-modal-dialog",
+            "layout-shift-aspect-ratio-reservation",
+            "websocket-sse-client-reconnection"
+          ]
+        },
+        {
+          "id": "va-ac-be-01",
+          "kind": "healthy-be-jwt-ledger-queue",
+          "spec": "Auth spec: our SPA uses OAuth 2.0 Authorization Code flow with PKCE S256 and refresh token rotation with token family revocation; API middleware verifies JWTs with a pinned RS256 algorithm allowlist, iss/aud/exp checks, 10-minute short-lived access tokens, and a jti denylist. Wallet balance ledger records immutable zero-sum double-entry transactions in cents with reversing entries and a hash-chained tamper-evident audit log anchored to WORM storage. Our SQS consumer deduplicates on event_id in a processed_messages inbox table inside the business transaction and sends poison messages to a monitored DLQ via maxReceiveCount redrive policy.",
+          "mustNotFlagMissing": [
+            "jwt-validation-revocation-pitfalls",
+            "oauth2-pkce-token-rotation",
+            "double-entry-ledger-immutability",
+            "audit-log-tamper-evident-trail",
+            "dead-letter-queue-poison-pill",
+            "idempotent-consumer-inbox-pattern"
+          ],
+          "mustNotFlagAntiPattern": [
+            "jwt-validation-revocation-pitfalls",
+            "double-entry-ledger-immutability",
+            "dead-letter-queue-poison-pill"
+          ]
+        },
+        {
+          "id": "va-ac-sys-01",
+          "kind": "healthy-sys-pdb-dr-sampling",
+          "spec": "Operations spec: protect cluster upgrades with a Pod Disruption Budget (maxUnavailable: 1), topologySpreadConstraints across AZs, a 15 s PreStop sleep before draining, and HPA scale-down stabilization. Validate RPO/RTO via automated backup restore verification on cross-account immutable backups and quarterly failover drills. Use tail-based sampling with trace_id consistent hashing to keep 100% of errors and slow traces.",
+          "mustNotFlagMissing": [
+            "pod-disruption-budget-autoscaling",
+            "connection-draining-zero-downtime-deploy",
+            "disaster-recovery-rpo-rto-game-days",
+            "tail-based-vs-head-based-sampling"
+          ],
+          "mustNotFlagAntiPattern": [
+            "pod-disruption-budget-autoscaling",
+            "disaster-recovery-rpo-rto-game-days",
+            "tail-based-vs-head-based-sampling"
+          ]
         }
       ]
     },
@@ -453,84 +1547,300 @@
           "scenario": "causal-late-compliers-lowercase",
           "bucket": "lowercase-acronym",
           "query": "estimate late for compliers in our randomized onboarding incentive encouragement design",
-          "expected": ["local-average-treatment-effect", "instrumental-variables"]
+          "expected": [
+            "local-average-treatment-effect",
+            "instrumental-variables"
+          ]
         },
         {
           "id": "te-g-02",
           "scenario": "causal-cuped-mde-lowercase",
           "bucket": "lowercase-acronym",
           "query": "use cuped variance reduction to lower mde on our checkout experiment",
-          "expected": ["cuped-variance-reduction", "statistical-power-mde"]
+          "expected": [
+            "cuped-variance-reduction",
+            "statistical-power-mde"
+          ]
         },
         {
           "id": "te-g-03",
           "scenario": "typo-survivorship-saas",
           "bucket": "typo",
           "query": "avoid surivorship bias when computing average revenue per SaaS account",
-          "expected": ["survivorship-bias", "selection-bias-truncation"]
+          "expected": [
+            "survivorship-bias",
+            "selection-bias-truncation"
+          ]
         },
         {
           "id": "te-g-04",
           "scenario": "typo-semantic-layer-bi",
           "bucket": "typo",
           "query": "build a governed semantci layer so finance and marketing get identical gross margin",
-          "expected": ["semantic-layer", "metric-registry"]
+          "expected": [
+            "semantic-layer",
+            "metric-registry"
+          ]
         },
         {
           "id": "te-g-05",
           "scenario": "typo-data-contract-schema",
           "bucket": "typo",
           "query": "enforce a data contrcat in CI to stop upstream column renames from breaking pipelines",
-          "expected": ["data-contract", "breaking-vs-non-breaking-change"]
+          "expected": [
+            "data-contract",
+            "breaking-vs-non-breaking-change"
+          ]
         },
         {
           "id": "te-g-06",
           "scenario": "pm-working-backwards-prfaq",
           "bucket": "pm-vertical",
           "query": "draft an amazon working backwards press release before building our distributor portal",
-          "expected": ["working-backwards-pr-faq", "outcome-vs-output-roadmap"]
+          "expected": [
+            "working-backwards-pr-faq",
+            "outcome-vs-output-roadmap"
+          ]
         },
         {
           "id": "te-g-07",
           "scenario": "pm-data-product-ticket-queue",
           "bucket": "pm-vertical",
           "query": "our data team is stuck in an ad hoc ticket queue and nobody trusts or reuses our tables",
-          "expected": ["data-product-management", "data-product-port-interface", "data-contract"]
+          "expected": [
+            "data-product-management",
+            "data-product-port-interface",
+            "data-contract"
+          ]
         },
         {
           "id": "te-g-08",
           "scenario": "fe-virtualized-list-jank",
           "bucket": "frontend",
           "query": "rendering thousands of rows in our order table causes scroll jank and dropped frames",
-          "expected": ["virtualized-list-windowing", "layout-thrashing-reflow"]
+          "expected": [
+            "virtualized-list-windowing",
+            "layout-thrashing-reflow"
+          ]
         },
         {
           "id": "te-g-09",
           "scenario": "fe-zindex-modal-stacking",
           "bucket": "frontend",
           "query": "my dropdown menu has z-index 9999 but still renders behind the sticky header",
-          "expected": ["stacking-context-css-containment"]
+          "expected": [
+            "stacking-context-css-containment"
+          ]
         },
         {
           "id": "te-g-10",
           "scenario": "be-webhook-hmac-replay",
           "bucket": "backend",
           "query": "how do we verify Stripe webhook signatures and stop replay attacks",
-          "expected": ["webhook-hmac-replay-protection", "webhook-deduplication-window"]
+          "expected": [
+            "webhook-hmac-replay-protection",
+            "webhook-deduplication-window"
+          ]
         },
         {
           "id": "te-g-11",
           "scenario": "be-connection-pool-exhausted",
           "bucket": "backend",
           "query": "serverless lambda spikes exhausted our postgres database connection limit",
-          "expected": ["http-db-connection-pooling", "connection-pool-exhaustion-elt"]
+          "expected": [
+            "http-db-connection-pooling",
+            "connection-pool-exhaustion-elt"
+          ]
         },
         {
           "id": "te-g-12",
           "scenario": "sys-noisy-neighbor-multitenant",
           "bucket": "systems",
           "query": "one large enterprise tenant burst traffic and degraded API latency for all other customers",
-          "expected": ["multi-tenant-noisy-neighbor-isolation", "token-bucket-rate-limiting", "load-shedding-admission-control"]
+          "expected": [
+            "multi-tenant-noisy-neighbor-isolation",
+            "token-bucket-rate-limiting",
+            "load-shedding-admission-control"
+          ]
+        },
+        {
+          "id": "te-g-pm2-ai-01",
+          "scenario": "pm-ai-pass-rate-bar",
+          "bucket": "pm-vertical",
+          "query": "what eval pass rate is good enough to ship our support bot and how many eval examples do we need",
+          "expected": [
+            "ai-eval-acceptance-criteria",
+            "eval-driven-ai-product-spec",
+            "golden-dataset-eval-curation"
+          ]
+        },
+        {
+          "id": "te-g-pm2-disc-01",
+          "scenario": "pm-usability-not-value",
+          "bucket": "pm-vertical",
+          "query": "the usability test passed but users don't adopt the new workflow",
+          "expected": [
+            "usability-vs-value-risk"
+          ]
+        },
+        {
+          "id": "te-g-pm2-strategy-01",
+          "scenario": "pm-strategy-goals-list",
+          "bucket": "pm-vertical",
+          "query": "our product strategy doc is just a list of goals with no guiding policy",
+          "expected": [
+            "strategy-kernel-rumelt"
+          ]
+        },
+        {
+          "id": "te-g-pm2-strategy-02",
+          "scenario": "pm-platform-velocity",
+          "bucket": "pm-vertical",
+          "query": "feature velocity is slowing because every team rebuilds the same permissions, should we build a platform",
+          "expected": [
+            "platform-vs-feature-roadmap"
+          ]
+        },
+        {
+          "id": "te-g-pm2-gtm-01",
+          "scenario": "pm-gtm-reverse-trial",
+          "bucket": "pm-vertical",
+          "query": "should we offer a free plan or a reverse trial, our trial expires before setup is done",
+          "expected": [
+            "freemium-vs-reverse-trial",
+            "freemium-paywall-conversion"
+          ]
+        },
+        {
+          "id": "te-g-pm2-execution-01",
+          "scenario": "pm-exec-no-post-launch-check",
+          "bucket": "pm-vertical",
+          "query": "we never check results after shipping, set up a post launch review of predicted vs actual impact",
+          "expected": [
+            "post-launch-retrospective-learning",
+            "outcome-vs-output-roadmap"
+          ]
+        },
+        {
+          "id": "te-g-pm2-execution-02",
+          "scenario": "pm-exec-discovery-in-sprints",
+          "bucket": "pm-vertical",
+          "query": "how do we fit discovery into sprints so engineers stop building things nobody uses",
+          "expected": [
+            "dual-track-agile-discovery-delivery",
+            "continuous-discovery-habits"
+          ]
+        },
+        {
+          "id": "te-g-fe-01",
+          "scenario": "fe-cascade-layers-utility-override",
+          "bucket": "frontend",
+          "query": "utility classes fail to override third party component styles and CSS import order changes specificity in production",
+          "expected": [
+            "css-cascade-layers-specificity"
+          ]
+        },
+        {
+          "id": "te-g-fe-02",
+          "scenario": "fe-aria-live-toast-missed",
+          "bucket": "frontend",
+          "query": "screen readers ignore our dynamically mounted save toast or cut off speech when every status uses role alert",
+          "expected": [
+            "aria-live-polite-vs-assertive",
+            "screen-reader-accessible-names"
+          ]
+        },
+        {
+          "id": "te-g-fe-03",
+          "scenario": "fe-offline-sync-queue-idb",
+          "bucket": "frontend",
+          "query": "field workers lose edits when wifi drops in elevators and need a durable offline mutation queue with conflict handling",
+          "expected": [
+            "offline-first-optimistic-sync-queue",
+            "optimistic-ui-updates"
+          ]
+        },
+        {
+          "id": "te-g-fe-04",
+          "scenario": "fe-forced-colors-focus-ring",
+          "bucket": "frontend",
+          "query": "our box-shadow focus rings and borderless buttons disappear completely in Windows High Contrast forced-colors mode",
+          "expected": [
+            "high-contrast-forced-colors-mode",
+            "reduced-motion-accessible-focus"
+          ]
+        },
+        {
+          "id": "te-g-be-01",
+          "scenario": "be-grpc-protobuf-wire-compat",
+          "bucket": "backend",
+          "query": "can we delete a protobuf field and reuse its field number or retype int64 to string during a rolling gRPC deploy",
+          "expected": [
+            "grpc-protobuf-wire-evolution"
+          ]
+        },
+        {
+          "id": "te-g-be-02",
+          "scenario": "be-graphql-dataloader-cost",
+          "bucket": "backend",
+          "query": "nested GraphQL queries cause N+1 SQL lookups and hostile deeply nested queries exhaust database memory without a query complexity limit",
+          "expected": [
+            "graphql-dataloader-query-complexity"
+          ]
+        },
+        {
+          "id": "te-g-be-03",
+          "scenario": "be-rbac-abac-rebac-sharing",
+          "bucket": "backend",
+          "query": "our SaaS product has nested folders and per-document sharing causing role explosion and we are comparing RBAC, ABAC, and Zanzibar ReBAC",
+          "expected": [
+            "rbac-abac-rebac-authorization"
+          ]
+        },
+        {
+          "id": "te-g-be-04",
+          "scenario": "be-sse-websocket-long-poll",
+          "bucket": "backend",
+          "query": "should we use Server-Sent Events with Last-Event-ID, WebSockets, or long polling to stream real-time job progress updates to browsers",
+          "expected": [
+            "sse-vs-websocket-vs-long-polling"
+          ]
+        },
+        {
+          "id": "te-g-sys-01",
+          "scenario": "sys-http3-quic-mobile-hol",
+          "bucket": "systems",
+          "query": "HTTP/2 multiplexed streams freeze on lossy mobile networks because of TCP head-of-line blocking and Wi-Fi to 5G handoffs reset sockets",
+          "expected": [
+            "tcp-head-of-line-http3-quic"
+          ]
+        },
+        {
+          "id": "te-g-sys-02",
+          "scenario": "sys-s3-etag-conditional-manifest",
+          "bucket": "systems",
+          "query": "two concurrent jobs writing a shared S3 manifest JSON file keep clobbering each other and need If-Match ETag conditional writes",
+          "expected": [
+            "object-storage-eventual-consistency-etags"
+          ]
+        },
+        {
+          "id": "te-g-sys-03",
+          "scenario": "sys-nat-gateway-cross-az-finops",
+          "bucket": "systems",
+          "query": "our AWS NAT Gateway and cross-AZ Kafka data transfer costs exploded and we need FinOps unit economics per million requests",
+          "expected": [
+            "cloud-finops-egress-unit-economics"
+          ]
+        },
+        {
+          "id": "te-g-sys-04",
+          "scenario": "sys-blameless-postmortem-five-whys",
+          "bucket": "systems",
+          "query": "our incident postmortems keep stopping at human error via Five Whys and adding manual checklists instead of systemic guardrails",
+          "expected": [
+            "blameless-postmortem-five-whys-trap"
+          ]
         }
       ],
       "groundControls": [
@@ -556,19 +1866,27 @@
           "id": "te-gc-04",
           "kind": "near-miss",
           "query": "our customer support bot did not escalate late shipping complaints formatted as a raw string",
-          "forbidden": ["difference-in-differences", "local-average-treatment-effect", "sell-through-rate-weeks-supply"]
+          "forbidden": [
+            "difference-in-differences",
+            "local-average-treatment-effect",
+            "sell-through-rate-weeks-supply"
+          ]
         },
         {
           "id": "te-gc-05",
           "kind": "near-miss",
           "query": "the background worker ate up CPU while compressing old log archives",
-          "forbidden": ["counterfactual-potential-outcomes"]
+          "forbidden": [
+            "counterfactual-potential-outcomes"
+          ]
         },
         {
           "id": "te-gc-06",
           "kind": "near-miss",
           "query": "check the iv drip schedule for my cousin at the hospital",
-          "forbidden": ["instrumental-variables"]
+          "forbidden": [
+            "instrumental-variables"
+          ]
         }
       ],
       "audit": [
@@ -576,57 +1894,170 @@
           "id": "te-a-01",
           "scenario": "pm-one-way-door-rollout",
           "spec": "Launch plan: cut over 100% of paying customers to the redesigned billing workflow in one big-bang release on Friday with no feature flags or gradual release rings.",
-          "mustBeMissing": ["progressive-rollout-release-rings"],
-          "mustFlagAntiPattern": ["progressive-rollout-release-rings"]
+          "mustBeMissing": [
+            "progressive-rollout-release-rings"
+          ],
+          "mustFlagAntiPattern": [
+            "progressive-rollout-release-rings"
+          ]
         },
         {
           "id": "te-a-02",
           "scenario": "fe-layout-thrash-scroll",
           "spec": "Frontend animation spec: inside a scroll event listener loop over 200 cards reading offsetHeight and immediately setting style.height on each card.",
-          "mustBeMissing": ["layout-thrashing-reflow"],
-          "mustFlagAntiPattern": ["layout-thrashing-reflow"]
+          "mustBeMissing": [
+            "layout-thrashing-reflow"
+          ],
+          "mustFlagAntiPattern": [
+            "layout-thrashing-reflow"
+          ]
         },
         {
           "id": "te-a-03",
           "scenario": "be-webhook-no-hmac",
           "spec": "Webhook endpoint spec: POST /webhooks/stripe trusts the incoming JSON body directly without verifying the HMAC signature or checking the timestamp window.",
-          "mustBeMissing": ["webhook-hmac-replay-protection"],
-          "mustFlagAntiPattern": ["webhook-hmac-replay-protection"]
+          "mustBeMissing": [
+            "webhook-hmac-replay-protection"
+          ],
+          "mustFlagAntiPattern": [
+            "webhook-hmac-replay-protection"
+          ]
         },
         {
           "id": "te-a-04",
           "scenario": "be-no-rate-limit-public-api",
           "spec": "Public REST API spec: expose /v1/search to external partners with unlimited request rate and no per-tenant throttling or admission control.",
-          "mustBeMissing": ["token-bucket-rate-limiting", "load-shedding-admission-control"],
-          "mustFlagAntiPattern": ["token-bucket-rate-limiting"]
+          "mustBeMissing": [
+            "token-bucket-rate-limiting",
+            "load-shedding-admission-control"
+          ],
+          "mustFlagAntiPattern": [
+            "token-bucket-rate-limiting"
+          ]
         },
         {
           "id": "te-a-05",
           "scenario": "be-unpooled-serverless-db",
           "spec": "Serverless API spec: each Lambda invocation opens a fresh direct TCP connection to Postgres without a connection pooler like PgBouncer.",
-          "mustBeMissing": ["http-db-connection-pooling"],
-          "mustFlagAntiPattern": ["http-db-connection-pooling"]
+          "mustBeMissing": [
+            "http-db-connection-pooling"
+          ],
+          "mustFlagAntiPattern": [
+            "http-db-connection-pooling"
+          ]
         },
         {
           "id": "te-a-06",
           "scenario": "sys-no-graceful-shutdown",
           "spec": "Kubernetes deployment spec: on SIGTERM kill the HTTP server immediately without draining in-flight requests or failing readiness probes first.",
-          "mustBeMissing": ["graceful-shutdown-connection-draining"],
-          "mustFlagAntiPattern": ["graceful-shutdown-connection-draining"]
+          "mustBeMissing": [
+            "graceful-shutdown-connection-draining"
+          ],
+          "mustFlagAntiPattern": [
+            "graceful-shutdown-connection-draining"
+          ]
         },
         {
           "id": "te-a-07",
           "scenario": "sys-shared-queue-noisy-neighbor",
           "spec": "Multi-tenant worker spec: place all enterprise and free-tier tenant jobs into a single unbounded FIFO queue with no per-tenant quotas or isolation.",
-          "mustBeMissing": ["multi-tenant-noisy-neighbor-isolation"],
-          "mustFlagAntiPattern": ["multi-tenant-noisy-neighbor-isolation"]
+          "mustBeMissing": [
+            "multi-tenant-noisy-neighbor-isolation"
+          ],
+          "mustFlagAntiPattern": [
+            "multi-tenant-noisy-neighbor-isolation"
+          ]
         },
         {
           "id": "te-a-08",
           "scenario": "ml-forecast-kfold-point",
           "spec": "Demand forecasting model spec: split weekly SKU sales with random k-fold cross-validation and output a single point forecast for next quarter inventory ordering.",
-          "mustBeMissing": ["walk-forward-validation", "prediction-interval", "data-leakage"],
-          "mustFlagAntiPattern": ["walk-forward-validation", "prediction-interval"]
+          "mustBeMissing": [
+            "walk-forward-validation",
+            "prediction-interval",
+            "data-leakage"
+          ],
+          "mustFlagAntiPattern": [
+            "walk-forward-validation",
+            "prediction-interval"
+          ]
+        },
+        {
+          "id": "te-a-pm2-ai-01",
+          "scenario": "pm-ai-point-estimate-launch",
+          "spec": "Launch plan for our GenAI support chatbot: we ship once eval accuracy reaches 90% on our 50 sample conversations.",
+          "mustBeMissing": [
+            "ai-eval-acceptance-criteria",
+            "latency-vs-accuracy-product-budget"
+          ],
+          "mustFlagAntiPattern": []
+        },
+        {
+          "id": "te-a-fe-01",
+          "scenario": "fe-no-error-boundaries",
+          "spec": "React dashboard spec: mount third-party analytics widgets directly in the checkout page without any error boundaries so exceptions propagate to root.",
+          "mustBeMissing": [
+            "error-boundaries-graceful-recovery"
+          ],
+          "mustFlagAntiPattern": [
+            "error-boundaries-graceful-recovery"
+          ]
+        },
+        {
+          "id": "te-a-fe-02",
+          "scenario": "fe-chat-ime-enter-submit",
+          "spec": "Chat composer spec: attach an onKeyDown handler that submits on bare Enter directly without checking composition state.",
+          "mustBeMissing": [
+            "ime-composition-keyboard-handling"
+          ],
+          "mustFlagAntiPattern": [
+            "ime-composition-keyboard-handling"
+          ]
+        },
+        {
+          "id": "te-a-be-01",
+          "scenario": "be-sync-csv-export",
+          "spec": "Reporting API spec: the CSV export endpoint holds the HTTP connection open for 3 minutes while querying Postgres and streaming rows back synchronously.",
+          "mustBeMissing": [
+            "async-job-202-accepted-polling",
+            "visibility-timeout-heartbeat-leases"
+          ],
+          "mustFlagAntiPattern": [
+            "async-job-202-accepted-polling"
+          ]
+        },
+        {
+          "id": "te-a-be-02",
+          "scenario": "be-unbounded-file-upload",
+          "spec": "Media upload API spec: the file upload endpoint buffers the entire upload in memory with no size limit and proxies multi-gigabyte uploads through API servers.",
+          "mustBeMissing": [
+            "request-body-size-streaming-limits"
+          ],
+          "mustFlagAntiPattern": [
+            "request-body-size-streaming-limits"
+          ]
+        },
+        {
+          "id": "te-a-sys-01",
+          "scenario": "sys-s3-blind-put-manifest",
+          "spec": "Lakehouse manifest writer spec: workers overwrite the shared S3 manifest without If-Match conditional checks using blind PUT calls.",
+          "mustBeMissing": [
+            "object-storage-eventual-consistency-etags"
+          ],
+          "mustFlagAntiPattern": [
+            "object-storage-eventual-consistency-etags"
+          ]
+        },
+        {
+          "id": "te-a-sys-02",
+          "scenario": "sys-nat-gateway-s3-egress",
+          "spec": "Cloud FinOps network spec: route all S3 traffic through a NAT Gateway across availability zones without VPC gateway endpoints.",
+          "mustBeMissing": [
+            "cloud-finops-egress-unit-economics"
+          ],
+          "mustFlagAntiPattern": [
+            "cloud-finops-egress-unit-economics"
+          ]
         }
       ],
       "auditControls": [
@@ -634,29 +2065,54 @@
           "id": "te-ac-01",
           "kind": "healthy-webhook-ratelimit",
           "spec": "Public API & webhook spec: verify Stripe HMAC signatures with constant-time comparison and a 5-minute replay timestamp window, enforce per-tenant token bucket rate limiting with 429 Retry-After headers, and pool serverless Postgres connections through PgBouncer.",
-          "mustNotFlagMissing": ["webhook-hmac-replay-protection", "token-bucket-rate-limiting", "http-db-connection-pooling"],
-          "mustNotFlagAntiPattern": ["webhook-hmac-replay-protection", "token-bucket-rate-limiting", "http-db-connection-pooling"]
+          "mustNotFlagMissing": [
+            "webhook-hmac-replay-protection",
+            "token-bucket-rate-limiting",
+            "http-db-connection-pooling"
+          ],
+          "mustNotFlagAntiPattern": [
+            "webhook-hmac-replay-protection",
+            "token-bucket-rate-limiting",
+            "http-db-connection-pooling"
+          ]
         },
         {
           "id": "te-ac-02",
           "kind": "healthy-rollout-shutdown",
           "spec": "Release & deployment spec: roll out the billing change via progressive release rings (1% -> 10% -> 50% -> 100%) with automated rollback guardrails instead of a big-bang cutover, and handle SIGTERM with readiness-probe removal and graceful connection draining.",
-          "mustNotFlagMissing": ["progressive-rollout-release-rings", "graceful-shutdown-connection-draining"],
-          "mustNotFlagAntiPattern": ["progressive-rollout-release-rings", "graceful-shutdown-connection-draining"]
+          "mustNotFlagMissing": [
+            "progressive-rollout-release-rings",
+            "graceful-shutdown-connection-draining"
+          ],
+          "mustNotFlagAntiPattern": [
+            "progressive-rollout-release-rings",
+            "graceful-shutdown-connection-draining"
+          ]
         },
         {
           "id": "te-ac-03",
           "kind": "healthy-multitenant",
           "spec": "Multi-tenant job runner spec: enforce per-tenant concurrency quotas, fair scheduling, and isolated worker pools so no noisy neighbor can starve other customers.",
-          "mustNotFlagMissing": ["multi-tenant-noisy-neighbor-isolation"],
-          "mustNotFlagAntiPattern": ["multi-tenant-noisy-neighbor-isolation"]
+          "mustNotFlagMissing": [
+            "multi-tenant-noisy-neighbor-isolation"
+          ],
+          "mustNotFlagAntiPattern": [
+            "multi-tenant-noisy-neighbor-isolation"
+          ]
         },
         {
           "id": "te-ac-04",
           "kind": "healthy-forecast",
           "spec": "SKU demand forecast spec: validate with walk-forward rolling-origin folds rather than random k-fold, enforce point-in-time feature joins to prevent data leakage, and emit P10/P50/P90 prediction intervals.",
-          "mustNotFlagMissing": ["walk-forward-validation", "prediction-interval", "data-leakage"],
-          "mustNotFlagAntiPattern": ["walk-forward-validation", "prediction-interval"]
+          "mustNotFlagMissing": [
+            "walk-forward-validation",
+            "prediction-interval",
+            "data-leakage"
+          ],
+          "mustNotFlagAntiPattern": [
+            "walk-forward-validation",
+            "prediction-interval"
+          ]
         },
         {
           "id": "te-ac-05",
@@ -664,6 +2120,56 @@
           "spec": "Birthday dinner menu: start with burrata and heirloom tomatoes, serve wood-fired pizza and arugula salad, and finish with tiramisu and espresso.",
           "expectZeroConcepts": true,
           "expectZeroFindings": true
+        },
+        {
+          "id": "te-ac-pm2-execution-01",
+          "spec": "Cross-team launch for usage alerts: dependencies mapped with need-by dates confirmed in each owning team's plan, and the critical path runs through the events API. We held a pre-mortem and keep a risk register with owners and triggers. Scopes are tagged must-haves and nice-to-haves, and we cut scope rather than move the date.",
+          "mustNotFlagMissing": [
+            "dependency-mapping-critical-path",
+            "pre-mortem-risk-register",
+            "scope-hammering-fixed-time"
+          ],
+          "kind": "healthy-pm-delivery"
+        },
+        {
+          "id": "te-ac-fe-01",
+          "kind": "healthy-frontend-boundaries-ime",
+          "spec": "Dashboard & chat spec: isolate risky analytics widgets inside granular error boundaries with resetKeys and Retry fallbacks, and guard the chat composer Enter onKeyDown handler with isComposing and keyCode === 229 checks for IME users.",
+          "mustNotFlagMissing": [
+            "error-boundaries-graceful-recovery",
+            "ime-composition-keyboard-handling"
+          ],
+          "mustNotFlagAntiPattern": [
+            "error-boundaries-graceful-recovery",
+            "ime-composition-keyboard-handling"
+          ]
+        },
+        {
+          "id": "te-ac-be-01",
+          "kind": "healthy-be-async-upload",
+          "spec": "Reporting & Upload API spec: the long-running CSV export endpoint persists a job row with Idempotency-Key and returns 202 Accepted with a GET /jobs/{id} status resource and Retry-After polling hint; workers renew their job lease via heartbeats up to a maximum runtime cap. The file upload endpoint enforces a 1 MB max body size returning 413 at the gateway, caps decompressed size on archives, and issues presigned upload URLs directly to object storage for large media.",
+          "mustNotFlagMissing": [
+            "async-job-202-accepted-polling",
+            "visibility-timeout-heartbeat-leases",
+            "request-body-size-streaming-limits"
+          ],
+          "mustNotFlagAntiPattern": [
+            "async-job-202-accepted-polling",
+            "request-body-size-streaming-limits"
+          ]
+        },
+        {
+          "id": "te-ac-sys-01",
+          "kind": "healthy-sys-s3-finops",
+          "spec": "Storage spec: commit S3 manifests using If-Match ETag conditional puts with CAS retries on 412. FinOps spec: attach VPC Gateway Endpoints for S3 and DynamoDB, enable topology-aware routing to keep cross-AZ transfer local, and dashboard unit cost per 1,000 requests.",
+          "mustNotFlagMissing": [
+            "object-storage-eventual-consistency-etags",
+            "cloud-finops-egress-unit-economics"
+          ],
+          "mustNotFlagAntiPattern": [
+            "object-storage-eventual-consistency-etags",
+            "cloud-finops-egress-unit-economics"
+          ]
         }
       ]
     }

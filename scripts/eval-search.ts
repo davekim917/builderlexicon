@@ -8,7 +8,7 @@ import { performance } from 'node:perf_hooks';
 import { gzipSync } from 'node:zlib';
 import { searchTerms } from '../src/lib/lexicon';
 import { clientSearch } from '../src/app/search';
-import { SEARCH_INDEX } from '../src/generated/searchIndex';
+import { PACKED_SEARCH_INDEX } from '../src/generated/searchIndex';
 import { TERMS } from '../src/data/terms';
 
 export type EvalBucket = 'acronym' | 'typo' | 'symptom';
@@ -144,7 +144,7 @@ export function runGoldenEval(rounds = 5): EvalSummary {
   const merServer = searchTerms('MER', { limit: 5 }).map((h) => h.term.slug);
   const merClient = clientSearch('MER').slice(0, 5).map((h) => h.s);
 
-  const json = JSON.stringify(SEARCH_INDEX);
+  const json = JSON.stringify(PACKED_SEARCH_INDEX);
   const indexRawKiB = json.length / 1024;
   const indexGzKiB = gzipSync(json, { level: 9 }).length / 1024;
 

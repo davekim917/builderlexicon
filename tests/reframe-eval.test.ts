@@ -218,6 +218,27 @@ const SHARPEN_BENCHMARK: readonly SharpenEvalCase[] = [
     mustNotCover: ['difference-in-differences', 'local-average-treatment-effect', 'sell-through-rate-weeks-supply', 'freshness-sla'],
     mustBeMissing: ['freshness-sla', 'idempotency'],
   },
+  {
+    name: 'negated ledger anti-pattern does not false-flag while mutable balance with no history does',
+    spec: 'We do not store money as float.',
+    mustNotFlagAntiPattern: ['double-entry-ledger-immutability'],
+  },
+  {
+    name: 'mutable balance column with no entry history flags ledger anti-pattern across clause split',
+    spec: 'User wallets use a mutable balance column with no entry history.',
+    mustFlagAntiPattern: ['double-entry-ledger-immutability'],
+  },
+  {
+    name: 'AI auto-send with human-in-the-loop approval step is covered without false anti-pattern',
+    spec: 'Our AI assistant can automatically send customer replies after a human-in-the-loop approval step.',
+    mustBeCovered: ['human-in-the-loop-ux-handoff'],
+    mustNotFlagAntiPattern: ['human-in-the-loop-ux-handoff'],
+  },
+  {
+    name: 'non-Kubernetes Python pdb, non-AI unit-test pass rate, and golf blind putting stay clean',
+    spec: 'Use Python pdb for local debugging. We launch when the unit-test pass rate reaches 95%. Practice blind putting on the green.',
+    mustNotFlagAntiPattern: ['pod-disruption-budget-autoscaling', 'object-storage-eventual-consistency-etags'],
+  },
 ];
 
 describe('labeled reframe_request multi-mix benchmark', () => {
@@ -295,5 +316,57 @@ describe('labeled sharpen_spec regression & scenario benchmark', () => {
     for (const s of c.mustNotCover ?? []) expect(covered, `expected NOT covered ${s}`).not.toContain(s);
     for (const s of c.mustFlagAntiPattern ?? []) expect(anti, `expected anti-pattern ${s}`).toContain(s);
     for (const s of c.mustNotFlagAntiPattern ?? []) expect(anti, `expected NO anti-pattern ${s}`).not.toContain(s);
+  });
+
+  it('keeps negated clauses, off-domain LoAF controls, and scoped audit rules free of false positives', () => {
+    const paginated = reframeRequest(
+      'Implement cursor pagination for directory records. There is no search box where older slower API responses overwrite newer results.',
+    );
+    expect(paginated.recommendedTerms[0]?.slug).toBe('keyset-cursor-pagination');
+    expect(paginated.recommendedTerms.map((t) => t.slug)).not.toContain('request-race-abort-controller');
+
+    const paginatedSearchBox = reframeRequest(
+      'Implement cursor pagination for directory records. There is no search-as-you-type box.',
+    );
+    expect(paginatedSearchBox.recommendedTerms[0]?.slug).toBe('keyset-cursor-pagination');
+    expect(paginatedSearchBox.recommendedTerms.map((t) => t.slug)).not.toContain('request-race-abort-controller');
+
+    expect(reframeRequest('Recommend a book for learning to type. I want to practice typing quickly').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Open the recipe in your browser and bake a sourdough loaf').recommendedTerms).toEqual([]);
+    expect(reframeRequest('Bake a sourdough loaf that will yield two sandwiches').recommendedTerms).toEqual([]);
+    expect(
+      reframeRequest('Bake a loaf during the long afternoon while the main tasks take longer than expected').recommendedTerms,
+    ).toEqual([]);
+    expect(reframeRequest('Investigate LoAF spikes hurting browser INP').recommendedTerms.map((t) => t.slug)).toContain(
+      'main-thread-long-tasks-yielding',
+    );
+
+    const offDomainAudit = sharpenSpec(
+      'Use Python pdb to debug the Python test runner in our local cluster. Teacher-training launch is gated on a 95% eval pass rate. Practice blind putting on the green. We do not store money as float.',
+    );
+    expect(offDomainAudit.missingCriticalTerms).toEqual([]);
+    expect(offDomainAudit.antiPatternFindings).toEqual([]);
+
+    const approvedAi = sharpenSpec(
+      'Our AI assistant automatically sends customer replies after a human-in-the-loop approval step.',
+    );
+    expect(approvedAi.antiPatternFindings).toEqual([]);
+
+    const splitSentenceAi = sharpenSpec(
+      'Our AI assistant automatically sends customer replies. Refunds require a human-in-the-loop approval step.',
+    );
+    expect(splitSentenceAi.antiPatternFindings.map((a) => a.slug)).toEqual(['human-in-the-loop-ux-handoff']);
+
+    for (const suffix of [
+      'without human approval.',
+      'without an approval step.',
+      'without a review queue.',
+      'without a human-in-the-loop approval step.',
+      'and we do not require a review queue.',
+      'and we avoid using a review queue.',
+    ]) {
+      const unapprovedAi = sharpenSpec(`Our AI assistant automatically sends customer replies ${suffix}`);
+      expect(unapprovedAi.antiPatternFindings.map((a) => a.slug), suffix).toEqual(['human-in-the-loop-ux-handoff']);
+    }
   });
 });

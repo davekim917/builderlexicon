@@ -3,7 +3,7 @@ import { DOMAINS, getDomain } from '../data/domains';
 import { TERMS, getTerm, promptAvoid, promptRule, resolveSlug, termIndex, termsInDomain } from '../data/terms';
 import { getVoice } from '../data/voices';
 import { ANTI_PATTERN_SIGNATURES, AUDIT_RULES, type Severity } from '../data/auditRules';
-import type { Domain, DomainSlug, LexiconTerm, VoiceId } from '../data/types';
+import type { Domain, DomainSlug, LexiconTerm, SynthesisMode, VoiceId } from '../data/types';
 import { ARCHETYPE_LABELS } from '../components/demos/labels';
 import { getLexiconIndex } from '../generated/lexiconIndex';
 import type { ServerIndex } from './search/compile';
@@ -19,8 +19,8 @@ let cachedIndex: ReturnType<typeof hydrateIndex<ServerIndex>> | undefined;
 let cachedNames: ReturnType<typeof namesFor> | undefined;
 let cachedPhrases: PhraseEntry[] | undefined;
 
-/** Short English words / code identifiers that collide with uppercase acronyms (DiD, LATE, STR, ATE, MinT, etc.). */
-const AMBIGUOUS_SHORT_ACRONYMS = new Set(['did', 'late', 'ate', 'str', 'iv', 'dd', 'mint', 'cup', 'ped', 'rop']);
+/** Short English words / code identifiers that collide with uppercase acronyms (DiD, LATE, STR, ATE, MinT, LoAF, etc.). */
+const AMBIGUOUS_SHORT_ACRONYMS = new Set(['did', 'late', 'ate', 'str', 'iv', 'dd', 'mint', 'cup', 'ped', 'rop', 'loaf']);
 
 /** Domain-specific context cues that allow an ambiguous short acronym to match in lowercase. */
 const ACRONYM_CONTEXT_CUES: Record<string, RegExp> = {
@@ -33,6 +33,7 @@ const ACRONYM_CONTEXT_CUES: Record<string, RegExp> = {
   mint: /\b(hierarch\w*|reconcil\w*|forecast\w*|coherent)\b/i,
   ped: /\b(elasticity|price|demand|pricing|markdown)\b/i,
   rop: /\b(reorder|inventory|lead time|safety stock|skus?|supply chain)\b/i,
+  loaf: /\b(long animation frames?|main[- ]thread|inp|jank|animation frame|scheduler\.yield|yield(?:s|ing)? to (?:the )?main[- ]thread|render(?:ing)?\s+(?:block|jank|frame|lag|stall))\b/i,
 };
 
 function escapeRegex(s: string): string {
@@ -207,6 +208,8 @@ export function domainsToApi(origin?: string) {
       accent: d.accent,
       tint: d.tint,
       description: d.description,
+      discipline: d.discipline,
+      spotlight: d.spotlight,
       termCount: terms.length,
       canonicalVoices: canonicalVoices(d),
       sampleTerms: terms.slice(0, 3).map((t) => t.slug),
@@ -455,22 +458,28 @@ function scaffoldFooter(request: string, terms: readonly LexiconTerm[]): string 
   return 'Before implementing, state the key definitions, constraints, and validation plan you will use.';
 }
 
-export type SynthesisMode = 'technical-spec' | 'analysis-brief' | 'product-brief';
+export type { SynthesisMode };
 
-const ANALYSIS_BRIEF_DOMAINS = new Set<DomainSlug>([
-  'statistics-experimentation-causal',
-  'forecasting-time-series',
-  'product-behavior-analytics',
-  'customer-segmentation-churn-clv',
-  'ecommerce-retail-marketing-analytics',
-]);
+/** Display label per mode (ground-and-rewrite prompt heading, /api/ground.json `synthesisLabel`). */
+export const SYNTHESIS_LABELS: Readonly<Record<SynthesisMode, string>> = {
+  'technical-spec': 'Technical Spec',
+  'analysis-brief': 'Analysis / Decision Brief',
+  'product-brief': 'Product / Discovery Brief',
+  'financial-memo': 'Financial / Risk Memo',
+  'creative-brief': 'Design / Creative Brief',
+};
 
+/** Every synthesis mode, derived from the exhaustive label registry so new modes cannot drift out. */
+export const SYNTHESIS_MODES: readonly SynthesisMode[] = Object.keys(SYNTHESIS_LABELS) as SynthesisMode[];
+
+export function isSynthesisMode(mode: unknown): mode is SynthesisMode {
+  return typeof mode === 'string' && (SYNTHESIS_MODES as readonly string[]).includes(mode);
+}
+
+/** The leading detected domain decides the shape; no domain (or an unknown one) falls back to a Technical Spec. */
 export function detectSynthesisMode(detectedDomains: readonly DomainSlug[]): SynthesisMode {
   const primary = detectedDomains[0];
-  if (!primary) return 'technical-spec';
-  if (PM_DOMAINS.has(primary)) return 'product-brief';
-  if (ANALYSIS_BRIEF_DOMAINS.has(primary)) return 'analysis-brief';
-  return 'technical-spec';
+  return (primary && getDomain(primary)?.synthesisMode) || 'technical-spec';
 }
 
 function blockquote(text: string): string {
@@ -481,9 +490,8 @@ function blockquote(text: string): string {
     .join('\n');
 }
 
-const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: string }> = {
+const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { instructions: string }> = {
   'technical-spec': {
-    label: 'Technical Spec',
     instructions: [
       'Rewrite the user request into a crisp, cohesive **Technical Spec** using the grounded terms above as hard constraints:',
       '- **Goal & Boundaries:** What to build, target architecture/interfaces, and explicit non-goals.',
@@ -494,7 +502,6 @@ const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: 
     ].join('\n'),
   },
   'analysis-brief': {
-    label: 'Analysis / Decision Brief',
     instructions: [
       'Rewrite the user request into a crisp, cohesive **Analysis / Decision Brief** using the grounded terms above as hard methodological constraints:',
       '- **Decision & Question:** What decision this analysis informs and the exact target metric(s).',
@@ -505,7 +512,6 @@ const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: 
     ].join('\n'),
   },
   'product-brief': {
-    label: 'Product / Discovery Brief',
     instructions: [
       'Rewrite the user request into a crisp, cohesive **Product / Discovery Brief** using the grounded terms above as hard constraints:',
       '- **Target Outcome vs. Output:** The measurable customer/business outcome this bet moves (not a feature-count target).',
@@ -513,6 +519,26 @@ const SYNTHESIS_TEMPLATES: Record<SynthesisMode, { label: string; instructions: 
       '- **Scope, Launch Bar & Guardrails:** Appetite/timebox, rollout rings, guardrail metrics (and eval pass bar if AI-powered).',
       '- **Anti-Patterns Forbidden:** Explicitly rule out feature-factory, big-bang, or unvalidated-assumption traps listed above.',
       '- **Open Decisions:** Reversible (two-way) vs. irreversible (one-way) calls that need sign-off.',
+    ].join('\n'),
+  },
+  'financial-memo': {
+    instructions: [
+      'Rewrite the user request into a crisp, cohesive **Financial / Risk Memo** using the grounded terms above as hard methodological constraints:',
+      '- **Decision & Exposure:** The capital, pricing, or risk decision this memo informs and the exact quantity at stake.',
+      '- **Definitions, Horizon & Units:** Exact measure definitions, currency/units, time horizon, and accrual vs. cash basis.',
+      '- **Model, Assumptions & Sensitivities:** Valuation, risk, or quantitative method anchored to the grounded slugs, with key drivers stress-tested.',
+      '- **Controls & Reconciliation:** Tie-outs to source ledgers, backtests or out-of-sample checks, and the risk limits that apply.',
+      '- **Assumptions & Open Questions:** Mark unknown figures as `[ASSUMPTION]` or `[OPEN QUESTION]`; never invent rates, prices, or balances.',
+    ].join('\n'),
+  },
+  'creative-brief': {
+    instructions: [
+      'Rewrite the user request into a crisp, cohesive **Design / Creative Brief** using the grounded terms above as hard constraints:',
+      '- **Audience, Job & Outcome:** Who it is for, the job they are hiring it for, and the measurable outcome it should move.',
+      '- **Principles & Constraints:** Brand, accessibility (WCAG), platform, and content constraints woven from the grounded slugs.',
+      '- **Deliverables & Fidelity:** The concrete artifacts (flows, states, components, assets) and the fidelity each needs.',
+      '- **Anti-Patterns Forbidden:** Explicitly rule out each relevant anti-pattern listed above.',
+      '- **Review Bar & Open Questions:** How the work will be critiqued or tested with users, and what needs a decision before production.',
     ].join('\n'),
   },
 };
@@ -527,7 +553,7 @@ export function buildSynthesisPrompt(
 ) {
   const grounded = reframeRequest(request, { maxTerms: opts.maxTerms, origin: opts.origin });
   const resolvedMode: SynthesisMode = opts.mode && opts.mode !== 'auto' ? opts.mode : detectSynthesisMode(grounded.detectedDomains);
-  const template = SYNTHESIS_TEMPLATES[resolvedMode];
+  const template = { label: SYNTHESIS_LABELS[resolvedMode], ...SYNTHESIS_TEMPLATES[resolvedMode] };
   const parts = [
     `You are rewriting a vague request into an S-tier **${template.label}** grounded in ${BRAND.name} practitioner vocabulary.`,
     '',
@@ -541,7 +567,7 @@ export function buildSynthesisPrompt(
     `### Layer 2 Synthesis Instructions (${template.label})`,
     template.instructions,
     '',
-    'If you need deeper implementation notes, typical values, or formulas for any slug, call `get_term`. After drafting the brief/spec, run `audit_spec` on your draft before executing.',
+    'If you need deeper implementation notes, typical values, or formulas, call `get_terms` once with up to 5 of those slugs. After drafting the brief/spec, run `audit_spec` on your draft before executing.',
   ];
   return { mode: resolvedMode, label: template.label, grounded, text: parts.join('\n') };
 }
@@ -567,7 +593,7 @@ export function buildHardenPrompt(spec: string, opts: { focusDomain?: DomainSlug
     '- Revise the draft so every **critical missing term** and **anti-pattern finding** above is resolved with concrete, enforceable constraints.',
     '- Address relevant **recommended** and **companion** items where they apply to the system scope.',
     '- Do NOT invent fake benchmarks, SLAs, or table names; mark unknowns as explicit `[ASSUMPTION]` or `[OPEN QUESTION]`.',
-    '- Finish with a short diff summary naming each resolved slug (`slug-name`) and call `get_term` for any unfamiliar slug.',
+    '- Finish with a short diff summary naming each resolved slug (`slug-name`) and fetch any unfamiliar slugs with one `get_terms` call (up to 5 slugs).',
   ];
   return { audited, text: parts.join('\n') };
 }
@@ -593,7 +619,7 @@ function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: st
     `### Acceptance criteria`,
     ...terms.map((t) => `- [ ] **${t.term}** (\`${t.slug}\`): ${promptRule(t)}`),
     '',
-    `${scaffoldFooter(request, terms)} Look up details with \`get_term\` on ${u.mcp} or GET ${u.termsJson}.`,
+    `${scaffoldFooter(request, terms)} Look up details with \`get_terms\` on ${u.mcp} or GET ${u.termsJson}.`,
   ].join('\n');
 }
 
@@ -682,31 +708,34 @@ const POSITIVE_COMMA_RESUME =
 interface Clause {
   raw: string;
   lower: string;
+  sentenceIdx: number;
   negatedByContrast: boolean;
   precededByProhibition: boolean;
 }
 
 function splitClauses(rawText: string): Clause[] {
   const out: Clause[] = [];
-  const pushSubClauses = (text: string) => {
+  const pushSubClauses = (text: string, sentenceIdx: number) => {
     let prevProhibition = false;
     for (const sub of text.split(CLAUSE_SPLIT)) {
       const s = sub.trim();
       if (!s) continue;
       const lower = s.toLowerCase();
-      out.push({ raw: s, lower, negatedByContrast: false, precededByProhibition: prevProhibition });
+      out.push({ raw: s, lower, sentenceIdx, negatedByContrast: false, precededByProhibition: prevProhibition });
       prevProhibition = PROHIBITION_PREFIX.test(lower);
     }
   };
+  let sentenceIdx = 0;
   for (const sentence of splitSentences(rawText)) {
     const trimmed = sentence.trim();
     if (!trimmed) continue;
+    const currentSentence = sentenceIdx++;
     const contrastParts = trimmed.split(CONTRAST_SPLIT);
     contrastParts.forEach((part, idx) => {
       const p = part.trim();
       if (!p) return;
       if (idx === 0) {
-        pushSubClauses(p);
+        pushSubClauses(p, currentSentence);
         return;
       }
       // "Instead of A, B, or C, we use D" or "X rather than Y, enforce Z": resume positive polarity
@@ -717,21 +746,36 @@ function splitClauses(rawText: string): Clause[] {
       if (commaIdx >= 0) {
         const negHead = p.slice(0, commaIdx).trim();
         const posTail = p.slice(commaIdx + 1).trim();
-        if (negHead) out.push({ raw: negHead, lower: negHead.toLowerCase(), negatedByContrast: true, precededByProhibition: false });
-        if (posTail) pushSubClauses(posTail);
+        if (negHead) out.push({ raw: negHead, lower: negHead.toLowerCase(), sentenceIdx: currentSentence, negatedByContrast: true, precededByProhibition: false });
+        if (posTail) pushSubClauses(posTail, currentSentence);
         return;
       }
-      out.push({ raw: p, lower: p.toLowerCase(), negatedByContrast: true, precededByProhibition: false });
+      out.push({ raw: p, lower: p.toLowerCase(), sentenceIdx: currentSentence, negatedByContrast: true, precededByProhibition: false });
     });
   }
   return out;
 }
 
 /** True when `re` matches in at least one clause that does not negate it. */
-function affirmed(re: RegExp, clauses: readonly Clause[], negation: RegExp | null = NEGATION): string | null {
+function affirmed(
+  re: RegExp,
+  clauses: readonly Clause[],
+  negation: RegExp | null = NEGATION,
+  unlessSentenceAffirms?: RegExp,
+): string | null {
   for (const c of clauses) {
     if (c.negatedByContrast) continue;
     if (!re.test(c.lower)) continue;
+    if (
+      unlessSentenceAffirms &&
+      clauses.some((sc) => {
+        if (sc.sentenceIdx !== c.sentenceIdx || sc.negatedByContrast) return false;
+        const cleaned = stripLoopConditionNot(sc.lower);
+        return !NEGATION.test(cleaned) && !SIGNATURE_NEGATION.test(cleaned) && unlessSentenceAffirms.test(sc.lower);
+      })
+    ) {
+      continue;
+    }
     if (negation === null && c.precededByProhibition && /^(?:without|no|lacking|with\s+no)\b/i.test(c.lower)) continue;
     if (negation && negation.test(stripLoopConditionNot(c.lower))) continue;
     return c.lower;
@@ -861,8 +905,9 @@ export function sharpenSpec(draftSpec: string, opts: { focusDomain?: DomainSlug;
   for (const sig of ANTI_PATTERN_SIGNATURES) {
     const t = getTerm(sig.slug);
     if (!t) throw new Error(`ANTI_PATTERN_SIGNATURES references unknown slug ${sig.slug}`);
+    if (antiPatternFindings.some((f) => f.slug === t.slug)) continue;
     if (sig.requiresAnyRule && !sig.requiresAnyRule.some((id) => detectedRuleIds.has(id))) continue;
-    const clause = affirmed(sig.pattern, clauses, sig.ignoreNegation ? null : SIGNATURE_NEGATION);
+    const clause = affirmed(sig.pattern, clauses, sig.ignoreNegation ? null : SIGNATURE_NEGATION, sig.unlessSentenceAffirms);
     if (!clause) continue;
     antiPatternFindings.push({ slug: t.slug, term: t.term, evidence: clause.length > 160 ? `${clause.slice(0, 157)}…` : clause, risk: sig.risk, fix: sig.fix, url: termUrl(t.slug, opts.origin) });
   }

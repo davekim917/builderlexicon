@@ -8,12 +8,12 @@ import { BRAND } from '../../config/brand';
 import type { SynonymEntry } from '../../data/synonyms';
 import { isCatalogSlug } from '../../data/catalog';
 import { buildBm25, fieldText, type Bm25Index, type CompiledSynonym, type FieldSpec } from './bm25';
-import { CLIENT_AKA_MAX, CLIENT_SHORT_MAX, type ClientIndex } from './clientIndex';
+import { CLIENT_AKA_MAX, CLIENT_SHORT_MAX, packClientIndex, type ClientIndex, type PackedClientIndex } from './clientIndex';
 import { stemmedSeq } from './text';
 
 export { BM25_B, BM25_K1 } from './engine';
 export type { Bm25Index, CompiledSynonym, FieldSpec } from './bm25';
-export type { ClientIndex } from './clientIndex';
+export type { ClientIndex, PackedClientIndex } from './clientIndex';
 
 /** Spec §5.2 field weights. */
 export const SERVER_FIELDS: readonly FieldSpec<LexiconTerm>[] = [
@@ -64,6 +64,11 @@ export function compileClientIndex(terms: readonly LexiconTerm[], synonyms: read
     entries: terms.map((t) => ({ s: t.slug, t: t.term, a: t.aka.slice(0, CLIENT_AKA_MAX), d: t.domain, v: t.voiceLineage.voiceId, sh: t.short })),
     syn: compileSynonyms(terms, synonyms).map((s) => [s.phrase, s.docs]),
   };
+}
+
+/** Wire form of `compileClientIndex` (what src/generated/searchIndex.ts and /api/search-index.json carry). */
+export function compilePackedClientIndex(terms: readonly LexiconTerm[], synonyms: readonly SynonymEntry[]): PackedClientIndex {
+  return packClientIndex(compileClientIndex(terms, synonyms));
 }
 
 /**

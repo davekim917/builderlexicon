@@ -1,5 +1,5 @@
 import { forwardRef, useRef, useState } from 'react';
-import { DOMAINS, getDomain } from '../../data/domains';
+import { domainsByDiscipline, getDomain } from '../../data/domains';
 import { getVoice } from '../../data/voices';
 import type { DomainSlug, VoiceId } from '../../data/types';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
@@ -15,6 +15,9 @@ export type VoiceFilter = 'all' | VoiceId;
 
 /** Initial DOM budget (v3 spec §4.1: 24–36 cards) and the "Show more terms" step, SSR and client alike. */
 export const PAGE_SIZE = 36;
+
+/** Filter-bar domain pills grouped by discipline (every domain, discipline browse order). */
+const DISCIPLINE_GROUPS = domainsByDiscipline();
 
 interface FilterBarProps {
   query: string;
@@ -108,23 +111,38 @@ export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function F
                 All
               </button>
             )}
-            {DOMAINS.map((d) => {
-              const label = (
-                <>
-                  <span className="dot" aria-hidden="true" />
-                  {d.shortName}
-                </>
-              );
-              return domainPage ? (
-                <a key={d.id} className="pill press" style={domainStyle(d.id)} href={`/domains/${d.id}${urlVoice && MATRIX.cell.get(`${d.id}|${voice}`) ? urlVoice : ''}`} aria-current={d.id === domainPage ? 'page' : undefined} title={d.name}>
-                  {label}
-                </a>
-              ) : (
-                <button type="button" key={d.id} className="pill press" style={domainStyle(d.id)} aria-pressed={filter === d.id} onClick={() => onFilter(filter === d.id ? 'all' : d.id)} title={d.name}>
-                  {label}
-                </button>
-              );
-            })}
+            {DISCIPLINE_GROUPS.map((g) => (
+              <div key={g.discipline.id} role="group" aria-label={g.discipline.label} className="pill-group">
+                {g.domains.map((d, i) => {
+                  const label = (
+                    <>
+                      <span className="dot" aria-hidden="true" />
+                      {d.shortName}
+                    </>
+                  );
+                  const pill = domainPage ? (
+                    <a key={d.id} className="pill press" style={domainStyle(d.id)} href={`/domains/${d.id}${urlVoice && MATRIX.cell.get(`${d.id}|${voice}`) ? urlVoice : ''}`} aria-current={d.id === domainPage ? 'page' : undefined} title={d.name}>
+                      {label}
+                    </a>
+                  ) : (
+                    <button type="button" key={d.id} className="pill press" style={domainStyle(d.id)} aria-pressed={filter === d.id} onClick={() => onFilter(filter === d.id ? 'all' : d.id)} title={d.name}>
+                      {label}
+                    </button>
+                  );
+                  // The heading travels with its first pill so a wrapped row never strands it.
+                  return i === 0 ? (
+                    <span key={d.id} className="pill-group-head">
+                      <span className="pill-group-label" aria-hidden="true">
+                        {g.discipline.shortLabel}
+                      </span>
+                      {pill}
+                    </span>
+                  ) : (
+                    pill
+                  );
+                })}
+              </div>
+            ))}
             <button type="button" className="pill press pill-saved" aria-pressed={filter === 'saved'} onClick={() => onFilter(filter === 'saved' ? 'all' : 'saved')}>
               <HeartIcon filled={savedCount > 0} /> Saved <span className="tabular">({savedCount})</span>
             </button>

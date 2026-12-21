@@ -103,11 +103,11 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     // Contract change (v3 PR 4): Domains 7–9 add 139 terms; Tristan Handy +1 (semantic-layer-grounded-text-to-sql in AI Engineering).
     // Contract change (PR A): +product-management domain (18 terms, 2 voices): Chad Sanderson +1 (data-product-management).
     // Contract change (PR B): frontend, backend, systems add 54 terms under seven new voices plus Martin Kleppmann (+6).
-    expect(all.allCount).toBe(897);
+    expect(all.allCount).toBe(1025);
     expect(all.primary.map((g) => g.domain)).toEqual(DOMAIN_IDS);
     expect(all.primary.flatMap((g) => g.options.map((o) => [o.voice.id, o.count])).slice(0, 4)).toEqual([
       ['joe-reis', 109],
-      ['martin-kleppmann', 45],
+      ['martin-kleppmann', 61],
       ['kimball-inmon-linstedt', 35],
       ['tristan-handy-dbt', 83],
     ]);
@@ -130,10 +130,12 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     // A pinned domain lists its home voices first, then guest voices with terms there.
     const pm = voiceMenu(MATRIX, 'product-management');
     expect(pm.primary[0].options.map((o) => [o.voice.id, o.count])).toEqual([
-      ['rachitsky-saarinen', 9],
-      ['torres-singer', 6],
+      ['rachitsky-saarinen', 23],
+      ['torres-singer', 12],
       ['chad-sanderson', 1],
-      ['brian-balfour-reforge', 2],
+      ['huyen-husain-yan-liu', 3],
+      ['brian-balfour-reforge', 9],
+      ['ousterhout-fowler', 2],
     ]);
   });
 
@@ -202,7 +204,7 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
     expect(onPick).toHaveBeenCalledWith('charity-majors', false);
     expect($('.vf-pop')).toBeNull(); // keyboard close is instant
     expect(document.activeElement).toBe(trigger);
-    expect(trigger.textContent).toBe('Voice: Charity Majors3');
+    expect(trigger.textContent).toBe('Voice: Charity Majors5');
   });
 
   it('Escape closes in 0ms and restores focus to the trigger without selecting', async () => {
