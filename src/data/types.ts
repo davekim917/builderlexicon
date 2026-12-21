@@ -22,7 +22,11 @@ export type DomainSlug =
   | 'product-management'
   | 'frontend-ui-engineering'
   | 'backend-apis-architecture'
-  | 'systems-design-infra';
+  | 'systems-design-infra'
+  | 'security-appsec'
+  | 'ui-ux-design'
+  | 'financial-analysis-investing'
+  | 'algorithmic-quant-trading';
 
 /** Back-compat alias used throughout the app. */
 export type DomainId = DomainSlug;
@@ -51,7 +55,12 @@ export type VoiceId =
   | 'leach-brooker'
   | 'ousterhout-fowler'
   | 'hightower-google-sre'
-  | 'charity-majors';
+  | 'charity-majors'
+  | 'owasp-security-engineering'
+  | 'norman-wroblewski-design'
+  | 'damodaran-buffett'
+  | 'bogle-fama-portfolio'
+  | 'lopez-de-prado-thorp';
 
 export interface Voice {
   id: VoiceId;

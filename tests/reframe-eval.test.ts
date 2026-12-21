@@ -368,5 +368,40 @@ describe('labeled sharpen_spec regression & scenario benchmark', () => {
       const unapprovedAi = sharpenSpec(`Our AI assistant automatically sends customer replies ${suffix}`);
       expect(unapprovedAi.antiPatternFindings.map((a) => a.slug), suffix).toEqual(['human-in-the-loop-ux-handoff']);
     }
+
+    // Wave 2A audit precision checks
+    const deferredAsset = sharpenSpec('We train a demand forecast model. We deferred asset validation and walk-forward validation to v2.');
+    expect(deferredAsset.missingCriticalTerms.map((m) => m.slug)).toContain('walk-forward-validation');
+
+    const deferredComp = sharpenSpec('We train a demand forecast model. We deferred component validation and walk-forward validation to v2.');
+    expect(deferredComp.missingCriticalTerms.map((m) => m.slug)).toContain('walk-forward-validation');
+
+    const taxDeferred = sharpenSpec('Asset location plan: place bonds in tax-deferred accounts, equities in taxable brokerage, and check the 61-day wash-sale window across IRA and household accounts with distinct-index swap ETFs.');
+    expect(taxDeferred.missingCriticalTerms).toEqual([]);
+
+    const falseNonRoot = sharpenSpec('Production Kubernetes container SecurityContext sets runAsNonRoot: false and readOnlyRootFilesystem: true.');
+    expect(falseNonRoot.missingCriticalTerms.map((m) => m.slug)).toContain('container-least-privilege-non-root');
+    expect(falseNonRoot.antiPatternFindings.map((a) => a.slug)).toContain('container-least-privilege-non-root');
+
+    const dynamicOrderBy = sharpenSpec('The SQL query uses user filters and dynamic ORDER BY from user input. Use prepared statements.');
+    expect(dynamicOrderBy.missingCriticalTerms.map((m) => m.slug)).toContain('parameterized-queries-sql-injection');
+
+    const crossTenantTestOnly = sharpenSpec('GET /invoices/{id} fetches the invoice by UUID. Add cross-tenant negative tests.');
+    expect(crossTenantTestOnly.missingCriticalTerms.map((m) => m.slug)).toContain('idor-bola-object-level-authz');
+
+    const semicolonSql = sharpenSpec('Fixed internal SQL statement for nightly billing; user documentation is published separately.');
+    expect(semicolonSql.missingCriticalTerms).toEqual([]);
+
+    const goalAvoidCutover = sharpenSpec('The goal is to avoid a big-bang cutover.');
+    expect(goalAvoidCutover.antiPatternFindings).toEqual([]);
+
+    const washSaleStandalone = sharpenSpec('Sit in cash for 31 days to avoid a wash sale.');
+    expect(washSaleStandalone.antiPatternFindings.map((a) => a.slug)).toEqual(['tax-loss-harvesting-wash-sale-rule']);
+
+    const washSaleNegated = sharpenSpec('Tax-loss harvesting plan: do not sit in cash for 31 days to avoid a wash sale; swap immediately into a distinct-index ETF across the 61-day window.');
+    expect(washSaleNegated.antiPatternFindings).toEqual([]);
+
+    const prettierWithMcp = sharpenSpec('We deploy third-party MCP servers pinned by SHA-256 digest in a non-root sandbox. Run npx -y prettier@latest in CI to format markdown.');
+    expect(prettierWithMcp.antiPatternFindings).toEqual([]);
   });
 });

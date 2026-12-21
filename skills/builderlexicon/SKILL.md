@@ -23,9 +23,10 @@ Replace vague phrasing with exact practitioner vocabulary for pipelines, data mo
 
 ## Domain Index
 - **AI, Agents & ML:** `machine-learning-deep-learning`, `ai-engineering-llms`, `agentic-systems-evals`
-- **Software, Systems & Security:** `frontend-ui-engineering`, `backend-apis-architecture`, `systems-design-infra`
-- **Product & Design:** `product-management`
+- **Software, Systems & Security:** `frontend-ui-engineering`, `backend-apis-architecture`, `systems-design-infra`, `security-appsec`
+- **Product & Design:** `product-management`, `ui-ux-design`
 - **Data & Analytics:** `data-engineering`, `data-modeling-architecture`, `analytics-engineering`, `data-governance-contracts-quality`, `statistics-experimentation-causal`, `forecasting-time-series`, `product-behavior-analytics`, `customer-segmentation-churn-clv`, `ecommerce-retail-marketing-analytics`
+- **Finance & Quant:** `financial-analysis-investing`, `algorithmic-quant-trading`
 
 Need live term counts? Call `list_domains`.
 

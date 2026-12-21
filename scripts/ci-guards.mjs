@@ -10,9 +10,10 @@ import { gzipSync } from 'node:zlib';
 
 const root = process.cwd();
 const ORIGIN = 'https://builderlexicon.com';
-// indexGz: raised from 100 KiB when the catalog grew past the data/AI domains into frontend, backend and
-// systems engineering (plus queued domain PRs); the compact index grows roughly linearly per term.
-const BUDGET = { indexGz: 120 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
+// indexGz: raised to 165 KiB as the catalog expands across 20+ domains (1,145+ terms across
+// data, AI, software, security, product/design, finance and quant); packed format 2 keeps per-term
+// gzip cost ~0.10 KiB/term.
+const BUDGET = { indexGz: 165 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
 /** v3 spec §1.3 taxonomy, verbatim — the independent contract src/data/voices.ts must match. */
 const SPEC_TAXONOMY = {
   'joe-reis': ['data-engineering', 'Data lifecycle & pipelines'],
@@ -40,6 +41,11 @@ const SPEC_TAXONOMY = {
   'ousterhout-fowler': ['backend-apis-architecture', 'Deep modules, refactoring & migrations'],
   'hightower-google-sre': ['systems-design-infra', 'Cloud infra, SLOs & error budgets'],
   'charity-majors': ['systems-design-infra', 'Observability & high-cardinality events'],
+  'owasp-security-engineering': ['security-appsec', 'AppSec, threat modeling & crypto'],
+  'norman-wroblewski-design': ['ui-ux-design', 'UX craft, accessibility & tokens'],
+  'damodaran-buffett': ['financial-analysis-investing', 'Valuation, corporate finance & VC'],
+  'bogle-fama-portfolio': ['financial-analysis-investing', 'Portfolios, factors & tax-aware investing'],
+  'lopez-de-prado-thorp': ['algorithmic-quant-trading', 'Quant backtests, execution & risk'],
 };
 const VOICE_COUNT = Object.keys(SPEC_TAXONOMY).length;
 // Built by concatenation so the repo-wide guardrail scans never match this file.

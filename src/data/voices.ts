@@ -29,6 +29,11 @@ export const VOICES: readonly Voice[] = [
   { id: 'ousterhout-fowler', label: 'John Ousterhout · Martin Fowler', practitioners: 'John Ousterhout & Martin Fowler', tradition: 'Software design that manages complexity: deep modules with simple interfaces, continuous refactoring and incremental migration of legacy systems.', primaryDomain: 'backend-apis-architecture', descriptor: 'Deep modules, refactoring & migrations' },
   { id: 'hightower-google-sre', label: 'Kelsey Hightower · Google SRE', practitioners: 'Kelsey Hightower & Google SRE', tradition: 'Operating infrastructure as a product: declarative platforms, SLOs, error budgets, toil reduction and blameless incident practice.', primaryDomain: 'systems-design-infra', descriptor: 'Cloud infra, SLOs & error budgets' },
   { id: 'charity-majors', label: 'Charity Majors', practitioners: 'Charity Majors', tradition: 'Observability as the ability to ask new questions of production: wide structured events, high cardinality and debugging from real user impact.', primaryDomain: 'systems-design-infra', descriptor: 'Observability & high-cardinality events' },
+  { id: 'owasp-security-engineering', label: 'OWASP · AppSec & Threat Modeling', practitioners: 'OWASP, Adam Shostack, Troy Hunt, Bruce Schneier & Filippo Valsorda', tradition: 'Defensive application and infrastructure security: threat modeling, object-level authorization, modern cryptography and secure-by-default boundaries.', primaryDomain: 'security-appsec', descriptor: 'AppSec, threat modeling & crypto' },
+  { id: 'norman-wroblewski-design', label: 'Don Norman · UX & Visual Systems', practitioners: 'Don Norman, Luke Wroblewski, Erik Kennedy, Steve Schoger, Alla Kholmatova & Sara Soueidan', tradition: 'Human-centered interface design: clear affordances, resilient UI states, ergonomic forms, inclusive accessibility and semantic visual systems.', primaryDomain: 'ui-ux-design', descriptor: 'UX craft, accessibility & tokens' },
+  { id: 'damodaran-buffett', label: 'Aswath Damodaran · Valuation & Corporate Finance', practitioners: 'Aswath Damodaran, Warren Buffett, Michael Mauboussin, Brad Feld & Howard Marks', tradition: 'Cash-flow-grounded valuation, accounting discipline, capital allocation, venture deal mechanics and market-cycle risk judgment.', primaryDomain: 'financial-analysis-investing', descriptor: 'Valuation, corporate finance & VC' },
+  { id: 'bogle-fama-portfolio', label: 'Eugene Fama · Portfolio & Tax-Aware Investing', practitioners: 'Eugene Fama, John Bogle, William Bernstein & Cliff Asness', tradition: 'Evidence-based portfolio construction: factor discipline, low-cost diversification, asset location and tax-aware execution.', primaryDomain: 'financial-analysis-investing', descriptor: 'Portfolios, factors & tax-aware investing' },
+  { id: 'lopez-de-prado-thorp', label: 'Marcos López de Prado · Quant & Market Microstructure', practitioners: 'Marcos López de Prado, Ed Thorp, Robert Almgren, Euan Sinclair & Ernest Chan', tradition: 'Quantitative trading discipline: leak-free backtesting, market microstructure and execution impact, fractional sizing and live risk controls.', primaryDomain: 'algorithmic-quant-trading', descriptor: 'Quant backtests, execution & risk' },
 ];
 
 export const VOICE_IDS = VOICES.map((v) => v.id) as VoiceId[];
@@ -62,6 +67,11 @@ export const VOICE_TAXONOMY_ORDER: readonly VoiceId[] = [
   'ousterhout-fowler',
   'hightower-google-sre',
   'charity-majors',
+  'owasp-security-engineering',
+  'norman-wroblewski-design',
+  'damodaran-buffett',
+  'bogle-fama-portfolio',
+  'lopez-de-prado-thorp',
 ];
 
 const byId = new Map(VOICES.map((v) => [v.id, v]));
@@ -120,6 +130,31 @@ const PERSON_TO_VOICE: Readonly<Record<string, VoiceId>> = {
   'Kelsey Hightower': 'hightower-google-sre',
   'Google SRE': 'hightower-google-sre',
   'Charity Majors': 'charity-majors',
+  'OWASP': 'owasp-security-engineering',
+  'Adam Shostack': 'owasp-security-engineering',
+  'Troy Hunt': 'owasp-security-engineering',
+  'Bruce Schneier': 'owasp-security-engineering',
+  'Filippo Valsorda': 'owasp-security-engineering',
+  'Don Norman': 'norman-wroblewski-design',
+  'Luke Wroblewski': 'norman-wroblewski-design',
+  'Erik Kennedy': 'norman-wroblewski-design',
+  'Steve Schoger': 'norman-wroblewski-design',
+  'Alla Kholmatova': 'norman-wroblewski-design',
+  'Sara Soueidan': 'norman-wroblewski-design',
+  'Aswath Damodaran': 'damodaran-buffett',
+  'Warren Buffett': 'damodaran-buffett',
+  'Michael Mauboussin': 'damodaran-buffett',
+  'Brad Feld': 'damodaran-buffett',
+  'Howard Marks': 'damodaran-buffett',
+  'Eugene Fama': 'bogle-fama-portfolio',
+  'John Bogle': 'bogle-fama-portfolio',
+  'William Bernstein': 'bogle-fama-portfolio',
+  'Cliff Asness': 'bogle-fama-portfolio',
+  'Marcos López de Prado': 'lopez-de-prado-thorp',
+  'Ed Thorp': 'lopez-de-prado-thorp',
+  'Robert Almgren': 'lopez-de-prado-thorp',
+  'Euan Sinclair': 'lopez-de-prado-thorp',
+  'Ernest Chan': 'lopez-de-prado-thorp',
 };
 
 /**

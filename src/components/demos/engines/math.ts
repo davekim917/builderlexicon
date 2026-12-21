@@ -97,20 +97,23 @@ const SCALE_MULT: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9 };
 export function parseQuantity(s: string): ParsedQuantity | null {
   const norm = s.trim().replace(/\u2212/g, '-');
   const m = norm.match(
-    /^([+-]?[$€£]?|[$€£]?[+-]?)\s*(\d+(?:,\d{3})*(?:\.\d+)?)([kKmMbB])?(%?)(?:\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?))?$/,
+    /^([+-]?[$€£]?|[$€£]?[+-]?)\s*(\d+(?:,\d{3})*(?:\.\d+)?)([kKmMbB])?(%|[x×])?(?:\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?))?$/,
   );
   if (!m) return null;
-  const [, prefix, digits, suffix, pctMark, rawUnit] = m;
-  if (pctMark && rawUnit) return null;
+  const [, prefix, digits, suffix, unitMark, rawUnit] = m;
+  if (unitMark && rawUnit) return null;
   const sign = prefix.includes('-') ? -1 : 1;
   const currency = prefix.match(/[$€£]/)?.[0] ?? '';
+  if (currency && unitMark) return null;
   const mult = suffix ? (SCALE_MULT[suffix.toLowerCase()] ?? 1) : 1;
   const value = sign * Number(digits.replace(/,/g, '')) * mult;
   if (!Number.isFinite(value)) return null;
-  const unitText = (rawUnit ?? '').trim().toLowerCase();
-  const unitWords = unitText ? unitText.split(/\s+/).length : 0;
-  const unit = unitText.replace(/s$/, '');
-  return { value, currency, percent: Boolean(pctMark), unit, unitWords };
+  const isPercent = unitMark === '%';
+  const isMultiple = unitMark === 'x' || unitMark === '×';
+  const unitText = isMultiple ? 'x' : (rawUnit ?? '').trim().toLowerCase();
+  const unitWords = unitText && !isMultiple ? unitText.split(/\s+/).length : 0;
+  const unit = isMultiple ? 'x' : unitText.replace(/s$/, '');
+  return { value, currency, percent: isPercent, unit, unitWords };
 }
 
 /** Pull a standalone number out of a display string ("1,090 units" → 1090, "$360" → 360). */

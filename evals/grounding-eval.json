@@ -366,6 +366,156 @@
             "tail-based-vs-head-based-sampling",
             "distributed-tracing-context-propagation"
           ]
+        },
+        {
+          "id": "tr-g-sec-01",
+          "scenario": "sec-idor-invoice-id",
+          "bucket": "security",
+          "query": "an authenticated user changed the invoice id in the URL and viewed another customer's paid invoice because the endpoint had no ownership check",
+          "expected": [
+            "idor-bola-object-level-authz"
+          ]
+        },
+        {
+          "id": "tr-g-sec-02",
+          "scenario": "sec-argon2id-password-hashing",
+          "bucket": "security",
+          "query": "our legacy app hashes user passwords with salted SHA-256 and we want to migrate to memory-hard Argon2id with per-user salts and a KMS pepper",
+          "expected": [
+            "password-hashing-argon2-salting"
+          ]
+        },
+        {
+          "id": "tr-g-sec-03",
+          "scenario": "sec-aead-gcm-nonce-reuse",
+          "bucket": "security",
+          "query": "we need authenticated encryption with associated data and are comparing AES-256-GCM nonce reuse risks against XChaCha20-Poly1305 and AES-GCM-SIV",
+          "expected": [
+            "authenticated-encryption-aead-gcm"
+          ]
+        },
+        {
+          "id": "tr-g-sec-04",
+          "scenario": "sec-indirect-injection-taint",
+          "bucket": "security",
+          "query": "our support agent read an untrusted email containing hidden instructions and called the send_email tool so we need runtime taint tracking between control plane and data plane",
+          "expected": [
+            "indirect-prompt-injection-data-control"
+          ]
+        },
+        {
+          "id": "tr-g-ux-01",
+          "scenario": "ux-squint-test-competing-ctas",
+          "bucket": "ui-ux",
+          "query": "our dashboard header feels cluttered because three solid buttons compete equally and users miss the primary CTA",
+          "expected": [
+            "visual-hierarchy-squint-test",
+            "whitespace-grouping-density-rhythm"
+          ]
+        },
+        {
+          "id": "tr-g-ux-02",
+          "scenario": "ux-oklch-hsl-status-contrast",
+          "bucket": "ui-ux",
+          "query": "our yellow warning badge looks way brighter and fails contrast compared to blue even though both use 50 percent HSL lightness",
+          "expected": [
+            "oklch-perceptual-color-contrast",
+            "wcag-contrast-non-color-cues"
+          ]
+        },
+        {
+          "id": "tr-g-ux-03",
+          "scenario": "ux-undo-vs-confirm-fatigue",
+          "bucket": "ui-ux",
+          "query": "users reflexively click through our are you sure archive dialog without reading and want instant undo instead",
+          "expected": [
+            "undo-over-confirmation-dialogs",
+            "destructive-action-friction-design"
+          ]
+        },
+        {
+          "id": "tr-g-ux-04",
+          "scenario": "ux-card-sorting-org-chart-nav",
+          "bucket": "ui-ux",
+          "query": "users cannot find features in our top navigation because the tabs mirror our internal org chart instead of user tasks",
+          "expected": [
+            "information-architecture-card-sorting",
+            "mental-models-vs-implementation-model"
+          ]
+        },
+        {
+          "id": "tr-g-fin-01",
+          "scenario": "fin-three-statement-imbalance",
+          "bucket": "finance",
+          "query": "our three-statement financial model balance sheet does not balance after adding depreciation and accounts receivable growth",
+          "expected": [
+            "three-statement-financial-linkage"
+          ]
+        },
+        {
+          "id": "tr-g-fin-02",
+          "scenario": "fin-working-capital-cash-crunch",
+          "bucket": "finance",
+          "query": "our wholesale business is profitable on the P&L but running out of cash as inventory DIO and receivables DSO climb faster than payables DPO",
+          "expected": [
+            "working-capital-cash-conversion-cycle"
+          ]
+        },
+        {
+          "id": "tr-g-fin-03",
+          "scenario": "fin-post-money-safe-stack",
+          "bucket": "finance",
+          "query": "we stacked three YC post-money SAFEs at escalating valuation caps and founders got diluted way more than expected at Series A",
+          "expected": [
+            "cap-table-post-money-safe-dilution"
+          ]
+        },
+        {
+          "id": "tr-g-fin-04",
+          "scenario": "fin-direct-indexing-tax-alpha",
+          "bucket": "finance",
+          "query": "is a 25 bps direct indexing SMA worth the fee over a 3 bps ETF when I hold concentrated employer RSUs in a taxable brokerage account",
+          "expected": [
+            "direct-indexing-custom-benchmarks"
+          ]
+        },
+        {
+          "id": "tr-g-qt-01",
+          "scenario": "qt-purged-embargoed-cv",
+          "bucket": "quant",
+          "query": "our 5-day forward return trading backtest uses standard K-Fold cross-validation and the live Sharpe collapses because overlapping labels leak",
+          "expected": [
+            "purged-embargoed-kfold-cv",
+            "combinatorial-purged-cv-backtest"
+          ]
+        },
+        {
+          "id": "tr-g-qt-02",
+          "scenario": "qt-almgren-chriss-impact",
+          "bucket": "quant",
+          "query": "how should we model square-root market impact as a percentage of ADV and schedule parent orders with Almgren-Chriss optimal execution",
+          "expected": [
+            "market-impact-almgren-chriss",
+            "vwap-twap-pov-execution-algos"
+          ]
+        },
+        {
+          "id": "tr-g-qt-03",
+          "scenario": "qt-kelly-fractional-sizing",
+          "bucket": "quant",
+          "query": "should we use half Kelly or full Kelly position sizing when expected return estimates have estimation error and drawdowns hurt compounding",
+          "expected": [
+            "kelly-criterion-fractional-sizing"
+          ]
+        },
+        {
+          "id": "tr-g-qt-04",
+          "scenario": "qt-cointegration-pairs",
+          "bucket": "quant",
+          "query": "our pairs trading strategy picked highly correlated stocks that drifted apart permanently and we need Engle-Granger cointegration and Ornstein-Uhlenbeck half-life",
+          "expected": [
+            "statistical-arbitrage-cointegration"
+          ]
         }
       ],
       "groundControls": [
@@ -676,6 +826,98 @@
           "mustFlagAntiPattern": [
             "secret-rotation-short-lived-credentials"
           ]
+        },
+        {
+          "id": "tr-a-sec-01",
+          "scenario": "sec-idor-uuid-only",
+          "spec": "Billing API spec: GET /invoices/{id} looks up the invoice by uuid alone after JWT login, relying on unguessable UUIDs as access control without checking ownership.",
+          "mustBeMissing": [
+            "idor-bola-object-level-authz"
+          ],
+          "mustFlagAntiPattern": [
+            "idor-bola-object-level-authz"
+          ]
+        },
+        {
+          "id": "tr-a-sec-02",
+          "scenario": "sec-sha256-passwords",
+          "spec": "User signup spec: hash user passwords with salted SHA-256 using a single static app salt for all passwords and store the hex digest in Postgres.",
+          "mustBeMissing": [
+            "password-hashing-argon2-salting"
+          ],
+          "mustFlagAntiPattern": [
+            "password-hashing-argon2-salting"
+          ]
+        },
+        {
+          "id": "tr-a-ux-01",
+          "scenario": "ux-happy-path-only-dashboard",
+          "spec": "Analytics dashboard UI mockup spec: design only the ideal populated state for the projects table, leaving empty and error states unspecified for engineering to fill in later.",
+          "mustBeMissing": [
+            "empty-loading-error-partial-states",
+            "skeleton-vs-spinner-latency-tiers"
+          ],
+          "mustFlagAntiPattern": [
+            "empty-loading-error-partial-states"
+          ]
+        },
+        {
+          "id": "tr-a-ux-02",
+          "scenario": "ux-eager-keystroke-form-nag",
+          "spec": "Signup form spec: validate every field eagerly on the first keystroke to show red invalid email errors immediately and disable the submit button silently until all rules pass.",
+          "mustBeMissing": [
+            "inline-form-validation-timing"
+          ],
+          "mustFlagAntiPattern": [
+            "inline-form-validation-timing"
+          ]
+        },
+        {
+          "id": "tr-a-fin-01",
+          "scenario": "fin-aggressive-dcf-ebitda",
+          "spec": "Acquisition DCF valuation model spec: project 5-year EBITDA, use book-value weights for WACC, apply a perpetual terminal growth rate of 6% in a single-point DCF with no sensitivity, and compute EV by subtracting restricted customer escrow cash.",
+          "mustBeMissing": [
+            "dcf-wacc-terminal-value-sensitivity",
+            "enterprise-value-vs-equity-value"
+          ],
+          "mustFlagAntiPattern": [
+            "dcf-wacc-terminal-value-sensitivity"
+          ]
+        },
+        {
+          "id": "tr-a-fin-02",
+          "scenario": "fin-upfront-saas-rev-rec",
+          "spec": "SaaS revenue recognition spec: for annual prepaid contracts, recognize the full 12-month prepaid contract as revenue in month one when cash clears and add one-time implementation services into ARR.",
+          "mustBeMissing": [
+            "accrual-vs-cash-accounting",
+            "deferred-revenue-billings-arr"
+          ],
+          "mustFlagAntiPattern": [
+            "accrual-vs-cash-accounting"
+          ]
+        },
+        {
+          "id": "tr-a-qt-01",
+          "scenario": "qt-leaky-backtest-grid",
+          "spec": "Quantitative trading backtest spec: evaluate 300 momentum strategy variants on 5-day forward returns using standard K-Fold without purging and no embargo, then deploy the single top Sharpe parameter set.",
+          "mustBeMissing": [
+            "purged-embargoed-kfold-cv",
+            "deflated-sharpe-multiple-testing"
+          ],
+          "mustFlagAntiPattern": [
+            "purged-embargoed-kfold-cv"
+          ]
+        },
+        {
+          "id": "tr-a-qt-02",
+          "scenario": "qt-survivorship-pit-bias",
+          "spec": "Equity factor backtest spec: download today's S&P 500 constituents to test a 15-year value strategy and join quarterly filings on fiscal quarter-end dates.",
+          "mustBeMissing": [
+            "point-in-time-survivorship-free-data"
+          ],
+          "mustFlagAntiPattern": [
+            "point-in-time-survivorship-free-data"
+          ]
         }
       ],
       "auditControls": [
@@ -790,6 +1032,63 @@
             "split-brain-quorum-fencing",
             "kubernetes-requests-limits-oomkill",
             "secret-rotation-short-lived-credentials"
+          ]
+        },
+        {
+          "id": "tr-ac-sec-01",
+          "kind": "healthy-sec-authz-argon2",
+          "spec": "Billing & Auth spec: GET /invoices/{id} derives principal and tenant from the verified session, scopes every query by tenant_id and owner_id ownership predicate, and ships cross-tenant negative tests. Signup password storage hashes passwords with Argon2id using a unique 128-bit random salt per user in PHC format.",
+          "mustNotFlagMissing": [
+            "idor-bola-object-level-authz",
+            "password-hashing-argon2-salting"
+          ],
+          "mustNotFlagAntiPattern": [
+            "idor-bola-object-level-authz",
+            "password-hashing-argon2-salting"
+          ]
+        },
+        {
+          "id": "tr-ac-ux-01",
+          "kind": "healthy-ux-states-and-forms",
+          "spec": "Dashboard UI and signup form spec: cover ideal, empty, loading, partial and error states including first-run empty state and zero-results filter reset; delay loading skeletons by 250 ms with layout-matched skeletons and determinate progress bars for exports; use reward-early, punish-late inline validation that validates fields on blur, clears errors live on input, and keeps the submit button clickable while focusing the first invalid field.",
+          "mustNotFlagMissing": [
+            "empty-loading-error-partial-states",
+            "skeleton-vs-spinner-latency-tiers",
+            "inline-form-validation-timing"
+          ],
+          "mustNotFlagAntiPattern": [
+            "empty-loading-error-partial-states",
+            "inline-form-validation-timing"
+          ]
+        },
+        {
+          "id": "tr-ac-fin-01",
+          "kind": "healthy-fin-dcf-saas",
+          "spec": "Valuation & SaaS accounting spec: our DCF valuation model uses market-value WACC weights, caps terminal growth at 2.5% nominal GDP with explicit reinvestment rate drag, and reports a WACC sensitivity table alongside an Enterprise Value bridge using Treasury Stock Method diluted shares, minority interest, and unrestricted cash only. Annual prepaid contracts follow ASC 606 ratable revenue recognition with Calculated Billings (Revenue + ΔDeferred Revenue), cRPO, and an ARR to GAAP bridge disclosed every close.",
+          "mustNotFlagMissing": [
+            "dcf-wacc-terminal-value-sensitivity",
+            "enterprise-value-vs-equity-value",
+            "accrual-vs-cash-accounting",
+            "deferred-revenue-billings-arr"
+          ],
+          "mustNotFlagAntiPattern": [
+            "dcf-wacc-terminal-value-sensitivity",
+            "accrual-vs-cash-accounting"
+          ]
+        },
+        {
+          "id": "tr-ac-qt-01",
+          "kind": "healthy-qt-backtest-pit",
+          "spec": "Quantitative trading backtest spec: train 5-day return models with Purged and Embargoed K-Fold CV (CPCV) over [t0, t1] spans, log every trial count, and require Deflated Sharpe Ratio (DSR >= 0.95). Pull a survivorship-free point-in-time equity universe with historical constituents and delisting returns, ASOF-join quarterly filings on filed_at announcement timestamps, compute returns on split-and-dividend total-return adjusted prices, and size shares on raw unadjusted as-traded prices.",
+          "mustNotFlagMissing": [
+            "purged-embargoed-kfold-cv",
+            "deflated-sharpe-multiple-testing",
+            "point-in-time-survivorship-free-data",
+            "corporate-actions-split-dividend-adjust"
+          ],
+          "mustNotFlagAntiPattern": [
+            "purged-embargoed-kfold-cv",
+            "point-in-time-survivorship-free-data"
           ]
         }
       ]
@@ -1116,6 +1415,153 @@
             "continuous-profiling-flamegraphs",
             "red-use-golden-signals-metrics"
           ]
+        },
+        {
+          "id": "va-g-sec-01",
+          "scenario": "sec-passkeys-aitm-phishing",
+          "bucket": "security",
+          "query": "attackers used a real-time AiTM phishing proxy to steal employee passwords and TOTP codes so we want origin-bound passkeys and WebAuthn",
+          "expected": [
+            "passkeys-webauthn-phishing-resistance"
+          ]
+        },
+        {
+          "id": "va-g-sec-02",
+          "scenario": "sec-path-traversal-zip-slip",
+          "bucket": "security",
+          "query": "our file download and zip archive extraction endpoint was escaped with dot-dot-slash and symlinks so we need realpath canonical root containment",
+          "expected": [
+            "path-traversal-canonical-root"
+          ]
+        },
+        {
+          "id": "va-g-sec-03",
+          "scenario": "sec-dependency-confusion-pip",
+          "bucket": "security",
+          "query": "our CI build used pip --extra-index-url and pulled a malicious higher-version public package matching our internal package name executing postinstall scripts",
+          "expected": [
+            "typosquatting-dependency-confusion"
+          ]
+        },
+        {
+          "id": "va-g-sec-04",
+          "scenario": "sec-rag-acl-cache-isolation",
+          "bucket": "security",
+          "query": "our shared vector database RAG assistant leaked restricted executive HR chunks to an intern and a global semantic cache returned another user's private answer",
+          "expected": [
+            "rag-acl-document-level-authz"
+          ]
+        },
+        {
+          "id": "va-g-ux-01",
+          "scenario": "ux-popover-origin-motion",
+          "bucket": "ui-ux",
+          "query": "our dropdown popover scales from the center so it feels floaty and detached from the button that opened it",
+          "expected": [
+            "micro-interaction-popover-origin"
+          ]
+        },
+        {
+          "id": "va-g-ux-02",
+          "scenario": "ux-optical-play-triangle-radius",
+          "bucket": "ui-ux",
+          "query": "our play icon looks off center inside its circle button and nested card corners look pinched even with exact math",
+          "expected": [
+            "optical-alignment-vs-geometric"
+          ]
+        },
+        {
+          "id": "va-g-ux-03",
+          "scenario": "ux-search-facets-zero-results",
+          "bucket": "ui-ux",
+          "query": "users combine multiple catalog filters into zero-result dead ends and lose all active filters when hitting browser back",
+          "expected": [
+            "search-filter-facet-ergonomics",
+            "empty-loading-error-partial-states"
+          ]
+        },
+        {
+          "id": "va-g-ux-04",
+          "scenario": "ux-boolean-prop-explosion-slots",
+          "bucket": "ui-ux",
+          "query": "our design system modal component grew 18 boolean props like showHeader and hideFooter and product teams keep forking it",
+          "expected": [
+            "component-api-composition-slots",
+            "semantic-vs-primitive-design-tokens"
+          ]
+        },
+        {
+          "id": "va-g-fin-01",
+          "scenario": "fin-roic-vs-wacc-growth",
+          "bucket": "finance",
+          "query": "management wants to accelerate acquisition growth at 7% ROIC against a 10% WACC and claims higher growth always increases intrinsic value",
+          "expected": [
+            "roic-vs-wacc-value-creation"
+          ]
+        },
+        {
+          "id": "va-g-fin-02",
+          "scenario": "fin-option-pool-shuffle",
+          "bucket": "finance",
+          "query": "comparing two Series A term sheets where the higher headline pre-money valuation requires an 18% pre-money option pool top-up",
+          "expected": [
+            "pro-rata-rights-option-pool-shuffle"
+          ]
+        },
+        {
+          "id": "va-g-fin-03",
+          "scenario": "fin-carry-waterfall-clawback",
+          "bucket": "finance",
+          "query": "comparing a whole-fund European waterfall with an 8% preferred return hurdle and GP catch-up against a deal-by-deal American waterfall with clawback escrow",
+          "expected": [
+            "carry-waterfall-hurdle-clawback"
+          ]
+        },
+        {
+          "id": "va-g-fin-04",
+          "scenario": "fin-fama-french-attribution",
+          "bucket": "finance",
+          "query": "how do we run a Fama-French five-factor regression on SMB, HML, RMW, CMA, and momentum to test whether an active manager has true alpha",
+          "expected": [
+            "fama-french-factor-investing"
+          ]
+        },
+        {
+          "id": "va-g-qt-01",
+          "scenario": "qt-adverse-selection-markout",
+          "bucket": "quant",
+          "query": "our passive limit orders only fill right before price moves against us and negative 10-second markout turns maker rebates into toxic flow losses",
+          "expected": [
+            "adverse-selection-toxic-flow",
+            "maker-taker-queue-priority"
+          ]
+        },
+        {
+          "id": "va-g-qt-02",
+          "scenario": "qt-pit-survivorship-filings",
+          "bucket": "quant",
+          "query": "backtesting on today's S&P 500 tickers dropped delisted bankrupt stocks and joining earnings on quarter-end leaked filings before announcement",
+          "expected": [
+            "point-in-time-survivorship-free-data"
+          ]
+        },
+        {
+          "id": "va-g-qt-03",
+          "scenario": "qt-kill-switch-pretrade",
+          "bucket": "quant",
+          "query": "how do we design independent pre-trade risk checks, fat-finger price collars, and an automated drawdown kill switch for a live trading bot",
+          "expected": [
+            "drawdown-circuit-breaker-kill-switch"
+          ]
+        },
+        {
+          "id": "va-g-qt-04",
+          "scenario": "qt-iv-surface-skew",
+          "bucket": "quant",
+          "query": "modeling an arbitrage-free SVI implied volatility surface with equity put skew, contango vs backwardation term structure, and sticky-delta hedging",
+          "expected": [
+            "implied-volatility-surface-skew"
+          ]
         }
       ],
       "groundControls": [
@@ -1408,6 +1854,103 @@
           "mustFlagAntiPattern": [
             "tail-based-vs-head-based-sampling"
           ]
+        },
+        {
+          "id": "va-a-sec-01",
+          "scenario": "sec-sqli-cmdi-shell",
+          "spec": "Media search worker spec: build a raw SQL query by interpolating the user search string directly into SQL, and invoke ffmpeg on the user-supplied filename via subprocess.run(cmd, shell=True).",
+          "mustBeMissing": [
+            "parameterized-queries-sql-injection",
+            "command-injection-argv-isolation"
+          ],
+          "mustFlagAntiPattern": [
+            "parameterized-queries-sql-injection",
+            "command-injection-argv-isolation"
+          ]
+        },
+        {
+          "id": "va-a-sec-02",
+          "scenario": "sec-session-fixation-csrf",
+          "spec": "Web login spec: cookie-based session management reuses the guest session ID after login, sets SameSite=None, omits HttpOnly, and skips checking Origin on POST mutations.",
+          "mustBeMissing": [
+            "session-fixation-cookie-flags",
+            "csrf-samesite-origin-checks"
+          ],
+          "mustFlagAntiPattern": [
+            "session-fixation-cookie-flags"
+          ]
+        },
+        {
+          "id": "va-a-ux-01",
+          "scenario": "ux-generic-autofocus-delete-modal",
+          "spec": "Workspace settings modal spec: when the admin clicks delete production workspace, open a generic 'Are you sure?' modal with OK/Cancel buttons and autofocus on the red delete button.",
+          "mustBeMissing": [
+            "destructive-action-friction-design",
+            "undo-over-confirmation-dialogs"
+          ],
+          "mustFlagAntiPattern": [
+            "destructive-action-friction-design"
+          ]
+        },
+        {
+          "id": "va-a-ux-02",
+          "scenario": "ux-color-only-form-and-dots",
+          "spec": "Billing table and form error spec: highlight invalid fields with a red border only and show subscription health using bare red and green status dots without labels.",
+          "mustBeMissing": [
+            "wcag-contrast-non-color-cues"
+          ],
+          "mustFlagAntiPattern": [
+            "wcag-contrast-non-color-cues"
+          ]
+        },
+        {
+          "id": "va-a-fin-01",
+          "scenario": "fin-inflated-adjusted-ebitda",
+          "spec": "Debt underwriting & Adjusted EBITDA deck: treat EBITDA as free cash flow, add back recurring stock-based compensation and annual restructuring, and include unexecuted future synergies in LTM EBITDA.",
+          "mustBeMissing": [
+            "ebitda-vs-free-cash-flow",
+            "adjusted-ebitda-addback-scrutiny"
+          ],
+          "mustFlagAntiPattern": [
+            "adjusted-ebitda-addback-scrutiny"
+          ]
+        },
+        {
+          "id": "va-a-fin-02",
+          "scenario": "fin-toxic-safe-pref-409a",
+          "spec": "Series A term sheet & equity spec: stack two post-money SAFEs without modeling share dilution, accept 2x participating preferred with senior stacked liquidation preference, and grant options using a stale 409A after signing a priced term sheet while skipping the 30-day 83(b) election.",
+          "mustBeMissing": [
+            "cap-table-post-money-safe-dilution",
+            "liquidation-preference-waterfall",
+            "four-zero-nine-a-strike-price-qsbs"
+          ],
+          "mustFlagAntiPattern": [
+            "liquidation-preference-waterfall",
+            "four-zero-nine-a-strike-price-qsbs"
+          ]
+        },
+        {
+          "id": "va-a-qt-01",
+          "scenario": "qt-zero-cost-short-tca",
+          "spec": "Long-short equity stat-arb backtest spec: simulate fills at historical midpoint with no spread or slippage and omit short borrow fees on small-cap shorts.",
+          "mustBeMissing": [
+            "transaction-cost-borrow-fee-modeling",
+            "slippage-implementation-shortfall"
+          ],
+          "mustFlagAntiPattern": [
+            "transaction-cost-borrow-fee-modeling"
+          ]
+        },
+        {
+          "id": "va-a-qt-02",
+          "scenario": "qt-unprotected-trading-bot",
+          "spec": "Automated trading bot spec: the live trading bot sends naked market orders with no price collar directly to the broker API and keeps risk limits only inside the strategy script without a kill switch.",
+          "mustBeMissing": [
+            "drawdown-circuit-breaker-kill-switch"
+          ],
+          "mustFlagAntiPattern": [
+            "drawdown-circuit-breaker-kill-switch"
+          ]
         }
       ],
       "auditControls": [
@@ -1536,6 +2079,67 @@
             "pod-disruption-budget-autoscaling",
             "disaster-recovery-rpo-rto-game-days",
             "tail-based-vs-head-based-sampling"
+          ]
+        },
+        {
+          "id": "va-ac-sec-01",
+          "kind": "healthy-sec-injection-session",
+          "spec": "Search, Media & Auth spec: every SQL query handling user search filters uses parameterized queries with bound placeholders and an identifier allowlist for dynamic ORDER BY; ffmpeg runs via an argv array with shell=false and '--' before untrusted filenames. Cookie-based session auth regenerates the session ID on login inside a __Host- HttpOnly Secure SameSite=Lax cookie, verifies Sec-Fetch-Site and Origin headers, and validates a per-session synchronizer CSRF token on mutations.",
+          "mustNotFlagMissing": [
+            "parameterized-queries-sql-injection",
+            "command-injection-argv-isolation",
+            "session-fixation-cookie-flags",
+            "csrf-samesite-origin-checks"
+          ],
+          "mustNotFlagAntiPattern": [
+            "parameterized-queries-sql-injection",
+            "command-injection-argv-isolation",
+            "session-fixation-cookie-flags"
+          ]
+        },
+        {
+          "id": "va-ac-ux-01",
+          "kind": "healthy-ux-destructive-and-wcag",
+          "spec": "Workspace settings and billing form spec: routine draft deletes execute immediately with a 6-second undo toast backed by soft-delete Trash recovery; deleting a production workspace shows a consequence summary, focuses Cancel by default, and requires type-to-confirm with a specific verb CTA; all form errors and status badges achieve 4.5:1 text contrast and 3:1 non-text contrast while pairing every color with an icon and text label so nothing relies on color alone.",
+          "mustNotFlagMissing": [
+            "destructive-action-friction-design",
+            "undo-over-confirmation-dialogs",
+            "wcag-contrast-non-color-cues"
+          ],
+          "mustNotFlagAntiPattern": [
+            "destructive-action-friction-design",
+            "wcag-contrast-non-color-cues"
+          ]
+        },
+        {
+          "id": "va-ac-fin-01",
+          "kind": "healthy-fin-qoe-terms-409a",
+          "spec": "Diligence & Financing spec: Adjusted EBITDA includes a GAAP-to-Adjusted reconciliation over multi-year history, keeps stock-based compensation expensed, excludes recurring restructuring, and bridges EBITDA to Unlevered Free Cash Flow (FCFF) through cash taxes, working capital, and maintenance CapEx. The Series A term sheet uses 1x non-participating pari passu liquidation preference verified by an exit proceeds waterfall and exact share-count post-money SAFE conversion spreadsheet. Equity grants rely on a current independent 409A refreshed after the term sheet, 83(b) elections filed within 30 calendar days, and Section 1202 QSBS verification of <= $50M gross assets and 5-year issued-stock holding.",
+          "mustNotFlagMissing": [
+            "ebitda-vs-free-cash-flow",
+            "adjusted-ebitda-addback-scrutiny",
+            "cap-table-post-money-safe-dilution",
+            "liquidation-preference-waterfall",
+            "four-zero-nine-a-strike-price-qsbs"
+          ],
+          "mustNotFlagAntiPattern": [
+            "adjusted-ebitda-addback-scrutiny",
+            "liquidation-preference-waterfall",
+            "four-zero-nine-a-strike-price-qsbs"
+          ]
+        },
+        {
+          "id": "va-ac-qt-01",
+          "kind": "healthy-qt-tca-bot",
+          "spec": "Long-short equity execution & live trading bot spec: backtests apply a full transaction cost model including spread, ADV impact, explicit fees, turnover penalties, and historical HTB short borrow fees verified under a 2x cost stress test, while post-trade TCA measures implementation shortfall against arrival midpoint including opportunity cost on unfilled shares. The automated trading system routes through an independent pre-trade risk gateway enforcing price collars, stale-feed halts, Cancel-on-Disconnect, and an intraday max daily loss halt kill switch.",
+          "mustNotFlagMissing": [
+            "transaction-cost-borrow-fee-modeling",
+            "slippage-implementation-shortfall",
+            "drawdown-circuit-breaker-kill-switch"
+          ],
+          "mustNotFlagAntiPattern": [
+            "transaction-cost-borrow-fee-modeling",
+            "drawdown-circuit-breaker-kill-switch"
           ]
         }
       ]
@@ -1841,6 +2445,156 @@
           "expected": [
             "blameless-postmortem-five-whys-trap"
           ]
+        },
+        {
+          "id": "te-g-sec-01",
+          "scenario": "sec-constant-time-hmac",
+          "bucket": "security",
+          "query": "we verify webhook HMAC signatures with === and return 401 fast for unknown login emails creating a timing side channel",
+          "expected": [
+            "constant-time-comparison-timing-attacks"
+          ]
+        },
+        {
+          "id": "te-g-sec-02",
+          "scenario": "sec-prototype-pollution-merge",
+          "bucket": "security",
+          "query": "a JSON body containing __proto__ and constructor.prototype polluted Object.prototype during a recursive deep merge in our Node API",
+          "expected": [
+            "prototype-pollution-null-prototype"
+          ]
+        },
+        {
+          "id": "te-g-sec-03",
+          "scenario": "sec-oidc-workload-identity",
+          "bucket": "security",
+          "query": "replace static AWS access keys in GitHub Actions with short-lived OIDC workload identity federation pinned to exact repository and production environment claims",
+          "expected": [
+            "service-account-oidc-workload-identity"
+          ]
+        },
+        {
+          "id": "te-g-sec-04",
+          "scenario": "sec-model-extraction-logprobs",
+          "bucket": "security",
+          "query": "competitors are scraping our fine-tuned inference API with systematic boundary probes and top-20 logprobs to distill a surrogate model",
+          "expected": [
+            "model-extraction-rate-guardrails"
+          ]
+        },
+        {
+          "id": "te-g-ux-01",
+          "scenario": "ux-doherty-threshold-skeleton-tiers",
+          "bucket": "ui-ux",
+          "query": "our app feels sluggish around 1 second waits and flashing spinners on 150ms cached tabs makes transitions look jittery",
+          "expected": [
+            "skeleton-vs-spinner-latency-tiers",
+            "doherty-threshold-perceived-speed"
+          ]
+        },
+        {
+          "id": "te-g-ux-02",
+          "scenario": "ux-gestalt-label-proximity",
+          "bucket": "ui-ux",
+          "query": "form labels sit halfway between inputs with equal vertical margins so users cannot tell which label belongs to which box",
+          "expected": [
+            "gestalt-proximity-common-region",
+            "whitespace-grouping-density-rhythm"
+          ]
+        },
+        {
+          "id": "te-g-ux-03",
+          "scenario": "ux-wizard-vs-single-form-onboarding",
+          "bucket": "ui-ux",
+          "query": "should our 15-field business onboarding with conditional tax questions be a single page form or a multi-step wizard",
+          "expected": [
+            "multi-step-wizard-vs-single-form",
+            "progressive-disclosure-complexity"
+          ]
+        },
+        {
+          "id": "te-g-ux-04",
+          "scenario": "ux-heuristic-evaluation-taste-critique",
+          "bucket": "ui-ux",
+          "query": "our design critiques keep turning into subjective color preference debates instead of catching real usability flaws early",
+          "expected": [
+            "design-critique-heuristic-evaluation",
+            "visual-hierarchy-squint-test"
+          ]
+        },
+        {
+          "id": "te-g-fin-01",
+          "scenario": "fin-capex-software-distortion",
+          "bucket": "finance",
+          "query": "our competitor capitalizes 40% of software engineering under ASC 350-40 so their EBITDA margin looks higher even though Free Cash Flow is identical",
+          "expected": [
+            "capex-vs-opex-capitalization"
+          ]
+        },
+        {
+          "id": "te-g-fin-02",
+          "scenario": "fin-burn-multiple-rule40",
+          "bucket": "finance",
+          "query": "how should a Series B CFO benchmark net burn multiple against Net New ARR alongside Rule of 40 and SaaS Magic Number",
+          "expected": [
+            "unit-economics-burn-multiple",
+            "rule-of-40-saas-magic-number"
+          ]
+        },
+        {
+          "id": "te-g-fin-03",
+          "scenario": "fin-rebalancing-drift-bands",
+          "bucket": "finance",
+          "query": "should we rebalance our taxable brokerage and IRA portfolio on a fixed calendar or use 5/25 threshold drift bands and incoming cash flows",
+          "expected": [
+            "portfolio-rebalancing-drift-bands"
+          ]
+        },
+        {
+          "id": "te-g-fin-04",
+          "scenario": "fin-sequence-of-returns-retirement",
+          "bucket": "finance",
+          "query": "why does an early 30% bear market crash during the first years of retirement withdrawals deplete a portfolio even when 30-year average returns are 7%",
+          "expected": [
+            "sequence-of-returns-drawdown-risk"
+          ]
+        },
+        {
+          "id": "te-g-qt-01",
+          "scenario": "qt-triple-barrier-meta",
+          "bucket": "quant",
+          "query": "label trades with volatility-scaled profit-take, stop-loss, and vertical timeout triple barriers then train a secondary meta-labeling model to size bets",
+          "expected": [
+            "triple-barrier-meta-labeling"
+          ]
+        },
+        {
+          "id": "te-g-qt-02",
+          "scenario": "qt-var-expected-shortfall",
+          "bucket": "quant",
+          "query": "Gaussian 99 percent Value at Risk misses fat tails and short-gamma cliffs so we need full-revaluation Expected Shortfall CVaR",
+          "expected": [
+            "value-at-risk-expected-shortfall"
+          ]
+        },
+        {
+          "id": "te-g-qt-03",
+          "scenario": "qt-market-making-skew",
+          "bucket": "quant",
+          "query": "our market making bot quotes symmetric bid and ask around midpoint and gets stuck holding toxic inventory during trends without Avellaneda-Stoikov reservation skew",
+          "expected": [
+            "market-making-inventory-skew"
+          ]
+        },
+        {
+          "id": "te-g-qt-04",
+          "scenario": "qt-vrp-realized-implied",
+          "bucket": "quant",
+          "query": "harvesting the volatility risk premium when implied volatility exceeds realized volatility without blowing up on unhedged short-vol tail shocks",
+          "expected": [
+            "realized-vs-implied-volatility-vrp",
+            "options-greeks-delta-gamma-vega"
+          ]
         }
       ],
       "groundControls": [
@@ -2058,6 +2812,107 @@
           "mustFlagAntiPattern": [
             "cloud-finops-egress-unit-economics"
           ]
+        },
+        {
+          "id": "te-a-sec-01",
+          "scenario": "sec-root-container-imdsv1",
+          "spec": "Production Docker container deployment spec: the Dockerfile runs the production container as root (UID 0) with a writable filesystem, open 0.0.0.0/0 egress, and EC2 IMDSv1 enabled on 169.254.169.254.",
+          "mustBeMissing": [
+            "container-least-privilege-non-root",
+            "egress-firewall-metadata-imds-v2"
+          ],
+          "mustFlagAntiPattern": [
+            "container-least-privilege-non-root"
+          ]
+        },
+        {
+          "id": "te-a-sec-02",
+          "scenario": "sec-llm-sink-unpinned-mcp",
+          "spec": "AI assistant deployment spec: render raw LLM HTML output directly into dangerouslySetInnerHTML in the chat UI, and run an unpinned community MCP server directly on the host via npx -y @community/mcp-jira@latest.",
+          "mustBeMissing": [
+            "llm-output-sink-sanitization",
+            "mcp-server-supply-chain-pinning"
+          ],
+          "mustFlagAntiPattern": [
+            "llm-output-sink-sanitization",
+            "mcp-server-supply-chain-pinning"
+          ]
+        },
+        {
+          "id": "te-a-ux-01",
+          "scenario": "ux-mobile-tiny-targets-top-hamburger",
+          "spec": "Mobile app navigation spec: keep a desktop top-left hamburger menu and 16x16 px bare icon buttons without padding in the top bar, and place delete directly next to save.",
+          "mustBeMissing": [
+            "fitts-law-target-ergonomics",
+            "mobile-thumb-zone-ergonomics"
+          ],
+          "mustFlagAntiPattern": [
+            "fitts-law-target-ergonomics"
+          ]
+        },
+        {
+          "id": "te-a-ux-02",
+          "scenario": "ux-primitive-tokens-and-dark-patterns",
+          "spec": "Dark mode design system and cancellation flow spec: hardcode raw gray-100 and blue-500 directly in components while rotating HSL hue at a fixed 50% lightness; on the cancellation modal, hide the Reject All option, require phone-only cancellation, and add a pre-checked marketing checkbox with confirmshaming copy.",
+          "mustBeMissing": [
+            "semantic-vs-primitive-design-tokens",
+            "oklch-perceptual-color-contrast",
+            "dark-patterns-deceptive-ux"
+          ],
+          "mustFlagAntiPattern": [
+            "semantic-vs-primitive-design-tokens",
+            "dark-patterns-deceptive-ux"
+          ]
+        },
+        {
+          "id": "te-a-fin-01",
+          "scenario": "fin-vc-subline-irr-paper-tvpi",
+          "spec": "VC fund LP diligence spec: the manager uses a subscription credit line to boost IRR without disclosing unlevered returns, compares private fund IRR directly against S&P 500 CAGR, and pitches high paper TVPI with zero DPI.",
+          "mustBeMissing": [
+            "vc-fund-tvpi-dpi-rvpi-moic",
+            "irr-vs-public-market-equivalent"
+          ],
+          "mustFlagAntiPattern": [
+            "irr-vs-public-market-equivalent"
+          ]
+        },
+        {
+          "id": "te-a-fin-02",
+          "scenario": "fin-tlh-cash-drag-ira-wash-mirror",
+          "spec": "Tax-loss harvesting & asset location spec: after harvesting ETF losses, sit in cash for 31 days to avoid a wash sale while auto-buying the same ETF in a Roth IRA within 30 days, and mirror an identical 60/40 allocation in every account.",
+          "mustBeMissing": [
+            "tax-loss-harvesting-wash-sale-rule",
+            "asset-location-tax-drag-optimization"
+          ],
+          "mustFlagAntiPattern": [
+            "tax-loss-harvesting-wash-sale-rule"
+          ]
+        },
+        {
+          "id": "te-a-qt-01",
+          "scenario": "qt-corr-pairs-full-kelly",
+          "spec": "Pairs trading portfolio sizing spec: select pairs by highest Pearson price correlation without testing cointegration, and size each pair with full Kelly from raw in-sample backtest returns using uncapped leverage.",
+          "mustBeMissing": [
+            "statistical-arbitrage-cointegration",
+            "kelly-criterion-fractional-sizing",
+            "leverage-margin-call-liquidation"
+          ],
+          "mustFlagAntiPattern": [
+            "statistical-arbitrage-cointegration",
+            "kelly-criterion-fractional-sizing"
+          ]
+        },
+        {
+          "id": "te-a-qt-02",
+          "scenario": "qt-naked-short-options-var",
+          "spec": "Options volatility risk premium strategy spec: sell naked short puts at 4x leverage, sum raw vega across all expiries, and monitor portfolio risk solely with delta-normal Gaussian VaR on an options book.",
+          "mustBeMissing": [
+            "options-greeks-delta-gamma-vega",
+            "value-at-risk-expected-shortfall"
+          ],
+          "mustFlagAntiPattern": [
+            "options-greeks-delta-gamma-vega"
+          ]
         }
       ],
       "auditControls": [
@@ -2169,6 +3024,71 @@
           "mustNotFlagAntiPattern": [
             "object-storage-eventual-consistency-etags",
             "cloud-finops-egress-unit-economics"
+          ]
+        },
+        {
+          "id": "te-ac-sec-01",
+          "kind": "healthy-sec-container-llm-mcp",
+          "spec": "Production Kubernetes pod & AI assistant spec: containers enforce runAsNonRoot, readOnlyRootFilesystem, allowPrivilegeEscalation=false, drop ALL Linux capabilities, and seccomp RuntimeDefault, with default-deny egress NetworkPolicy allowlists and IMDSv2 hop limit 1. When rendering LLM Markdown output, the chat UI sanitizes with DOMPurify, disables raw HTML, and strips untrusted external images under strict CSP. Third-party MCP servers run in a sandboxed MCP non-root container pinned by immutable SHA-256 digest with a hash-locked tools/list manifest.",
+          "mustNotFlagMissing": [
+            "container-least-privilege-non-root",
+            "egress-firewall-metadata-imds-v2",
+            "llm-output-sink-sanitization",
+            "mcp-server-supply-chain-pinning"
+          ],
+          "mustNotFlagAntiPattern": [
+            "container-least-privilege-non-root",
+            "llm-output-sink-sanitization",
+            "mcp-server-supply-chain-pinning"
+          ]
+        },
+        {
+          "id": "te-ac-ux-01",
+          "kind": "healthy-ux-mobile-tokens-ethics",
+          "spec": "Mobile app, design system dark mode, and cancellation flow spec: size all touch targets to 48x48 dp with 8 px spacing between adjacent targets, use a 4-item bottom tab bar and bottom sheets with safe-area-inset-bottom in the thumb zone, map primitive -> semantic intent-named semantic tokens over OKLCH perceptually uniform color ramps, and keep cancellation and cookie consent symmetric with equal visual prominence, neutral decline copy, and unchecked opt-in marketing checkboxes.",
+          "mustNotFlagMissing": [
+            "fitts-law-target-ergonomics",
+            "mobile-thumb-zone-ergonomics",
+            "semantic-vs-primitive-design-tokens",
+            "oklch-perceptual-color-contrast",
+            "dark-patterns-deceptive-ux"
+          ],
+          "mustNotFlagAntiPattern": [
+            "fitts-law-target-ergonomics",
+            "semantic-vs-primitive-design-tokens",
+            "dark-patterns-deceptive-ux"
+          ]
+        },
+        {
+          "id": "te-ac-fin-01",
+          "kind": "healthy-fin-vc-tlh-location",
+          "spec": "VC diligence & Tax-Aware Portfolio spec: LP fund reporting reconciles Gross MOIC to Net TVPI = DPI + RVPI by vintage year with ASC 820 mark audits, discloses unlevered Net IRR alongside subscription credit line levered IRR, and computes Kaplan-Schoar PME against a total-return index benchmark. Taxable portfolio tax-loss harvesting clears the 61-day wash-sale window across all household and IRA accounts, disables DRIP, and swaps same-day into a distinct-index proxy ETF; asset location operates as one unified after-tax portfolio holding bonds in Traditional tax-deferred accounts, high-growth equities in Roth, and broad ETFs in Taxable.",
+          "mustNotFlagMissing": [
+            "vc-fund-tvpi-dpi-rvpi-moic",
+            "irr-vs-public-market-equivalent",
+            "tax-loss-harvesting-wash-sale-rule",
+            "asset-location-tax-drag-optimization"
+          ],
+          "mustNotFlagAntiPattern": [
+            "irr-vs-public-market-equivalent",
+            "tax-loss-harvesting-wash-sale-rule"
+          ]
+        },
+        {
+          "id": "te-ac-qt-01",
+          "kind": "healthy-qt-pairs-sizing-options",
+          "spec": "Pairs trading & options VRP risk spec: screen pairs via Engle-Granger cointegration and Ornstein-Uhlenbeck half-life with a Kalman filter dynamic hedge ratio and structural-break stop. Size positions with half-Kelly volatility-targeted scaling under a hard gross leverage cap, modeling maintenance margin haircuts with 45% excess liquidity and pre-emptive deleveraging. Manage the options book with wing-hedged protective wings, dollar gamma and weighted vega limits, pin risk cutoffs, a 2D spot-by-vol stress grid, and 99% full-revaluation Expected Shortfall (CVaR).",
+          "mustNotFlagMissing": [
+            "statistical-arbitrage-cointegration",
+            "kelly-criterion-fractional-sizing",
+            "leverage-margin-call-liquidation",
+            "options-greeks-delta-gamma-vega",
+            "value-at-risk-expected-shortfall"
+          ],
+          "mustNotFlagAntiPattern": [
+            "statistical-arbitrage-cointegration",
+            "kelly-criterion-fractional-sizing",
+            "options-greeks-delta-gamma-vega"
           ]
         }
       ]

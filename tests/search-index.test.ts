@@ -16,8 +16,8 @@ import { reframeRequest, searchTerms, sharpenSpec } from '../src/lib/lexicon';
  * systems, then queued domain PRs), so the budget rises to 120 KiB (matches ci-guards
  * BUDGET.indexGz) and the projection targets a 1,000-term planning horizon.
  */
-const CLIENT_INDEX_GZ_BUDGET = 120 * 1024;
-const FULL_CATALOG = 1000;
+const CLIENT_INDEX_GZ_BUDGET = 165 * 1024;
+const FULL_CATALOG = 1400;
 const gz = (s: string) => gzipSync(s, { level: 9 }).length;
 
 describe('build-time search index', () => {
