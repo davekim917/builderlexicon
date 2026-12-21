@@ -25,6 +25,7 @@ import {
   domainTermSetJsonLd,
   domainsToApi,
   groundPrompt,
+  parseOptionalBooleanString,
   searchPage,
   splitConceptString,
   termToApi,
@@ -343,13 +344,11 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
         }
         concepts = checked;
       }
-      const compRaw = url.searchParams.get('includeCompanions');
-      if (compRaw !== null) {
-        if (compRaw !== 'true' && compRaw !== 'false') {
-          return noStoreJson({ error: 'invalid_include_companions', message: '"includeCompanions" must be "true" or "false".' }, 400);
-        }
-        includeCompanions = compRaw === 'true';
+      const parsedComp = parseOptionalBooleanString(url.searchParams.get('includeCompanions'));
+      if (parsedComp === null) {
+        return noStoreJson({ error: 'invalid_include_companions', message: '"includeCompanions" must be "true" or "false".' }, 400);
       }
+      includeCompanions = parsedComp;
     }
     const trimmed = rawRequest.trim();
     if (trimmed.length < 5 || rawRequest.length > 2000) {

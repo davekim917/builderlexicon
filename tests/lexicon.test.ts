@@ -225,7 +225,16 @@ describe('reframeRequest', () => {
     ).toEqual([]);
 
     // Single-word leading-title prefixes, generic idioms, zero-identity phrases, and syntax-stripped stems must not rescue off-domain terms.
-    for (const concept of ['data', 'expand', 'part', 'one row per', 'expand mapping', 'scheduler instances per tenant']) {
+    for (const concept of [
+      'data',
+      'expand',
+      'part',
+      'one row per',
+      'expand mapping',
+      'scheduler instances per tenant',
+      'expand (all) tenant mapping',
+      'part of the component styles',
+    ]) {
       expect(reframeRequest('Please help with this.', { concepts: [concept] }).recommendedTerms, concept).toEqual([]);
     }
 
@@ -272,7 +281,8 @@ describe('reframeRequest', () => {
         includeCompanions: true,
       }).recommendedTerms.map((t) => t.slug),
     ).not.toContain('instrumental-variables');
-    // Direct negative directives ("Do not use X", "Use Y, not X", "No X", "Implement X without Y") also exclude concepts.
+    // Imperative verb prohibitions ("Do not use X", "Avoid using X") and directive ", not X" contrasts exclude concepts,
+    // while bare "No ...", "without ...", and present-progressive "We're not using ..." stay intact so bug/failure-mode reports never regress.
     expect(
       reframeRequest('Do not use floating point rounding.', {
         concepts: ['floating point rounding errors'],
@@ -283,17 +293,7 @@ describe('reframeRequest', () => {
         concepts: ['floating point rounding errors'],
       }).recommendedTerms.map((t) => t.slug),
     ).not.toContain('floating-point-vs-numeric-money');
-    expect(
-      reframeRequest('No blocking.', {
-        concepts: ['stratified randomization'],
-      }).recommendedTerms,
-    ).toEqual([]);
-    expect(
-      reframeRequest('Implement the UI without windowing.', {
-        concepts: ['list virtualization'],
-      }).recommendedTerms,
-    ).toEqual([]);
-    // Mixed-clause exclusions preserve affirmative directives in the same sentence, in both orders, and preserve declarative/existential bug reports.
+    // Mixed-clause and multiline exclusions preserve affirmative directives in both orders and preserve declarative/existential/failure-mode reports.
     expect(reframeRequest('No need for offset pagination, use keyset pagination.').recommendedTerms.map((t) => t.slug)).toContain(
       'keyset-cursor-pagination',
     );
@@ -317,17 +317,34 @@ describe('reframeRequest', () => {
       'Use DiD, avoid using IV.',
       'Do not use IV and implement DiD.',
       'Use DiD. Do not use IV.',
+      'Use DiD\nDo not use IV.',
+      'Do not use IV\nUse DiD.',
+      'Use DiD, IV is out of scope.',
     ]) {
       expect(reframeRequest(compound, { includeCompanions: false }).recommendedTerms.map((t) => t.slug), compound).toEqual([
         'difference-in-differences',
       ]);
     }
     expect(
+      reframeRequest('Use DiD instead of IV and implement idempotency.', {
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(expect.arrayContaining(['difference-in-differences', 'idempotency']));
+    expect(
+      reframeRequest('Use DiD instead of IV and implement idempotency.', {
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).not.toContain('instrumental-variables');
+    expect(
       reframeRequest('Use integer cents and do not use floating point rounding.', {
         concepts: ['floating point rounding errors'],
       }).recommendedTerms.map((t) => t.slug),
     ).not.toContain('floating-point-vs-numeric-money');
     expect(reframeRequest('No idempotency key is sent by the client.').recommendedTerms.map((t) => t.slug)).toContain('idempotency');
+    expect(reframeRequest('No idempotency key persists.').recommendedTerms.map((t) => t.slug)).toContain('idempotency');
+    expect(
+      reframeRequest('No idempotency key is sent, but batching is out of scope.').recommendedTerms.map((t) => t.slug),
+    ).toContain('idempotency');
     expect(
       reframeRequest('No idempotency key is sent by the client.', { concepts: ['idempotency'] }).recommendedTerms.map((t) => t.slug),
     ).toContain('idempotency');
@@ -343,6 +360,28 @@ describe('reframeRequest', () => {
       }).recommendedTerms.map((t) => t.slug),
     ).toEqual(['date-spine-gap-filling', 'semi-additive-facts']);
     expect(
+      reframeRequest("We're not using a date spine, so quiet Sundays look empty on the chart.").recommendedTerms.map((t) => t.slug),
+    ).toContain('date-spine-gap-filling');
+    expect(
+      reframeRequest("We're not using a date spine, so quiet Sundays look empty on the chart.", {
+        concepts: ['date spine gap filling', 'semi-additive inventory balance'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['date-spine-gap-filling', 'semi-additive-facts']);
+    expect(
+      reframeRequest("We're not using idempotency keys, so retries double-charge customers.").recommendedTerms.map((t) => t.slug),
+    ).toContain('idempotency');
+    expect(
+      reframeRequest('Implement checkout retries without double charges.', {
+        concepts: ['idempotency'],
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toContain('idempotency');
+    expect(
+      reframeRequest('Design the backtest without look-ahead bias.', {
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toContain('data-leakage');
+    expect(
       reframeRequest('No freshness SLA alerts fire when the nightly load fails.').recommendedTerms.map((t) => t.slug),
     ).toContain('freshness-sla');
     expect(
@@ -355,14 +394,27 @@ describe('reframeRequest', () => {
     }).recommendedTerms.map((t) => t.slug);
     expect(howInstead).toContain('keyset-cursor-pagination');
     expect(howInstead).not.toContain('floating-point-vs-numeric-money');
-    expect(
-      reframeRequest('The maintenance window is out of scope.', {
-        concepts: ['list virtualization'],
-      }).recommendedTerms.map((t) => t.slug),
-    ).toEqual(['virtualized-list-windowing']);
+    for (const unrelatedScope of [
+      'The maintenance window is out of scope.',
+      'The browser window is out of scope.',
+      'The browser is out of scope. The maintenance window is out of scope.',
+    ]) {
+      expect(
+        reframeRequest(unrelatedScope, {
+          concepts: ['list virtualization'],
+        }).recommendedTerms.map((t) => t.slug),
+        unrelatedScope,
+      ).toEqual(['virtualized-list-windowing']);
+    }
     expect(reframeRequest('isolate widget styles from part of the host page').recommendedTerms.map((t) => t.slug)).toContain(
       'shadow-dom-style-encapsulation',
     );
+    expect(reframeRequest('Review part of the custom CSS and markup for the widget.', { includeCompanions: false }).recommendedTerms).toEqual([]);
+    expect(
+      reframeRequest('Review part of the custom CSS and markup for the widget. Shadow DOM is out of scope.', {
+        includeCompanions: false,
+      }).recommendedTerms,
+    ).toEqual([]);
 
     // When every supplied concept is negated, generic, or excluded, request-only companion expansion stays intact.
     const allFiltered = reframeRequest('Implement keyset pagination with retries.', {

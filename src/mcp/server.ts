@@ -22,6 +22,7 @@ import {
   closestSlugs,
   groundPrompt,
   isSynthesisMode,
+  parseOptionalBooleanString,
   searchPage,
   splitConceptString,
   termSummary,
@@ -348,12 +349,9 @@ export const PROMPTS: PromptDef[] = [
         }
         concepts = parsed;
       }
-      let includeCompanions: boolean | undefined;
-      if (args.includeCompanions !== undefined && args.includeCompanions.trim()) {
-        const rawComp = args.includeCompanions.trim();
-        if (rawComp !== 'true' && rawComp !== 'false') return { error: '"includeCompanions" must be "true" or "false"' };
-        includeCompanions = rawComp === 'true';
-      }
+      const parsedComp = parseOptionalBooleanString(args.includeCompanions);
+      if (parsedComp === null) return { error: '"includeCompanions" must be "true" or "false"' };
+      const includeCompanions = parsedComp;
       const built = buildSynthesisPrompt(request, { concepts, includeCompanions, context, mode, origin });
       return { description: `Grounded ${built.label} rewrite prompt`, text: built.text };
     },

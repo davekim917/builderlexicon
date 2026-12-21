@@ -409,6 +409,16 @@ export function validateConceptList(items: readonly unknown[]): string[] | null 
   return out;
 }
 
+/** Parse an optional `"true"` / `"false"` query or prompt parameter; returns `undefined` when omitted/blank and `null` when invalid. */
+export function parseOptionalBooleanString(raw: string | null | undefined): boolean | undefined | null {
+  if (raw === null || raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (trimmed === 'true') return true;
+  if (trimmed === 'false') return false;
+  return null;
+}
+
 /**
  * Everyday English or cross-domain single-word stems that appear in legacy triggerPhrases (e.g.
  * "reporting", "totals", "range", "model", "history", "experiment", "mobile", "postgres", "delta").
@@ -598,15 +608,12 @@ const EXPLICIT_OUT_OF_SCOPE_RE =
   /\b(?:(?:we|i|this|project|app|system|scope)(?:\s+(?:are|am|is)|['’](?:re|m|s))?\s+(?:not|aren['’]?t|isn['’]?t)\s+(?:building|needing|forecasting|modeling)\b|no\s+need\s+for\b|(?:we|i|you)\s+don['’]?t\s+need\b|doesn['’]?t\s+need\b|out\s+of\s+scope\b|not\s+interested\s+in\b)/i;
 const ANAPHORIC_OUT_OF_SCOPE_RE = /\b(?:it|that|this)(?:\s+is|['’]s)\s+out\s+of\s+scope\b/i;
 const DIRECTIVE_PROHIBITION_RE =
-  /^(?:(?:and|but|also)\s+)?(?:please\s+)?(?:(?:do\s+not|don['’]?t|never|must\s+not)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)\b|avoid\s+using\b|(?:we|i|you)\s+(?:must\s+not|should\s+not|shouldn['’]?t|will\s+not|won['’]?t)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)\b|(?:we|i|you)(?:\s+(?:are|am)|['’](?:re|m))\s+not\s+(?:using|including|supporting|implementing)\b)/i;
-const STANDALONE_NO_DIRECTIVE_RE = /^(?:please\s+)?no\s+(?!need\s+for\b|one\b|body\b|longer\b|matter\b|idea\b|doubt\b|wonder\b)[a-z]/i;
-const FINITE_CLAUSE_PREDICATE_RE =
-  /\b(?:is|are|was|were|be|been|being|has|have|had|do|does|did|can|could|will|would|shall|should|may|might|must|isn['’]?t|aren['’]?t|wasn['’]?t|weren['’]?t|hasn['’]?t|haven['’]?t|hadn['’]?t|doesn['’]?t|don['’]?t|didn['’]?t|won['’]?t|can['’]?t|couldn['’]?t|shouldn['’]?t|when|whenever|if|after|until|while|so|because|since|that|which|who|where|by|from|on|in|at|into|during|fire|fires|fired|happen|happens|happened|work|works|worked|run|runs|ran|arrive|arrives|arrived|exist|exists|existed|match|matches|matched|show|shows|showed|load|loads|loaded|fail|fails|failed|send|sends|sent|return|returns|returned|emit|emits|emitted|trigger|triggers|triggered|appear|appears|appeared)\b/i;
-const TRAILING_DIRECTIVE_NEGATION_RE = /^(?:(?:and|but|or)\s+)?(?:not|no(?!\s+need\s+for\b)|never|without|with\s+no)\b/i;
+  /^(?:(?:and|but|also)\s+)?(?:please\s+)?(?:(?:do\s+not|don['’]?t|never|must\s+not)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)\b|avoid\s+using\b|(?:we|i|you)\s+(?:must\s+not|should\s+not|shouldn['’]?t|will\s+not|won['’]?t)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)\b)/i;
+const TRAILING_DIRECTIVE_NOT_RE = /^(?:(?:and|but|or)\s+)?(?:not|never)\b(?!\s+only\b)/i;
 const DIRECTIVE_NEGATION_HINT_RE =
-  /\b(?:do\s+not|don['’]?t|never|must\s+not|should\s+not|shouldn['’]?t|won['’]?t|will\s+not|avoid\s+using|without|not|no)\b/i;
+  /\b(?:do\s+not|don['’]?t|never|must\s+not|should\s+not|shouldn['’]?t|won['’]?t|will\s+not|avoid\s+using|not)\b/i;
 const EXCLUDED_BOILERPLATE_RE =
-  /\b(?:out\s+of\s+scope|no\s+need\s+for|not\s+interested\s+in|avoid\s+using|(?:do\s+not|don['’]?t|never|must\s+not|should\s+not|shouldn['’]?t|won['’]?t|will\s+not)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)|(?:are|am|is|aren['’]?t|isn['’]?t)\s+(?:not\s+)?(?:building|needing|forecasting|modeling|using|including|supporting|implementing))\b/gi;
+  /\b(?:out\s+of\s+scope|no\s+need\s+for|not\s+interested\s+in|avoid\s+using|(?:do\s+not|don['’]?t|never|must\s+not|should\s+not|shouldn['’]?t|won['’]?t|will\s+not)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)|(?:are|am|is|aren['’]?t|isn['’]?t)\s+(?:not\s+)?(?:building|needing|forecasting|modeling))\b/gi;
 const EXISTENTIAL_NO_RE = /\bthere(?:\s+(?:is|are|was|were)|['’]s)\s+no\b/i;
 const BREAKOUT_SCOPE_EXCLUSION = new RegExp(`(?:${EXISTENTIAL_NO_RE.source}|${EXPLICIT_OUT_OF_SCOPE_RE.source})`, 'i');
 const EXISTENTIAL_CAUSAL_RE = /\b(?:so(?!\s+far\b)|because|causing|causes?|resulting\s+in|leading\s+to)\b/i;
@@ -615,6 +622,8 @@ const AFFIRMATIVE_AND_TAIL_RE =
   /\s+\band\b\s+(?!(?:no|not|never|neither|nor)\b)(?=(?:add|build|use|implement|create|write|fix|keep|handle|support|enable|make|enforce|require|we|i)\b|\S+(?:\s+\S+){4,})/i;
 const SUBCLAUSE_RESCUE_SPLIT =
   /(?:\s+\b(?:but|while|however|whereas)\b\s+|,?\s+\bbecause\b\s+(?=.*\b(?:out\s+of\s+scope|no\s+need\s+for|don['’]?t\s+need|doesn['’]?t\s+need|not\s+(?:building|needing|forecasting|modeling|interested\s+in))\b))/i;
+const DIRECTIVE_COMMA_OUT_OF_SCOPE_SPLIT =
+  /,(?=\s+(?!(?:including|such\s+as|like|e\.g\.|i\.e\.|especially|namely|or|nor)\b)[^,]*\b(?:out\s+of\s+scope|no\s+need\s+for|don['’]?t\s+need|doesn['’]?t\s+need|not\s+(?:building|needing|forecasting|modeling|interested\s+in))\b)/i;
 const DIRECTIVE_CONTRAST_RE =
   /(?:^(?:(?:and|but|then|so|or)\s+)?|\b(?:we|i|let['’]s|please|should|must|could\s+you|can\s+you|would\s+you)\s+)(?:implement|build|use|add|create|write|design|prefer|choose|switch|migrate|want|focus|stick|go\s+with)\b/i;
 const QUESTION_DIAGNOSTIC_RE = /^\s*(?:why|how\s+come)\b/i;
@@ -622,22 +631,20 @@ const QUESTION_DIAGNOSTIC_RE = /^\s*(?:why|how\s+come)\b/i;
 /**
  * Partition request clauses into:
  * - `curatedText`: clauses eligible for curated phrases/aliases/synonyms (excludes explicit out-of-scope
- *   declarations, direct negative directives, and leading/directive contrasts, while preserving existential
- *   and declarative bug reports like "There is no idempotency key; ..." or "No date spine, so ...").
+ *   declarations, imperative verb prohibitions, and leading/directive contrasts, while leaving bare `No ...`,
+ *   `without ...`, and existential/declarative bug reports intact).
  * - `breakoutText`: clauses eligible for fuzzy BM25F breakout and generic triggers (additionally excludes bare existential "There is no X").
- * - `excludedText`: clauses explicitly declared out of scope, prohibited, or rejected by leading/directive contrast.
+ * - `excludedClauses`: individual clauses explicitly declared out of scope, prohibited via imperative build verbs, or rejected by leading/directive contrast.
  */
-function partitionRequestPolarity(request: string): { curatedText: string; breakoutText: string; excludedText: string } {
+function partitionRequestPolarity(request: string): { curatedText: string; breakoutText: string; excludedClauses: string[] } {
   if (!BREAKOUT_SCOPE_EXCLUSION.test(request) && !CONTRAST_SPLIT.test(request) && !DIRECTIVE_NEGATION_HINT_RE.test(request)) {
-    return { curatedText: request, breakoutText: request, excludedText: '' };
+    return { curatedText: request, breakoutText: request, excludedClauses: [] };
   }
   const clauses = splitClauses(request);
   const anaphoricOutSentences = new Set<number>();
   const questionSentences = new Set<number>();
-  const sentenceClauseCounts = new Map<number, number>();
   let seenSentence = -1;
   for (const c of clauses) {
-    sentenceClauseCounts.set(c.sentenceIdx, (sentenceClauseCounts.get(c.sentenceIdx) ?? 0) + 1);
     if (c.sentenceIdx !== seenSentence) {
       seenSentence = c.sentenceIdx;
       if (QUESTION_DIAGNOSTIC_RE.test(c.lower)) questionSentences.add(c.sentenceIdx);
@@ -650,19 +657,12 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
   const directiveSentences = new Set<number>();
   let prevBreakoutExcludedSentence = -1;
   let prevExplicitOutSentence = -1;
-  const isStandaloneVerblessNo = (lowerPart: string) => {
-    if (!STANDALONE_NO_DIRECTIVE_RE.test(lowerPart) || FINITE_CLAUSE_PREDICATE_RE.test(lowerPart)) return false;
-    const words = lowerPart.replace(/^please\s+/, '').match(/[a-z0-9_-]+/g);
-    return Boolean(words && words.length >= 2 && words.length <= 4);
-  };
-  const isProhibitedPart = (lowerPart: string, allowVerblessNo: boolean) =>
-    DIRECTIVE_PROHIBITION_RE.test(lowerPart) || (allowVerblessNo && isStandaloneVerblessNo(lowerPart));
+  const isProhibitedPart = (lowerPart: string) => DIRECTIVE_PROHIBITION_RE.test(lowerPart) && !EXISTENTIAL_CAUSAL_RE.test(lowerPart);
 
   for (let i = 0; i < clauses.length; i++) {
     const c = clauses[i];
     const prevSameSentence = i > 0 && clauses[i - 1].sentenceIdx === c.sentenceIdx ? clauses[i - 1] : undefined;
     const isSentenceStart = !prevSameSentence;
-    const isSingleClauseSentence = (sentenceClauseCounts.get(c.sentenceIdx) ?? 0) === 1;
     const isQuestionSentence = questionSentences.has(c.sentenceIdx);
     if (c.negatedByContrast) {
       const isLeadingContrast = isSentenceStart;
@@ -687,7 +687,7 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
       !isQuestionSentence &&
       !c.precededByProhibition &&
       directiveSentences.has(c.sentenceIdx) &&
-      TRAILING_DIRECTIVE_NEGATION_RE.test(cleanLower)
+      TRAILING_DIRECTIVE_NOT_RE.test(cleanLower)
     ) {
       prevBreakoutExcludedSentence = c.sentenceIdx;
       prevExplicitOutSentence = c.sentenceIdx;
@@ -697,7 +697,7 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
           const trimmed = part.trim();
           const lower = trimmed.toLowerCase().replace(/^[,;\s]+/, '');
           if (!trimmed) return;
-          if (pIdx === 0 || TRAILING_DIRECTIVE_NEGATION_RE.test(lower) || BREAKOUT_SCOPE_EXCLUSION.test(lower) || isProhibitedPart(lower, false)) {
+          if (pIdx === 0 || TRAILING_DIRECTIVE_NOT_RE.test(lower) || BREAKOUT_SCOPE_EXCLUSION.test(lower) || isProhibitedPart(lower)) {
             excluded.push(trimmed);
           } else {
             curatedKept.push(trimmed);
@@ -710,7 +710,7 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
       continue;
     }
 
-    const hasDirectProhibition = !isQuestionSentence && isProhibitedPart(cleanLower, isSentenceStart && isSingleClauseSentence);
+    const hasDirectProhibition = !isQuestionSentence && isProhibitedPart(cleanLower);
     if (!BREAKOUT_SCOPE_EXCLUSION.test(c.lower) && !hasDirectProhibition) {
       prevBreakoutExcludedSentence = -1;
       prevExplicitOutSentence = -1;
@@ -733,23 +733,29 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
     }
     prevBreakoutExcludedSentence = c.sentenceIdx;
 
-    const parts = EXISTENTIAL_NO_RE.test(c.lower)
+    let parts = EXISTENTIAL_NO_RE.test(c.lower)
       ? c.raw.split(SUBCLAUSE_RESCUE_SPLIT).flatMap((p) => p.split(AFFIRMATIVE_AND_TAIL_RE))
       : c.raw.split(SUBCLAUSE_RESCUE_SPLIT);
+    if (!isQuestionSentence && !PROHIBITION_PREFIX.test(cleanLower) && DIRECTIVE_CONTRAST_RE.test(cleanLower)) {
+      parts = parts.flatMap((p) => p.split(DIRECTIVE_COMMA_OUT_OF_SCOPE_SPLIT));
+    }
     if (parts.length > 1) {
+      let prevPartExplicitOut = prevExplicitOutSentence === c.sentenceIdx;
       for (const part of parts) {
         const trimmed = part.trim();
         const lower = trimmed.toLowerCase().replace(/^[,;\s]+/, '');
         if (!trimmed) continue;
-        const partExplicitOut =
-          isSentenceAnaphoricOut || EXPLICIT_OUT_OF_SCOPE_RE.test(lower) || isProhibitedPart(lower, false);
-        if (partExplicitOut || (clauseExplicitOut && LEADING_NEGATED_PART_RE.test(lower))) {
+        const partExplicitOut = isSentenceAnaphoricOut || EXPLICIT_OUT_OF_SCOPE_RE.test(lower) || isProhibitedPart(lower);
+        if (partExplicitOut || (prevPartExplicitOut && LEADING_NEGATED_PART_RE.test(lower))) {
+          prevPartExplicitOut = true;
           prevExplicitOutSentence = c.sentenceIdx;
           excluded.push(trimmed);
-        } else if (EXISTENTIAL_NO_RE.test(lower) || LEADING_NEGATED_PART_RE.test(lower)) {
+        } else if (EXISTENTIAL_NO_RE.test(lower)) {
+          prevPartExplicitOut = false;
           curatedKept.push(trimmed);
           if (EXISTENTIAL_CAUSAL_RE.test(lower)) breakoutKept.push(trimmed);
         } else {
+          prevPartExplicitOut = false;
           if (!isQuestionSentence && !PROHIBITION_PREFIX.test(lower) && DIRECTIVE_CONTRAST_RE.test(lower)) {
             directiveSentences.add(c.sentenceIdx);
           }
@@ -767,7 +773,7 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
   return {
     curatedText: curatedKept.join('. '),
     breakoutText: breakoutKept.join('. '),
-    excludedText: excluded.join('. '),
+    excludedClauses: excluded,
   };
 }
 
@@ -861,7 +867,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     return tokenSeq.length > 0 && containsPhrase(tokenSeq, p.seq);
   };
 
-  const { curatedText, breakoutText, excludedText } = partitionRequestPolarity(request);
+  const { curatedText, breakoutText, excludedClauses } = partitionRequestPolarity(request);
   const seq = tokens(curatedText).map(resolveToken);
   const breakoutSeq = breakoutText === curatedText ? seq : tokens(breakoutText).map(resolveToken);
   const bmTokens = buildBmTokens(curatedText);
@@ -909,8 +915,26 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
   if (breakoutTokens.length >= BREAKOUT_MIN_TOKENS && breakoutBm.size > 0) {
     const docAcronymGuards = getDocAcronymGuards();
     const docSyntaxGuards = getDocSyntaxGuards();
+    let effectiveBreakoutBm = breakoutBm;
+    for (const [sDoc, sGuards] of docSyntaxGuards) {
+      if (!effectiveBreakoutBm.has(sDoc)) continue;
+      const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(sDoc);
+      const needsDiscount = breakoutTokens.some(({ tok }) => {
+        const sg = sGuards.get(tok);
+        return Boolean(sg && !sg.test(breakoutText) && !nonSyntaxStems?.has(tok));
+      });
+      if (!needsDiscount) continue;
+      if (effectiveBreakoutBm === breakoutBm) effectiveBreakoutBm = new Map(breakoutBm);
+      const filteredTokens = breakoutTokens.filter(({ tok }) => {
+        const sg = sGuards.get(tok);
+        return !(sg && !sg.test(breakoutText) && !nonSyntaxStems?.has(tok));
+      });
+      const rescored = filteredTokens.length ? bm25f(idx, filteredTokens, (d) => d === sDoc).get(sDoc) : undefined;
+      if (rescored) effectiveBreakoutBm.set(sDoc, rescored);
+      else effectiveBreakoutBm.delete(sDoc);
+    }
     const top5: Array<{ doc: number; score: number }> = [];
-    for (const [doc, v] of breakoutBm) {
+    for (const [doc, v] of effectiveBreakoutBm) {
       if (top5.length < 5 || v.score > top5[top5.length - 1].score || (v.score === top5[top5.length - 1].score && doc < top5[top5.length - 1].doc)) {
         top5.push({ doc, score: v.score });
         top5.sort((a, b) => b.score - a.score || a.doc - b.doc);
@@ -924,7 +948,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
       if (score < BREAKOUT_MIN_SCORE) break;
       const x = scored[doc];
       if (x.strongHit) continue;
-      const v = breakoutBm.get(doc)!;
+      const v = effectiveBreakoutBm.get(doc)!;
       if ((v.fieldMask & BM25_IDENTITY_FIELD_MASK) === 0 || (v.fieldMask & BM25_SIGNAL_FIELD_MASK) === 0) continue;
       if (bm25MatchedCount(v) < BREAKOUT_MIN_TOKENS) continue;
       const peaksOverPack =
@@ -932,8 +956,6 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         (fifth > 0 && score >= fifth * BREAKOUT_FIFTH_RATIO);
       if (!peaksOverPack) continue;
       const selfGuards = docAcronymGuards.get(doc);
-      const selfSyntaxGuards = docSyntaxGuards.get(doc);
-      const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(doc);
       let blockedSelfGuard = false;
       let validIdentityHits = 0;
       let idfSum = 0;
@@ -947,10 +969,6 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         if (guard && !matchesAcronymGuard(breakoutText, guard)) {
           blockedSelfGuard = true;
           break;
-        }
-        const sGuard = selfSyntaxGuards?.get(tok);
-        if (sGuard && !sGuard.test(breakoutText) && !nonSyntaxStems?.has(tok)) {
-          continue;
         }
         if (bit ? Boolean(v.identityWordMask & bit) : Boolean(v.extraIdentityWords?.has(i))) {
           validIdentityHits++;
@@ -970,7 +988,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
   // Compute document-level request exclusions once affirmed request scoring and breakout settle,
   // enforcing eligibility across concept slots, generic corroboration, and companion expansion.
   let excludedDocs: Set<number> | null = null;
-  if (excludedText) {
+  if (excludedClauses.length > 0) {
     const docAcronymGuards = getDocAcronymGuards();
     const docSyntaxGuards = getDocSyntaxGuards();
     excludedDocs = new Set<number>();
@@ -979,44 +997,49 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
       if (scored[doc].strongHit) affirmedQualifiedDocs.add(doc);
     }
 
-    const excludedSeq = tokens(excludedText).map(resolveToken);
-    for (const p of collectCandidatePhrases(excludedSeq)) {
-      if (affirmedQualifiedDocs.has(p.doc)) continue;
-      if (p.isGeneric) {
-        if (p.kind === 0 || !new RegExp(`\\b${escapeRegex(p.phrase)}\\b`, 'i').test(excludedText)) continue;
-      }
-      if (phraseMatches(p, excludedText, excludedSeq)) excludedDocs.add(p.doc);
-    }
-    for (const [doc] of excludedSeq.length ? synonymHits(idx, excludedSeq) : new Map<number, string>()) {
-      if (!affirmedQualifiedDocs.has(doc)) excludedDocs.add(doc);
-    }
-    const cleanedExcludedBmText = excludedText.replace(EXCLUDED_BOILERPLATE_RE, ' ');
-    const excludedTokens = buildBmTokens(cleanedExcludedBmText);
-    const excludedBm = excludedTokens.length ? bm25f(idx, excludedTokens) : new Map();
-    for (const [doc, exB] of excludedBm) {
-      if (affirmedQualifiedDocs.has(doc) || excludedDocs.has(doc)) continue;
-      if ((exB.fieldMask & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) === 0) continue;
-      if (bm25MatchedCount(exB) < 2) continue;
-      const selfGuards = docAcronymGuards.get(doc);
-      const selfSyntaxGuards = docSyntaxGuards.get(doc);
-      const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(doc);
-      let validHits = 0;
-      let blocked = false;
-      for (let i = 0; i < excludedTokens.length; i++) {
-        const bit = i < 30 ? 1 << i : 0;
-        const hit = bit ? Boolean(exB.wordMask & bit) : Boolean(exB.extraWords?.has(i));
-        if (!hit) continue;
-        const { tok } = excludedTokens[i];
-        const aGuard = selfGuards?.get(tok);
-        if (aGuard && !matchesAcronymGuard(excludedText, aGuard)) {
-          blocked = true;
-          break;
+    for (const exClause of excludedClauses) {
+      const excludedSeq = tokens(exClause).map(resolveToken);
+      for (const p of collectCandidatePhrases(excludedSeq)) {
+        if (affirmedQualifiedDocs.has(p.doc)) continue;
+        if (p.isGeneric) {
+          if (p.kind === 0 || !new RegExp(`\\b${escapeRegex(p.phrase)}\\b`, 'i').test(exClause)) continue;
         }
-        const sGuard = selfSyntaxGuards?.get(tok);
-        if (sGuard && !sGuard.test(excludedText) && !nonSyntaxStems?.has(tok)) continue;
-        validHits++;
+        if (phraseMatches(p, exClause, excludedSeq)) excludedDocs.add(p.doc);
       }
-      if (!blocked && validHits >= 2) excludedDocs.add(doc);
+      for (const [doc] of excludedSeq.length ? synonymHits(idx, excludedSeq) : new Map<number, string>()) {
+        if (!affirmedQualifiedDocs.has(doc)) excludedDocs.add(doc);
+      }
+      const cleanedExcludedBmText = exClause.replace(EXCLUDED_BOILERPLATE_RE, ' ');
+      const excludedTokens = buildBmTokens(cleanedExcludedBmText);
+      const excludedBm = excludedTokens.length ? bm25f(idx, excludedTokens) : new Map();
+      for (const [doc, exB] of excludedBm) {
+        if (affirmedQualifiedDocs.has(doc) || excludedDocs.has(doc)) continue;
+        if ((exB.fieldMask & BM25_IDENTITY_FIELD_MASK) === 0) continue;
+        if (bm25MatchedCount(exB) < 2) continue;
+        const selfGuards = docAcronymGuards.get(doc);
+        const selfSyntaxGuards = docSyntaxGuards.get(doc);
+        const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(doc);
+        let validHits = 0;
+        let nonGenericIdentityHits = 0;
+        let blocked = false;
+        for (let i = 0; i < excludedTokens.length; i++) {
+          const bit = i < 30 ? 1 << i : 0;
+          const hit = bit ? Boolean(exB.wordMask & bit) : Boolean(exB.extraWords?.has(i));
+          if (!hit) continue;
+          const { tok } = excludedTokens[i];
+          const aGuard = selfGuards?.get(tok);
+          if (aGuard && !matchesAcronymGuard(exClause, aGuard)) {
+            blocked = true;
+            break;
+          }
+          const sGuard = selfSyntaxGuards?.get(tok);
+          if (sGuard && !sGuard.test(exClause) && !nonSyntaxStems?.has(tok)) continue;
+          validHits++;
+          const isIdHit = bit ? Boolean(exB.identityWordMask & bit) : Boolean(exB.extraIdentityWords?.has(i));
+          if (isIdHit && !GENERIC_SINGLE_WORD_TRIGGERS.has(tok)) nonGenericIdentityHits++;
+        }
+        if (!blocked && validHits >= 2 && nonGenericIdentityHits >= 1) excludedDocs.add(doc);
+      }
     }
   }
 
@@ -1051,7 +1074,38 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
           continue;
         }
         const cContextText = breakoutText ? `${affirmedConcept} ${breakoutText}` : affirmedConcept;
-        const hits = searchIndex(idx, affirmedConcept, { prefixLast: false, names });
+        const rawHits = searchIndex(idx, affirmedConcept, { prefixLast: false, names });
+        let hits = rawHits;
+        let sanitizedHits: typeof rawHits | null = null;
+        for (const h of rawHits) {
+          const sGuards = docSyntaxGuards.get(h.doc);
+          if (!sGuards) continue;
+          const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(h.doc);
+          const hasInvalidSyntaxStem = pq.words.some((w) => {
+            const tok = resolveToken(w);
+            const sg = sGuards.get(tok);
+            return Boolean(sg && !sg.test(affirmedConcept) && !nonSyntaxStems?.has(tok));
+          });
+          if (!hasInvalidSyntaxStem) continue;
+          if (!sanitizedHits) sanitizedHits = [...rawHits];
+          const keptWords = pq.words.filter((w) => {
+            const tok = resolveToken(w);
+            const sg = sGuards.get(tok);
+            return !(sg && !sg.test(affirmedConcept) && !nonSyntaxStems?.has(tok));
+          });
+          const cleanHit = keptWords.length
+            ? searchIndex(idx, keptWords.join(' '), { prefixLast: false, names }).find((ch) => ch.doc === h.doc && !ch.fuzzy)
+            : undefined;
+          const pos = sanitizedHits.findIndex((sh) => sh.doc === h.doc);
+          if (pos >= 0) {
+            if (cleanHit) sanitizedHits[pos] = cleanHit;
+            else sanitizedHits.splice(pos, 1);
+          }
+        }
+        if (sanitizedHits) {
+          sanitizedHits.sort((a, b) => b.score - a.score || a.doc - b.doc);
+          hits = sanitizedHits;
+        }
         const searchScoreByDoc = new Map<number, number>();
         for (const h of hits) {
           if (!h.fuzzy) searchScoreByDoc.set(h.doc, h.score);
@@ -1558,7 +1612,7 @@ const NEGATION =
 const SIGNATURE_NEGATION =
   /\b(not|never|avoid|avoids|avoiding|don['’]?t|do not|doesn['’]?t|does not|no longer|without using)\b/i;
 
-const splitSentences = (text: string) => text.split(/(?<=[.!?;\n])\s+/);
+const splitSentences = (text: string) => text.split(/(?:\r?\n+|(?<=[.!?;])\s+)/);
 const CONTRAST_SPLIT = /\b(?:instead of|rather than)\b/i;
 const CLAUSE_SPLIT =
   /(?=\b(?:and|but|while|whereas)\s+(?:(?:please\s+)?(?:do\s+not|does\s+not|did\s+not|must\s+not|should\s+not|shouldn['’]?t|no|not|never|without|lack|lacks|lacking|missing|avoid|avoids|avoiding|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will\s+not|haven['’]?t|hasn['’]?t|aren['’]?t|isn['’]?t)|(?:(?:we|i|you|let['’]s|please)\s+)?(?:use|using|build|building|implement|implementing|add|adding|create|creating|write|writing|design|prefer|choose|switch|migrate|keep|enforce|require|handle|support|enable|make)|we|it|they|i|pre-?aggregat\w*)\b|\bso\s+(?:that\s+)?(?:(?:[a-z0-9_-]+\s+){0,2})(?:no|not|never|do\s+not|does\s+not|don['’]?t|doesn['’]?t|won['’]?t|will\s+not|no\s+longer)\b|\bto\s+avoid\b|\b(?:without|lacking|with\s+no)\b|,\s+(?:(?:please\s+)?(?:no|not|never|without|lack|lacks|lacking|missing|avoid\s+using|do\s+not|does\s+not|did\s+not|must\s+not|should\s+not|shouldn['’]?t|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|will\s+not)|(?:(?:and|but|so|then)\s+)?(?:(?:we|i|you|let['’]s|please)\s+)?(?:use|using|build|implement|add|create|write|design|prefer|choose|switch|migrate|keep|enforce|require|handle|support|enable|make))\b)/i;
@@ -1575,6 +1629,8 @@ const PROHIBITION_PREFIX = /\b(never|don['’]?t|do not|must not|cannot|can't|av
 
 const POSITIVE_COMMA_RESUME =
   /,\s+(?=(?:we|it|they|i|our|the|this|outputting|using|with|which|while|enforce|enforcing|emit|emitting|handle|handling|keep|keeping|preserve|preserving|route|routing|add|adding|require|requiring)\b|and\s+(?:we|use|using|handle|handling|emit|emitting|enforce|enforcing|preserve|preserving|route|routing|add|adding)\b)/i;
+const POSITIVE_CONJUNCTION_RESUME =
+  /\s+(?=\b(?:and|but|while|whereas)\s+(?:(?:we|i|you|let['’]s|please)\s+)?(?:use|using|build|building|implement|implementing|add|adding|create|creating|write|writing|design|prefer|choose|switch|migrate|keep|enforce|require|handle|support|enable|make)\b)/i;
 
 interface Clause {
   raw: string;
@@ -1609,14 +1665,27 @@ function splitClauses(rawText: string): Clause[] {
         pushSubClauses(p, currentSentence);
         return;
       }
-      // "Instead of A, B, or C, we use D" or "X rather than Y, enforce Z": resume positive polarity
-      // at the comma starting a new subject/verb clause (falling back to the first comma only on
-      // leading "Instead of X, Y" with no subject/verb cue).
-      const resumeIdx = p.search(POSITIVE_COMMA_RESUME);
-      const commaIdx = resumeIdx >= 0 ? resumeIdx : contrastParts[0].trim() === '' ? p.indexOf(',') : -1;
-      if (commaIdx >= 0) {
-        const negHead = p.slice(0, commaIdx).trim();
-        const posTail = p.slice(commaIdx + 1).trim();
+      // "Instead of A, B, or C, we use D", "X rather than Y, enforce Z", or "Use A instead of B and implement C":
+      // resume positive polarity at the earliest subject/verb comma or affirmative directive conjunction.
+      const commaResumeIdx = p.search(POSITIVE_COMMA_RESUME);
+      const conjResumeIdx = p.search(POSITIVE_CONJUNCTION_RESUME);
+      let splitIdx = -1;
+      let skipComma = false;
+      if (commaResumeIdx >= 0 && (conjResumeIdx < 0 || commaResumeIdx <= conjResumeIdx)) {
+        splitIdx = commaResumeIdx;
+        skipComma = true;
+      } else if (conjResumeIdx >= 0) {
+        splitIdx = conjResumeIdx;
+      } else if (contrastParts[0].trim() === '') {
+        const firstComma = p.indexOf(',');
+        if (firstComma >= 0) {
+          splitIdx = firstComma;
+          skipComma = true;
+        }
+      }
+      if (splitIdx >= 0) {
+        const negHead = p.slice(0, splitIdx).trim();
+        const posTail = p.slice(skipComma ? splitIdx + 1 : splitIdx).trim();
         if (negHead) out.push({ raw: negHead, lower: negHead.toLowerCase(), sentenceIdx: currentSentence, negatedByContrast: true, precededByProhibition: false });
         if (posTail) pushSubClauses(posTail, currentSentence);
         return;
