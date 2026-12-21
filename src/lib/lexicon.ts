@@ -18,6 +18,7 @@ type PhraseEntry = { doc: number; kind: 0 | 1; seq: string[]; phrase: string; ac
 let cachedIndex: ReturnType<typeof hydrateIndex<ServerIndex>> | undefined;
 let cachedNames: ReturnType<typeof namesFor> | undefined;
 let cachedPhrases: PhraseEntry[] | undefined;
+let cachedDocAcronymGuards: Map<number, Map<string, PhraseEntry>> | undefined;
 
 /** Short English words / code identifiers that collide with uppercase acronyms (DiD, LATE, STR, ATE, MinT, LoAF, etc.). */
 const AMBIGUOUS_SHORT_ACRONYMS = new Set(['did', 'late', 'ate', 'str', 'iv', 'dd', 'mint', 'cup', 'ped', 'rop', 'loaf']);
@@ -82,6 +83,30 @@ function getPhrases(): PhraseEntry[] {
     const guard = kind === 1 ? acronymGuard(phrase, seq.length) : undefined;
     return { doc, kind, seq, phrase, ...(guard ?? {}) };
   }));
+}
+
+function getDocAcronymGuards(): Map<number, Map<string, PhraseEntry>> {
+  if (!cachedDocAcronymGuards) {
+    cachedDocAcronymGuards = new Map();
+    for (const p of getPhrases()) {
+      if (!p.acronymRe || p.seq.length !== 1) continue;
+      let byTok = cachedDocAcronymGuards.get(p.doc);
+      if (!byTok) {
+        byTok = new Map();
+        cachedDocAcronymGuards.set(p.doc, byTok);
+      }
+      const key = p.seq[0];
+      const prev = byTok.get(key);
+      if (
+        !prev ||
+        (!prev.contextCueRe && p.contextCueRe) ||
+        (Boolean(prev.contextCueRe) === Boolean(p.contextCueRe) && p.acronymRe.source.length > (prev.acronymRe?.source.length ?? 0))
+      ) {
+        byTok.set(key, p);
+      }
+    }
+  }
+  return cachedDocAcronymGuards;
 }
 
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
@@ -257,10 +282,10 @@ const W_COMPANION = 1.5;
 const DOMAIN_DIVERSITY = 0.8;
 
 /**
- * Everyday English single-word stems that appear in legacy triggerPhrases (e.g. "yesterday", "late",
- * "planning", "safe", "step"). On their own they fire on off-domain prompts; require at least one
- * non-generic domain hit in the request AND >= 2 distinct BM25F query-token matches on the term
- * before a generic-only trigger can qualify it.
+ * Everyday English or cross-domain single-word stems that appear in legacy triggerPhrases (e.g.
+ * "reporting", "totals", "range", "model", "history", "experiment", "mobile", "postgres", "delta").
+ * On their own they misfire on unrelated prompts; they never solo-qualify a term and only
+ * corroborate a term that already has strong multi-token domain evidence.
  */
 const GENERIC_SINGLE_WORD_TRIGGERS = new Set(
   [
@@ -283,22 +308,243 @@ const GENERIC_SINGLE_WORD_TRIGGERS = new Set(
     'cart',
     'tv',
     'alert',
+    'alerting',
     'job',
     'loop',
     'stuck',
     'events',
     'payments',
     'cancel',
+    'cancels',
     'upgrade',
     'downgrade',
+    'model',
+    'report',
+    'reporting',
+    'metric',
+    'metrics',
+    'revenue',
+    'feature',
+    'features',
+    'total',
+    'totals',
+    'log',
+    'logs',
+    'score',
+    'scoring',
+    'estimate',
+    'latency',
+    'memory',
+    'quality',
+    'action',
+    'actions',
+    'delete',
+    'deletes',
+    'contract',
+    'judge',
+    'demand',
+    'experiment',
+    'security',
+    'evaluate',
+    'evaluation',
+    'channel',
+    'channels',
+    'sum',
+    'accuracy',
+    'merge',
+    'validation',
+    'monitor',
+    'monitoring',
+    'predict',
+    'prediction',
+    'scan',
+    'define',
+    'definition',
+    'performance',
+    'range',
+    'snapshot',
+    'parameter',
+    'parameters',
+    'mobile',
+    'append',
+    'inventory',
+    'optimize',
+    'permission',
+    'permissions',
+    'postgres',
+    'integration',
+    'integrations',
+    'delta',
+    'precision',
+    'checkout',
+    'train',
+    'training',
+    'tool',
+    'tools',
+    'dashboard',
+    'dashboards',
+    'join',
+    'joining',
+    'retry',
+    'retries',
+    'distinct',
+    'blended',
+    'segment',
+    'segments',
+    'position',
+    'positioning',
+    'prompt',
+    'desktop',
+    'mysql',
+    'vip',
+    'grade',
+    'grading',
+    'reload',
+    'offline',
+    'reliable',
+    'reliability',
+    'producer',
+    'projection',
+    'projections',
+    'expansion',
+    'polling',
+    'subscription',
+    'webhook',
+    'webhooks',
+    'session',
+    'sessions',
+    'streaming',
+    'scheduler',
+    'threshold',
+    'tokens',
+    'duplicates',
+    'upstream',
+    'pipeline',
+    'cron',
+    'recall',
+    'onboarding',
+    'engagement',
+    'assistant',
+    'runaway',
+    'inflated',
   ].map(stem),
 );
 
 /**
+ * Everyday English 2-3 word idioms in legacy triggerPhrases that appear in casual or unrelated
+ * prose ("come back", "up to date", "customers who", "as of", "too slow", "at risk", "read only",
+ * "one row per"). Treated like generic triggers so they cannot solo-inject off-domain terms.
+ */
+const GENERIC_MULTI_WORD_TRIGGERS = new Set(
+  [
+    'as of',
+    'customers who',
+    'come back',
+    'up to date',
+    'too slow',
+    'at risk',
+    'read only',
+    'one row per',
+  ].map((p) => stemmedSeq(p).join(' ')),
+);
+
+/**
+ * Scope-exclusion filter for fuzzy BM25F breakout and generic-trigger corroboration only.
+ * Curated exact phrases, aliases, and symptom synonyms stay intact on the full request (matching
+ * baseline behavior so bug reports naming a missing safeguard never regress), while fuzzy BM25F
+ * breakout and generic corroboration ignore clauses that explicitly declare something absent,
+ * out of scope, or rejected via a leading/directive contrast.
+ */
+const EXPLICIT_OUT_OF_SCOPE_RE =
+  /\b(?:(?:we|i|this|project|app|system|scope)(?:\s+(?:are|am|is)|['’](?:re|m|s))?\s+(?:not|aren['’]?t|isn['’]?t)\s+(?:building|needing|forecasting|modeling)\b|no\s+need\s+for\b|(?:we|i|you)\s+don['’]?t\s+need\b|doesn['’]?t\s+need\b|out\s+of\s+scope\b|not\s+interested\s+in\b)/i;
+const EXISTENTIAL_NO_RE = /\bthere(?:\s+(?:is|are|was|were)|['’]s)\s+no\b/i;
+const BREAKOUT_SCOPE_EXCLUSION = new RegExp(`(?:${EXISTENTIAL_NO_RE.source}|${EXPLICIT_OUT_OF_SCOPE_RE.source})`, 'i');
+const EXISTENTIAL_CAUSAL_RE = /\b(?:so(?!\s+far\b)|because|causing|causes?|resulting\s+in|leading\s+to)\b/i;
+const LEADING_NEGATED_PART_RE = /^(?:(?:and|or)\s+)?(?:no|not|never|neither|nor)\b/i;
+const AFFIRMATIVE_AND_TAIL_RE =
+  /\s+\band\b\s+(?!(?:no|not|never|neither|nor)\b)(?=(?:add|build|use|implement|create|write|fix|keep|handle|support|enable|make|enforce|require|we|i)\b|\S+(?:\s+\S+){4,})/i;
+const SUBCLAUSE_RESCUE_SPLIT = /\s+\b(?:but|while|however)\b\s+/i;
+const DIRECTIVE_CONTRAST_RE =
+  /(?:^(?:(?:and|but|then|so|or)\s+)?|\b(?:we|i|let['’]s|please|should|must|could\s+you|can\s+you|would\s+you)\s+)(?:implement|build|use|add|create|write|design|prefer|choose|switch|migrate|want|focus|stick|go\s+with)\b/i;
+const QUESTION_DIAGNOSTIC_RE = /^\s*(?:why|how\s+come)\b/i;
+
+/** Return only affirmed clauses for fuzzy BM25F breakout and generic-trigger corroboration. */
+function breakoutAffirmedText(request: string): string {
+  if (!BREAKOUT_SCOPE_EXCLUSION.test(request) && !CONTRAST_SPLIT.test(request)) return request;
+  const clauses = splitClauses(request);
+  const outOfScopeSentences = new Set<number>();
+  for (const c of clauses) {
+    if (EXPLICIT_OUT_OF_SCOPE_RE.test(c.lower)) outOfScopeSentences.add(c.sentenceIdx);
+  }
+  const kept: string[] = [];
+  let prevExcludedSentence = -1;
+  for (let i = 0; i < clauses.length; i++) {
+    const c = clauses[i];
+    if (c.negatedByContrast) {
+      const prevSameSentence = i > 0 && clauses[i - 1].sentenceIdx === c.sentenceIdx ? clauses[i - 1] : undefined;
+      const isLeadingContrast = !prevSameSentence;
+      const isDirectiveContrast = Boolean(
+        prevSameSentence &&
+          !QUESTION_DIAGNOSTIC_RE.test(prevSameSentence.lower) &&
+          DIRECTIVE_CONTRAST_RE.test(prevSameSentence.lower.trim()),
+      );
+      if (isLeadingContrast || isDirectiveContrast) {
+        continue;
+      }
+    }
+    const cleanLower = c.lower.replace(/^[,;\s]+/, '');
+    if (prevExcludedSentence === c.sentenceIdx && LEADING_NEGATED_PART_RE.test(cleanLower)) {
+      continue;
+    }
+    if (!BREAKOUT_SCOPE_EXCLUSION.test(c.lower)) {
+      prevExcludedSentence = -1;
+      kept.push(c.raw);
+      continue;
+    }
+    // Existential "there is no X so Y" / "because ..." without explicit out-of-scope language in the sentence reports a bug, not an exclusion.
+    if (EXISTENTIAL_NO_RE.test(c.lower) && EXISTENTIAL_CAUSAL_RE.test(c.lower) && !outOfScopeSentences.has(c.sentenceIdx)) {
+      prevExcludedSentence = -1;
+      kept.push(c.raw);
+      continue;
+    }
+    prevExcludedSentence = c.sentenceIdx;
+    const parts = EXISTENTIAL_NO_RE.test(c.lower)
+      ? c.raw.split(SUBCLAUSE_RESCUE_SPLIT).flatMap((p) => p.split(AFFIRMATIVE_AND_TAIL_RE))
+      : c.raw.split(SUBCLAUSE_RESCUE_SPLIT);
+    if (parts.length > 1) {
+      for (const part of parts) {
+        const trimmed = part.trim();
+        const lower = trimmed.toLowerCase();
+        if (trimmed && !BREAKOUT_SCOPE_EXCLUSION.test(lower) && !LEADING_NEGATED_PART_RE.test(lower)) {
+          kept.push(trimmed);
+        }
+      }
+    }
+  }
+  return kept.join('. ');
+}
+
+/** BM25F field bitmasks (fields order: term=0, aka=1, trigger=2, short=3, definition=4, anti=5, voice=6). */
+const BM25_IDENTITY_FIELD_MASK = (1 << 0) | (1 << 1); // term | aka
+const BM25_SIGNAL_FIELD_MASK = (1 << 2) | (1 << 3) | (1 << 5); // trigger | short | anti
+
+/** Calibrated thresholds for peakiness-gated BM25F breakout and generic-trigger corroboration. */
+const BREAKOUT_MIN_SCORE = 28; // clears off-domain accidental overlap (max observed ~19 on controls)
+const BREAKOUT_MIN_TOKENS = 4; // requires multi-token semantic convergence, not 1-2 keyword collisions
+const BREAKOUT_MIN_IDF = 17.5; // guards against high-frequency common-word plateaus
+const BREAKOUT_RUNNER_UP_RATIO = 1.2; // rank-1 must peak >= 20% above rank-2 (or stand alone)
+const BREAKOUT_FIFTH_RATIO = 1.45; // top-2 must peak >= 45% above the background pack (rank-5)
+const GENERIC_CORROBORATE_MIN_SCORE = 16; // generic triggers only surface when strongly corroborated
+const GENERIC_CORROBORATE_MIN_TOKENS = 3;
+const MULTI_GENERIC_MIN_SCORE = 8; // >= 2 distinct generic triggers on the same term self-corroborate (e.g. retry + duplicates -> idempotency)
+const MULTI_GENERIC_MIN_TOKENS = 2;
+
+/**
  * Deterministic request → vocabulary mapping. Scores every term with curated trigger phrases
- * (×4), aliases (×3) and the symptom map (×5), adds BM25F relevance over the precompiled index,
- * boosts companions of the top hits, then picks `maxTerms` greedily with a per-domain decay so
- * a cross-domain request gets cross-domain terms. Ties break on catalog order.
+ * (×4), aliases (×3) and the symptom map (×5), adds BM25F relevance over the precompiled index
+ * (with peakiness-gated BM25F breakout for natural symptom prompts that share no exact trigger
+ * substring), boosts companions of the top hits, then picks `maxTerms` greedily with per-domain
+ * decay so a cross-domain request gets cross-domain terms. Ties break on catalog order.
  */
 export function reframeRequest(request: string, opts: { maxTerms?: number; origin?: string } = {}): ReframeResult {
   const maxTerms = Math.min(12, Math.max(3, Math.floor(opts.maxTerms ?? 6)));
@@ -312,44 +558,146 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
     }
     return hit;
   };
+  const buildBmTokens = (text: string) => {
+    const pq = parseQuery(text);
+    const seen = new Set<string>();
+    const out: Array<{ tok: string; surface: string; weight: number; word: number }> = [];
+    for (const w of pq.words) {
+      const tok = resolveToken(w);
+      if (seen.has(tok)) continue;
+      seen.add(tok);
+      out.push({ tok, surface: w, weight: 1, word: out.length });
+    }
+    return out;
+  };
   const seq = tokens(request).map(resolveToken);
-  const q = parseQuery(request);
-  const bmTokens = [...new Set(q.words.map(resolveToken))].map((tok) => ({ tok, weight: 1 }));
-  const bm = bm25f(idx, bmTokens);
-  const syn = synonymHits(idx, seq);
-  const scored = TERMS.map((t, i) => ({ t, i, s: W_BM25 * (bm.get(i)?.score ?? 0), matched: [] as string[], strongHit: false }));
-  for (const p of getPhrases()) {
-    if (p.acronymRe ? !matchesAcronymGuard(request, p) : !containsPhrase(seq, p.seq)) continue;
-    const isGenericSingle = p.kind === 0 && p.seq.length === 1 && GENERIC_SINGLE_WORD_TRIGGERS.has(p.seq[0]);
-    const x = scored[p.doc];
-    x.s += (p.kind === 0 ? W_TRIGGER : W_AKA) * (p.seq.length > 1 ? 1.25 : 1);
-    const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
-    if (!x.matched.includes(label)) x.matched.push(label);
-    if (!isGenericSingle) x.strongHit = true;
-  }
-  for (const [doc, phrase] of syn) {
-    scored[doc].s += W_SYNONYM;
-    if (!scored[doc].matched.includes(phrase)) scored[doc].matched.push(phrase);
-    scored[doc].strongHit = true;
+  const breakoutText = breakoutAffirmedText(request);
+  const breakoutSeq = breakoutText === request ? seq : tokens(breakoutText).map(resolveToken);
+  const bmTokens = buildBmTokens(request);
+  const bm = bmTokens.length ? bm25f(idx, bmTokens) : new Map();
+  const syn = seq.length ? synonymHits(idx, seq) : new Map<number, string>();
+  const scored = TERMS.map((t, i) => ({
+    t,
+    i,
+    s: W_BM25 * (bm.get(i)?.score ?? 0),
+    matched: [] as string[],
+    genericStems: new Set<string>(),
+    curatedHit: false,
+    strongHit: false,
+  }));
+  if (seq.length) {
+    for (const p of getPhrases()) {
+      const isGeneric =
+        p.kind === 0 &&
+        ((p.seq.length === 1 && GENERIC_SINGLE_WORD_TRIGGERS.has(p.seq[0])) ||
+          (p.seq.length > 1 && GENERIC_MULTI_WORD_TRIGGERS.has(p.seq.join(' '))));
+      if (isGeneric) {
+        if (!breakoutSeq.length || !containsPhrase(breakoutSeq, p.seq)) continue;
+      } else if (p.acronymRe ? !matchesAcronymGuard(request, p) : !containsPhrase(seq, p.seq)) {
+        continue;
+      }
+      const x = scored[p.doc];
+      x.s += (p.kind === 0 ? (isGeneric ? W_TRIGGER * 0.5 : W_TRIGGER) : W_AKA) * (p.seq.length > 1 ? 1.25 : 1);
+      const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
+      if (!x.matched.includes(label)) x.matched.push(label);
+      if (isGeneric) {
+        x.genericStems.add(p.seq.join(' '));
+      } else {
+        x.curatedHit = true;
+        x.strongHit = true;
+      }
+    }
+    for (const [doc, phrase] of syn) {
+      scored[doc].s += W_SYNONYM;
+      if (!scored[doc].matched.includes(phrase)) scored[doc].matched.push(phrase);
+      scored[doc].curatedHit = true;
+      scored[doc].strongHit = true;
+    }
   }
 
-  // Only terms with at least one non-generic curated phrase / alias / symptom hit qualify directly;
-  // generic single-word triggers only qualify when the request already has a non-generic domain hit
-  // AND the term matches >= 2 distinct BM25F query tokens.
-  const hasDomainSignal = scored.some((x) => x.strongHit);
-  const qualifies = (x: (typeof scored)[number]) =>
-    x.matched.length > 0 && (x.strongHit || (hasDomainSignal && bm25MatchedCount(bm.get(x.i)) >= 2));
+  // Calibrated BM25F breakout: when natural symptom prose shares no verbatim trigger/synonym
+  // substring, promote a doc ONLY if it spikes cleanly above the uncensored catalog background
+  // on multiple high-IDF affirmed tokens hitting both identity (term/aka) and signal (trigger/short/anti) fields.
+  const breakoutTokens = breakoutText === request ? bmTokens : buildBmTokens(breakoutText);
+  const breakoutBm = breakoutText === request ? bm : breakoutTokens.length ? bm25f(idx, breakoutTokens) : new Map();
+  if (breakoutTokens.length >= BREAKOUT_MIN_TOKENS && breakoutBm.size > 0) {
+    const docAcronymGuards = getDocAcronymGuards();
+    // Track uncensored top-5 BM25F scores in O(N) so lone spikes and clear leaders always see their true baseline.
+    const top5: Array<{ doc: number; score: number }> = [];
+    for (const [doc, v] of breakoutBm) {
+      if (top5.length < 5 || v.score > top5[top5.length - 1].score || (v.score === top5[top5.length - 1].score && doc < top5[top5.length - 1].doc)) {
+        top5.push({ doc, score: v.score });
+        top5.sort((a, b) => b.score - a.score || a.doc - b.doc);
+        if (top5.length > 5) top5.pop();
+      }
+    }
+    const runnerUp = top5[1]?.score ?? 0;
+    const fifth = top5[4]?.score ?? 0;
+    for (let rank = 0; rank < Math.min(2, top5.length); rank++) {
+      const { doc, score } = top5[rank];
+      if (score < BREAKOUT_MIN_SCORE) break;
+      const x = scored[doc];
+      if (x.strongHit) continue;
+      const v = breakoutBm.get(doc)!;
+      if ((v.fieldMask & BM25_IDENTITY_FIELD_MASK) === 0 || (v.fieldMask & BM25_SIGNAL_FIELD_MASK) === 0) continue;
+      if (bm25MatchedCount(v) < BREAKOUT_MIN_TOKENS) continue;
+      const peaksOverPack =
+        (rank === 0 && (runnerUp === 0 || score >= runnerUp * BREAKOUT_RUNNER_UP_RATIO)) ||
+        (fifth > 0 && score >= fifth * BREAKOUT_FIFTH_RATIO);
+      if (!peaksOverPack) continue;
+      const selfGuards = docAcronymGuards.get(doc);
+      let blockedSelfAcronym = false;
+      let idfSum = 0;
+      const hitToks: Array<{ surface: string; idf: number }> = [];
+      for (let i = 0; i < breakoutTokens.length; i++) {
+        const bit = i < 30 ? 1 << i : 0;
+        const hit = bit ? Boolean(v.wordMask & bit) : Boolean(v.extraWords?.has(i));
+        if (!hit) continue;
+        const { tok, surface } = breakoutTokens[i];
+        const guard = selfGuards?.get(tok);
+        if (guard && !matchesAcronymGuard(breakoutText, guard)) {
+          blockedSelfAcronym = true;
+          break;
+        }
+        const idf = Object.hasOwn(idx.idf, tok) ? idx.idf[tok] : 0;
+        idfSum += idf;
+        hitToks.push({ surface, idf });
+      }
+      if (blockedSelfAcronym || idfSum < BREAKOUT_MIN_IDF) continue;
+      hitToks.sort((a, b) => b.idf - a.idf);
+      x.strongHit = true;
+      const label = hitToks.slice(0, 3).map((h) => h.surface).join(' + ');
+      if (label && !x.matched.includes(label)) x.matched.push(label);
+    }
+  }
+
+  // Only terms with at least one non-generic curated phrase / alias / symptom / BM25F-breakout hit
+  // qualify directly; generic-only triggers qualify when either (a) corroborated by a curated domain
+  // signal plus multi-token affirmed BM25F evidence, or (b) >= 2 distinct generic triggers converge
+  // on the same term with affirmed BM25F identity/trigger backing (e.g. "retry" + "duplicates" -> idempotency).
+  const hasCuratedSignal = scored.some((x) => x.curatedHit);
+  const qualifies = (x: (typeof scored)[number]) => {
+    if (!x.matched.length) return false;
+    if (x.strongHit) return true;
+    const b = breakoutBm.get(x.i);
+    const hasIdentityOrTrigger = ((b?.fieldMask ?? 0) & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) !== 0;
+    if (!hasIdentityOrTrigger) return false;
+    const m = bm25MatchedCount(b);
+    const s = b?.score ?? 0;
+    if (x.genericStems.size >= 2 && m >= MULTI_GENERIC_MIN_TOKENS && s >= MULTI_GENERIC_MIN_SCORE) return true;
+    return hasCuratedSignal && m >= GENERIC_CORROBORATE_MIN_TOKENS && s >= GENERIC_CORROBORATE_MIN_SCORE;
+  };
   const primary = scored.filter(qualifies).sort((a, b) => b.s - a.s || a.i - b.i);
   for (const top of primary.slice(0, 3)) {
     if (!top.strongHit) continue;
     for (const c of top.t.companionTerms) {
       const target = scored[termIndex(c)];
       if (!target) continue; // planned companion, not live yet
-      if (target.matched.length && !target.matched[0].startsWith('companion of')) {
+      if (qualifies(target) && target.matched.some((m) => !m.startsWith('companion of'))) {
         target.s += W_COMPANION;
       } else {
-        // A companion-only term ranks just below the term that pulled it in, never above it.
-        if (!target.matched.length) target.matched.push(`companion of ${top.t.slug}`);
+        // A companion-only (or uncorroborated generic-hit) term ranks below the term that pulled it in, never above it.
+        if (!target.matched.some((m) => m.startsWith('companion of'))) target.matched.push(`companion of ${top.t.slug}`);
         target.s = Math.min(target.s + W_COMPANION, top.s * 0.9);
       }
     }
@@ -406,7 +754,7 @@ export function reframeRequest(request: string, opts: { maxTerms?: number; origi
     detectedDomains,
     recommendedTerms,
     reframedPromptScaffold: buildReframeScaffold(request, ranked.map((r) => r.t), opts.origin),
-    engine: 'deterministic: trigger phrases ×4, aliases ×3, symptom map ×5, precompiled BM25F ×1, companion boost, domain diversification; no LLM',
+    engine: 'deterministic: trigger phrases ×4, aliases ×3, symptom map ×5, peakiness-gated BM25F breakout & ×1 boost, companion boost, domain diversification; no LLM',
   };
 }
 
