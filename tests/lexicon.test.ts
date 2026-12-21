@@ -224,8 +224,8 @@ describe('reframeRequest', () => {
       }).recommendedTerms,
     ).toEqual([]);
 
-    // Single-word leading-title prefixes, generic idioms, and syntax-stripped stems must not rescue off-domain terms.
-    for (const concept of ['data', 'expand', 'part', 'one row per', 'expand mapping']) {
+    // Single-word leading-title prefixes, generic idioms, zero-identity phrases, and syntax-stripped stems must not rescue off-domain terms.
+    for (const concept of ['data', 'expand', 'part', 'one row per', 'expand mapping', 'scheduler instances per tenant']) {
       expect(reframeRequest('Please help with this.', { concepts: [concept] }).recommendedTerms, concept).toEqual([]);
     }
 
@@ -259,6 +259,47 @@ describe('reframeRequest', () => {
         concepts: ['local average treatment effect'],
       }).recommendedTerms,
     ).toEqual([]);
+    // Excluded docs cannot re-enter through generic corroboration from a surviving sibling concept or companion expansion.
+    expect(
+      reframeRequest('Adjust the window height on scroll. List virtualization is out of scope.', {
+        concepts: ['list virtualization', 'layout thrashing'],
+        includeCompanions: false,
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['layout-thrashing-reflow']);
+    expect(
+      reframeRequest('IV is out of scope.', {
+        concepts: ['LATE', 'IV'],
+        includeCompanions: true,
+      }).recommendedTerms.map((t) => t.slug),
+    ).not.toContain('instrumental-variables');
+    // Direct negative directives ("Do not use X", "Use Y, not X", "No X", "Implement X without Y") also exclude concepts.
+    expect(
+      reframeRequest('Do not use floating point rounding.', {
+        concepts: ['floating point rounding errors'],
+      }).recommendedTerms,
+    ).toEqual([]);
+    expect(
+      reframeRequest('Use integer cents, not floating point rounding.', {
+        concepts: ['floating point rounding errors'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).not.toContain('floating-point-vs-numeric-money');
+    expect(
+      reframeRequest('No blocking.', {
+        concepts: ['stratified randomization'],
+      }).recommendedTerms,
+    ).toEqual([]);
+    expect(
+      reframeRequest('Implement the UI without windowing.', {
+        concepts: ['list virtualization'],
+      }).recommendedTerms,
+    ).toEqual([]);
+    // Mixed-clause exclusions preserve affirmative directives in the same sentence.
+    expect(reframeRequest('No need for offset pagination, use keyset pagination.').recommendedTerms.map((t) => t.slug)).toContain(
+      'keyset-cursor-pagination',
+    );
+    expect(
+      reframeRequest('Use keyset pagination, because offset pagination is out of scope.').recommendedTerms.map((t) => t.slug),
+    ).toContain('keyset-cursor-pagination');
 
     // When every supplied concept is negated, generic, or excluded, request-only companion expansion stays intact.
     const allFiltered = reframeRequest('Implement keyset pagination with retries.', {

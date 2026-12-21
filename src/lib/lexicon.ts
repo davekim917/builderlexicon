@@ -371,7 +371,7 @@ export interface ReframeOptions {
   concepts?: readonly string[];
   /**
    * Whether to pad uncorroborated `companionTerms` onto primary hits. Defaults to `true` for
-   * request-only calls (or when all supplied `concepts` are negated, generic, or excluded) and
+   * request-only calls (or when no supplied concept resolves to a non-excluded catalog term) and
    * `false` when at least one active concept slot survives filtering.
    */
   includeCompanions?: boolean;
@@ -596,47 +596,72 @@ const GENERIC_MULTI_WORD_TRIGGERS = new Set(
  */
 const EXPLICIT_OUT_OF_SCOPE_RE =
   /\b(?:(?:we|i|this|project|app|system|scope)(?:\s+(?:are|am|is)|['’](?:re|m|s))?\s+(?:not|aren['’]?t|isn['’]?t)\s+(?:building|needing|forecasting|modeling)\b|no\s+need\s+for\b|(?:we|i|you)\s+don['’]?t\s+need\b|doesn['’]?t\s+need\b|out\s+of\s+scope\b|not\s+interested\s+in\b)/i;
+const DIRECTIVE_PROHIBITION_RE =
+  /^(?:(?:and|but|also)\s+)?(?:please\s+)?(?:(?:do\s+not|don['’]?t|never|must\s+not)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)\b|avoid\s+using\b|(?:we|i|you)\s+(?:must\s+not|should\s+not|shouldn['’]?t|will\s+not|won['’]?t)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)\b|(?:we|i|you)(?:\s+(?:are|am)|['’](?:re|m))\s+not\s+(?:using|including|supporting|implementing)\b)/i;
+const HAZARD_OUTCOME_RE =
+  /\b(?:downtime|data\s+loss|duplicates?|double[- ]charg\w*|memory\s+leaks?|crashes?|outages?|xss|csrf|ssrf|sql\s+injection|deadlocks?|starvation|corruption)\b/i;
+const STANDALONE_NO_DIRECTIVE_RE = /^(?:please\s+)?no\s+(?!need\s+for\b|one\b|body\b|longer\b|matter\b|idea\b|doubt\b|wonder\b)[a-z]/i;
+const TRAILING_DIRECTIVE_NEGATION_RE = /^(?:(?:and|but|or)\s+)?(?:not|no(?!\s+need\s+for\b)|never|without|with\s+no)\b/i;
+const DIRECTIVE_NEGATION_HINT_RE =
+  /\b(?:do\s+not|don['’]?t|never|must\s+not|should\s+not|shouldn['’]?t|won['’]?t|will\s+not|avoid\s+using|without|not|no)\b/i;
+const EXCLUDED_BOILERPLATE_RE =
+  /\b(?:out\s+of\s+scope|no\s+need\s+for|not\s+interested\s+in|avoid\s+using|(?:do\s+not|don['’]?t|never|must\s+not|should\s+not|shouldn['’]?t|won['’]?t|will\s+not)\s+(?:use|build|implement|add|include|apply|introduce|enable|run|rely\s+on)|(?:are|am|is|aren['’]?t|isn['’]?t)\s+(?:not\s+)?(?:building|needing|forecasting|modeling|using|including|supporting|implementing))\b/gi;
 const EXISTENTIAL_NO_RE = /\bthere(?:\s+(?:is|are|was|were)|['’]s)\s+no\b/i;
 const BREAKOUT_SCOPE_EXCLUSION = new RegExp(`(?:${EXISTENTIAL_NO_RE.source}|${EXPLICIT_OUT_OF_SCOPE_RE.source})`, 'i');
 const EXISTENTIAL_CAUSAL_RE = /\b(?:so(?!\s+far\b)|because|causing|causes?|resulting\s+in|leading\s+to)\b/i;
 const LEADING_NEGATED_PART_RE = /^(?:(?:and|or)\s+)?(?:no|not|never|neither|nor)\b/i;
 const AFFIRMATIVE_AND_TAIL_RE =
   /\s+\band\b\s+(?!(?:no|not|never|neither|nor)\b)(?=(?:add|build|use|implement|create|write|fix|keep|handle|support|enable|make|enforce|require|we|i)\b|\S+(?:\s+\S+){4,})/i;
-const SUBCLAUSE_RESCUE_SPLIT = /\s+\b(?:but|while|however)\b\s+/i;
+const SUBCLAUSE_RESCUE_SPLIT =
+  /(?:\s+\b(?:but|while|however|whereas)\b\s+|,\s+(?=(?:(?:and|but|so|then)\s+)?(?:(?:we|i|you|let['’]s|please)\s+)?(?:use|using|build|implement|add|create|write|design|prefer|choose|switch|migrate|keep|enforce|require|handle|support|enable|make)\b)|,?\s+\bbecause\b\s+(?=.*\b(?:out\s+of\s+scope|no\s+need\s+for|don['’]?t\s+need|doesn['’]?t\s+need|not\s+(?:building|needing|forecasting|modeling|interested\s+in))\b))/i;
 const DIRECTIVE_CONTRAST_RE =
   /(?:^(?:(?:and|but|then|so|or)\s+)?|\b(?:we|i|let['’]s|please|should|must|could\s+you|can\s+you|would\s+you)\s+)(?:implement|build|use|add|create|write|design|prefer|choose|switch|migrate|want|focus|stick|go\s+with)\b/i;
-const QUESTION_DIAGNOSTIC_RE = /^\s*(?:why|how\s+come)\b/i;
+const QUESTION_DIAGNOSTIC_RE = /^\s*(?:why|how)\b/i;
 
 /**
  * Partition request clauses into:
  * - `curatedText`: clauses eligible for curated phrases/aliases/synonyms (excludes explicit out-of-scope
- *   declarations and leading/directive contrasts, while preserving existential bug reports like "There is no idempotency key; ...").
+ *   declarations, direct negative directives, and leading/directive contrasts, while preserving existential
+ *   bug reports like "There is no idempotency key; ...").
  * - `breakoutText`: clauses eligible for fuzzy BM25F breakout and generic triggers (additionally excludes bare existential "There is no X").
- * - `excludedText`: clauses explicitly declared out of scope or rejected by leading/directive contrast.
+ * - `excludedText`: clauses explicitly declared out of scope, prohibited, or rejected by leading/directive contrast.
  */
 function partitionRequestPolarity(request: string): { curatedText: string; breakoutText: string; excludedText: string } {
-  if (!BREAKOUT_SCOPE_EXCLUSION.test(request) && !CONTRAST_SPLIT.test(request)) {
+  if (!BREAKOUT_SCOPE_EXCLUSION.test(request) && !CONTRAST_SPLIT.test(request) && !DIRECTIVE_NEGATION_HINT_RE.test(request)) {
     return { curatedText: request, breakoutText: request, excludedText: '' };
   }
   const clauses = splitClauses(request);
   const outOfScopeSentences = new Set<number>();
+  const questionSentences = new Set<number>();
+  let seenSentence = -1;
   for (const c of clauses) {
+    if (c.sentenceIdx !== seenSentence) {
+      seenSentence = c.sentenceIdx;
+      if (QUESTION_DIAGNOSTIC_RE.test(c.lower)) questionSentences.add(c.sentenceIdx);
+    }
     if (EXPLICIT_OUT_OF_SCOPE_RE.test(c.lower)) outOfScopeSentences.add(c.sentenceIdx);
   }
   const curatedKept: string[] = [];
   const breakoutKept: string[] = [];
   const excluded: string[] = [];
+  const directiveSentences = new Set<number>();
   let prevBreakoutExcludedSentence = -1;
   let prevExplicitOutSentence = -1;
+  const isProhibitedPart = (lowerPart: string, atSentenceStart: boolean) =>
+    DIRECTIVE_PROHIBITION_RE.test(lowerPart) ||
+    (atSentenceStart && STANDALONE_NO_DIRECTIVE_RE.test(lowerPart) && !HAZARD_OUTCOME_RE.test(lowerPart));
+
   for (let i = 0; i < clauses.length; i++) {
     const c = clauses[i];
+    const prevSameSentence = i > 0 && clauses[i - 1].sentenceIdx === c.sentenceIdx ? clauses[i - 1] : undefined;
+    const isSentenceStart = !prevSameSentence;
+    const isQuestionSentence = questionSentences.has(c.sentenceIdx);
     if (c.negatedByContrast) {
-      const prevSameSentence = i > 0 && clauses[i - 1].sentenceIdx === c.sentenceIdx ? clauses[i - 1] : undefined;
-      const isLeadingContrast = !prevSameSentence;
+      const isLeadingContrast = isSentenceStart;
       const isDirectiveContrast = Boolean(
         prevSameSentence &&
-          !QUESTION_DIAGNOSTIC_RE.test(prevSameSentence.lower) &&
-          DIRECTIVE_CONTRAST_RE.test(prevSameSentence.lower.trim()),
+          !isQuestionSentence &&
+          (directiveSentences.has(c.sentenceIdx) || DIRECTIVE_CONTRAST_RE.test(prevSameSentence.lower.trim())),
       );
       if (isLeadingContrast || isDirectiveContrast) {
         excluded.push(c.raw);
@@ -649,16 +674,49 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
       else curatedKept.push(c.raw);
       continue;
     }
-    if (!BREAKOUT_SCOPE_EXCLUSION.test(c.lower)) {
+    if (
+      !isSentenceStart &&
+      !isQuestionSentence &&
+      !c.precededByProhibition &&
+      directiveSentences.has(c.sentenceIdx) &&
+      TRAILING_DIRECTIVE_NEGATION_RE.test(cleanLower) &&
+      !HAZARD_OUTCOME_RE.test(cleanLower)
+    ) {
+      prevBreakoutExcludedSentence = c.sentenceIdx;
+      prevExplicitOutSentence = c.sentenceIdx;
+      const parts = c.raw.split(SUBCLAUSE_RESCUE_SPLIT);
+      if (parts.length > 1) {
+        parts.forEach((part, pIdx) => {
+          const trimmed = part.trim();
+          const lower = trimmed.toLowerCase().replace(/^[,;\s]+/, '');
+          if (!trimmed) return;
+          if (pIdx === 0 || TRAILING_DIRECTIVE_NEGATION_RE.test(lower) || BREAKOUT_SCOPE_EXCLUSION.test(lower) || isProhibitedPart(lower, false)) {
+            excluded.push(trimmed);
+          } else {
+            curatedKept.push(trimmed);
+            breakoutKept.push(trimmed);
+          }
+        });
+      } else {
+        excluded.push(c.raw);
+      }
+      continue;
+    }
+
+    const hasDirectProhibition = !isQuestionSentence && isProhibitedPart(cleanLower, isSentenceStart);
+    if (!BREAKOUT_SCOPE_EXCLUSION.test(c.lower) && !hasDirectProhibition) {
       prevBreakoutExcludedSentence = -1;
       prevExplicitOutSentence = -1;
+      if (!isQuestionSentence && !PROHIBITION_PREFIX.test(cleanLower) && DIRECTIVE_CONTRAST_RE.test(cleanLower)) {
+        directiveSentences.add(c.sentenceIdx);
+      }
       curatedKept.push(c.raw);
       breakoutKept.push(c.raw);
       continue;
     }
-    const isExplicitOut = EXPLICIT_OUT_OF_SCOPE_RE.test(c.lower) || outOfScopeSentences.has(c.sentenceIdx);
+    const isExplicitOut = hasDirectProhibition || EXPLICIT_OUT_OF_SCOPE_RE.test(c.lower) || outOfScopeSentences.has(c.sentenceIdx);
     // Existential "there is no X so Y" / "because ..." without explicit out-of-scope language in the sentence reports a bug, not an exclusion.
-    if (EXISTENTIAL_NO_RE.test(c.lower) && EXISTENTIAL_CAUSAL_RE.test(c.lower) && !isExplicitOut) {
+    if (!hasDirectProhibition && EXISTENTIAL_NO_RE.test(c.lower) && EXISTENTIAL_CAUSAL_RE.test(c.lower) && !isExplicitOut) {
       prevBreakoutExcludedSentence = -1;
       prevExplicitOutSentence = -1;
       curatedKept.push(c.raw);
@@ -673,17 +731,24 @@ function partitionRequestPolarity(request: string): { curatedText: string; break
       ? c.raw.split(SUBCLAUSE_RESCUE_SPLIT).flatMap((p) => p.split(AFFIRMATIVE_AND_TAIL_RE))
       : c.raw.split(SUBCLAUSE_RESCUE_SPLIT);
     if (parts.length > 1) {
-      for (const part of parts) {
+      parts.forEach((part, pIdx) => {
         const trimmed = part.trim();
-        const lower = trimmed.toLowerCase();
-        if (!trimmed) continue;
-        if (!BREAKOUT_SCOPE_EXCLUSION.test(lower) && !LEADING_NEGATED_PART_RE.test(lower)) {
+        const lower = trimmed.toLowerCase().replace(/^[,;\s]+/, '');
+        if (!trimmed) return;
+        const partRejected =
+          BREAKOUT_SCOPE_EXCLUSION.test(lower) ||
+          LEADING_NEGATED_PART_RE.test(lower) ||
+          isProhibitedPart(lower, isSentenceStart && pIdx === 0);
+        if (!partRejected) {
+          if (!isQuestionSentence && !PROHIBITION_PREFIX.test(lower) && DIRECTIVE_CONTRAST_RE.test(lower)) {
+            directiveSentences.add(c.sentenceIdx);
+          }
           if (isExplicitOut) curatedKept.push(trimmed);
           breakoutKept.push(trimmed);
         } else if (isExplicitOut) {
           excluded.push(trimmed);
         }
-      }
+      });
     } else if (isExplicitOut) {
       excluded.push(c.raw);
     }
@@ -888,6 +953,81 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     }
   }
 
+  // Compute document-level request exclusions once affirmed request scoring and breakout settle,
+  // enforcing eligibility across concept slots, generic corroboration, and companion expansion.
+  let excludedDocs: Set<number> | null = null;
+  if (excludedText) {
+    const docAcronymGuards = getDocAcronymGuards();
+    const docSyntaxGuards = getDocSyntaxGuards();
+    excludedDocs = new Set<number>();
+    const affirmedQualifiedDocs = new Set<number>();
+    const hasAffirmedCurated = scored.some((x) => x.curatedHit);
+    for (let doc = 0; doc < TERMS.length; doc++) {
+      const x = scored[doc];
+      if (x.strongHit) {
+        affirmedQualifiedDocs.add(doc);
+        continue;
+      }
+      if (x.genericStems.size > 0) {
+        const b = breakoutBm.get(doc);
+        const hasIdOrTrig = ((b?.fieldMask ?? 0) & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) !== 0;
+        const m = bm25MatchedCount(b);
+        const s = b?.score ?? 0;
+        if (
+          hasIdOrTrig &&
+          ((x.genericStems.size >= 2 && m >= MULTI_GENERIC_MIN_TOKENS && s >= MULTI_GENERIC_MIN_SCORE) ||
+            (hasAffirmedCurated && m >= GENERIC_CORROBORATE_MIN_TOKENS && s >= GENERIC_CORROBORATE_MIN_SCORE))
+        ) {
+          affirmedQualifiedDocs.add(doc);
+        }
+      }
+    }
+
+    const excludedSeq = tokens(excludedText).map(resolveToken);
+    for (const p of collectCandidatePhrases(excludedSeq)) {
+      if (affirmedQualifiedDocs.has(p.doc)) continue;
+      if (
+        p.isGeneric &&
+        p.kind === 0 &&
+        !p.seq.every((st) => phraseLookup.nonSyntaxIdentityStems.get(p.doc)?.has(st))
+      ) {
+        continue;
+      }
+      if (phraseMatches(p, excludedText, excludedSeq)) excludedDocs.add(p.doc);
+    }
+    for (const [doc] of excludedSeq.length ? synonymHits(idx, excludedSeq) : new Map<number, string>()) {
+      if (!affirmedQualifiedDocs.has(doc)) excludedDocs.add(doc);
+    }
+    const cleanedExcludedBmText = excludedText.replace(EXCLUDED_BOILERPLATE_RE, ' ');
+    const excludedTokens = buildBmTokens(cleanedExcludedBmText);
+    const excludedBm = excludedTokens.length ? bm25f(idx, excludedTokens) : new Map();
+    for (const [doc, exB] of excludedBm) {
+      if (affirmedQualifiedDocs.has(doc) || excludedDocs.has(doc)) continue;
+      if ((exB.fieldMask & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) === 0) continue;
+      if (bm25MatchedCount(exB) < 2) continue;
+      const selfGuards = docAcronymGuards.get(doc);
+      const selfSyntaxGuards = docSyntaxGuards.get(doc);
+      const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(doc);
+      let validHits = 0;
+      let blocked = false;
+      for (let i = 0; i < excludedTokens.length; i++) {
+        const bit = i < 30 ? 1 << i : 0;
+        const hit = bit ? Boolean(exB.wordMask & bit) : Boolean(exB.extraWords?.has(i));
+        if (!hit) continue;
+        const { tok } = excludedTokens[i];
+        const aGuard = selfGuards?.get(tok);
+        if (aGuard && !matchesAcronymGuard(excludedText, aGuard)) {
+          blocked = true;
+          break;
+        }
+        const sGuard = selfSyntaxGuards?.get(tok);
+        if (sGuard && !sGuard.test(excludedText) && !nonSyntaxStems?.has(tok)) continue;
+        validHits++;
+      }
+      if (!blocked && validHits >= 2) excludedDocs.add(doc);
+    }
+  }
+
   // Score agent-extracted mechanism hypotheses (`concepts`) when provided. Each concept slot
   // resolves to at most one best-matching catalog term so partial sub-phrases never spray off-domain bystanders.
   let activeConcepts = 0;
@@ -895,71 +1035,6 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     const docAcronymGuards = getDocAcronymGuards();
     const docSyntaxGuards = getDocSyntaxGuards();
     const names = getNames();
-    let excludedDocs: Set<number> | null = null;
-    if (excludedText) {
-      excludedDocs = new Set<number>();
-      // Build affirmed-qualified docs first so an affirmed mechanism is never suppressed by an unrelated excluded clause.
-      const affirmedQualifiedDocs = new Set<number>();
-      const hasAffirmedCurated = scored.some((x) => x.curatedHit);
-      for (let doc = 0; doc < TERMS.length; doc++) {
-        const x = scored[doc];
-        if (x.strongHit) {
-          affirmedQualifiedDocs.add(doc);
-          continue;
-        }
-        if (x.genericStems.size > 0) {
-          const b = breakoutBm.get(doc);
-          const hasIdOrTrig = ((b?.fieldMask ?? 0) & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) !== 0;
-          const m = bm25MatchedCount(b);
-          const s = b?.score ?? 0;
-          if (
-            hasIdOrTrig &&
-            ((x.genericStems.size >= 2 && m >= MULTI_GENERIC_MIN_TOKENS && s >= MULTI_GENERIC_MIN_SCORE) ||
-              (hasAffirmedCurated && m >= GENERIC_CORROBORATE_MIN_TOKENS && s >= GENERIC_CORROBORATE_MIN_SCORE))
-          ) {
-            affirmedQualifiedDocs.add(doc);
-          }
-        }
-      }
-
-      // Now score the rejected clauses directly: any mechanism evidenced in `excludedText` and not
-      // independently qualified in `breakoutText` is excluded.
-      const excludedSeq = tokens(excludedText).map(resolveToken);
-      for (const p of collectCandidatePhrases(excludedSeq)) {
-        if (affirmedQualifiedDocs.has(p.doc)) continue;
-        if (phraseMatches(p, excludedText, excludedSeq)) excludedDocs.add(p.doc);
-      }
-      for (const [doc] of excludedSeq.length ? synonymHits(idx, excludedSeq) : new Map<number, string>()) {
-        if (!affirmedQualifiedDocs.has(doc)) excludedDocs.add(doc);
-      }
-      const excludedTokens = buildBmTokens(excludedText);
-      const excludedBm = excludedTokens.length ? bm25f(idx, excludedTokens) : new Map();
-      for (const [doc, exB] of excludedBm) {
-        if (affirmedQualifiedDocs.has(doc) || excludedDocs.has(doc)) continue;
-        if ((exB.fieldMask & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) === 0) continue;
-        if (bm25MatchedCount(exB) < 2) continue;
-        const selfGuards = docAcronymGuards.get(doc);
-        const selfSyntaxGuards = docSyntaxGuards.get(doc);
-        const nonSyntaxStems = phraseLookup.nonSyntaxIdentityStems.get(doc);
-        let validHits = 0;
-        let blocked = false;
-        for (let i = 0; i < excludedTokens.length; i++) {
-          const bit = i < 30 ? 1 << i : 0;
-          const hit = bit ? Boolean(exB.wordMask & bit) : Boolean(exB.extraWords?.has(i));
-          if (!hit) continue;
-          const { tok } = excludedTokens[i];
-          const aGuard = selfGuards?.get(tok);
-          if (aGuard && !matchesAcronymGuard(excludedText, aGuard)) {
-            blocked = true;
-            break;
-          }
-          const sGuard = selfSyntaxGuards?.get(tok);
-          if (sGuard && !sGuard.test(excludedText) && !nonSyntaxStems?.has(tok)) continue;
-          validHits++;
-        }
-        if (!blocked && validHits >= 2) excludedDocs.add(doc);
-      }
-    }
 
     for (const variants of conceptSlots.values()) {
       let slotWinnerDoc = -1;
@@ -1070,6 +1145,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         const r15 = hits[4]?.score ? top1.score / hits[4].score : Infinity;
         const admitted =
           mc >= 2 &&
+          idCount >= 1 &&
           coverage >= 0.6 &&
           hasSignal &&
           ((top1.score >= 22 && (r12 >= 1.2 || r15 >= 1.8)) || (idCount >= 2 && top1.score >= 15 && (r12 >= 1.25 || r15 >= 1.8)));
@@ -1105,6 +1181,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
   // on the same term with affirmed BM25F identity/trigger backing (e.g. "retry" + "duplicates" -> idempotency).
   const hasCuratedSignal = scored.some((x) => x.curatedHit);
   const qualifies = (x: (typeof scored)[number]) => {
+    if (excludedDocs?.has(x.i)) return false;
     if (!x.matched.length) return false;
     if (x.strongHit) return true;
     const b = breakoutBm.get(x.i);
@@ -1120,7 +1197,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     if (!top.strongHit) continue;
     for (const c of top.t.companionTerms) {
       const target = scored[termIndex(c)];
-      if (!target) continue; // planned companion, not live yet
+      if (!target || excludedDocs?.has(target.i)) continue; // planned companion or explicitly excluded in request
       if (qualifies(target) && target.matched.some((m) => !m.startsWith('companion of'))) {
         target.s += W_COMPANION;
       } else if (includeCompanions) {
