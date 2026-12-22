@@ -14,6 +14,12 @@ export const SITE_MODEL = 'claude-haiku-5-5';
 export const SITE_MATCH_TIMEOUT_MS = 8000;
 const MAX_WHY_CHARS = 220;
 
+/** What may be logged about a failure. Error messages can quote the visitor's text or the model's reply, so they stay out. */
+export function failureForLog(err: unknown): string {
+  if (err instanceof Anthropic.APIError) return `${err.name} status=${err.status ?? 'none'} request=${err.requestID ?? 'none'}`;
+  return err instanceof Error ? err.name : 'unknown';
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export interface SitePick {
@@ -75,7 +81,7 @@ export function anthropicAsk(apiKey: string): AskModel {
 }
 
 /** Terms for a plain-language request, or none. Throws when the model fails, so the caller decides what to show instead. */
-export async function matchRequest(request: string, ask: AskModel, signal: AbortSignal = AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)): Promise<SitePick[]> {
+export async function matchRequest(request: string, ask: AskModel, signal: AbortSignal): Promise<SitePick[]> {
   const named = await ask(conceptsPrompt(request), CONCEPTS_SCHEMA, signal);
   if (!isRecord(named) || !Array.isArray(named.concepts)) throw new Error('model returned no concept list');
   const concepts = named.concepts.filter((c): c is string => typeof c === 'string' && c.trim().length > 1).slice(0, 5).map((c) => c.slice(0, 160));
@@ -86,13 +92,18 @@ export async function matchRequest(request: string, ask: AskModel, signal: Abort
   const offered = new Set(candidates.map((t) => t.slug));
   const picks: SitePick[] = [];
   for (const p of chosen.picks) {
-    if (!isRecord(p) || typeof p.slug !== 'string' || typeof p.why !== 'string' || !offered.has(p.slug)) continue;
+    if (!isRecord(p) || typeof p.slug !== 'string' || typeof p.why !== 'string' || !p.why.trim() || !offered.has(p.slug)) continue;
     if (picks.length < MAX_PICKS && !picks.some((x) => x.term.slug === p.slug)) picks.push({ term: getTerm(p.slug)!, why: p.why.trim().slice(0, MAX_WHY_CHARS) });
   }
+  // An empty list is an answer ("nothing fits"); a list with nothing usable in it is a failure.
+  if (chosen.picks.length && !picks.length) throw new Error('model returned no usable pick');
   return picks;
 }
 
-/** Copyable prompt: the visitor's words, then each term with why it matters here, its rule and what to avoid. */
+/**
+ * Copyable prompt: the visitor's words, then each term's curated rule and what to avoid. The model's own sentences stay on
+ * the page, so generated text never reaches a coding agent as BuilderLexicon's instructions.
+ */
 export function matchedPrompt(request: string, picks: readonly SitePick[], origin?: string): string {
   const u = originUrls(origin);
   return [
@@ -100,6 +111,6 @@ export function matchedPrompt(request: string, picks: readonly SitePick[], origi
     '',
     `Take these into account (from ${BRAND.name}, ${u.origin}):`,
     '',
-    ...picks.map(({ term, why }, i) => `${i + 1}. **${term.term}** (\`${term.slug}\`): ${why}\n   - Do: ${promptRule(term)}\n   - Avoid: ${promptAvoid(term)}`),
+    ...picks.map(({ term }, i) => `${i + 1}. **${term.term}** (\`${term.slug}\`): ${term.short}\n   - Do: ${promptRule(term)}\n   - Avoid: ${promptAvoid(term)}`),
   ].join('\n');
 }

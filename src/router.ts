@@ -33,7 +33,7 @@ import {
   termsAsText,
   validateConceptList,
 } from './lib/lexicon';
-import { anthropicAsk, matchRequest, matchedPrompt } from './lib/siteMatcher';
+import { SITE_MATCH_TIMEOUT_MS, anthropicAsk, failureForLog, matchRequest, matchedPrompt } from './lib/siteMatcher';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
 import { BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
@@ -42,11 +42,15 @@ export interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
   /** Secret. Without it the website box matches on keywords. */
   ANTHROPIC_API_KEY?: string;
-  /** Per-visitor limit on the website box, the only route that costs money per call. */
-  MATCH_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  /** Limits on the website box, the only route that costs money per call: one per visitor, one for everybody together. */
+  MATCH_LIMITER?: RateLimiter;
+  MATCH_LIMITER_ALL?: RateLimiter;
+}
+interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-export type MatchFallback = 'not_configured' | 'rate_limited' | 'model_failed';
+export type MatchFallback = 'unavailable' | 'visitor_limit' | 'busy' | 'failed';
 
 /** /api/terms.json pagination (spec §5.2: default 50). */
 export const TERMS_PAGE_DEFAULT = 50;
@@ -266,6 +270,14 @@ async function staticAssetResponse(request: Request, env: WorkerEnv | undefined,
   return new Response(assetRes.body, { status: assetRes.status, headers });
 }
 
+/** One visitor can hold a whole IPv6 /64, so those addresses share a limit. */
+export function limiterKey(ip: string | null): string {
+  if (!ip?.includes(':')) return ip ?? 'unknown';
+  const [head, tail] = ip.split('::').map((part) => part.split(':').filter(Boolean));
+  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}
+
 /**
  * The website box: a small model names the concepts and picks from the index. When it cannot run, the answer comes from
  * keywords and says so. No CORS headers: this route is for our own page, and each call costs money.
@@ -293,12 +305,13 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
     const g = groundPrompt(text, { maxTerms: 6, origin });
     return json({ ...g, ...label(g.detectedDomains), matchedBy: 'keywords', fallback });
   };
-  if (!env?.ANTHROPIC_API_KEY) return byKeywords('not_configured');
-  // Fail closed: without a working limiter, a loop on this route could spend the whole monthly budget.
-  const limited = !env.MATCH_LIMITER || !(await env.MATCH_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' })).success;
-  if (limited) return byKeywords('rate_limited');
+  // Fail closed: without both limiters, a loop on this route could spend the monthly budget in a day.
+  if (!env?.ANTHROPIC_API_KEY || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
   try {
-    const picks = await matchRequest(text, anthropicAsk(env.ANTHROPIC_API_KEY));
+    if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
+    if (!(await env.MATCH_LIMITER_ALL.limit({ key: 'all' })).success) return byKeywords('busy');
+    // Also stops paying when the visitor leaves or asks again.
+    const picks = await matchRequest(text, anthropicAsk(env.ANTHROPIC_API_KEY), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
     const domains = [...new Set(picks.map((p) => p.term.domain))];
     return json({
       request: text,
@@ -309,8 +322,8 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
       matchedBy: 'model',
     });
   } catch (err) {
-    console.error('[builderlexicon] website matcher failed, answered from keywords', err instanceof Error ? `${err.name}: ${err.message}` : err);
-    return byKeywords('model_failed');
+    console.error('[builderlexicon] website matcher failed, answered from keywords:', failureForLog(err));
+    return byKeywords('failed');
   }
 }
 

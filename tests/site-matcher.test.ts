@@ -1,4 +1,5 @@
-import { handle, type WorkerEnv } from '../src/router';
+import { anthropicAsk, matchRequest } from '../src/lib/siteMatcher';
+import { handle, limiterKey, type WorkerEnv } from '../src/router';
 
 const ORIGIN = 'https://builderlexicon.com';
 const REQUEST = 'the revenue report doubled after we joined orders to their items';
@@ -15,7 +16,9 @@ function stubModel(...answers: Array<unknown | Response>) {
   });
   return sent;
 }
-const env = (over: Partial<WorkerEnv> = {}): WorkerEnv => ({ ANTHROPIC_API_KEY: 'test-key', MATCH_LIMITER: { limit: async () => ({ success: true }) }, ...over });
+const allow = { limit: async () => ({ success: true }) };
+const deny = { limit: async () => ({ success: false }) };
+const env = (over: Partial<WorkerEnv> = {}): WorkerEnv => ({ ANTHROPIC_API_KEY: 'test-key', MATCH_LIMITER: allow, MATCH_LIMITER_ALL: allow, ...over });
 const match = async (body: unknown, e?: WorkerEnv, headers: Record<string, string> = {}) => {
   const res = await handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }), e);
   return { res, body: await res.json() };
@@ -47,11 +50,17 @@ describe('/api/match.json', () => {
     expect(body.matchedBy).toBe('model');
     expect(body.recommendedTerms.map((t: { slug: string }) => t.slug)).toEqual(['fanout-join', 'chasm-trap']);
     expect(body.recommendedTerms[0].why).toBe('Each order repeats once per item, so its total is counted several times.');
+    // The copyable prompt goes to a coding agent, so it holds curated text only, never the model's sentence.
     expect(body.reframedPromptScaffold).toContain(REQUEST);
-    expect(body.reframedPromptScaffold).toContain('Each order repeats once per item');
+    expect(body.reframedPromptScaffold).toContain('A one-to-many join multiplies parent rows');
+    expect(body.reframedPromptScaffold).not.toContain('Each order repeats once per item');
 
     expect(sent).toHaveLength(2);
     expect(sent[0]).toMatchObject({ url: 'https://api.anthropic.com/v1/messages', key: true, body: { model: 'claude-haiku-5-5' } });
+    for (const [i, key] of ['concepts', 'picks'].entries()) {
+      expect(sent[i].body.thinking).toEqual({ type: 'disabled' });
+      expect(sent[i].body.output_config).toMatchObject({ effort: 'low', format: { type: 'json_schema', schema: { required: [key], additionalProperties: false } } });
+    }
     expect(sent[0].body.messages[0].content).toContain(REQUEST);
     // The second call chooses from index results, never from the whole lexicon.
     expect(sent[1].body.messages[0].content).toContain('fanout-join: A one-to-many join multiplies parent rows');
@@ -68,12 +77,23 @@ describe('/api/match.json', () => {
   it('answers from keywords, and says why, whenever the model is off, limited or failing', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const request = 'numbers doubled after a fanout join';
+    const secret = 'the visitor wrote this';
+    const reply = (over: object) => Response.json({ id: 'msg', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [], usage: { input_tokens: 1, output_tokens: 1 }, ...over });
     const cases: Array<[string, WorkerEnv | undefined, unknown[], string, number]> = [
-      ['no key', env({ ANTHROPIC_API_KEY: undefined }), [], 'not_configured', 0],
-      ['no limiter binding', env({ MATCH_LIMITER: undefined }), [], 'rate_limited', 0],
-      ['over the limit', env({ MATCH_LIMITER: { limit: async () => ({ success: false }) } }), [], 'rate_limited', 0],
-      ['API error', env(), [Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'busy' } }, { status: 529 })], 'model_failed', 1],
-      ['unusable answer', env(), [{ concepts: 'join fanout' }], 'model_failed', 1],
+      ['no environment', undefined, [], 'unavailable', 0],
+      ['no key', env({ ANTHROPIC_API_KEY: undefined }), [], 'unavailable', 0],
+      ['no visitor limiter', env({ MATCH_LIMITER: undefined }), [], 'unavailable', 0],
+      ['no shared limiter', env({ MATCH_LIMITER_ALL: undefined }), [], 'unavailable', 0],
+      ['visitor over the limit', env({ MATCH_LIMITER: deny }), [], 'visitor_limit', 0],
+      ['everyone over the limit', env({ MATCH_LIMITER_ALL: deny }), [], 'busy', 0],
+      ['limiter broken', env({ MATCH_LIMITER: { limit: async () => Promise.reject(new Error(secret)) } }), [], 'failed', 0],
+      ['API error', env(), [Response.json({ type: 'error', error: { type: 'overloaded_error', message: secret } }, { status: 529 })], 'failed', 1],
+      ['unusable concepts', env(), [{ concepts: secret }], 'failed', 1],
+      ['cut-off reply', env(), [reply({ stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"concepts": ["join' }] })], 'failed', 1],
+      ['reply that is not JSON', env(), [reply({ content: [{ type: 'text', text: secret }] })], 'failed', 1],
+      ['second call fails', env(), [{ concepts: ['join fanout'] }, Response.json({ type: 'error', error: { type: 'api_error', message: secret } }, { status: 500 })], 'failed', 2],
+      ['only invented terms', env(), [{ concepts: ['join fanout'] }, { picks: [{ slug: 'made-up-term', why: 'No.' }] }], 'failed', 2],
+      ['pick without a reason', env(), [{ concepts: ['join fanout'] }, { picks: [{ slug: 'fanout-join', why: '  ' }] }], 'failed', 2],
     ];
     for (const [name, e, answers, fallback, calls] of cases) {
       const sent = stubModel(...answers);
@@ -83,7 +103,17 @@ describe('/api/match.json', () => {
       expect(body.recommendedTerms.map((t: { slug: string }) => t.slug), name).toContain('fanout-join');
       expect(sent, name).toHaveLength(calls);
     }
-    expect(errors).toHaveBeenCalledTimes(2);
+    // Failures are logged by kind; provider messages and replies can quote the visitor.
+    expect(errors).toHaveBeenCalledTimes(cases.filter((c) => c[3] === 'failed').length);
+    expect(JSON.stringify(errors.mock.calls)).not.toContain(secret);
+    expect(JSON.stringify(errors.mock.calls)).toContain('status=529');
+  });
+
+  it('stops waiting for a slow model', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', (_: unknown, init?: RequestInit) => new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal!.reason))));
+    const ask = anthropicAsk('test-key');
+    await expect(matchRequest(REQUEST, ask, AbortSignal.timeout(20))).rejects.toThrow();
   });
 
   it('limits by visitor address and refuses other sites, bad input and other methods before spending anything', async () => {
@@ -91,6 +121,10 @@ describe('/api/match.json', () => {
     const keys: string[] = [];
     await match({ request: REQUEST }, env({ MATCH_LIMITER: { limit: async ({ key }) => (keys.push(key), { success: false }) } }), { 'cf-connecting-ip': '203.0.113.7' });
     expect(keys).toEqual(['203.0.113.7']);
+    // Every address in one IPv6 /64 belongs to the same visitor.
+    expect(limiterKey('2001:db8:0:7::1')).toBe(limiterKey('2001:db8:0:7:aaaa:bbbb:cccc:dddd'));
+    expect(limiterKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(limiterKey('2001:db8:0:7::1')).not.toBe(limiterKey('2001:db8:0:8::1'));
     expect((await match({ request: REQUEST }, env(), { origin: 'https://example.com' })).res.status).toBe(403);
     for (const bad of [{}, { request: 'hi' }, { request: 'x'.repeat(2001) }, { request: 7 }]) expect((await match(bad, env())).res.status).toBe(400);
     expect((await match({ request: 'x'.repeat(9000) }, env())).res.status).toBe(413);

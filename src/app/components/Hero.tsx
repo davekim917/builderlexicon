@@ -28,7 +28,16 @@ interface GroundApiResponse {
   synthesisMode: SynthesisMode;
   synthesisLabel: string;
   matchedBy?: 'model' | 'keywords';
-  fallback?: 'not_configured' | 'rate_limited' | 'model_failed';
+  fallback?: 'unavailable' | 'visitor_limit' | 'busy' | 'failed';
+}
+
+/** How the terms were found, shown whether or not there are any. */
+function matchNote(r: GroundApiResponse): string {
+  if (r.matchedBy === 'model') return 'An AI model picked these from the lexicon, going only by your text.';
+  if (r.fallback === 'visitor_limit') return 'You have used your AI matches for this minute, so this compares wording.';
+  if (r.fallback === 'busy') return 'AI matching is busy, so this compares wording.';
+  if (r.fallback === 'failed') return 'AI matching did not answer, so this compares wording.';
+  return 'Matched on wording.';
 }
 
 const EXAMPLE_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
@@ -258,6 +267,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             <textarea
               id="hero-ground-input"
               className="ground-input"
+              aria-describedby="hero-ground-privacy"
               rows={2}
               maxLength={2000}
               value={draft}
@@ -290,7 +300,9 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
               <button type="submit" className="btn btn-primary press" disabled={busy}>
                 {busy ? 'Grounding…' : 'Ground prompt'}
               </button>
-              <span className="muted small">No sign-up. We send your text to Claude Haiku, an Anthropic model, to find the terms.</span>
+              <span className="muted small" id="hero-ground-privacy">
+                We may send your text to Claude Haiku, an Anthropic model, to find terms. Leave out secrets and customer data.
+              </span>
             </div>
           </form>
 
@@ -309,7 +321,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                       <span className="ground-mode mono">{result.synthesisLabel}</span>
                       <CopyButton text={result.reframedPromptScaffold} label="Copy grounded prompt" className="btn btn-mini" ariaLabel="Copy grounded prompt scaffold" />
                     </div>
-                    <ul className={result.matchedBy === 'model' ? 'ground-picks' : 'ground-terms'}>
+                    <ul role="list" className={result.matchedBy === 'model' ? 'ground-picks' : 'ground-terms'}>
                       {result.recommendedTerms.map((t) => (
                         <li key={t.slug}>
                           <a
@@ -329,11 +341,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                         </li>
                       ))}
                     </ul>
-                    <p className="small muted">
-                      {result.matchedBy === 'model'
-                        ? 'Picked by an AI model that read only your text. Keep the terms that fit your problem.'
-                        : `${result.fallback === 'rate_limited' ? 'You have reached the limit for AI matching, so this is matched on wording. Try again in a minute. ' : result.fallback === 'model_failed' ? 'AI matching is not answering right now, so this is matched on wording. ' : 'Matched on wording. '}Keep the terms that fit your problem and ignore the rest.`}
-                    </p>
+                    <p className="small muted">{matchNote(result)} Keep the terms that fit your problem and ignore the rest.</p>
                     <ul className="ground-anti small">
                       {result.recommendedTerms.slice(0, 3).map((t) =>
                         t.antiPatternsToAvoid[0] ? (
@@ -347,8 +355,8 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                 ) : (
                   <p className="small muted ground-empty">
                     {result.matchedBy === 'model'
-                      ? 'No term stands out for this request. Add what the data or code looks like, or '
-                      : 'No close match. This answer compares wording, so it can miss a problem described in plain English. Name the mechanism you suspect or '}
+                      ? 'An AI model read your text and found no term that clearly fits. Add what the data or code looks like, or '
+                      : `${matchNote(result)} Nothing came close, and comparing wording can miss a problem described in plain English. Name the mechanism you suspect or `}
                     <a href="#lexicon">browse the terms</a>. Your coding agent sees more context than this box, so you can also{' '}
                     <button type="button" className="link-btn" onClick={() => selectTab('mcp')}>
                       connect the MCP server
