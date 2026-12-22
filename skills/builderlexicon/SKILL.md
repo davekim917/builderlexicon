@@ -31,12 +31,12 @@ Replace vague phrasing with exact practitioner vocabulary for pipelines, data mo
 Need live term counts? Call `list_domains`.
 
 ## Ground -> Rewrite -> Audit Loop
-1. **Ground:** Call `ground_prompt({ concepts })` with the 2-5 patterns, failure modes or methods an expert would raise, by their standard names. It returns the closest terms, each with its meaning, what to do and what to avoid. Pick 0-2, judging by meaning rather than shared words. Keep a pick only if you can say which part of the request it describes and what you would build or check differently. Hold the work to your picks and ignore the other terms. If none fit, carry on without them.
-2. **Fetch (optional):** Only for typical values or implementation detail those lines do not give, make one `get_terms({ slugs })` call (not one `get_term` each). Already know the word? Use `search_terms`.
+1. **Ground:** Call `ground_prompt({ concepts })` with the 2-5 patterns, failure modes or methods an expert would raise, by their standard names. Each returned term has its meaning, a Do and an Avoid. Pick 0-2 by meaning, not shared words. Keep a pick only if you can say which part of the request it describes and what you would build or check differently. Ignore the other terms. If none fit, carry on.
+2. **Fetch (optional):** Only for detail those lines do not give, make one `get_terms({ slugs })` call. Already know the word? Use `search_terms`.
 3. **Rewrite adaptively:** Match the request and your picks: **Technical Spec** (engineering/data/AI), **Analysis Brief** (analytics/forecasting/marketing), **Product Brief** (PM), **Financial / Risk Memo** (finance/quant) or **Design / Creative Brief** (design).
 4. **Audit (optional):** Call `audit_spec({ spec })` (or prompt `audit-and-harden`) on a finished draft for a keyword check. Verify what it flags.
 
 ## Rules
-- Cite exact slugs and treat what your picks say to do and avoid as hard constraints; complements meta-prompting harnesses (`pstack`) as the domain-grounding layer.
+- Cite exact slugs and treat your picks' Do and Avoid as hard constraints; complements meta-prompting harnesses (`pstack`) as the domain-grounding layer.
 - Keep lookups lean: never fetch over 8 full terms per task unless auditing a full architecture.
 - Built by Dave Kim · https://davekim.dev
