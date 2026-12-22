@@ -30,8 +30,8 @@ export function failureForLog(err: unknown): string {
 /** Cloudflare puts its error number at the start of the message ("3036: You have used up your daily free allocation"). */
 const providerCode = (err: Error) => /^(\d{4}): /.exec(err.message)?.[1];
 
-/** The free daily allowance (hosted models) or the gateway's monthly cap (provider models) is used up. */
-export const isAllowanceUsedUp = (err: unknown) => err instanceof Error && (providerCode(err) === '3036' || /spend(ing)? limit exceeded/i.test(err.message));
+/** 3036: the free daily allowance for hosted models is used up. 2050: a spending cap on the gateway is. */
+export const isAllowanceUsedUp = (err: unknown) => err instanceof Error && ['3036', '2050'].includes(providerCode(err) ?? '');
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 

@@ -136,7 +136,8 @@ describe('/api/match.json', () => {
       ['everyone over the limit', { MATCH_LIMITER_ALL: deny }, [], 'busy', 0],
       ['limiter broken', { MATCH_LIMITER: { limit: async () => Promise.reject(new Error(secret)) } }, [], 'failed', 0],
       ['allowance used up', {}, [aiError(`3036: You have used up your daily free allocation of 10,000 neurons. ${secret}`)], 'busy', 1],
-      ['spending cap reached', { MATCH_MODEL: PROVIDER_MODEL }, [aiError(`Spending limit exceeded ${secret}`)], 'busy', 1],
+      ['spending cap reached', { MATCH_MODEL: PROVIDER_MODEL }, [aiError(`2050: Spending limit exceeded ${secret}`)], 'busy', 1],
+      ['another error that quotes a cap', { MATCH_MODEL: PROVIDER_MODEL }, [aiError(`7003: Invalid input "2050: Spending limit exceeded" ${secret}`)], 'failed', 1],
       ['model over capacity', {}, [aiError(`3040: Capacity temporarily exceeded, please try again. ${secret}`)], 'failed', 1],
       ['unusable concepts', {}, [{ concepts: secret }], 'failed', 1],
       ['only blank concepts', {}, [{ concepts: ['', ' '] }], 'failed', 1],
@@ -164,7 +165,7 @@ describe('/api/match.json', () => {
     expect(errors).toHaveBeenCalledTimes(cases.filter((c) => c[3] === 'failed' || c[4] > 0).length);
     const logged = JSON.stringify(errors.mock.calls);
     for (const text of [secret, visitor]) expect(logged).not.toContain(text);
-    for (const cause of ['code=3036', 'code=3040', 'reply=stop_length', 'reply=no_choices', 'reply=no_text', 'reply=concepts_blank', 'reply=picks_unusable']) expect(logged).toContain(cause);
+    for (const cause of ['code=3036', 'code=2050', 'code=7003', 'code=3040', 'reply=stop_length', 'reply=no_choices', 'reply=no_text', 'reply=concepts_blank', 'reply=picks_unusable']) expect(logged).toContain(cause);
   });
 
   it('stops the model when the visitor leaves, and stops waiting for a slow model', async () => {
