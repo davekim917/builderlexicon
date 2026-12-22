@@ -3,7 +3,7 @@
  * the term catalog so the browser bundle can use it with per-slug term records.
  */
 import { originUrls, BRAND } from '../config/brand';
-import { MENU_MAX_DOMAINS, MENU_MAX_PICKS } from '../config/lookup';
+import { LOOKUP_CONCEPTS, MAX_PICKS } from '../config/lookup';
 import type { LexiconTerm } from '../data/types';
 
 export type PromptMode = 'build' | 'review';
@@ -25,7 +25,7 @@ export function formatPrompt(terms: readonly PromptTerm[], mode: PromptMode, ori
       ? [
           header,
           '',
-          `Before you design or write code, SQL, pipelines, models, specs, or agents for my request (skip this for mechanical edits): call \`ground_prompt\` with the 1-${MENU_MAX_DOMAINS} \`domains\` my request touches, and from the returned menu pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them. Otherwise fetch your picks with one \`get_terms\` call, keep only those whose definition describes my request, and treat their rules as hard constraints. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms, and avoid the anti-patterns of the terms you keep.`,
+          `Before you design or write code, SQL, pipelines, models, specs, or agents for my request (skip this for mechanical edits): call \`ground_prompt\` with the ${LOOKUP_CONCEPTS} \`concepts\` an expert would raise, by their standard names, and from the returned terms pick 0-${MAX_PICKS} by meaning. If none fit, carry on without them. Otherwise fetch your picks with one \`get_terms\` call, keep only those whose definition describes my request, and treat their rules as hard constraints. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms, and avoid the anti-patterns of the terms you keep.`,
           '',
           footer,
         ].join('\n')

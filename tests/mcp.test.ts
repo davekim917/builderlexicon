@@ -561,71 +561,45 @@ describe('MCP tool outputSchema contract', () => {
 
     expect(v('get_term')({ error: 'not_found', slug: 'x', message: 'm' })).toBe(false); // suggestions required on not_found
 
-    const one = { 'fanout-join': 'A join that multiplies rows.' };
-    const menu = (m: Record<string, unknown>) => v('ground_prompt')({ menu: m, next: 'Pick.' });
-    expect(menu({ 'analytics-engineering': one })).toBe(true);
-    expect(menu({})).toBe(false);
-    expect(menu({ 'analytics-engineering': one, 'security-appsec': one, 'data-engineering': one })).toBe(false);
-    expect(menu({ 'not-a-domain': one })).toBe(false);
-    expect(menu({ 'analytics-engineering': { 'fanout-join': 7 } })).toBe(false);
-    expect(v('ground_prompt')({ menu: { 'analytics-engineering': one } })).toBe(false); // next is required
+    const answer = (candidates: Record<string, unknown>) => v('ground_prompt')({ candidates, next: 'Pick.' });
+    expect(answer({ 'fanout-join': 'A join that multiplies rows.' })).toBe(true);
+    expect(answer({})).toBe(true); // nothing close is a valid answer
+    expect(answer({ 'fanout-join': 7 })).toBe(false);
+    expect(answer(Object.fromEntries(Array.from({ length: 16 }, (_, n) => [`t${n}`, 'x'])))).toBe(false);
+    expect(v('ground_prompt')({ candidates: {} })).toBe(false); // next is required
   });
 
-  it('ground_prompt with domains returns the menu of exactly those domains, for the calling model to pick from', async () => {
-    const domains = ['analytics-engineering', 'security-appsec'];
-    const { structuredContent: r } = await expectConforms('ground_prompt', { domains });
-    expect(Object.keys(r.menu)).toEqual(['analytics-engineering', 'security-appsec']);
-    expect(r.menu['analytics-engineering']['fanout-join']).toBe('A one-to-many join multiplies parent rows and silently inflates SUM() and COUNT().');
+  it('ground_prompt with only concepts returns the closest terms and their meanings, best match of every concept first', async () => {
+    const { structuredContent: r } = await expectConforms('ground_prompt', { concepts: ['join fanout', 'period-end balance', 'watermark for late events'] });
+    const slugs = Object.keys(r.candidates);
+    expect(slugs.slice(0, 3)).toEqual(['fanout-join', 'periodic-snapshot-fact', 'watermarking']);
+    expect(slugs).toContain('semi-additive-facts');
+    expect(slugs.length).toBeLessThanOrEqual(15);
+    for (const slug of slugs) expect(r.candidates[slug], slug).toBe(TERMS.find((t) => t.slug === slug)!.short);
     expect(r.next).toContain('get_terms');
-    // The request and keyword options belong to the fallback and must not change the menu.
-    const same = await expectConforms('ground_prompt', { request: 'the numbers doubled after we joined orders', domains, concepts: ['fanout join'], maxTerms: 3 });
-    expect(same.structuredContent).toEqual(r);
-    const legacy = await call('reframe_request', { domains });
+    const legacy = await call('reframe_request', { concepts: ['join fanout', 'period-end balance', 'watermark for late events'] });
     expect(legacy.body.result.structuredContent).toEqual(r);
 
-    const neither = await expectConforms('ground_prompt', { concepts: ['fanout join'] }, 'neither domains nor request');
-    expect(neither.isError).toBe(true);
-    expect(neither.structuredContent.problems).toEqual(['pass "domains" for a menu of terms, or "request" for keyword matching']);
-    for (const [bad, problem] of [
-      [['analytics'], /^"domains\[0\]" must be one of: data-engineering, /],
-      [[], /^"domains" must have at least 1 item/],
-      [['data-engineering', 'analytics-engineering', 'security-appsec'], /^"domains" must have at most 2 items$/],
-    ] as const) {
-      const r = await expectConforms('ground_prompt', { domains: bad }, String(bad));
-      expect(r.isError).toBe(true);
-      expect(r.structuredContent.problems[0]).toMatch(problem);
+    // Two names for one mechanism must not list a term twice or crowd out the other concept.
+    const both = (await expectConforms('ground_prompt', { concepts: ['idempotency key', 'idempotency keys', 'right censoring'] })).structuredContent;
+    expect(Object.keys(both.candidates)).toContain('right-censoring-bias');
+
+    const nothing = (await expectConforms('ground_prompt', { concepts: ['qqqzzz wwwwkk'] })).structuredContent;
+    expect(nothing.candidates).toEqual({});
+    expect(nothing.next).not.toContain('get_terms');
+
+    for (const args of [{}, { concepts: [] }]) {
+      const bad = await expectConforms('ground_prompt', args, JSON.stringify(args));
+      expect(bad.isError).toBe(true);
+      expect(bad.structuredContent.problems).toEqual(['"concepts" must name at least one pattern, failure mode or method']);
     }
   });
 
-  it('every menu is complete and the largest pair fits a coding agent tool-result limit', async () => {
-    const menu = async (domains: string[]) => {
-      const { structuredContent, content } = await expectConforms('ground_prompt', { domains }, domains.join());
-      expect(content[0].text).toBe(JSON.stringify(structuredContent));
-      expect(Object.keys(structuredContent.menu)).toEqual(domains);
-      for (const d of domains) {
-        const terms = TERMS.filter((t) => t.domain === d);
-        expect(Object.entries(structuredContent.menu[d]), d).toEqual(terms.map((t) => [t.slug, t.short]));
-        for (const t of terms) expect(t.short, t.slug).toMatch(/^\S.{10,}$/);
-      }
-      return content[0].text.length;
-    };
-    const sizes: Array<{ id: string; size: number }> = [];
-    for (const d of DOMAINS) sizes.push({ id: d.id, size: await menu([d.id]) });
-    const [a, b] = sizes.sort((x, y) => y.size - x.size);
-    // Codex keeps about 10k tokens of a tool result by default and cuts the middle out of a longer one, which would hide terms
-    // without telling the agent. Menus measure about 2.7 characters per token, so this budget is a little under that limit.
-    expect(await menu([a.id, b.id])).toBeLessThan(26_000);
-  });
-
-  it('ground_prompt says what every domain covers, briefly: agents choosing from bare ids missed the right one more often', async () => {
-    const { body } = await rpc({ jsonrpc: '2.0', id: nextId++, method: 'tools/list' });
-    const tool = body.result.tools.find((t: { name: string }) => t.name === 'ground_prompt');
-    const guide = tool.inputSchema.properties.domains.description.split('\n').slice(1);
-    expect(guide.map((l: string) => l.split(': ')[0])).toEqual(DOMAINS.map((d) => d.id));
-    // This schema sits in every connected agent's context, so a line stays one short clause.
-    for (const line of guide) expect(line.length, line).toBeGreaterThan(line.indexOf(': ') + 20);
-    for (const line of guide) expect(line.length, line).toBeLessThan(150);
-    expect(JSON.stringify(tool.inputSchema).length).toBeLessThan(4200);
+  it('a full concept answer stays small: 15 terms with one-line meanings', async () => {
+    const concepts = ['idempotency key', 'join fanout', 'right censoring', 'optimistic locking', 'data leakage'];
+    const { result } = (await call('ground_prompt', { concepts })).body;
+    expect(Object.keys(result.structuredContent.candidates)).toHaveLength(15);
+    expect(result.content[0].text.length).toBeLessThan(3000);
   });
 
   it('get_terms tells the agent to drop records that do not fit, next to the records', async () => {
@@ -648,7 +622,7 @@ describe('MCP tool outputSchema contract', () => {
       ['get_term', { slug: 'fanout-jion' }],
       ['get_term', { slug: 'x', verbose: true }],
       ['ground_prompt', { request: 'make our warehouse AI-ready' }],
-      ['ground_prompt', { domains: ['ai-engineering-llms', 'ai-engineering-llms'] }],
+      ['ground_prompt', { concepts: ['join fanout'] }],
       ['audit_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' }],
       ['audit_spec', { bogus: true }],
     ];

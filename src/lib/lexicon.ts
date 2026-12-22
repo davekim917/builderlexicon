@@ -1,4 +1,4 @@
-import { GET_TERMS_MAX } from '../config/lookup';
+import { CANDIDATES_PER_CONCEPT, GET_TERMS_MAX, MAX_CANDIDATES } from '../config/lookup';
 import { BRAND, originUrls } from '../config/brand';
 import { DOMAINS, getDomain } from '../data/domains';
 import { TERMS, getTerm, promptAvoid, promptRule, resolveSlug, termIndex, termsInDomain } from '../data/terms';
@@ -264,6 +264,19 @@ export function searchPage(query: string, opts: SearchOpts & { limit: number; of
   const all = searchAll(query, opts);
   const hits = all.slice(opts.offset, opts.offset + opts.limit);
   return { hits, totalMatches: all.length, hasMore: opts.offset + hits.length < all.length };
+}
+
+/**
+ * The index's closest terms for each named concept, best matches of every concept first. The caller picks by meaning,
+ * so this favours holding the right term over ranking it first.
+ */
+export function conceptCandidates(concepts: readonly string[]): LexiconTerm[] {
+  const lists = concepts.map((c) => searchPage(c, { limit: CANDIDATES_PER_CONCEPT, offset: 0 }).hits.map((h) => h.term));
+  const found = new Set<LexiconTerm>();
+  for (let rank = 0; rank < CANDIDATES_PER_CONCEPT; rank++) {
+    for (const list of lists) if (list[rank] && found.size < MAX_CANDIDATES) found.add(list[rank]);
+  }
+  return [...found];
 }
 
 // ───────────────────────────── Slug suggestions ─────────────────────────────
@@ -1750,7 +1763,7 @@ function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: st
       `## Reframed request`,
       blockquote(request),
       '',
-      `No ${BRAND.name} term matched this wording. Name the mechanism you suspect (agents: call \`ground_prompt\` with \`domains\` to choose from a menu of terms), or browse ${u.termsJson} / call \`search_terms\` on ${u.mcp}.`,
+      `No ${BRAND.name} term matched this wording. Name the mechanism you suspect (agents: call \`ground_prompt\` with only \`concepts\`), or browse ${u.termsJson} / call \`search_terms\` on ${u.mcp}.`,
     ].join('\n');
   }
   return [

@@ -1,4 +1,4 @@
-import { MENU_MAX_PICKS } from '../config/lookup';
+import { LOOKUP_CONCEPTS, MAX_PICKS } from '../config/lookup';
 import { domainsByDiscipline } from '../data/domains';
 
 /**
@@ -37,7 +37,7 @@ export const SKILL_MD_TEMPLATE = [
   'Need live term counts? Call `list_domains`.',
   '',
   '## Ground -> Rewrite -> Audit Loop',
-  `1. **Ground:** Call \`ground_prompt({ domains })\` with the one or two ids above that the request touches. It returns every term in them with a one-line meaning. Pick 0-${MENU_MAX_PICKS} that an expert would insist on, judging by meaning rather than shared words. If none fit, carry on without them.`,
+  `1. **Ground:** Call \`ground_prompt({ concepts })\` with the ${LOOKUP_CONCEPTS} patterns, failure modes or methods an expert would raise, by their standard names. It returns the closest terms with a one-line meaning. Pick 0-${MAX_PICKS}, judging by meaning rather than shared words. If none fit, carry on without them.`,
   '2. **Fetch:** Otherwise make one `get_terms({ slugs })` call for your picks (not one `get_term` each). Keep only terms whose definition describes the request and apply their `implementationNotes`, `typicalValues` and `antiPatterns`. Already know the word? Use `search_terms`.',
   '3. **Rewrite adaptively:** Match the request and the terms you kept: **Technical Spec** (engineering/data/AI), **Analysis Brief** (analytics/forecasting/marketing), **Product Brief** (PM), **Financial / Risk Memo** (finance/quant) or **Design / Creative Brief** (design).',
   '4. **Audit (optional):** Call `audit_spec({ spec })` (or prompt `audit-and-harden`) on a finished draft for a keyword check. Verify what it flags.',

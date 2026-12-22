@@ -9,7 +9,7 @@
  *
  * Standing rule: no volatile catalog counts in schema text (descriptions stay evergreen).
  */
-import { MENU_MAX_DOMAINS } from '../config/lookup';
+import { MAX_CANDIDATES } from '../config/lookup';
 import { DOMAIN_IDS } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { ARCHETYPE_LABELS } from '../components/demos/labels';
@@ -185,24 +185,22 @@ export const getTermsOutputSchema = withErrors(
 
 const termUrl = str('Term page URL template; replace {slug} with a slug');
 
-/** Menu answer: returned when the caller names `domains`. */
-const termMenu = obj(
+/** Answer to a call with only `concepts`. */
+const conceptAnswer = obj(
   {
-    menu: {
+    candidates: {
       type: 'object',
-      description: 'Every term of each requested domain: domain id, then term slug, then one-line meaning',
-      minProperties: 1,
-      maxProperties: MENU_MAX_DOMAINS,
-      propertyNames: { enum: [...DOMAIN_IDS] },
-      additionalProperties: { type: 'object', additionalProperties: { type: 'string' } },
+      description: 'The closest terms, best matches first: slug, then one-line meaning',
+      maxProperties: MAX_CANDIDATES,
+      additionalProperties: { type: 'string' },
     },
-    next: str('How to choose from the menu and what to call next'),
+    next: str('How to choose from the candidates and what to call next'),
   },
-  ['menu', 'next'],
+  ['candidates', 'next'],
 );
 
 export const groundPromptOutputSchema = withErrors(
-  'With `domains`: a menu of every term in those domains to choose from. Without: terms matched on keywords, with a ready-to-paste prompt scaffold that carries each term\'s summary, rule and main anti-pattern.',
+  'With only `concepts`: the closest terms to choose from. With `request`: terms matched on keywords, with a ready-to-paste prompt scaffold that carries each term\'s summary, rule and main anti-pattern.',
   obj(
     {
       detectedDomains: { type: 'array', items: domainId() },
@@ -224,7 +222,7 @@ export const groundPromptOutputSchema = withErrors(
     },
     ['detectedDomains', 'recommendedTerms', 'reframedPromptScaffold', 'termUrl'],
   ),
-  [termMenu],
+  [conceptAnswer],
 );
 
 export const reframeRequestOutputSchema = groundPromptOutputSchema;

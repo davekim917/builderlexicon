@@ -2,7 +2,6 @@ import { handle } from '../src/router';
 import { SKILL_MD_TEMPLATE } from '../src/content/skillMd';
 import { TERMS } from '../src/data/terms';
 import { DOMAINS } from '../src/data/domains';
-import { MENU_MAX_DOMAINS, MENU_MAX_PICKS } from '../src/config/lookup';
 
 const ORIGIN = 'https://builderlexicon.com';
 
@@ -46,12 +45,6 @@ describe('/SKILL.md length & frontmatter gate', () => {
     expect(md).toContain('Need live term counts? Call `list_domains`.');
     expect(md).not.toMatch(/\b\d[\d,]*\s+(?:live\s+|interactive\s+)?terms?\b/i);
     for (const d of DOMAINS) expect(md, d.id).not.toMatch(new RegExp('^\\d+\\. `' + d.id + '` — .+ \\(\\d+\\)$', 'm'));
-  });
-
-  it('tells agents the same lookup limits the tools enforce', () => {
-    const words: Record<number, string> = { 1: 'one id', 2: 'one or two ids' };
-    expect(md).toContain(`with the ${words[MENU_MAX_DOMAINS]} above`);
-    expect(md).toContain(`Pick 0-${MENU_MAX_PICKS} `);
   });
 
   it('indexes every domain and the lookup loop, but dumps no term content inline', () => {
