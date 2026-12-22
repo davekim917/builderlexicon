@@ -569,14 +569,18 @@ describe('MCP tool outputSchema contract', () => {
     expect(v('ground_prompt')({ candidates: {} })).toBe(false); // next is required
   });
 
-  it('ground_prompt with only concepts returns the closest terms and their meanings, best match of every concept first', async () => {
+  it('ground_prompt with only concepts returns the closest terms with meaning and rule, best match of every concept first', async () => {
     const { structuredContent: r } = await expectConforms('ground_prompt', { concepts: ['join fanout', 'period-end balance', 'watermark for late events'] });
     const slugs = Object.keys(r.candidates);
     expect(slugs.slice(0, 3)).toEqual(['fanout-join', 'periodic-snapshot-fact', 'watermarking']);
     expect(slugs).toContain('semi-additive-facts');
     expect(slugs.length).toBeLessThanOrEqual(15);
-    for (const slug of slugs) expect(r.candidates[slug], slug).toBe(TERMS.find((t) => t.slug === slug)!.short);
-    expect(r.next).toContain('get_terms');
+    // Enough to act on without a second call: a further call costs the user a whole model turn.
+    expect(r.candidates['fanout-join']).toBe(
+      'A one-to-many join multiplies parent rows and silently inflates SUM() and COUNT(). Do: Aggregate the "many" side in a CTE before joining; assert row counts stay stable across 1:1 joins. Avoid: SELECT DISTINCT band-aids or naive LEFT JOIN sums.',
+    );
+    for (const slug of slugs) expect(r.candidates[slug], slug).toMatch(/^\S.* Do: \S.* Avoid: \S/);
+    expect(r.next).toMatch(/Keep a pick only if .*picking none is the right answer.*get_terms has the full records/);
     const legacy = await call('reframe_request', { concepts: ['join fanout', 'period-end balance', 'watermark for late events'] });
     expect(legacy.body.result.structuredContent).toEqual(r);
 
@@ -596,11 +600,11 @@ describe('MCP tool outputSchema contract', () => {
     }
   });
 
-  it('a full concept answer stays small: 15 terms with one-line meanings', async () => {
+  it('a full concept answer stays small: 15 terms, smaller than a list plus two full records', async () => {
     const concepts = ['idempotency key', 'join fanout', 'right censoring', 'optimistic locking', 'data leakage'];
     const { result } = (await call('ground_prompt', { concepts })).body;
     expect(Object.keys(result.structuredContent.candidates)).toHaveLength(15);
-    expect(result.content[0].text.length).toBeLessThan(3000);
+    expect(result.content[0].text.length).toBeLessThan(7000);
   });
 
   it('get_terms tells the agent to drop records that do not fit, next to the records', async () => {
