@@ -4,6 +4,7 @@ const ORIGIN = 'https://builderlexicon.com';
 const REQUEST = 'the revenue report doubled after we joined orders to their items';
 
 const MODEL = '@cf/test/some-model';
+const PROVIDER_MODEL = 'openai/some-model';
 
 /** Fakes the AI binding: one canned JSON answer (or failure, or raw reply) per call, and a record of what was sent. */
 function fakeModel(...answers: unknown[]) {
@@ -24,9 +25,12 @@ class Raw {
 const completion = (content: string | null, finish_reason = 'stop') => ({ choices: [{ finish_reason, message: { role: 'assistant', content } }] });
 /** Cloudflare errors as the binding throws them: the number first, then text that can quote the request. */
 const aiError = (message: string) => Object.assign(new Error(message), { name: 'InferenceUpstreamError' });
+const text = { type: 'string' };
+const object = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
+const SCHEMAS = [object({ concepts: { type: 'array', items: text } }), object({ picks: { type: 'array', items: object({ slug: text, why: text }) } })];
 const allow = { limit: async () => ({ success: true }) };
 const deny = { limit: async () => ({ success: false }) };
-const env = (over: Partial<WorkerEnv> = {}): WorkerEnv => ({ MATCH_MODEL: MODEL, MATCH_LIMITER: allow, MATCH_LIMITER_ALL: allow, ...over });
+const env = (over: Partial<WorkerEnv> = {}): WorkerEnv => ({ MATCH_MODEL: MODEL, MATCH_GATEWAY: 'gw', MATCH_LIMITER: allow, MATCH_LIMITER_ALL: allow, ...over });
 const match = async (body: unknown, e?: WorkerEnv, headers: Record<string, string> = {}) => {
   const res = await handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }), e);
   return { res, body: await res.json() };
@@ -67,10 +71,7 @@ describe('/api/match.json', () => {
     expect(sent[1].input.messages[0].content).not.toContain('api-idempotency-keys:');
     // Offered, so only the cap on picks can have dropped it.
     expect(sent[1].input.messages[0].content).toContain('json-flattening-explode-fanout:');
-    const text = { type: 'string' };
-    const object = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
-    const schemas = [object({ concepts: { type: 'array', items: text } }), object({ picks: { type: 'array', items: object({ slug: text, why: text }) } })];
-    for (const [i, schema] of schemas.entries()) {
+    for (const [i, schema] of SCHEMAS.entries()) {
       const { messages, ...settings } = sent[i].input;
       expect(sent[i]).toMatchObject({ model: MODEL, gateway: undefined });
       expect(settings).toEqual({ max_completion_tokens: [600, 800][i], temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } } });
@@ -81,17 +82,36 @@ describe('/api/match.json', () => {
     expect(sent[1].input.messages[0].content.length).toBeLessThan(4000);
   });
 
-  it("sends a provider's model through the gateway that holds the key and the cap, with logging off", async () => {
+  it("sends an OpenAI model through the gateway that holds the key and the caps, and asks nobody to keep the text", async () => {
     const { AI, sent } = fakeModel({ concepts: ['join fanout'] }, { picks: [] });
-    const { body } = await match({ request: REQUEST }, env({ AI, MATCH_MODEL: 'openai/some-model', MATCH_GATEWAY: 'gw' }));
+    const { body } = await match({ request: REQUEST }, env({ AI, MATCH_MODEL: PROVIDER_MODEL }));
     expect(body.matchedBy).toBe('model');
     expect(sent).toHaveLength(2);
-    for (const call of sent) {
-      expect(call).toMatchObject({ model: 'openai/some-model', gateway: { id: 'gw', collectLog: false } });
-      const { messages, response_format, ...settings } = call.input;
-      // Providers reject fields they do not know, so nothing meant for hosted models may be sent.
-      expect(settings).toEqual({ max_completion_tokens: expect.any(Number), reasoning_effort: 'none' });
+    for (const [i, { model, input, gateway }] of sent.entries()) {
+      expect({ model, gateway }).toEqual({ model: PROVIDER_MODEL, gateway: { id: 'gw', collectLog: false, skipCache: true } });
+      const { messages, ...settings } = input;
+      expect(messages).toEqual([{ role: 'user', content: expect.stringContaining(REQUEST) }]);
+      // OpenAI rejects fields it does not know, so nothing meant for hosted models may be sent.
+      expect(settings).toEqual({ max_completion_tokens: [600, 800][i], reasoning_effort: 'none', store: false, response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: SCHEMAS[i] } } });
     }
+  });
+
+  it('lets a started OpenAI call finish after the visitor leaves, so the cap counts it, and starts no second one', async () => {
+    let finish = (_reply: unknown) => {};
+    const signals: unknown[] = [];
+    const AI = { run: (_model: string, _input: unknown, options?: { signal?: AbortSignal }) => (signals.push(options?.signal), new Promise((resolve) => (finish = resolve))) };
+    const kept: Array<Promise<unknown>> = [];
+    const visitor = new AbortController();
+    const left = handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', body: JSON.stringify({ request: REQUEST }), signal: visitor.signal }), env({ AI, MATCH_MODEL: PROVIDER_MODEL }), { waitUntil: (work) => kept.push(work) });
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
+    visitor.abort();
+    expect((await (await left).json()).matchedBy).toBe('keywords');
+    expect(signals).toEqual([undefined]);
+    expect(kept).toHaveLength(1);
+    expect(await Promise.race([kept[0], 'still running'])).toBe('still running');
+    finish(completion(JSON.stringify({ concepts: ['join fanout'] })));
+    await kept[0];
+    expect(signals).toHaveLength(1);
   });
 
   it('says so when no term fits, without a second model call when no concept was named', async () => {
@@ -109,14 +129,14 @@ describe('/api/match.json', () => {
     const cases: Array<[string, Partial<WorkerEnv>, unknown[], string, number]> = [
       ['no AI binding', { AI: undefined }, [], 'unavailable', 0],
       ['no model named', { MATCH_MODEL: undefined }, [], 'unavailable', 0],
-      ['a provider model without its gateway', { MATCH_MODEL: 'openai/some-model' }, [], 'unavailable', 0],
+      ['a provider model without its gateway', { MATCH_MODEL: PROVIDER_MODEL, MATCH_GATEWAY: undefined }, [], 'unavailable', 0],
       ['no visitor limiter', { MATCH_LIMITER: undefined }, [], 'unavailable', 0],
       ['no shared limiter', { MATCH_LIMITER_ALL: undefined }, [], 'unavailable', 0],
       ['visitor over the limit', { MATCH_LIMITER: deny }, [], 'visitor_limit', 0],
       ['everyone over the limit', { MATCH_LIMITER_ALL: deny }, [], 'busy', 0],
       ['limiter broken', { MATCH_LIMITER: { limit: async () => Promise.reject(new Error(secret)) } }, [], 'failed', 0],
       ['allowance used up', {}, [aiError(`3036: You have used up your daily free allocation of 10,000 neurons. ${secret}`)], 'busy', 1],
-      ['spending cap reached', {}, [aiError(`Spending limit exceeded ${secret}`)], 'busy', 1],
+      ['spending cap reached', { MATCH_MODEL: PROVIDER_MODEL }, [aiError(`Spending limit exceeded ${secret}`)], 'busy', 1],
       ['model over capacity', {}, [aiError(`3040: Capacity temporarily exceeded, please try again. ${secret}`)], 'failed', 1],
       ['unusable concepts', {}, [{ concepts: secret }], 'failed', 1],
       ['only blank concepts', {}, [{ concepts: ['', ' '] }], 'failed', 1],

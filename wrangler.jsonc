@@ -18,10 +18,12 @@
   // Website box only. MATCH_MODEL answers in the OpenAI chat shape (`choices`) and supports `json_schema`. Tested:
   // openai/gpt-6-luna, @cf/google/gemma-4-26b-a4b-it, @cf/openai/gpt-oss-120b. Hero.tsx tells visitors who gets their text,
   // so change it with the provider.
-  // openai/...: runs through MATCH_GATEWAY, which holds the key (alias `default`) and a monthly spending cap.
-  // @cf/...: hosted by Cloudflare, free up to a daily allowance on the Free plan. A paid Workers plan bills past it.
-  // Past either limit the box matches on keywords. The rate limits below only stop bursts: a steady script can use up the
-  // cap, which leaves everyone on keywords until the month resets or MATCH_MODEL goes back to a hosted model.
+  // openai/...: runs through the AI Gateway MATCH_GATEWAY, which holds the key (alias `default`) and spending caps per day
+  // and per month. The gateway counts a call when it finishes, so spending can end slightly over a cap.
+  // @cf/...: hosted by Cloudflare, free up to a daily allowance. A paid Workers plan bills past it, and Workers spending
+  // limits do not cover it.
+  // Past a cap or the allowance the box matches on keywords. The rate limits below only stop bursts: a steady script can
+  // use up a day's cap.
   "ai": { "binding": "AI" },
   "vars": { "MATCH_MODEL": "openai/gpt-6-luna", "MATCH_GATEWAY": "builderlexicon" },
   "ratelimits": [

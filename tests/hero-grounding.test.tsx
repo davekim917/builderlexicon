@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { handle } from '../src/router';
@@ -253,7 +254,9 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     expect(document.querySelector('.ground-empty')?.textContent).toContain('reached its AI matching limit');
     expect(sent[0]).toEqual(['/api/match.json', { request: 'Prevent double charges on checkout POST retries and handle Kafka dual-writes safely' }]);
     const box = document.querySelector('#hero-ground-input')!;
-    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain('We may send your text to OpenAI');
+    // The notice has to name whoever runs the configured model.
+    const company = { openai: 'OpenAI', '@cf': 'Cloudflare' }[/"MATCH_MODEL": "([^/"]+)\//.exec(readFileSync('wrangler.jsonc', 'utf8'))![1]];
+    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain(`We may send your text to ${company}`);
   });
 
   it('ignores out-of-order responses so the latest submission always owns the rendered result', async () => {

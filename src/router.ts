@@ -53,6 +53,8 @@ interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+type KeepAlive = (work: Promise<unknown>) => void;
+
 export type MatchFallback = 'unavailable' | 'visitor_limit' | 'busy' | 'failed';
 
 /** /api/terms.json pagination (spec §5.2: default 50). */
@@ -285,7 +287,7 @@ export function limiterKey(ip: string | null): string {
  * The website box: a model names the concepts and picks from the index. When it cannot run, the answer comes from
  * keywords and says so. No CORS headers: this route is for our own page, and each call uses up the model allowance.
  */
-async function matchResponse(request: Request, env: WorkerEnv | undefined, origin: string): Promise<Response> {
+async function matchResponse(request: Request, env: WorkerEnv | undefined, origin: string, keepAlive?: KeepAlive): Promise<Response> {
   const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => respond(JSON.stringify(data), { status, type: 'application/json; charset=utf-8', cache: 'no-store', headers });
   if (request.method.toUpperCase() !== 'POST') return json({ error: 'method_not_allowed' }, 405, { Allow: 'POST' });
   const from = request.headers.get('origin');
@@ -315,7 +317,7 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
     if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
     if (!(await env.MATCH_LIMITER_ALL.limit({ key: 'all' })).success) return byKeywords('busy');
     // A visitor who leaves or asks again also ends the wait, which saves the second call.
-    const picks = await matchRequest(text, chatModelAsk(env.AI, env.MATCH_MODEL, env.MATCH_GATEWAY), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
+    const picks = await matchRequest(text, chatModelAsk(env.AI, env.MATCH_MODEL, { gateway: env.MATCH_GATEWAY, keepAlive }), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
     const domains = [...new Set(picks.map((p) => p.term.domain))];
     return json({
       request: text,
@@ -331,7 +333,7 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
   }
 }
 
-export async function handle(request: Request, env?: WorkerEnv): Promise<Response> {
+export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUntil: KeepAlive }): Promise<Response> {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
   const path = url.pathname;
@@ -441,7 +443,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     return noStoreJson({ ...res, synthesisMode, synthesisLabel: SYNTHESIS_LABELS[synthesisMode] });
   }
 
-  if (path === '/api/match.json') return matchResponse(request, env, origin);
+  if (path === '/api/match.json') return matchResponse(request, env, origin, ctx && ((work) => ctx.waitUntil(work)));
 
   if (method !== 'GET' && method !== 'HEAD') return respond(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, type: 'application/json', cors: true, headers: { Allow: 'GET, HEAD, OPTIONS' } });
 

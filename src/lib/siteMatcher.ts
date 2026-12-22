@@ -86,28 +86,47 @@ export function picksPrompt(request: string, candidates: readonly LexiconTerm[])
 
 /** The part of Cloudflare's AI binding used here. */
 export interface AiBinding {
-  run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal; gateway?: { id: string; collectLog: boolean } }): Promise<unknown>;
+  run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal; gateway?: { id: string; collectLog: boolean; skipCache: boolean } }): Promise<unknown>;
 }
 
-/** Models Cloudflare runs itself. Any other name is a provider's model, reached through an AI Gateway that holds the key and the spending cap. */
+/** Models Cloudflare runs itself. Any other name is an OpenAI model, reached through an AI Gateway that holds the key and the spending cap. */
 export const isHostedModel = (model: string) => model.startsWith('@cf/');
 
+/** Settles with the promise, or rejects as soon as the signal aborts. The work behind the promise carries on. */
+const orAbort = <T>(work: Promise<T>, signal: AbortSignal) =>
+  new Promise<T>((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    work.then(resolve, reject);
+  });
+
+export interface ProviderRoute {
+  gateway?: string;
+  /** Keeps a call running after the visitor has been answered or has left (`ctx.waitUntil`). */
+  keepAlive?: (work: Promise<unknown>) => void;
+}
+
 /** Asks a model that answers in the OpenAI chat shape, at its fastest setting: a visitor is waiting. */
-export function chatModelAsk(ai: AiBinding, model: string, gateway?: string): AskModel {
-  // Hosted models each read their own switch and ignore the other, so both are sent.
-  const settings = isHostedModel(model) ? { temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: 'none' };
+export function chatModelAsk(ai: AiBinding, model: string, { gateway, keepAlive }: ProviderRoute = {}): AskModel {
   return async (prompt, { schema, maxTokens }, signal) => {
-    const res = (await ai.run(
-      model,
-      {
-        messages: [{ role: 'user', content: prompt }],
-        max_completion_tokens: maxTokens,
-        response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } },
-        ...settings,
-      },
-      // Gateway logs would keep what visitors typed.
-      { signal, ...(gateway && !isHostedModel(model) ? { gateway: { id: gateway, collectLog: false } } : {}) },
-    )) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null } }> } | null;
+    signal.throwIfAborted();
+    const input = {
+      messages: [{ role: 'user', content: prompt }],
+      max_completion_tokens: maxTokens,
+      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } },
+    };
+    let reply: Promise<unknown>;
+    if (isHostedModel(model)) {
+      // Hosted models each read their own thinking switch and ignore the other, so both are sent.
+      reply = ai.run(model, { ...input, temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false } }, { signal });
+    } else {
+      // The gateway would keep what visitors typed in its logs or cache, and OpenAI in its stored completions.
+      const work = ai.run(model, { ...input, reasoning_effort: 'none', store: false }, { gateway: { id: gateway!, collectLog: false, skipCache: true } });
+      // OpenAI bills a call once it has started, and the gateway counts its cost from the finished reply. So the call is
+      // left to finish even when nobody waits for it, or spending would slip past the cap.
+      keepAlive?.(work.catch(() => {}));
+      reply = orAbort(work, signal);
+    }
+    const res = (await reply) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null } }> } | null;
     const choice = res?.choices?.[0];
     if (!choice) throw new UnusableReply('no_choices');
     if (choice.finish_reason !== 'stop') throw new UnusableReply(`stop_${choice.finish_reason}`);
