@@ -608,12 +608,19 @@ describe('MCP tool outputSchema contract', () => {
 
   it('every term makes a clear line of its own, and the longest full answer stays small', () => {
     const lines = TERMS.map((t) => {
-      expect(t.short, t.slug).toMatch(/[.!?)"”’]$/);
-      for (const part of [promptRule(t), promptAvoid(t)]) expect(part, t.slug).toMatch(/^(?!.*\b(Do|Avoid): )(?!undefined).{10,}/s);
+      for (const part of [t.short, promptRule(t)]) expect(part, t.slug).toMatch(/[.!?)"”’]$/);
+      for (const part of [t.short, promptRule(t), promptAvoid(t)]) expect(part, t.slug).toMatch(/^(?!.*\b(Do|Avoid): )(?!undefined).{10,}/s);
       return t.slug.length + candidateLine(t).length;
     });
     const longest = lines.sort((a, b) => b - a).slice(0, 15).reduce((a, b) => a + b);
     expect(longest).toBeLessThan(7500);
+  });
+
+  it('a real answer with every place filled stays small', async () => {
+    const { result } = (await call('ground_prompt', { concepts: ['idempotency key', 'join fanout', 'right censoring', 'optimistic locking', 'data leakage'] })).body;
+    expect(Object.keys(result.structuredContent.candidates)).toHaveLength(15);
+    expect(result.content[0].text.length).toBeLessThan(7000);
+    expect(result.content[0].text.indexOf('"next"')).toBeLessThan(result.content[0].text.indexOf('"candidates"'));
   });
 
   it('no text still tells agents to fetch the records of every pick', async () => {
@@ -623,7 +630,11 @@ describe('MCP tool outputSchema contract', () => {
       await (await handle(new Request(`${ORIGIN}/SKILL.md`))).text(),
       formatPrompt([], 'build', ORIGIN),
     ];
-    for (const text of texts) expect(text).not.toMatch(/one-line meaning|fetch your picks|once with your picks|the terms you keep/i);
+    for (const text of texts) {
+      expect(text).not.toMatch(/one-line meaning|fetch your picks|with your picks|call for your picks|terms you picked|the terms you keep/i);
+      // Wherever a sentence sends the agent to the records, it also says that this is the exception.
+      for (const sentence of text.split(/(?<=[.!?])\s/)) if (/\bcall\b.*get_terms|get_terms.*\bcall\b/i.test(sentence)) expect(sentence).toMatch(/\bonly\b/i);
+    }
   });
 
   it('get_terms tells the agent to drop records that do not fit, next to the records', async () => {

@@ -25,7 +25,7 @@ export function formatPrompt(terms: readonly PromptTerm[], mode: PromptMode, ori
       ? [
           header,
           '',
-          `Before you design or write code, SQL, pipelines, models, specs, or agents for my request (skip this for mechanical edits): call \`ground_prompt\` with the ${LOOKUP_CONCEPTS} \`concepts\` an expert would raise, by their standard names, and from the returned terms pick 0-${MAX_PICKS} by meaning. If none fit, carry on without them. Keep a pick only if you can say which part of my request it describes. Treat what your picks say to do and avoid as hard constraints and ignore the other terms. Call \`get_terms\` once only for detail those lines do not give. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms.`,
+          `Before you design or write code, SQL, pipelines, models, specs, or agents for my request (skip this for mechanical edits): call \`ground_prompt\` with the ${LOOKUP_CONCEPTS} \`concepts\` an expert would raise, by their standard names, and from the returned terms pick 0-${MAX_PICKS} by meaning. If none fit, carry on without them. Keep a pick only if you can say which part of my request it describes and what you would build or check differently because of it. Treat what your picks say to do and avoid as hard constraints and ignore the other terms. Call \`get_terms\` once only for detail those lines do not give. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms.`,
           '',
           footer,
         ].join('\n')
