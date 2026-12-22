@@ -1749,7 +1749,7 @@ function buildReframeScaffold(request: string, terms: LexiconTerm[], origin?: st
       `## Reframed request`,
       blockquote(request),
       '',
-      `No ${BRAND.name} term matched this request. Name the mechanism you suspect (agents: call \`ground_prompt\` again with 2-4 \`concepts\`), or browse ${u.termsJson} / call \`search_terms\` on ${u.mcp}.`,
+      `No ${BRAND.name} term matched this wording. Name the mechanism you suspect (agents: if you sent no \`concepts\`, call \`ground_prompt\` once more with 2-4), or browse ${u.termsJson} / call \`search_terms\` on ${u.mcp}.`,
     ].join('\n');
   }
   return [

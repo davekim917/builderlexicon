@@ -81,7 +81,7 @@ The plugin (`opencode/builderlexicon/index.js`, no dependencies) registers the M
 | `/cli/builderlexicon.mjs` | `node builderlexicon.mjs search\|get\|domains\|ground\|audit [--json]` (legacy aliases `reframe\|sharpen` supported); the same source (`src/lib/cliSource.ts`) is the npm package in `packages/cli/` (`npm run cli:sync` regenerates its bin; `ci:check` fails on drift) |
 | `POST /mcp` | MCP Streamable HTTP (JSON responses, stateless; tools + prompts) |
 
-All links are built from the request origin, so `*.workers.dev` previews self-reference correctly. Brand, domain and author links live in `src/config/brand.ts`.
+Links are built from the request origin, except that `*.workers.dev` previews link to `BRAND.productionOrigin`. Brand, domain and author links live in `src/config/brand.ts`.
 
 > **Search index `format: 2` migration:** `/api/search-index.json` now serves a packed payload (`{ format: 2, version, count, domains, voices, rows, syn }`) instead of the v1 `entries` array to keep the wire response under the 120 KiB gzip budget as the catalog grows. Decode it back to `{ s, t, a, d, v, sh }` entries with `unpackClientIndex` from `src/lib/search/clientIndex.ts`, or query `/api/terms.json` for unpacked JSON objects directly.
 
@@ -112,7 +112,7 @@ npm run dev        # build + wrangler dev on :8787
 
 ## Deploy
 
-Merging to `main` deploys `builderlexicon.com` through Cloudflare Workers Builds. To run your own copy on a `workers.dev` address, remove the `routes` block from `wrangler.jsonc`, then:
+Merging to `main` deploys `builderlexicon.com` through Cloudflare Workers Builds. To run your own copy, set `domain` and `productionOrigin` in `src/config/brand.ts` to your address, replace or remove the `routes` block in `wrangler.jsonc`, then:
 
 ```sh
 npx wrangler login

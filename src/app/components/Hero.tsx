@@ -336,7 +336,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                   </>
                 ) : (
                   <p className="small muted ground-empty">
-                    No close match. This box compares wording and does not guess at causes, so name the mechanism you suspect or{' '}
+                    No close match. This box compares wording, so it can miss a problem described in plain English. Name the mechanism you suspect or{' '}
                     <a href="#lexicon">browse the terms</a>. For plain-English problems,{' '}
                     <button type="button" className="link-btn" onClick={() => selectTab('mcp')}>
                       connect the MCP server

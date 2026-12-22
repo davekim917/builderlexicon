@@ -40,6 +40,7 @@ export function renderPage(props: AppProps, meta: PageMeta): string {
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${esc(OG_IMAGE_ALT)}">
+<meta name="twitter:image:alt" content="${esc(OG_IMAGE_ALT)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${esc(ogImage)}">
 <meta name="twitter:title" content="${esc(meta.title)}">

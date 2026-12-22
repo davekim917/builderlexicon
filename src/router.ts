@@ -1,6 +1,6 @@
 /**
  * BuilderLexicon request router: SSR pages, REST API, SKILL.md, CLI, and the remote MCP server.
- * Every link is built from the request origin, so *.workers.dev previews and builderlexicon.com both work.
+ * Links are built from the request origin; *.workers.dev previews link to the production origin instead.
  * (Kept separate from src/worker.ts because workerd treats every named export of the entry module
  * as an entrypoint.)
  */
@@ -378,7 +378,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     const f = listFilters(url.searchParams);
     return respond(memoPage(`${origin}|home|${studio ?? ''}|${f.domain ?? ''}|${f.voice ?? ''}`, () => homeHtml(origin, studio, f)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
-  if (/^\/(terms|domains)\/?$/.test(path)) return redirect('/#lexicon', 302);
+  if (/^\/(terms|domains)\/?$/.test(path)) return redirect('/#lexicon', 302, 'no-store');
   const termMatch = path.match(/^\/terms\/([^/]+?)(\/)?$/);
   if (termMatch) {
     const raw = decodeSegment(termMatch[1]);
