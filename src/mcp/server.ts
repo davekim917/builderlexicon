@@ -69,7 +69,7 @@ export function mcpGroundView(g: Ground, origin: string) {
 export function mcpMenuView(domains: readonly DomainSlug[]) {
   return {
     menu: Object.fromEntries([...new Set(domains)].map((d) => [d, Object.fromEntries(termsInDomain(d).map((t) => [t.slug, t.short]))])),
-    next: `Pick 0-${MENU_MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most requests need one or two, most important first. If none truly applies, carry on without them. Otherwise call get_terms once with your picks.`,
+    next: `Pick 0-${MENU_MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most important first. For about one request in four nothing here fits, and then picking none is the right answer: carry on without them. Otherwise call get_terms once with your picks.`,
   };
 }
 
