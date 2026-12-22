@@ -202,7 +202,7 @@ const termMenu = obj(
 );
 
 export const groundPromptOutputSchema = withErrors(
-  'With `domains`: a menu of every term in those fields to choose from. Without: terms matched on keywords, with a ready-to-paste prompt scaffold that carries each term\'s summary, rule and main anti-pattern.',
+  'With `domains`: a menu of every term in those domains to choose from. Without: terms matched on keywords, with a ready-to-paste prompt scaffold that carries each term\'s summary, rule and main anti-pattern.',
   obj(
     {
       detectedDomains: { type: 'array', items: domainId() },

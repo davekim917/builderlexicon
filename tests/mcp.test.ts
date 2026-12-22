@@ -560,38 +560,53 @@ describe('MCP tool outputSchema contract', () => {
     expect(v('list_domains')(badDomainItem)).toBe(false);
 
     expect(v('get_term')({ error: 'not_found', slug: 'x', message: 'm' })).toBe(false); // suggestions required on not_found
+
+    const one = { 'fanout-join': 'A join that multiplies rows.' };
+    const menu = (m: Record<string, unknown>) => v('ground_prompt')({ menu: m, next: 'Pick.' });
+    expect(menu({ 'analytics-engineering': one })).toBe(true);
+    expect(menu({})).toBe(false);
+    expect(menu({ 'analytics-engineering': one, 'security-appsec': one, 'data-engineering': one })).toBe(false);
+    expect(menu({ 'not-a-domain': one })).toBe(false);
+    expect(menu({ 'analytics-engineering': { 'fanout-join': 7 } })).toBe(false);
+    expect(v('ground_prompt')({ menu: { 'analytics-engineering': one } })).toBe(false); // next is required
   });
 
   it('ground_prompt with domains returns the menu of exactly those domains, for the calling model to pick from', async () => {
-    const request = 'the numbers doubled after we joined orders to their items';
-    const { structuredContent: r } = await expectConforms('ground_prompt', { request, domains: ['analytics-engineering', 'security-appsec'] });
+    const domains = ['analytics-engineering', 'security-appsec'];
+    const { structuredContent: r } = await expectConforms('ground_prompt', { domains });
     expect(Object.keys(r.menu)).toEqual(['analytics-engineering', 'security-appsec']);
     expect(r.menu['analytics-engineering']['fanout-join']).toBe('A one-to-many join multiplies parent rows and silently inflates SUM() and COUNT().');
-    for (const [domain, terms] of Object.entries(r.menu)) expect(Object.keys(terms as object).sort(), domain).toEqual(TERMS.filter((t) => t.domain === domain).map((t) => t.slug).sort());
     expect(r.next).toContain('get_terms');
-    // Keyword options belong to the fallback and must not change the menu.
-    const same = await expectConforms('ground_prompt', { request, domains: ['analytics-engineering', 'security-appsec'], concepts: ['fanout join'], maxTerms: 3 });
+    // The request and keyword options belong to the fallback and must not change the menu.
+    const same = await expectConforms('ground_prompt', { request: 'the numbers doubled after we joined orders', domains, concepts: ['fanout join'], maxTerms: 3 });
     expect(same.structuredContent).toEqual(r);
-    const legacy = await call('reframe_request', { request, domains: ['analytics-engineering', 'security-appsec'] });
+    const legacy = await call('reframe_request', { domains });
     expect(legacy.body.result.structuredContent).toEqual(r);
 
-    for (const [domains, problem] of [
+    const neither = await expectConforms('ground_prompt', { concepts: ['fanout join'] }, 'neither domains nor request');
+    expect(neither.isError).toBe(true);
+    expect(neither.structuredContent.problems).toEqual(['pass "domains" for a menu of terms, or "request" for keyword matching']);
+    for (const [bad, problem] of [
       [['analytics'], /^"domains\[0\]" must be one of: data-engineering, /],
       [[], /^"domains" must have at least 1 item/],
       [['data-engineering', 'analytics-engineering', 'security-appsec'], /^"domains" must have at most 2 items$/],
     ] as const) {
-      const bad = await expectConforms('ground_prompt', { request, domains }, String(domains));
-      expect(bad.isError).toBe(true);
-      expect(bad.structuredContent.problems[0]).toMatch(problem);
+      const r = await expectConforms('ground_prompt', { domains: bad }, String(bad));
+      expect(r.isError).toBe(true);
+      expect(r.structuredContent.problems[0]).toMatch(problem);
     }
   });
 
   it('every menu is complete and the largest pair fits a coding agent tool-result limit', async () => {
     const menu = async (domains: string[]) => {
-      const { structuredContent, content } = await expectConforms('ground_prompt', { request: 'build the thing', domains }, domains.join());
+      const { structuredContent, content } = await expectConforms('ground_prompt', { domains }, domains.join());
       expect(content[0].text).toBe(JSON.stringify(structuredContent));
       expect(Object.keys(structuredContent.menu)).toEqual(domains);
-      for (const d of domains) expect(Object.entries(structuredContent.menu[d]), d).toEqual(TERMS.filter((t) => t.domain === d).map((t) => [t.slug, expect.stringMatching(/^\S.{10,}$/)]));
+      for (const d of domains) {
+        const terms = TERMS.filter((t) => t.domain === d);
+        expect(Object.entries(structuredContent.menu[d]), d).toEqual(terms.map((t) => [t.slug, t.short]));
+        for (const t of terms) expect(t.short, t.slug).toMatch(/^\S.{10,}$/);
+      }
       return content[0].text.length;
     };
     const sizes: Array<{ id: string; size: number }> = [];
@@ -633,7 +648,7 @@ describe('MCP tool outputSchema contract', () => {
       ['get_term', { slug: 'fanout-jion' }],
       ['get_term', { slug: 'x', verbose: true }],
       ['ground_prompt', { request: 'make our warehouse AI-ready' }],
-      ['ground_prompt', { request: 'make our warehouse AI-ready', domains: ['ai-engineering-llms', 'ai-engineering-llms'] }],
+      ['ground_prompt', { domains: ['ai-engineering-llms', 'ai-engineering-llms'] }],
       ['audit_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' }],
       ['audit_spec', { bogus: true }],
     ];

@@ -25,7 +25,7 @@ export function formatPrompt(terms: readonly PromptTerm[], mode: PromptMode, ori
       ? [
           header,
           '',
-          `Before you design or write code, SQL, pipelines, models, specs, or agents for my request: call \`ground_prompt\` with my request and the 1-${MENU_MAX_DOMAINS} \`domains\` it touches, and from the returned menu pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them. Otherwise fetch your picks with one \`get_terms\` call, keep only those whose definition describes my request, and treat their rules as hard constraints. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms, and avoid the anti-patterns of the terms you keep.`,
+          `Before you design or write code, SQL, pipelines, models, specs, or agents for my request: call \`ground_prompt\` with the 1-${MENU_MAX_DOMAINS} \`domains\` my request touches, and from the returned menu pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them. Otherwise fetch your picks with one \`get_terms\` call, keep only those whose definition describes my request, and treat their rules as hard constraints. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms, and avoid the anti-patterns of the terms you keep.`,
           '',
           footer,
         ].join('\n')

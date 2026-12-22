@@ -1711,7 +1711,7 @@ export function buildSynthesisPrompt(
     `### Layer 2 Synthesis Instructions (${template.label})`,
     template.instructions,
     '',
-    'If you need deeper implementation notes, typical values, or formulas, call `get_terms` once with up to 5 of those slugs. After drafting the brief/spec, run `audit_spec` on your draft before executing.',
+    'If you need deeper implementation notes, typical values, or formulas, call `get_terms` once with up to 5 of those slugs. After drafting the brief/spec, you can run `audit_spec` on your draft as a keyword check before executing.',
   ];
   return { mode: resolvedMode, label: template.label, grounded, text: parts.join('\n') };
 }

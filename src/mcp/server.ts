@@ -131,11 +131,13 @@ interface ToolDef {
   inputSchema: JsonSchema;
   /** JSON Schema for the structuredContent this tool returns (MCP 2025-06-18+). */
   outputSchema: Record<string, unknown>;
+  /** Rules across arguments, which stay out of inputSchema because some clients reject a top-level anyOf. */
+  check?: (args: Record<string, unknown>) => string[];
   run: (args: Record<string, unknown>, origin: string) => { result: unknown; isError?: boolean };
 }
 
 const domainEnum = { type: 'string' as const, enum: DOMAIN_IDS as readonly string[] };
-const WHEN_TO_SKIP = 'A request that looks simple still counts, because a wrong default there is easy to miss. Skip only mechanical edits and non-technical requests.';
+const WHEN_TO_SKIP = 'A request that looks simple still counts, because a wrong default there is easy to miss. Skip only mechanical edits and requests outside these subject areas.';
 /** Domain descriptions up to the em dash: what the domain covers, without the second half's aside. */
 const DOMAIN_GUIDE = DOMAINS.map((d) => `${d.id}: ${d.description.split(' — ')[0]}`).join('\n');
 const voiceEnum = { type: 'string' as const, enum: VOICE_IDS as readonly string[] };
@@ -256,11 +258,10 @@ export const TOOLS: ToolDef[] = [
     outputSchema: groundPromptOutputSchema,
     title: 'Find the expert terms for a request',
     description:
-      `Call this before planning, building or analyzing. Pass the request and the 1-${MENU_MAX_DOMAINS} \`domains\` (subject areas) it touches; you get every term in them with a one-line meaning. Pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them; otherwise call get_terms once with your picks. ${WHEN_TO_SKIP} Without \`domains\` it falls back to keyword matching, which misses problems described in plain words.`,
+      `Call this before planning, building or analyzing. Pass the 1-${MENU_MAX_DOMAINS} \`domains\` (subject areas) the request touches; you get every term in them with a one-line meaning. Pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them; otherwise call get_terms once with your picks. ${WHEN_TO_SKIP} Without \`domains\`, pass \`request\` for keyword matching, which misses problems described in plain words.`,
     inputSchema: {
       type: 'object',
       properties: {
-        request: { type: 'string', minLength: 5, maxLength: 2000, description: "The user's request or problem statement" },
         domains: {
           type: 'array',
           items: domainEnum,
@@ -268,6 +269,7 @@ export const TOOLS: ToolDef[] = [
           maxItems: MENU_MAX_DOMAINS,
           description: `Subject areas that could hold terms that matter for this request, most relevant first:\n${DOMAIN_GUIDE}`,
         },
+        request: { type: 'string', minLength: 5, maxLength: 2000, description: "Keyword fallback only: the user's request. Leave it out with `domains`; the menu does not depend on it." },
         concepts: {
           type: 'array',
           items: { type: 'string', minLength: MIN_CONCEPT_CHARS, maxLength: MAX_CONCEPT_CHARS },
@@ -277,9 +279,9 @@ export const TOOLS: ToolDef[] = [
         includeCompanions: { type: 'boolean', description: 'Keyword fallback only: add companion terms (default true without `concepts`).' },
         maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Keyword fallback only: maximum terms to return (default 6)' },
       },
-      required: ['request'],
       additionalProperties: false,
     },
+    check: (args) => (args.domains || args.request ? [] : ['pass "domains" for a menu of terms, or "request" for keyword matching']),
     run: (args, origin) => ({
       result: args.domains
         ? mcpMenuView(args.domains as DomainSlug[])
@@ -471,7 +473,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. Before planning, building or analyzing, call ground_prompt with the request and the 1-${MENU_MAX_DOMAINS} \`domains\` (subject areas) it touches. From the menu, pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them; otherwise call get_terms once with your picks and keep only those whose record fits the request. ${WHEN_TO_SKIP} audit_spec is an optional keyword check for a finished draft. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. Before planning, building or analyzing, call ground_prompt with the 1-${MENU_MAX_DOMAINS} \`domains\` (subject areas) the request touches. From the menu, pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them; otherwise call get_terms once with your picks and keep only those whose record fits the request. ${WHEN_TO_SKIP} audit_spec is an optional keyword check for a finished draft. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
@@ -526,6 +528,7 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
       }
       const args = (params.arguments ?? {}) as Record<string, unknown>;
       const problems = validateArgs(tool.inputSchema, args);
+      if (!problems.length && tool.check) problems.push(...tool.check(args));
       if (problems.length) {
         const payload = { error: 'invalid_arguments', tool: requestedName, problems, inputSchema: tool.inputSchema };
         return { response: ok(id, { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload, isError: true }) };
