@@ -15,8 +15,11 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
-  // Website box only: each AI match costs money. The secret ANTHROPIC_API_KEY turns AI matching on; its workspace holds the
-  // monthly spending cap. Counts are per Cloudflare location: one limit per visitor, one for all visitors together.
+  // Website box only. MATCH_MODEL is any Workers AI chat model that returns JSON; try a new one on real requests first.
+  // Past the plan's daily allowance the box matches on keywords. A paid Workers plan bills past it instead, so set a
+  // spending limit before upgrading. The two limits count per Cloudflare location: one per visitor, one for all together.
+  "ai": { "binding": "AI" },
+  "vars": { "MATCH_MODEL": "@cf/openai/gpt-oss-120b" },
   "ratelimits": [
     { "name": "MATCH_LIMITER", "namespace_id": "4101", "simple": { "limit": 6, "period": 60 } },
     { "name": "MATCH_LIMITER_ALL", "namespace_id": "4102", "simple": { "limit": 40, "period": 60 } }

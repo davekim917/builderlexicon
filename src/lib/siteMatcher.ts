@@ -2,14 +2,12 @@
  * Term matching for the website box. A visitor has no agent to name concepts and choose from the short list, so a small
  * model does both, with the same index in between. MCP callers never reach this code.
  */
-import Anthropic from '@anthropic-ai/sdk';
 import { BRAND, originUrls } from '../config/brand';
 import { MAX_PICKS } from '../config/lookup';
 import { getTerm, promptAvoid, promptRule } from '../data/terms';
 import type { LexiconTerm } from '../data/types';
 import { MAX_CONCEPTS, MAX_CONCEPT_CHARS, conceptCandidates } from './lexicon';
 
-export const SITE_MODEL = 'claude-haiku-5-5';
 /** Both calls together; past this the visitor is better served by the keyword answer. */
 export const SITE_MATCH_TIMEOUT_MS = 8000;
 const MAX_WHY_CHARS = 220;
@@ -24,9 +22,16 @@ class UnusableReply extends Error {
 /** What may be logged about a failure. Error messages can quote the visitor's text or the model's reply, so they stay out. */
 export function failureForLog(err: unknown): string {
   if (err instanceof UnusableReply) return `reply=${err.code}`;
-  if (err instanceof Anthropic.APIError) return `${err.name} status=${err.status ?? 'none'} request=${err.requestID ?? 'none'}`;
-  return err instanceof Error ? err.name : 'unknown';
+  if (!(err instanceof Error)) return 'unknown';
+  const code = providerCode(err);
+  return code ? `${err.name} code=${code}` : err.name;
 }
+
+/** Workers AI puts its error number at the start of the message ("3036: You have used up your daily free allocation"). */
+const providerCode = (err: Error) => /^(\d{4}): /.exec(err.message)?.[1];
+
+/** The account has used up its Workers AI allowance for the day. */
+export const isAllowanceUsedUp = (err: unknown) => err instanceof Error && providerCode(err) === '3036';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -36,7 +41,7 @@ export interface SitePick {
   why: string;
 }
 
-/** `maxTokens` is what a request written to provoke long answers can cost, so it stays close to a real answer's size. */
+/** `maxTokens` caps what a request written to provoke long answers can use. It covers any thinking before the answer. */
 interface ReplyFormat {
   schema: Record<string, unknown>;
   maxTokens: number;
@@ -46,7 +51,7 @@ interface ReplyFormat {
 export type AskModel = (prompt: string, format: ReplyFormat, signal: AbortSignal) => Promise<unknown>;
 
 const CONCEPTS: ReplyFormat = {
-  maxTokens: 300,
+  maxTokens: 600,
   schema: {
     type: 'object',
     properties: { concepts: { type: 'array', items: { type: 'string' } } },
@@ -55,7 +60,7 @@ const CONCEPTS: ReplyFormat = {
   },
 };
 const PICKS: ReplyFormat = {
-  maxTokens: 400,
+  maxTokens: 800,
   schema: {
     type: 'object',
     properties: {
@@ -79,25 +84,31 @@ export function picksPrompt(request: string, candidates: readonly LexiconTerm[])
   return `${quoted(request)}Terms from a lexicon that may apply (slug: meaning):\n${candidates.map((t) => `${t.slug}: ${t.short}`).join('\n')}\n\nPick 0-${MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most important first. Keep a term only if you can say which part of the request it describes and what would go wrong without it. For about one request in four nothing here fits, and then picking none is right.\n\nFor each pick, write "why": one plain sentence of at most 20 words, addressed to someone who does not know the term, saying what could go wrong in their request.`;
 }
 
-export function anthropicAsk(apiKey: string): AskModel {
-  // No retries: a visitor is waiting, and the keyword answer is a better second try.
-  // Logging off: at debug level the SDK prints request bodies, and an environment variable can turn that on.
-  const client = new Anthropic({ apiKey, maxRetries: 0, logLevel: 'off' });
+/** The part of the Workers AI binding used here. */
+export interface AiBinding {
+  run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
+}
+
+/** Asks a Workers AI chat model. Both effort settings are sent so the model can be swapped by name: each model reads its own. */
+export function workersAiAsk(ai: AiBinding, model: string): AskModel {
   return async (prompt, { schema, maxTokens }, signal) => {
-    const res = await client.messages.create(
+    const res = (await ai.run(
+      model,
       {
-        model: SITE_MODEL,
-        max_tokens: maxTokens,
-        thinking: { type: 'disabled' },
-        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
         messages: [{ role: 'user', content: prompt }],
+        max_completion_tokens: maxTokens,
+        // The same request should get the same terms.
+        temperature: 0,
+        reasoning_effort: 'low',
+        chat_template_kwargs: { enable_thinking: false },
+        response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } },
       },
       { signal },
-    );
-    if (res.stop_reason !== 'end_turn') throw new UnusableReply(`stop_${res.stop_reason}`);
-    const text = res.content.find((b): b is Anthropic.TextBlock => b.type === 'text')?.text;
-    if (!text) throw new UnusableReply('no_text');
-    return JSON.parse(text);
+    )) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null } }> } | null;
+    const choice = res?.choices?.[0];
+    if (choice?.finish_reason !== 'stop') throw new UnusableReply(`stop_${choice?.finish_reason ?? 'missing'}`);
+    if (!choice.message?.content) throw new UnusableReply('no_text');
+    return JSON.parse(choice.message.content);
   };
 }
 

@@ -33,16 +33,17 @@ import {
   termsAsText,
   validateConceptList,
 } from './lib/lexicon';
-import { SITE_MATCH_TIMEOUT_MS, anthropicAsk, failureForLog, matchRequest, matchedPrompt } from './lib/siteMatcher';
+import { SITE_MATCH_TIMEOUT_MS, failureForLog, isAllowanceUsedUp, matchRequest, matchedPrompt, workersAiAsk, type AiBinding } from './lib/siteMatcher';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
 import { BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
 
 export interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
-  /** Secret. Without it the website box matches on keywords. */
-  ANTHROPIC_API_KEY?: string;
-  /** Limits on the website box, the only route that costs money per call: one per visitor, one for everybody together. */
+  /** Workers AI and the model the website box uses. Without both, the box matches on keywords. */
+  AI?: AiBinding;
+  MATCH_MODEL?: string;
+  /** Limits on the website box, the only route that runs a model: one per visitor, one for everybody together. */
   MATCH_LIMITER?: RateLimiter;
   MATCH_LIMITER_ALL?: RateLimiter;
 }
@@ -280,7 +281,7 @@ export function limiterKey(ip: string | null): string {
 
 /**
  * The website box: a small model names the concepts and picks from the index. When it cannot run, the answer comes from
- * keywords and says so. No CORS headers: this route is for our own page, and each call costs money.
+ * keywords and says so. No CORS headers: this route is for our own page, and each call uses up the model allowance.
  */
 async function matchResponse(request: Request, env: WorkerEnv | undefined, origin: string): Promise<Response> {
   const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => respond(JSON.stringify(data), { status, type: 'application/json; charset=utf-8', cache: 'no-store', headers });
@@ -305,13 +306,13 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
     const g = groundPrompt(text, { maxTerms: 6, origin });
     return json({ ...g, ...label(g.detectedDomains), matchedBy: 'keywords', fallback });
   };
-  // Fail closed: without both limiters, a loop on this route could spend the monthly budget in a day.
-  if (!env?.ANTHROPIC_API_KEY || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
+  // Fail closed: without both limiters, a loop on this route could use up the day's allowance in minutes.
+  if (!env?.AI || !env.MATCH_MODEL || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
   try {
     if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
     if (!(await env.MATCH_LIMITER_ALL.limit({ key: 'all' })).success) return byKeywords('busy');
     // A visitor who leaves or asks again also ends the wait, which saves the second call.
-    const picks = await matchRequest(text, anthropicAsk(env.ANTHROPIC_API_KEY), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
+    const picks = await matchRequest(text, workersAiAsk(env.AI, env.MATCH_MODEL), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
     const domains = [...new Set(picks.map((p) => p.term.domain))];
     return json({
       request: text,
@@ -323,7 +324,7 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
     });
   } catch (err) {
     if (!request.signal.aborted) console.error('[builderlexicon] website matcher failed, answered from keywords:', failureForLog(err));
-    return byKeywords('failed');
+    return byKeywords(isAllowanceUsedUp(err) ? 'busy' : 'failed');
   }
 }
 

@@ -251,7 +251,7 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     await waitFor(() => document.querySelector('.ground-empty') !== null);
     expect(document.querySelector('.ground-empty')?.textContent).toContain('reached its AI matching limit');
     const box = document.querySelector('#hero-ground-input')!;
-    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain('Claude Haiku');
+    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain('AI model hosted by Cloudflare');
   });
 
   it('ignores out-of-order responses so the latest submission always owns the rendered result', async () => {
