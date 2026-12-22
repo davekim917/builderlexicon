@@ -1,4 +1,3 @@
-import { anthropicAsk, matchRequest } from '../src/lib/siteMatcher';
 import { handle, limiterKey, type WorkerEnv } from '../src/router';
 
 const ORIGIN = 'https://builderlexicon.com';
@@ -56,12 +55,18 @@ describe('/api/match.json', () => {
     expect(body.reframedPromptScaffold).not.toContain('Each order repeats once per item');
 
     expect(sent).toHaveLength(2);
+    // Offered, so only the cap on picks can have dropped it.
+    expect(sent[1].body.messages[0].content).toContain('json-flattening-explode-fanout:');
     expect(sent[0]).toMatchObject({ url: 'https://api.anthropic.com/v1/messages', key: true, body: { model: 'claude-haiku-5-5' } });
-    for (const [i, key] of ['concepts', 'picks'].entries()) {
-      expect(sent[i].body.thinking).toEqual({ type: 'disabled' });
-      expect(sent[i].body.output_config).toMatchObject({ effort: 'low', format: { type: 'json_schema', schema: { required: [key], additionalProperties: false } } });
+    const text = { type: 'string' };
+    const object = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
+    const schemas = [object({ concepts: { type: 'array', items: text } }), object({ picks: { type: 'array', items: object({ slug: text, why: text }) } })];
+    for (const [i, schema] of schemas.entries()) {
+      const { messages, ...settings } = sent[i].body;
+      expect(settings).toEqual({ model: 'claude-haiku-5-5', max_tokens: [300, 400][i], thinking: { type: 'disabled' }, output_config: { effort: 'low', format: { type: 'json_schema', schema } } });
+      expect(messages).toHaveLength(1);
+      expect(messages[0].content).toContain(REQUEST);
     }
-    expect(sent[0].body.messages[0].content).toContain(REQUEST);
     // The second call chooses from index results, never from the whole lexicon.
     expect(sent[1].body.messages[0].content).toContain('fanout-join: A one-to-many join multiplies parent rows');
     expect(sent[1].body.messages[0].content.length).toBeLessThan(4000);
@@ -76,8 +81,9 @@ describe('/api/match.json', () => {
 
   it('answers from keywords, and says why, whenever the model is off, limited or failing', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const request = 'numbers doubled after a fanout join';
-    const secret = 'the visitor wrote this';
+    const visitor = 'zebra-7731';
+    const request = `numbers doubled after a fanout join in ${visitor}`;
+    const secret = 'provider-quote-4410';
     const reply = (over: object) => Response.json({ id: 'msg', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [], usage: { input_tokens: 1, output_tokens: 1 }, ...over });
     const cases: Array<[string, WorkerEnv | undefined, unknown[], string, number]> = [
       ['no environment', undefined, [], 'unavailable', 0],
@@ -89,6 +95,7 @@ describe('/api/match.json', () => {
       ['limiter broken', env({ MATCH_LIMITER: { limit: async () => Promise.reject(new Error(secret)) } }), [], 'failed', 0],
       ['API error', env(), [Response.json({ type: 'error', error: { type: 'overloaded_error', message: secret } }, { status: 529 })], 'failed', 1],
       ['unusable concepts', env(), [{ concepts: secret }], 'failed', 1],
+      ['only blank concepts', env(), [{ concepts: ['', ' '] }], 'failed', 1],
       ['cut-off reply', env(), [reply({ stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"concepts": ["join' }] })], 'failed', 1],
       ['reply that is not JSON', env(), [reply({ content: [{ type: 'text', text: secret }] })], 'failed', 1],
       ['second call fails', env(), [{ concepts: ['join fanout'] }, Response.json({ type: 'error', error: { type: 'api_error', message: secret } }, { status: 500 })], 'failed', 2],
@@ -105,21 +112,43 @@ describe('/api/match.json', () => {
     }
     // Failures are logged by kind; provider messages and replies can quote the visitor.
     expect(errors).toHaveBeenCalledTimes(cases.filter((c) => c[3] === 'failed').length);
-    expect(JSON.stringify(errors.mock.calls)).not.toContain(secret);
-    expect(JSON.stringify(errors.mock.calls)).toContain('status=529');
+    const logged = JSON.stringify(errors.mock.calls);
+    for (const text of [secret, visitor]) expect(logged).not.toContain(text);
+    expect(logged).toContain('status=529');
   });
 
-  it('stops waiting for a slow model', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubGlobal('fetch', (_: unknown, init?: RequestInit) => new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal!.reason))));
-    const ask = anthropicAsk('test-key');
-    await expect(matchRequest(REQUEST, ask, AbortSignal.timeout(20))).rejects.toThrow();
+  it('stops paying when the visitor leaves, and stops waiting for a slow model', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let started = () => {};
+    const aborted: unknown[] = [];
+    vi.stubGlobal('fetch', (_: unknown, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => (aborted.push(init.signal!.reason), reject(init.signal!.reason)));
+      started();
+    }));
+    const send = (signal?: AbortSignal) => handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', body: JSON.stringify({ request: REQUEST }), signal }), env());
+
+    const visitor = new AbortController();
+    const pending = new Promise<void>((resolve) => (started = resolve));
+    const left = send(visitor.signal);
+    await pending;
+    visitor.abort();
+    await left;
+    expect(aborted).toHaveLength(1);
+    expect(errors).not.toHaveBeenCalled();
+
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => AbortSignal.abort(new DOMException('slow', 'TimeoutError')));
+    const body = await (await send()).json();
+    expect(timeout).toHaveBeenCalledWith(8000);
+    expect(body).toMatchObject({ matchedBy: 'keywords', fallback: 'failed' });
+    expect(errors).toHaveBeenCalledOnce();
   });
 
   it('limits by visitor address and refuses other sites, bad input and other methods before spending anything', async () => {
     const sent = stubModel();
     const keys: string[] = [];
-    await match({ request: REQUEST }, env({ MATCH_LIMITER: { limit: async ({ key }) => (keys.push(key), { success: false }) } }), { 'cf-connecting-ip': '203.0.113.7' });
+    const record = (success: boolean) => ({ limit: async ({ key }: { key: string }) => (keys.push(key), { success }) });
+    await match({ request: REQUEST }, env({ MATCH_LIMITER: record(false), MATCH_LIMITER_ALL: record(true) }), { 'cf-connecting-ip': '203.0.113.7' });
+    // The shared limit was not touched: a blocked visitor must not use up everyone's matches.
     expect(keys).toEqual(['203.0.113.7']);
     // Every address in one IPv6 /64 belongs to the same visitor.
     expect(limiterKey('2001:db8:0:7::1')).toBe(limiterKey('2001:db8:0:7:aaaa:bbbb:cccc:dddd'));

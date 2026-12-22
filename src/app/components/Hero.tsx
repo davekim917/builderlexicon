@@ -34,7 +34,7 @@ interface GroundApiResponse {
 /** How the terms were found, shown whether or not there are any. */
 function matchNote(r: GroundApiResponse): string {
   if (r.matchedBy === 'model') return 'An AI model picked these from the lexicon, going only by your text.';
-  if (r.fallback === 'visitor_limit') return 'You have used your AI matches for this minute, so this compares wording.';
+  if (r.fallback === 'visitor_limit') return 'Your network has reached its AI matching limit for this minute, so this compares wording.';
   if (r.fallback === 'busy') return 'AI matching is busy, so this compares wording.';
   if (r.fallback === 'failed') return 'AI matching did not answer, so this compares wording.';
   return 'Matched on wording.';

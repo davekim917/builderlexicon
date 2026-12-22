@@ -310,7 +310,7 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
   try {
     if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
     if (!(await env.MATCH_LIMITER_ALL.limit({ key: 'all' })).success) return byKeywords('busy');
-    // Also stops paying when the visitor leaves or asks again.
+    // A visitor who leaves or asks again also ends the wait, which saves the second call.
     const picks = await matchRequest(text, anthropicAsk(env.ANTHROPIC_API_KEY), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
     const domains = [...new Set(picks.map((p) => p.term.domain))];
     return json({
@@ -322,7 +322,7 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
       matchedBy: 'model',
     });
   } catch (err) {
-    console.error('[builderlexicon] website matcher failed, answered from keywords:', failureForLog(err));
+    if (!request.signal.aborted) console.error('[builderlexicon] website matcher failed, answered from keywords:', failureForLog(err));
     return byKeywords('failed');
   }
 }

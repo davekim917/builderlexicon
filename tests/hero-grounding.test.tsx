@@ -249,7 +249,7 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     expect(document.querySelector('.ground-result')?.textContent).toContain('An AI model picked these');
     await act(async () => example.click());
     await waitFor(() => document.querySelector('.ground-empty') !== null);
-    expect(document.querySelector('.ground-empty')?.textContent).toContain('used your AI matches for this minute');
+    expect(document.querySelector('.ground-empty')?.textContent).toContain('reached its AI matching limit');
     const box = document.querySelector('#hero-ground-input')!;
     expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain('Claude Haiku');
   });
