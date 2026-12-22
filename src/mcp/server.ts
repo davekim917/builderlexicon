@@ -76,7 +76,7 @@ export const MENU_MAX_PICKS = 4;
 export function mcpMenuView(domains: readonly DomainSlug[]) {
   return {
     menu: Object.fromEntries([...new Set(domains)].map((d) => [d, Object.fromEntries(termsInDomain(d).map((t) => [t.slug, t.short]))])),
-    next: `Pick the terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Pick at most ${MENU_MAX_PICKS}, and fewer is better. If none truly applies, pick none and carry on. Otherwise make one get_terms call with the slugs and hold the work to their rules and anti-patterns.`,
+    next: `Pick the terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Pick at most ${MENU_MAX_PICKS}, and fewer is better. If none truly applies, pick none and carry on. Otherwise make one get_terms call with the slugs and read the records. Then keep only the terms whose definition describes this request and would change what you build or how you check it, and hold the work to their rules and anti-patterns.`,
   };
 }
 
@@ -224,7 +224,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_terms',
     outputSchema: getTermsOutputSchema,
     title: 'Get several terms',
-    description: `Same records as get_term for up to ${GET_TERMS_MAX} slugs in one call; use it to fetch the load-bearing terms from ground_prompt together.`,
+    description: `Same records as get_term for up to ${GET_TERMS_MAX} slugs in one call. Use it for the terms you picked from the ground_prompt menu, then drop any whose definition does not describe the request.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -258,7 +258,7 @@ export const TOOLS: ToolDef[] = [
     outputSchema: groundPromptOutputSchema,
     title: 'Find the expert terms for a request',
     description:
-      `Call this before planning or building from a vague request. Pass the request and the 1-${MENU_MAX_DOMAINS} fields it touches in \`domains\`; you get every term in those fields with a one-line meaning. Pick the few that fit, or none, then call get_terms once for their rules and anti-patterns. Without \`domains\` it falls back to keyword matching, which misses problems described in plain words. Skip for simple, off-domain or already-specific requests.`,
+      `Call this before planning or building from a vague request. Pass the request and the 1-${MENU_MAX_DOMAINS} fields it touches in \`domains\`; you get every term in those fields with a one-line meaning. Pick the few that fit, or none, then call get_terms once and keep those whose full record fits. Without \`domains\` it falls back to keyword matching, which misses problems described in plain words. Skip for simple, off-domain or already-specific requests.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -473,7 +473,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first with the 1-${MENU_MAX_DOMAINS} \`domains\` it touches, pick the few terms from the returned menu that fit (or none), then make one get_terms call for them and treat their rules and anti-patterns as constraints. Before handing back a plan, brief, or PR, call audit_spec on it. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first with the 1-${MENU_MAX_DOMAINS} \`domains\` it touches, pick the few terms from the returned menu that fit (or none), then make one get_terms call for them, drop any whose definition does not describe the request, and treat the rules and anti-patterns of the rest as constraints. Before handing back a plan, brief, or PR, call audit_spec on it. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
