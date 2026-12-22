@@ -25,7 +25,7 @@ Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "http
 
 - **MCP tools** (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `get_terms` (up to 5 slugs per call), `ground_prompt`, `audit_spec` (legacy aliases `reframe_request` and `sharpen_spec` remain supported).
 - **How `ground_prompt` matches:** it compares wording, not meaning. It works best when the request already names the technical parts, or when your agent passes 2-4 suspected mechanisms in `concepts`. Treat the results as candidates: keep the terms that fit and drop the rest.
-- **MCP prompts** (adaptive Layer 2 synthesis on your LLM, $0 server LLM cost): `ground-and-rewrite` (adapts to Technical Spec, Analysis / Decision Brief, or Product / Discovery Brief) and `audit-and-harden`.
+- **MCP prompts** (adaptive Layer 2 synthesis on your LLM, $0 server LLM cost): `ground-and-rewrite` (adapts to a Technical Spec, Analysis / Decision Brief, Product / Discovery Brief, Financial / Risk Memo or Design / Creative Brief) and `audit-and-harden`.
 
 ## Install as a plugin
 

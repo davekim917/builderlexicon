@@ -36,6 +36,8 @@ The `blexi` alias is only available after installing the `builderlexicon` packag
 | `ground "<request>" [--concepts "<c1, c2>"] [--max <n>]` | Match a request to candidate terms, with a prompt scaffold (alias: `reframe`) |
 | `audit <file \| -> [--domain <id>] [--max <n>]` | Audit a draft spec or plan for missing critical terms and anti-patterns (`-` reads stdin; alias: `sharpen`) |
 
+`ground` compares wording, not meaning, so its results are candidates. Keep the terms whose definition fits and ignore the rest.
+
 Examples:
 
 ```sh

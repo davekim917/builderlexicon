@@ -249,7 +249,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
         <div role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" className="tab-panel" hidden={tab !== 'ground'}>
           <form className="ground-form" onSubmit={onSubmit}>
             <label htmlFor="hero-ground-input" className="sr-only">
-              Describe the problem or name the mechanism you suspect
+              Name the mechanism you suspect, or describe the symptom
             </label>
             <textarea
               id="hero-ground-input"
@@ -264,7 +264,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                   void runGround(draft);
                 }
               }}
-              placeholder="Describe the problem or name the mechanism you suspect (e.g. “numbers doubled after joining orders”)…"
+              placeholder="Name the mechanism you suspect, or describe the symptom (e.g. “numbers doubled after joining orders”)…"
             />
             <div className="ground-examples" aria-label="Example prompts">
               <span className="small muted">Try:</span>

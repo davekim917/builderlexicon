@@ -378,7 +378,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     const f = listFilters(url.searchParams);
     return respond(memoPage(`${origin}|home|${studio ?? ''}|${f.domain ?? ''}|${f.voice ?? ''}`, () => homeHtml(origin, studio, f)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
-  if (/^\/(terms|domains)\/?$/.test(path)) return redirect('/#lexicon');
+  if (/^\/(terms|domains)\/?$/.test(path)) return redirect('/#lexicon', 302);
   const termMatch = path.match(/^\/terms\/([^/]+?)(\/)?$/);
   if (termMatch) {
     const raw = decodeSegment(termMatch[1]);
