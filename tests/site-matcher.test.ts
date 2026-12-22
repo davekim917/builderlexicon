@@ -64,8 +64,7 @@ describe('/api/match.json', () => {
     for (const [i, schema] of schemas.entries()) {
       const { messages, ...settings } = sent[i].body;
       expect(settings).toEqual({ model: 'claude-haiku-5-5', max_tokens: [300, 400][i], thinking: { type: 'disabled' }, output_config: { effort: 'low', format: { type: 'json_schema', schema } } });
-      expect(messages).toHaveLength(1);
-      expect(messages[0].content).toContain(REQUEST);
+      expect(messages).toEqual([{ role: 'user', content: expect.stringContaining(REQUEST) }]);
     }
     // The second call chooses from index results, never from the whole lexicon.
     expect(sent[1].body.messages[0].content).toContain('fanout-join: A one-to-many join multiplies parent rows');
@@ -114,7 +113,7 @@ describe('/api/match.json', () => {
     expect(errors).toHaveBeenCalledTimes(cases.filter((c) => c[3] === 'failed').length);
     const logged = JSON.stringify(errors.mock.calls);
     for (const text of [secret, visitor]) expect(logged).not.toContain(text);
-    expect(logged).toContain('status=529');
+    for (const cause of ['status=529', 'reply=stop_max_tokens', 'reply=concepts_blank', 'reply=picks_unusable']) expect(logged).toContain(cause);
   });
 
   it('stops paying when the visitor leaves, and stops waiting for a slow model', async () => {

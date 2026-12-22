@@ -14,8 +14,16 @@ export const SITE_MODEL = 'claude-haiku-5-5';
 export const SITE_MATCH_TIMEOUT_MS = 8000;
 const MAX_WHY_CHARS = 220;
 
+/** The model answered, but not usably. The code says how and is safe to log. */
+class UnusableReply extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
 /** What may be logged about a failure. Error messages can quote the visitor's text or the model's reply, so they stay out. */
 export function failureForLog(err: unknown): string {
+  if (err instanceof UnusableReply) return `reply=${err.code}`;
   if (err instanceof Anthropic.APIError) return `${err.name} status=${err.status ?? 'none'} request=${err.requestID ?? 'none'}`;
   return err instanceof Error ? err.name : 'unknown';
 }
@@ -73,7 +81,8 @@ export function picksPrompt(request: string, candidates: readonly LexiconTerm[])
 
 export function anthropicAsk(apiKey: string): AskModel {
   // No retries: a visitor is waiting, and the keyword answer is a better second try.
-  const client = new Anthropic({ apiKey, maxRetries: 0 });
+  // Logging off: at debug level the SDK prints request bodies, and an environment variable can turn that on.
+  const client = new Anthropic({ apiKey, maxRetries: 0, logLevel: 'off' });
   return async (prompt, { schema, maxTokens }, signal) => {
     const res = await client.messages.create(
       {
@@ -85,9 +94,9 @@ export function anthropicAsk(apiKey: string): AskModel {
       },
       { signal },
     );
-    if (res.stop_reason !== 'end_turn') throw new Error(`model stopped with ${res.stop_reason}`);
+    if (res.stop_reason !== 'end_turn') throw new UnusableReply(`stop_${res.stop_reason}`);
     const text = res.content.find((b): b is Anthropic.TextBlock => b.type === 'text')?.text;
-    if (!text) throw new Error('model returned no text');
+    if (!text) throw new UnusableReply('no_text');
     return JSON.parse(text);
   };
 }
@@ -95,21 +104,21 @@ export function anthropicAsk(apiKey: string): AskModel {
 /** Terms for a plain-language request, or none. Throws when the model fails, so the caller decides what to show instead. */
 export async function matchRequest(request: string, ask: AskModel, signal: AbortSignal): Promise<SitePick[]> {
   const named = await ask(conceptsPrompt(request), CONCEPTS, signal);
-  if (!isRecord(named) || !Array.isArray(named.concepts)) throw new Error('model returned no concept list');
+  if (!isRecord(named) || !Array.isArray(named.concepts)) throw new UnusableReply('concepts_not_a_list');
   const concepts = named.concepts.filter((c): c is string => typeof c === 'string' && c.trim().length > 1).slice(0, MAX_CONCEPTS).map((c) => c.slice(0, MAX_CONCEPT_CHARS));
   // An empty list is an answer ("nothing fits"); a list with nothing usable in it is a failure. Same for the picks below.
-  if (named.concepts.length && !concepts.length) throw new Error('model returned no usable concept');
+  if (named.concepts.length && !concepts.length) throw new UnusableReply('concepts_blank');
   const candidates = concepts.length ? conceptCandidates(concepts) : [];
   if (!candidates.length) return [];
   const chosen = await ask(picksPrompt(request, candidates), PICKS, signal);
-  if (!isRecord(chosen) || !Array.isArray(chosen.picks)) throw new Error('model returned no picks');
+  if (!isRecord(chosen) || !Array.isArray(chosen.picks)) throw new UnusableReply('picks_not_a_list');
   const offered = new Set(candidates.map((t) => t.slug));
   const picks: SitePick[] = [];
   for (const p of chosen.picks) {
     if (!isRecord(p) || typeof p.slug !== 'string' || typeof p.why !== 'string' || !p.why.trim() || !offered.has(p.slug)) continue;
     if (picks.length < MAX_PICKS && !picks.some((x) => x.term.slug === p.slug)) picks.push({ term: getTerm(p.slug)!, why: p.why.trim().slice(0, MAX_WHY_CHARS) });
   }
-  if (chosen.picks.length && !picks.length) throw new Error('model returned no usable pick');
+  if (chosen.picks.length && !picks.length) throw new UnusableReply('picks_unusable');
   return picks;
 }
 
