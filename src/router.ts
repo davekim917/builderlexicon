@@ -33,16 +33,18 @@ import {
   termsAsText,
   validateConceptList,
 } from './lib/lexicon';
-import { SITE_MATCH_TIMEOUT_MS, failureForLog, isAllowanceUsedUp, matchRequest, matchedPrompt, workersAiAsk, type AiBinding } from './lib/siteMatcher';
+import { SITE_MATCH_TIMEOUT_MS, chatModelAsk, failureForLog, isAllowanceUsedUp, isHostedModel, matchRequest, matchedPrompt, type AiBinding } from './lib/siteMatcher';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
 import { BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
 
 export interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
-  /** Workers AI and the model the website box uses. Without both, the box matches on keywords. */
+  /** The AI binding and the model the website box uses. Without both, the box matches on keywords. */
   AI?: AiBinding;
   MATCH_MODEL?: string;
+  /** The AI Gateway that holds the key and the spending cap for a provider's model. */
+  MATCH_GATEWAY?: string;
   /** Limits on the website box, the only route that runs a model: one per visitor, one per Cloudflare location. */
   MATCH_LIMITER?: RateLimiter;
   MATCH_LIMITER_ALL?: RateLimiter;
@@ -50,6 +52,8 @@ export interface WorkerEnv {
 interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
+
+type KeepAlive = (work: Promise<unknown>) => void;
 
 export type MatchFallback = 'unavailable' | 'visitor_limit' | 'busy' | 'failed';
 
@@ -283,7 +287,7 @@ export function limiterKey(ip: string | null): string {
  * The website box: a model names the concepts and picks from the index. When it cannot run, the answer comes from
  * keywords and says so. No CORS headers: this route is for our own page, and each call uses up the model allowance.
  */
-async function matchResponse(request: Request, env: WorkerEnv | undefined, origin: string): Promise<Response> {
+async function matchResponse(request: Request, env: WorkerEnv | undefined, origin: string, keepAlive?: KeepAlive): Promise<Response> {
   const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => respond(JSON.stringify(data), { status, type: 'application/json; charset=utf-8', cache: 'no-store', headers });
   if (request.method.toUpperCase() !== 'POST') return json({ error: 'method_not_allowed' }, 405, { Allow: 'POST' });
   const from = request.headers.get('origin');
@@ -291,8 +295,9 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
   const raw = await readUtf8BodyWithinLimit(request, GROUND_BODY_MAX_BYTES);
   if (raw === null) return json({ error: 'payload_too_large', message: `Request body must be at most ${GROUND_BODY_MAX_BYTES} bytes.` }, 413);
   let text: unknown;
+  let sentTo: unknown;
   try {
-    text = (JSON.parse(raw) as { request?: unknown } | null)?.request;
+    ({ request: text, sentTo } = (JSON.parse(raw) ?? {}) as { request?: unknown; sentTo?: unknown });
   } catch {
     return json({ error: 'invalid_json', message: 'Expected JSON body: { "request": "..." }' }, 400);
   }
@@ -308,11 +313,14 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
   };
   // Fail closed: the limiters are the only check on bursts, so without both of them the box stays on keywords.
   if (!env?.AI || !env.MATCH_MODEL || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
+  if (!isHostedModel(env.MATCH_MODEL) && !env.MATCH_GATEWAY) return byKeywords('unavailable');
+  // The page names who may get the text. A tab opened before the provider changed names the old one, so its text stays here.
+  if (sentTo !== env.MATCH_MODEL.split('/')[0]) return byKeywords('unavailable');
   try {
     if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
     if (!(await env.MATCH_LIMITER_ALL.limit({ key: 'all' })).success) return byKeywords('busy');
     // A visitor who leaves or asks again also ends the wait, which saves the second call.
-    const picks = await matchRequest(text, workersAiAsk(env.AI, env.MATCH_MODEL), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
+    const picks = await matchRequest(text, chatModelAsk(env.AI, env.MATCH_MODEL, { gateway: env.MATCH_GATEWAY, keepAlive }), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
     const domains = [...new Set(picks.map((p) => p.term.domain))];
     return json({
       request: text,
@@ -328,7 +336,7 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
   }
 }
 
-export async function handle(request: Request, env?: WorkerEnv): Promise<Response> {
+export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUntil: KeepAlive }): Promise<Response> {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
   const path = url.pathname;
@@ -438,7 +446,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     return noStoreJson({ ...res, synthesisMode, synthesisLabel: SYNTHESIS_LABELS[synthesisMode] });
   }
 
-  if (path === '/api/match.json') return matchResponse(request, env, origin);
+  if (path === '/api/match.json') return matchResponse(request, env, origin, ctx && ((work) => ctx.waitUntil(work)));
 
   if (method !== 'GET' && method !== 'HEAD') return respond(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, type: 'application/json', cors: true, headers: { Allow: 'GET, HEAD, OPTIONS' } });
 

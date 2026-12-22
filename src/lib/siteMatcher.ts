@@ -27,11 +27,11 @@ export function failureForLog(err: unknown): string {
   return code ? `${err.name} code=${code}` : err.name;
 }
 
-/** Workers AI puts its error number at the start of the message ("3036: You have used up your daily free allocation"). */
+/** Cloudflare puts its error number at the start of the message ("3036: You have used up your daily free allocation"). */
 const providerCode = (err: Error) => /^(\d{4}): /.exec(err.message)?.[1];
 
-/** The account has used up its Workers AI allowance for the day. */
-export const isAllowanceUsedUp = (err: unknown) => err instanceof Error && providerCode(err) === '3036';
+/** 3036: the free daily allowance for hosted models is used up. 2050: a spending cap on the gateway is. */
+export const isAllowanceUsedUp = (err: unknown) => err instanceof Error && ['3036', '2050'].includes(providerCode(err) ?? '');
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -84,27 +84,50 @@ export function picksPrompt(request: string, candidates: readonly LexiconTerm[])
   return `${quoted(request)}Terms from a lexicon that may apply (slug: meaning):\n${candidates.map((t) => `${t.slug}: ${t.short}`).join('\n')}\n\nPick 0-${MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most important first. Keep a term only if you can say which part of the request it describes and what would go wrong without it. For about one request in four nothing here fits, and then picking none is right.\n\nFor each pick, write "why": one plain sentence of at most 20 words, addressed to someone who does not know the term, saying what could go wrong in their request.`;
 }
 
-/** The part of the Workers AI binding used here. */
+/** The part of Cloudflare's AI binding used here. */
 export interface AiBinding {
-  run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
+  run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal; gateway?: { id: string; collectLog: boolean; skipCache: boolean; requestTimeoutMs: number } }): Promise<unknown>;
 }
 
-/** Asks a Workers AI model that answers in the OpenAI chat shape. Both effort settings are sent so the model can be swapped by name: each model reads its own. */
-export function workersAiAsk(ai: AiBinding, model: string): AskModel {
+/** Models Cloudflare runs itself. Any other name is an OpenAI model, reached through an AI Gateway that holds the key and the spending cap. */
+export const isHostedModel = (model: string) => model.startsWith('@cf/');
+
+/** Settles with the promise, or rejects as soon as the signal aborts. The work behind the promise carries on. */
+const orAbort = <T>(work: Promise<T>, signal: AbortSignal) =>
+  new Promise<T>((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    work.then(resolve, reject);
+  });
+
+export interface ProviderRoute {
+  gateway?: string;
+  /** Keeps a call running after the visitor has been answered or has left (`ctx.waitUntil`). */
+  keepAlive?: (work: Promise<unknown>) => void;
+}
+
+/** Asks a model that answers in the OpenAI chat shape, at its fastest setting: a visitor is waiting. */
+export function chatModelAsk(ai: AiBinding, model: string, { gateway, keepAlive }: ProviderRoute = {}): AskModel {
   return async (prompt, { schema, maxTokens }, signal) => {
-    const res = (await ai.run(
-      model,
-      {
-        messages: [{ role: 'user', content: prompt }],
-        max_completion_tokens: maxTokens,
-        // The same request should get the same terms.
-        temperature: 0,
-        reasoning_effort: 'low',
-        chat_template_kwargs: { enable_thinking: false },
-        response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } },
-      },
-      { signal },
-    )) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null } }> } | null;
+    signal.throwIfAborted();
+    const input = {
+      messages: [{ role: 'user', content: prompt }],
+      max_completion_tokens: maxTokens,
+      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } },
+    };
+    let reply: Promise<unknown>;
+    if (isHostedModel(model)) {
+      // Hosted models each read their own thinking switch and ignore the other, so both are sent.
+      reply = ai.run(model, { ...input, temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false } }, { signal });
+    } else {
+      // The gateway would keep what visitors typed in its logs or cache, and OpenAI in its stored completions.
+      const work = ai.run(model, { ...input, reasoning_effort: 'none', store: false }, { gateway: { id: gateway!, collectLog: false, skipCache: true, requestTimeoutMs: 20_000 } });
+      // OpenAI bills a call once it has started, and the gateway counts its cost from the finished reply. So the call is
+      // left to finish even when nobody waits for it, or spending would slip past the cap. The gateway gives up on
+      // a silent one after 20 seconds, inside the 30 that `waitUntil` allows; OpenAI may still bill that one uncounted.
+      keepAlive?.(work.catch(() => {}));
+      reply = orAbort(work, signal);
+    }
+    const res = (await reply) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null } }> } | null;
     const choice = res?.choices?.[0];
     if (!choice) throw new UnusableReply('no_choices');
     if (choice.finish_reason !== 'stop') throw new UnusableReply(`stop_${choice.finish_reason}`);

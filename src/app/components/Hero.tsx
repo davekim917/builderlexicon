@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { TEXT_GOES_TO } from '../../config/matcher';
 import { BRAND, originUrls } from '../../config/brand';
 import { SPOTLIGHT_DOMAINS, domainsByDiscipline } from '../../data/domains';
 import type { Domain, DomainSlug, SynthesisMode } from '../../data/types';
@@ -151,7 +152,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
       const res = await fetch('/api/match.json', {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ request: trimmed }),
+        body: JSON.stringify({ request: trimmed, sentTo: TEXT_GOES_TO }),
         signal: ac.signal,
       });
       const data = (await res.json()) as GroundApiResponse & { message?: string; error?: string };
@@ -301,7 +302,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                 {busy ? 'Grounding…' : 'Ground prompt'}
               </button>
               <span className="muted small" id="hero-ground-privacy">
-                We may send your text to an AI model hosted by Cloudflare to find terms. Leave out secrets and customer data.
+                We may send your text to OpenAI, where an AI model finds terms. Leave out secrets and customer data.
               </span>
             </div>
           </form>

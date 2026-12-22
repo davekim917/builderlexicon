@@ -2,9 +2,9 @@
 import { handle, type WorkerEnv } from './router';
 
 export default {
-  async fetch(request: Request, env?: WorkerEnv): Promise<Response> {
+  async fetch(request: Request, env?: WorkerEnv, ctx?: { waitUntil(work: Promise<unknown>): void }): Promise<Response> {
     try {
-      const res = await handle(request, env);
+      const res = await handle(request, env, ctx);
       if (request.method.toUpperCase() === 'HEAD') return new Response(null, { status: res.status, headers: res.headers });
       return res;
     } catch (err) {
