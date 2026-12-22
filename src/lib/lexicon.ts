@@ -9,7 +9,7 @@ import { getLexiconIndex } from '../generated/lexiconIndex';
 import type { ServerIndex } from './search/compile';
 import { SKILL_MD_PRODUCTION_ORIGIN, SKILL_MD_TEMPLATE } from '../content/skillMd';
 import { bm25f, bm25MatchedCount, correctOovToken, hydrateIndex, matchReason, namesFor, parseQuery, searchIndex, synonymHits, type Bm25Acc } from './search/engine';
-import { STOPWORDS, containsPhrase, levenshtein, stem, stemmedSeq, tokens } from './search/text';
+import { STOPWORDS, containsPhrase, levenshtein, stem, stemmedSeq, tokens, wordTokens } from './search/text';
 import { renderCliScript } from './cliSource';
 
 // ───────────────────────────── Precompiled index (build time) ─────────────────────────────
@@ -19,11 +19,13 @@ type PhraseEntry = {
   kind: 0 | 1;
   seq: string[];
   phrase: string;
+  contentStemLen: number;
   isGeneric: boolean;
   acronymRe?: RegExp;
   lowerWordRe?: RegExp;
   contextCueRe?: RegExp;
   syntaxRe?: RegExp;
+  explicitAcronymRe?: RegExp;
 };
 let cachedIndex: ReturnType<typeof hydrateIndex<ServerIndex>> | undefined;
 let cachedNames: ReturnType<typeof namesFor> | undefined;
@@ -132,7 +134,22 @@ function getPhrases(): PhraseEntry[] {
       ((seq.length === 1 && GENERIC_SINGLE_WORD_TRIGGERS.has(seq[0])) ||
         (seq.length > 1 && GENERIC_MULTI_WORD_TRIGGERS.has(seqStr)));
     const syntaxRe = syntaxAliasGuard(phrase, seq.length);
-    return { doc, kind, seq, phrase, isGeneric, ...(guard ?? {}), ...(syntaxRe ? { syntaxRe } : {}) };
+    const explicitAcronymRe =
+      kind === 1 && !guard && phrase.length >= 2 && phrase === phrase.toUpperCase() && /[A-Z]{2,}/.test(phrase)
+        ? new RegExp(`(?<![A-Za-z0-9_])${escapeRegex(phrase)}(?![A-Za-z0-9_])`)
+        : undefined;
+    const contentStemLen = uniqueContentStems(phrase).length || 1;
+    return {
+      doc,
+      kind,
+      seq,
+      phrase,
+      contentStemLen,
+      isGeneric,
+      ...(guard ?? {}),
+      ...(syntaxRe ? { syntaxRe } : {}),
+      ...(explicitAcronymRe ? { explicitAcronymRe } : {}),
+    };
   }));
 }
 
@@ -211,7 +228,7 @@ function getDocAcronymGuards(): Map<number, Map<string, PhraseEntry>> {
 }
 
 function uniqueContentStems(txt: string): string[] {
-  return [...new Set(stemmedSeq(txt).filter((st) => !STOPWORDS.has(st) && !/^\d+$/.test(st)))];
+  return [...new Set(wordTokens(txt).filter((w) => !STOPWORDS.has(w) && !/^\d+$/.test(w)).map(stem))];
 }
 
 function getDocIdentityStems() {
@@ -225,6 +242,7 @@ function getDocIdentityStems() {
       const idSet = new Set<string>(ts);
       const akas: string[][] = [];
       for (const a of t.aka) {
+        if (syntaxAliasGuard(a, stemmedSeq(a).length)) continue;
         const as = uniqueContentStems(a);
         for (const st of as) idSet.add(st);
         if (as.length >= 2) akas.push(as);
@@ -1366,7 +1384,8 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         };
 
         const cStemSet = new Set(cWordStems);
-        const ctxStemSet = new Set([...cWordStems, ...seq]);
+        const reqWordStems = wordTokens(curatedText).map(resolveToken);
+        const ctxStemSet = new Set([...cWordStems, ...reqWordStems]);
         const countDocIdentityHits = (doc: number) => {
           const idSet = docIdentity.allIdentityStems[doc];
           let cnt = 0;
@@ -1376,29 +1395,26 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
 
         const curatedByDoc = new Map<number, { boost: number; label: string; matchedLen: number }>();
         for (const p of collectCandidatePhrases(cSeq)) {
-          // Concepts name canonical mechanisms (titles / aliases), not user-prompt symptom triggerPhrases.
+          // Concepts name canonical mechanisms (titles / aliases / canonical slugs), not user-prompt symptom triggerPhrases.
           if (p.kind === 0 || p.isGeneric) continue;
           if (!phraseMatches(p, affirmedConcept, cSeq, cContextText)) continue;
-          const isExplicitAcronym =
-            Boolean(p.acronymRe) ||
-            (p.phrase.length >= 2 &&
-              p.phrase === p.phrase.toUpperCase() &&
-              /[A-Z]{2,}/.test(p.phrase) &&
-              new RegExp(`(?<![A-Za-z0-9_])${escapeRegex(p.phrase)}(?![A-Za-z0-9_])`).test(affirmedConcept));
-          // Inside a >=3-word concept phrase, a non-acronym 1-token alias ("whitespace", "upsert") must be corroborated by >=2 identity stems of that entry.
-          if (p.seq.length === 1 && pq.words.length >= 3 && !isExplicitAcronym && countDocIdentityHits(p.doc) < 2) {
+          const isExplicitAcronym = Boolean(p.acronymRe) || Boolean(p.explicitAcronymRe?.test(affirmedConcept));
+          // Inside a >=3-token concept phrase (`cSeq.length >= 3`), a non-acronym 1-token alias ("whitespace", "upsert")
+          // must be corroborated by >=2 non-syntax alphanumeric identity stems of that entry, while exact punctuated
+          // single-token identifiers ("pg_advisory_lock", "max.poll.interval.ms") have `cSeq.length === 1` and stay intact.
+          if (p.seq.length === 1 && cSeq.length >= 3 && !isExplicitAcronym && countDocIdentityHits(p.doc) < 2) {
             continue;
           }
           const boost = W_AKA * (1 + 0.35 * (p.seq.length - 1));
           const label = p.phrase.toLowerCase();
           const prev = curatedByDoc.get(p.doc);
-          if (!prev || boost > prev.boost) curatedByDoc.set(p.doc, { boost, label, matchedLen: p.seq.length });
+          if (!prev || boost > prev.boost) curatedByDoc.set(p.doc, { boost, label, matchedLen: p.contentStemLen });
         }
         if (!isLowerSingleGeneric) {
           for (const [doc, phrase] of synonymHits(idx, cSeq)) {
             const synLen = uniqueContentStems(phrase).length || 1;
-            if (synLen === 1 && pq.words.length >= 3 && countDocIdentityHits(doc) < 2) continue;
-            // A <=2-token synonym covering <=50% of a >=4-word concept whose target title shares <50% stems with (concept + request) is an off-domain homonym.
+            if (synLen === 1 && cSeq.length >= 3 && countDocIdentityHits(doc) < 2) continue;
+            // A <=2-stem synonym covering <=50% of a >=4-word concept whose target title shares <50% stems with (concept + request) is an off-domain homonym.
             if (synLen <= 2 && pq.words.length >= 4 && synLen / pq.words.length <= 0.5) {
               const tStems = docIdentity.titleStems[doc];
               if (tStems.length > 0 && tStems.filter((st) => ctxStemSet.has(st)).length / tStems.length < 0.5) continue;

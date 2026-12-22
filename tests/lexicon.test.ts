@@ -692,12 +692,18 @@ describe('reframeRequest', () => {
     expect(allFiltered).toEqual(reframeRequest('Implement keyset pagination with retries.').recommendedTerms.map((t) => t.slug));
 
     // Concept precision guards:
-    // (a) Active concepts must not unlock demoted generic request words or retain generic-only request padding.
+    // (a) Active concepts must not unlock demoted generic request words (even under includeCompanions: true) or retain generic-only request padding by default.
     expect(
       reframeRequest('Compare store visit counts across mobile visits.', {
         concepts: ['deterministic tie-breaking'],
       }).recommendedTerms.map((t) => t.slug),
     ).toEqual(['distinct-on-vs-row-number']);
+    expect(
+      reframeRequest('Group visits by inactivity.', {
+        concepts: ['deterministic tie-breaking'],
+        includeCompanions: true,
+      }).recommendedTerms.map((t) => t.slug),
+    ).not.toContain('sessionization');
     expect(
       reframeRequest('Record customer checkout and purchase counts across branches.', {
         concepts: ['family-wise error rate'],
@@ -734,7 +740,7 @@ describe('reframeRequest', () => {
       reframeRequest('Normalize accented strings before comparing natural keys.', {
         concepts: ['Unicode string canonicalization and entity resolution'],
       }).recommendedTerms.map((t) => t.slug),
-    ).not.toContain('canonical-uri-entity-resolution');
+    ).toEqual(['entity-resolution-mdm', 'surrogate-vs-natural-key']);
     expect(
       reframeRequest('Compute per-region rates safely when counts are zero.', {
         concepts: ['zero denominator'],
@@ -755,6 +761,18 @@ describe('reframeRequest', () => {
         concepts: ['use PKCE in OAuth mobile login'],
       }).recommendedTerms.map((t) => t.slug),
     ).toEqual(['oauth2-pkce-token-rotation']);
+    for (const [techAlias, expectedSlug] of [
+      ['pg_advisory_lock', 'advisory-locks-fencing-tokens'],
+      ['acquire pg_advisory_lock during migration', 'advisory-locks-fencing-tokens'],
+      ['max.poll.interval.ms', 'consumer-group-rebalancing'],
+      ['application/problem+json', 'problem-details-rfc-9457-errors'],
+      ['rewrite_data_files', 'compaction-small-files'],
+    ] as const) {
+      expect(
+        reframeRequest('Please help with this.', { concepts: [techAlias] }).recommendedTerms.map((t) => t.slug),
+        techAlias,
+      ).toEqual([expectedSlug]);
+    }
   });
 
   it('guards syntax-decorated, parenthetical, slash-separated acronym, and everyday aliases accurately', () => {
