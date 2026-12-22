@@ -630,7 +630,7 @@ describe('MCP tool outputSchema contract', () => {
 
   it('get_terms tells the agent to drop records that do not fit, next to the records', async () => {
     const { structuredContent } = await expectConforms('get_terms', { slugs: ['fanout-join'] });
-    expect(structuredContent.next).toMatch(/which part of this request does it describe.*Keep it only if/);
+    expect(structuredContent.next).toMatch(/^If you picked these for a task, .*which part of this request does it describe.*Keep it only if/);
   });
 
   it('official SDK client validates structuredContent against outputSchema for success and error results', async () => {

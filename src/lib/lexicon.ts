@@ -1,3 +1,4 @@
+import { GET_TERMS_MAX } from '../config/lookup';
 import { BRAND, originUrls } from '../config/brand';
 import { DOMAINS, getDomain } from '../data/domains';
 import { TERMS, getTerm, promptAvoid, promptRule, resolveSlug, termIndex, termsInDomain } from '../data/terms';
@@ -1711,7 +1712,7 @@ export function buildSynthesisPrompt(
     `### Layer 2 Synthesis Instructions (${template.label})`,
     template.instructions,
     '',
-    'If you need deeper implementation notes, typical values, or formulas, call `get_terms` once with up to 5 of those slugs. After drafting the brief/spec, you can run `audit_spec` on your draft as a keyword check before executing.',
+    `If you need deeper implementation notes, typical values, or formulas, call \`get_terms\` once with up to ${GET_TERMS_MAX} of those slugs. After drafting the brief/spec, you can run \`audit_spec\` on your draft as a keyword check before executing.`,
   ];
   return { mode: resolvedMode, label: template.label, grounded, text: parts.join('\n') };
 }

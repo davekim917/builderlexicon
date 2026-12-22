@@ -75,7 +75,7 @@ export function mcpMenuView(domains: readonly DomainSlug[]) {
 
 /** Sent with the records, because agents told this only beforehand kept nearly everything they had fetched. */
 const KEEP_RULE =
-  'Now that you have read them, check each term: which part of this request does it describe, and what would you build or check differently because of it? Keep it only if you can answer both. Dropping all of them is fine. Hold the work to the rules and anti-patterns of the terms you keep.';
+  'If you picked these for a task, check each one now that you have read it: which part of this request does it describe, and what would you build or check differently because of it? Keep it only if you can answer both. Dropping all of them is fine. Hold the work to the rules and anti-patterns of the terms you keep.';
 
 /** Each missing term's constraint and each finding's fix already appear in sharpenedChecklist. */
 export function mcpAuditView(a: Audit, origin: string) {
@@ -458,6 +458,12 @@ export function validateArgs(schema: JsonSchema, args: unknown): string[] {
   return errors;
 }
 
+/** Everything wrong with a call: schema problems first, then the tool's rules across arguments. */
+export function toolProblems(tool: ToolDef, args: Record<string, unknown>): string[] {
+  const problems = validateArgs(tool.inputSchema, args);
+  return problems.length || !tool.check ? problems : tool.check(args);
+}
+
 // ───────────────────────────── JSON-RPC plumbing ─────────────────────────────
 
 type JsonRpcId = string | number | null;
@@ -527,8 +533,7 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
         return { response: err(id, -32602, `Unknown tool: ${String(requestedName)}. Available: ${TOOLS.map((t) => t.name).join(', ')}`) };
       }
       const args = (params.arguments ?? {}) as Record<string, unknown>;
-      const problems = validateArgs(tool.inputSchema, args);
-      if (!problems.length && tool.check) problems.push(...tool.check(args));
+      const problems = toolProblems(tool, args);
       if (problems.length) {
         const payload = { error: 'invalid_arguments', tool: requestedName, problems, inputSchema: tool.inputSchema };
         return { response: ok(id, { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload, isError: true }) };
