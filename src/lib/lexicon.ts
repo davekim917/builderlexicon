@@ -38,6 +38,13 @@ let cachedPhraseLookup:
 let cachedDocAcronymGuards: Map<number, Map<string, PhraseEntry>> | undefined;
 let cachedDocSyntaxGuards: Map<number, Map<string, RegExp>> | undefined;
 let cachedSameDomainCompanions: number[][] | undefined;
+let cachedDocIdentityStems:
+  | {
+      titleStems: string[][];
+      multiTokenAkaStems: string[][][];
+      allIdentityStems: Set<string>[];
+    }
+  | undefined;
 
 /** Short English words / code identifiers that collide with uppercase acronyms (DiD, LATE, STR, ATE, MinT, LoAF, etc.). */
 const AMBIGUOUS_SHORT_ACRONYMS = new Set(['did', 'late', 'ate', 'str', 'iv', 'dd', 'mint', 'cup', 'ped', 'rop', 'loaf']);
@@ -201,6 +208,34 @@ function getDocAcronymGuards(): Map<number, Map<string, PhraseEntry>> {
     }
   }
   return cachedDocAcronymGuards;
+}
+
+function uniqueContentStems(txt: string): string[] {
+  return [...new Set(stemmedSeq(txt).filter((st) => !STOPWORDS.has(st) && !/^\d+$/.test(st)))];
+}
+
+function getDocIdentityStems() {
+  if (!cachedDocIdentityStems) {
+    const titleStems: string[][] = [];
+    const multiTokenAkaStems: string[][][] = [];
+    const allIdentityStems: Set<string>[] = [];
+    for (let i = 0; i < TERMS.length; i++) {
+      const t = TERMS[i];
+      const ts = uniqueContentStems(t.term);
+      const idSet = new Set<string>(ts);
+      const akas: string[][] = [];
+      for (const a of t.aka) {
+        const as = uniqueContentStems(a);
+        for (const st of as) idSet.add(st);
+        if (as.length >= 2) akas.push(as);
+      }
+      titleStems.push(ts);
+      multiTokenAkaStems.push(akas);
+      allIdentityStems.push(idSet);
+    }
+    cachedDocIdentityStems = { titleStems, multiTokenAkaStems, allIdentityStems };
+  }
+  return cachedDocIdentityStems;
 }
 
 function getSameDomainCompanions(): number[][] {
@@ -1268,6 +1303,7 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
     const docAcronymGuards = getDocAcronymGuards();
     const docSyntaxGuards = getDocSyntaxGuards();
     const names = getNames();
+    const docIdentity = getDocIdentityStems();
 
     for (const variants of conceptSlots.values()) {
       let slotWinnerDoc = -1;
@@ -1329,27 +1365,132 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
           return rawHits;
         };
 
-        const curatedByDoc = new Map<number, { boost: number; label: string }>();
+        const cStemSet = new Set(cWordStems);
+        const ctxStemSet = new Set([...cWordStems, ...seq]);
+        const countDocIdentityHits = (doc: number) => {
+          const idSet = docIdentity.allIdentityStems[doc];
+          let cnt = 0;
+          for (const st of cStemSet) if (idSet.has(st)) cnt++;
+          return cnt;
+        };
+
+        const curatedByDoc = new Map<number, { boost: number; label: string; matchedLen: number }>();
         for (const p of collectCandidatePhrases(cSeq)) {
-          if (p.isGeneric) continue;
+          // Concepts name canonical mechanisms (titles / aliases), not user-prompt symptom triggerPhrases.
+          if (p.kind === 0 || p.isGeneric) continue;
           if (!phraseMatches(p, affirmedConcept, cSeq, cContextText)) continue;
-          const boost = (p.kind === 0 ? W_TRIGGER : W_AKA) * (1 + 0.35 * (p.seq.length - 1));
-          const label = p.kind === 0 ? p.phrase : p.phrase.toLowerCase();
+          const isExplicitAcronym =
+            Boolean(p.acronymRe) ||
+            (p.phrase.length >= 2 &&
+              p.phrase === p.phrase.toUpperCase() &&
+              /[A-Z]{2,}/.test(p.phrase) &&
+              new RegExp(`(?<![A-Za-z0-9_])${escapeRegex(p.phrase)}(?![A-Za-z0-9_])`).test(affirmedConcept));
+          // Inside a >=3-word concept phrase, a non-acronym 1-token alias ("whitespace", "upsert") must be corroborated by >=2 identity stems of that entry.
+          if (p.seq.length === 1 && pq.words.length >= 3 && !isExplicitAcronym && countDocIdentityHits(p.doc) < 2) {
+            continue;
+          }
+          const boost = W_AKA * (1 + 0.35 * (p.seq.length - 1));
+          const label = p.phrase.toLowerCase();
           const prev = curatedByDoc.get(p.doc);
-          if (!prev || boost > prev.boost) curatedByDoc.set(p.doc, { boost, label });
+          if (!prev || boost > prev.boost) curatedByDoc.set(p.doc, { boost, label, matchedLen: p.seq.length });
         }
         if (!isLowerSingleGeneric) {
           for (const [doc, phrase] of synonymHits(idx, cSeq)) {
+            const synLen = uniqueContentStems(phrase).length || 1;
+            if (synLen === 1 && pq.words.length >= 3 && countDocIdentityHits(doc) < 2) continue;
+            // A <=2-token synonym covering <=50% of a >=4-word concept whose target title shares <50% stems with (concept + request) is an off-domain homonym.
+            if (synLen <= 2 && pq.words.length >= 4 && synLen / pq.words.length <= 0.5) {
+              const tStems = docIdentity.titleStems[doc];
+              if (tStems.length > 0 && tStems.filter((st) => ctxStemSet.has(st)).length / tStems.length < 0.5) continue;
+            }
             const boost = W_SYNONYM * 1.25;
             const prev = curatedByDoc.get(doc);
-            if (!prev || boost > prev.boost) curatedByDoc.set(doc, { boost, label: phrase });
+            if (!prev || boost > prev.boost) curatedByDoc.set(doc, { boost, label: phrase, matchedLen: synLen });
+          }
+        }
+
+        // Focused multi-token concept-index rescue for standard textbook phrasing without a verbatim alias substring,
+        // and as a full-phrase competitor when curated matches only covered <=50% of a >=4-word concept.
+        // Single-word concepts never use searchIndex rescue.
+        let maxCuratedLen = 0;
+        for (const v of curatedByDoc.values()) if (v.matchedLen > maxCuratedLen) maxCuratedLen = v.matchedLen;
+        const needRescueCheck =
+          pq.words.length >= 2 &&
+          (curatedByDoc.size === 0 || (pq.words.length >= 4 && maxCuratedLen / pq.words.length <= 0.5));
+        const hits = needRescueCheck
+          ? computeConceptHits()
+          : curatedByDoc.size > 0
+            ? computeConceptHits((d) => curatedByDoc.has(d))
+            : [];
+
+        if (needRescueCheck) {
+          const top1 = hits[0];
+          if (top1 && !top1.fuzzy && !curatedByDoc.has(top1.doc)) {
+            const cBmTokens = buildBmTokens(affirmedConcept);
+            const cBm = buildSyntaxGuardedBm(affirmedConcept, cBmTokens);
+            const b1 = cBm.get(top1.doc);
+            const selfAcronymGuards = docAcronymGuards.get(top1.doc);
+            let blockedGuard = false;
+            let mc = 0;
+            let idCount = 0;
+            for (let i = 0; i < cBmTokens.length; i++) {
+              const bit = i < 30 ? 1 << i : 0;
+              const hit = bit ? Boolean((b1?.wordMask ?? 0) & bit) : Boolean(b1?.extraWords?.has(i));
+              if (!hit) continue;
+              const { tok } = cBmTokens[i];
+              const aGuard = selfAcronymGuards?.get(tok);
+              if (aGuard && !matchesAcronymGuard(affirmedConcept, aGuard, cContextText)) {
+                blockedGuard = true;
+                break;
+              }
+              mc++;
+              if (bit ? Boolean((b1?.identityWordMask ?? 0) & bit) : Boolean(b1?.extraIdentityWords?.has(i))) {
+                idCount++;
+              }
+            }
+            if (!blockedGuard) {
+              const coverage = mc / pq.words.length;
+              const hasSignal =
+                top1.fields.includes('term') || top1.fields.includes('aka') || top1.fields.includes('trigger') || top1.synonym;
+              const r12 = hits[1]?.score ? top1.score / hits[1].score : Infinity;
+              const r15 = hits[4]?.score ? top1.score / hits[4].score : Infinity;
+              const tStems = docIdentity.titleStems[top1.doc];
+              const tHitConcept = tStems.filter((st) => cStemSet.has(st)).length;
+              const tHitCtx = tStems.filter((st) => ctxStemSet.has(st)).length;
+              const titleCov = tStems.length ? tHitConcept / tStems.length : 0;
+              const titleCtxCov = tStems.length ? tHitCtx / tStems.length : 0;
+              let bestAkaCov = 0;
+              for (const aStems of docIdentity.multiTokenAkaStems[top1.doc]) {
+                const aHit = aStems.filter((st) => cStemSet.has(st)).length;
+                bestAkaCov = Math.max(bestAkaCov, aHit / aStems.length);
+              }
+              const targetIdOk =
+                titleCov >= 0.55 ||
+                bestAkaCov >= 0.75 ||
+                (bestAkaCov >= 0.65 && (titleCtxCov >= 0.5 || (pq.words.length === 2 && tHitConcept >= 1)));
+              const admitted =
+                mc >= 2 &&
+                idCount >= 2 &&
+                coverage >= 0.6 &&
+                targetIdOk &&
+                hasSignal &&
+                ((top1.score >= 22 && (r12 >= 1.2 || r15 >= 1.8)) ||
+                  (idCount >= 2 && top1.score >= 15 && (r12 >= 1.25 || r15 >= 1.8)));
+              if (admitted) {
+                curatedByDoc.set(top1.doc, {
+                  boost: W_AKA * (1 + 0.35 * (idCount - 1)),
+                  label: affirmedConcept,
+                  matchedLen: mc,
+                });
+              }
+            }
           }
         }
 
         if (curatedByDoc.size > 0) {
           const searchScoreByDoc = new Map<number, number>();
-          for (const h of computeConceptHits((d) => curatedByDoc.has(d))) {
-            if (!h.fuzzy) searchScoreByDoc.set(h.doc, h.score);
+          for (const h of hits) {
+            if (!h.fuzzy && curatedByDoc.has(h.doc)) searchScoreByDoc.set(h.doc, h.score);
           }
           let bestDoc = -1;
           let bestRankScore = -Infinity;
@@ -1372,58 +1513,6 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
               slotWinnerLabel = bestLabel;
             }
           }
-          continue;
-        }
-
-        // Focused multi-token concept-index rescue for standard textbook phrasing without a verbatim trigger substring.
-        // Single-word concepts never use searchIndex rescue (real 1-token terms/aliases/synonyms already match curatedByDoc,
-        // avoiding leading-title-word acronym boosts like "data" -> data-mesh or "part" -> part-to-whole).
-        if (pq.words.length < 2) continue;
-        const hits = computeConceptHits();
-        const top1 = hits[0];
-        if (!top1 || top1.fuzzy) continue;
-        const cBmTokens = buildBmTokens(affirmedConcept);
-        const cBm = buildSyntaxGuardedBm(affirmedConcept, cBmTokens);
-        const b1 = cBm.get(top1.doc);
-        const selfAcronymGuards = docAcronymGuards.get(top1.doc);
-        let blockedGuard = false;
-        let mc = 0;
-        let idCount = 0;
-        for (let i = 0; i < cBmTokens.length; i++) {
-          const bit = i < 30 ? 1 << i : 0;
-          const hit = bit ? Boolean((b1?.wordMask ?? 0) & bit) : Boolean(b1?.extraWords?.has(i));
-          if (!hit) continue;
-          const { tok } = cBmTokens[i];
-          const aGuard = selfAcronymGuards?.get(tok);
-          if (aGuard && !matchesAcronymGuard(affirmedConcept, aGuard, cContextText)) {
-            blockedGuard = true;
-            break;
-          }
-          mc++;
-          if (bit ? Boolean((b1?.identityWordMask ?? 0) & bit) : Boolean(b1?.extraIdentityWords?.has(i))) {
-            idCount++;
-          }
-        }
-        if (blockedGuard) continue;
-
-        const coverage = mc / pq.words.length;
-        const hasSignal =
-          top1.fields.includes('term') || top1.fields.includes('aka') || top1.fields.includes('trigger') || top1.synonym;
-        const r12 = hits[1]?.score ? top1.score / hits[1].score : Infinity;
-        const r15 = hits[4]?.score ? top1.score / hits[4].score : Infinity;
-        const admitted =
-          mc >= 2 &&
-          idCount >= 1 &&
-          coverage >= 0.6 &&
-          hasSignal &&
-          ((top1.score >= 22 && (r12 >= 1.2 || r15 >= 1.8)) || (idCount >= 2 && top1.score >= 15 && (r12 >= 1.25 || r15 >= 1.8)));
-        if (admitted) {
-          const delta = W_CONCEPT + Math.min(16, top1.score * 0.25);
-          if (delta > slotWinnerDelta) {
-            slotWinnerDoc = top1.doc;
-            slotWinnerDelta = delta;
-            slotWinnerLabel = affirmedConcept;
-          }
         }
       }
 
@@ -1436,22 +1525,22 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
         const x = scored[slotWinnerDoc];
         x.s += slotWinnerDelta;
         if (!x.matched.includes(slotWinnerLabel)) x.matched.push(slotWinnerLabel);
-        x.curatedHit = true;
         x.strongHit = true;
       }
     }
   }
   const includeCompanions = opts.includeCompanions ?? activeConcepts === 0;
 
-  // Only terms with at least one non-generic curated phrase / alias / symptom / BM25F-breakout hit
-  // qualify directly; generic-only triggers qualify when either (a) corroborated by a curated domain
-  // signal plus multi-token affirmed BM25F evidence, or (b) >= 2 distinct generic triggers converge
-  // on the same term with affirmed BM25F identity/trigger backing (e.g. "retry" + "duplicates" -> idempotency).
+  // Only terms with at least one non-generic curated phrase / alias / symptom / BM25F-breakout / concept hit
+  // qualify directly; generic-only request triggers qualify only when companion/request expansion is active and either
+  // (a) corroborated by a request-side curated signal plus multi-token affirmed BM25F evidence, or
+  // (b) >= 2 distinct generic triggers converge on the same term with affirmed BM25F identity/trigger backing.
   const hasCuratedSignal = scored.some((x) => x.curatedHit);
   const qualifies = (x: (typeof scored)[number]) => {
     if (excludedDocs?.has(x.i)) return false;
     if (!x.matched.length) return false;
     if (x.strongHit) return true;
+    if (activeConcepts > 0 && !includeCompanions) return false;
     const b = breakoutBm.get(x.i);
     const hasIdentityOrTrigger = ((b?.fieldMask ?? 0) & (BM25_IDENTITY_FIELD_MASK | (1 << 2))) !== 0;
     if (!hasIdentityOrTrigger) return false;
