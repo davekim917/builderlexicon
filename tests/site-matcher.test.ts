@@ -127,7 +127,7 @@ describe('/api/match.json', () => {
     expect(errors).toHaveBeenCalledTimes(cases.filter((c) => c[3] === 'failed' || c[4] > 0).length);
     const logged = JSON.stringify(errors.mock.calls);
     for (const text of [secret, visitor]) expect(logged).not.toContain(text);
-    for (const cause of ['code=3036', 'code=3040', 'reply=stop_length', 'reply=stop_missing', 'reply=no_text', 'reply=concepts_blank', 'reply=picks_unusable']) expect(logged).toContain(cause);
+    for (const cause of ['code=3036', 'code=3040', 'reply=stop_length', 'reply=no_choices', 'reply=no_text', 'reply=concepts_blank', 'reply=picks_unusable']) expect(logged).toContain(cause);
   });
 
   it('stops the model when the visitor leaves, and stops waiting for a slow model', async () => {

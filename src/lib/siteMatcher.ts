@@ -1,5 +1,5 @@
 /**
- * Term matching for the website box. A visitor has no agent to name concepts and choose from the short list, so a small
+ * Term matching for the website box. A visitor has no agent to name concepts and choose from the short list, so a
  * model does both, with the same index in between. MCP callers never reach this code.
  */
 import { BRAND, originUrls } from '../config/brand';
@@ -89,7 +89,7 @@ export interface AiBinding {
   run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
 }
 
-/** Asks a Workers AI chat model. Both effort settings are sent so the model can be swapped by name: each model reads its own. */
+/** Asks a Workers AI model that answers in the OpenAI chat shape. Both effort settings are sent so the model can be swapped by name: each model reads its own. */
 export function workersAiAsk(ai: AiBinding, model: string): AskModel {
   return async (prompt, { schema, maxTokens }, signal) => {
     const res = (await ai.run(
@@ -106,7 +106,8 @@ export function workersAiAsk(ai: AiBinding, model: string): AskModel {
       { signal },
     )) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null } }> } | null;
     const choice = res?.choices?.[0];
-    if (choice?.finish_reason !== 'stop') throw new UnusableReply(`stop_${choice?.finish_reason ?? 'missing'}`);
+    if (!choice) throw new UnusableReply('no_choices');
+    if (choice.finish_reason !== 'stop') throw new UnusableReply(`stop_${choice.finish_reason}`);
     if (!choice.message?.content) throw new UnusableReply('no_text');
     return JSON.parse(choice.message.content);
   };

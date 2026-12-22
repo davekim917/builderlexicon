@@ -43,7 +43,7 @@ export interface WorkerEnv {
   /** Workers AI and the model the website box uses. Without both, the box matches on keywords. */
   AI?: AiBinding;
   MATCH_MODEL?: string;
-  /** Limits on the website box, the only route that runs a model: one per visitor, one for everybody together. */
+  /** Limits on the website box, the only route that runs a model: one per visitor, one per Cloudflare location. */
   MATCH_LIMITER?: RateLimiter;
   MATCH_LIMITER_ALL?: RateLimiter;
 }
@@ -280,7 +280,7 @@ export function limiterKey(ip: string | null): string {
 }
 
 /**
- * The website box: a small model names the concepts and picks from the index. When it cannot run, the answer comes from
+ * The website box: a model names the concepts and picks from the index. When it cannot run, the answer comes from
  * keywords and says so. No CORS headers: this route is for our own page, and each call uses up the model allowance.
  */
 async function matchResponse(request: Request, env: WorkerEnv | undefined, origin: string): Promise<Response> {
@@ -306,7 +306,7 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
     const g = groundPrompt(text, { maxTerms: 6, origin });
     return json({ ...g, ...label(g.detectedDomains), matchedBy: 'keywords', fallback });
   };
-  // Fail closed: without both limiters, a loop on this route could use up the day's allowance in minutes.
+  // Fail closed: without both limiters, a burst could use up the day's allowance in minutes.
   if (!env?.AI || !env.MATCH_MODEL || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
   try {
     if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
