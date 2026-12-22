@@ -690,6 +690,89 @@ describe('reframeRequest', () => {
       concepts: ['not fanout join', 'one row per'],
     }).recommendedTerms.map((t) => t.slug);
     expect(allFiltered).toEqual(reframeRequest('Implement keyset pagination with retries.').recommendedTerms.map((t) => t.slug));
+
+    // Concept precision guards:
+    // (a) Active concepts must not unlock demoted generic request words (even under includeCompanions: true) or retain generic-only request padding by default.
+    expect(
+      reframeRequest('Compare store visit counts across mobile visits.', {
+        concepts: ['deterministic tie-breaking'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['distinct-on-vs-row-number']);
+    expect(
+      reframeRequest('Group visits by inactivity.', {
+        concepts: ['deterministic tie-breaking'],
+        includeCompanions: true,
+      }).recommendedTerms.map((t) => t.slug),
+    ).not.toContain('sessionization');
+    expect(
+      reframeRequest('Record customer checkout and purchase counts across branches.', {
+        concepts: ['family-wise error rate'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['multiple-testing-fdr-bonferroni']);
+
+    // (b) Concepts match canonical titles/aliases/synonyms rather than symptom triggerPhrases, strip embedded `without …` modifiers,
+    //     and require target-identity coverage on multi-token rescue so partial sub-phrases do not snap to off-domain entries.
+    for (const noiseConcept of [
+      'column order drift in CSV uploads',
+      'ROW_NUMBER over partition by sensor_id',
+      'HTTP status error classification on login',
+      'two-proportion z-test for conversion rate',
+      'verbatim text stream without whitespace trimming',
+      'process isolation',
+      'untrusted input',
+      'field allowlist validation',
+      'ARIA alertdialog role with portal rendering',
+      "Jensen's inequality",
+    ]) {
+      expect(
+        reframeRequest('Implement the requested handler cleanly.', { concepts: [noiseConcept] }).recommendedTerms,
+        noiseConcept,
+      ).toEqual([]);
+    }
+
+    // (c) Full multi-token identity rescue outcompetes a low-coverage partial alias from another domain, while valid identity rescues stay intact.
+    expect(
+      reframeRequest('Load delayed device events incrementally without missing late updates.', {
+        concepts: ['high-watermark lookback window reprocessing overlap'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['incremental-lookback-window']);
+    expect(
+      reframeRequest('Normalize accented strings before comparing natural keys.', {
+        concepts: ['Unicode string canonicalization and entity resolution'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['entity-resolution-mdm', 'surrogate-vs-natural-key']);
+    expect(
+      reframeRequest('Compute per-region rates safely when counts are zero.', {
+        concepts: ['zero denominator'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['divide-by-zero-nullif-guard']);
+    expect(
+      reframeRequest('Measure request elapsed duration across NTP adjustments.', {
+        concepts: ['monotonic clock'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['leader-lease-clock-drift']);
+    expect(
+      reframeRequest('Evaluate staggered regional store rollouts.', {
+        concepts: ['run DiD on regional store rollouts'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['difference-in-differences']);
+    expect(
+      reframeRequest('Secure mobile native sign-in redirects.', {
+        concepts: ['use PKCE in OAuth mobile login'],
+      }).recommendedTerms.map((t) => t.slug),
+    ).toEqual(['oauth2-pkce-token-rotation']);
+    for (const [techAlias, expectedSlug] of [
+      ['pg_advisory_lock', 'advisory-locks-fencing-tokens'],
+      ['acquire pg_advisory_lock during migration', 'advisory-locks-fencing-tokens'],
+      ['max.poll.interval.ms', 'consumer-group-rebalancing'],
+      ['application/problem+json', 'problem-details-rfc-9457-errors'],
+      ['rewrite_data_files', 'compaction-small-files'],
+    ] as const) {
+      expect(
+        reframeRequest('Please help with this.', { concepts: [techAlias] }).recommendedTerms.map((t) => t.slug),
+        techAlias,
+      ).toEqual([expectedSlug]);
+    }
   });
 
   it('guards syntax-decorated, parenthetical, slash-separated acronym, and everyday aliases accurately', () => {
