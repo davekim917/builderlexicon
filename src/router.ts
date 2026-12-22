@@ -10,7 +10,7 @@ import { isVoiceId, VOICE_IDS } from './data/voices';
 import type { DomainSlug, VoiceId } from './data/types';
 import { buildVoiceMatrix, normalizeFilters } from './lib/voiceFilter';
 import { getPackedSearchIndex } from './generated/searchIndex';
-import { TERMS, getTerm, resolveSlug } from './data/terms';
+import { TERMS, getTerm, promptAvoid, resolveSlug } from './data/terms';
 import {
   MAX_CONCEPTS,
   MAX_CONCEPT_CHARS,
@@ -33,13 +33,20 @@ import {
   termsAsText,
   validateConceptList,
 } from './lib/lexicon';
+import { anthropicAsk, matchRequest, matchedPrompt } from './lib/siteMatcher';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
 import { BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
 
 export interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
+  /** Secret. Without it the website box matches on keywords. */
+  ANTHROPIC_API_KEY?: string;
+  /** Per-visitor limit on the website box, the only route that costs money per call. */
+  MATCH_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
+
+export type MatchFallback = 'not_configured' | 'rate_limited' | 'model_failed';
 
 /** /api/terms.json pagination (spec §5.2: default 50). */
 export const TERMS_PAGE_DEFAULT = 50;
@@ -259,6 +266,54 @@ async function staticAssetResponse(request: Request, env: WorkerEnv | undefined,
   return new Response(assetRes.body, { status: assetRes.status, headers });
 }
 
+/**
+ * The website box: a small model names the concepts and picks from the index. When it cannot run, the answer comes from
+ * keywords and says so. No CORS headers: this route is for our own page, and each call costs money.
+ */
+async function matchResponse(request: Request, env: WorkerEnv | undefined, origin: string): Promise<Response> {
+  const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => respond(JSON.stringify(data), { status, type: 'application/json; charset=utf-8', cache: 'no-store', headers });
+  if (request.method.toUpperCase() !== 'POST') return json({ error: 'method_not_allowed' }, 405, { Allow: 'POST' });
+  const from = request.headers.get('origin');
+  if (from && from !== new URL(request.url).origin) return json({ error: 'forbidden', message: 'Use the MCP server or /api/ground.json from other sites.' }, 403);
+  const raw = await readUtf8BodyWithinLimit(request, GROUND_BODY_MAX_BYTES);
+  if (raw === null) return json({ error: 'payload_too_large', message: `Request body must be at most ${GROUND_BODY_MAX_BYTES} bytes.` }, 413);
+  let text: unknown;
+  try {
+    text = (JSON.parse(raw) as { request?: unknown } | null)?.request;
+  } catch {
+    return json({ error: 'invalid_json', message: 'Expected JSON body: { "request": "..." }' }, 400);
+  }
+  if (typeof text !== 'string' || text.trim().length < 5 || text.length > 2000) return json({ error: 'invalid_request', message: '"request" must be a string between 5 and 2000 characters.' }, 400);
+
+  const label = (domains: DomainSlug[]) => {
+    const synthesisMode = detectSynthesisMode(domains);
+    return { synthesisMode, synthesisLabel: SYNTHESIS_LABELS[synthesisMode] };
+  };
+  const byKeywords = (fallback: MatchFallback) => {
+    const g = groundPrompt(text, { maxTerms: 6, origin });
+    return json({ ...g, ...label(g.detectedDomains), matchedBy: 'keywords', fallback });
+  };
+  if (!env?.ANTHROPIC_API_KEY) return byKeywords('not_configured');
+  // Fail closed: without a working limiter, a loop on this route could spend the whole monthly budget.
+  const limited = !env.MATCH_LIMITER || !(await env.MATCH_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' })).success;
+  if (limited) return byKeywords('rate_limited');
+  try {
+    const picks = await matchRequest(text, anthropicAsk(env.ANTHROPIC_API_KEY));
+    const domains = [...new Set(picks.map((p) => p.term.domain))];
+    return json({
+      request: text,
+      detectedDomains: domains,
+      recommendedTerms: picks.map(({ term, why }) => ({ slug: term.slug, term: term.term, domain: term.domain, why, antiPatternsToAvoid: [promptAvoid(term)], url: originUrls(origin).term(term.slug) })),
+      reframedPromptScaffold: matchedPrompt(text, picks, origin),
+      ...label(domains),
+      matchedBy: 'model',
+    });
+  } catch (err) {
+    console.error('[builderlexicon] website matcher failed, answered from keywords', err instanceof Error ? `${err.name}: ${err.message}` : err);
+    return byKeywords('model_failed');
+  }
+}
+
 export async function handle(request: Request, env?: WorkerEnv): Promise<Response> {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
@@ -368,6 +423,8 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     const synthesisMode = detectSynthesisMode(res.detectedDomains);
     return noStoreJson({ ...res, synthesisMode, synthesisLabel: SYNTHESIS_LABELS[synthesisMode] });
   }
+
+  if (path === '/api/match.json') return matchResponse(request, env, origin);
 
   if (method !== 'GET' && method !== 'HEAD') return respond(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, type: 'application/json', cors: true, headers: { Allow: 'GET, HEAD, OPTIONS' } });
 

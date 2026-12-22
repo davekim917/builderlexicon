@@ -16,6 +16,8 @@ interface GroundApiTerm {
   domain: DomainSlug;
   antiPatternsToAvoid: string[];
   url: string;
+  /** Present when the model matched: what could go wrong in this request. */
+  why?: string;
 }
 
 interface GroundApiResponse {
@@ -25,6 +27,8 @@ interface GroundApiResponse {
   reframedPromptScaffold: string;
   synthesisMode: SynthesisMode;
   synthesisLabel: string;
+  matchedBy?: 'model' | 'keywords';
+  fallback?: 'not_configured' | 'rate_limited' | 'model_failed';
 }
 
 const EXAMPLE_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
@@ -135,10 +139,10 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
     setErr(null);
     setResult(null);
     try {
-      const res = await fetch('/api/ground.json', {
+      const res = await fetch('/api/match.json', {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ request: trimmed, maxTerms: 6 }),
+        body: JSON.stringify({ request: trimmed }),
         signal: ac.signal,
       });
       const data = (await res.json()) as GroundApiResponse & { message?: string; error?: string };
@@ -249,7 +253,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
         <div role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" className="tab-panel" hidden={tab !== 'ground'}>
           <form className="ground-form" onSubmit={onSubmit}>
             <label htmlFor="hero-ground-input" className="sr-only">
-              Name the mechanism you suspect, or describe the symptom
+              Describe what you are building or what is going wrong
             </label>
             <textarea
               id="hero-ground-input"
@@ -264,7 +268,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                   void runGround(draft);
                 }
               }}
-              placeholder="Name the mechanism you suspect, or describe the symptom (e.g. “numbers doubled after joining orders”)…"
+              placeholder="Describe what you are building or what is going wrong, in your own words…"
             />
             <div className="ground-examples" aria-label="Example prompts">
               <span className="small muted">Try:</span>
@@ -286,7 +290,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
               <button type="submit" className="btn btn-primary press" disabled={busy}>
                 {busy ? 'Grounding…' : 'Ground prompt'}
               </button>
-              <span className="muted small">Deterministic · No API key</span>
+              <span className="muted small">No sign-up. We send your text to Claude Haiku, an Anthropic model, to find the terms.</span>
             </div>
           </form>
 
@@ -305,25 +309,31 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                       <span className="ground-mode mono">{result.synthesisLabel}</span>
                       <CopyButton text={result.reframedPromptScaffold} label="Copy grounded prompt" className="btn btn-mini" ariaLabel="Copy grounded prompt scaffold" />
                     </div>
-                    <div className="ground-terms">
+                    <ul className={result.matchedBy === 'model' ? 'ground-picks' : 'ground-terms'}>
                       {result.recommendedTerms.map((t) => (
-                        <a
-                          key={t.slug}
-                          href={`/terms/${t.slug}`}
-                          className="chip press"
-                          style={domainStyle(t.domain)}
-                          onClick={(e) => {
-                            if (!onOpenTerm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                            e.preventDefault();
-                            onOpenTerm(t.slug, e.currentTarget);
-                          }}
-                        >
-                          <span className="dot" aria-hidden="true" />
-                          {t.term}
-                        </a>
+                        <li key={t.slug}>
+                          <a
+                            href={`/terms/${t.slug}`}
+                            className="chip press"
+                            style={domainStyle(t.domain)}
+                            onClick={(e) => {
+                              if (!onOpenTerm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                              e.preventDefault();
+                              onOpenTerm(t.slug, e.currentTarget);
+                            }}
+                          >
+                            <span className="dot" aria-hidden="true" />
+                            {t.term}
+                          </a>
+                          {t.why && <p className="small">{t.why}</p>}
+                        </li>
                       ))}
-                    </div>
-                    <p className="small muted">Matched on wording. Keep the terms that fit your problem and ignore the rest.</p>
+                    </ul>
+                    <p className="small muted">
+                      {result.matchedBy === 'model'
+                        ? 'Picked by an AI model that read only your text. Keep the terms that fit your problem.'
+                        : `${result.fallback === 'rate_limited' ? 'You have reached the limit for AI matching, so this is matched on wording. Try again in a minute. ' : result.fallback === 'model_failed' ? 'AI matching is not answering right now, so this is matched on wording. ' : 'Matched on wording. '}Keep the terms that fit your problem and ignore the rest.`}
+                    </p>
                     <ul className="ground-anti small">
                       {result.recommendedTerms.slice(0, 3).map((t) =>
                         t.antiPatternsToAvoid[0] ? (
@@ -336,12 +346,14 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                   </>
                 ) : (
                   <p className="small muted ground-empty">
-                    No close match. This box compares wording, so it can miss a problem described in plain English. Name the mechanism you suspect or{' '}
-                    <a href="#lexicon">browse the terms</a>. For plain-English problems,{' '}
+                    {result.matchedBy === 'model'
+                      ? 'No term stands out for this request. Add what the data or code looks like, or '
+                      : 'No close match. This answer compares wording, so it can miss a problem described in plain English. Name the mechanism you suspect or '}
+                    <a href="#lexicon">browse the terms</a>. Your coding agent sees more context than this box, so you can also{' '}
                     <button type="button" className="link-btn" onClick={() => selectTab('mcp')}>
                       connect the MCP server
                     </button>
-                    : your agent suggests the likely mechanisms and looks them up.
+                    {' '}and let it look terms up.
                   </p>
                 )}
               </div>

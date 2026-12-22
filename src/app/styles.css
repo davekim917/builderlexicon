@@ -2989,10 +2989,21 @@ span[data-tone='ok'] {
   border: 1px solid var(--border);
   color: var(--ink-2);
 }
-.ground-terms {
+.ground-terms,
+.ground-picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.ground-picks {
+  flex-direction: column;
+  gap: 12px;
+}
+.ground-picks p {
+  margin: 6px 0 0;
 }
 .ground-anti {
   margin: 0;
