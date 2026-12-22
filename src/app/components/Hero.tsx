@@ -355,7 +355,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                 ) : (
                   <p className="small muted ground-empty">
                     {result.matchedBy === 'model'
-                      ? 'An AI model read your text and found no term that clearly fits. Add what the data or code looks like, or '
+                      ? 'AI matching read your text and found no term that clearly fits. Add what the data or code looks like, or '
                       : `${matchNote(result)} Nothing came close, and comparing wording can miss a problem described in plain English. Name the mechanism you suspect or `}
                     <a href="#lexicon">browse the terms</a>. Your coding agent sees more context than this box, so you can also{' '}
                     <button type="button" className="link-btn" onClick={() => selectTab('mcp')}>

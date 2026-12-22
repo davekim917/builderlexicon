@@ -240,7 +240,8 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
       { ...base, matchedBy: 'model', recommendedTerms: [{ slug: 'fanout-join', term: 'Fanout Join', domain: 'analytics-engineering', antiPatternsToAvoid: [], url: '', why: 'Orders repeat once per item.' }] },
       { ...base, matchedBy: 'keywords', fallback: 'visitor_limit', recommendedTerms: [] },
     ];
-    vi.stubGlobal('fetch', async () => Response.json(answers.shift()));
+    const sent: Array<[string, unknown]> = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => (sent.push([url, JSON.parse(init.body as string)]), Response.json(answers.shift())));
     await render(<Hero origin={ORIGIN} hearts={[]} />);
     const example = document.querySelector<HTMLButtonElement>('.ground-ex')!;
     await act(async () => example.click());
@@ -250,6 +251,7 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     await act(async () => example.click());
     await waitFor(() => document.querySelector('.ground-empty') !== null);
     expect(document.querySelector('.ground-empty')?.textContent).toContain('reached its AI matching limit');
+    expect(sent[0]).toEqual(['/api/match.json', { request: 'Prevent double charges on checkout POST retries and handle Kafka dual-writes safely' }]);
     const box = document.querySelector('#hero-ground-input')!;
     expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain('AI model hosted by Cloudflare');
   });

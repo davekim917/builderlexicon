@@ -306,7 +306,7 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
     const g = groundPrompt(text, { maxTerms: 6, origin });
     return json({ ...g, ...label(g.detectedDomains), matchedBy: 'keywords', fallback });
   };
-  // Fail closed: without both limiters, a burst could use up the day's allowance in minutes.
+  // Fail closed: the limiters are the only check on bursts, so without both of them the box stays on keywords.
   if (!env?.AI || !env.MATCH_MODEL || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
   try {
     if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');

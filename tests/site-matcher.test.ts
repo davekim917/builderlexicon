@@ -42,7 +42,8 @@ describe('/api/match.json', () => {
       { concepts: ['join fanout'] },
       {
         picks: [
-          { slug: 'made-up-term', why: 'Not in the list.' },
+          { slug: 'made-up-term', why: 'Not in the lexicon.' },
+          { slug: 'api-idempotency-keys', why: 'In the lexicon, but not offered.' },
           { slug: 'fanout-join', why: 'Each order repeats once per item, so its total is counted several times.' },
           { slug: 'fanout-join', why: 'Again.' },
           { slug: 'chasm-trap', why: 'Two item tables would multiply each other.' },
@@ -63,6 +64,7 @@ describe('/api/match.json', () => {
     expect(body.reframedPromptScaffold).not.toContain('Each order repeats once per item');
 
     expect(sent).toHaveLength(2);
+    expect(sent[1].input.messages[0].content).not.toContain('api-idempotency-keys:');
     // Offered, so only the cap on picks can have dropped it.
     expect(sent[1].input.messages[0].content).toContain('json-flattening-explode-fanout:');
     const text = { type: 'string' };
