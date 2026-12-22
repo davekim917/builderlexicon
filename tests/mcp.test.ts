@@ -580,9 +580,10 @@ describe('MCP tool outputSchema contract', () => {
     const legacy = await call('reframe_request', { concepts: ['join fanout', 'period-end balance', 'watermark for late events'] });
     expect(legacy.body.result.structuredContent).toEqual(r);
 
-    // Two names for one mechanism must not list a term twice or crowd out the other concept.
-    const both = (await expectConforms('ground_prompt', { concepts: ['idempotency key', 'idempotency keys', 'right censoring'] })).structuredContent;
-    expect(Object.keys(both.candidates)).toContain('right-censoring-bias');
+    // Two names for one mechanism share their hits, which must not use up places in the answer.
+    const both = (await expectConforms('ground_prompt', { concepts: ['idempotency key', 'idempotency keys', 'right censoring', 'optimistic locking', 'data leakage'] })).structuredContent;
+    expect(Object.keys(both.candidates)).toHaveLength(15);
+    expect(Object.keys(both.candidates)).toEqual(expect.arrayContaining(['right-censoring-bias', 'optimistic-vs-pessimistic-locking', 'data-leakage']));
 
     const nothing = (await expectConforms('ground_prompt', { concepts: ['qqqzzz wwwwkk'] })).structuredContent;
     expect(nothing.candidates).toEqual({});
