@@ -562,6 +562,42 @@ describe('MCP tool outputSchema contract', () => {
     expect(v('get_term')({ error: 'not_found', slug: 'x', message: 'm' })).toBe(false); // suggestions required on not_found
   });
 
+  it('ground_prompt with domains returns the menu of exactly those domains, for the calling model to pick from', async () => {
+    const request = 'the numbers doubled after we joined orders to their items';
+    const { structuredContent: r } = await expectConforms('ground_prompt', { request, domains: ['analytics-engineering', 'security-appsec'] });
+    expect(Object.keys(r.menu)).toEqual(['analytics-engineering', 'security-appsec']);
+    expect(r.menu['analytics-engineering']['fanout-join']).toBe('A one-to-many join multiplies parent rows and silently inflates SUM() and COUNT().');
+    for (const [domain, terms] of Object.entries(r.menu)) expect(Object.keys(terms as object).sort(), domain).toEqual(TERMS.filter((t) => t.domain === domain).map((t) => t.slug).sort());
+    expect(r.next).toContain('get_terms');
+    // Keyword options belong to the fallback and must not change the menu.
+    const same = await expectConforms('ground_prompt', { request, domains: ['analytics-engineering', 'security-appsec'], concepts: ['fanout join'], maxTerms: 3 });
+    expect(same.structuredContent).toEqual(r);
+    const legacy = await call('reframe_request', { request, domains: ['analytics-engineering', 'security-appsec'] });
+    expect(legacy.body.result.structuredContent).toEqual(r);
+
+    for (const [domains, problem] of [
+      [['analytics'], /^"domains\[0\]" must be one of: data-engineering, /],
+      [[], /^"domains" must have at least 1 item/],
+      [['data-engineering', 'analytics-engineering', 'security-appsec'], /^"domains" must have at most 2 items$/],
+    ] as const) {
+      const bad = await expectConforms('ground_prompt', { request, domains }, String(domains));
+      expect(bad.isError).toBe(true);
+      expect(bad.structuredContent.problems[0]).toMatch(problem);
+    }
+  });
+
+  it('the largest menu fits a coding agent tool-result limit, and the tool says what each domain covers', async () => {
+    const size = async (domains: string[]) => (await call('ground_prompt', { request: 'build the thing', domains })).body.result.content[0].text.length;
+    const sizes = await Promise.all(DOMAINS.map(async (d) => ({ id: d.id, size: await size([d.id]) })));
+    const [a, b] = sizes.sort((x, y) => y.size - x.size);
+    // Codex keeps about 10k tokens of a tool result and cuts the middle out of a longer one; 30k characters stays under that at 3 characters per token.
+    expect(await size([a.id, b.id])).toBeLessThan(30_000);
+    // Agents given bare ids chose fields that held a useful term less often than agents given descriptions.
+    const { body } = await rpc({ jsonrpc: '2.0', id: nextId++, method: 'tools/list' });
+    const guide: string = body.result.tools.find((t: { name: string }) => t.name === 'ground_prompt').inputSchema.properties.domains.description;
+    for (const d of DOMAINS) expect(guide, d.id).toMatch(new RegExp(`^${d.id}: \\S.{15,}$`, 'm'));
+  });
+
   it('official SDK client validates structuredContent against outputSchema for success and error results', async () => {
     const transport = new StreamableHTTPClientTransport(new URL(ORIGIN + '/mcp'), {
       fetch: (input, init) => handle(new Request(input as string | URL, init)),

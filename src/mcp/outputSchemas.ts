@@ -183,8 +183,22 @@ export const getTermsOutputSchema = withErrors(
 
 const termUrl = str('Term page URL template; replace {slug} with a slug');
 
+/** Menu answer: returned when the caller names `domains`. */
+const termMenu = obj(
+  {
+    menu: {
+      type: 'object',
+      description: 'Every term of each requested domain: domain id, then term slug, then one-line meaning',
+      propertyNames: { enum: [...DOMAIN_IDS] },
+      additionalProperties: { type: 'object', additionalProperties: { type: 'string' } },
+    },
+    next: str('How to choose from the menu and what to call next'),
+  },
+  ['menu', 'next'],
+);
+
 export const groundPromptOutputSchema = withErrors(
-  'Precise lexicon terms grounded from a vague request, with detected domains and a ready-to-paste grounded prompt scaffold that carries each term\'s summary, rule and main anti-pattern.',
+  'With `domains`: a menu of every term in those fields to choose from. Without: terms matched on keywords, with a ready-to-paste prompt scaffold that carries each term\'s summary, rule and main anti-pattern.',
   obj(
     {
       detectedDomains: { type: 'array', items: domainId() },
@@ -206,6 +220,7 @@ export const groundPromptOutputSchema = withErrors(
     },
     ['detectedDomains', 'recommendedTerms', 'reframedPromptScaffold', 'termUrl'],
   ),
+  [termMenu],
 );
 
 export const reframeRequestOutputSchema = groundPromptOutputSchema;

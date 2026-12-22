@@ -64,6 +64,22 @@ export function mcpGroundView(g: Ground, origin: string) {
   };
 }
 
+/** Fields per menu. A third field rarely held a term that was picked, and each field adds a few thousand tokens. */
+export const MENU_MAX_DOMAINS = 2;
+/** Picks the menu asks for; get_terms accepts them in one call. */
+export const MENU_MAX_PICKS = 4;
+
+/**
+ * Every term of the chosen fields as slug and meaning. The calling model does the matching: it reads meaning, which
+ * keyword matching cannot, and needs no model or key on this server.
+ */
+export function mcpMenuView(domains: readonly DomainSlug[]) {
+  return {
+    menu: Object.fromEntries([...new Set(domains)].map((d) => [d, Object.fromEntries(termsInDomain(d).map((t) => [t.slug, t.short]))])),
+    next: `Pick the terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Pick at most ${MENU_MAX_PICKS}, and fewer is better. If none truly applies, pick none and carry on. Otherwise make one get_terms call with the slugs and hold the work to their rules and anti-patterns.`,
+  };
+}
+
 /** Each missing term's constraint and each finding's fix already appear in sharpenedChecklist. */
 export function mcpAuditView(a: Audit, origin: string) {
   return {
@@ -102,7 +118,7 @@ type JsonSchema = {
       minimum?: number;
       maximum?: number;
       default?: unknown;
-      items?: { type: 'string'; minLength?: number; maxLength?: number };
+      items?: { type: 'string'; enum?: readonly string[]; minLength?: number; maxLength?: number };
       minItems?: number;
       maxItems?: number;
     }
@@ -122,6 +138,8 @@ interface ToolDef {
 }
 
 const domainEnum = { type: 'string' as const, enum: DOMAIN_IDS as readonly string[] };
+/** Field descriptions up to the em dash: what the field covers, without the second half's aside. */
+const DOMAIN_GUIDE = DOMAINS.map((d) => `${d.id}: ${d.description.split(' — ')[0]}`).join('\n');
 const voiceEnum = { type: 'string' as const, enum: VOICE_IDS as readonly string[] };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -238,40 +256,44 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'ground_prompt',
     outputSchema: groundPromptOutputSchema,
-    title: 'Ground a vague prompt',
+    title: 'Find the expert terms for a request',
     description:
-      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, finance, design, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. When the prompt describes symptoms or domain metaphors without technical jargon, pass 2-4 inferred technical mechanisms or failure modes in `concepts`. Returns candidates matched on wording: keep those whose definition fits the request and drop the rest. Deterministic; no LLM.',
+      `Call this before planning or building from a vague request. Pass the request and the 1-${MENU_MAX_DOMAINS} fields it touches in \`domains\`; you get every term in those fields with a one-line meaning. Pick the few that fit, or none, then call get_terms once for their rules and anti-patterns. Without \`domains\` it falls back to keyword matching, which misses problems described in plain words. Skip for simple, off-domain or already-specific requests.`,
     inputSchema: {
       type: 'object',
       properties: {
-        request: { type: 'string', minLength: 5, maxLength: 2000, description: 'Vague user prompt or problem statement' },
+        request: { type: 'string', minLength: 5, maxLength: 2000, description: "The user's request or problem statement" },
+        domains: {
+          type: 'array',
+          items: domainEnum,
+          minItems: 1,
+          maxItems: MENU_MAX_DOMAINS,
+          description: `Fields that could hold terms that matter for this request, most relevant first:\n${DOMAIN_GUIDE}`,
+        },
         concepts: {
           type: 'array',
           items: { type: 'string', minLength: MIN_CONCEPT_CHARS, maxLength: MAX_CONCEPT_CHARS },
           maxItems: MAX_CONCEPTS,
-          description:
-            'Optional 2-4 technical mechanisms, data patterns, or failure-mode hypotheses inferred from the request and visible schema/code (e.g. ["semi-additive inventory balance", "date spine gap filling"], ["CDC version deduplication", "window partition before filter"]). Omit for off-domain or trivial tasks.',
+          description: 'Keyword fallback only: 2-4 suspected technical mechanisms to match on. Ignored with `domains`.',
         },
-        includeCompanions: {
-          type: 'boolean',
-          description:
-            'Optional override for companion-term expansion (defaults to true for request-only calls and false when active concepts are supplied)',
-        },
-        maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Maximum terms to return (default 6)' },
+        includeCompanions: { type: 'boolean', description: 'Keyword fallback only: add companion terms (default true without `concepts`).' },
+        maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Keyword fallback only: maximum terms to return (default 6)' },
       },
       required: ['request'],
       additionalProperties: false,
     },
     run: (args, origin) => ({
-      result: mcpGroundView(
-        groundPrompt(String(args.request), {
-          concepts: args.concepts as string[] | undefined,
-          includeCompanions: args.includeCompanions as boolean | undefined,
-          maxTerms: args.maxTerms as number | undefined,
-          origin,
-        }),
-        origin,
-      ),
+      result: args.domains
+        ? mcpMenuView(args.domains as DomainSlug[])
+        : mcpGroundView(
+            groundPrompt(String(args.request), {
+              concepts: args.concepts as string[] | undefined,
+              includeCompanions: args.includeCompanions as boolean | undefined,
+              maxTerms: args.maxTerms as number | undefined,
+              origin,
+            }),
+            origin,
+          ),
     }),
   },
   {
@@ -418,6 +440,7 @@ export function validateArgs(schema: JsonSchema, args: unknown): string[] {
       }
       v.forEach((item, i) => {
         if (typeof item !== 'string') errors.push(`"${key}[${i}]" must be a string`);
+        else if (spec.items?.enum && !spec.items.enum.includes(item)) errors.push(`"${key}[${i}]" must be one of: ${spec.items.enum.join(', ')}`);
         else if (spec.items?.minLength !== undefined && item.trim().length < spec.items.minLength) errors.push(`"${key}[${i}]" must be at least ${spec.items.minLength} characters`);
         else if (spec.items?.maxLength !== undefined && item.length > spec.items.maxLength) errors.push(`"${key}[${i}]" must be at most ${spec.items.maxLength} characters`);
       });
@@ -450,7 +473,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (pass 2-4 inferred technical mechanisms in \`concepts\` when the user describes symptoms or domain metaphors without jargon, or invoke ground-and-rewrite) and keep only the returned terms whose definition fits the request (they are candidates matched on wording), as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first with the 1-${MENU_MAX_DOMAINS} \`domains\` it touches, pick the few terms from the returned menu that fit (or none), then make one get_terms call for them and treat their rules and anti-patterns as constraints. Before handing back a plan, brief, or PR, call audit_spec on it. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
