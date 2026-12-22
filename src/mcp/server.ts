@@ -5,6 +5,7 @@
  * of the typed lexicon data.
  */
 import { BRAND, originUrls } from '../config/brand';
+import { GET_TERMS_MAX, MENU_MAX_DOMAINS, MENU_MAX_PICKS } from '../config/lookup';
 import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
@@ -44,9 +45,6 @@ export const SEARCH_MAX_LIMIT = 25;
 // The HTTP API keeps the full shapes for programmatic clients; these views only trim duplicates
 // and retrieval internals the model never acts on.
 
-/** Max slugs per get_terms call: enough for the load-bearing terms of one grounding, small enough to stay cheap. */
-export const GET_TERMS_MAX = 5;
-
 type Ground = ReturnType<typeof groundPrompt>;
 type Audit = ReturnType<typeof auditSpec>;
 
@@ -64,21 +62,20 @@ export function mcpGroundView(g: Ground, origin: string) {
   };
 }
 
-/** Fields per menu. A third field rarely held a term that was picked, and each field adds a few thousand tokens. */
-export const MENU_MAX_DOMAINS = 2;
-/** Picks the menu asks for; get_terms accepts them in one call. */
-export const MENU_MAX_PICKS = 4;
-
 /**
- * Every term of the chosen fields as slug and meaning. The calling model does the matching: it reads meaning, which
+ * Every term of the chosen domains as slug and meaning. The calling model does the matching: it reads meaning, which
  * keyword matching cannot, and needs no model or key on this server.
  */
 export function mcpMenuView(domains: readonly DomainSlug[]) {
   return {
     menu: Object.fromEntries([...new Set(domains)].map((d) => [d, Object.fromEntries(termsInDomain(d).map((t) => [t.slug, t.short]))])),
-    next: `Pick the terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Pick at most ${MENU_MAX_PICKS}, and fewer is better. If none truly applies, pick none and carry on. Otherwise make one get_terms call with the slugs and read the records. Then keep only the terms whose definition describes this request and would change what you build or how you check it, and hold the work to their rules and anti-patterns.`,
+    next: `Pick 0-${MENU_MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words; fewer is better. If none truly applies, carry on without them. Otherwise call get_terms once with your picks.`,
   };
 }
+
+/** Sent with the records, because agents told this only beforehand kept nearly everything they had fetched. */
+const KEEP_RULE =
+  'Now that you have read them, keep only the terms whose definition describes this request and would change what you build or how you check it. Drop the rest; dropping all of them is fine. Hold the work to the rules and anti-patterns of the terms you keep.';
 
 /** Each missing term's constraint and each finding's fix already appear in sharpenedChecklist. */
 export function mcpAuditView(a: Audit, origin: string) {
@@ -138,7 +135,8 @@ interface ToolDef {
 }
 
 const domainEnum = { type: 'string' as const, enum: DOMAIN_IDS as readonly string[] };
-/** Field descriptions up to the em dash: what the field covers, without the second half's aside. */
+const WHEN_TO_SKIP = 'A request that looks simple still counts, because a wrong default there is easy to miss. Skip only mechanical edits and non-technical requests.';
+/** Domain descriptions up to the em dash: what the domain covers, without the second half's aside. */
 const DOMAIN_GUIDE = DOMAINS.map((d) => `${d.id}: ${d.description.split(' — ')[0]}`).join('\n');
 const voiceEnum = { type: 'string' as const, enum: VOICE_IDS as readonly string[] };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -224,7 +222,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_terms',
     outputSchema: getTermsOutputSchema,
     title: 'Get several terms',
-    description: `Same records as get_term for up to ${GET_TERMS_MAX} slugs in one call. Use it for the terms you picked from the ground_prompt menu, then drop any whose definition does not describe the request.`,
+    description: `Full records for up to ${GET_TERMS_MAX} slugs in one call. Use it for the terms you picked from the ground_prompt menu.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -250,7 +248,7 @@ export const TOOLS: ToolDef[] = [
       if (!terms.length) {
         return { isError: true, result: { error: 'not_found', message: `No term matched any of: ${notFound.map((n) => n.slug).join(', ')}.`, terms, notFound } };
       }
-      return { result: { terms, notFound } };
+      return { result: { terms, notFound, next: KEEP_RULE } };
     },
   },
   {
@@ -258,7 +256,7 @@ export const TOOLS: ToolDef[] = [
     outputSchema: groundPromptOutputSchema,
     title: 'Find the expert terms for a request',
     description:
-      `Call this before planning or building from a vague request. Pass the request and the 1-${MENU_MAX_DOMAINS} fields it touches in \`domains\`; you get every term in those fields with a one-line meaning. Pick the few that fit, or none, then call get_terms once and keep those whose full record fits. Without \`domains\` it falls back to keyword matching, which misses problems described in plain words. Skip for simple, off-domain or already-specific requests.`,
+      `Call this before planning, building or analyzing. Pass the request and the 1-${MENU_MAX_DOMAINS} \`domains\` (subject areas) it touches; you get every term in them with a one-line meaning. Pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them; otherwise call get_terms once with your picks. ${WHEN_TO_SKIP} Without \`domains\` it falls back to keyword matching, which misses problems described in plain words.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -268,13 +266,13 @@ export const TOOLS: ToolDef[] = [
           items: domainEnum,
           minItems: 1,
           maxItems: MENU_MAX_DOMAINS,
-          description: `Fields that could hold terms that matter for this request, most relevant first:\n${DOMAIN_GUIDE}`,
+          description: `Subject areas that could hold terms that matter for this request, most relevant first:\n${DOMAIN_GUIDE}`,
         },
         concepts: {
           type: 'array',
           items: { type: 'string', minLength: MIN_CONCEPT_CHARS, maxLength: MAX_CONCEPT_CHARS },
           maxItems: MAX_CONCEPTS,
-          description: 'Keyword fallback only: 2-4 suspected technical mechanisms to match on. Ignored with `domains`.',
+          description: 'Keyword fallback only: 2-4 suspected technical mechanisms to match on.',
         },
         includeCompanions: { type: 'boolean', description: 'Keyword fallback only: add companion terms (default true without `concepts`).' },
         maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Keyword fallback only: maximum terms to return (default 6)' },
@@ -301,7 +299,7 @@ export const TOOLS: ToolDef[] = [
     outputSchema: auditSpecOutputSchema,
     title: 'Audit a draft spec',
     description:
-      'Audit a draft spec, SQL snippet, PRD, API design, or agent architecture against the lexicon: negation-aware term coverage, trigger phrases, anti-pattern signatures, missing critical and companion terms, and a Markdown hardening checklist. Deterministic; no LLM.',
+      'Optional keyword check for a finished draft (spec, SQL, PRD, API design or agent architecture), not for a request: negation-aware term coverage, trigger phrases, anti-pattern signatures, missing critical and companion terms, and a Markdown hardening checklist. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -345,7 +343,7 @@ export const PROMPTS: PromptDef[] = [
     name: 'ground-and-rewrite',
     title: 'Ground and rewrite a vague request',
     description:
-      `Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
+      `Matches a vague ask to terms on keywords (agents get better matches from ground_prompt with domains) and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
     arguments: [
       { name: 'request', description: 'Vague user prompt or problem statement (5-2000 chars)', required: true },
       { name: 'concepts', description: `Optional comma- or semicolon-separated technical mechanisms or failure-mode hypotheses inferred from the request/schema (up to ${MAX_CONCEPTS})`, required: false },
@@ -473,7 +471,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first with the 1-${MENU_MAX_DOMAINS} \`domains\` it touches, pick the few terms from the returned menu that fit (or none), then make one get_terms call for them, drop any whose definition does not describe the request, and treat the rules and anti-patterns of the rest as constraints. Before handing back a plan, brief, or PR, call audit_spec on it. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. Before planning, building or analyzing, call ground_prompt with the request and the 1-${MENU_MAX_DOMAINS} \`domains\` (subject areas) it touches. From the menu, pick 0-${MENU_MAX_PICKS} by meaning. If none fit, carry on without them; otherwise call get_terms once with your picks and keep only those whose record fits the request. ${WHEN_TO_SKIP} audit_spec is an optional keyword check for a finished draft. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {

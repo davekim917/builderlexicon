@@ -586,16 +586,36 @@ describe('MCP tool outputSchema contract', () => {
     }
   });
 
-  it('the largest menu fits a coding agent tool-result limit, and the tool says what each domain covers', async () => {
-    const size = async (domains: string[]) => (await call('ground_prompt', { request: 'build the thing', domains })).body.result.content[0].text.length;
-    const sizes = await Promise.all(DOMAINS.map(async (d) => ({ id: d.id, size: await size([d.id]) })));
+  it('every menu is complete and the largest pair fits a coding agent tool-result limit', async () => {
+    const menu = async (domains: string[]) => {
+      const { structuredContent, content } = await expectConforms('ground_prompt', { request: 'build the thing', domains }, domains.join());
+      expect(content[0].text).toBe(JSON.stringify(structuredContent));
+      expect(Object.keys(structuredContent.menu)).toEqual(domains);
+      for (const d of domains) expect(Object.entries(structuredContent.menu[d]), d).toEqual(TERMS.filter((t) => t.domain === d).map((t) => [t.slug, expect.stringMatching(/^\S.{10,}$/)]));
+      return content[0].text.length;
+    };
+    const sizes: Array<{ id: string; size: number }> = [];
+    for (const d of DOMAINS) sizes.push({ id: d.id, size: await menu([d.id]) });
     const [a, b] = sizes.sort((x, y) => y.size - x.size);
-    // Codex keeps about 10k tokens of a tool result and cuts the middle out of a longer one; 30k characters stays under that at 3 characters per token.
-    expect(await size([a.id, b.id])).toBeLessThan(30_000);
-    // Agents given bare ids chose fields that held a useful term less often than agents given descriptions.
+    // Codex keeps about 10k tokens of a tool result by default and cuts the middle out of a longer one, which would hide terms
+    // without telling the agent. Menus measure about 2.7 characters per token, so this budget is a little under that limit.
+    expect(await menu([a.id, b.id])).toBeLessThan(26_000);
+  });
+
+  it('ground_prompt says what every domain covers, briefly: agents choosing from bare ids missed the right one more often', async () => {
     const { body } = await rpc({ jsonrpc: '2.0', id: nextId++, method: 'tools/list' });
-    const guide: string = body.result.tools.find((t: { name: string }) => t.name === 'ground_prompt').inputSchema.properties.domains.description;
-    for (const d of DOMAINS) expect(guide, d.id).toMatch(new RegExp(`^${d.id}: \\S.{15,}$`, 'm'));
+    const tool = body.result.tools.find((t: { name: string }) => t.name === 'ground_prompt');
+    const guide = tool.inputSchema.properties.domains.description.split('\n').slice(1);
+    expect(guide.map((l: string) => l.split(': ')[0])).toEqual(DOMAINS.map((d) => d.id));
+    // This schema sits in every connected agent's context, so a line stays one short clause.
+    for (const line of guide) expect(line.length, line).toBeGreaterThan(line.indexOf(': ') + 20);
+    for (const line of guide) expect(line.length, line).toBeLessThan(150);
+    expect(JSON.stringify(tool.inputSchema).length).toBeLessThan(4200);
+  });
+
+  it('get_terms tells the agent to drop records that do not fit, next to the records', async () => {
+    const { structuredContent } = await expectConforms('get_terms', { slugs: ['fanout-join'] });
+    expect(structuredContent.next).toMatch(/keep only the terms whose definition describes this request/);
   });
 
   it('official SDK client validates structuredContent against outputSchema for success and error results', async () => {
@@ -613,6 +633,7 @@ describe('MCP tool outputSchema contract', () => {
       ['get_term', { slug: 'fanout-jion' }],
       ['get_term', { slug: 'x', verbose: true }],
       ['ground_prompt', { request: 'make our warehouse AI-ready' }],
+      ['ground_prompt', { request: 'make our warehouse AI-ready', domains: ['ai-engineering-llms', 'ai-engineering-llms'] }],
       ['audit_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' }],
       ['audit_spec', { bogus: true }],
     ];

@@ -9,6 +9,7 @@
  *
  * Standing rule: no volatile catalog counts in schema text (descriptions stay evergreen).
  */
+import { MENU_MAX_DOMAINS } from '../config/lookup';
 import { DOMAIN_IDS } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { ARCHETYPE_LABELS } from '../components/demos/labels';
@@ -164,8 +165,9 @@ export const getTermsOutputSchema = withErrors(
         items: { type: 'object', properties: { slug: str(), term: str() }, required: ['slug', 'term'], description: 'The same record get_term returns for this slug' },
       },
       notFound: { type: 'array', items: obj({ slug: str('The requested slug'), suggestions: { ...strArray('Closest canonical slugs'), maxItems: 3 } }, ['slug', 'suggestions']) },
+      next: str('How to choose which of these terms to apply'),
     },
-    ['terms', 'notFound'],
+    ['terms', 'notFound', 'next'],
   ),
   [
     obj(
@@ -189,6 +191,8 @@ const termMenu = obj(
     menu: {
       type: 'object',
       description: 'Every term of each requested domain: domain id, then term slug, then one-line meaning',
+      minProperties: 1,
+      maxProperties: MENU_MAX_DOMAINS,
       propertyNames: { enum: [...DOMAIN_IDS] },
       additionalProperties: { type: 'object', additionalProperties: { type: 'string' } },
     },

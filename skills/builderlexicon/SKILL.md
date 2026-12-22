@@ -12,7 +12,7 @@ Replace vague phrasing with exact practitioner vocabulary for pipelines, data mo
 - Before writing discovery plans, roadmaps, PR/FAQs, PMF checks, or AI/data product specs.
 - When a request is vague ("fix double counting", "predict churn", "make our warehouse AI-ready", "prevent double charges", "do we have PMF?").
 - Before shipping a spec, brief, PR, schema, or agent design.
-- Skip for simple, off-domain, or already-specific prompts.
+- Simple-looking requests count: a wrong default is easy to miss. Skip only mechanical edits and non-technical requests.
 
 ## Connect
 - **Claude Code:** `claude mcp add --transport http builderlexicon https://builderlexicon.com/mcp`
@@ -31,10 +31,10 @@ Replace vague phrasing with exact practitioner vocabulary for pipelines, data mo
 Need live term counts? Call `list_domains`.
 
 ## Ground -> Rewrite -> Audit Loop
-1. **Ground:** Call `ground_prompt({ request, domains })` with the one or two ids above that the request touches. It returns every term in them with a one-line meaning. Pick at most 4 that an expert would insist on, judging by meaning rather than shared words, or none.
-2. **Fetch:** Make one `get_terms({ slugs })` call for your picks (not one `get_term` each). Keep the terms whose definition describes the request, drop the rest, and apply the `implementationNotes`, `typicalValues` and `antiPatterns` of those you keep. Use `search_terms` when you already know the word.
+1. **Ground:** Call `ground_prompt({ request, domains })` with the one or two ids above that the request touches. It returns every term in them with a one-line meaning. Pick 0-4 that an expert would insist on, judging by meaning rather than shared words. If none fit, carry on without them.
+2. **Fetch:** Otherwise make one `get_terms({ slugs })` call for your picks (not one `get_term` each). Keep only terms whose definition describes the request and apply their `implementationNotes`, `typicalValues` and `antiPatterns`. Already know the word? Use `search_terms`.
 3. **Rewrite adaptively:** Match the request and the terms you kept: **Technical Spec** (engineering/data/AI), **Analysis Brief** (analytics/forecasting/marketing), **Product Brief** (PM), **Financial / Risk Memo** (finance/quant) or **Design / Creative Brief** (design).
-4. **Audit:** Call `audit_spec({ spec })` (or prompt `audit-and-harden`) before shipping to catch missing terms and anti-patterns.
+4. **Audit (optional):** Call `audit_spec({ spec })` (or prompt `audit-and-harden`) on a finished draft for a keyword check. Verify what it flags.
 
 ## Rules
 - Cite exact slugs and treat the `antiPatterns` of the terms you keep as hard constraints; complements meta-prompting harnesses (`pstack`) as the domain-grounding layer.
