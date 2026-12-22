@@ -15,6 +15,18 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // Website box only. MATCH_MODEL is a Workers AI model that answers in the OpenAI chat shape (`choices`) and supports
+  // `json_schema`. Tested: gpt-oss-120b, gemma-4-26b-a4b-it. Past the free daily allowance the box matches on keywords.
+  // A paid Workers plan bills past it instead, and Workers spending limits do not cover Workers AI, so before
+  // upgrading, set a budget on an AI Gateway and pass that gateway's id in the `AI.run` call.
+  // The limits stop bursts, one per visitor and one per Cloudflare location. They do not save the daily allowance: a steady
+  // script can use it up, which leaves everyone on keywords until midnight UTC.
+  "ai": { "binding": "AI" },
+  "vars": { "MATCH_MODEL": "@cf/google/gemma-4-26b-a4b-it" },
+  "ratelimits": [
+    { "name": "MATCH_LIMITER", "namespace_id": "4101", "simple": { "limit": 6, "period": 60 } },
+    { "name": "MATCH_LIMITER_ALL", "namespace_id": "4102", "simple": { "limit": 40, "period": 60 } }
+  ],
   "routes": [
     { "pattern": "builderlexicon.com", "custom_domain": true },
     { "pattern": "www.builderlexicon.com", "custom_domain": true },

@@ -10,7 +10,7 @@ import { isVoiceId, VOICE_IDS } from './data/voices';
 import type { DomainSlug, VoiceId } from './data/types';
 import { buildVoiceMatrix, normalizeFilters } from './lib/voiceFilter';
 import { getPackedSearchIndex } from './generated/searchIndex';
-import { TERMS, getTerm, resolveSlug } from './data/terms';
+import { TERMS, getTerm, promptAvoid, resolveSlug } from './data/terms';
 import {
   MAX_CONCEPTS,
   MAX_CONCEPT_CHARS,
@@ -33,13 +33,25 @@ import {
   termsAsText,
   validateConceptList,
 } from './lib/lexicon';
+import { SITE_MATCH_TIMEOUT_MS, failureForLog, isAllowanceUsedUp, matchRequest, matchedPrompt, workersAiAsk, type AiBinding } from './lib/siteMatcher';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
 import { BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
 
 export interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
+  /** Workers AI and the model the website box uses. Without both, the box matches on keywords. */
+  AI?: AiBinding;
+  MATCH_MODEL?: string;
+  /** Limits on the website box, the only route that runs a model: one per visitor, one per Cloudflare location. */
+  MATCH_LIMITER?: RateLimiter;
+  MATCH_LIMITER_ALL?: RateLimiter;
 }
+interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
+export type MatchFallback = 'unavailable' | 'visitor_limit' | 'busy' | 'failed';
 
 /** /api/terms.json pagination (spec §5.2: default 50). */
 export const TERMS_PAGE_DEFAULT = 50;
@@ -259,6 +271,63 @@ async function staticAssetResponse(request: Request, env: WorkerEnv | undefined,
   return new Response(assetRes.body, { status: assetRes.status, headers });
 }
 
+/** One visitor can hold a whole IPv6 /64, so those addresses share a limit. */
+export function limiterKey(ip: string | null): string {
+  if (!ip?.includes(':')) return ip ?? 'unknown';
+  const [head, tail] = ip.split('::').map((part) => part.split(':').filter(Boolean));
+  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}
+
+/**
+ * The website box: a model names the concepts and picks from the index. When it cannot run, the answer comes from
+ * keywords and says so. No CORS headers: this route is for our own page, and each call uses up the model allowance.
+ */
+async function matchResponse(request: Request, env: WorkerEnv | undefined, origin: string): Promise<Response> {
+  const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => respond(JSON.stringify(data), { status, type: 'application/json; charset=utf-8', cache: 'no-store', headers });
+  if (request.method.toUpperCase() !== 'POST') return json({ error: 'method_not_allowed' }, 405, { Allow: 'POST' });
+  const from = request.headers.get('origin');
+  if (from && from !== new URL(request.url).origin) return json({ error: 'forbidden', message: 'Use the MCP server or /api/ground.json from other sites.' }, 403);
+  const raw = await readUtf8BodyWithinLimit(request, GROUND_BODY_MAX_BYTES);
+  if (raw === null) return json({ error: 'payload_too_large', message: `Request body must be at most ${GROUND_BODY_MAX_BYTES} bytes.` }, 413);
+  let text: unknown;
+  try {
+    text = (JSON.parse(raw) as { request?: unknown } | null)?.request;
+  } catch {
+    return json({ error: 'invalid_json', message: 'Expected JSON body: { "request": "..." }' }, 400);
+  }
+  if (typeof text !== 'string' || text.trim().length < 5 || text.length > 2000) return json({ error: 'invalid_request', message: '"request" must be a string between 5 and 2000 characters.' }, 400);
+
+  const label = (domains: DomainSlug[]) => {
+    const synthesisMode = detectSynthesisMode(domains);
+    return { synthesisMode, synthesisLabel: SYNTHESIS_LABELS[synthesisMode] };
+  };
+  const byKeywords = (fallback: MatchFallback) => {
+    const g = groundPrompt(text, { maxTerms: 6, origin });
+    return json({ ...g, ...label(g.detectedDomains), matchedBy: 'keywords', fallback });
+  };
+  // Fail closed: the limiters are the only check on bursts, so without both of them the box stays on keywords.
+  if (!env?.AI || !env.MATCH_MODEL || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
+  try {
+    if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
+    if (!(await env.MATCH_LIMITER_ALL.limit({ key: 'all' })).success) return byKeywords('busy');
+    // A visitor who leaves or asks again also ends the wait, which saves the second call.
+    const picks = await matchRequest(text, workersAiAsk(env.AI, env.MATCH_MODEL), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
+    const domains = [...new Set(picks.map((p) => p.term.domain))];
+    return json({
+      request: text,
+      detectedDomains: domains,
+      recommendedTerms: picks.map(({ term, why }) => ({ slug: term.slug, term: term.term, domain: term.domain, why, antiPatternsToAvoid: [promptAvoid(term)], url: originUrls(origin).term(term.slug) })),
+      reframedPromptScaffold: matchedPrompt(text, picks, origin),
+      ...label(domains),
+      matchedBy: 'model',
+    });
+  } catch (err) {
+    if (!request.signal.aborted) console.error('[builderlexicon] website matcher failed, answered from keywords:', failureForLog(err));
+    return byKeywords(isAllowanceUsedUp(err) ? 'busy' : 'failed');
+  }
+}
+
 export async function handle(request: Request, env?: WorkerEnv): Promise<Response> {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
@@ -368,6 +437,8 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     const synthesisMode = detectSynthesisMode(res.detectedDomains);
     return noStoreJson({ ...res, synthesisMode, synthesisLabel: SYNTHESIS_LABELS[synthesisMode] });
   }
+
+  if (path === '/api/match.json') return matchResponse(request, env, origin);
 
   if (method !== 'GET' && method !== 'HEAD') return respond(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, type: 'application/json', cors: true, headers: { Allow: 'GET, HEAD, OPTIONS' } });
 

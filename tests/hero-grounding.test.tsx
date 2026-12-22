@@ -234,6 +234,28 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     expect(document.querySelector('#panel-mcp')?.hasAttribute('hidden')).toBe(false);
   });
 
+  it('shows the reason under each AI pick, and says how the answer was found even when it is empty', async () => {
+    const base = { request: 'x', detectedDomains: [], reframedPromptScaffold: 'p', synthesisMode: 'technical-spec', synthesisLabel: 'Technical Spec' };
+    const answers = [
+      { ...base, matchedBy: 'model', recommendedTerms: [{ slug: 'fanout-join', term: 'Fanout Join', domain: 'analytics-engineering', antiPatternsToAvoid: [], url: '', why: 'Orders repeat once per item.' }] },
+      { ...base, matchedBy: 'keywords', fallback: 'visitor_limit', recommendedTerms: [] },
+    ];
+    const sent: Array<[string, unknown]> = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => (sent.push([url, JSON.parse(init.body as string)]), Response.json(answers.shift())));
+    await render(<Hero origin={ORIGIN} hearts={[]} />);
+    const example = document.querySelector<HTMLButtonElement>('.ground-ex')!;
+    await act(async () => example.click());
+    await waitFor(() => document.querySelector('.ground-picks') !== null);
+    expect(document.querySelector('.ground-picks')?.textContent).toContain('Orders repeat once per item.');
+    expect(document.querySelector('.ground-result')?.textContent).toContain('An AI model picked these');
+    await act(async () => example.click());
+    await waitFor(() => document.querySelector('.ground-empty') !== null);
+    expect(document.querySelector('.ground-empty')?.textContent).toContain('reached its AI matching limit');
+    expect(sent[0]).toEqual(['/api/match.json', { request: 'Prevent double charges on checkout POST retries and handle Kafka dual-writes safely' }]);
+    const box = document.querySelector('#hero-ground-input')!;
+    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain('AI model hosted by Cloudflare');
+  });
+
   it('ignores out-of-order responses so the latest submission always owns the rendered result', async () => {
     const resolvers: Array<(res: Response) => void> = [];
     vi.stubGlobal(
