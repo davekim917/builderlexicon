@@ -252,9 +252,9 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     await act(async () => example.click());
     await waitFor(() => document.querySelector('.ground-empty') !== null);
     expect(document.querySelector('.ground-empty')?.textContent).toContain('reached its AI matching limit');
-    expect(sent[0]).toEqual(['/api/match.json', { request: 'Prevent double charges on checkout POST retries and handle Kafka dual-writes safely' }]);
+    expect(sent[0]).toEqual(['/api/match.json', { request: 'Prevent double charges on checkout POST retries and handle Kafka dual-writes safely', sentTo: /"MATCH_MODEL": "([^/"]+)\//.exec(readFileSync('wrangler.jsonc', 'utf8'))![1] }]);
     const box = document.querySelector('#hero-ground-input')!;
-    // The notice has to name whoever runs the configured model.
+    // The notice, what the page sends and the configured model have to name the same company.
     const company = { openai: 'OpenAI', '@cf': 'Cloudflare' }[/"MATCH_MODEL": "([^/"]+)\//.exec(readFileSync('wrangler.jsonc', 'utf8'))![1]];
     expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain(`We may send your text to ${company}`);
   });

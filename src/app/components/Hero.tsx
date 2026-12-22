@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { TEXT_GOES_TO } from '../../config/matcher';
 import { BRAND, originUrls } from '../../config/brand';
 import { SPOTLIGHT_DOMAINS, domainsByDiscipline } from '../../data/domains';
 import type { Domain, DomainSlug, SynthesisMode } from '../../data/types';
@@ -151,7 +152,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
       const res = await fetch('/api/match.json', {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ request: trimmed }),
+        body: JSON.stringify({ request: trimmed, sentTo: TEXT_GOES_TO }),
         signal: ac.signal,
       });
       const data = (await res.json()) as GroundApiResponse & { message?: string; error?: string };

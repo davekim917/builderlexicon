@@ -31,8 +31,10 @@ const SCHEMAS = [object({ concepts: { type: 'array', items: text } }), object({ 
 const allow = { limit: async () => ({ success: true }) };
 const deny = { limit: async () => ({ success: false }) };
 const env = (over: Partial<WorkerEnv> = {}): WorkerEnv => ({ MATCH_MODEL: MODEL, MATCH_GATEWAY: 'gw', MATCH_LIMITER: allow, MATCH_LIMITER_ALL: allow, ...over });
-const match = async (body: unknown, e?: WorkerEnv, headers: Record<string, string> = {}) => {
-  const res = await handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }), e);
+/** What the page sends: the visitor's text, and who the notice said may get it. */
+const sentTo = (e?: WorkerEnv) => e?.MATCH_MODEL?.split('/')[0];
+const match = async (body: object, e?: WorkerEnv, headers: Record<string, string> = {}) => {
+  const res = await handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ sentTo: sentTo(e), ...body }) }), e);
   return { res, body: await res.json() };
 };
 
@@ -82,13 +84,13 @@ describe('/api/match.json', () => {
     expect(sent[1].input.messages[0].content.length).toBeLessThan(4000);
   });
 
-  it("sends an OpenAI model through the gateway that holds the key and the caps, and asks nobody to keep the text", async () => {
+  it("sends an OpenAI model through the gateway that holds the key and the caps, and turns off its logs and cache and OpenAI's stored completions", async () => {
     const { AI, sent } = fakeModel({ concepts: ['join fanout'] }, { picks: [] });
     const { body } = await match({ request: REQUEST }, env({ AI, MATCH_MODEL: PROVIDER_MODEL }));
     expect(body.matchedBy).toBe('model');
     expect(sent).toHaveLength(2);
     for (const [i, { model, input, gateway }] of sent.entries()) {
-      expect({ model, gateway }).toEqual({ model: PROVIDER_MODEL, gateway: { id: 'gw', collectLog: false, skipCache: true } });
+      expect({ model, gateway }).toEqual({ model: PROVIDER_MODEL, gateway: { id: 'gw', collectLog: false, skipCache: true, requestTimeoutMs: 20_000 } });
       const { messages, ...settings } = input;
       expect(messages).toEqual([{ role: 'user', content: expect.stringContaining(REQUEST) }]);
       // OpenAI rejects fields it does not know, so nothing meant for hosted models may be sent.
@@ -96,22 +98,32 @@ describe('/api/match.json', () => {
     }
   });
 
-  it('lets a started OpenAI call finish after the visitor leaves, so the cap counts it, and starts no second one', async () => {
+  it.each(['the visitor leaves', 'the wait is over'])('lets a started OpenAI call finish when %s, so the caps count it, and starts no second one', async (why) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     let finish = (_reply: unknown) => {};
     const signals: unknown[] = [];
     const AI = { run: (_model: string, _input: unknown, options?: { signal?: AbortSignal }) => (signals.push(options?.signal), new Promise((resolve) => (finish = resolve))) };
     const kept: Array<Promise<unknown>> = [];
-    const visitor = new AbortController();
-    const left = handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', body: JSON.stringify({ request: REQUEST }), signal: visitor.signal }), env({ AI, MATCH_MODEL: PROVIDER_MODEL }), { waitUntil: (work) => kept.push(work) });
+    const [visitor, clock] = [new AbortController(), new AbortController()];
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal);
+    const e = env({ AI, MATCH_MODEL: PROVIDER_MODEL });
+    const pending = handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', body: JSON.stringify({ request: REQUEST, sentTo: sentTo(e) }), signal: visitor.signal }), e, { waitUntil: (work) => kept.push(work) });
     await vi.waitFor(() => expect(signals).toHaveLength(1));
-    visitor.abort();
-    expect((await (await left).json()).matchedBy).toBe('keywords');
+    if (why === 'the visitor leaves') visitor.abort();
+    else clock.abort(new DOMException('slow', 'TimeoutError'));
+    expect((await (await pending).json()).matchedBy).toBe('keywords');
     expect(signals).toEqual([undefined]);
     expect(kept).toHaveLength(1);
     expect(await Promise.race([kept[0], 'still running'])).toBe('still running');
     finish(completion(JSON.stringify({ concepts: ['join fanout'] })));
     await kept[0];
     expect(signals).toHaveLength(1);
+  });
+
+  it('keeps the text here when the page named another company, or none', async () => {
+    const { AI, sent } = fakeModel();
+    for (const named of ['@cf', undefined]) expect((await match({ request: REQUEST, sentTo: named }, env({ AI, MATCH_MODEL: PROVIDER_MODEL }))).body).toMatchObject({ matchedBy: 'keywords', fallback: 'unavailable' });
+    expect(sent).toHaveLength(0);
   });
 
   it('says so when no term fits, without a second model call when no concept was named', async () => {
@@ -180,7 +192,7 @@ describe('/api/match.json', () => {
         started();
       }),
     };
-    const send = (signal?: AbortSignal) => handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', body: JSON.stringify({ request: REQUEST }), signal }), env({ AI }));
+    const send = (signal?: AbortSignal) => handle(new Request(`${ORIGIN}/api/match.json`, { method: 'POST', body: JSON.stringify({ request: REQUEST, sentTo: '@cf' }), signal }), env({ AI }));
 
     const visitor = new AbortController();
     const pending = new Promise<void>((resolve) => (started = resolve));

@@ -295,8 +295,9 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
   const raw = await readUtf8BodyWithinLimit(request, GROUND_BODY_MAX_BYTES);
   if (raw === null) return json({ error: 'payload_too_large', message: `Request body must be at most ${GROUND_BODY_MAX_BYTES} bytes.` }, 413);
   let text: unknown;
+  let sentTo: unknown;
   try {
-    text = (JSON.parse(raw) as { request?: unknown } | null)?.request;
+    ({ request: text, sentTo } = (JSON.parse(raw) ?? {}) as { request?: unknown; sentTo?: unknown });
   } catch {
     return json({ error: 'invalid_json', message: 'Expected JSON body: { "request": "..." }' }, 400);
   }
@@ -313,6 +314,8 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
   // Fail closed: the limiters are the only check on bursts, so without both of them the box stays on keywords.
   if (!env?.AI || !env.MATCH_MODEL || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
   if (!isHostedModel(env.MATCH_MODEL) && !env.MATCH_GATEWAY) return byKeywords('unavailable');
+  // The page names who may get the text. A tab opened before the provider changed names the old one, so its text stays here.
+  if (sentTo !== env.MATCH_MODEL.split('/')[0]) return byKeywords('unavailable');
   try {
     if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
     if (!(await env.MATCH_LIMITER_ALL.limit({ key: 'all' })).success) return byKeywords('busy');
