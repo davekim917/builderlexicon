@@ -5,6 +5,7 @@
  * of the typed lexicon data.
  */
 import { BRAND, originUrls } from '../config/brand';
+import { GET_TERMS_MAX, LOOKUP_CONCEPTS, MAX_PICKS } from '../config/lookup';
 import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, resolveSlug, termsInDomain } from '../data/terms';
@@ -20,6 +21,7 @@ import {
   buildSynthesisPrompt,
   canonicalVoices,
   closestSlugs,
+  conceptCandidates,
   groundPrompt,
   isSynthesisMode,
   parseOptionalBooleanString,
@@ -44,9 +46,6 @@ export const SEARCH_MAX_LIMIT = 25;
 // The HTTP API keeps the full shapes for programmatic clients; these views only trim duplicates
 // and retrieval internals the model never acts on.
 
-/** Max slugs per get_terms call: enough for the load-bearing terms of one grounding, small enough to stay cheap. */
-export const GET_TERMS_MAX = 5;
-
 type Ground = ReturnType<typeof groundPrompt>;
 type Audit = ReturnType<typeof auditSpec>;
 
@@ -63,6 +62,24 @@ export function mcpGroundView(g: Ground, origin: string) {
     termUrl: termUrlTemplate(origin),
   };
 }
+
+/**
+ * A short list of terms near the concepts the agent named, as slug and meaning. The calling model names the concepts and
+ * does the choosing, the index does the finding, and no model or key is needed on this server.
+ */
+export function mcpCandidateView(concepts: readonly string[]) {
+  const terms = conceptCandidates(concepts);
+  return {
+    candidates: Object.fromEntries(terms.map((t) => [t.slug, t.short])),
+    next: terms.length
+      ? `Pick 0-${MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most important first. For about one request in four nothing here fits, and then picking none is the right answer: carry on without them. Otherwise call get_terms once with your picks.`
+      : 'Nothing in the lexicon is close to these concepts. Carry on without it, or try once more with the standard names of the mechanisms involved.',
+  };
+}
+
+/** Sent with the records, because agents told this only beforehand kept nearly everything they had fetched. */
+const KEEP_RULE =
+  'If you picked these for a task, check each one now that you have read it: which part of this request does it describe, and what would you build or check differently because of it? Keep it only if you can answer both. Dropping all of them is fine. Hold the work to the rules and anti-patterns of the terms you keep.';
 
 /** Each missing term's constraint and each finding's fix already appear in sharpenedChecklist. */
 export function mcpAuditView(a: Audit, origin: string) {
@@ -118,10 +135,13 @@ interface ToolDef {
   inputSchema: JsonSchema;
   /** JSON Schema for the structuredContent this tool returns (MCP 2025-06-18+). */
   outputSchema: Record<string, unknown>;
+  /** Rules across arguments, which stay out of inputSchema because some clients reject a top-level anyOf. */
+  check?: (args: Record<string, unknown>) => string[];
   run: (args: Record<string, unknown>, origin: string) => { result: unknown; isError?: boolean };
 }
 
 const domainEnum = { type: 'string' as const, enum: DOMAIN_IDS as readonly string[] };
+const WHEN_TO_SKIP = 'A request that looks simple still counts, because a wrong default there is easy to miss. Skip only mechanical edits and requests outside data, software, AI, product, design and finance.';
 const voiceEnum = { type: 'string' as const, enum: VOICE_IDS as readonly string[] };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -206,7 +226,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_terms',
     outputSchema: getTermsOutputSchema,
     title: 'Get several terms',
-    description: `Same records as get_term for up to ${GET_TERMS_MAX} slugs in one call; use it to fetch the load-bearing terms from ground_prompt together.`,
+    description: `Full records for up to ${GET_TERMS_MAX} slugs in one call. Use it for the terms you picked from ground_prompt.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -232,46 +252,44 @@ export const TOOLS: ToolDef[] = [
       if (!terms.length) {
         return { isError: true, result: { error: 'not_found', message: `No term matched any of: ${notFound.map((n) => n.slug).join(', ')}.`, terms, notFound } };
       }
-      return { result: { terms, notFound } };
+      return { result: { terms, notFound, next: KEEP_RULE } };
     },
   },
   {
     name: 'ground_prompt',
     outputSchema: groundPromptOutputSchema,
-    title: 'Ground a vague prompt',
+    title: 'Find the expert terms for a request',
     description:
-      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, finance, design, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. When the prompt describes symptoms or domain metaphors without technical jargon, pass 2-4 inferred technical mechanisms or failure modes in `concepts`. Returns candidates matched on wording: keep those whose definition fits the request and drop the rest. Deterministic; no LLM.',
+      `Call this before planning, building or analyzing. In \`concepts\`, name the ${LOOKUP_CONCEPTS} patterns, failure modes or methods an expert would raise for this request, by their standard names; you get the closest terms with a one-line meaning each. Pick 0-${MAX_PICKS} by meaning. If none fit, carry on without them; otherwise call get_terms once with your picks. ${WHEN_TO_SKIP}`,
     inputSchema: {
       type: 'object',
       properties: {
-        request: { type: 'string', minLength: 5, maxLength: 2000, description: 'Vague user prompt or problem statement' },
         concepts: {
           type: 'array',
           items: { type: 'string', minLength: MIN_CONCEPT_CHARS, maxLength: MAX_CONCEPT_CHARS },
           maxItems: MAX_CONCEPTS,
           description:
-            'Optional 2-4 technical mechanisms, data patterns, or failure-mode hypotheses inferred from the request and visible schema/code (e.g. ["semi-additive inventory balance", "date spine gap filling"], ["CDC version deduplication", "window partition before filter"]). Omit for off-domain or trivial tasks.',
+            'Standard names of the patterns, failure modes or methods that decide whether this work comes out right, most important first (e.g. "join fanout", "idempotency key", "right censoring"). Name the mechanism, not the topic.',
         },
-        includeCompanions: {
-          type: 'boolean',
-          description:
-            'Optional override for companion-term expansion (defaults to true for request-only calls and false when active concepts are supplied)',
-        },
-        maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Maximum terms to return (default 6)' },
+        request: { type: 'string', minLength: 5, maxLength: 2000, description: 'Leave out. With it, the tool matches keywords in the request and returns a prompt scaffold, as the CLI does.' },
+        includeCompanions: { type: 'boolean', description: 'Only with `request`: add companion terms (default true without `concepts`).' },
+        maxTerms: { type: 'integer', minimum: 3, maximum: 12, default: 6, description: 'Only with `request`: maximum terms to return (default 6)' },
       },
-      required: ['request'],
       additionalProperties: false,
     },
+    check: (args) => (args.request || (args.concepts as string[] | undefined)?.length ? [] : ['"concepts" must name at least one pattern, failure mode or method']),
     run: (args, origin) => ({
-      result: mcpGroundView(
-        groundPrompt(String(args.request), {
-          concepts: args.concepts as string[] | undefined,
-          includeCompanions: args.includeCompanions as boolean | undefined,
-          maxTerms: args.maxTerms as number | undefined,
-          origin,
-        }),
-        origin,
-      ),
+      result: args.request
+        ? mcpGroundView(
+            groundPrompt(String(args.request), {
+              concepts: args.concepts as string[] | undefined,
+              includeCompanions: args.includeCompanions as boolean | undefined,
+              maxTerms: args.maxTerms as number | undefined,
+              origin,
+            }),
+            origin,
+          )
+        : mcpCandidateView(args.concepts as string[]),
     }),
   },
   {
@@ -279,7 +297,7 @@ export const TOOLS: ToolDef[] = [
     outputSchema: auditSpecOutputSchema,
     title: 'Audit a draft spec',
     description:
-      'Audit a draft spec, SQL snippet, PRD, API design, or agent architecture against the lexicon: negation-aware term coverage, trigger phrases, anti-pattern signatures, missing critical and companion terms, and a Markdown hardening checklist. Deterministic; no LLM.',
+      'Optional keyword check for a finished draft (spec, SQL, PRD, API design or agent architecture), not for a request: negation-aware term coverage, trigger phrases, anti-pattern signatures, missing critical and companion terms, and a Markdown hardening checklist. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -323,7 +341,7 @@ export const PROMPTS: PromptDef[] = [
     name: 'ground-and-rewrite',
     title: 'Ground and rewrite a vague request',
     description:
-      `Deterministically grounds a vague ask in practitioner vocabulary and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
+      `Matches a vague ask to terms on keywords (agents get better matches from ground_prompt with only concepts) and returns an adaptive Layer 2 synthesis prompt (${Object.values(SYNTHESIS_LABELS).join(', ')}) for your LLM to execute.`,
     arguments: [
       { name: 'request', description: 'Vague user prompt or problem statement (5-2000 chars)', required: true },
       { name: 'concepts', description: `Optional comma- or semicolon-separated technical mechanisms or failure-mode hypotheses inferred from the request/schema (up to ${MAX_CONCEPTS})`, required: false },
@@ -435,6 +453,12 @@ export function validateArgs(schema: JsonSchema, args: unknown): string[] {
   return errors;
 }
 
+/** Everything wrong with a call: schema problems first, then the tool's rules across arguments. */
+export function toolProblems(tool: ToolDef, args: Record<string, unknown>): string[] {
+  const problems = validateArgs(tool.inputSchema, args);
+  return problems.length || !tool.check ? problems : tool.check(args);
+}
+
 // ───────────────────────────── JSON-RPC plumbing ─────────────────────────────
 
 type JsonRpcId = string | number | null;
@@ -450,7 +474,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (pass 2-4 inferred technical mechanisms in \`concepts\` when the user describes symptoms or domain metaphors without jargon, or invoke ground-and-rewrite) and keep only the returned terms whose definition fits the request (they are candidates matched on wording), as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. Before planning, building or analyzing, call ground_prompt with the ${LOOKUP_CONCEPTS} \`concepts\` an expert would raise for the request, by their standard names. From the terms it returns, pick 0-${MAX_PICKS} by meaning. If none fit, carry on without them; otherwise call get_terms once with your picks and keep only those whose record fits the request. ${WHEN_TO_SKIP} audit_spec is an optional keyword check for a finished draft. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
@@ -504,7 +528,7 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
         return { response: err(id, -32602, `Unknown tool: ${String(requestedName)}. Available: ${TOOLS.map((t) => t.name).join(', ')}`) };
       }
       const args = (params.arguments ?? {}) as Record<string, unknown>;
-      const problems = validateArgs(tool.inputSchema, args);
+      const problems = toolProblems(tool, args);
       if (problems.length) {
         const payload = { error: 'invalid_arguments', tool: requestedName, problems, inputSchema: tool.inputSchema };
         return { response: ok(id, { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload, isError: true }) };

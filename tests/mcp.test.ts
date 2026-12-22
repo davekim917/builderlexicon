@@ -560,6 +560,52 @@ describe('MCP tool outputSchema contract', () => {
     expect(v('list_domains')(badDomainItem)).toBe(false);
 
     expect(v('get_term')({ error: 'not_found', slug: 'x', message: 'm' })).toBe(false); // suggestions required on not_found
+
+    const answer = (candidates: Record<string, unknown>) => v('ground_prompt')({ candidates, next: 'Pick.' });
+    expect(answer({ 'fanout-join': 'A join that multiplies rows.' })).toBe(true);
+    expect(answer({})).toBe(true); // nothing close is a valid answer
+    expect(answer({ 'fanout-join': 7 })).toBe(false);
+    expect(answer(Object.fromEntries(Array.from({ length: 16 }, (_, n) => [`t${n}`, 'x'])))).toBe(false);
+    expect(v('ground_prompt')({ candidates: {} })).toBe(false); // next is required
+  });
+
+  it('ground_prompt with only concepts returns the closest terms and their meanings, best match of every concept first', async () => {
+    const { structuredContent: r } = await expectConforms('ground_prompt', { concepts: ['join fanout', 'period-end balance', 'watermark for late events'] });
+    const slugs = Object.keys(r.candidates);
+    expect(slugs.slice(0, 3)).toEqual(['fanout-join', 'periodic-snapshot-fact', 'watermarking']);
+    expect(slugs).toContain('semi-additive-facts');
+    expect(slugs.length).toBeLessThanOrEqual(15);
+    for (const slug of slugs) expect(r.candidates[slug], slug).toBe(TERMS.find((t) => t.slug === slug)!.short);
+    expect(r.next).toContain('get_terms');
+    const legacy = await call('reframe_request', { concepts: ['join fanout', 'period-end balance', 'watermark for late events'] });
+    expect(legacy.body.result.structuredContent).toEqual(r);
+
+    // Two names for one mechanism share their hits, which must not use up places in the answer.
+    const both = (await expectConforms('ground_prompt', { concepts: ['idempotency key', 'idempotency keys', 'right censoring', 'optimistic locking', 'data leakage'] })).structuredContent;
+    expect(Object.keys(both.candidates)).toHaveLength(15);
+    expect(Object.keys(both.candidates)).toEqual(expect.arrayContaining(['right-censoring-bias', 'optimistic-vs-pessimistic-locking', 'data-leakage']));
+
+    const nothing = (await expectConforms('ground_prompt', { concepts: ['qqqzzz wwwwkk'] })).structuredContent;
+    expect(nothing.candidates).toEqual({});
+    expect(nothing.next).not.toContain('get_terms');
+
+    for (const args of [{}, { concepts: [] }]) {
+      const bad = await expectConforms('ground_prompt', args, JSON.stringify(args));
+      expect(bad.isError).toBe(true);
+      expect(bad.structuredContent.problems).toEqual(['"concepts" must name at least one pattern, failure mode or method']);
+    }
+  });
+
+  it('a full concept answer stays small: 15 terms with one-line meanings', async () => {
+    const concepts = ['idempotency key', 'join fanout', 'right censoring', 'optimistic locking', 'data leakage'];
+    const { result } = (await call('ground_prompt', { concepts })).body;
+    expect(Object.keys(result.structuredContent.candidates)).toHaveLength(15);
+    expect(result.content[0].text.length).toBeLessThan(3000);
+  });
+
+  it('get_terms tells the agent to drop records that do not fit, next to the records', async () => {
+    const { structuredContent } = await expectConforms('get_terms', { slugs: ['fanout-join'] });
+    expect(structuredContent.next).toMatch(/^If you picked these for a task, .*which part of this request does it describe.*Keep it only if/);
   });
 
   it('official SDK client validates structuredContent against outputSchema for success and error results', async () => {
@@ -577,6 +623,7 @@ describe('MCP tool outputSchema contract', () => {
       ['get_term', { slug: 'fanout-jion' }],
       ['get_term', { slug: 'x', verbose: true }],
       ['ground_prompt', { request: 'make our warehouse AI-ready' }],
+      ['ground_prompt', { concepts: ['join fanout'] }],
       ['audit_spec', { spec: 'Write an incremental SQL model joining orders to order_items for daily revenue.' }],
       ['audit_spec', { bogus: true }],
     ];

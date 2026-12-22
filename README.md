@@ -24,7 +24,7 @@ codex mcp add builderlexicon --url https://builderlexicon.com/mcp
 Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "https://builderlexicon.com/mcp" } } }`
 
 - **MCP tools** (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `get_terms` (up to 5 slugs per call), `ground_prompt`, `audit_spec` (legacy aliases `reframe_request` and `sharpen_spec` remain supported).
-- **How `ground_prompt` matches:** it compares wording, not meaning. It works best when the request already names the technical parts, or when your agent passes 2-4 suspected mechanisms in `concepts`. Treat the results as candidates: keep the terms that fit and drop the rest.
+- **How `ground_prompt` works:** your agent names a few concepts an expert would raise, such as "join fanout" or "idempotency key". The index returns up to 15 of the closest terms with a one-line meaning. Your agent picks the ones that fit, or none, reads their full records with `get_terms`, and keeps what applies. No model runs on the server, and your agent does not have to send the request itself. The CLI, the website box and the `ground-and-rewrite` prompt pass the request instead and match on keywords, which compares wording rather than meaning.
 - **MCP prompts** (adaptive Layer 2 synthesis on your LLM, $0 server LLM cost): `ground-and-rewrite` (adapts to a Technical Spec, Analysis / Decision Brief, Product / Discovery Brief, Financial / Risk Memo or Design / Creative Brief) and `audit-and-harden`.
 
 ## Install as a plugin
