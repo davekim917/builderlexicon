@@ -122,8 +122,8 @@ export function chatModelAsk(ai: AiBinding, model: string, { gateway, keepAlive 
       // The gateway would keep what visitors typed in its logs or cache, and OpenAI in its stored completions.
       const work = ai.run(model, { ...input, reasoning_effort: 'none', store: false }, { gateway: { id: gateway!, collectLog: false, skipCache: true, requestTimeoutMs: 20_000 } });
       // OpenAI bills a call once it has started, and the gateway counts its cost from the finished reply. So the call is
-      // left to finish even when nobody waits for it, or spending would slip past the cap. The gateway gives up on it
-      // after 20 seconds, inside the 30 that `waitUntil` allows.
+      // left to finish even when nobody waits for it, or spending would slip past the cap. The gateway gives up on
+      // a silent one after 20 seconds, inside the 30 that `waitUntil` allows; OpenAI may still bill that one uncounted.
       keepAlive?.(work.catch(() => {}));
       reply = orAbort(work, signal);
     }
