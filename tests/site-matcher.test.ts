@@ -5,12 +5,12 @@ const REQUEST = 'the revenue report doubled after we joined orders to their item
 
 const MODEL = '@cf/test/some-model';
 
-/** Fakes the Workers AI binding: one canned JSON answer (or failure, or raw reply) per call, and a record of what was sent. */
+/** Fakes the AI binding: one canned JSON answer (or failure, or raw reply) per call, and a record of what was sent. */
 function fakeModel(...answers: unknown[]) {
-  const sent: Array<{ model: string; input: Record<string, any> }> = [];
+  const sent: Array<{ model: string; input: Record<string, any>; gateway: unknown }> = [];
   const AI = {
-    run: async (model: string, input: Record<string, unknown>) => {
-      sent.push({ model, input });
+    run: async (model: string, input: Record<string, unknown>, options?: { gateway?: unknown }) => {
+      sent.push({ model, input, gateway: options?.gateway });
       const next = answers.shift();
       if (next instanceof Error) throw next;
       return next instanceof Raw ? next.reply : completion(JSON.stringify(next));
@@ -22,7 +22,7 @@ class Raw {
   constructor(readonly reply: unknown) {}
 }
 const completion = (content: string | null, finish_reason = 'stop') => ({ choices: [{ finish_reason, message: { role: 'assistant', content } }] });
-/** Workers AI errors as the binding throws them: the number first, then text that can quote the request. */
+/** Cloudflare errors as the binding throws them: the number first, then text that can quote the request. */
 const aiError = (message: string) => Object.assign(new Error(message), { name: 'InferenceUpstreamError' });
 const allow = { limit: async () => ({ success: true }) };
 const deny = { limit: async () => ({ success: false }) };
@@ -72,13 +72,26 @@ describe('/api/match.json', () => {
     const schemas = [object({ concepts: { type: 'array', items: text } }), object({ picks: { type: 'array', items: object({ slug: text, why: text }) } })];
     for (const [i, schema] of schemas.entries()) {
       const { messages, ...settings } = sent[i].input;
-      expect(sent[i].model).toBe(MODEL);
+      expect(sent[i]).toMatchObject({ model: MODEL, gateway: undefined });
       expect(settings).toEqual({ max_completion_tokens: [600, 800][i], temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } } });
       expect(messages).toEqual([{ role: 'user', content: expect.stringContaining(REQUEST) }]);
     }
     // The second call chooses from index results, never from the whole lexicon.
     expect(sent[1].input.messages[0].content).toContain('fanout-join: A one-to-many join multiplies parent rows');
     expect(sent[1].input.messages[0].content.length).toBeLessThan(4000);
+  });
+
+  it("sends a provider's model through the gateway that holds the key and the cap, with logging off", async () => {
+    const { AI, sent } = fakeModel({ concepts: ['join fanout'] }, { picks: [] });
+    const { body } = await match({ request: REQUEST }, env({ AI, MATCH_MODEL: 'openai/some-model', MATCH_GATEWAY: 'gw' }));
+    expect(body.matchedBy).toBe('model');
+    expect(sent).toHaveLength(2);
+    for (const call of sent) {
+      expect(call).toMatchObject({ model: 'openai/some-model', gateway: { id: 'gw', collectLog: false } });
+      const { messages, response_format, ...settings } = call.input;
+      // Providers reject fields they do not know, so nothing meant for hosted models may be sent.
+      expect(settings).toEqual({ max_completion_tokens: expect.any(Number), reasoning_effort: 'none' });
+    }
   });
 
   it('says so when no term fits, without a second model call when no concept was named', async () => {
@@ -96,12 +109,14 @@ describe('/api/match.json', () => {
     const cases: Array<[string, Partial<WorkerEnv>, unknown[], string, number]> = [
       ['no AI binding', { AI: undefined }, [], 'unavailable', 0],
       ['no model named', { MATCH_MODEL: undefined }, [], 'unavailable', 0],
+      ['a provider model without its gateway', { MATCH_MODEL: 'openai/some-model' }, [], 'unavailable', 0],
       ['no visitor limiter', { MATCH_LIMITER: undefined }, [], 'unavailable', 0],
       ['no shared limiter', { MATCH_LIMITER_ALL: undefined }, [], 'unavailable', 0],
       ['visitor over the limit', { MATCH_LIMITER: deny }, [], 'visitor_limit', 0],
       ['everyone over the limit', { MATCH_LIMITER_ALL: deny }, [], 'busy', 0],
       ['limiter broken', { MATCH_LIMITER: { limit: async () => Promise.reject(new Error(secret)) } }, [], 'failed', 0],
       ['allowance used up', {}, [aiError(`3036: You have used up your daily free allocation of 10,000 neurons. ${secret}`)], 'busy', 1],
+      ['spending cap reached', {}, [aiError(`Spending limit exceeded ${secret}`)], 'busy', 1],
       ['model over capacity', {}, [aiError(`3040: Capacity temporarily exceeded, please try again. ${secret}`)], 'failed', 1],
       ['unusable concepts', {}, [{ concepts: secret }], 'failed', 1],
       ['only blank concepts', {}, [{ concepts: ['', ' '] }], 'failed', 1],

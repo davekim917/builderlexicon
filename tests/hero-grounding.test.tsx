@@ -253,7 +253,7 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     expect(document.querySelector('.ground-empty')?.textContent).toContain('reached its AI matching limit');
     expect(sent[0]).toEqual(['/api/match.json', { request: 'Prevent double charges on checkout POST retries and handle Kafka dual-writes safely' }]);
     const box = document.querySelector('#hero-ground-input')!;
-    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain('AI model hosted by Cloudflare');
+    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain('We may send your text to OpenAI');
   });
 
   it('ignores out-of-order responses so the latest submission always owns the rendered result', async () => {

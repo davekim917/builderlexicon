@@ -301,7 +301,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                 {busy ? 'Grounding…' : 'Ground prompt'}
               </button>
               <span className="muted small" id="hero-ground-privacy">
-                We may send your text to an AI model hosted by Cloudflare to find terms. Leave out secrets and customer data.
+                We may send your text to OpenAI, where an AI model finds terms. Leave out secrets and customer data.
               </span>
             </div>
           </form>

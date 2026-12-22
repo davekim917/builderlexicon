@@ -33,16 +33,18 @@ import {
   termsAsText,
   validateConceptList,
 } from './lib/lexicon';
-import { SITE_MATCH_TIMEOUT_MS, failureForLog, isAllowanceUsedUp, matchRequest, matchedPrompt, workersAiAsk, type AiBinding } from './lib/siteMatcher';
+import { SITE_MATCH_TIMEOUT_MS, chatModelAsk, failureForLog, isAllowanceUsedUp, isHostedModel, matchRequest, matchedPrompt, type AiBinding } from './lib/siteMatcher';
 import { handleMcp } from './mcp/server';
 import { renderPage } from './ssr/document';
 import { BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
 
 export interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
-  /** Workers AI and the model the website box uses. Without both, the box matches on keywords. */
+  /** The AI binding and the model the website box uses. Without both, the box matches on keywords. */
   AI?: AiBinding;
   MATCH_MODEL?: string;
+  /** The AI Gateway that holds the key and the spending cap for a provider's model. */
+  MATCH_GATEWAY?: string;
   /** Limits on the website box, the only route that runs a model: one per visitor, one per Cloudflare location. */
   MATCH_LIMITER?: RateLimiter;
   MATCH_LIMITER_ALL?: RateLimiter;
@@ -308,11 +310,12 @@ async function matchResponse(request: Request, env: WorkerEnv | undefined, origi
   };
   // Fail closed: the limiters are the only check on bursts, so without both of them the box stays on keywords.
   if (!env?.AI || !env.MATCH_MODEL || !env.MATCH_LIMITER || !env.MATCH_LIMITER_ALL) return byKeywords('unavailable');
+  if (!isHostedModel(env.MATCH_MODEL) && !env.MATCH_GATEWAY) return byKeywords('unavailable');
   try {
     if (!(await env.MATCH_LIMITER.limit({ key: limiterKey(request.headers.get('cf-connecting-ip')) })).success) return byKeywords('visitor_limit');
     if (!(await env.MATCH_LIMITER_ALL.limit({ key: 'all' })).success) return byKeywords('busy');
     // A visitor who leaves or asks again also ends the wait, which saves the second call.
-    const picks = await matchRequest(text, workersAiAsk(env.AI, env.MATCH_MODEL), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
+    const picks = await matchRequest(text, chatModelAsk(env.AI, env.MATCH_MODEL, env.MATCH_GATEWAY), AbortSignal.any([request.signal, AbortSignal.timeout(SITE_MATCH_TIMEOUT_MS)]));
     const domains = [...new Set(picks.map((p) => p.term.domain))];
     return json({
       request: text,

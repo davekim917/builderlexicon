@@ -27,11 +27,11 @@ export function failureForLog(err: unknown): string {
   return code ? `${err.name} code=${code}` : err.name;
 }
 
-/** Workers AI puts its error number at the start of the message ("3036: You have used up your daily free allocation"). */
+/** Cloudflare puts its error number at the start of the message ("3036: You have used up your daily free allocation"). */
 const providerCode = (err: Error) => /^(\d{4}): /.exec(err.message)?.[1];
 
-/** The account has used up its Workers AI allowance for the day. */
-export const isAllowanceUsedUp = (err: unknown) => err instanceof Error && providerCode(err) === '3036';
+/** The free daily allowance (hosted models) or the gateway's monthly cap (provider models) is used up. */
+export const isAllowanceUsedUp = (err: unknown) => err instanceof Error && (providerCode(err) === '3036' || /spend(ing)? limit exceeded/i.test(err.message));
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -84,26 +84,29 @@ export function picksPrompt(request: string, candidates: readonly LexiconTerm[])
   return `${quoted(request)}Terms from a lexicon that may apply (slug: meaning):\n${candidates.map((t) => `${t.slug}: ${t.short}`).join('\n')}\n\nPick 0-${MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most important first. Keep a term only if you can say which part of the request it describes and what would go wrong without it. For about one request in four nothing here fits, and then picking none is right.\n\nFor each pick, write "why": one plain sentence of at most 20 words, addressed to someone who does not know the term, saying what could go wrong in their request.`;
 }
 
-/** The part of the Workers AI binding used here. */
+/** The part of Cloudflare's AI binding used here. */
 export interface AiBinding {
-  run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
+  run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal; gateway?: { id: string; collectLog: boolean } }): Promise<unknown>;
 }
 
-/** Asks a Workers AI model that answers in the OpenAI chat shape. Both effort settings are sent so the model can be swapped by name: each model reads its own. */
-export function workersAiAsk(ai: AiBinding, model: string): AskModel {
+/** Models Cloudflare runs itself. Any other name is a provider's model, reached through an AI Gateway that holds the key and the spending cap. */
+export const isHostedModel = (model: string) => model.startsWith('@cf/');
+
+/** Asks a model that answers in the OpenAI chat shape, at its fastest setting: a visitor is waiting. */
+export function chatModelAsk(ai: AiBinding, model: string, gateway?: string): AskModel {
+  // Hosted models each read their own switch and ignore the other, so both are sent.
+  const settings = isHostedModel(model) ? { temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: 'none' };
   return async (prompt, { schema, maxTokens }, signal) => {
     const res = (await ai.run(
       model,
       {
         messages: [{ role: 'user', content: prompt }],
         max_completion_tokens: maxTokens,
-        // The same request should get the same terms.
-        temperature: 0,
-        reasoning_effort: 'low',
-        chat_template_kwargs: { enable_thinking: false },
         response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } },
+        ...settings,
       },
-      { signal },
+      // Gateway logs would keep what visitors typed.
+      { signal, ...(gateway && !isHostedModel(model) ? { gateway: { id: gateway, collectLog: false } } : {}) },
     )) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null } }> } | null;
     const choice = res?.choices?.[0];
     if (!choice) throw new UnusableReply('no_choices');
