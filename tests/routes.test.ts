@@ -150,6 +150,9 @@ describe('HTTP routes', () => {
     const [term] = jsonLd(html);
     expect(term).toMatchObject({ '@type': 'DefinedTerm', name: 'Fanout Join', termCode: 'fanout-join', url: `${ORIGIN}/terms/fanout-join` });
     expect(term.inDefinedTermSet['@type']).toBe('DefinedTermSet');
+    // Link previews need an absolute image URL; crawlers do not resolve relative ones.
+    expect(html).toContain(`<meta property="og:image" content="${ORIGIN}/og.png">`);
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
     expect(html).toContain('What you’re seeing:');
     expect(html).toContain('Common agent anti-patterns');
     expect(html).not.toContain('data-testid="consulting-block"');
@@ -187,6 +190,11 @@ describe('HTTP routes', () => {
     expect((await get('/robots.txt')).status).toBe(200);
     expect(await (await get('/sitemap.xml')).text()).toContain(`${ORIGIN}/terms/walk-forward-validation`);
     expect((await get('/nope')).status).toBe(404);
+    const http = await (await handle(new Request('http://builderlexicon.com/terms/fanout-join'))).text();
+    expect(http).toContain('<link rel="canonical" href="https://builderlexicon.com/terms/fanout-join">');
+    // Truncated percent-escape: bad input, so not found rather than a server error.
+    for (const p of ['/terms/%E0%A4%A', '/domains/%E0%A4%A', '/api/terms/%E0%A4%A.json']) expect((await get(p)).status, p).toBe(404);
+    for (const p of ['/terms', '/terms/', '/domains']) expect((await get(p)).headers.get('location'), p).toBe('/#lexicon');
     expect((await get('/api/nope')).status).toBe(404);
     expect((await get('/api/terms.json', { method: 'POST' })).status).toBe(405);
     const pre = await get('/api/terms.json', { method: 'OPTIONS' });

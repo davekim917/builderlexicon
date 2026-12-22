@@ -1,6 +1,6 @@
 # builderlexicon
 
-Command-line client for [BuilderLexicon](https://builderlexicon.com): precise data, AI and builder vocabulary with implementation notes and the anti-patterns agents fall into. Search terms, pull full term records, turn a vague request into precise terms, and audit a draft spec for missing concepts, all from your terminal.
+Command-line client for [BuilderLexicon](https://builderlexicon.com): precise data, AI and builder vocabulary with implementation notes and the anti-patterns agents fall into. Search terms, pull full term records, match a request to candidate terms, and audit a draft spec for missing concepts.
 
 Zero runtime dependencies. Node.js 18 or newer.
 
@@ -33,15 +33,17 @@ The `blexi` alias is only available after installing the `builderlexicon` packag
 | `search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]` | Search terms, ranked by relevance |
 | `get <slug>` | Full term record: definition, typical values, implementation notes, agent anti-patterns, related terms |
 | `domains` | List domains with their ids |
-| `reframe "<request>" [--max <n>]` | Map a vague request to the precise terms it implies, with a prompt scaffold |
-| `sharpen <file \| -> [--domain <id>] [--max <n>]` | Audit a draft spec or plan for missing critical terms and anti-patterns (`-` reads stdin) |
+| `ground "<request>" [--concepts "<c1, c2>"] [--max <n>]` | Match a request to candidate terms, with a prompt scaffold (alias: `reframe`) |
+| `audit <file \| -> [--domain <id>] [--max <n>]` | Audit a draft spec or plan for missing critical terms and anti-patterns (`-` reads stdin; alias: `sharpen`) |
+
+`ground` compares wording, not meaning, so its results are candidates. Keep the terms whose definition fits and ignore the rest.
 
 Examples:
 
 ```sh
-npx builderlexicon reframe "my dashboard numbers do not match finance"
-npx builderlexicon sharpen plan.md --json
-cat spec.md | npx builderlexicon sharpen -
+npx builderlexicon ground "numbers doubled after joining orders"
+npx builderlexicon audit plan.md --json
+cat spec.md | npx builderlexicon audit -
 npx builderlexicon search retention --domain product-behavior-analytics --limit 5
 ```
 

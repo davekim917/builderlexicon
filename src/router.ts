@@ -1,6 +1,6 @@
 /**
  * BuilderLexicon request router: SSR pages, REST API, SKILL.md, CLI, and the remote MCP server.
- * Every link is built from the request origin, so *.workers.dev previews and builderlexicon.com both work.
+ * Links are built from the request origin; *.workers.dev previews link to the production origin instead.
  * (Kept separate from src/worker.ts because workerd treats every named export of the entry module
  * as an entrypoint.)
  */
@@ -75,6 +75,15 @@ const GROUND_BODY_MAX_BYTES = 8192;
 
 function redirect(location: string, status = 301, cache = CACHE_PUBLIC) {
   return new Response(null, { status, headers: { Location: location, 'Cache-Control': cache, ...CORS } });
+}
+
+/** Decodes a path segment; a malformed escape stays raw so it resolves to a 404 instead of throwing. */
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
 }
 
 async function readUtf8BodyWithinLimit(request: Request, maxBytes: number): Promise<string | null> {
@@ -270,7 +279,8 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     const status = method === 'GET' || method === 'HEAD' ? 301 : 308;
     return redirect(BRAND.productionOrigin + path + url.search, status, isGround ? 'no-store' : CACHE_PUBLIC);
   }
-  const origin = url.hostname.endsWith('.workers.dev') ? BRAND.productionOrigin : url.origin;
+  // Plain-HTTP requests to the production host still get https links and canonicals.
+  const origin = host.endsWith('.workers.dev') || host === BRAND.domain ? BRAND.productionOrigin : url.origin;
 
   if (path === '/mcp' || path === '/mcp/') return handleMcp(request, origin);
 
@@ -368,9 +378,10 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
     const f = listFilters(url.searchParams);
     return respond(memoPage(`${origin}|home|${studio ?? ''}|${f.domain ?? ''}|${f.voice ?? ''}`, () => homeHtml(origin, studio, f)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
+  if (/^\/(terms|domains)\/?$/.test(path)) return redirect('/#lexicon', 302, 'no-store');
   const termMatch = path.match(/^\/terms\/([^/]+?)(\/)?$/);
   if (termMatch) {
-    const raw = decodeURIComponent(termMatch[1]);
+    const raw = decodeSegment(termMatch[1]);
     const slug = resolveSlug(raw);
     if (!slug) return respond(notFoundHtml(origin, path, closestSlugs(raw)), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
     if (slug !== raw || termMatch[2]) return redirect(`/terms/${slug}`);
@@ -379,7 +390,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
 
   const domainMatch = path.match(/^\/domains\/([^/]+?)(\/)?$/);
   if (domainMatch) {
-    const raw = decodeURIComponent(domainMatch[1]);
+    const raw = decodeSegment(domainMatch[1]);
     const id = raw.toLowerCase();
     if (!isDomainId(id)) return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
     if (id !== raw || domainMatch[2]) return redirect(`/domains/${id}${url.search}`);
@@ -443,7 +454,7 @@ export async function handle(request: Request, env?: WorkerEnv): Promise<Respons
   }
   const apiTerm = path.match(/^\/api\/terms\/([^/]+)\.json$/);
   if (apiTerm) {
-    const raw = decodeURIComponent(apiTerm[1]);
+    const raw = decodeSegment(apiTerm[1]);
     const slug = resolveSlug(raw);
     if (!slug) return json({ error: 'not_found', slug: raw, suggestions: closestSlugs(raw, 3) }, 404);
     return json({ ...termToFullApi(getTerm(slug)!, origin), ...(slug !== raw ? { resolvedFrom: raw } : {}) });

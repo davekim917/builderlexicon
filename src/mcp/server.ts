@@ -240,7 +240,7 @@ export const TOOLS: ToolDef[] = [
     outputSchema: groundPromptOutputSchema,
     title: 'Ground a vague prompt',
     description:
-      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, finance, design, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. When the prompt describes symptoms or domain metaphors without technical jargon, pass 2-4 inferred technical mechanisms or failure modes in `concepts`. Deterministic; no LLM.',
+      'Map a vague human request (e.g. "build a churn dashboard and predict who will cancel", "make our warehouse AI-ready", "prevent double charges on checkout retries") to precise domain terms across engineering, product, analytics, finance, design, and AI domains, with implementation notes, anti-patterns and a ready-to-paste grounded prompt scaffold. When the prompt describes symptoms or domain metaphors without technical jargon, pass 2-4 inferred technical mechanisms or failure modes in `concepts`. Returns candidates matched on wording: keep those whose definition fits the request and drop the rest. Deterministic; no LLM.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -450,7 +450,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (pass 2-4 inferred technical mechanisms in \`concepts\` when the user describes symptoms or domain metaphors without jargon, or invoke ground-and-rewrite) and adopt its terms as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. For a vague request call ground_prompt first (pass 2-4 inferred technical mechanisms in \`concepts\` when the user describes symptoms or domain metaphors without jargon, or invoke ground-and-rewrite) and keep only the returned terms whose definition fits the request (they are candidates matched on wording), as constraints; before handing back a plan, brief, or PR, call audit_spec on it. Fetch details only when needed, in one get_terms call for several slugs. Skip for simple, off-domain, or already-specific prompts. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {

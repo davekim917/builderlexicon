@@ -216,6 +216,24 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('offers the MCP tab when nothing matches a plain-English problem', async () => {
+    vi.stubGlobal('fetch', (input: string | URL, init?: RequestInit) => handle(new Request(`${ORIGIN}${input}`, init)));
+    await render(<Hero origin={ORIGIN} hearts={[]} />);
+    const textarea = document.querySelector<HTMLTextAreaElement>('#hero-ground-input')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, 'bake a sourdough loaf');
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    await waitFor(() => document.querySelector('.ground-empty') !== null);
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('.ground-empty button')!.click();
+    });
+    expect(document.querySelector('#panel-mcp')?.hasAttribute('hidden')).toBe(false);
+  });
+
   it('ignores out-of-order responses so the latest submission always owns the rendered result', async () => {
     const resolvers: Array<(res: Response) => void> = [];
     vi.stubGlobal(

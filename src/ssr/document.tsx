@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server';
-import { BRAND } from '../config/brand';
+import { BRAND, originUrls } from '../config/brand';
 import { App, type AppProps } from '../app/App';
 import { jsonForScript } from '../lib/lexicon';
 import { BUNDLE_HASH } from '../generated/clientBundle';
@@ -8,6 +8,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 // Applied before first paint so dark-mode users never see a light flash; outside the React root.
 const THEME_SCRIPT = `try{var t=localStorage.getItem('${BRAND.themeStorageKey}');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}`;
+
+const OG_IMAGE_ALT = `${BRAND.name}: ${BRAND.tagline} A fanout join demo: one order totals 300 instead of 100 after a join, next to the fixed query.`;
 
 export interface PageMeta {
   title: string;
@@ -19,6 +21,7 @@ export interface PageMeta {
 export function renderPage(props: AppProps, meta: PageMeta): string {
   const body = renderToString(<App {...props} />);
   const v = BUNDLE_HASH;
+  const ogImage = `${originUrls(props.origin).origin}/og.png`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -33,7 +36,13 @@ export function renderPage(props: AppProps, meta: PageMeta): string {
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}">
 <meta property="og:url" content="${esc(meta.canonical)}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${esc(ogImage)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(OG_IMAGE_ALT)}">
+<meta name="twitter:image:alt" content="${esc(OG_IMAGE_ALT)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${esc(ogImage)}">
 <meta name="twitter:title" content="${esc(meta.title)}">
 <meta name="twitter:description" content="${esc(meta.description)}">
 <meta name="theme-color" content="#F7F5F0" media="(prefers-color-scheme: light)">
