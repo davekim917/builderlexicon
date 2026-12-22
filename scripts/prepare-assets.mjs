@@ -1,7 +1,7 @@
 // Prepares Workers Static Assets (dist/client) and writes the tiny content-hash manifest at
 // src/generated/clientBundle.ts (IS_STUB + BUNDLE_HASH only — no JS/CSS inlined into the Worker).
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const dir = new URL('../dist/client/assets/', import.meta.url);
@@ -21,6 +21,9 @@ const searchIdxJson = m[1];
 mkdirSync(new URL('../dist/client/api/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../dist/client/api/search-index.json', import.meta.url), searchIdxJson);
 
+// Link-preview image, served as a static asset at /og.png.
+copyFileSync(new URL('../static/og.png', import.meta.url), new URL('../dist/client/og.png', import.meta.url));
+
 // Cloudflare Workers Static Assets response headers (CORS, caching, security).
 const headersFile = [
   '/assets/*',
@@ -28,6 +31,10 @@ const headersFile = [
   '  Cache-Control: public, max-age=31536000, immutable',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: strict-origin-when-cross-origin',
+  '',
+  '/og.png',
+  '  Cache-Control: public, max-age=86400',
+  '  X-Content-Type-Options: nosniff',
   '',
   '/api/search-index.json',
   '  Access-Control-Allow-Origin: *',

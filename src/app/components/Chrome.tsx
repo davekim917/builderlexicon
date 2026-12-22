@@ -55,6 +55,9 @@ export function Header({ onHome }: { onHome?: (e: React.MouseEvent) => void }) {
           <a href="/SKILL.md" className="nav-link mono">
             SKILL.md
           </a>
+          <a href={BRAND.repoUrl} className="nav-link">
+            GitHub
+          </a>
           <ThemeToggle />
         </nav>
       </div>
@@ -76,6 +79,7 @@ export function Footer({ origin }: { origin: string }) {
           <a href="/api/terms.json">/api/terms.json</a>
           <a href="/api/domains.json">/api/domains.json</a>
           <a href={`/cli/${BRAND.cliFile}`}>/cli/{BRAND.cliFile}</a>
+          <a href={BRAND.repoUrl}>GitHub</a>
           <span>MCP: {u.mcp}</span>
         </p>
       </div>

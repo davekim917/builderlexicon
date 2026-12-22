@@ -173,6 +173,10 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
     else if (e.key === 'End') next = TAB_ORDER[TAB_ORDER.length - 1];
     if (!next) return;
     e.preventDefault();
+    selectTab(next);
+  }
+
+  function selectTab(next: Tab) {
     setTab(next);
     tabRefs.current[next]?.focus();
   }
@@ -245,7 +249,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
         <div role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" className="tab-panel" hidden={tab !== 'ground'}>
           <form className="ground-form" onSubmit={onSubmit}>
             <label htmlFor="hero-ground-input" className="sr-only">
-              Paste a vague request to ground in exact practitioner vocabulary
+              Describe the problem or name the mechanism you suspect
             </label>
             <textarea
               id="hero-ground-input"
@@ -260,7 +264,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                   void runGround(draft);
                 }
               }}
-              placeholder="Paste a messy idea (e.g. “numbers doubled after joining orders” or “prevent double charges on retries”)…"
+              placeholder="Describe the problem or name the mechanism you suspect (e.g. “numbers doubled after joining orders”)…"
             />
             <div className="ground-examples" aria-label="Example prompts">
               <span className="small muted">Try:</span>
@@ -319,6 +323,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                         </a>
                       ))}
                     </div>
+                    <p className="small muted">Matched on wording. Keep the terms that fit your problem and ignore the rest.</p>
                     <ul className="ground-anti small">
                       {result.recommendedTerms.slice(0, 3).map((t) =>
                         t.antiPatternsToAvoid[0] ? (
@@ -330,8 +335,13 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                     </ul>
                   </>
                 ) : (
-                  <p className="small muted">
-                    No lexicon terms matched that prompt. Name the data entities, metrics, pipelines, APIs, UI flows, or product outcomes involved.
+                  <p className="small muted ground-empty">
+                    No close match. This box compares wording and does not guess at causes, so name the mechanism you suspect or{' '}
+                    <a href="#lexicon">browse the terms</a>. For plain-English problems,{' '}
+                    <button type="button" className="link-btn" onClick={() => selectTab('mcp')}>
+                      connect the MCP server
+                    </button>
+                    : your agent suggests the likely mechanisms and looks them up.
                   </p>
                 )}
               </div>

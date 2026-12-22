@@ -24,7 +24,7 @@ export function formatPrompt(terms: readonly PromptTerm[], mode: PromptMode, ori
       ? [
           header,
           '',
-          'Before you design or write code, SQL, pipelines, models, specs, or agents for my request: call `ground_prompt` with my request (passing `concepts` with 2-4 suspected technical mechanisms or failure modes whenever my wording is non-technical), adopt the returned terms as hard constraints, and run `audit_spec` on your plan. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms, and avoid every listed anti-pattern.',
+          'Before you design or write code, SQL, pipelines, models, specs, or agents for my request: call `ground_prompt` with my request (passing `concepts` with 2-4 suspected technical mechanisms or failure modes whenever my wording is non-technical), keep only the returned terms whose definition fits my request, treat those as hard constraints, and run `audit_spec` on your plan. Name the exact mechanism (e.g. table grain, fanout join, walk-forward validation) instead of describing symptoms, and avoid every listed anti-pattern.',
           '',
           footer,
         ].join('\n')

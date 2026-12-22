@@ -1,14 +1,18 @@
 # BuilderLexicon
 
-**Every builder term, shown live.** A precision vocabulary and prompt-grounding layer for directing AI agents across data engineering, modeling, analytics, experimentation, forecasting, ML, LLMs, agentic evals, product analytics, customer value, e-commerce, product management, frontend, backend, and systems engineering. Every term ships an interactive micro-demo (14 parameterized archetypes), typical values, implementation notes, lineage credits, and the anti-patterns agents fall into. Ships as one Cloudflare Worker serving the site, a REST API, `SKILL.md`, a zero-dependency CLI, and a remote MCP server.
+**Every builder term, shown live.** A free reference for the words that specialists use: data, AI, software, security, product, design, finance and game development. Each term has a plain-English definition, a small interactive demo of what goes wrong and what fixes it, typical values, implementation notes, and the mistakes coding agents tend to make.
 
-Production: <https://builderlexicon.com>
+Read it at <https://builderlexicon.com>, or connect your agent and let it look terms up while it works. No key, no sign-up.
+
+[![The BuilderLexicon fanout join demo: one order totals 300 instead of 100 after a join](static/og.png)](https://builderlexicon.com/terms/fanout-join)
 
 ## Why I built this
 
-When Lauren Tan (`poteto`) and Thariq Shihipar joined xQc on stream to help him build with AI agents, the biggest jump in output quality came from naming exact mechanisms instead of describing symptoms in long paragraphs. Handing an agent *"API idempotency keys"*, *"fanout join"*, *"walk-forward validation"*, or *"Opportunity Solution Tree"* immediately locks in constraints that vague prompting misses.
+In December 2026 Lauren Tan (`poteto`) and Thariq Shihipar [joined xQc on stream](https://www.youtube.com/watch?v=a-r0b7G6d6I) to help build a game with AI. One of Tan's tips was to learn the words game developers use, as in read a dictionary. xQc wanted a translator that would turn rambling into the right terms.
 
-BuilderLexicon was inspired by that moment (strictly as inspiration, with no affiliation or endorsement implied). The goal is to give any builder, analyst, PM, or engineer that same senior-practitioner vocabulary on demand — paired with live interactive demos for humans and deterministic MCP tools/prompts for agents. It complements meta-prompting harnesses like `pstack` as the domain-grounding and spec-auditing layer.
+The same gap exists in data and AI work, which is my field. It is hard to ask for the right fix for doubled revenue if you have never heard of a *fanout join*. BuilderLexicon is the dictionary, plus a lookup your agent can call. The people named above inspired it and have no part in it.
+
+It covers domain vocabulary. For process (scoping, planning, review), pair it with a workflow harness such as `pstack`.
 
 ## Connect an agent
 
@@ -20,6 +24,7 @@ codex mcp add builderlexicon --url https://builderlexicon.com/mcp
 Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "https://builderlexicon.com/mcp" } } }`
 
 - **MCP tools** (deterministic, read-only, no key): `list_domains`, `search_terms`, `get_term`, `get_terms` (up to 5 slugs per call), `ground_prompt`, `audit_spec` (legacy aliases `reframe_request` and `sharpen_spec` remain supported).
+- **How `ground_prompt` matches:** it compares wording, not meaning. It works best when the request already names the technical parts, or when your agent passes 2-4 suspected mechanisms in `concepts`. Treat the results as candidates: keep the terms that fit and drop the rest.
 - **MCP prompts** (adaptive Layer 2 synthesis on your LLM, $0 server LLM cost): `ground-and-rewrite` (adapts to Technical Spec, Analysis / Decision Brief, or Product / Discovery Brief) and `audit-and-harden`.
 
 ## Install as a plugin
@@ -107,9 +112,9 @@ npm run dev        # build + wrangler dev on :8787
 
 ## Deploy
 
+Merging to `main` deploys `builderlexicon.com` through Cloudflare Workers Builds. To run your own copy on a `workers.dev` address, remove the `routes` block from `wrangler.jsonc`, then:
+
 ```sh
 npx wrangler login
-npm run deploy     # build + wrangler deploy (workers.dev)
+npm run deploy     # build + wrangler deploy
 ```
-
-To serve the custom domain, add the `builderlexicon.com` zone to the same Cloudflare account. Then uncomment the `routes` custom-domain entry in `wrangler.jsonc` and deploy again.

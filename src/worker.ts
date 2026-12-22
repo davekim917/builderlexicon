@@ -9,7 +9,7 @@ export default {
       return res;
     } catch (err) {
       console.error('[builderlexicon] unhandled error', err);
-      return new Response(JSON.stringify({ error: 'internal_error', message: err instanceof Error ? err.message : String(err) }), {
+      return new Response(JSON.stringify({ error: 'internal_error', message: 'Something went wrong on our side.' }), {
         status: 500,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       });
