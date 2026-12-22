@@ -69,13 +69,13 @@ export function mcpGroundView(g: Ground, origin: string) {
 export function mcpMenuView(domains: readonly DomainSlug[]) {
   return {
     menu: Object.fromEntries([...new Set(domains)].map((d) => [d, Object.fromEntries(termsInDomain(d).map((t) => [t.slug, t.short]))])),
-    next: `Pick 0-${MENU_MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words; fewer is better. If none truly applies, carry on without them. Otherwise call get_terms once with your picks.`,
+    next: `Pick 0-${MENU_MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most requests need one or two, most important first. If none truly applies, carry on without them. Otherwise call get_terms once with your picks.`,
   };
 }
 
 /** Sent with the records, because agents told this only beforehand kept nearly everything they had fetched. */
 const KEEP_RULE =
-  'Now that you have read them, keep only the terms whose definition describes this request and would change what you build or how you check it. Drop the rest; dropping all of them is fine. Hold the work to the rules and anti-patterns of the terms you keep.';
+  'Now that you have read them, check each term: which part of this request does it describe, and what would you build or check differently because of it? Keep it only if you can answer both. Dropping all of them is fine. Hold the work to the rules and anti-patterns of the terms you keep.';
 
 /** Each missing term's constraint and each finding's fix already appear in sharpenedChecklist. */
 export function mcpAuditView(a: Audit, origin: string) {
