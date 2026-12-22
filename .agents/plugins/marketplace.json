@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "builderlexicon",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "description": "Precise data, AI & software engineering vocabulary for coding agents: the builderlexicon skill plus the live BuilderLexicon remote MCP server, with implementation notes and agent anti-patterns. No sign-up, no API key.",
       "source": {
         "source": "local",

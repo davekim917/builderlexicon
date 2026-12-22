@@ -190,7 +190,7 @@ const conceptAnswer = obj(
   {
     candidates: {
       type: 'object',
-      description: 'The closest terms, best matches first: slug, then one-line meaning',
+      description: 'The closest terms, best matches first: slug, then its meaning, what to do and what to avoid',
       maxProperties: MAX_CANDIDATES,
       additionalProperties: { type: 'string' },
     },
