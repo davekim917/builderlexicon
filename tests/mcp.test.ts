@@ -1,11 +1,12 @@
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020.js';
-import { TERMS } from '../src/data/terms';
+import { TERMS, promptAvoid, promptRule } from '../src/data/terms';
 import { DOMAINS } from '../src/data/domains';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { handle } from '../src/router';
 import { auditSpec, groundPrompt } from '../src/lib/lexicon';
-import { mcpAuditView, mcpGroundView } from '../src/mcp/server';
+import { formatPrompt } from '../src/lib/promptCore';
+import { candidateLine, mcpAuditView, mcpGroundView } from '../src/mcp/server';
 
 const ORIGIN = 'https://builderlexicon.com';
 let nextId = 1;
@@ -579,8 +580,13 @@ describe('MCP tool outputSchema contract', () => {
     expect(r.candidates['fanout-join']).toBe(
       'A one-to-many join multiplies parent rows and silently inflates SUM() and COUNT(). Do: Aggregate the "many" side in a CTE before joining; assert row counts stay stable across 1:1 joins. Avoid: SELECT DISTINCT band-aids or naive LEFT JOIN sums.',
     );
-    for (const slug of slugs) expect(r.candidates[slug], slug).toMatch(/^\S.* Do: \S.* Avoid: \S/);
-    expect(r.next).toMatch(/Keep a pick only if .*picking none is the right answer.*get_terms has the full records/);
+    for (const slug of slugs) {
+      const t = TERMS.find((x) => x.slug === slug)!;
+      expect(r.candidates[slug], slug).toBe(`${t.short} Do: ${promptRule(t)} Avoid: ${promptAvoid(t)}`);
+    }
+    // The agent sees fifteen rules and only its picks count, so it is told that before it reads them.
+    expect(Object.keys(r)).toEqual(['next', 'candidates']);
+    expect(r.next).toMatch(/picking none is the right answer.*Do and Avoid of your picks, and ignore those of every other term\. Call get_terms only for/);
     const legacy = await call('reframe_request', { concepts: ['join fanout', 'period-end balance', 'watermark for late events'] });
     expect(legacy.body.result.structuredContent).toEqual(r);
 
@@ -600,11 +606,24 @@ describe('MCP tool outputSchema contract', () => {
     }
   });
 
-  it('a full concept answer stays small: 15 terms, smaller than a list plus two full records', async () => {
-    const concepts = ['idempotency key', 'join fanout', 'right censoring', 'optimistic locking', 'data leakage'];
-    const { result } = (await call('ground_prompt', { concepts })).body;
-    expect(Object.keys(result.structuredContent.candidates)).toHaveLength(15);
-    expect(result.content[0].text.length).toBeLessThan(7000);
+  it('every term makes a clear line of its own, and the longest full answer stays small', () => {
+    const lines = TERMS.map((t) => {
+      expect(t.short, t.slug).toMatch(/[.!?)"”’]$/);
+      for (const part of [promptRule(t), promptAvoid(t)]) expect(part, t.slug).toMatch(/^(?!.*\b(Do|Avoid): )(?!undefined).{10,}/s);
+      return t.slug.length + candidateLine(t).length;
+    });
+    const longest = lines.sort((a, b) => b - a).slice(0, 15).reduce((a, b) => a + b);
+    expect(longest).toBeLessThan(7500);
+  });
+
+  it('no text still tells agents to fetch the records of every pick', async () => {
+    const texts = [
+      ...(await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).body.result.tools.map((t: { description: string }) => t.description),
+      (await rpc({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 't', version: '1' } } })).body.result.instructions,
+      await (await handle(new Request(`${ORIGIN}/SKILL.md`))).text(),
+      formatPrompt([], 'build', ORIGIN),
+    ];
+    for (const text of texts) expect(text).not.toMatch(/one-line meaning|fetch your picks|once with your picks|the terms you keep/i);
   });
 
   it('get_terms tells the agent to drop records that do not fit, next to the records', async () => {

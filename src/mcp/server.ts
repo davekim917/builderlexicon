@@ -9,7 +9,7 @@ import { GET_TERMS_MAX, LOOKUP_CONCEPTS, MAX_PICKS } from '../config/lookup';
 import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
 import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, promptAvoid, promptRule, resolveSlug, termsInDomain } from '../data/terms';
-import type { DomainSlug, VoiceId } from '../data/types';
+import type { DomainSlug, LexiconTerm, VoiceId } from '../data/types';
 import {
   MAX_CONCEPTS,
   MAX_CONCEPT_CHARS,
@@ -63,18 +63,22 @@ export function mcpGroundView(g: Ground, origin: string) {
   };
 }
 
+/** One term in the short list: what it means, what to do, what to avoid. */
+export const candidateLine = (t: LexiconTerm): string => `${t.short} Do: ${promptRule(t)} Avoid: ${promptAvoid(t)}`;
+
 /**
  * A short list of terms near the concepts the agent named. The calling model names the concepts and does the choosing, the
  * index does the finding, and no model or key is needed on this server. Each line carries the rule as well as the meaning,
- * because every further call costs the user a full model turn, far more than the call itself.
+ * because every further call costs the user a full model turn, far more than the call itself. `next` comes first, so the
+ * agent reads which lines count before it reads the lines.
  */
 export function mcpCandidateView(concepts: readonly string[]) {
   const terms = conceptCandidates(concepts);
   return {
-    candidates: Object.fromEntries(terms.map((t) => [t.slug, `${t.short} Do: ${promptRule(t)} Avoid: ${promptAvoid(t)}`])),
     next: terms.length
-      ? `Pick 0-${MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most important first. Keep a pick only if you can say which part of this request it describes and what you would build or check differently because of it. For about one request in four nothing here fits, and then picking none is the right answer: carry on without them. Hold the work to the Do and Avoid of your picks. You can start with that; get_terms has the full records if you need more.`
+      ? `Pick 0-${MAX_PICKS} terms an expert would insist on for this request: the ones that change what gets built or how it is checked. Judge by meaning, not by shared words. Most important first. Keep a pick only if you can say which part of this request it describes and what you would build or check differently because of it. For about one request in four nothing here fits, and then picking none is the right answer: carry on without them. Hold the work to the Do and Avoid of your picks, and ignore those of every other term. Call get_terms only for typical values or implementation detail that these lines do not give.`
       : 'Nothing in the lexicon is close to these concepts. Carry on without it, or try once more with the standard names of the mechanisms involved.',
+    candidates: Object.fromEntries(terms.map((t) => [t.slug, candidateLine(t)])),
   };
 }
 
@@ -227,7 +231,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_terms',
     outputSchema: getTermsOutputSchema,
     title: 'Get several terms',
-    description: `Full records for up to ${GET_TERMS_MAX} slugs in one call: definition, implementation notes, typical values and anti-patterns. ground_prompt already gives each term's rule, so call this only when you need more.`,
+    description: `Full records for up to ${GET_TERMS_MAX} slugs in one call: definition, implementation notes, typical values and anti-patterns. ground_prompt already gives each term's rule, so call this only for detail it does not give.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -261,7 +265,7 @@ export const TOOLS: ToolDef[] = [
     outputSchema: groundPromptOutputSchema,
     title: 'Find the expert terms for a request',
     description:
-      `Call this before planning, building or analyzing. In \`concepts\`, name the ${LOOKUP_CONCEPTS} patterns, failure modes or methods an expert would raise for this request, by their standard names; you get the closest terms, each with its meaning, what to do and what to avoid. Pick 0-${MAX_PICKS} by meaning and hold the work to them. If none fit, carry on without them. ${WHEN_TO_SKIP}`,
+      `Call this before planning, building or analyzing. In \`concepts\`, name the ${LOOKUP_CONCEPTS} patterns, failure modes or methods an expert would raise for this request, by their standard names; you get the closest terms, each with its meaning, what to do and what to avoid. Pick 0-${MAX_PICKS} by meaning, hold the work to those and ignore the rest. If none fit, carry on without them. ${WHEN_TO_SKIP}`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -475,7 +479,7 @@ const ok = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0' as const, id, r
 
 function serverInstructions(origin: string) {
   const u = originUrls(origin);
-  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. Before planning, building or analyzing, call ground_prompt with the ${LOOKUP_CONCEPTS} \`concepts\` an expert would raise for the request, by their standard names. From the terms it returns, pick 0-${MAX_PICKS} by meaning and hold the work to what each says to do and avoid. If none fit, carry on without them. ${WHEN_TO_SKIP} audit_spec is an optional keyword check for a finished draft. Human-readable pages: ${u.origin}/terms/<slug>.`;
+  return `${BRAND.name}: precise data, analytics, AI, product & software engineering vocabulary with implementation notes and agent anti-patterns. Before planning, building or analyzing, call ground_prompt with the ${LOOKUP_CONCEPTS} \`concepts\` an expert would raise for the request, by their standard names. From the terms it returns, pick 0-${MAX_PICKS} by meaning, hold the work to what those picks say to do and avoid, and ignore the rest. If none fit, carry on without them. ${WHEN_TO_SKIP} audit_spec is an optional keyword check for a finished draft. Human-readable pages: ${u.origin}/terms/<slug>.`;
 }
 
 function negotiate(requested: unknown): string {
