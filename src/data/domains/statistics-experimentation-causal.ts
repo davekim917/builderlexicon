@@ -298,14 +298,14 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "A margin per guardrail fixed before launch, for example no worse than −1% relative checkout conversion",
-      "Pass only if the 95% one-sided lower bound, `delta − 1.645 × se`, stays above −margin",
+      "With positive delta meaning improvement, pass only if the 95% one-sided lower bound `delta − 1.645 × se` exceeds −margin",
       "Size the test so guardrails have power at their margins, not only the OEC at its MDE",
       "Trust guardrails such as SRM block the whole readout when they fire"
     ],
     implementationNotes: [
       "List each guardrail in the experiment spec with its direction (higher or lower is better) and its non-inferiority margin.",
-      "Compute the relative change and its standard error per guardrail, then the one-sided lower bound `delta - 1.645 * se`, and compare it with `-margin`.",
-      "Check guardrail power at the margin during planning; if the margin is undetectable at the planned sample, widen it explicitly or run longer.",
+      "Compute relative change and its standard error. Negate the change for lower-is-better metrics. Pass only if `delta - 1.645 * se > -margin`.",
+      "During planning, check power to rule out the margin assuming zero true change; if it is too low, run longer or explicitly accept a wider margin.",
       "Block automatic launch when any guardrail bound crosses its margin and route the decision to a human review."
     ],
     antiPatterns: [
@@ -324,7 +324,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["overall-evaluation-criterion", "statistical-power-mde", "sample-ratio-mismatch-srm"],
     relatedTerms: ["multiple-testing-fdr-bonferroni", "circuit-breaker-data-pipeline", "twymans-law", "bayesian-vs-frequentist-ab"],
-    promptRule: "Test each guardrail for non-inferiority against a pre-registered margin with a one-sided bound, and never read a non-significant drop as safe.",
+    promptRule: "Orient each effect so positive means improvement, test non-inferiority against a pre-registered margin with a one-sided lower bound, and never read a non-significant drop as safe.",
     promptAvoid: "absence of significance treated as evidence of no harm.",
     demoConfig: {
       archetype: "ab-stat-calculator",
@@ -4152,7 +4152,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     aka: ["LATE", "complier average causal effect", "CACE", "compliers", "IV estimand"],
     domain: "statistics-experimentation-causal",
     short: "An instrument estimates the effect only for compliers, not for always-takers or never-takers.",
-    definition: "Instrumental variables identify the effect of a treatment only for compliers, the units whose treatment status the instrument actually changes, such as users who adopt a feature because they were nudged. Always-takers adopt regardless and never-takers never adopt, so the instrument carries no information about their effects, and the IV estimate (ITT effect on the outcome ÷ first-stage take-up difference) is a local average treatment effect rather than the population ATE. LATE is the right quantity for decisions about the nudge itself, but extrapolating it to everyone assumes compliers are representative, which rarely holds.",
+    definition: "Instrumental variables identify the effect of a treatment only for compliers, the units whose treatment status the instrument actually changes, such as users who adopt a feature because they were nudged. Always-takers adopt regardless and never-takers never adopt, so the instrument carries no information about their effects, and the IV estimate (ITT effect on the outcome ÷ first-stage take-up difference) is a local average treatment effect rather than the population ATE. LATE answers what adoption does for compliers, while a decision about the nudge itself needs the ITT effect on the outcome. Extrapolating LATE to everyone assumes compliers are representative, which rarely holds.",
     voiceLineage: {
       primaryVoice: "Judea Pearl · Causal Inference",
       voiceId: "kohavi-pearl",
@@ -4222,7 +4222,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           id: "extrapolate",
           label: "Assuming LATE = ATE",
           root: {
-            label: "Projected extra conversions if everyone adopted",
+            label: "Projected conversions from everyone adopting vs no one adopting",
             value: "300",
             children: [
               { label: "Compliers (estimated)", value: "90", badge: "✓ identified" },
@@ -4230,7 +4230,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
               { label: "Never-takers (assumed +3.0 pp)", value: "150", badge: "unverifiable" }
             ]
           },
-          reconciliationNote: "Projecting +3.0 pp onto everyone triples the claimed impact, but 210 of the 300 conversions rest on an assumption the data cannot check."
+          reconciliationNote: "Projecting +3.0 pp onto everyone raises the claimed impact from 90 to 300 conversions, but 210 of the 300 conversions rest on an assumption the data cannot check."
         }
       ]
     }

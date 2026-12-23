@@ -90,7 +90,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     aka: ["polling publisher", "transactional messaging", "outbox drain worker", "message relay"],
     domain: "backend-apis-architecture",
     short: "Write events to an outbox table in the business transaction; a relay then publishes them at least once.",
-    definition: "A transactional outbox relay is the application-side half of the outbox pattern: the request handler inserts its domain rows and an event row into an outbox table in one database transaction, and a separate relay process later reads unsent rows and publishes them to a broker or downstream API. Because the event exists only if the business transaction committed, the service never announces an order that rolled back and never silently drops one that succeeded. The relay marks rows sent only after the broker acknowledges them, which makes delivery at-least-once, so consumers must deduplicate on the event id. Ordering holds per aggregate key rather than globally, and sent rows need a retention job so the table stays small.",
+    definition: "A transactional outbox relay is the application-side half of the outbox pattern: the request handler inserts its domain rows and an event row into an outbox table in one database transaction, and a separate relay process later reads unsent rows and publishes them to a broker or downstream API. Because the event exists only if the business transaction committed, the service never announces an order that rolled back and never silently drops one that succeeded. The relay marks rows sent only after the broker acknowledges them, which makes delivery at-least-once, so consumers must deduplicate on the event id. Order within an aggregate holds only if one relay at a time publishes that key, and sent rows need a retention job so the table stays small.",
     voiceLineage: {
       primaryVoice: "Brandur Leach · Transactional Messaging",
       voiceId: "leach-brooker",
@@ -98,12 +98,12 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Relay poll interval of 100 ms–1 s, or LISTEN/NOTIFY to wake the relay with polling as a fallback.",
-      "Batches of 100–1,000 rows per pass, claimed with FOR UPDATE SKIP LOCKED so several relays can run.",
+      "Batches of 100–1,000 rows per pass. Concurrent relays using FOR UPDATE SKIP LOCKED alone can publish out of order.",
       "Sent rows deleted or archived after hours to days; alert when the oldest unsent row is older than a few minutes."
     ],
     implementationNotes: [
-      "Give each outbox row a stable event id, aggregate id, type, payload and created timestamp; consumers dedupe on the event id.",
-      "Publish in order per aggregate key and partition the broker topic by that key to preserve per-entity ordering.",
+      "Give each outbox row a stable event id, aggregate id, per-aggregate sequence, type, payload and timestamp. Consumers dedupe on event id.",
+      "Assign each aggregate key to one active relay. Publish in sequence order and partition the broker topic by that key.",
       "Mark rows sent only after the broker acks; a crash between publish and mark produces a duplicate, never a loss.",
       "Switch from polling to log-based CDC on the outbox table when write volume makes polling expensive."
     ],
@@ -127,7 +127,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     promptAvoid: "publishing to a broker from the request path, before or after commit.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "An order handler that must emit OrderPlaced. Publishing after commit loses events when a pod dies; the outbox relay turns the same crash into a harmless duplicate.",
+      caption: "An order handler that must emit OrderPlaced. Publishing after commit loses events when a pod dies; with the outbox the event is still published, and a relay crash causes at most a delay or a duplicate that consumers drop.",
       nodes: [
         { id: "handler", label: "order handler", layer: "Service" },
         { id: "tx", label: "orders + outbox commit", layer: "Postgres", defaultLatencyMs: 8 },
@@ -1846,7 +1846,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     aka: ["fencing token", "lease-based lock", "pg_advisory_lock", "Redlock", "lock expiry"],
     domain: "backend-apis-architecture",
     short: "A lock holder can stall past its lease; a rising fencing token lets storage reject the stale holder's writes.",
-    definition: "A distributed lock is really a lease: it expires after a timeout so a crashed holder cannot block everyone forever, which means a holder that stalls in a garbage-collection pause, a slow disk or a network partition can keep acting after another client has acquired the lock. A fencing token fixes this by having the lock service hand out a number that increases with every grant, and having the protected resource reject any write carrying a token lower than one it has already seen. Database advisory locks such as pg_advisory_lock avoid the lease problem when the protected work happens in the same database session, but they belong to that connection and break under transaction-mode poolers. Locks that only prevent duplicate work can stay simple; locks that protect correctness need fencing or a transactional alternative.",
+    definition: "A distributed lock with a timeout is a lease: it expires so a crashed holder cannot block everyone forever, which means a holder that stalls in a garbage-collection pause, a slow disk or a network partition can keep acting after another client has acquired the lock. A fencing token fixes this by having the lock service hand out a number that increases with every grant, and having the protected resource reject any write carrying a token lower than one it has already seen. Database advisory locks such as pg_advisory_lock avoid the lease problem when the protected work happens in the same database session, but they belong to that connection and break under transaction-mode poolers. Locks that only prevent duplicate work can stay simple; locks that protect correctness need fencing or a transactional alternative.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Distributed Locking",
       voiceId: "martin-kleppmann",
@@ -1855,11 +1855,11 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Lease durations of 10–60 s, renewed at about a third of the lease.",
       "Stop-the-world pauses of several seconds do occur in production JVM and Go services under memory pressure.",
-      "Fencing token kept per resource as a bigint and enforced with a conditional write (WHERE fence_token < :token)."
+      "Store a bigint token per resource. Use `WHERE fence_token <= :token` for repeated writes per grant, `<` for one write per grant."
     ],
     implementationNotes: [
       "Decide first whether the lock is for efficiency (avoid duplicate work) or correctness (prevent corruption); only correctness needs fencing.",
-      "Send the fencing token with every write and enforce it in storage with a conditional update or compare-and-set.",
+      "Send the fencing token with every write. Check and store it atomically with the protected update.",
       "Prefer a transactional lock (SELECT … FOR UPDATE, a unique constraint) when the protected state lives in the same database.",
       "Take session-level advisory locks only on a dedicated, unpooled connection, or use pg_advisory_xact_lock inside one transaction."
     ],
@@ -1879,7 +1879,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["scheduled-cron-distributed-locking", "serializable-vs-snapshot-isolation"],
     relatedTerms: ["idempotent-producer-fencing", "raft-consensus-leader-election", "optimistic-vs-pessimistic-locking", "http-db-connection-pooling"],
-    promptRule: "Treat distributed locks as leases; for correctness, pass a monotonically increasing fencing token and have storage reject writes with an older token.",
+    promptRule: "For lease-based locks protecting correctness, pass a monotonically increasing fencing token and have storage reject writes with an older token.",
     promptAvoid: "TTL locks with no fencing for correctness, and session advisory locks behind a transaction-mode pooler.",
     demoConfig: {
       archetype: "dag-pipeline-flow",

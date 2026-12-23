@@ -925,7 +925,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Generate out-of-sample errors per horizon from a rolling-origin backtest; never use in-sample fitted residuals as the calibration set.",
-      "Take the ⌈(n+1)(1−α)⌉-th smallest absolute error per horizon and publish ŷ ± that value; statsforecast `ConformalIntervals(h=12, n_windows=5)` automates this.",
+      "Publish ŷ ± the ⌈(n+1)(1−α)⌉-th smallest absolute error per horizon. Five errors are too few for a finite guaranteed 90% or 95% interval, so calibrate on more windows.",
       "Recalibrate on a sliding window (for example the last 26 weeks of errors) so the width tracks the current error regime.",
       "Monitor realized coverage by horizon and segment, because marginal coverage can hide badly under-covered promo weeks or small stores."
     ],
@@ -1294,7 +1294,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     aka: ["Croston's method", "Syntetos-Boylan approximation", "lumpy demand", "TSB method", "slow-moving item forecasting"],
     domain: "forecasting-time-series",
     short: "Forecast items that sell in sporadic bursts by smoothing demand size and interval separately, then taking the ratio.",
-    definition: "Intermittent series have many zero periods, so ordinary exponential smoothing decays toward zero after every gap and jumps after every sale. Croston's method smooths the non-zero demand sizes and the intervals between them separately and forecasts the per-period rate as size divided by interval, updating only when demand occurs. That ratio is biased upward, so the Syntetos-Boylan approximation multiplies it by 1 − α/2, and the TSB method replaces the interval with a demand probability that keeps decaying when an item stops selling.",
+    definition: "Intermittent series have many zero periods, so ordinary exponential smoothing decays toward zero after every gap and jumps after every sale. Croston's method smooths the non-zero demand sizes and the intervals between them separately and forecasts the per-period rate as size divided by interval, updating only when demand occurs. That ratio is biased upward, so the Syntetos-Boylan approximation multiplies it by 1 − α/2, and the TSB method instead multiplies size by a demand probability that keeps decaying when an item stops selling.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Demand Forecasting",
       voiceId: "rob-hyndman",
@@ -1304,7 +1304,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "Classify with average inter-demand interval ADI and squared coefficient of variation CV² of non-zero sizes: ADI > 1.32 with CV² < 0.49 is intermittent, ADI > 1.32 with CV² ≥ 0.49 is lumpy",
       "Smoothing constants are kept small, commonly 0.05–0.2; the SBA factor is 1 − α/2",
       "statsforecast: `CrostonClassic()`, `CrostonSBA()`, `TSB(alpha_d=0.1, alpha_p=0.1)`, `ADIDA()`, `IMAPA()`",
-      "Evaluate with MASE or scaled pinball loss, never MAPE, because most actuals are zero"
+      "Use RMSSE for mean demand rates and scaled pinball loss for quantiles. Avoid MAPE because actuals can be zero"
     ],
     implementationNotes: [
       "Densify sales to one row per item and period with explicit zeros from a date spine; otherwise the gaps vanish and the interval is understated.",
@@ -1333,7 +1333,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     promptAvoid: "averaging only non-zero periods and MAPE on zero-heavy series.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "52 weeks of one spare part: 33 zero weeks and 40 units in total, a true rate of 0.77 a week. Drop the zero weeks and the average becomes 2.11, a 2.7× overstatement; the mean-shift stat jumps to +75.5%.",
+      caption: "52 weeks of one spare part: 33 zero weeks and 40 units in total, a true rate of 0.77 a week. Drop the zero weeks and the average becomes 2.11, a 2.7× overstatement, and the mean-shift alert fires.",
       metricLabel: "Units sold per week, one spare part over 52 weeks",
       baselineBins: [33, 8, 5, 3, 2, 1],
       binLabels: ["0", "1", "2", "3", "4", "5"],

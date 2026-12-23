@@ -743,7 +743,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     aka: ["deferred shading", "Forward+ clustered shading", "G-buffer", "tiled lighting"],
     domain: "game-dev-graphics",
     short: "Choose between Forward, Deferred G-buffer, and Clustered Forward+ based on light count, memory bandwidth, and transparency.",
-    definition: "Shading architecture determines how scene geometry and dynamic lights meet on the GPU. Classic Forward shading evaluates lights during the geometry pass, keeping memory bandwidth low and supporting MSAA and transparency natively, but scales as O(objects x lights). Deferred shading decouples geometry from lighting by writing albedo, normals, depth, and roughness into a screen-space G-buffer first, enabling hundreds of lights and free screen-space effects (decals, SSR, SSAO) at the cost of high VRAM bandwidth, broken hardware MSAA, and a separate forward pass for glass and particles. Clustered (Forward+) shading divides the view frustum into 3D tiles via compute shaders so each fragment loops only over lights touching its cluster, combining many-light scaling with native MSAA and transparency.",
+    definition: "Shading architecture determines how scene geometry and dynamic lights meet on the GPU. Classic Forward shading evaluates lights during the geometry pass, keeping memory bandwidth low and supporting MSAA and transparency natively, but scales as O(objects x lights). Deferred shading first writes albedo, normals, depth and roughness into a screen-space G-buffer, which handles hundreds of lights and feeds screen-space effects (decals, SSR, SSAO), at the cost of high VRAM bandwidth, extra storage and shading for MSAA, and a separate forward pass for glass and particles. Tiled and Clustered Forward+ bin lights by screen tile or by 3D froxel (tile plus depth slice), so each fragment checks only nearby lights while keeping native MSAA and transparency.",
     voiceLineage: {
       primaryVoice: "John Carmack · Real-Time Lighting",
       voiceId: "carmack-nystrom-gamedev",
@@ -751,17 +751,17 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     },
     typicalValues: [
       "Classic Forward practical dynamic light limit: 4–8 lights per object",
-      "Deferred G-buffer footprint: 16–32 bytes per pixel (~64–128 MB at 4K)",
+      "Deferred G-buffer footprint: 16–32 bytes per pixel (~133–265 MB at 3840x2160)",
       "Clustered Forward+ grid: 16x9x24 frustum clusters handling 1,000+ dynamic lights",
     ],
     implementationNotes: [
       "Keep G-buffer fatness minimal in deferred pipelines by octahedral-encoding normals (2 channels) and reconstructing world position from hardware depth.",
       "Always pair a deferred renderer with a dedicated forward pass for alpha-blended glass, foliage, and volumetric particles.",
-      "Run a fast depth pre-pass before Clustered Forward+ opaque shading so heavy multi-light fragment math never runs on occluded pixels.",
+      "Consider a depth pre-pass before Clustered Forward+ opaque shading to reduce lighting work on occluded pixels.",
       "Prefer Forward or Clustered Forward+ on mobile TBDR GPUs and VR headsets where G-buffer bandwidth and MSAA clarity dominate.",
     ],
     antiPatterns: [
-      "Choosing Deferred shading for a stylized mobile or VR title with 2 lights, paying massive G-buffer bandwidth and losing crisp hardware MSAA.",
+      "Choosing Deferred shading for a stylized mobile or VR title with 2 lights, paying for G-buffer bandwidth and more expensive MSAA.",
       "Iterating every dynamic point light in a classic Forward fragment shader across hundreds of torches.",
       "Storing uncompressed 32-bit float world-space position vectors inside the G-buffer instead of reconstructing them from the depth buffer.",
       "Forgetting that Deferred shading still needs a Forward pipeline for every transparent surface, duplicating shader maintenance.",
@@ -782,7 +782,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       ],
       presets: [
         { id: "mobile-vr", label: "Mobile / VR Stylized (4 lights)", recommendedOptionId: "forward", rationale: "Lowest memory bandwidth, crisp hardware MSAA, and simple shaders beat G-buffer overhead." },
-        { id: "cyber-city", label: "Neon City (Decals, SSR, 400 lights)", recommendedOptionId: "deferred", rationale: "Free screen-space normals and roughness in the G-buffer make heavy decals and reflections cheap." },
+        { id: "cyber-city", label: "Neon City (Decals, SSR, 400 lights)", recommendedOptionId: "deferred", rationale: "Decals and reflections can reuse normals and roughness from the G-buffer, though both still cost GPU time." },
         { id: "vr-many-lights", label: "High-Res VR / Glass + 200 Lights", recommendedOptionId: "clustered", rationale: "3D frustum light clusters scale to hundreds of lights while keeping native MSAA and transparent materials unified." },
       ],
     },
@@ -877,7 +877,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       "Bound complex 3D SDF objects inside cheap coarse proxy meshes or AABBs so empty sky pixels do not waste 128 raymarch iterations.",
     ],
     antiPatterns: [
-      "Scaling non-uniformly on an SDF input domain without dividing the returned distance by the minimum scale factor, causing raymarch tunneling artifacts.",
+      "Scaling an object by unequal positive factors `s` without multiplying `sdf(p / s)` by `min(s.x, s.y, s.z)`, risking raymarch tunneling.",
       "Hard-coding a fixed pixel feather width instead of `fwidth()`, producing jagged aliasing when zoomed out and blurry smudges when zoomed in.",
       "Using single-channel SDF for technical sans-serif UI text and shipping visibly rounded corners on letters like E, H, and T.",
       "Raymarching full-screen 3D scenes with unpruned nested booleans per pixel without bounding-volume early exits.",
@@ -1137,9 +1137,9 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       "Full mipmap chain overhead: +33% memory for dramatically better texture cache hit rates",
     ],
     implementationNotes: [
-      "Use BC5 (two independent channels) for tangent-space normal maps on desktop and reconstruct Z in the shader (`sqrt(1 - x^2 - y^2)`) to avoid RGB cross-channel compression artifacts.",
+      "Use BC5 (two independent channels) for tangent-space normal maps on desktop and reconstruct Z in the shader (`sqrt(max(0, 1 - x*x - y*y))`) to avoid RGB cross-channel compression artifacts.",
       "Ship KTX2 containers with Basis Universal UASTC/ETC1S on WebGL/WebGPU so the client transcodes directly into native BC7, ASTC, or ETC2 without ever holding RGBA8 in VRAM.",
-      "Generate mipmaps in linear color space (for sRGB albedo, decode to linear, downsample, re-encode) and normalize mip vectors for normal maps to preserve roughness.",
+      "Generate mipmaps in linear color space (for sRGB albedo, decode to linear, downsample, re-encode) and use the average normal's length before renormalizing to adjust mip roughness with Toksvig filtering.",
       "Enforce a hard VRAM texture pool budget where the streamer dynamically evicts top mip0/mip1 levels of distant assets before the OS pages VRAM to system RAM.",
     ],
     antiPatterns: [
@@ -1437,7 +1437,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     aka: ["lag compensation", "hitbox rewind", "favor the shooter", "historical pose buffer"],
     domain: "game-dev-graphics",
     short: "Rewind server hitboxes to the shooter's exact view time so hitscan shots connect without forcing players to lead lag.",
-    definition: "Even with client-side prediction, remote targets are rendered slightly in the past due to network latency plus entity interpolation delay. Without Lag Compensation, shooting directly at a moving opponent on screen misses on the server because the target has already moved onward, forcing players to aim awkwardly ahead of ghosts. An authoritative server maintains a ring buffer of recent player poses (typically 500–1,000 ms) and, when a fire command arrives, rewinds target hitboxes back to `commandTime - interpolationDelay`, runs the raycast, and immediately restores current poses—capping maximum rewind (e.g., 150–200 ms) so ultra-high-ping players cannot repeatedly shoot defenders long after they duck behind cover.",
+    definition: "Even with client-side prediction, remote targets are rendered slightly in the past due to network latency plus entity interpolation delay. Without Lag Compensation, shooting directly at a moving opponent on screen misses on the server because the target has already moved onward, forcing players to aim awkwardly ahead of ghosts. An authoritative server maintains a ring buffer of recent player poses (typically 500–1,000 ms) and, when a fire command arrives, rewinds target hitboxes to the shooter's render timestamp, accounting for snapshot delivery and interpolation, runs the raycast, and immediately restores current poses—capping maximum rewind (e.g., 150–200 ms) so ultra-high-ping players cannot repeatedly shoot defenders long after they duck behind cover.",
     voiceLineage: {
       primaryVoice: "Glenn Fiedler · Multiplayer Netcode",
       voiceId: "carmack-nystrom-gamedev",
@@ -1446,7 +1446,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     typicalValues: [
       "Server pose history buffer: 500–1,000 ms of tick snapshots per actor",
       "Maximum allowed rewind cap: 150–250 ms (protects defenders from extreme-ping kills behind walls)",
-      "Rewind timestamp formula: `serverTime - (oneWayLatency + clientInterpDelay)` (or `serverTick - round((oneWayLatency + clientInterpDelay) / tickDuration)`)",
+      "Estimate at command receipt: `serverTime - (RTT + bufferDelay)` or `serverTick - round((RTT + bufferDelay) / tickDuration)`. Here bufferDelay excludes network transit",
     ],
     implementationNotes: [
       "Store compact capsule/bounding-box skeletons per tick in a fixed ring buffer and interpolate between the two bracketing historical ticks during rewind.",
@@ -1456,7 +1456,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     antiPatterns: [
       "Trusting client-reported hit confirmations directly because lag compensation felt hard to build on the server, opening instant aimbot/kill-all exploits.",
-      "Allowing unbounded 1,000 ms hitbox rewinds so defenders constantly die two full seconds after rounding a solid corner.",
+      "Allowing 1,000 ms hitbox rewinds so defenders constantly die up to about a second after rounding a solid corner.",
       "Rewinding character root AABBs only without skeletal head/torso animation poses, causing clear headshots on crouching targets to miss.",
       "Forgetting to include the client's entity interpolation buffer delay when computing the shooter's actual view timestamp.",
     ],
@@ -1489,7 +1489,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
           cells: [
             [{ value: 99, display: "99%", detail: "Pixel-accurate hit registration" }, { value: 96, display: "96%", detail: "Imperceptible 25 ms peek edge" }],
             [{ value: 98, display: "98%", detail: "Aiming at target connects reliably" }, { value: 90, display: "90%", detail: "Minor peeker advantage within fair norms" }],
-            [{ value: 96, display: "96%", detail: "Still responsive without manual leading" }, { value: 84, display: "84%", detail: "Bounded inside 180 ms cap" }],
+            [{ value: 96, display: "96%", detail: "Still responsive without manual leading" }, { value: 84, display: "84%", detail: "160 ms RTT plus buffer reaches the 180 ms cap once the buffer exceeds 20 ms" }],
             [{ value: 42, display: "42% (capped)", detail: "Clamped at 180 ms; extreme lag must lead" }, { value: 86, display: "86%", detail: "Defenders protected from 420 ms kills behind walls" }],
           ],
           summaryReadout: { label: "Competitive hitreg rating", value: "Balanced & Fair" },

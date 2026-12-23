@@ -283,7 +283,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Unlevered FCF (`FCFF`): `EBIT * (1 - Tax Rate) + D&A - CapEx - ΔNWC` (matches Enterprise Value and WACC).",
-      "Levered FCF (`FCFE`): `Operating Cash Flow - CapEx - Mandatory Debt Principal` (matches Equity Value and Cost of Equity).",
+      "Levered FCF (`FCFE`): `Operating Cash Flow - CapEx + Debt Issued - Principal Repaid` when operating cash flow includes interest paid (matches Equity Value and Cost of Equity).",
       "Healthy asset-light software converts `65%–85%` of EBITDA to FCF; telecom, airlines, and logistics often convert `< 30%`."
     ],
     implementationNotes: [
@@ -426,10 +426,10 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Software/SaaS benchmarks: Gross Margin `75%–85%`, Operating Margin `20%–35%` at scale.",
       "Commerce/Consumer benchmarks: Gross Margin `50%–65%`, Contribution Margin (pre-marketing) `35%–48%`, Operating Margin `10%–18%`.",
-      "Degree of Operating Leverage (`%ΔEBIT / %ΔRevenue`) rises sharply when Contribution Margin exceeds fixed OpEx growth."
+      "Degree of Operating Leverage (`%ΔEBIT / %ΔRevenue`) equals total contribution divided by EBIT under linear costs and falls as sales rise above break-even."
     ],
     implementationNotes: [
-      "Define COGS consistently (include cloud hosting, third-party LLM/API inference tokens, payment gateway fees, and customer support tied to delivery).",
+      "Define COGS consistently (include cloud hosting, third-party LLM/API inference tokens, and customer support tied to delivery); deduct payment gateway fees once, at the contribution layer.",
       "Classify variable fulfillment, shipping, and performance marketing explicitly between Gross Profit and Contribution Margin.",
       "Track incremental operating margin (`ΔEBIT / ΔRevenue`) quarter over quarter to verify real operating leverage.",
       "Ensure AI-powered products include GPU/inference variable cost inside COGS rather than burying it in R&D."
@@ -668,7 +668,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     aka: ["Rule of X", "SaaS Magic Number", "growth plus FCF margin", "GTM sales efficiency"],
     domain: "financial-analysis-investing",
     short: "Balances revenue growth against Free Cash Flow margin while Magic Number tests sales-and-marketing return on spend.",
-    definition: "The Rule of 40 benchmarks mature SaaS health by summing annual revenue growth rate and Free Cash Flow margin (`Growth % + FCF Margin % >= 40%`), recognizing that high growth justifies temporary investment whereas slower growth requires real cash generation. The SaaS Magic Number (`(Quarterly Net New ARR * 4) / Prior Quarter S&M Spend`) isolates go-to-market efficiency, showing how quickly sales and marketing spend pays back in annualized recurring revenue. Public markets frequently weight growth more heavily than margin when growth is durable (Rule of X), but only when gross margin and retention hold.",
+    definition: "The Rule of 40 benchmarks mature SaaS health by summing annual revenue growth rate and Free Cash Flow margin (`Growth % + FCF Margin % >= 40%`), recognizing that high growth justifies temporary investment whereas slower growth requires real cash generation. The ARR version of the SaaS Magic Number (`Quarterly Net New ARR / Prior Quarter S&M Spend`) measures net new annual recurring revenue per dollar of prior-quarter sales and marketing spend. Public markets frequently weight growth more heavily than margin when growth is durable (Rule of X), but only when gross margin and retention hold.",
     voiceLineage: {
       primaryVoice: "Michael Mauboussin · Growth & Valuation Multiples",
       voiceId: "damodaran-buffett",
@@ -1464,7 +1464,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Build a dynamic exit-waterfall table from `$10M` to `$500M` showing exact dollar payouts per share class and common stock value per share.",
-      "Model each preferred tranche's conversion breakpoint independently — in stacked senior waterfalls, Series C may take preference while Series A converts.",
+      "Solve preferred conversions jointly and verify each class's choice against the resulting payouts. Series C may take preference while Series A converts.",
       "Negotiate `pari passu` seniority and `1x non-participating` explicitly on every term sheet; if forced to accept participation in a down round, cap it at `2x`.",
       "Check for cumulative accruing dividends (`6%–8%` PIK), which silently inflate the liquidation preference overhang every year."
     ],
@@ -1488,7 +1488,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     promptAvoid: "trading clean `1x non-participating pari passu` terms for a higher headline valuation or valuing common stock at the last preferred round price.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "Remaining exit proceeds left for common founders & employees (60% ownership) on a $50M exit after $25M of preferred capital: clean 1x non-participating leaves $25M vs $10M under 2x senior participating.",
+      caption: "Remaining exit proceeds left for common founders & employees (60% ownership) on a $50M exit after $25M of preferred capital: after $2M in fees and debt, clean 1x non-participating leaves $23M vs $6.3M under 1.5x senior participating.",
       modes: [
         {
           id: "clean-1x-non-part",
@@ -1603,27 +1603,27 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     aka: ["IRC 409A fair market value", "83(b) election", "QSBS Section 1202", "ISO vs NSO strike price"],
     domain: "financial-analysis-investing",
     short: "Sets compliant common-stock strike prices via 409A appraisals and preserves tax-free QSBS capital-gains exclusions.",
-    definition: "IRC Section 409A requires private corporations to issue stock options at or above independent Fair Market Value (FMV) of common stock — typically `20%–45%` of the last preferred round price due to liquidation preferences and illiquidity — or trigger immediate ordinary income tax plus a `20%` federal penalty on vesting. Separately, Qualified Small Business Stock (QSBS, IRC Section 1202) lets founders, early employees, and investors exclude up to the greater of `$10M` or `10x` basis in federal capital gains if C-corp stock is acquired at original issuance while gross assets stay `<= $50M` and held for 5 years. Filing an 83(b) election within 30 days of restricted stock purchase or early option exercise starts both the capital-gains and QSBS holding clocks while locking in minimal tax.",
+    definition: "Under Section 409A, startup options avoid extra tax when the strike is at or above the grant-date Fair Market Value (FMV) of common stock, set by a reasonable valuation method; an independent appraisal is one safe harbor, and getting it wrong can trigger ordinary income tax plus a `20%` additional federal tax and interest. Qualified Small Business Stock (QSBS, IRC Section 1202) acquired through July 4, 2025 needs a hold of more than 5 years for its gain exclusion, while stock acquired later qualifies for `50%`, `75%` or `100%` after 3, 4 or 5 years. Eligible gain per issuer is capped at the greater of `10x` adjusted basis or a dollar limit (`$10M` for earlier acquisitions, `$15M` for later ones, indexed after 2026). A timely 83(b) election on substantially nonvested shares taxes any spread at transfer and starts the holding period just after it.",
     voiceLineage: {
       primaryVoice: "Brad Feld · Startup Equity & Governance",
       voiceId: "damodaran-buffett",
       traditionNote: "Captures practical startup equity hygiene where a missed 30-day filing or disqualifying stock buyback quietly destroys millions in after-tax founder and employee wealth."
     },
     typicalValues: [
-      "409A valuations expire every `12 months` or immediately upon a material financing event (priced round, credible M&A term sheet).",
-      "83(b) election deadline is a strict, non-extendable `30 calendar days` from grant/early-exercise date — zero IRS exceptions.",
-      "QSBS (Section 1202) core gates: domestic C-corp, aggregate gross assets `<= $50M` immediately before and after issuance, active business test (`>= 80%` assets), `5-year` holding period."
+      "Refresh a 409A valuation after `12 months` or sooner if new information could materially affect stock value.",
+      "File an 83(b) election within `30 calendar days` after transfer of substantially nonvested property. Weekend and legal-holiday deadlines roll to the next business day.",
+      "QSBS requires original-issue domestic C-corp stock and `>= 80%` active business assets by value. Gross assets throughout the pre-issue period and immediately after issuance must be `<= $50M` for issues through July 4, 2025 or `<= $75M` for later issues, indexed after 2026."
     ],
     implementationNotes: [
-      "Obtain an independent third-party 409A valuation before issuing any options and refresh it after every priced equity financing or annually.",
+      "Consider an independent appraisal for the 409A safe harbor. Refresh it annually or sooner when material valuation information changes.",
       "Verify that option grants are formally approved by the board before the employee's grant date and never backdated after a financing term sheet arrives.",
       "Check QSBS disqualifying redemptions before executing founder secondary buybacks — redeeming >5% of stock inside the ±1–2 year statutory window can taint QSBS status.",
-      "Note that stock options do NOT start the 5-year QSBS holding clock until actually exercised into shares (early exercise + 83(b) starts it immediately)."
+      "Unexercised options earn no QSBS holding time. For substantially nonvested shares received on early exercise, a timely 83(b) election starts the clock just after transfer."
     ],
     antiPatterns: [
-      "Granting options using a stale 409A valuation after signing a priced Series A term sheet, triggering 409A penalty tax.",
-      "Missing the 30-day 83(b) election window on restricted founder stock or early-exercised options, creating massive ordinary income tax at every vesting cliff.",
-      "Assuming unexercised ISOs or convertible SAFEs already accrue the 5-year QSBS holding period.",
+      "Granting options below current common-stock FMV using a stale 409A valuation after a material Series A term sheet, risking additional tax.",
+      "Missing the 30-day 83(b) window after transfer of substantially nonvested founder or early-exercise shares, risking ordinary income tax as they vest.",
+      "Assuming unexercised ISOs or convertible SAFEs already accrue QSBS holding time.",
       "Running a company-funded tender/redemption right before a financing without checking Section 1202(c)(3) anti-churning redemption limits."
     ],
     triggerPhrases: [
@@ -1636,37 +1636,37 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["cap-table-post-money-safe-dilution", "liquidation-preference-waterfall", "pro-rata-rights-option-pool-shuffle"],
     relatedTerms: ["tax-loss-harvesting-wash-sale-rule", "asset-location-tax-drag-optimization", "enterprise-value-vs-equity-value", "vc-fund-tvpi-dpi-rvpi-moic"],
-    promptRule: "Issue options strictly on a current independent 409A valuation, file 83(b) elections within 30 days of stock issuance, and verify Section 1202 gross-asset and redemption gates for QSBS.",
+    promptRule: "Set strikes from a current, reasonable FMV, file any 83(b) election within 30 days of a nonvested stock transfer, and check QSBS dates, gross assets and redemptions.",
     promptAvoid: "issuing options off stale 409As after a term sheet, missing the 30-day 83(b) window, or assuming unexercised options accrue QSBS holding time.",
     demoConfig: {
       archetype: "schema-contract-validator",
       caption: "Compliance schema for startup equity grants, 409A safe harbor, 83(b) elections, and QSBS Section 1202 eligibility.",
       baselineSchema: [
-        { field: "four_zero_nine_a_current", type: "boolean", required: true, constraint: "Independent FMV <= 12 mo old & no newer term sheet" },
+        { field: "four_zero_nine_a_current", type: "boolean", required: true, constraint: "Reasonable FMV valuation <= 12 months old reflecting material updates" },
         { field: "strike_price_ge_fmv", type: "boolean", required: true, constraint: "Option strike >= 409A common FMV" },
-        { field: "election_83b_days", type: "integer", required: true, constraint: "Filed <= 30 calendar days post-issuance/exercise" },
-        { field: "qsbs_gross_assets_m", type: "number", required: true, constraint: "C-corp gross assets <= $50M right after issuance" },
-        { field: "qsbs_stock_holding_yrs", type: "number", required: true, constraint: ">= 5 years held as issued shares (not unexercised options)" }
+        { field: "election_83b_days", type: "integer", required: true, constraint: "Filed within 30 days after nonvested property transfer, subject to weekend/holiday relief" },
+        { field: "qsbs_gross_assets_m", type: "number", required: true, constraint: "Gross assets before and immediately after issue <= $50M through July 4, 2025 or $75M thereafter, indexed after 2026" },
+        { field: "qsbs_stock_holding_yrs", type: "number", required: true, constraint: "Shares acquired through July 4, 2025: > 5 years. Later: 3/4/5 years for 50%/75%/100% exclusion." }
       ],
       mutations: [
         {
           id: "clean-early-exercise",
           label: "Early-exercised C-corp shares at seed",
-          diffSummary: "Current 409A ($0.40), strike = $0.40, 83(b) filed Day 9, gross assets $8M, shares held 5.5 years.",
+          diffSummary: "2020 exercise, current independent appraisal ($0.40), strike = $0.40, 83(b) filed Day 9 after transfer, gross assets $8M, shares held 5.5 years.",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "409A safe harbor intact; up to $10M (or 10x basis) federal capital gain excluded under Section 1202."
+          downstreamImpact: "409A appraisal safe harbor intact. For these 2020 shares, eligible gain up to the greater of $10M or 10x adjusted basis may be excluded."
         },
         {
           id: "stale-409a-after-term-sheet",
           label: "Options granted on pre-Series-A 409A after signing",
-          diffSummary: "Board approves options at old $0.40 409A two weeks after signing a $4.00/sh Series A term sheet.",
+          diffSummary: "Board grants $0.40 options two weeks after signing a material $4.00/sh Series A term sheet. Updated common FMV exceeds $0.40.",
           severity: "breaking",
           failingChecks: [
             "four_zero_nine_a_current: invalidated by material Series A financing term sheet",
-            "strike_price_ge_fmv: $0.40 strike sits far below post-term-sheet common FMV"
+            "strike_price_ge_fmv: $0.40 strike is below updated common FMV"
           ],
-          downstreamImpact: "Triggers IRC 409A immediate income tax plus 20% federal penalty on vesting and requires costly option repricing."
+          downstreamImpact: "Loses the stock-option exemption. A 409A violation can trigger income tax on vested amounts, 20% additional federal tax and interest."
         },
         {
           id: "unexercised-qsbs-miss",
@@ -2077,7 +2077,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     aka: ["TLH", "IRC Section 1091 wash sale", "tax lot SpecID", "substantially identical security"],
     domain: "financial-analysis-investing",
     short: "Realizes capital losses to offset gains while replacing exposure without triggering the 61-day IRS wash-sale disallowance.",
-    definition: "Tax-Loss Harvesting (TLH) sells specific depreciated tax lots in a taxable brokerage account to realize capital losses that offset realized capital gains (dollar-for-dollar, short-term first) plus up to `$3,000` of ordinary income per year, with unused losses carrying forward indefinitely. To keep market exposure intact without running afoul of IRC Section 1091, proceeds are reinvested immediately into a correlated but not substantially identical replacement asset — never the same CUSIP or identical-index fund within the 61-day window (`30 days before through 30 days after` the sale date). Crucially, the wash-sale rule spans ALL accounts controlled by the investor and spouse, including IRAs, where an IRA repurchase permanently destroys the disallowed loss instead of merely deferring basis.",
+    definition: "Tax-Loss Harvesting (TLH) sells specific depreciated tax lots in a taxable brokerage account to realize capital losses, which net within short-term and long-term gains first and then against each other. Net losses offset up to `$3,000` of ordinary income a year (`$1,500` if married filing separately), and the rest carries forward indefinitely. To keep market exposure without breaking IRC Section 1091, proceeds go straight into a correlated but not substantially identical replacement, never the same CUSIP or identical-index fund within the 61-day window (`30 days before through 30 days after` the sale date). Crucially, the wash-sale rule spans ALL accounts controlled by the investor and spouse, including IRAs, where an IRA repurchase permanently destroys the disallowed loss instead of merely deferring basis.",
     voiceLineage: {
       primaryVoice: "Cliff Asness · Tax-Aware Quantitative Investing",
       voiceId: "bogle-fama-portfolio",
@@ -2110,14 +2110,14 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["direct-indexing-custom-benchmarks", "asset-location-tax-drag-optimization", "portfolio-rebalancing-drift-bands"],
     relatedTerms: ["fama-french-factor-investing", "sequence-of-returns-drawdown-risk", "four-zero-nine-a-strike-price-qsbs", "capital-allocation-buybacks-dividends"],
-    promptRule: "Harvest depreciated SpecID lots only after clearing the full 61-day wash-sale window across all household and IRA accounts, disable taxable DRIP, and immediately buy a distinct-index proxy.",
+    promptRule: "Harvest depreciated SpecID lots only if no household or IRA account buys a substantially identical security from 30 days before to 30 days after the sale. Disable taxable DRIP and buy a distinct-index proxy.",
     promptAvoid: "sitting in cash for 31 days, triggering permanent IRA wash sales, or leaving DRIP enabled on actively harvested taxable holdings.",
     demoConfig: {
       archetype: "schema-contract-validator",
       caption: "Pre-trade compliance contract for Tax-Loss Harvesting. Catches cross-account IRA wash sales, active DRIP collisions, and cash-drag errors before order routing.",
       baselineSchema: [
         { field: "lot_method", type: "enum", required: true, constraint: "SpecID targeting depreciated lots only" },
-        { field: "wash_window_61d_clear", type: "boolean", required: true, constraint: "Zero buys of identical security across taxable + spouse + IRA in ±30d" },
+        { field: "wash_window_61d_clear", type: "boolean", required: true, constraint: "Zero buys of substantially identical securities across taxable + spouse + IRA in ±30d" },
         { field: "replacement_distinct_index", type: "boolean", required: true, constraint: "Correlated proxy tracking a distinct benchmark index" },
         { field: "drip_disabled_taxable", type: "boolean", required: true, constraint: "Auto-dividend reinvestment off to avoid accidental micro-buys" },
         { field: "immediate_reinvestment", type: "boolean", required: true, constraint: "Same-day swap to prevent 31-day cash drag" }
@@ -2129,7 +2129,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
           diffSummary: "Harvests -$18,400 short-term loss lot; ±30d clean across all household & IRA accounts; DRIP off; reinvested same second into distinct total-market index.",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "Captures ~$6,800 immediate federal tax offset while preserving 0.99 market beta correlation."
+          downstreamImpact: "Saves ~$6,800 in federal tax if the full loss offsets short-term gains taxed at 37%, while preserving 0.99 market beta correlation."
         },
         {
           id: "ira-wash-sale-trap",
@@ -2161,7 +2161,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     aka: ["tax-efficient fund placement", "taxable vs Traditional vs Roth placement", "tax-adjusted asset allocation", "after-tax rebalancing"],
     domain: "financial-analysis-investing",
     short: "Places tax-inefficient income assets in tax-deferred shelters and tax-efficient equities in taxable or Roth accounts.",
-    definition: "Asset allocation decides WHAT mix of equities, bonds, and alternatives to hold across your entire household portfolio, while Asset Location decides WHERE each asset sits across Taxable, Traditional Tax-Deferred (401k/IRA), and Tax-Free (Roth) accounts to minimize lifetime tax drag. Tax-inefficient assets that throw off ordinary-income distributions (corporate bonds, REITs, high-turnover active/factor funds) belong inside Traditional tax-deferred accounts, whereas tax-efficient broad equity ETFs fit well in Taxable accounts (benefiting from qualified dividends, foreign tax credits, and loss harvesting) and highest-expected-growth assets maximize compounding inside Roth accounts. Importantly, allocation weights must be evaluated on an after-tax basis because `$100k` in a Traditional IRA carries an embedded future tax liability unlike `$100k` in Roth.",
+    definition: "Asset allocation decides WHAT mix of equities, bonds, and alternatives to hold across your entire household portfolio, while Asset Location decides WHERE each asset sits across Taxable, Traditional Tax-Deferred (401k/IRA), and Tax-Free (Roth) accounts to minimize lifetime tax drag. Tax-inefficient assets that throw off ordinary-income distributions (corporate bonds, REITs, high-turnover active/factor funds) often fit inside Traditional tax-deferred accounts, whereas tax-efficient broad equity ETFs fit well in Taxable accounts (benefiting from qualified dividends, foreign tax credits, and loss harvesting) and higher-growth assets can benefit from tax-free compounding inside Roth accounts. Importantly, allocation weights must be evaluated on an after-tax basis because `$100k` in a Traditional IRA carries an embedded future tax liability unlike `$100k` in Roth.",
     voiceLineage: {
       primaryVoice: "John Bogle · Low-Cost Index Investing",
       secondaryVoice: "William Bernstein · After-Tax Asset Allocation",
@@ -2169,7 +2169,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       traditionNote: "Extends Bogle's relentless focus on keeping what you earn by treating annual tax drag with the same rigor as fund expense ratios."
     },
     typicalValues: [
-      "Estimated lifetime asset-location alpha: `+0.15% to +0.50%` per year net after tax, completely risk-free when implemented cleanly.",
+      "Asset-location gains can be negative versus another placement. Results depend on returns, future tax rates, withdrawal timing and account balances.",
       "Tax drag ordering (highest to lowest): Taxable Bonds / REITs / High-Turnover Active > High-Dividend Value > Broad US/Intl Index ETFs > Municipal Bonds.",
       "After-tax dollar equivalence: `$100k` Traditional IRA at `25%` future tax rate equals `$75k` of true after-tax purchasing power (vs `$100k` Roth)."
     ],
@@ -2199,9 +2199,9 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     promptAvoid: "mirroring identical stock/bond splits in every account or placing tax-exempt municipal bonds inside tax-deferred retirement accounts.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Routing the exact same $1M 70/30 portfolio across Taxable, Traditional IRA, and Roth accounts. Tax-optimal placement eliminates ordinary-income bond drag without changing risk.",
+      caption: "Routing the exact same $1M 70/30 portfolio across Taxable, Traditional IRA, and Roth accounts. Sheltering bonds can reduce current tax drag. Check after-tax risk and future withdrawal taxes.",
       nodes: [
-        { id: "target", label: "Unified 70/30 Risk Target", layer: "Policy" },
+        { id: "target", label: "Nominal 70/30 Stock/Bond Mix", layer: "Policy" },
         { id: "taxable", label: "Taxable Brokerage ($450k)", layer: "Taxable" },
         { id: "trad", label: "Traditional 401k/IRA ($350k)", layer: "Tax-Deferred" },
         { id: "roth", label: "Roth IRA ($200k)", layer: "Tax-Free" },
@@ -2218,17 +2218,17 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       scenarios: [
         {
           id: "optimal-location",
-          label: "Tax-Optimal Asset Location",
+          label: "Tax-Efficient Placement Example",
           nodeStates: { target: "healthy", taxable: "healthy", trad: "healthy", roth: "healthy", drag: "healthy" },
-          summaryMetric: { label: "Annual Tax Drag", value: "0.14% (+34 bps saved/yr)" },
+          summaryMetric: { label: "Annual Tax Drag", value: "0.14% (34 bps saved/yr in this example)" },
           explanation: "Taxable holds broad low-turnover Equity ETFs ($450k); Traditional shields all $300k Corporate Bonds/REITs + $50k Equities; Roth compounds $200k highest-growth Equities tax-free."
         },
         {
           id: "naive-mirror",
           label: "Naive 70/30 Mirrored in Every Account",
           nodeStates: { target: "healthy", taxable: "failed", trad: "degraded", roth: "degraded", drag: "failed" },
-          summaryMetric: { label: "Annual Tax Drag", value: "0.48% ($3,400 annual tax leak)" },
-          explanation: "Taxable holds $135k of corporate bonds/REITs taxed at 37% ordinary income while Roth wastes $60k of permanent tax-free compounding space on low-yield bonds."
+          summaryMetric: { label: "Annual Tax Drag", value: "0.48% ($4,800 a year, $3,400 more than the efficient example)" },
+          explanation: "Taxable holds $135k of corporate bonds/REITs taxed at 37% ordinary income while Roth holds $60k of low-yield bonds instead of equities."
         }
       ]
     }
@@ -2249,7 +2249,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "5-Factor regression: `R_p - R_f = α + β_mkt(Mkt-Rf) + s·SMB + h·HML + r·RMW + c·CMA + ε`.",
       "Historical long-run annualized premia (gross, U.S./global): Value `~2%–4%`, Profitability `~2%–3%`, Momentum `~4%–6%`, all with wide `5–10` year drawdowns.",
-      "Require `t-stat > 2.0` (and out-of-sample persistence across geographies/asset classes) before trusting a claimed new factor in the factor zoo."
+      "Require `t-stat > 3.0` (and out-of-sample persistence across geographies/asset classes) before trusting a claimed new factor in the factor zoo."
     ],
     implementationNotes: [
       "Run multi-factor return attribution on any active fund before paying `> 50 bps` fees — verify whether positive excess return survives after controlling for Beta, Size, Value, Quality, and Momentum.",
@@ -2332,7 +2332,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "Rebalancing frequency sweet spot: annual calendar or `5%` threshold bands outperform monthly rebalancing net of taxes and momentum capture."
     ],
     implementationNotes: [
-      "Direct new contributions, dividends, and withdrawals first toward the most underweight asset class (cash-flow rebalancing) before executing taxable sales.",
+      "Direct contributions and dividends toward underweight assets. Fund withdrawals from overweight assets first, subject to taxes and liquidity.",
       "Execute necessary sell-to-rebalance trades inside tax-advantaged accounts (401k/IRA) whenever possible to avoid capital gains.",
       "When selling inside taxable accounts, pick specific lots with the highest cost basis (or harvested losses) and rebalance only back to the band edge rather than all the way to target.",
       "Automate drift monitoring daily or bi-weekly with `±5%` bands so sharp intra-year crashes (like March 2020) trigger disciplined buying automatically."

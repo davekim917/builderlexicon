@@ -1122,27 +1122,27 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     term: "Feature Store & Point-in-Time Correctness",
     aka: ["point-in-time feature retrieval", "as-of feature join", "offline-online feature store", "time-travel features"],
     domain: "machine-learning-deep-learning",
-    short: "Training rows must use feature values as they were at prediction time; a feature store's as-of join enforces it.",
-    definition: "A feature store keeps feature values with the timestamp at which each became valid, serving the latest values online and historical values offline for training. Point-in-time correctness means every training example joins the most recent feature value at or before its own prediction timestamp, never a later snapshot, which would leak the outcome into the inputs. A time-to-live on features should match what the online store would have served, so stale values become missing in training exactly as they would in production.",
+    short: "Training rows must use feature versions valid and available at prediction time. An as-of join must check both.",
+    definition: "A feature store keeps feature values with timestamps for when each version became valid and available, serving the latest values online and historical values offline for training. Point-in-time correctness means every training example joins the most recent valid feature value available at its prediction timestamp, excluding later publications and revisions that would leak future information. A time-to-live on features should match what the online store would have served, so stale values become missing in training exactly as they would in production.",
     voiceLineage: {
       primaryVoice: "Chip Huyen · ML Systems",
       voiceId: "huyen-husain-yan-liu",
       traditionNote: "Comes from ML platform engineering, where shared offline and online feature stores were built so that training sets are reconstructed with time-travel joins that match what serving could actually have seen."
     },
     typicalValues: [
-      "Join condition: `feature_ts <= label_ts`, taking the latest such row per entity and label timestamp",
+      "Require `feature_ts <= prediction_ts AND available_ts <= prediction_ts`. Per entity and prediction timestamp, take the latest feature time, then its latest eligible revision",
       "Set a feature TTL equal to the online store's expiry (for example 30 days) and null older values in training",
-      "Snowflake `ASOF JOIN ... MATCH_CONDITION(l.label_ts >= f.feature_ts)` or Feast `get_historical_features` implement the as-of join"
+      "For immediately available, unrevised snapshots, use Snowflake `ASOF JOIN ... MATCH_CONDITION(l.prediction_ts >= f.feature_ts) ON l.customer_id = f.customer_id` or Feast `get_historical_features`"
     ],
     implementationNotes: [
-      "Store every feature row with entity key, `feature_ts` and creation time, and never overwrite history in place.",
-      "Build training sets from a label table of (entity, label_ts) with an as-of join, not a join on the current feature table.",
+      "Store each version with its entity key, `feature_ts` and actual serving availability time `available_ts`. Never overwrite history in place.",
+      "Build training sets from (entity, prediction_ts, label) with an as-of join. Keep the prediction time separate from the outcome time.",
       "Apply the online TTL in the offline join so stale features are missing in training as they would be at serving time.",
-      "Add a test asserting `max(feature_ts) <= label_ts` for every training row."
+      "Test that every joined version satisfies `feature_ts <= prediction_ts AND available_ts <= prediction_ts`."
     ],
     antiPatterns: [
       "Joining labels to the current customer feature table, so every row sees values computed after the outcome.",
-      "Using `feature_ts < label_ts + 1 day` to be safe and pulling in same-day post-outcome events.",
+      "Using `feature_ts < prediction_ts + 1 day` and pulling in same-day events after prediction.",
       "Backfilling features with today's code and today's dimension values for historical timestamps.",
       "Serving a value older than the TTL online while training assumed it would be missing."
     ],
@@ -1156,11 +1156,11 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["asof-join", "data-leakage", "bi-temporal-modeling"],
     relatedTerms: ["time-travel-snapshots", "scd-type-2", "lag-and-rolling-features", "late-arriving-data"],
-    promptRule: "Build training sets with an as-of join on feature_ts <= label_ts per entity and apply the online TTL so stale features are null.",
-    promptAvoid: "joins to current feature tables or snapshots taken after the label timestamp.",
+    promptRule: "Join each entity to the latest feature version valid and available by prediction time. Apply the online TTL so stale features are null.",
+    promptAvoid: "joins to current feature tables or versions published or revised after prediction time.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Four churn labels joined to feature snapshots. The latest-snapshot join uses a post-outcome value on all 4 rows; the as-of join uses only past snapshots; adding the 30-day TTL nulls C3's 40-day-old feature as the online store would.",
+      caption: "Here label_ts is prediction time. Snapshots are available at feature_ts and never revised. The latest join leaks on all 4 rows. The as-of join avoids leakage. The 30-day TTL nulls C3's 40-day-old feature.",
       leftTable: {
         name: "label_events",
         columns: ["customer_id", "label_ts", "churned_next_30d"],
@@ -1203,7 +1203,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
         {
           id: "as-of",
           label: "Point-in-time (as-of) join",
-          sqlSnippet: "SELECT l.customer_id, l.label_ts, f.feature_ts, f.orders_90d, l.churned_next_30d\nFROM label_events l\nJOIN customer_features f ON f.customer_id = l.customer_id\n AND f.feature_ts <= l.label_ts\nQUALIFY ROW_NUMBER() OVER (PARTITION BY l.customer_id, l.label_ts ORDER BY f.feature_ts DESC) = 1\nORDER BY l.customer_id, l.label_ts;",
+          sqlSnippet: "SELECT l.customer_id, l.label_ts, f.feature_ts, f.orders_90d, l.churned_next_30d\nFROM label_events l\nLEFT JOIN customer_features f ON f.customer_id = l.customer_id\n AND f.feature_ts <= l.label_ts\nQUALIFY ROW_NUMBER() OVER (PARTITION BY l.customer_id, l.label_ts ORDER BY f.feature_ts DESC) = 1\nORDER BY l.customer_id, l.label_ts;",
           outputColumns: ["customer_id", "label_ts", "feature_ts", "orders_90d", "churned_next_30d"],
           outputRows: [
             ["C1", "2026-03-01", "2026-02-15", 4, 0],

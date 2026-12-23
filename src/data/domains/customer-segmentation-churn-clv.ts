@@ -587,17 +587,17 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   {
     slug: "bg-nbd-buy-til-you-die",
     term: "BG/NBD (Buy 'Til You Die) Non-Contractual CLV",
-    aka: ["BG/NBD", "beta-geometric negative binomial", "buy till you die model", "BTYD", "pareto-nbd"],
+    aka: ["BG/NBD", "beta-geometric negative binomial", "buy till you die model", "BTYD", "BetaGeoModel"],
     domain: "customer-segmentation-churn-clv",
     short: "Model repeat buying as Poisson purchases plus a silent dropout chance after each purchase, then project future orders.",
-    definition: "BG/NBD models a non-contractual customer as buying at a personal Poisson rate while alive and, immediately after each purchase, dying with a personal probability p that is never observed directly. Purchase rates follow a gamma distribution and dropout probabilities a beta distribution across customers, so four parameters fitted on each customer's frequency, recency and age (x, t_x, T) yield expected future transactions and P(alive) per customer. Paired with a spend model it produces a forward-looking CLV without needing a churn label.",
+    definition: "BG/NBD models a non-contractual customer as buying at a personal Poisson rate while alive and, immediately after each repeat purchase, dying with a personal probability p that is never observed directly. Purchase rates follow a gamma distribution and dropout probabilities a beta distribution across customers, so four parameters fitted on each customer's frequency, recency and age (x, t_x, T) yield expected future transactions and P(alive) per customer. Paired with a spend model it produces a forward-looking CLV without needing a churn label.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Probabilistic CLV",
       voiceId: "peter-fader",
       traditionNote: "Comes from stochastic models of buyer behavior that treat purchasing and silent defection as two latent random processes, trading the Pareto/NBD continuous-dropout assumption for a simpler dropout-after-purchase story that fits from summary statistics."
     },
     typicalValues: [
-      "Inputs per customer: x = repeat purchases, t_x = time of last purchase, T = age since first purchase",
+      "Inputs per customer: x = repeat purchases, t_x = time from first to last purchase, T = time from first purchase to the end of observation",
       "Calibrate on one window, validate expected vs actual repeat purchases on a holdout window",
       "Customers with x = 0 have P(alive) = 1 by construction (dropout only follows a purchase)",
       "Fit on the same time unit (weeks or days) used for t_x and T"
@@ -606,7 +606,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "Build the RFM summary table from orders with the first purchase removed from the repeat count (using `pymc_marketing.clv.rfm_summary` or equivalent SQL; note that the older `lifetimes` library is archived and unmaintained).",
       "Fit `pymc_marketing.clv.BetaGeoModel` (recommended over the archived `lifetimes` `BetaGeoFitter`) and inspect posterior r, α, a, b for convergence and degenerate values.",
       "Plot expected vs observed repeat purchases by frequency bucket on a holdout period before trusting the forecast.",
-      "Score `conditional_expected_number_of_purchases_up_to_time(t, x, t_x, T)` and `conditional_probability_alive` per customer.",
+      "Score each customer with `model.expected_purchases(future_t=t)` and `model.expected_probability_alive()`.",
       "Combine with a Gamma-Gamma spend model and a discount rate to turn expected transactions into CLV."
     ],
     antiPatterns: [
@@ -778,13 +778,13 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Customers with zero repeat purchases score P(alive) = 1 under BG/NBD; treat that as unknown, not engaged",
-      "Score on the same calendar cut-off date for everyone (common T)",
+      "Use one calendar cut-off date. T is the time from each customer's first purchase to that date",
       "Common win-back trigger: P(alive) falls below about 0.5 while expected spend stays high"
     ],
     implementationNotes: [
       "Fit BG/NBD or Pareto/NBD on (x, t_x, T) and score `conditional_probability_alive(x, t_x, T)` per customer.",
       "Plot P(alive) against days since last order for a few frequency buckets to confirm frequent buyers decline faster.",
-      "Rank win-back targets by P(alive) × expected future value, not by P(alive) alone.",
+      "Rank win-back targets by expected future value, not by P(alive) alone. Multiply that value by P(alive) only if the forecast assumes the customer is active today.",
       "Rescore on a fixed cadence and store the score with its as-of date so history is reproducible."
     ],
     antiPatterns: [
@@ -1471,24 +1471,24 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     term: "Expansion, Contraction & Net New MRR",
     aka: ["MRR bridge", "MRR movements", "net new MRR", "SaaS quick ratio"],
     domain: "customer-segmentation-churn-clv",
-    short: "Split MRR change into new, expansion, contraction and churned components so growth quality is visible.",
-    definition: "Net new MRR is the month's change in monthly recurring revenue, decomposed into new MRR from new customers, expansion from existing customers paying more, contraction from downgrades and churned MRR from cancellations. Gross revenue retention uses only churn and contraction on the starting book, while net revenue retention adds expansion, so a business can show strong net retention while losing many customers. The SaaS quick ratio, (new + expansion) ÷ (contraction + churn), summarizes how efficiently the business replaces lost revenue.",
+    short: "Split MRR change into new, reactivation, expansion, contraction and churned components so growth quality is visible.",
+    definition: "Net new MRR is the month's change in monthly recurring revenue, decomposed into new MRR from new customers, reactivation from returning customers, expansion from existing customers paying more, contraction from downgrades and churned MRR from cancellations. Gross revenue retention uses only churn and contraction on the starting book, while net revenue retention adds expansion, so a business can show strong net retention while losing many customers. The SaaS quick ratio, (new + reactivation + expansion) ÷ (contraction + churn), summarizes how efficiently the business replaces lost revenue.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · SaaS Economics",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Follows SaaS growth accounting, which treats recurring revenue as a stock moved by four flows, so each flow can be owned, forecast and diagnosed instead of reading one net change."
     },
     typicalValues: [
-      "Ending MRR = starting MRR + new + expansion − contraction − churned",
+      "Ending MRR = starting MRR + new + reactivation + expansion − contraction − churned",
       "GRR = (start − churn − contraction) ÷ start, capped at 100%; NRR adds expansion",
       "Quick ratio above about 4 is often cited as efficient growth; near 1 means losses cancel gains",
       "Classify movements per customer per month from MRR snapshots, not from invoice totals"
     ],
     implementationNotes: [
       "Snapshot MRR per customer at month end and compare with the prior snapshot using a full outer join on `customer_id`.",
-      "Label each customer's delta: new (no prior MRR), churned (no current MRR), expansion (up), contraction (down), with reactivations as their own bucket.",
+      "Label each customer's delta as new (first paid month), reactivated (back after churn), churned (no current MRR), expansion (up) or contraction (down).",
       "Normalize annual and multi-month contracts to monthly before differencing.",
-      "Check that the four movements sum exactly to the change in total MRR each month."
+      "Check that all signed movements sum exactly to the change in total MRR each month."
     ],
     antiPatterns: [
       "Netting expansion against churn inside one account list, hiding how many customers left.",
@@ -1506,7 +1506,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["logo-vs-net-dollar-retention", "semi-additive-facts"],
     relatedTerms: ["cohort-retention", "periodic-snapshot-fact", "metric-registry", "simpsons-paradox"],
-    promptRule: "Decompose MRR change into new, expansion, contraction and churn from per-customer snapshots that reconcile to the total.",
+    promptRule: "Decompose MRR change into new, reactivation, expansion, contraction and churn from per-customer snapshots that reconcile to the total.",
     promptAvoid: "net MRR change alone and one-off expansion treated as recurring.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
@@ -2330,7 +2330,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     aka: ["gross revenue retention", "GRR vs NRR", "capped revenue retention", "gross vs net retention"],
     domain: "customer-segmentation-churn-clv",
     short: "Report GRR, capped at 100% per account, beside NRR so whale expansion can't hide churn.",
-    definition: "Gross revenue retention measures how much of a fixed starting book's recurring revenue survives churn and contraction, with each account capped at its starting amount so expansion can never offset losses. Net revenue retention adds expansion back, so a handful of fast-growing accounts can push NRR above 110% while a quarter of the starting revenue walks out. Reporting the two side by side, with GRR bounded at 100%, separates how leaky the base is from how much the survivors grow.",
+    definition: "Gross revenue retention measures how much of a fixed starting book's recurring revenue survives churn and contraction, with each account capped at its starting amount so expansion cannot offset losses in other accounts. Net revenue retention adds expansion back, so a handful of fast-growing accounts can push NRR above 110% while a quarter of the starting revenue walks out. Reporting the two side by side, with GRR bounded at 100%, separates how leaky the base is from how much the survivors grow.",
     voiceLineage: {
       primaryVoice: "Peter Fader · SaaS & Billing Mechanics",
       voiceId: "peter-fader",
@@ -2343,7 +2343,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Freeze the starting book at T0 and exclude every account acquired after it from numerator and denominator.",
-      "Cap each account at its starting ARR with `LEAST(end_arr, start_arr)` before summing for GRR.",
+      "Left-join ending ARR onto the starting book and sum `LEAST(COALESCE(end_arr, 0), start_arr)` for GRR, so churned accounts count as zero.",
       "Report the top-5 accounts' share of expansion next to NRR so concentration is visible.",
       "Use annual T0-to-T+12 cohorts, not an average of monthly NRR figures."
     ],
@@ -2351,7 +2351,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "Reporting NRR alone when a few accounts drive most expansion.",
       "Netting expansion against churn at portfolio level so GRR exceeds 100%.",
       "Including new logos' revenue in the ending ARR.",
-      "Netting a product-A downgrade against product-B expansion in the same account, which hides contraction from GRR."
+      "Using account-level GRR to measure product losses. Cap each account-product pair separately for product-level GRR."
     ],
     triggerPhrases: [
       "nrr looks great but we keep losing customers",

@@ -316,7 +316,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "`dbt snapshot` with the timestamp strategy when `updated_at` is reliable"
     ],
     implementationNotes: [
-      "Join facts with `f.event_at >= d.valid_from AND f.event_at < d.valid_to` — never on the natural key alone.",
+      "Join facts with `f.customer_id = d.customer_id AND f.event_at >= d.valid_from AND (d.valid_to IS NULL OR f.event_at < d.valid_to)`.",
       "Use half-open intervals with a far-future sentinel or NULL + is_current flag.",
       "Build with dbt snapshot; prefer timestamp strategy over check strategy when updated_at is trustworthy."
     ],
@@ -347,7 +347,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "table-grain"
     ],
     relatedTerms: ["incremental-materialization", "data-leakage", "effective-date-gap-overlap"],
-    promptRule: "Model changing attributes as SCD2 with half-open [valid_from, valid_to) and join facts on the interval, not the key alone.",
+    promptRule: "Model changing attributes as SCD2. Join facts on the business key and half-open [valid_from, valid_to) interval, treating NULL ends as open.",
     promptAvoid: "key-only joins to history tables and inclusive BETWEEN boundaries.",
     demoConfig: {
       archetype: "sql-table-diff",
@@ -500,7 +500,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
         {
           id: "as-of",
           label: "As-of join (half-open)",
-          sqlSnippet: "SELECT f.order_id, d.region, f.revenue\nFROM fct_orders f\nJOIN dim_customer_scd2 d\n  ON d.customer_id = f.customer_id\n AND f.order_date >= d.valid_from\n AND f.order_date <  d.valid_to;",
+          sqlSnippet: "SELECT f.order_id, d.region, f.revenue\nFROM fct_orders f\nJOIN dim_customer_scd2 d\n  ON d.customer_id = f.customer_id\n AND f.order_date >= d.valid_from\n AND (d.valid_to IS NULL OR f.order_date < d.valid_to);",
           outputColumns: [
             "order_id",
             "region",
@@ -1479,8 +1479,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "Hash keys reproduce across rebuilds; sequences need a persisted key map to stay stable",
     ],
     implementationNotes: [
-      "Generate the key deterministically from source system plus natural key: `dbt_utils.generate_surrogate_key(['source', 'customer_id'])`.",
-      "Look the surrogate up from the dimension when loading the fact, and join downstream on it, never on natural keys.",
+      "Generate the key deterministically from source system plus natural key: `dbt_utils.generate_surrogate_key(['source', 'customer_id'])`. For Type 2 rows, add a stable version ID: `dbt_utils.generate_surrogate_key(['source', 'customer_id', 'version_id'])`.",
+      "When loading the fact, look up the surrogate (for Type 2, the version effective at the fact's timestamp). Join downstream on it, never on natural keys.",
       "Test `unique` on the surrogate and on (source, natural key) for current rows.",
       "Insert an unknown member (`customer_key = -1`) and coalesce failed lookups to it so inner joins never drop facts.",
     ],
@@ -1504,7 +1504,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     promptAvoid: "joining facts to dimensions on source ids that can collide, change or repeat across versions.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Web and POS both issue customer id 1001. Joining on the natural key fans each order across two customers; the surrogate key gives one dimension row per real customer.",
+      caption: "Web and POS both issue customer id 1001. Joining on the natural key fans each order across two customers; the surrogate key matches each order to one dimension row.",
       leftTable: {
         name: "dim_customer",
         columns: ["customer_key", "source", "customer_id", "name"],
@@ -2171,7 +2171,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Identify true business keys first; hub on the key the business uses, not a source system's surrogate id.",
-      "Load hubs with insert-only dedup: `INSERT INTO hub_customer SELECT … FROM stg_customer s WHERE NOT EXISTS (SELECT 1 FROM hub_customer h WHERE h.hk_customer = s.hk_customer)`.",
+      "In a subquery over staging, compute `ROW_NUMBER() OVER (PARTITION BY hk_customer ORDER BY load_dts) AS rn`. Insert rows `s` where `s.rn = 1 AND NOT EXISTS (SELECT 1 FROM hub_customer h WHERE h.hk_customer = s.hk_customer)`. Test hub key uniqueness.",
       "Compute `hashdiff` over the satellite's descriptive columns and insert a new row only when it changes from the latest one.",
       "Keep soft business rules out of the raw vault; apply them in business-vault tables or point-in-time (PIT) and bridge helpers.",
       "Serve consumers from star-schema marts or views built on PIT tables, never from raw hubs and satellites."
@@ -3106,7 +3106,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Four columns: `valid_from`, `valid_to`, `recorded_at`, `superseded_at`, all half-open",
-      "Open-ended ranges use a far-future sentinel such as `9999-12-31` or NULL",
+      "Open-ended ranges on both axes use the far-future sentinel `9999-12-31`",
       "Current knowledge: `superseded_at = '9999-12-31'`; as-known-on: `recorded_at <= :d AND :d < superseded_at`",
       "Corrections insert rows and close system time; nothing is updated in place except `superseded_at`"
     ],
@@ -3115,7 +3115,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "On correction, set `superseded_at = now()` on the old row and insert the corrected row with `recorded_at = now()`.",
       "Filter every read on both axes: valid time for the business date, system time for current or as-known knowledge.",
       "Expose two convenience views: `current_knowledge` and an as-known-on table function taking a date.",
-      "Reproduce past reports by pinning the system-time date to the report's run date."
+      "Record the exact system-time cutoff each report queried, and reuse it to reproduce the report."
     ],
     antiPatterns: [
       "Filtering on valid time only, so superseded and corrected rows both match and join results double.",
@@ -3497,8 +3497,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     term: "Outrigger Dimension",
     aka: ["outrigger", "secondary dimension reference", "dimension-to-dimension key"],
     domain: "data-modeling-architecture",
-    short: "A dimension that references another dimension; fine for a reused calendar or demographic table, harmful as a snowflake chain.",
-    definition: "An outrigger is a secondary dimension joined from a primary dimension rather than from the fact, such as a customer's first-purchase date pointing to the shared date dimension or a county key pointing to a yearly demographics table. It is justified when the secondary table is large, maintained on a different cadence, or already exists as a conformed dimension. Used routinely, it becomes snowflaking: every query pays extra joins for attributes that should simply be flattened into the primary dimension.",
+    short: "A dimension referenced by another dimension; fine for a reused calendar or demographic table, harmful as a snowflake chain.",
+    definition: "An outrigger is a secondary dimension referenced by a primary dimension, such as a customer's first-purchase date pointing to the shared date dimension or a county key pointing to a yearly demographics table. It is justified when the secondary table is large, maintained on a different cadence, or already exists as a conformed dimension. Used routinely, it becomes snowflaking: every query pays extra joins for attributes that should simply be flattened into the primary dimension.",
     voiceLineage: {
       primaryVoice: "Ralph Kimball · Dimensional Modeling",
       voiceId: "kimball-inmon-linstedt",
@@ -3508,7 +3508,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "Justified: date roles on a dimension (first_purchase_date_key) pointing at the shared dim_date",
       "Justified: a separately sourced table refreshed yearly (census demographics) with thousands of rows",
       "Not justified: brand, manufacturer and category chains that rarely change and are always queried together",
-      "Rule of thumb: at most one outrigger hop; never let the fact join to an outrigger directly"
+      "Rule of thumb: at most one outrigger hop. The fact can reference the same dimension directly for a role at its grain"
     ],
     implementationNotes: [
       "Flatten low-volatility descriptive chains (brand, category, department) directly into the primary dimension.",
@@ -3518,7 +3518,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     antiPatterns: [
       "Normalizing every product attribute into its own table, forcing four joins for a brand-by-department chart.",
-      "Joining the fact directly to the outrigger, bypassing the primary dimension and changing the grain.",
+      "Joining a fact to multiple outrigger rows for the same role, duplicating the fact in query results.",
       "Copying the full date dimension into the customer table instead of referencing the shared calendar."
     ],
     triggerPhrases: [
@@ -3531,7 +3531,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["snowflake-schema", "star-schema", "role-playing-dimension"],
     relatedTerms: ["conformed-dimension", "centipede-fact-table-antipattern", "fact-vs-dimension-table", "ragged-variable-depth-hierarchy"],
-    promptRule: "Flatten descriptive chains into the primary dimension; allow a single outrigger hop only to a conformed or independently maintained table.",
+    promptRule: "Flatten descriptive chains into the primary dimension; allow a single outrigger hop only to a conformed, large or independently maintained table.",
     promptAvoid: "snowflaking every attribute into its own lookup table.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
@@ -3549,7 +3549,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
               { label: "county_key → dim_county_demographics", value: "3,143 rows, refreshed yearly", badge: "outrigger", children: [{ label: "median_household_income", value: "71,200" }, { label: "urban_rural_code", value: "2" }] }
             ]
           },
-          reconciliationNote: "Both outriggers point at tables that are conformed or maintained on their own cadence, so referencing them beats copying them. The fact still joins only to dim_customer."
+          reconciliationNote: "Both outriggers point at tables that are conformed or maintained on their own cadence, so referencing them beats copying them. The fact reaches these customer attributes through dim_customer and can still carry its own date key to dim_date."
         },
         {
           id: "snowflake",
@@ -3562,7 +3562,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
               { label: "category_key → dim_category", value: "+1 join", badge: "snowflake", children: [{ label: "department_key → dim_department", value: "+1 join" }] }
             ]
           },
-          reconciliationNote: "A brand-by-department chart now needs five joins for attributes that change a few times a year. BI tools and agents routinely miss a hop or join through the wrong path."
+          reconciliationNote: "A brand-by-department chart now needs four joins (product, brand, category, department) for attributes that change a few times a year. BI tools and agents routinely miss a hop or join through the wrong path."
         },
         {
           id: "flattened",
@@ -4493,8 +4493,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     term: "Effective-Date Gap & Overlap Invariant",
     aka: ["half-open interval", "contiguous validity ranges", "SCD2 gap and overlap test", "valid_to equals next valid_from"],
     domain: "data-modeling-architecture",
-    short: "SCD2 versions must tile time with half-open [valid_from, valid_to) ranges: no gaps, no overlaps, exactly one current row.",
-    definition: "Every effective-dated table must satisfy one invariant: for each business key, version intervals are contiguous and non-overlapping, so any timestamp matches exactly one version. The reliable encoding is the half-open interval [valid_from, valid_to), where valid_to equals the next version's valid_from and the current row uses a far-future sentinel. Closed intervals with BETWEEN double-match boundary timestamps, while valid_to set to the next valid_from minus one day leaves intraday gaps that drop facts.",
+    short: "Use non-overlapping [valid_from, valid_to) ranges for single-valued histories. Allow gaps when coverage stops.",
+    definition: "For single-valued histories, each business key must have at most one version at any timestamp, which half-open intervals [valid_from, valid_to) make easy to enforce. When coverage is continuous, valid_to equals the next version's valid_from, and a far-future sentinel marks the open-ended row. When coverage can really stop, as with eligibility or employment, keep the gap instead of closing it. Closed intervals with BETWEEN double-match boundary timestamps, while valid_to set to the next valid_from minus one day leaves intraday gaps that drop facts.",
     voiceLineage: {
       primaryVoice: "Ralph Kimball · Dimensional Modeling",
       voiceId: "kimball-inmon-linstedt",
@@ -4502,13 +4502,13 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Join predicate: fact_ts >= valid_from AND fact_ts < valid_to (never BETWEEN)",
-      "valid_to = LEAD(valid_from) OVER (PARTITION BY key ORDER BY valid_from), current row = 9999-12-31",
-      "Tests: zero gaps, zero overlaps, exactly one is_current row per key"
+      "For continuous, ongoing coverage: valid_to = LEAD(valid_from, 1, TIMESTAMP '9999-12-31 00:00:00') OVER (PARTITION BY key ORDER BY valid_from)",
+      "Tests: zero overlaps per key. Require no gaps and one current row only for continuous, ongoing coverage"
     ],
     implementationNotes: [
-      "Derive valid_to with LEAD() over the business key rather than storing hand-computed end dates.",
+      "Derive valid_to with LEAD() only for continuous coverage. Otherwise keep the actual end dates.",
       "Use the same timestamp precision for valid_from, valid_to and fact event times.",
-      "Add data tests for gaps (valid_to <> next valid_from), overlaps (valid_to > next valid_from) and single current row.",
+      "Reject overlaps (valid_to > next valid_from). Check for gaps (valid_to < next valid_from) and one current row when the business requires them.",
       "Rebuild intervals for the affected key when a late correction is inserted between existing versions."
     ],
     antiPatterns: [
@@ -4526,11 +4526,11 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["scd-type-2", "unique-not-null-tests", "asof-join"],
     relatedTerms: ["scd-type-6-hybrid", "point-in-time-pit-table", "bi-temporal-modeling", "fanout-join"],
-    promptRule: "Encode versions as half-open [valid_from, valid_to) intervals derived with LEAD(), and test for gaps, overlaps and a single current row.",
+    promptRule: "Use half-open [valid_from, valid_to) intervals. Reject overlaps for single-valued histories. Require continuity and a current row only where guaranteed.",
     promptAvoid: "BETWEEN joins and minus-one-day end dates.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "A dim_customer Type 2 contract that guarantees every timestamp matches exactly one version. Toggle each change to see which interval checks fail and what breaks downstream.",
+      caption: "This dim_customer Type 2 contract requires continuous coverage from each customer's first version onward. Toggle each change to see which interval checks fail and what breaks downstream.",
       baselineSchema: [
         { field: "customer_sk", type: "INT64", required: true, constraint: "unique" },
         { field: "customer_id", type: "STRING", required: true, constraint: "business key" },
@@ -4542,10 +4542,10 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
         {
           id: "half-open-lead",
           label: "Derive valid_to with LEAD() (half-open)",
-          diffSummary: "valid_to = LEAD(valid_from) OVER (PARTITION BY customer_id ORDER BY valid_from); joins use >= valid_from AND < valid_to.",
+          diffSummary: "valid_to = LEAD(valid_from, 1, TIMESTAMP '9999-12-31 00:00:00') OVER (PARTITION BY customer_id ORDER BY valid_from). Joins use >= valid_from AND < valid_to.",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "Every fact timestamp matches exactly one version; boundary events attach to the new version."
+          downstreamImpact: "Every fact within the customer's covered history matches one version. Boundary events attach to the new version."
         },
         {
           id: "between-join",
@@ -4560,7 +4560,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
           label: "End versions at next valid_from minus 1 day",
           diffSummary: "valid_to = DATEADD(day, -1, next valid_from) on a TIMESTAMP column.",
           severity: "breaking",
-          failingChecks: ["contiguous_versions: 1-day gap after every change", "fact_join_coverage < 100%"],
+          failingChecks: ["contiguous_versions: 1-day gap before every change", "fact_join_coverage < 100%"],
           downstreamImpact: "Events after midnight on the final day of each version find no dimension row and drop from inner joins."
         },
         {

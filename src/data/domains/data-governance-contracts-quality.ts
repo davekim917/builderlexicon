@@ -1993,15 +1993,15 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "GDPR: respond without undue delay and within one month of the request, extendable by two further months for complex cases",
-      "Delta Lake keeps deleted rows in old files until `VACUUM` runs past the retention window (7 days by default); Iceberg needs `expire_snapshots`",
+      "Deleted rows stay in old data files until cleanup: Delta Lake needs `VACUUM` after retention (7 days by default), Iceberg needs `expire_snapshots`. Both may need a data-file rewrite first",
       "Snowflake Time Travel retention can run up to 90 days on higher editions, so dropped or deleted data stays recoverable until it expires"
     ],
     implementationNotes: [
       "Resolve the request to every internal key (user_id, email hash, device ids) through the identity graph before deleting anything.",
       "Use column-level lineage tagged with PII to list every table and destination holding those keys, and generate a delete or MERGE per table.",
-      "Rebuild or delete from SCD Type 2 and snapshot tables, then expire table snapshots (`VACUUM`, `expire_snapshots`) so the old files are physically removed.",
+      "Rebuild or delete from SCD Type 2 and snapshot tables. Rewrite live files that still contain deleted rows, then run `VACUUM` or `expire_snapshots` as retention allows.",
       "Send deletion calls to reverse-ETL and SaaS destinations, since syncs rarely propagate deletes on their own.",
-      "Record an erasure log entry per system (request id, keys, timestamp, method, documented exception) without storing the erased personal data itself."
+      "Record an erasure log entry per system (request id, timestamp, method, documented exception) without user ids, email hashes or device ids. Keep the restore suppression list separate and access-controlled."
     ],
     antiPatterns: [
       "Deleting the row in the application database and closing the ticket while the warehouse keeps the full CDC history.",
@@ -2103,7 +2103,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
             evidence: "healthy"
           },
           summaryMetric: { label: "Live systems still holding the person", value: "0 of 6" },
-          explanation: "Snapshots are expired after the deletes, and immutable backups are left to age out under a documented exception with the person on a suppression list applied at any restore."
+          explanation: "Affected files are rewritten as needed and old snapshots and files removed. Immutable backups age out under a documented exception with the suppression list applied at any restore."
         }
       ]
     }
@@ -3423,7 +3423,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     aka: ["parallel change", "expand contract pattern", "dual write column migration", "zero downtime column rename"],
     domain: "data-governance-contracts-quality",
     short: "Change a column safely: add the new one, dual-write, backfill, move readers, then drop the old.",
-    definition: "Expand-and-contract, also called parallel change, replaces one breaking schema change with a sequence of compatible ones. The producer first adds the new column, writes both old and new, backfills history and verifies parity; consumers then move to the new column one at a time, and the old column is dropped only when access history shows nobody reads it. Each step can be deployed and rolled back on its own, so no consumer ever sees a missing column or a half-converted value.",
+    definition: "Expand-and-contract, also called parallel change, replaces one breaking schema change with a sequence of compatible ones. The producer first adds the new column, writes both old and new, backfills history and verifies parity; consumers then move to the new column one at a time, and the old column is dropped only when access history shows nobody reads it. Each step before the final drop can be rolled back, in reverse order, so no consumer ever sees a missing column or a half-converted value.",
     voiceLineage: {
       primaryVoice: "Chad Sanderson · Contract Enforcement",
       voiceId: "chad-sanderson",
@@ -3431,13 +3431,13 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Deprecation window for the old column: 30–90 days is common for internal consumers, longer for external or partner feeds",
-      "Parity gate before readers move: old and new values agree on 100% of backfilled rows after the documented conversion",
+      "Parity gate before readers move: old and new values agree on every row after the documented conversion and rounding, including NULL handling",
       "Drop only after access history shows zero reads of the old column across a full reporting cycle, such as a month-end close"
     ],
     implementationNotes: [
       "Expand: add the new column as nullable with its own contract entry and mark the old one deprecated with a removal date.",
       "Dual-write both columns from the same code path, then backfill history in idempotent batches.",
-      "Run a parity query (`COUNT_IF(old * 100 <> new)` for a dollars-to-cents change) and block reader migration until it returns zero.",
+      "For a dollars-to-cents change where old values are exact decimals with no fractional cents, run `COALESCE(COUNT_IF(old * 100 IS DISTINCT FROM new), 0)`. Otherwise apply the documented conversion and rounding to `old` first. Block reader migration until it returns zero.",
       "Migrate readers one by one, tracking remaining consumers from query logs rather than from memory.",
       "Contract: drop the old column in a separate, reviewed change once no reads remain, and remove the dual-write code."
     ],
@@ -3466,7 +3466,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         { id: "expand", label: "1. Add amount_cents (nullable)", layer: "Producer" },
         { id: "dualwrite", label: "2. Dual-write amount + amount_cents", layer: "Producer" },
         { id: "backfill", label: "3. Backfill history", layer: "Batch" },
-        { id: "parity", label: "4. Parity check amount × 100 = amount_cents", layer: "Verify" },
+        { id: "parity", label: "4. Check amount × 100 IS NOT DISTINCT FROM amount_cents", layer: "Verify" },
         { id: "readers", label: "5. Move readers (stg_orders, fct_revenue)", layer: "Consumers" },
         { id: "drop", label: "6. Drop amount", layer: "Producer" },
         { id: "dashboard", label: "Finance revenue dashboard", layer: "BI" }
@@ -3506,7 +3506,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           label: "Full expand-and-contract",
           nodeStates: { expand: "healthy", dualwrite: "healthy", backfill: "healthy", parity: "healthy", readers: "healthy", drop: "healthy", dashboard: "healthy" },
           summaryMetric: { label: "Consumers broken", value: "0" },
-          explanation: "Every phase shipped and could roll back independently; the old column was dropped only after access history showed no reads."
+          explanation: "Every phase before the drop could roll back, in reverse order; the old column was dropped only after access history showed no reads."
         }
       ]
     }
@@ -4016,10 +4016,10 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Define the quasi-identifiers and k per release channel (internal BI, partner export, public report, AI answers).",
-      "Enforce the rule in the semantic layer or serving views with `CASE WHEN COUNT(DISTINCT person_id) < k THEN NULL END`, not in each dashboard.",
+      "Enforce the rule in the semantic layer or serving views with `CASE WHEN COUNT(DISTINCT person_id) < k THEN NULL ELSE COUNT(DISTINCT person_id) END`, not in each dashboard.",
       "Add complementary suppression so no hidden cell can be derived from totals.",
       "Check l-diversity on sensitive attributes for groups that pass k.",
-      "Render suppressed cells with an explicit marker such as `<10`, never as 0."
+      "Render every suppressed cell with a neutral marker such as `Suppressed`, never as 0; `<10` would be false for larger cells hidden as complementary suppression."
     ],
     antiPatterns: [
       "Suppressing small cells while publishing totals that let them be recomputed by subtraction.",
@@ -4072,15 +4072,15 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Define a small tag taxonomy (`pii.email`, `pii.phone`, `pii.national_id`, `financial.card`) and one masking policy per tag and type.",
-      "Bind policies to tags, then tag columns through dbt `meta`, a classifier, or both, so new models inherit masking at deploy time.",
-      "Use type-preserving masks or deterministic tokens on join keys so masked roles can still join and count.",
+      "Bind policies to warehouse tags, then apply those tags to columns at deploy time from dbt `meta` or a classifier; `meta` alone masks nothing.",
+      "For authorized joins and distinct counts, use the same deterministic token mapping across tables with negligible collision risk.",
       "Block or scan CTAS, clones and exports by privileged roles so masked data is not re-materialized in clear.",
       "Report untagged columns that match PII patterns as a governance metric with an owner."
     ],
     antiPatterns: [
       "Maintaining `v_customers_masked` views by hand, which fall behind as soon as a column is added.",
       "Masking only in the BI tool while warehouse users, notebooks and agents read clear values.",
-      "Returning NULL for unauthorized roles on join keys, which silently breaks joins and distinct counts.",
+      "Returning NULL or a constant on keys that a role is authorized to join and count, corrupting the results.",
       "Letting a service role copy a masked table into a sandbox with `CREATE TABLE AS SELECT`, producing an untagged clear copy."
     ],
     triggerPhrases: [
@@ -4094,12 +4094,12 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     companionTerms: ["pii-classification-tagging", "dynamic-data-masking", "rbac-vs-abac"],
     relatedTerms: ["row-level-security-rls", "least-privilege-data-access", "audit-trail-access-logging", "ai-context-data-classification"],
     promptRule: "Bind masking policies to classification tags and tag columns at deploy time, so new PII columns are masked without per-view work.",
-    promptAvoid: "hand-maintained masked views, BI-only masking, or NULL masks on join keys.",
+    promptAvoid: "hand-maintained masked views, BI-only masking, or masks that break authorized joins.",
     demoConfig: {
       archetype: "schema-contract-validator",
       caption: "Masking follows tags on customers. A tagged new column is protected at once; an untagged email copy, a privileged CTAS and a stale hand-written view are the gaps the validator flags.",
       baselineSchema: [
-        { field: "customer_id", type: "STRING", required: true, constraint: "deterministic token for masked roles" },
+        { field: "customer_id", type: "STRING", required: true, constraint: "consistent, collision-resistant token for roles authorized to link records" },
         { field: "email", type: "STRING", required: true, constraint: "tag pii.email → mask_email" },
         { field: "phone", type: "STRING", required: false, constraint: "tag pii.phone → mask_phone" },
         { field: "date_of_birth", type: "DATE", required: false, constraint: "tag pii.dob → year only" },

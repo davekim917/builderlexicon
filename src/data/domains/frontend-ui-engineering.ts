@@ -1902,7 +1902,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["bfcache", "back-forward cache", "pageshow persisted", "pagehide lifecycle", "instant back navigation"],
     domain: "frontend-ui-engineering",
     short: "Preserve the full JS heap and DOM snapshot on history navigation so Back and Forward restore pages instantaneously.",
-    definition: "The browser Back/Forward Cache keeps a complete in-memory snapshot of a page—DOM, scroll position and JavaScript heap—after the user navigates away, restoring it in under 50 ms when they press Back or Forward without re-fetching HTML or re-running scripts. Because bfcache is easily disqualified by legacy unload listeners, open WebSockets or IndexedDB locks, or Cache-Control: no-store headers, most apps accidentally forfeit instant history navigation for 10–20% of all page views. Restored pages do not fire load again, so apps must listen to pageshow with event.persisted to refresh stale state or re-open live sockets.",
+    definition: "The browser Back/Forward Cache keeps a complete in-memory snapshot of a page—DOM, scroll position and JavaScript heap—after the user navigates away, restoring it in under 50 ms when they press Back or Forward without re-fetching HTML or re-running scripts. Legacy unload listeners, open WebSockets or IndexedDB locks, and Cache-Control: no-store headers can prevent caching. Back and Forward account for roughly 10–20% of navigations. Restored pages do not fire load again, so apps must listen to pageshow with event.persisted to refresh stale state or re-open live sockets.",
     voiceLineage: {
       primaryVoice: "Addy Osmani · Navigation Performance",
       voiceId: "addy-osmani",
@@ -1914,8 +1914,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "Use Cache-Control: no-cache, private instead of no-store on personalized pages that can still safely revalidate."
     ],
     implementationNotes: [
-      "Replace all unload and beforeunload handlers with pagehide and visibilitychange listeners.",
-      "Close open WebSockets, EventSources, BroadcastChannels and IndexedDB transactions in pagehide, and reconnect in pageshow when event.persisted is true.",
+      "Replace unload with pagehide or visibilitychange. Attach beforeunload only to warn about unsaved changes and remove it once saved.",
+      "Close open WebSockets, EventSources, BroadcastChannels and IndexedDB connections in pagehide, and reconnect in pageshow when event.persisted is true.",
       "Test eligibility in Chrome DevTools Application > Back/forward cache and track notRestoredReasons in RUM.",
       "Refresh time-sensitive UI such as cart count or auth state on pageshow when event.persisted is true."
     ],
@@ -1939,9 +1939,9 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "unload listeners, blanket Cache-Control: no-store, and leaked sockets across pagehide.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "A bfcache eligibility contract for a storefront page. Adding an unload beacon or no-store header disqualifies instant Back navigation; releasing sockets on pagehide keeps restore under 30 ms.",
+      caption: "A bfcache eligibility contract for a storefront page. An unload beacon or no-store header can prevent instant Back navigation. Releasing sockets on pagehide helps preserve eligibility.",
       baselineSchema: [
-        { field: "unload / beforeunload", type: "forbidden", required: true, constraint: "use pagehide + visibilitychange instead" },
+        { field: "unload", type: "forbidden", required: true, constraint: "use pagehide or visibilitychange. Reserve beforeunload for unsaved changes" },
         { field: "Cache-Control", type: "private, no-cache", required: true, constraint: "no-store only on highly sensitive pages" },
         { field: "live connections", type: "closed on pagehide", required: true, constraint: "WebSocket, SSE and IDB locks released" },
         { field: "pageshow(persisted)", type: "refresh handler", required: true, constraint: "re-syncs cart/auth and reconnects sockets" }
@@ -1953,7 +1953,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           diffSummary: "+ window.addEventListener('unload', sendBeacon)",
           severity: "breaking",
           failingChecks: ["no unload listeners registered"],
-          downstreamImpact: "Browsers disqualify the page from bfcache; every Back navigation becomes a full cold reload."
+          downstreamImpact: "Some browsers exclude the page from bfcache, so Back navigation can require a reload."
         },
         {
           id: "blanket-no-store",
@@ -1961,7 +1961,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           diffSummary: "- Cache-Control: private, no-cache\n+ Cache-Control: no-store",
           severity: "breaking",
           failingChecks: ["bfcache-compatible Cache-Control header"],
-          downstreamImpact: "Product pages drop out of bfcache completely, regressing field LCP on Back/Forward traffic."
+          downstreamImpact: "Product pages can lose bfcache eligibility in some browsers, slowing Back/Forward navigation."
         },
         {
           id: "skip-pageshow-refresh",
@@ -1977,7 +1977,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           diffSummary: "+ on pagehide: sse.close(); on pageshow(persisted): reconnect()",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "Page remains 100% bfcache-eligible and resumes live updates cleanly upon Back navigation."
+          downstreamImpact: "Closing the stream helps preserve bfcache eligibility. Live updates resume on restore."
         }
       ]
     }
@@ -2077,14 +2077,14 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       traditionNote: "Treats the shadow boundary as an explicit encapsulation contract in CSS architecture, weighing hard style isolation against accessibility, SSR and theming ergonomics."
     },
     typicalValues: [
-      "Use open shadow roots unless security isolation requires closed; closed roots hinder testing and assistive debugging.",
+      "Prefer open shadow roots. Closed roots hinder testing and assistive debugging without providing security isolation.",
       "Expose theme variables via CSS custom properties and targeted ::part() hooks instead of expecting global utility classes to penetrate.",
       "Use Declarative Shadow DOM (<template shadowrootmode=\"open\">) whenever Web Components are server-rendered."
     ],
     implementationNotes: [
       "Reach for Shadow DOM for embeddable widgets, third-party scripts or multi-framework component libraries where host CSS is untrusted.",
       "Pass design tokens through CSS custom properties, which naturally inherit across shadow boundaries.",
-      "Keep linked ARIA IDs (label + input, aria-controls, aria-describedby) inside the same shadow root or use ElementInternals.",
+      "Keep linked ARIA IDs (label + input, aria-controls, aria-describedby) inside the same shadow root; ElementInternals sets semantics on the host only, not on inner elements.",
       "Prefer CSS Modules or CSS Cascade Layers over Shadow DOM inside a single-framework app where shared utility classes and global forms matter."
     ],
     antiPatterns: [

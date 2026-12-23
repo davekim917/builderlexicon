@@ -1651,7 +1651,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
       traditionNote: "A prioritization habit that treats scoring formulas as aids to structured debate whose inputs need shared anchors, rather than as objective rankings that settle the roadmap.",
     },
     typicalValues: [
-      "RICE impact steps 3 / 2 / 1 / 0.5 / 0.25, so one notch at the top triples the score",
+      "RICE impact steps 3 / 2 / 1 / 0.5 / 0.25, so moving from 2 to 3 raises the score by 50%",
       "Confidence bands fixed at 100% / 80% / 50%; below 50% is a discovery task, not a scored bet",
       "Reach counted in one shared unit and window (users or accounts per quarter) for every item",
       "Effort in person-weeks including design and QA, estimated with engineering",

@@ -181,7 +181,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Every task takes the logical date range as input so any window can be replayed.",
       "Cap concurrency so the backfill does not starve live SLA jobs.",
-      "Plan the downstream cascade: every dependent model must be rebuilt for the same range."
+      "Rebuild each downstream model for the dates its inputs affect. Rolling and cumulative calculations can extend the range."
     ],
     antiPatterns: [
       "Hardcoding `WHERE event_date = CURRENT_DATE - 1`, making historical backfills impossible without editing code.",
@@ -2302,7 +2302,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["workflow orchestration", "task dependencies", "airflow dag", "dagster assets", "pipeline scheduling"],
     domain: "data-engineering",
     short: "Declaring tasks and their upstream dependencies so a scheduler runs, retries and skips them in the right order.",
-    definition: "An orchestrator models a pipeline as a directed acyclic graph in which each task runs only after its declared upstream tasks succeed. The graph, not wall-clock timing, carries correctness: a mart scheduled for 06:00 because ingestion usually finishes by 05:45 silently reads partial data on the day ingestion runs late. Good DAGs declare every real dependency, parameterize tasks by logical date, and define what downstream tasks do on failure, retry and skip.",
+    definition: "An orchestrator models a pipeline as a directed acyclic graph in which each task runs when its declared upstream dependencies satisfy its trigger rule. The graph, not wall-clock timing, carries correctness: a mart scheduled for 06:00 because ingestion usually finishes by 05:45 silently reads partial data on the day ingestion runs late. Good DAGs declare every real dependency, parameterize tasks by logical date, and define what downstream tasks do on failure, retry and skip.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Orchestration Undercurrent",
       voiceId: "joe-reis",
@@ -2316,14 +2316,14 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Declare an edge (`extract >> transform >> publish`, or asset `deps=[...]`) for every table a task reads, not only the ones that are usually late.",
       "Pass the logical date into each task and write to that partition so retries and catch-up runs stay idempotent.",
-      "Set `trigger_rule` deliberately: `all_success` for publish steps, `all_done` only for cleanup or alerting tasks.",
+      "Use `all_success` when every input is required, `none_failed` when skips are acceptable, and `all_done` for cleanup.",
       "Cap concurrency with pools or `max_active_runs` so a backfill cannot starve the daily run.",
       "Alert on the completion deadline of the final serving task, not only on individual task failures."
     ],
     antiPatterns: [
       "Staggered cron schedules (ingest at 05:00, transform at 06:00) that assume upstream finishes in time instead of declaring the dependency.",
       "One giant task that runs every SQL file in sequence, so any failure forces a full rerun and hides which step broke.",
-      "Using `all_done` or `none_failed` on a publish task, which refreshes dashboards after an upstream failure.",
+      "Using `all_done` on a publish task that must never refresh dashboards after an upstream failure.",
       "Tasks that compute their date with `datetime.now()`, so retries and backfills write to the wrong partition."
     ],
     triggerPhrases: [
@@ -2340,7 +2340,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "staggered cron timings or permissive trigger rules standing in for real dependencies.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Payments ingestion runs late or fails: with staggered crons fct_revenue publishes partial revenue, with declared edges it waits or skips and the dashboard stays correct.",
+      caption: "Payments ingestion runs late or fails: with staggered crons fct_revenue publishes partial revenue, with declared edges and `all_success` it waits or stays blocked and the dashboard stays correct.",
       nodes: [
         { id: "ingOrders", label: "ingest_orders", layer: "Ingest" },
         { id: "ingPay", label: "ingest_payments", layer: "Ingest" },
@@ -2586,7 +2586,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Atomic MERGE / Upsert Semantics",
     aka: ["upsert", "merge into", "insert on conflict", "idempotent merge"],
     domain: "data-engineering",
-    short: "One atomic statement that updates matching keys and inserts new ones, so reloads never duplicate or lose rows.",
+    short: "One atomic statement that updates matching keys and inserts new ones, so properly guarded reloads are idempotent.",
     definition: "MERGE compares a source batch to a target on a key and, in one transaction, updates rows that match, inserts rows that do not, and optionally deletes rows flagged as removed. Its correctness depends on the source having exactly one row per merge key and on a rule for which version wins; duplicate source keys either raise a multiple-match error on update or get inserted twice. Done right, MERGE makes incremental loads idempotent, whereas a bare INSERT, or a separate UPDATE then INSERT, duplicates rows or exposes half-applied batches.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Ingestion & Storage",
@@ -2595,14 +2595,14 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Deduplicate the source to one row per key (latest by `updated_at` or sequence) before every MERGE",
-      "Guard updates with `s.updated_at > t.updated_at` (or a version number) so replayed older records never win",
+      "Guard updates and deletes with `s.updated_at > t.updated_at` (or a version number) so older records never win",
       "Snowflake and BigQuery both reject a MERGE where one target row matches several source rows on update; treat that as a data bug, not a setting to disable"
     ],
     implementationNotes: [
       "Dedupe the batch: `QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY updated_at DESC) = 1`.",
-      "Write one statement: `MERGE INTO tgt USING src ON tgt.order_id = src.order_id WHEN MATCHED AND src.updated_at > tgt.updated_at THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...`.",
-      "Handle CDC deletes explicitly with `WHEN MATCHED AND src.op = 'D' THEN DELETE`.",
-      "Add a target partition predicate to the `ON` clause only when late updates can never touch older partitions.",
+      "Write one statement: `MERGE INTO tgt USING src ON tgt.order_id = src.order_id WHEN MATCHED AND src.op IN ('I','U') AND src.updated_at > tgt.updated_at THEN UPDATE ... WHEN NOT MATCHED AND src.op IN ('I','U') THEN INSERT ...`.",
+      "For deletes, add `WHEN MATCHED AND src.op = 'D' AND src.updated_at > tgt.updated_at THEN UPDATE SET is_deleted = TRUE, updated_at = src.updated_at`, and insert unmatched deletes as tombstone rows. Set `is_deleted = FALSE` when a newer insert or update arrives. Hide tombstones from readers and keep them while older events can replay.",
+      "Add a target partition predicate to the `ON` clause only when no batch row, including deletes and replays, can match a key in an excluded partition.",
       "Run a uniqueness test on the target key after every load."
     ],
     antiPatterns: [
@@ -2621,7 +2621,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["idempotency", "qualify-deduplication", "change-data-capture"],
     relatedTerms: ["incremental-materialization", "acid-table-formats", "scd-type-2", "late-arriving-data"],
-    promptRule: "Load incrementally with one atomic MERGE on a deduplicated source, guarded by a version or timestamp comparison.",
+    promptRule: "Use one atomic MERGE on a deduplicated source. Check operations and versions, and retain deletion versions against replay.",
     promptAvoid: "append INSERTs, split UPDATE plus INSERT, or MERGE on a source with duplicate keys.",
     demoConfig: {
       archetype: "sql-table-diff",
@@ -5297,28 +5297,28 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Stateful Stream-Stream Join State TTL",
     aka: ["interval join", "join state retention", "state TTL", "windowed stream join"],
     domain: "data-engineering",
-    short: "Bound stream-to-stream joins with a time interval and state TTL, or join state grows until the job runs out of memory.",
-    definition: "A stream-to-stream join must buffer each side's events until a matching event arrives on the other side, so with no time bound the state store keeps every event and eventually exhausts memory or disk. An interval join, such as clicks within 30 minutes after an impression, combined with watermarks lets the engine evict buffered events once no match can still arrive. The bound is a business trade-off, since every match whose delay exceeds it is lost, so size it from the observed delay distribution between the paired events.",
+    short: "Use an event-time interval when matches have a time limit. Expire idle state only when losing that history is acceptable.",
+    definition: "A stream-to-stream join must buffer each side's events even after a first match, because more matches can still arrive, so without a time bound the state store can grow until it exhausts memory or disk. An interval join, such as clicks within 30 minutes after an impression, combined with watermarks lets the engine evict buffered events once no match can still arrive. The bound is a business trade-off, since every match whose delay exceeds it is lost, so size it from the observed delay distribution between the paired events.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Streaming Mechanics",
       voiceId: "martin-kleppmann",
       traditionNote: "Follows stream-processing theory in which joining two unbounded inputs is only well defined, and only finite in memory, once a time relationship between them is declared."
     },
     typicalValues: [
-      "Interval sized to the p99 delay between the paired events, often minutes to a few hours",
-      "Spark: watermarks on both inputs plus an event-time range condition; Flink: interval joins or `table.exec.state.ttl`",
+      "Use the p99 delay as a starting point only when missing the remaining matches is acceptable",
+      "Spark: watermarks on both inputs plus an event-time range condition; Flink: interval joins for time bounds, `table.exec.state.ttl` for idle state expiry",
       "Join state grows roughly with event rate × interval length"
     ],
     implementationNotes: [
       "Measure the delay distribution between the paired events before choosing the interval.",
       "Declare watermarks on both inputs and an explicit event-time range in the join condition so state can be evicted.",
-      "Set state TTL on any join or aggregation that has no natural time bound.",
+      "Use processing-time idle TTL only if losing old matches or resetting aggregates is acceptable. Do not set it on lifetime totals, because an expired key restarts from zero.",
       "Monitor state store size and checkpoint duration; steady growth means state is not being evicted.",
       "Send matches that arrive after the bound to a batch reconciliation job if they still matter."
     ],
     antiPatterns: [
       "`impressions JOIN clicks ON ad_id` in Structured Streaming with no watermarks or time range.",
-      "A 24-hour interval for convenience when 99% of matches arrive within 45 minutes, holding far more state than needed.",
+      "A 24-hour interval for convenience when 45 minutes meets the required match coverage, holding more state than needed.",
       "A 2-minute interval to save memory that silently drops a large share of conversions.",
       "Ignoring state size until the job dies with an out-of-memory error."
     ],
@@ -5332,11 +5332,11 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["watermarking", "stream-table-duality", "tumbling-hopping-session-windows"],
     relatedTerms: ["late-arriving-data", "event-time-vs-processing-time", "backpressure", "exactly-once-semantics"],
-    promptRule: "Bound every stream-stream join with watermarks and an event-time interval sized to the measured p99 match delay.",
-    promptAvoid: "unbounded stream-stream joins, or intervals picked for convenience rather than from the delay distribution.",
+    promptRule: "Use watermarks and an event-time interval when matches have a time limit. Set TTL only when expiry preserves the required results.",
+    promptAvoid: "unplanned state growth, arbitrary expiry, or intervals that discard required matches.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Click delays after an impression follow a long-tailed distribution; the join interval (state TTL) decides which clicks still find their impression and how much state is held.",
+      caption: "Click delays after an impression follow a long-tailed distribution; the event-time join interval decides which clicks qualify and affects how much state is held.",
       xLabel: "Delay from impression to click (minutes)",
       yLabel: "Clicks matched within the interval (%)",
       xRange: [0, 180],
@@ -5345,7 +5345,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       sliders: [
         { id: "medianLag", label: "Median click delay", min: 1, max: 30, step: 1, defaultValue: 4, unit: "min" },
         { id: "spread", label: "Delay spread (tail weight)", min: 0.3, max: 2, step: 0.1, defaultValue: 1 },
-        { id: "watermark", label: "Join interval / state TTL", min: 1, max: 180, step: 1, defaultValue: 30, unit: "min" }
+        { id: "watermark", label: "Event-time join interval", min: 1, max: 180, step: 1, defaultValue: 30, unit: "min" }
       ],
       presets: [
         { label: "Tight interval to save memory (2 min)", values: { medianLag: 4, spread: 1, watermark: 2 } },
@@ -5938,7 +5938,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["logical date", "data interval", "execution date", "ds macro", "data_interval_start"],
     domain: "data-engineering",
     short: "Filter by the run's logical data interval, never CURRENT_DATE or now(), so retries and backfills read the right window.",
-    definition: "Orchestrators give every run a logical data interval, such as Airflow's `data_interval_start` and `data_interval_end` or the `{{ ds }}` macro, which names the slice of data the run is responsible for regardless of when it actually executes. Code that uses `CURRENT_DATE()` or `datetime.now()` instead processes whatever day it is when the task runs, so a retry after midnight, a delayed run or a backfill of last March silently process the wrong window. Passing the interval into every query and output path makes each run deterministic and therefore safe to rerun.",
+    definition: "A logical data interval names the slice of data a run processes regardless of when it executes; in Airflow, `data_interval_start` and `data_interval_end` give its boundaries. Airflow 3 gives bare cron schedules a zero-length interval by default, so set `CronDataIntervalTimetable` when each run should cover a window. Code that uses `CURRENT_DATE()` or `datetime.now()` instead processes whatever day it is when the task runs, so a retry after midnight, a delayed run or a backfill of last March silently process the wrong window. Passing the interval into every query and overwriting that interval's output partition makes each run safe to rerun.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Orchestration & Reliability",
       voiceId: "joe-reis",
@@ -5946,19 +5946,19 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "`WHERE event_ts >= '{{ data_interval_start }}' AND event_ts < '{{ data_interval_end }}'`",
-      "Output partitions keyed by `{{ ds }}`, never by today's date",
+      "Daily output partitions keyed by `{{ data_interval_start | ds }}`, never by today's date",
       "Zero `CURRENT_DATE`, `NOW()` or `datetime.now()` calls in pipeline logic, enforced by a lint"
     ],
     implementationNotes: [
-      "Pass the logical interval into SQL and Python as parameters instead of computing dates inside the job.",
-      "Write outputs to the partition named by the logical date so reruns overwrite the same slice.",
+      "Configure a nonempty data interval and pass its boundaries into SQL and Python as parameters.",
+      "Write outputs to the partition named by `data_interval_start` so reruns overwrite the same slice.",
       "Reject wall-clock functions in transformation code with a CI lint.",
       "Test a task by running it for a historical interval and comparing with the original output."
     ],
     antiPatterns: [
       "`WHERE order_date = CURRENT_DATE - 1` in a daily job, so a retry after midnight skips a day.",
       "Naming output paths with `datetime.now()`, so a backfill writes every historical day into today's folder.",
-      "Reading Airflow's logical date as the moment the run starts, when it marks the start of the interval being processed.",
+      "Assuming Airflow's logical date always starts a nonempty window. On the default cron trigger timetable it equals the trigger time.",
       "Using wall-clock time in incremental filters, then wondering why backfills return nothing."
     ],
     triggerPhrases: [
@@ -5971,11 +5971,11 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["backfill", "idempotency", "orchestration-dag-scheduling"],
     relatedTerms: ["late-arriving-data", "high-watermark-incremental", "checkpoint-restartability", "predicate-pushdown-busting"],
-    promptRule: "Drive every query filter and output partition from the run's logical data interval parameters.",
+    promptRule: "Configure a nonempty data interval and drive query filters and output partitions from its boundaries.",
     promptAvoid: "CURRENT_DATE, NOW() or datetime.now() inside pipeline logic.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "The Dec 02 daily run fails and is retried at 00:20 on Dec 04; a separate 3-day backfill runs on Dec 19. Compare wall-clock and logical-interval filters.",
+      caption: "With daily data intervals, the Dec 02 run fails and is retried at 00:20 on Dec 04. A separate 3-day backfill runs on Dec 19. Compare wall-clock and logical-interval filters.",
       leftTable: {
         name: "orders landing (rows by order_date)",
         columns: ["order_date", "rows"],
@@ -6008,7 +6008,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "logical",
           label: "data_interval_start / end",
-          sqlSnippet: "INSERT OVERWRITE fct_orders PARTITION (ds = '{{ ds }}')\nSELECT * FROM orders\nWHERE order_date >= '{{ data_interval_start | ds }}'\n  AND order_date <  '{{ data_interval_end | ds }}';",
+          sqlSnippet: "INSERT OVERWRITE fct_orders PARTITION (ds = '{{ data_interval_start | ds }}')\nSELECT * FROM orders\nWHERE order_date >= '{{ data_interval_start | ds }}'\n  AND order_date <  '{{ data_interval_end | ds }}';",
           outputColumns: ["partition written", "rows", "source day read"],
           outputRows: [["2026-12-01", 48210, "2026-12-01"], ["2026-12-02", 51006, "2026-12-02"], ["2026-12-03", 49377, "2026-12-03"]],
           status: "ok",

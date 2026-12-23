@@ -1110,23 +1110,23 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Cross-Device Identity Stitching (Anonymous → Authenticated)",
     aka: ["alias-merge-graph", "anonymous to known merge", "retroactive-user-stitching", "identify call", "anonymous_id mapping"],
     domain: "product-behavior-analytics",
-    short: "Map anonymous device ids to the authenticated user so pre-signup and cross-device events roll up to one person.",
-    definition: "Identity stitching links events captured under an anonymous device or cookie id to the authenticated user id once the person signs up or logs in, so pre-signup behavior and activity across devices roll up to one person. It is usually implemented as an identity map from every anonymous_id to a canonical user id, applied retroactively at model time. Without stitching, unique-user counts are inflated, pre-signup funnel steps are orphaned and cross-device journeys look like separate people.",
+    short: "Link anonymous events to a user within a verified session, so pre-signup and cross-device activity counts as one person.",
+    definition: "Identity stitching links events captured under an anonymous device or cookie id to the authenticated user id once the person signs up or logs in, so pre-signup behavior and activity across devices roll up to one person. An identity map can link anonymous events within a verified session to a user at model time. Keep each event's own authenticated id. Without stitching, unique-user counts are inflated, pre-signup funnel steps are orphaned and cross-device journeys look like separate people.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Behavior Analytics",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Behavior analytics adapted identity resolution from marketing databases to event streams, where a merge table maps device-level identifiers onto a person so funnels and retention describe people rather than browsers."
     },
     typicalValues: [
-      "One identity-map row per anonymous_id with its resolved user_id and first-identified timestamp",
-      "Re-attribute pre-login events retroactively within a bounded lookback (for example 30 days) to limit mis-merges",
+      "One identity-map row per verified session with anonymous_id, resolved user_id and time boundaries",
+      "Re-attribute pre-login events only within a bounded session that identifies one account",
       "Never let one anonymous_id resolve to two user_ids without an explicit rule (shared and kiosk devices)"
     ],
     implementationNotes: [
       "Emit an identify call at signup and login that pairs the current anonymous_id with user_id.",
-      "Build `int_identity_map` with one row per anonymous_id, for example `MIN_BY(user_id, identified_at)` or a QUALIFY on the first identify.",
-      "Join events to the map and use `COALESCE(resolved_user_id, anonymous_id)` as `person_id` in every downstream model.",
-      "Rebuild the map incrementally with a lookback so late identify calls re-attribute recent anonymous events."
+      "Build `int_identity_map` by session. Split at logout or account changes and leave ambiguous anonymous events unresolved.",
+      "Left join within the mapped interval and use `COALESCE(e.user_id, m.resolved_user_id, e.anonymous_id)` as `person_id`.",
+      "Rebuild affected sessions when late identify calls arrive. Keep attribution within session boundaries."
     ],
     antiPatterns: [
       "Counting distinct anonymous_id as users, inflating reach whenever someone switches device or clears cookies.",
@@ -1144,11 +1144,11 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["entity-resolution-mdm", "sessionization", "funnel-conversion-window"],
     relatedTerms: ["qualify-deduplication", "late-arriving-data", "incremental-lookback-window", "table-grain"],
-    promptRule: "Resolve every anonymous_id to a canonical person through an identity map applied retroactively, and count people by COALESCE(resolved user_id, anonymous_id).",
+    promptRule: "Prefer the event's user_id, then a verified session mapping, then anonymous_id. Leave ambiguous anonymous events unmapped.",
     promptAvoid: "distinct device ids counted as users or user_id-only filters that drop pre-signup events.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Eight events from two real people. Counting anonymous_id finds 3 users, filtering to user_id drops 4 pre-login events, and an identity map rolls the laptop and phone sessions into one person with all 7 events.",
+      caption: "Eight events from two people, one session per anonymous_id. Counting anonymous_id finds 3 users, filtering to user_id drops 4 pre-login events, and an identity map rolls laptop and phone into one person with all 7 events.",
       leftTable: {
         name: "events",
         columns: ["anonymous_id", "user_id", "event_name", "event_ts"],
@@ -1191,7 +1191,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
         {
           id: "identity-map",
           label: "Stitch via identity map",
-          sqlSnippet: "WITH id_map AS (\n  SELECT anonymous_id, MAX(user_id) AS user_id\n  FROM events GROUP BY anonymous_id\n)\nSELECT COALESCE(m.user_id, e.anonymous_id) AS person_id,\n       COUNT(*) AS events, MIN(e.event_ts) AS first_seen\nFROM events e JOIN id_map m USING (anonymous_id)\nGROUP BY 1\nORDER BY 1;",
+          sqlSnippet: "WITH id_map AS (\n  SELECT anonymous_id, MIN(user_id) AS user_id,\n         MIN(event_ts) FILTER (WHERE user_id IS NOT NULL) AS identified_at\n  FROM events GROUP BY anonymous_id\n  HAVING COUNT(DISTINCT user_id) = 1\n)\nSELECT COALESCE(e.user_id, m.user_id, e.anonymous_id) AS person_id,\n       COUNT(*) AS events, MIN(e.event_ts) AS first_seen\nFROM events e LEFT JOIN id_map m\n  ON e.anonymous_id = m.anonymous_id\n AND e.event_ts < m.identified_at\n AND e.event_ts >= m.identified_at - INTERVAL '30 minutes'\nGROUP BY 1\nORDER BY 1;",
           outputColumns: ["person_id", "events", "first_seen"],
           outputRows: [
             ["a-55", 1, "2026-03-02 11:00"],
@@ -1941,7 +1941,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "Add `is_bot`, `is_internal` and `filter_version` columns in `stg_sessions`, joining user agents to a maintained bot list and accounts to an employee and test-account table.",
       "Flag behavioral outliers such as more than 100 events per minute, and review samples before excluding them.",
       "Apply exclusions once in the shared semantic layer filter rather than in individual dashboards.",
-      "Re-run SRM and key metrics with and without bot filtering for each experiment; a large difference means bots split unevenly."
+      "Re-run SRM and key metrics with and without filtering. Compare exclusion rates by arm and check whether treatment changes who gets flagged."
     ],
     antiPatterns: [
       "Filtering on user agent strings alone, letting scrapers that spoof a desktop browser through.",
@@ -2004,7 +2004,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
         {
           id: "layered",
           label: "Layered classification",
-          sqlSnippet: "SELECT CASE\n         WHEN user_agent LIKE '%bot%' OR user_agent LIKE 'Headless%'\n              OR user_agent LIKE 'python%' THEN 'bot_ua'\n         WHEN network = 'office_vpn' THEN 'internal'\n         WHEN events * 60.0 / duration_s > 100 THEN 'high_rate'\n         ELSE 'human'\n       END AS traffic_class,\n       COUNT(*) AS sessions,\n       SUM(converted) AS conversions\nFROM sessions\nGROUP BY 1\nORDER BY 1;",
+          sqlSnippet: "SELECT CASE\n         WHEN user_agent LIKE '%bot%' OR user_agent LIKE 'Headless%'\n              OR user_agent LIKE 'python%' THEN 'bot_ua'\n         WHEN network = 'office_vpn' THEN 'internal'\n         WHEN events * 60.0 > 100 * GREATEST(duration_s, 1) THEN 'high_rate'\n         ELSE 'human'\n       END AS traffic_class,\n       COUNT(*) AS sessions,\n       SUM(converted) AS conversions\nFROM sessions\nGROUP BY 1\nORDER BY 1;",
           outputColumns: ["traffic_class", "sessions", "conversions"],
           outputRows: [
             ["bot_ua", 3, 0],
@@ -2565,8 +2565,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Add a server-side delay flag that holds responses for a fixed number of milliseconds for a random treatment group.",
       "Analyze conversion, revenue and engagement per user with the standard experiment scorecard, including SRM and guardrails.",
-      "Divide the relative effect by the injected delay to get elasticity per 100 ms, and test two delay sizes to check linearity.",
-      "Value latency projects as expected metric change = elasticity × milliseconds saved."
+      "Divide the relative effect by (injected milliseconds ÷ 100) to get elasticity per 100 ms, and test two delay sizes to check linearity.",
+      "Value latency projects as expected relative metric change ≈ elasticity × (−milliseconds saved ÷ 100)."
     ],
     antiPatterns: [
       "Regressing conversion on observed load time across users and reading the slope as causal.",
@@ -2996,21 +2996,21 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Rolling 28-Day Active vs. Calendar-Month MAU",
     aka: ["rolling 28-day actives", "calendar month mau", "28-day mau", "february dip", "days-in-month bias"],
     domain: "product-behavior-analytics",
-    short: "Calendar months run 28–31 days, so MAU and monthly sums dip in February; use fixed windows.",
-    definition: "Calendar-month MAU counts distinct users active in a month whose length varies from 28 to 31 days, so February mechanically shows fewer actives and roughly 9.7% fewer events or sessions (28 ÷ 31) than a 31-day month with identical behavior. Distinct users dip less than sums because frequent users are caught in any window, but monthly-cadence products still lose reach in short months. A rolling 28-day active count (L28) has a fixed length and always contains four of each weekday, which removes both the day-count and the weekday-mix artifacts from trend lines.",
+    short: "Calendar months run 28–31 days, so MAU and monthly sums can dip in February; use fixed windows.",
+    definition: "Calendar-month MAU counts distinct users active in a month whose length varies from 28 to 31 days, so a 28-day February can show fewer actives and roughly 9.7% fewer events or sessions (28 ÷ 31) than a 31-day month with identical behavior. Distinct users usually dip less than sums because frequent users appear in both windows, but monthly-cadence products can still lose reach in short months. A rolling 28-day active count (28-day MAU) has a fixed length and always contains four of each weekday, which removes both the day-count and the weekday-mix artifacts from trend lines.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Engagement measurement in the growth tradition prefers fixed-length activity windows so that trend changes reflect user behavior rather than calendar arithmetic."
     },
     typicalValues: [
-      "Summed monthly metrics: February is about 9.7% below a 31-day month by day count alone (28 ÷ 31)",
-      "28-day windows contain exactly four of every weekday; calendar months do not",
-      "Use L28 (or L7 for weekly products) for trends; keep calendar MAU only for finance-aligned reporting"
+      "Summed monthly metrics: a 28-day February is about 9.7% below a 31-day month by day count alone (28 ÷ 31)",
+      "28-day windows contain exactly four of every weekday; most calendar months do not",
+      "Use rolling 28-day MAU (or rolling WAU for weekly products) for trends; keep calendar MAU only for finance-aligned reporting"
     ],
     implementationNotes: [
-      "Compute L28 actives from a date spine: distinct users with a qualified action in the 28 days ending on each date.",
-      "When calendar MAU is required, also show it normalized per day or alongside L28 for the month's last day.",
+      "Compute rolling 28-day MAU from a date spine: distinct users with a qualified action in the 28 days ending on each date.",
+      "When calendar MAU is required, show it alongside rolling 28-day MAU for the month's last day.",
       "Compare months year over year (February to February) when only calendar figures exist.",
       "Annotate leap years: February 2028 has 29 days and shifts the comparison base."
     ],
@@ -3018,7 +3018,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "Escalating a February MAU decline that disappears in March with no product change.",
       "Comparing summed monthly sessions across months of different lengths without normalizing per day.",
       "Mixing a rolling 30-day definition in one tool with calendar months in another.",
-      "Computing DAU/MAU with calendar MAU, so stickiness rises every February."
+      "Computing DAU/MAU with calendar MAU, so stickiness can rise in February."
     ],
     triggerPhrases: [
       "mau dropped in february",
@@ -3030,7 +3030,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["dau-wau-mau-stickiness", "cohort-vs-calendar-aggregation", "qualified-active-user-definition"],
     relatedTerms: ["period-over-period-calendar-parity", "date-spine-gap-filling", "l-ness-histogram-stickiness-shape", "natural-usage-frequency"],
-    promptRule: "Trend active users on fixed-length rolling windows such as L28 and normalize any calendar-month figure for days in the month.",
+    promptRule: "Trend active users on fixed-length windows such as rolling 28-day MAU. Normalize monthly sums per day, not distinct users.",
     promptAvoid: "reporting a February calendar-MAU dip as a behavior change.",
     demoConfig: {
       archetype: "curve-slider-sim",
@@ -4501,14 +4501,14 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Primary metric: completions of the job across all paths (old and new), not new-feature usage",
-      "Report substitution share: new-feature users who previously used the old path",
+      "Report prior use of the old path among new-feature users as a proxy for substitution",
       "Use a holdout of a few percent of users to measure incremental workflow completions"
     ],
     implementationNotes: [
       "Define the job (for example exporting a report) and instrument every path that completes it.",
-      "Compare total job completions between a holdout without the feature and the exposed group.",
-      "Tag each new-feature user with their prior path to quantify substitution.",
-      "Check downstream outcomes (retention, revenue) for the incremental users only."
+      "Compare job completions per assigned user between the randomized feature and holdout groups.",
+      "Tag each new-feature user with their prior path to measure overlap with the old path.",
+      "Compare retention and revenue across all users in the original randomized groups."
     ],
     antiPatterns: [
       "Announcing 30% adoption as product impact when the old tab lost the same users.",
@@ -4526,7 +4526,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["feature-adoption-breadth-depth", "holdback-long-term-validation", "feature-flag-exposure-logging"],
     relatedTerms: ["halo-effect-cannibalization", "self-selection-feature-usage", "overall-evaluation-criterion", "metric-gaming-goodharts-law"],
-    promptRule: "Evaluate a feature by incremental completions of the underlying job across all paths against a holdout, and report substitution share.",
+    promptRule: "Evaluate a feature by incremental completions of the underlying job across all paths against a holdout, and report prior-path overlap as a proxy for substitution.",
     promptAvoid: "reporting new-feature adoption as incremental impact.",
     demoConfig: {
       archetype: "funnel-flow-sankey",

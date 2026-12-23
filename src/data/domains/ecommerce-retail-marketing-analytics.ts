@@ -248,7 +248,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     aka: ["MTA", "last-click attribution", "linear attribution", "data-driven attribution", "position-based attribution"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Rules or models that split credit for a conversion across the tracked ads a user touched; credit is not causal lift.",
-    definition: "Multi-touch attribution assigns fractional credit for each conversion to the tracked touchpoints in a user's path: last-click gives it all to the final touch, linear splits it evenly, position-based weights first and last, and data-driven models (Shapley values, Markov removal effects) learn weights from converting and non-converting paths. Every variant only redistributes conversions that were observed, so a channel that reaches people who would have bought anyway still collects credit. Tracking loss from consent choices, mobile OS limits and cross-device journeys further tilts credit toward easily tracked, lower-funnel clicks.",
+    definition: "Multi-touch attribution splits credit for each conversion across the tracked touchpoints in a user's path: linear splits it evenly, position-based weights first and last, and data-driven models (Shapley values, Markov removal effects) learn weights from converting and non-converting paths. Last-click, which gives all credit to the final click, is the single-touch benchmark they are compared with. Every variant only redistributes conversions that were observed, so a channel that reaches people who would have bought anyway still collects credit. Tracking loss from consent choices, mobile OS limits and cross-device journeys further tilts credit toward easily tracked, lower-funnel clicks.",
     voiceLineage: {
       primaryVoice: "Les Binet · Marketing Measurement",
       voiceId: "sharp-binet",
@@ -262,8 +262,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Build a touchpoint fact (stitched identity key, timestamp, channel, campaign, click or view) and a conversion fact at order grain.",
-      "Attach touches to each conversion inside the lookback window with an as-of join, and keep non-converting paths if you fit a data-driven model.",
-      "Compute last-click, linear and data-driven credit side by side so stakeholders see how much depends on the rule.",
+      "Use a range join on user identity and time to collect every touch in each conversion's lookback window. Keep non-converting paths for data-driven models.",
+      "Compare the single-touch last-click benchmark with linear and data-driven credit so stakeholders see how much depends on the rule.",
       "Calibrate channel credit against holdout or geo-lift results and publish the ratio of credited to incremental conversions."
     ],
     antiPatterns: [
@@ -286,7 +286,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "last-click credit presented as causal channel ROI.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "Same 1,000 orders and the same $46,000 of paid social spend: last-click credits social with 40 conversions, linear 180, data-driven 230, so its CPA swings from $1,150 to $200. None of these is incremental lift.",
+      caption: "Same 1,000 orders and the same $46,000 of paid social spend: the single-touch last-click benchmark credits social with 40 conversions, linear 180, data-driven 230, so its CPA swings from $1,150 to $200. None of these is incremental lift.",
       modes: [
         {
           id: "last-click",
@@ -1074,8 +1074,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Return Rate Lag & Net vs. Gross Demand",
     aka: ["return lag", "returns reserve", "net demand", "cohort return rate"],
     domain: "ecommerce-retail-marketing-analytics",
-    short: "Returns arrive weeks after orders, so recent net demand and return rates look better than they will end up.",
-    definition: "Gross demand counts what customers ordered; net demand subtracts what they send back, and returns land with a lag of days to weeks after delivery. A return rate computed on calendar periods (returns this week ÷ orders this week) mixes cohorts, and one computed on recent order cohorts is incomplete, so both understate the final rate and overstate net demand for recent weeks. Measure return rate by order cohort once the cohort has aged past the return window, and use a historical lag curve to estimate the returns still to come for younger cohorts.",
+    short: "Returns arrive weeks after orders, so young cohorts undercount returns and overstate net demand.",
+    definition: "Gross demand counts what customers ordered; net demand subtracts what they send back, and returns land with a lag of days to weeks after delivery. A calendar return rate (returns this week ÷ orders this week) mixes cohorts, so it reads high when sales fall and low when sales rise. Young order cohorts still have returns outstanding, so their observed return rates are low and net demand is overstated. Measure return rate by order cohort once the cohort has aged past the return window, and use a historical lag curve to estimate the returns still to come for younger cohorts.",
     voiceLineage: {
       primaryVoice: "Peter Fader · E-commerce Analytics",
       voiceId: "peter-fader",
@@ -1084,18 +1084,18 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Cohort return rate = returned units from orders placed in period t ÷ units ordered in period t, read after the return window plus transit (for example 30-day policy + 14 days).",
       "Return rates differ sharply by category, size and channel; model the lag curve per category, not one global rate.",
-      "Expected returns for an open cohort = ordered units × final return rate × (1 − share of returns already landed at that cohort age)."
+      "Expected remaining returns for an open cohort = ordered units × final return rate × (1 − share of eventual returns landed by that age, from the lag curve)."
     ],
     implementationNotes: [
       "Join returns to the original order line (order_id, line_id), not to the return date's sales, to build order-cohort return rates.",
       "Fit a return-lag curve per category: the share of eventual returns received by days since order.",
       "Report net demand for recent weeks as gross minus actual returns minus expected remaining returns.",
-      "Feed net demand, not gross, into replenishment forecasts so returned units re-enter available inventory correctly."
+      "Forecast outbound demand separately from usable returns. Count returned units as supply when they become available for resale."
     ],
     antiPatterns: [
       "Comparing this week's returns with this week's orders and calling it the return rate.",
       "Reporting last week's return rate as an improvement when the cohort is only days old.",
-      "Forecasting replenishment from gross demand and over-buying high-return items.",
+      "Ignoring usable returns in replenishment or counting them twice when they re-enter stock.",
       "Ignoring that free-returns policy changes shift both rate and lag."
     ],
     triggerPhrases: [
@@ -2958,7 +2958,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     aka: ["promo lift decomposition", "promotional baseline", "post-promo dip", "net promo lift"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Splitting promo sales into baseline, true lift, pull-forward and halo instead of all-on-sale.",
-    definition: "Sales during a promotion include baseline units that would have sold at full price, incremental units the discount created, units pulled forward from later weeks, and units shifted from sibling products (cannibalization) or added to them (halo). Gross lift counts everything above last week or above zero, while net lift subtracts the modeled baseline, the post-promo dip and cannibalized sibling sales. Promo profit is net incremental margin minus the discount given away on baseline units.",
+    definition: "Sales during a promotion include baseline units that would have sold at full price, incremental units the discount created, units pulled forward from later weeks, and units shifted from sibling products (cannibalization) or added to them (halo). Gross lift is sales above the modeled baseline. Net lift subtracts the post-promo dip and cannibalized sibling sales, then adds halo sales. Promo profit compares actual contribution with expected contribution without the promotion across affected products and weeks.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Pricing & Promotions",
       voiceId: "peter-fader",
@@ -2967,7 +2967,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Baseline: a forecast from non-promo weeks with seasonality, trend and price, never just the prior week.",
       "Post-promo dip window: measure 2–6 weeks after the event for stockpilable goods.",
-      "Promo profit = net incremental units × promo unit margin − discount × baseline units − cannibalized margin + halo margin."
+      "Promo profit = Σ (actual contribution − no-promo contribution) across affected SKUs and weeks, including the post-promo window."
     ],
     implementationNotes: [
       "Fit a weekly SKU-store baseline model that excludes promo weeks and includes seasonality, price and distribution.",
@@ -3179,8 +3179,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Bundle Attach Rate & Margin-Dilution Audit",
     aka: ["bundle margin dilution", "bundle attach rate", "bundle cannibalization", "bundle profitability audit"],
     domain: "ecommerce-retail-marketing-analytics",
-    short: "Checking that bundles add contribution per order, not discount items already bought together.",
-    definition: "A bundle discounts a set of items sold together, which pays only if it raises the attach rate enough to cover the discount given to customers who would have bought the same set at full price. If most bundle buyers already bought the items together, the bundle mainly dilutes margin; if it turns single-item buyers into multi-item buyers, it adds contribution. The audit compares the pre-launch co-purchase rate, bundle take rate and contribution per order for bundle and control orders, ideally from a randomized test.",
+    short: "Checking whether bundles add contribution per eligible visitor after discounts.",
+    definition: "A bundle discounts a set of items sold together, so extra orders or extra items sold must cover the discount and any other added cost. Customers who would have bought the same set at full price get the discount without adding sales. Compare contribution per eligible visitor in randomized bundle and control groups, including visitors who buy nothing. Baseline co-purchase rate, conversion, attach rate and contribution per order then explain the result.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Pricing & Promotions",
       voiceId: "peter-fader",
@@ -3188,17 +3188,17 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Baseline co-purchase rate: the share of orders containing the bundle items together before the bundle existed.",
-      "Break-even: discount × all bundle orders ≤ margin on the extra items sold through new attaches.",
-      "Compare contribution per order, not revenue per order, between bundle and control."
+      "Break-even: contribution per eligible visitor after discounts and costs matches control.",
+      "Compare contribution per randomized visitor between bundle and control."
     ],
     implementationNotes: [
       "Measure the pre-launch co-purchase rate for the bundle items from order lines.",
       "Launch the bundle to a random share of traffic or regions and log exposure.",
-      "Compare attach rate and contribution per order in test vs control after discounts and shipping.",
-      "Retire bundles whose contribution change is negative even when revenue per order rose."
+      "Compare contribution per visitor after discounts and shipping. Check conversion, attach rate and contribution per order.",
+      "Retire bundles that reduce contribution per eligible visitor even when revenue per order rose."
     ],
     antiPatterns: [
-      "Bundling items that already sell together most of the time.",
+      "Discounting frequent co-purchases without checking for extra orders.",
       "Reporting higher gross revenue per order without subtracting the discount on items customers would have bought.",
       "Counting every bundle sale as incremental.",
       "Pricing the bundle against list prices that rarely apply because the items are often on promotion."
@@ -3212,11 +3212,11 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["market-basket-affinity-lift", "contribution-margin-unit-econ", "promo-baseline-vs-incremental-lift"],
     relatedTerms: ["average-order-value-vs-units", "halo-effect-cannibalization", "free-shipping-threshold-aov-bimodal", "multi-product-cross-sell-lift"],
-    promptRule: "Judge bundles on contribution per order versus a control, net of the discount given on baseline co-purchases.",
-    promptAvoid: "gross AOV or bundle unit counts as proof a bundle works.",
+    promptRule: "Judge bundles on contribution per randomized visitor versus control, net of discounts and other variable costs.",
+    promptAvoid: "gross AOV, contribution per order or bundle unit counts alone as proof a bundle works.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Same traffic, randomized. The bundle lifts attach rate from 30% to 36% and gross AOV 5%, but $10 off also goes to 3,000 orders that already bought both items, so contribution per order falls from $30.00 to $27.90.",
+      caption: "Equal random groups, 10,000 orders each. Attach rate rises from 30% to 36% and gross AOV rises 5%. After $10 off all 3,600 bundles, contribution falls from $30.00 to $27.90 per order and 7% per visitor.",
       leftTable: {
         name: "bundle_test",
         columns: ["arm", "orders", "orders_with_both", "gross_revenue", "bundle_discount", "cogs"],
@@ -3247,7 +3247,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
         {
           id: "contribution",
           label: "Contribution per order",
-          sqlSnippet: "SELECT arm,\n  (gross_revenue - bundle_discount - cogs) / orders AS contribution_per_order\nFROM bundle_test;",
+          sqlSnippet: "SELECT arm,\n  (gross_revenue - bundle_discount - cogs) * 1.0 / orders AS contribution_per_order\nFROM bundle_test;",
           outputColumns: ["arm", "contribution_per_order"],
           outputRows: [["control", "$30.00"], ["bundle", "$27.90"]],
           status: "error",
@@ -4226,7 +4226,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "Mix-adjusted rate: hold segment shares at the prior period's values."
     ],
     implementationNotes: [
-      "Compute the metric by segment (channel, category, device) for both periods, with each segment's share of orders.",
+      "For both periods, compute the metric by segment (channel, category, device) and each segment's share of the metric's denominator: orders for AOV, eligible visits for session conversion, revenue for margin percentage.",
       "Split the total change into rate and mix effects with the formulas above.",
       "Show mix-adjusted AOV next to blended AOV on dashboards.",
       "Investigate pricing or merchandising only for the rate component."
@@ -4265,7 +4265,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
         {
           id: "blended",
           label: "Blended AOV",
-          sqlSnippet: "SELECT quarter, SUM(revenue) / SUM(orders) AS aov\nFROM orders_by_channel GROUP BY quarter;",
+          sqlSnippet: "SELECT quarter, ROUND(SUM(revenue) * 1.0 / SUM(orders), 2) AS aov\nFROM orders_by_channel GROUP BY quarter;",
           outputColumns: ["quarter", "aov"],
           outputRows: [["Q1", "$81.00"], ["Q2", "$72.29"]],
           status: "error",

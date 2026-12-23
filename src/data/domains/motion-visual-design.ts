@@ -728,13 +728,13 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Author paired icon states on the same grid with identical anchor counts and matching stroke paths when possible.",
-      "Normalize path winding (all clockwise) and rotate the vertex ring to minimize total point travel distance.",
+      "Match winding for each pair of contours. Under nonzero fill, wind holes opposite their outer contours. Rotate start vertices to minimize point travel.",
       "Use a topology-aware interpolator (such as Flubber or GSAP MorphSVG) when morphing arbitrary silhouettes with unequal point counts.",
       "Prefer quick opacity + slight scale crossfade when two shapes have zero shared visual structure (e.g., gear to cloud).",
     ],
     antiPatterns: [
       "Attempting CSS d: path() interpolation on paths with different command letters or segment counts, causing instant snaps.",
-      "Leaving opposite clockwise/counterclockwise winding so the polygon collapses through a zero-area twist mid-morph.",
+      "Leaving corresponding contours wound in opposite directions so the polygon twists mid-morph.",
       "Rotating the starting vertex by 180 degrees between states so every anchor crosses through the center.",
       "Forcing a literal morph between two completely unrelated icons when a clean 140 ms crossfade reads better.",
     ],
@@ -742,15 +742,15 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
     companionTerms: ["iconography-grid-keylines-weight", "vector-vs-raster-bleed-trim", "arcs-natural-motion-paths"],
     relatedTerms: ["shared-element-flip-transitions", "value-graph-vs-speed-graph", "procedural-programmatic-motion", "slow-in-slow-out-bezier-curves"],
     promptRule: "Normalize SVG morph pairs to matching cubic segments, aligned winding order, and minimum-distance start vertices—or crossfade when shapes share no topology.",
-    promptAvoid: "interpolating mismatched SVG command strings or opposite-wound contours that twist inside-out.",
+    promptAvoid: "interpolating mismatched SVG command strings or corresponding contours wound in opposite directions.",
     demoConfig: {
       archetype: "schema-contract-validator",
       caption: "Vector morphing requires matched command topology, winding order, and start index; violating any invariant causes snapping or inside-out twisting.",
       baselineSchema: [
         { field: "commandType", type: "all cubic C", required: true, constraint: "Identical sequence across A & B" },
         { field: "anchorCount", type: "integer", required: true, constraint: "count(A) === count(B)" },
-        { field: "windingOrder", type: "clockwise", required: true, constraint: "Same sign on both contours" },
-        { field: "startVertex", type: "index", required: true, constraint: "Minimum angular distance" },
+        { field: "windingOrder", type: "matched pairs", required: true, constraint: "Either direction is valid. Match each pair and preserve holes under nonzero fill." },
+        { field: "startVertex", type: "index", required: true, constraint: "Minimum total point travel" },
       ],
       mutations: [
         {
@@ -1600,7 +1600,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
     aka: ["iconography grid", "icon keylines", "optical weight icons", "stroke consistency"],
     domain: "motion-visual-design",
     short: "Draw icons on one pixel grid with keyline shapes and uniform strokes so every glyph carries equal optical mass.",
-    definition: "An icon set looks cohesive only when every icon shares one visual gravity—the same pixel grid (typically 24×24 px with a 2 px live-area margin), consistent stroke width, corner radius, and terminal cap style. Because a 20×20 px square visually outweighs a 20×20 px circle by roughly 27% in area, keyline templates size circles slightly wider (20 px) and squares slightly tighter (18 px) so all icons feel equal in weight side by side. Snapping strokes to pixel centers prevents blurry subpixel antialiasing at small UI sizes.",
+    definition: "An icon set looks cohesive only when every icon shares one visual gravity—the same pixel grid (typically 24×24 px with a 2 px live-area margin), consistent stroke width, corner radius, and terminal cap style. Because a 20×20 px square visually outweighs a 20×20 px circle by roughly 27% in area, keyline templates size circles slightly wider (20 px) and squares slightly tighter (18 px) so all icons feel equal in weight side by side. For crisp horizontal and vertical strokes at 1×, align both stroke edges to pixel boundaries.",
     voiceLineage: {
       primaryVoice: "Massimo Vignelli · Systematic Signcraft",
       voiceId: "thomas-johnston-motion",
@@ -1613,7 +1613,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Build every icon over the same 4-shape keyline template (circle, square, tall rect, wide rect) so optical mass matches across the set.",
-      "Align 1 px or 2 px horizontal/vertical strokes to crisp pixel grid coordinates to eliminate half-pixel fuzziness.",
+      "At 1×, center horizontal and vertical 1 px strokes on half-integers and 2 px strokes on integers. A 1.5 px stroke cannot align both edges.",
       "Keep corner radius, end caps (round vs butt), and inner detail density uniform across every glyph.",
       "Compensate asymmetric shapes like play triangles optically (+1 to +1.5 px right inside a circle) so their centroid feels centered.",
     ],
