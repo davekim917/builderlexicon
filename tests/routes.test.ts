@@ -108,7 +108,7 @@ describe('HTTP routes', () => {
     expect(set.hasDefinedTerm).toHaveLength(1295);
     expect(html).toContain('family=JetBrains+Mono');
     expect(html).toContain('Plus+Jakarta+Sans');
-    expect(html).toContain('<h1 id="hero-title">Every builder term, shown live.</h1>');
+    expect(html).toContain('<h1 id="hero-title">Builder terms, shown live. For you and your agent.</h1>');
     expect(html).toContain('id="__BUILDERLEXICON__"');
     expect(html).toMatch(/<script type="module" src="\/assets\/app\.js\?v=/);
     expect(html).not.toContain('data-testid="consulting-block"');

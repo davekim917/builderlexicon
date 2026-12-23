@@ -1,6 +1,6 @@
 # BuilderLexicon
 
-**Every builder term, shown live.** A free reference for the words that specialists use: data, AI, software, security, product, design, finance and game development. Each term has a plain-English definition, a small interactive demo of what goes wrong and what fixes it, typical values, implementation notes, and the mistakes coding agents tend to make.
+**Builder terms, shown live. For you and your agent.** A free reference for the words that specialists use: data, AI, software, security, product, design, finance and game development. Each term has a plain-English definition, a small interactive demo of what goes wrong and what fixes it, typical values, implementation notes, and the mistakes coding agents tend to make.
 
 Read it at <https://builderlexicon.com>, or connect your agent and let it look terms up while it works. No key, no sign-up.
 
