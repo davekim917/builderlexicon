@@ -730,7 +730,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Create `models/staging/<source>/` with a `_<source>__sources.yml` and one `stg_` model per table that only renames, casts, and normalizes units.",
-      "Put joins, fan-in, and reusable reshaping in `models/intermediate/` and keep those models out of BI reach (`config: {access: private}` with a `group`, or a non-exposed schema).",
+      "Put joins, fan-in, and reusable reshaping in `models/intermediate/` and keep those models out of BI reach with warehouse permissions. dbt's `access: private` restricts `ref()` across groups.",
       "Build `fct_` and `dim_` marts from `ref()` to staging/intermediate only, each with a declared grain and a primary-key test.",
       "Set layer materializations in `dbt_project.yml` (`staging: +materialized: view`, `marts: +materialized: table`).",
       "Add a lint rule or CI check that fails when a non-staging model calls `source()`."
@@ -751,7 +751,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["dbt-dag-ref-lineage", "table-grain", "view-vs-table-vs-ephemeral"],
     relatedTerms: ["medallion-architecture", "fact-vs-dimension-table", "dbt-mesh-public-models", "star-schema"],
-    promptRule: "Clean each source once in a stg_ model, compose logic in int_ models, and build fct_/dim_ marts only from ref() to the layer below.",
+    promptRule: "Clean each source once in a stg_ model, compose logic in int_ models, and build fct_/dim_ marts only from ref() to staging or intermediate models.",
     promptAvoid: "marts that select from raw sources or staging models that join and aggregate.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
@@ -1984,14 +1984,14 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Use `IS DISTINCT FROM` (or `COALESCE(col, 'unknown') <> ...`) for inequality filters on nullable columns",
       "Prefer `NOT EXISTS` over `NOT IN` whenever the subquery column is nullable",
-      "Test nullable filter columns with `not_null` or `accepted_values` so NULLs are a decision, not an accident"
+      "Use `not_null` when NULLs are forbidden. `accepted_values` checks only non-NULL values"
     ],
     implementationNotes: [
       "Rewrite `WHERE status <> 'cancelled'` as `WHERE status IS DISTINCT FROM 'cancelled'` when NULL status should be kept.",
       "Replace `col NOT IN (SELECT ...)` with `NOT EXISTS (SELECT 1 FROM x WHERE x.key = o.key)`.",
       "Wrap additive terms that may be missing, as in `amount + COALESCE(discount, 0)`, and say so in a comment.",
       "Add a unit test with a NULL row in the fixture for every model that filters or compares a nullable column.",
-      "Reconcile filtered counts: rows kept + rows excluded + rows with NULL must equal the input row count."
+      "Reconcile filtered counts: rows where the predicate is TRUE + FALSE + UNKNOWN must equal the input row count."
     ],
     antiPatterns: [
       "Writing `WHERE status != 'cancelled'` and losing every order whose status is still NULL.",
@@ -4459,7 +4459,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["incremental_predicates", "merge full table scan", "prune merge target", "DBT_INTERNAL_DEST filter"],
     domain: "analytics-engineering",
     short: "incremental_predicates bound the MERGE target side so updating one day doesn't scan five years of history.",
-    definition: "Filtering the model's SELECT with is_incremental() limits the new data, but a MERGE still matches those rows against the entire target table unless the target side is bounded too. dbt's incremental_predicates config injects extra conditions on the target (aliased DBT_INTERNAL_DEST) into the merge ON clause, letting the warehouse prune old partitions or micro-partitions. The predicate must cover every row the batch could update, so its window has to be at least as wide as the source lookback.",
+    definition: "Filtering the model's SELECT with is_incremental() limits the new data, but a MERGE still matches those rows against the entire target table unless the target side is bounded too. dbt's incremental_predicates config injects extra conditions on the target (aliased DBT_INTERNAL_DEST) into the merge ON clause, letting the warehouse prune old partitions or micro-partitions. The predicate must cover every target row the batch could update. A wider window alone cannot guarantee that when the filters use different timestamps.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
@@ -4467,12 +4467,12 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "`incremental_predicates: [\"DBT_INTERNAL_DEST.order_date >= dateadd(day, -7, current_date)\"]`",
-      "Target window ≥ source lookback (e.g. 7 days on the target for a 3-day source lookback plus margin)",
+      "For an unchanged order_date on both sides, a 7-day target window covers a 3-day source lookback",
       "Expect scanned bytes to fall roughly in proportion to the share of partitions pruned"
     ],
     implementationNotes: [
       "Cluster or partition the target on the column used in the predicate, or there is nothing to prune.",
-      "Set the target predicate window wider than the source filter so late updates still find their target row.",
+      "If the source filters on `updated_at`, an order updated today can have an `order_date` months outside the target window, so the MERGE misses it and inserts a duplicate. Widen the window to cover the oldest updatable row, or drop the predicate.",
       "Compare bytes scanned in the query profile before and after; a merge still scanning every partition means the predicate is not prunable.",
       "Document the window in the model YAML next to the lookback so both change together."
     ],
@@ -4492,11 +4492,11 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["incremental-strategy-merge-vs-delete-insert", "partition-pruning"],
     relatedTerms: ["incremental-lookback-window", "clustering-z-ordering", "query-cost-attribution", "sargable-query-predicates"],
-    promptRule: "Bound MERGE targets with incremental_predicates on the partition/cluster column, at least as wide as the source lookback.",
+    promptRule: "Bound MERGE targets with incremental_predicates on the partition/cluster column only if every possible target match is covered.",
     promptAvoid: "Unbounded MERGE target scans for small recent batches.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Each cell is one quarter of the fct_orders target (~120 GB). Updating the last 3 days scans every quarter unless the merge target is bounded.",
+      caption: "Each cell is one quarter of the fct_orders target (~120 GB). Both filters use an unchanged order_date. Updating the last 3 days scans every quarter unless the merge target is bounded.",
       rowLabels: ["2023", "2024", "2025", "2026"],
       colLabels: ["Q1", "Q2", "Q3", "Q4"],
       colorScale: "status",
@@ -6359,8 +6359,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "BI Extract vs. Live Warehouse Query",
     aka: ["extract vs live connection", "import vs directquery", "dashboard caching", "bi extract refresh"],
     domain: "analytics-engineering",
-    short: "Extracts give fast, predictable dashboards on stale copies; live queries give freshness and warehouse security at query cost.",
-    definition: "A BI extract or import copies query results into the BI tool's own engine on a schedule, giving sub-second interactivity and predictable warehouse spend at the price of staleness, a second copy of the data and security rules that must be re-implemented in the tool. A live connection sends every interaction to the warehouse, so results are current and warehouse row-level security applies, but latency and cost scale with dashboard traffic. Aggregate tables, semantic-layer caching and hybrid modes sit between the two and are often the right answer for heavily used dashboards.",
+    short: "Extracts are fast but go stale and need their own access rules; live queries are fresher, cost more and need viewer identity.",
+    definition: "A BI extract or import copies query results into the BI tool's own engine on a schedule, giving sub-second interactivity and predictable warehouse spend at the price of staleness, a second copy of the data and security rules that must be re-implemented in the tool. A live connection queries the warehouse as people use the dashboard, so latency and cost scale with traffic, though it may reuse cached results. Warehouse row-level security applies to the identity the connection uses, which is often one shared account unless viewer identity is passed through. Aggregate tables, semantic-layer caching and hybrid modes sit between the two and are often the right answer for heavily used dashboards.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
@@ -6368,11 +6368,11 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Executive dashboards refreshed daily: extract or cached aggregates",
-      "Operational monitors needing minutes-fresh data: live queries on pre-aggregated models",
-      "Row-level security requirements: prefer live or semantic-layer serving so warehouse policies apply"
+      "Operational monitors needing minutes-fresh data: live queries on pre-aggregated models with verified refresh and cache intervals",
+      "Row-level security requirements: pass viewer identity to the warehouse or enforce tested semantic-layer RLS"
     ],
     implementationNotes: [
-      "Classify dashboards by freshness need, traffic and security sensitivity before choosing a mode.",
+      "Classify dashboards by freshness, traffic and security needs. Verify cache age and the identity the warehouse sees.",
       "Back live dashboards with aggregate tables or materialized views sized to their filters.",
       "If extracting, schedule refreshes after the dbt run completes and alert on refresh failures.",
       "Do not re-implement warehouse RLS in the BI tool unless it is tested against the warehouse policy."
@@ -6393,22 +6393,22 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["semantic-layer", "row-level-security-rls"],
     relatedTerms: ["query-cost-attribution", "freshness-sla", "approx-vs-exact-aggregation", "headless-bi"],
-    promptRule: "Choose extract, live or cached aggregates per dashboard from its freshness, traffic and security needs; keep logic and RLS in the warehouse.",
+    promptRule: "Choose extract, live or cached aggregates per dashboard from its freshness, traffic and security needs; keep logic in the warehouse and verify RLS for each viewer.",
     promptAvoid: "Live dashboards on raw tables or extracts that bypass warehouse security.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Pick the dashboard type to see the serving mode that fits. Scores are relative heuristics.",
+      caption: "Pick the dashboard type to see the serving mode that fits. Scores assume suitable cache refreshes and viewer identity propagation for live queries.",
       axes: ["Interactive latency", "Data freshness", "Cost predictability", "Warehouse RLS fidelity", "Data volume headroom"],
       options: [
         { id: "extract", label: "Extract / import", scores: [95, 30, 85, 30, 50], bestFor: "Heavily viewed dashboards refreshed daily", avoidWhen: "Data must be minutes-fresh or governed by warehouse row-level security" },
-        { id: "live", label: "Live query", scores: [45, 95, 35, 95, 85], bestFor: "Low-traffic, security-sensitive or near-real-time views", avoidWhen: "Hundreds of viewers hit large unaggregated tables" },
+        { id: "live", label: "Live query", scores: [45, 95, 35, 95, 85], bestFor: "Low-traffic, security-sensitive or near-real-time views, with cache age and viewer identity verified", avoidWhen: "Hundreds of viewers hit large unaggregated tables" },
         { id: "aggregates", label: "Live on aggregate tables / cache", scores: [80, 80, 70, 90, 75], bestFor: "Popular dashboards with known filters and governed access", avoidWhen: "Users need arbitrary drill-down to row level" },
         { id: "hybrid", label: "Hybrid (aggregates + live drill-through)", scores: [80, 85, 60, 85, 90], bestFor: "Summary views that occasionally drill to detail", avoidWhen: "Nobody maintains the aggregate definitions" }
       ],
       presets: [
         { id: "exec", label: "Executive KPI dashboard, daily refresh, 300 viewers", recommendedOptionId: "extract", rationale: "Daily freshness is enough and traffic is high, so a scheduled copy keeps it fast and cheap." },
-        { id: "ops", label: "Fulfillment monitor, 5-minute freshness", recommendedOptionId: "aggregates", rationale: "Live queries keep it current; pre-aggregated models keep each refresh cheap." },
-        { id: "embedded", label: "Customer-facing analytics with per-tenant RLS", recommendedOptionId: "live", rationale: "Warehouse row-level security must apply to every query; copying data out multiplies the risk." }
+        { id: "ops", label: "Fulfillment monitor, 5-minute freshness", recommendedOptionId: "aggregates", rationale: "Keep combined aggregate refresh and cache delay within five minutes. Pre-aggregation reduces query cost." },
+        { id: "embedded", label: "Customer-facing analytics with per-tenant RLS", recommendedOptionId: "live", rationale: "Pass viewer identity to the warehouse and verify that cached results respect tenant boundaries." }
       ]
     }
   },

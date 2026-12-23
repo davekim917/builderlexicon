@@ -758,19 +758,19 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     aka: ["optical label lock", "SIFT+TPS overlay", "packaging typography lock", "post-decode label composite"],
     domain: "ai-image-video-generation",
     short: "Composite crisp vector labels onto rendered packaging via SIFT+TPS warps instead of trusting raw diffusion text.",
-    definition: "Even top-tier diffusion and video models corrupt micro-typography, warp kerning, drop legal disclaimers, and subtly mutate brand wordmarks across 16-channel latents or I2V motion frames. Commercial studios solve this deterministically: generate the photorealistic scene and bottle with clean geometry and lighting, align the real high-resolution vector artwork onto the rendered container using SIFT keypoint correspondence and a Thin-Plate Spline (TPS) or cylindrical warp, and blend real scene specular reflections and shadow falloff back over the artwork. Verifying the composite at 100% native macro crop guarantees zero misspelled ingredients, warped serifs, or synthetic sticker flatness.",
+    definition: "Even top-tier diffusion and video models corrupt micro-typography, warp kerning, drop legal disclaimers, and subtly mutate brand wordmarks across 16-channel latents or I2V motion frames. Commercial studios can use a separate compositing pass: generate the photorealistic scene and bottle with clean geometry and lighting, align the real high-resolution vector artwork onto the rendered container using shared SIFT features or manually placed control points and a Thin-Plate Spline (TPS) or cylindrical warp, and blend real scene specular reflections and shadow falloff back over the artwork. Inspect the composite at 100% native crop for misspelled ingredients, warped serifs, and synthetic sticker flatness.",
     voiceLineage: {
       primaryVoice: "ControlNet · Commercial Compositing",
       voiceId: "ai-creative-direction",
       traditionNote: "A deterministic commercial-production rule separating generative scene synthesis from exact optical packaging compositing so brand typography never hallucinates.",
     },
     typicalValues: [
-      "Deterministic composite accuracy: 100% verbatim glyph fidelity vs. 15–45% on raw multi-line diffusion text",
-      "Alignment residual: <= 1.0 px reprojection error across SIFT+RANSAC / TPS control points",
+      "Composite accuracy target: every glyph matches the approved artwork at final output resolution",
+      "Alignment residual: <= 1.0 px reprojection error on check landmarks not used to fit the warp",
       "Relighting blend pass: multiply ambient shading + screen/add specular highlight pass extracted from base render",
     ],
     implementationNotes: [
-      "Render the base container with clean lighting and subtle placeholder proportions (or blank matte label area) before compositing official vector artwork.",
+      "Render the container with clean lighting and matching artwork features for SIFT. For a blank label, place control points manually along its edges.",
       "Fit a Thin-Plate Spline (TPS) or cylindrical mesh warp to the bottle curvature so horizontal baselines bend physically with lens perspective.",
       "Extract luminance shading and specular glare maps from the base render and re-apply them over the warped label so ink sits inside the scene's light, not pasted on top.",
       "Inspect every hero still and video keyframe at 100% native macro crop across wordmark, net-weight line, and micro-copy before sign-off.",
@@ -795,7 +795,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "relying on diffusion models to spell packaging copy or pasting unwarped flat logos without scene specular blending.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Optical label lock separates generative lighting from verbatim brand artwork using SIFT+TPS warping and extracted specular shading.",
+      caption: "Optical label lock separates generative lighting from verbatim brand artwork using SIFT on shared artwork features, TPS warping, and extracted specular shading.",
       nodes: [
         { id: "base", label: "Photoreal Base Render", layer: "gen", defaultLatencyMs: 3400 },
         { id: "sift", label: "SIFT + RANSAC Keypoints", layer: "align", defaultLatencyMs: 95 },
@@ -814,7 +814,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           id: "optical-lock",
           label: "SIFT+TPS + Specular Blend",
           nodeStates: { base: "healthy", sift: "healthy", tps: "healthy", shade: "healthy", macro: "healthy" },
-          summaryMetric: { label: "Typography fidelity", value: "100% verbatim · natural glare" },
+          summaryMetric: { label: "Typography fidelity", value: "No errors spotted · natural glare" },
           explanation: "Vector artwork warps cleanly to bottle curvature, inherits studio highlights and shadow falloff, and clears 100% macro inspection.",
         },
         {
@@ -1045,8 +1045,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     term: "Color Science, LUTs, Film Emulation & ACES/Rec.709 Pipeline",
     aka: ["ACEScg color pipeline", "Rec.709 output transform", "film emulation LUT", "halation and grain finish"],
     domain: "ai-image-video-generation",
-    short: "Normalize AI renders in a wide-gamut ACES/linear working space before applying film LUTs and Rec.709 transforms.",
-    definition: "Raw generative stills and video clips arrive from different models in inconsistent display-referred sRGB or Rec.709 encodings—often with crushed blacks, neon cyans, and mismatched white balances across shots. A studio color pipeline converts every clip into a wide-gamut scene-referred working space (such as ACEScg or DaVinci Wide Gamut) to balance exposure and white point across cuts, applies subtle film emulation (density curve, shoulder roll-off, red halation on bright practicals, and calibrated organic grain), and finishes through a deterministic Output Display Transform (ODT) to Rec.709 or Display P3. Slapping an aggressive creative LUT straight onto clipped 8-bit AI sRGB frames instead of working in linear space amplifies banding and destroys brand-color accuracy.",
+    short: "Grade AI renders in a wide-gamut space, feed each LUT the input space it expects, and deliver in Rec.709.",
+    definition: "Raw generative stills and video clips arrive from different models in inconsistent display-referred sRGB or Rec.709 encodings—often with crushed blacks, neon cyans, and mismatched white balances across shots. A studio color pipeline converts every clip into a wide-gamut scene-referred working space (such as ACEScg or DaVinci Wide Gamut) to balance exposure and white point across cuts, applies subtle film emulation (density curve, shoulder roll-off, red halation on bright practicals, and calibrated organic grain), and finishes through a deterministic Output Device Transform (ODT) to Rec.709 or Display P3. Slapping an aggressive creative LUT straight onto clipped 8-bit AI sRGB frames instead of working in linear space amplifies banding and destroys brand-color accuracy.",
     voiceLineage: {
       primaryVoice: "Roger Deakins · Color Pipeline",
       voiceId: "ai-creative-direction",
@@ -1054,7 +1054,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     },
     typicalValues: [
       "Working color space: ACEScg (AP1 linear) or DaVinci Wide Gamut Intermediate, 16-bit float",
-      "Social & web video delivery: Rec.709 gamma 2.4 with 1-1-1 NCLC tags (prevents QuickTime gamma washout)",
+      "Social & web video delivery: Rec.709 gamma 2.4 master with 1-1-1 NCLC tags. Test QuickTime playback separately.",
       "Brand palette tolerance after final LUT: ΔE2000 <= 2.5 on hero packaging colors",
     ],
     implementationNotes: [
@@ -1066,7 +1066,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     antiPatterns: [
       "Applying a heavy Log-to-Rec.709 camera LUT directly onto already display-referred sRGB AI outputs, crushing shadows and blowing highlights.",
       "Baking incompatible heavy color grades into individual prompts, leaving Shot 1 warm amber and Shot 2 sterile blue.",
-      "Shipping 8-bit H.264 exports with missing color-space tags so iOS and Chrome render washed-out lifted blacks.",
+      "Shipping 8-bit H.264 exports with missing color-space tags, risking inconsistent playback across devices.",
       "Letting a stylized film LUT shift a client's exact brand packaging color off-spec.",
     ],
     triggerPhrases: [
@@ -1083,7 +1083,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "slapping Log-camera LUTs straight onto display-referred sRGB AI renders or baking conflicting color grades per shot.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Converting mixed AI clips into wide-gamut working space before shot matching, brand-key protection, and Rec.709 output transform prevents banding and color drift.",
+      caption: "Converting mixed AI clips into wide-gamut working space before shot matching, brand-key protection, and Rec.709 output transform helps reduce banding and color drift.",
       nodes: [
         { id: "ingest", label: "Neutral sRGB/Rec.709 Clips", layer: "ingest", defaultLatencyMs: 120 },
         { id: "idt", label: "IDT → ACEScg / DWG 16f", layer: "space", defaultLatencyMs: 85 },
@@ -1103,7 +1103,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           label: "Managed ACES / DWG Pipeline",
           nodeStates: { ingest: "healthy", idt: "healthy", match: "healthy", film: "healthy", odt: "healthy" },
           summaryMetric: { label: "Brand ΔE / Cut match", value: "ΔE 1.6 · seamless cuts" },
-          explanation: "All heterogeneous AI renders match white balance in 16-bit working space, hold exact brand color, and deliver consistent gamma across phones and browsers.",
+          explanation: "All heterogeneous AI renders match white balance in 16-bit working space, hold brand color within tolerance, and carry Rec.709 tags. Playback gamma can still vary by display.",
         },
         {
           id: "naive-lut",
@@ -1117,7 +1117,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           label: "Missing Rec.709 NCLC Tags",
           nodeStates: { ingest: "healthy", idt: "healthy", match: "healthy", film: "healthy", odt: "failed" },
           summaryMetric: { label: "Mobile playback match", value: "FAIL · lifted washed blacks" },
-          explanation: "Without explicit 1-1-1 Rec.709 color tags in the MP4 header, mobile apps and Safari misinterpret gamma and desaturate the graded cut.",
+          explanation: "Without explicit Rec.709 color tags in the MP4 header, players may assume the wrong color space. Here the graded cut looks washed out.",
         },
       ],
     },

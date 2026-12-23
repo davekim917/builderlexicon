@@ -92,7 +92,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       traditionNote: "Rooted in Glosten-Milgrom information asymmetry and order-flow toxicity measurement, where uninformed liquidity providers lose systematically whenever informed flow spikes."
     },
     typicalValues: [
-      "Realized spread = effective spread − 2 × side × (mid_{t+Δ} − mid_t); positive means benign flow, negative means toxic",
+      "Realized spread = effective spread − 2 × side × (mid_{t+Δ} − mid_t), with side = +1 if the aggressor buys, −1 if it sells; positive means the maker gained against the later mid, negative means a loss, before fees and rebates",
       "Markout horizons audited at +100 ms, +1 s, +10 s, +60 s, and +5 min",
       "Passive fill rate near 100% on losing directional moves vs 20–40% on winning mean-reverting moves"
     ],
@@ -104,7 +104,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     ],
     antiPatterns: [
       "Assuming a historical limit order fills whenever the bar low touches the limit price without modeling adverse fill selection.",
-      "Chasing maker rebates on inverted or high-toxicity venues where negative markout exceeds the rebate.",
+      "Chasing maker rebates on high-toxicity maker-taker venues where negative markout exceeds the rebate.",
       "Evaluating execution quality solely on spread captured at fill time while ignoring 1-second to 5-minute markout."
     ],
     triggerPhrases: [
@@ -121,13 +121,13 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     promptAvoid: "judging passive execution by fill-time spread capture or assuming deterministic limit fills on bar touches.",
     demoConfig: {
       archetype: "eval-rubric-grader",
-      caption: "Fill-time spread capture hides toxic flow: a passive bid looks +1.5 bps ahead at t=0, yet +10s markout proves informed sellers ran over the quote.",
+      caption: "Fill-time spread capture hides toxic flow: a passive bid looks +2.3 bps ahead including the rebate, yet its 10-second net markout is −15.7 bps.",
       strictModeToggleLabel: "Enforce post-fill markout & toxicity checks",
       cases: [
         {
           id: "toxic-rebate-venue",
           prompt: "Passive bid fills 500 shares at $50.00 (mid $50.01) on a high-rebate lit venue; +1s mid is $49.96, +10s mid is $49.92.",
-          outputExcerpt: "Fill capture: +2.0 bps + 0.3 bps rebate = +2.3 bps.\n1s markout: -8.0 bps | 10s markout: -16.0 bps.\nNet realized PnL: -13.7 bps.",
+          outputExcerpt: "Fill capture: +2.0 bps + 0.3 bps rebate = +2.3 bps.\n1s markout: -8.0 bps | 10s markout: -16.0 bps.\nNet 10s markout: -15.7 bps.",
           rubricChecks: [
             { criterion: "Captured half-spread and maker rebate at fill timestamp", humanPass: true, judgePass: true },
             { criterion: "10-second realized spread stays positive after mid drift", humanPass: false, judgePass: true, failureMode: "naive fill-time report missed -16 bps adverse markout" },
@@ -137,7 +137,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
         {
           id: "benign-retail-flow",
           prompt: "Passive bid fills 500 shares at $50.00 (mid $50.01) during balanced two-way flow; +1s mid is $50.01, +10s mid is $50.005.",
-          outputExcerpt: "Fill capture: +2.0 bps + 0.2 bps rebate = +2.2 bps.\n1s markout: 0.0 bps | 10s markout: -1.0 bps.\nNet realized PnL: +1.2 bps.",
+          outputExcerpt: "Fill capture: +2.0 bps + 0.2 bps rebate = +2.2 bps.\n1s markout: +2.0 bps | 10s markout: +1.0 bps.\nNet 10s markout: +1.2 bps.",
           rubricChecks: [
             { criterion: "Captured half-spread and maker rebate at fill timestamp", humanPass: true, judgePass: true },
             { criterion: "10-second realized spread stays positive after mid drift", humanPass: true, judgePass: true },
@@ -1065,28 +1065,28 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     term: "Kelly Criterion & Fractional Kelly Sizing",
     aka: ["Kelly optimal fraction", "half-Kelly sizing", "geometric growth maximization", "over-betting ruin"],
     domain: "algorithmic-quant-trading",
-    short: "Full Kelly maximizes geometric growth with brutal drawdowns; half-Kelly keeps 75% of growth at a quarter of variance.",
-    definition: "The Kelly criterion computes the leverage fraction f* = μ / σ² (or (p·b − q) / b for binary wagers) that maximizes the expected logarithmic (geometric) growth rate of capital over repeated bets. Betting above full Kelly strictly reduces long-run compound growth while increasing volatility, and betting past 2× Kelly guarantees eventual ruin even on a positive-edge strategy. Because real-world mean return μ and variance σ² are estimated with error and subject to fat tails, practitioners trade fractional Kelly (typically 0.25× to 0.5× Kelly), sacrificing only 25% of peak growth at half-Kelly while cutting variance by 75%.",
+    short: "Full Kelly maximizes log growth. In a zero-rate diffusion, half-Kelly keeps 75% of growth at a quarter of variance.",
+    definition: "The Kelly criterion computes the leverage fraction f* = (μ − r_f) / σ² for a continuous diffusion (or (p·b − q) / b for binary wagers) that maximizes the expected logarithmic (geometric) growth rate of capital over repeated bets. Betting above full Kelly strictly reduces long-run compound growth while increasing volatility, and can turn expected log growth negative. The threshold is 2× Kelly in a zero-rate diffusion and varies across wagers. Because real-world mean return μ and variance σ² are estimated with error and subject to fat tails, practitioners trade fractional Kelly (typically 0.25× to 0.5× Kelly), giving up 25% of peak excess log growth at half-Kelly while cutting variance by 75% in the diffusion model.",
     voiceLineage: {
       primaryVoice: "Ed Thorp · Quantitative Sizing",
       voiceId: "lopez-de-prado-thorp",
       traditionNote: "Stems from Ed Thorp's application of John Kelly's information-theoretic growth formula to blackjack, convertible arbitrage, and systematic portfolio leverage."
     },
     typicalValues: [
-      "Continuous-time Kelly fraction: f* = (μ − r_f) / σ² (for μ = 8%, σ = 16%, f* = 3.1×; half-Kelly = 1.55×)",
-      "Half-Kelly delivers 75% of maximum geometric growth rate with 25% of full-Kelly return variance",
-      "Full Kelly has roughly a 50% probability of halving capital before doubling; quarter-Kelly cuts deep-drawdown odds sharply"
+      "Continuous-time Kelly fraction: f* = (μ − r_f) / σ² (for μ = 8%, r_f = 0%, σ = 16%, f* ≈ 3.13× and half-Kelly ≈ 1.56×)",
+      "In a zero-rate diffusion, half-Kelly delivers 75% of peak log growth with 25% of full-Kelly return variance",
+      "In a zero-rate diffusion, full Kelly has a 1/3 chance of halving before doubling and a 1/2 chance of ever halving"
     ],
     implementationNotes: [
       "Size portfolios using fractional Kelly (0.25× to 0.5×) to absorb parameter estimation uncertainty and regime shifts.",
-      "Compute multi-asset Kelly weights using a regularized/shrunk covariance matrix (f* = Σ⁻¹μ) rather than summing independent single-asset Kelly fractions.",
-      "Re-estimate expected excess return conservatively (applying Bayesian shrinkage toward zero) because overestimating μ pushes live bets past the 2× Kelly cliff.",
+      "Compute multi-asset Kelly weights using a regularized/shrunk covariance matrix (f* = Σ⁻¹(μ − r_f·1)) rather than summing independent single-asset Kelly fractions.",
+      "Re-estimate expected excess return conservatively (applying Bayesian shrinkage toward zero) because overestimating μ can lead to overbetting and negative log growth.",
       "Pair fractional Kelly with a hard gross leverage ceiling and drawdown de-risking rule."
     ],
     antiPatterns: [
-      "Plugging raw in-sample backtest Sharpe into full Kelly without shrinkage, inadvertently betting past 2× true Kelly.",
+      "Plugging raw in-sample backtest Sharpe into full Kelly without shrinkage, inadvertently betting far above true Kelly.",
       "Adding standalone Kelly fractions across correlated trades as if positions were independent coin flips.",
-      "Ignoring non-normal left-tail jumps when computing continuous Gaussian f* = μ / σ²."
+      "Ignoring non-normal left-tail jumps when computing continuous Gaussian f* = (μ − r_f) / σ²."
     ],
     triggerPhrases: [
       "Kelly criterion position sizing",
@@ -1102,16 +1102,16 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     promptAvoid: "applying unshrunk full Kelly from backtest metrics or summing independent Kelly fractions across correlated assets.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Full Kelly sits on a razor edge where modest estimation error turns growth negative; fractional Kelly trades a small slice of peak CAGR for dramatic drawdown resilience.",
+      caption: "Overestimating the edge can turn log growth negative. Fractional Kelly gives up some peak growth to reduce drawdown risk. Growth scores assume a zero-rate diffusion.",
       axes: ["Compound Growth", "Drawdown Control", "Estimation-Error Safety", "Survival Under Tails"],
       options: [
         { id: "quarter-kelly", label: "Quarter-Kelly (0.25x)", scores: [44, 96, 95, 96], bestFor: "Uncertain alpha estimates, fat-tailed markets, or strict investor drawdown mandates", avoidWhen: "Maximizing compounding on a tightly bounded, well-known statistical edge" },
-        { id: "half-kelly", label: "Half-Kelly (0.50x)", scores: [75, 78, 80, 78], bestFor: "Most production quant portfolios balancing 75% of optimal growth with 4x lower variance", avoidWhen: "Extreme left-tail skew without separate tail-risk hedging" },
+        { id: "half-kelly", label: "Half-Kelly (0.50x)", scores: [75, 78, 80, 78], bestFor: "Portfolios targeting 75% of peak excess log growth at one-quarter the variance under the diffusion model", avoidWhen: "Extreme left-tail skew without separate tail-risk hedging" },
         { id: "full-kelly", label: "Full Kelly (1.00x)", scores: [100, 35, 30, 35], bestFor: "Known-odds, bounded-loss wagers with near-zero parameter uncertainty", avoidWhen: "Empirical financial strategies with noisy mean-return estimates" }
       ],
       presets: [
-        { id: "institutional-mandate", label: "Strict drawdown / noisy alpha", recommendedOptionId: "quarter-kelly", rationale: "Quarter-Kelly preserves capital across estimation error and volatility spikes." },
-        { id: "quant-standard", label: "Production systematic desk", recommendedOptionId: "half-kelly", rationale: "Half-Kelly captures three-quarters of theoretical compound growth at one-quarter the variance." },
+        { id: "institutional-mandate", label: "Strict drawdown / noisy alpha", recommendedOptionId: "quarter-kelly", rationale: "Quarter-Kelly reduces exposure to estimation error and volatility spikes." },
+        { id: "quant-standard", label: "Production systematic desk", recommendedOptionId: "half-kelly", rationale: "In a zero-rate diffusion, half-Kelly captures three-quarters of peak log growth at one-quarter the variance." },
         { id: "known-edge", label: "Known-probability bounded game", recommendedOptionId: "full-kelly", rationale: "When edge and variance are known accurately with bounded loss, full Kelly maximizes long-run growth." }
       ]
     }
@@ -1497,7 +1497,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     term: "Drawdown Circuit Breakers & Execution Kill Switches",
     aka: ["automated kill switch", "pre-trade risk checks", "max daily loss halt", "fat-finger order guard"],
     domain: "algorithmic-quant-trading",
-    short: "Place pre-trade collars and automated kill switches outside strategy code so bugs or stale feeds cannot wipe equity.",
+    short: "Place pre-trade collars and automated kill switches outside strategy code to limit losses from bugs or stale feeds.",
     definition: "Automated trading systems can burn through a firm's equity in seconds if a stale market-data feed, inverted sign bug, or duplicate order loop fires unchecked—the exact failure mode that cost Knight Capital $440 million in 45 minutes. Production execution architectures place deterministic pre-trade risk gates (max order notional, price collars, order-rate throttle, position limits) and automated kill switches (max intraday drawdown, cancel-on-disconnect, stale-feed heartbeat halt) in an independent risk layer outside strategy code. Strategy-level drawdown circuit breakers also step down leverage smoothly or flatten positions when realized drawdown breaches pre-committed thresholds.",
     voiceLineage: {
       primaryVoice: "Ernest Chan · Systematic Execution",
@@ -1507,10 +1507,10 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Pre-trade checks: max single-order notional, max order rate/sec, ±2–5% price collar vs reference NBBO, max net/gross position",
       "Intraday kill switch: auto-halt + cancel-all resting orders at e.g. −1.5% to −3.0% daily PnL or >5s stale market-data heartbeat",
-      "Exchange-side Cancel-on-Disconnect (CoD) drops all resting quotes automatically if FIX/binary session heartbeats fail"
+      "Exchange-side Cancel-on-Disconnect (CoD) cancels eligible resting orders when the venue detects an unexpected disconnect"
     ],
     implementationNotes: [
-      "Run pre-trade risk limits and the kill switch in an independent process or broker/exchange drop-copy gateway—never solely inside the alpha script.",
+      "Enforce pre-trade limits and the kill switch through an independent inline gateway or broker/exchange controls. Use drop copy for monitoring.",
       "Enable exchange-native Cancel-on-Disconnect and test the physical kill-switch cancel-all + flatten workflow in staging before every deploy.",
       "Validate market data freshness, tick plausibility (no zero or 50% single-tick spikes), and broker position reconciliation on every loop iteration.",
       "Require explicit human review and a cool-down checklist to re-enable trading after a kill switch trips, preventing automatic restart loops."
@@ -1942,7 +1942,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     aka: ["volatility smile and smirk", "IV term structure", "sticky-strike vs sticky-delta", "SVI vol surface"],
     domain: "algorithmic-quant-trading",
     short: "Implied volatility varies across strikes (skew) and expiries (term structure), reshaping option values and hedge delta.",
-    definition: "Black-Scholes assumes constant volatility across all strikes and maturities, yet live option markets quote a 2D implied volatility (IV) surface that slopes downward across strikes in equities (crash skew, where out-of-the-money puts trade much richer than calls) and curves across expiries (contango in calm markets, backwardation in crises). Arbitrage-free surface parameterizations such as SVI ensure smooth interpolation without calendar or butterfly arbitrage. Understanding surface dynamics—especially sticky-strike versus sticky-delta skew movement—is essential because skew shifts alter effective hedge delta (skew-adjusted delta) as spot moves.",
+    definition: "Black-Scholes assumes constant volatility across all strikes and maturities, yet live option markets quote a 2D implied volatility (IV) surface that slopes downward across strikes in equities (crash skew, where out-of-the-money puts trade much richer than calls) and curves across expiries (contango in calm markets, backwardation in crises). With suitable constraints, SVI surfaces can interpolate smoothly without calendar or butterfly arbitrage. Understanding surface dynamics—especially sticky-strike versus sticky-delta skew movement—is essential because skew shifts alter effective hedge delta (skew-adjusted delta) as spot moves.",
     voiceLineage: {
       primaryVoice: "Euan Sinclair · Options Pricing",
       voiceId: "lopez-de-prado-thorp",
@@ -1951,10 +1951,10 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Equity index 25-delta put minus 25-delta call skew typically runs +4 to +10 vol points in calm regimes",
       "Calm term structure: upward-sloping contango (30d IV < 90d IV); crisis stress: inverted backwardation (30d IV >> 90d IV)",
-      "Arbitrage-free checks: total variance w(k,T) = σ²T must be non-decreasing in T (no calendar arb) and convex in strike (no butterfly arb)"
+      "Arbitrage-free checks: total variance w(k,T) = σ²T must be non-decreasing in T at fixed log-forward moneyness k = ln(K/F_T). European call prices must be convex in strike at fixed T."
     ],
     implementationNotes: [
-      "Fit the live IV surface with an arbitrage-free parameterization (e.g., SVI or Gatheral's SSVI) and run explicit calendar and butterfly arbitrage validators before pricing.",
+      "Fit the live IV surface with an appropriately constrained parameterization (e.g., SVI or SSVI) and run explicit calendar and butterfly arbitrage validators before pricing.",
       "Compute skew-adjusted delta (Δ_total = Δ_BS + ν · ∂σ_imp/∂S) so spot-vol correlation does not leave your book under-hedged during selloffs.",
       "Compare front-to-back term structure (e.g., 30d vs 90d IV ratio) to detect upcoming earnings kinks or macro event premiums.",
       "Filter stale or wide-spread deep-OTM option quotes using midpoint liquidity bounds before fitting the surface."
@@ -2024,12 +2024,12 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Long-run US equity index VRP (VIX minus subsequent 21-day realized vol): roughly +2.5 to +4.5 vol points on average",
-      "Gamma-hedged option PnL ≈ ½ · Γ · S² · (σ_implied² − σ_realized²) · Δt (variance spread drives edge)",
+      "Delta-hedged option PnL ≈ ½ · Γ · S² · (σ_realized² − σ_implied²) · Δt (signed position gamma, fixed IV)",
       "Always compare current IV against a forward realized-vol forecast (HAR-RV / GARCH), not just trailing 20-day RV"
     ],
     implementationNotes: [
       "Forecast forward realized volatility with HAR-RV (daily, weekly, monthly realized variance) or range estimators (Parkinson/Yang-Zhang) before judging whether IV is rich.",
-      "Harvest VRP with explicit far-OTM wing protection or strict fractional-Kelly sizing so a 5-sigma volatility jump cannot wipe out the account.",
+      "Cap tail loss with far-OTM protective wings, and size positions so the stressed worst-case loss is survivable; fractional Kelly alone does not bound a volatility jump.",
       "Model delta-hedging transaction costs and overnight gap variance explicitly, since hedging slippage narrows the net VRP spread.",
       "Distinguish scheduled event variance (earnings, FOMC) from continuous diffusive variance when comparing implied and realized vol."
     ],

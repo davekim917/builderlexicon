@@ -838,7 +838,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["canary release", "progressive delivery", "staged rollout", "automated canary analysis"],
     domain: "systems-design-infra",
     short: "Ship a new version to a small traffic slice or an idle twin stack first, compare it to baseline, and roll back fast.",
-    definition: "A canary release routes a small, rising share of production traffic (often 1%, then 5%, 25%, 50% and 100%) to a new version while the rest stays on the current one, and promotes only if the canary's error rate, latency and saturation stay within bounds of a baseline at each stage. A blue-green deployment runs the new version as a complete idle copy of the environment and moves the router from blue to green in one step, which keeps rollback to a single switch back. Both shrink the blast radius of a bad build from all users to the slice exposed before detection, provided an automated analysis compares the canary against a concurrent baseline rather than against yesterday. Both also require old and new versions to run side by side against the same database and message formats.",
+    definition: "A canary release routes a small, rising share of production traffic (often 1%, then 5%, 25%, 50% and 100%) to a new version while the rest stays on the current one, and promotes only if the canary's error rate, latency and saturation stay within bounds of a concurrent baseline at each stage. A blue-green deployment runs the new version as a complete idle copy of the environment and moves the router from blue to green in one step, which keeps rollback to a single switch back. A canary limits how many users meet a bad build, while a one-step blue-green cutover exposes everyone at once and relies on fast rollback to shorten the impact. Both also require old and new versions to run side by side against the same database and message formats.",
     voiceLineage: {
       primaryVoice: "Kelsey Hightower · Progressive Delivery",
       voiceId: "hightower-google-sre",
@@ -2006,7 +2006,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["conflict-free replicated data types", "state-based CRDTs", "operation-based CRDTs", "strong eventual consistency"],
     domain: "systems-design-infra",
     short: "Replicate state across offline or multi-region nodes so replicas merge concurrent updates automatically without a lock.",
-    definition: "A conflict-free replicated data type (CRDT) is a data structure whose merge or operation-delivery rules are mathematically commutative, associative, and idempotent, guaranteeing that any two replicas that have received the same set of updates converge to the exact same state without a central coordinator. State-based CRDTs (CvRDTs) exchange full or delta states and merge via a join-semilattice, tolerating dropped or duplicate messages, whereas operation-based CRDTs (CmRDTs) ship compact operations that require causal delivery. Common building blocks include grow-only and PN counters, observed-remove sets (OR-Set), and sequence CRDTs (RGA, YATA) used in collaborative editors and local-first apps. CRDTs guarantee strong eventual consistency for local merges, but they cannot enforce global invariants that span records, such as preventing a bank balance from dropping below zero during a partition.",
+    definition: "A conflict-free replicated data type (CRDT) lets replicas that have applied the same set of updates converge to the same state without a central coordinator, as long as its delivery rules are met. State-based CRDTs (CvRDTs) exchange full or delta states through a merge that is commutative, associative and idempotent, so duplicate or reordered messages are harmless, but lost deltas must be resent or covered by a later state sync; operation-based CRDTs (CmRDTs) ship compact operations that commute when concurrent, so they need reliable delivery, exactly once per replica and usually in causal order. Common building blocks include grow-only and PN counters, observed-remove sets (OR-Set), and sequence CRDTs (RGA, YATA) used in collaborative editors and local-first apps. CRDTs guarantee strong eventual consistency for local merges, but they cannot enforce global invariants that span records, such as preventing a bank balance from dropping below zero during a partition.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Conflict-Free Replication",
       voiceId: "martin-kleppmann",
@@ -2027,7 +2027,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "Using a CRDT PN-Counter to enforce a non-negative inventory or wallet balance across partitioned regions, which allows silent overselling.",
       "Shipping full state-based CRDT snapshots over mobile networks on every keystroke instead of delta mutations.",
       "Assuming a Last-Writer-Wins Register preserves concurrent edits to sibling fields inside a single JSON blob.",
-      "Skipping causal delivery guarantees when implementing an operation-based CmRDT over raw UDP or unordered queues."
+      "Using raw UDP or unordered queues without the reliable delivery, ordering and deduplication the CmRDT needs."
     ],
     triggerPhrases: [
       "collaborative editing offline merge",
@@ -2039,15 +2039,15 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["vector-clocks-lamport-timestamps", "cap-pacelc-tradeoffs"],
     relatedTerms: ["merkle-tree-anti-entropy-sync", "gossip-protocol-membership", "multi-region-active-active-vs-passive", "replication-lag-read-your-writes"],
-    promptRule: "Use delta-state or causally ordered CRDTs for offline and multi-region collaborative state, and reserve consensus for global cross-record invariants.",
+    promptRule: "Use delta-state CRDTs or deliver operations reliably with the ordering and deduplication each CRDT needs. Reserve consensus for global cross-record invariants.",
     promptAvoid: "CRDTs for non-negative financial/inventory invariants, full-state keystroke broadcasts and uncompacted tombstones.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Five replication approaches for shared mutable state. CRDTs excel at offline and local-first convergence, while strict invariants still need coordination.",
+      caption: "Four replication approaches for shared mutable state. CRDTs excel at offline and local-first convergence, while strict invariants still need coordination.",
       axes: ["Offline & local write speed", "Lossless automatic merge", "Network efficiency", "Global invariant safety", "Implementation simplicity"],
       options: [
         { id: "delta-cvrdt", label: "Delta-state CRDT (OR-Set / RGA)", scores: [95, 95, 85, 25, 45], bestFor: "Collaborative docs, offline-first mobile state and multi-region counters or sets.", avoidWhen: "Business rules forbid concurrent overdrafts or duplicate unique keys." },
-        { id: "cmrdt", label: "Operation-based CRDT (causal broadcast)", scores: [95, 95, 95, 25, 35], bestFor: "High-frequency keystroke or canvas edits over reliable causal channels.", avoidWhen: "Transport can reorder or drop messages without a causal delivery layer." },
+        { id: "cmrdt", label: "Operation-based CRDT (causal broadcast)", scores: [95, 95, 95, 25, 35], bestFor: "High-frequency keystroke or canvas edits over reliable causal channels.", avoidWhen: "The delivery layer cannot prevent lost updates, duplicate application or ordering violations." },
         { id: "lww-reg", label: "LWW-Element-Set / timestamp register", scores: [95, 35, 90, 20, 85], bestFor: "Presence indicators, user preferences or telemetry where overwriting a stale value is harmless.", avoidWhen: "Concurrent edits must both be retained rather than letting one silently win." },
         { id: "consensus-coord", label: "Single-leader / Raft coordination", scores: [20, 85, 70, 100, 75], bestFor: "Ledgers, seat reservations and uniqueness constraints that must never violate an invariant.", avoidWhen: "Clients must edit offline or require sub-5 ms local writes on every continent." }
       ],
@@ -3336,7 +3336,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       traditionNote: "Reflects declarative Kubernetes operations where availability invariants (PDBs, zone spread) and damped control loops (HPA stabilization) keep routine cluster maintenance invisible to users."
     },
     typicalValues: [
-      "PDB target: maxUnavailable: 1 (or minAvailable: 80%) on workloads with >= 2 replicas spread across 3 AZs.",
+      "PDB target: maxUnavailable: 1 for 2+ replicas spread across AZs. Use minAvailable: 80% only if the workload stays at 5+ replicas.",
       "HPA scale-down stabilizationWindowSeconds: 300 s (5 minutes) to prevent oscillating scale-up/scale-down flapping.",
       "Node provisioning + image pull + readiness startup: 60–180 s for new nodes unless over-provisioned pause pods or fast Karpenter pools are present."
     ],
@@ -3572,7 +3572,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       traditionNote: "Draws on continuous-delivery engineering that evaluates blue-green, rolling, and canary strategies by their version-skew contracts, database coupling, and true rollback reversibility."
     },
     typicalValues: [
-      "Kubernetes rolling default: maxSurge: 25%, maxUnavailable: 0 (or 25%) — prefer maxUnavailable: 0 on latency-sensitive services so capacity never dips.",
+      "Kubernetes rolling defaults: maxSurge: 25% (rounded up), maxUnavailable: 25% (rounded down). Set maxUnavailable: 0 explicitly on latency-sensitive services.",
       "Blue-green compute peak: 200% during cutover and bake window; rollback latency: seconds (router switch) vs minutes (rolling reverse).",
       "Version skew window: every deploy must stay backward-compatible with at least N−1 schemas, serialized cache formats, and queue payloads."
     ],

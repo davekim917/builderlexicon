@@ -1231,13 +1231,13 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Call KMS GenerateDataKey (or encrypt a locally generated CSPRNG DEK via KMS Wrap) and zero the plaintext DEK from memory once encryption finishes.",
       "Store the wrapped DEK, KMS key ID/version, nonce, and ciphertext together in a versioned envelope header so decryption remains self-describing across rotations.",
-      "Pass an explicit EncryptionContext (e.g., tenant_id, table) to KMS so a compromised service cannot unwrap another tenant's DEK even with kms:Decrypt permission.",
+      "Pass tenant_id in EncryptionContext. Restrict kms:Decrypt by policy so kms:EncryptionContext:tenant_id must match the caller's authorized tenant.",
       "Cache unwrapped DEKs only with strict TTL and usage-count limits when KMS QPS or latency makes per-row KMS calls prohibitive."
     ],
     antiPatterns: [
       "Hardcoding a single static AES key in an environment variable across all tenants and never rotating it.",
       "Sending entire multi-megabyte files directly to KMS Encrypt APIs, hitting payload caps and throttling quotas.",
-      "Rotating a KEK without persisting key version metadata, or forgetting to re-wrap DEKs after an incident compromise.",
+      "Rotating a KEK without persisting key version metadata, or only re-wrapping DEKs after a compromise that may have exposed them, instead of re-encrypting the data under new DEKs.",
       "Sharing one plaintext DEK across all rows forever, letting AES-GCM nonce reuse or a single leak expose the entire database."
     ],
     triggerPhrases: [
@@ -1250,11 +1250,11 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["authenticated-encryption-aead-gcm", "secret-scanning-pre-commit-vaulting"],
     relatedTerms: ["crypto-shredding-erasure", "service-account-oidc-workload-identity", "secret-rotation-short-lived-credentials", "multi-tenant-row-level-security"],
-    promptRule: "Encrypt payloads locally with AEAD using fresh DEKs wrapped by a hardware-backed KMS KEK with EncryptionContext, and store versioned envelope metadata for rotation.",
+    promptRule: "Encrypt payloads locally with AEAD using fresh DEKs wrapped by a hardware-backed KMS KEK with tenant-scoped permissions and EncryptionContext, and store versioned envelope metadata for rotation.",
     promptAvoid: "single static env-var encryption keys, sending bulk payloads to KMS, or omitting EncryptionContext and key version metadata.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "Key hierarchy comparison: a single static app-level key versus KMS envelope encryption with wrapped per-tenant DEKs.",
+      caption: "A single static app key versus wrapped per-tenant DEKs. KMS policy limits each tenant role to its own encryption context.",
       modes: [
         {
           id: "envelope-kms",
@@ -1283,7 +1283,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
               }
             ]
           },
-          reconciliationNote: "Rotating the KEK only requires re-wrapping 32-byte DEKs; destroying Tenant B's DEK crypto-shreds Tenant B without affecting Tenant A."
+          reconciliationNote: "Automatic AWS KMS rotation leaves existing wrapped DEKs usable; destroying every copy of Tenant B's DEK, including wrapped copies in backups, crypto-shreds Tenant B without affecting Tenant A."
         },
         {
           id: "single-static-key",
@@ -1862,7 +1862,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     aka: ["non-root container", "Kubernetes SecurityContext", "readOnlyRootFilesystem", "Linux capability dropping"],
     domain: "security-appsec",
     short: "Run containers as non-root with all Linux capabilities dropped, read-only rootfs, and seccomp enabled.",
-    definition: "Containers share the host Linux kernel, so running a container as UID 0 (root) with default capabilities, writable filesystem, or privileged mode turns an application-level RCE into host compromise or persistent tampering. Least-privilege container hardening starts with a minimal distroless or slim base image, drops every Linux capability (`ALL`), sets `runAsNonRoot: true` and `allowPrivilegeEscalation: false`, mounts the root filesystem read-only (with tiny `tmpfs` mounts for scratch paths), and enforces the `RuntimeDefault` seccomp profile. Admission policies (Pod Security Standards `restricted`) enforce these defaults cluster-wide so individual workloads cannot regress.",
+    definition: "Containers share the host Linux kernel, so running a container as UID 0 (root) with default capabilities, writable filesystem, or privileged mode increases the risk that an application-level RCE leads to host compromise or persistent tampering. Least-privilege container hardening starts with a minimal distroless or slim base image, drops every Linux capability (`ALL`), sets `runAsNonRoot: true` and `allowPrivilegeEscalation: false`, mounts the root filesystem read-only (with tiny `tmpfs` mounts for scratch paths), and enforces the `RuntimeDefault` seccomp profile. Configure Pod Security Admission to enforce `restricted` in each namespace. Check minimal images and read-only root filesystems separately.",
     voiceLineage: {
       primaryVoice: "OWASP · Cloud-Native Container Hardening",
       voiceId: "owasp-security-engineering",
@@ -1899,9 +1899,9 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     promptAvoid: "root container processes, privileged: true, mounted docker.sock, writable root filesystems, and unnecessary service-account token mounts.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "Kubernetes Pod SecurityContext contract checked at admission time against common insecure container defaults.",
+      caption: "Custom admission checks covering selected Restricted controls plus a read-only root filesystem.",
       baselineSchema: [
-        { field: "runAsNonRoot", type: "boolean", required: true, constraint: "true (UID >= 10000)" },
+        { field: "runAsNonRoot", type: "boolean", required: true, constraint: "true" },
         { field: "allowPrivilegeEscalation", type: "boolean", required: true, constraint: "false" },
         { field: "capabilities.drop", type: "array", required: true, constraint: "['ALL']" },
         { field: "readOnlyRootFilesystem", type: "boolean", required: true, constraint: "true" },
@@ -1911,10 +1911,10 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
         {
           id: "restricted-pss",
           label: "Distroless non-root + drop ALL + readOnlyRootFS + seccomp",
-          diffSummary: "Satisfies Kubernetes Restricted Pod Security Standard",
+          diffSummary: "Passes these Restricted checks and the read-only root filesystem check",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "An app bug cannot install tools, overwrite binaries, escalate via setuid, or invoke exotic kernel syscalls."
+          downstreamImpact: "A read-only root filesystem protects image binaries. Privilege restrictions and seccomp limit what compromised code can do."
         },
         {
           id: "default-root",
@@ -1930,7 +1930,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
           diffSummary: "~ privileged: true",
           severity: "breaking",
           failingChecks: ["full host device & kernel access", "trivial container escape to node root"],
-          downstreamImpact: "Compromising one pod immediately compromises the entire host node and every co-located tenant container."
+          downstreamImpact: "Compromising one pod can expose the host node and other tenant containers on it."
         }
       ]
     }
@@ -2394,7 +2394,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     aka: ["RAG document authorization", "RAG cross-tenant leakage", "ACL-scoped semantic cache", "vector index authz"],
     domain: "security-appsec",
     short: "Enforce principal ACLs before vector retrieval, re-check live permissions on revocation, and isolate semantic caches.",
-    definition: "Retrieval-Augmented Generation (RAG) breaks enterprise access control whenever private documents from multiple tenants, teams, or sensitivity tiers are indexed into a shared vector store without enforcing document-level authorization at retrieval time. Filtering after generation — or asking the model in a system prompt not to reveal restricted chunks — fails reliably under simple paraphrasing or prompt injection. Production RAG authorization enforces principal/group ACL metadata pre-filters inside the vector and BM25 query, namespaces semantic and embedding caches by identical ACL keys so User B never gets User A's cached answer, and reconciles permission revocations quickly enough to honor offboarding SLAs.",
+    definition: "Retrieval-Augmented Generation (RAG) breaks enterprise access control whenever private documents from multiple tenants, teams, or sensitivity tiers are indexed into a shared vector store without enforcing document-level authorization at retrieval time. Filtering after generation — or asking the model in a system prompt not to reveal restricted chunks — fails reliably under simple paraphrasing or prompt injection. Production RAG authorization enforces principal/group ACL metadata pre-filters inside the vector and BM25 query, scopes semantic and embedding caches by tenant and effective permissions, invalidates affected entries when permissions change, and reconciles permission revocations quickly enough to honor offboarding SLAs.",
     voiceLineage: {
       primaryVoice: "Simon Willison · AI Access Control",
       voiceId: "context-security-practitioners",
@@ -2403,12 +2403,12 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Pre-filter vector and keyword queries on `(tenant_id, allowed_principals)` before top-k scoring — zero post-generation prompt filtering.",
       "Secondary live authorization check against the source-of-truth ACL store for top-k candidates (e.g., 20 docs) to eliminate stale-index revocation lag.",
-      "Key any semantic response cache by `(tenant_id, acl_group_fingerprint)` or disable shared semantic caching across distinct permission sets."
+      "Key semantic responses by tenant and effective permissions, including individual grants. Recheck source access before serving a hit."
     ],
     implementationNotes: [
       "Propagate immutable `tenant_id` and ACL principals onto every chunk at ingestion time and enforce them via mandatory pre-filters in the search index.",
       "Verify the top-k retrieved document IDs against live permissions (or ReBAC check API) before passing chunks into the LLM context so a recently revoked user loses access immediately.",
-      "Never serve a shared semantic cache across users with different group memberships; partition cache keys by tenant and effective ACL hash.",
+      "Partition cache keys by tenant and effective ACL hash. Invalidate affected entries whenever document or user permissions change.",
       "Add automated cross-tenant and revoked-employee negative tests to the RAG eval suite verifying zero unauthorized document citations or paraphrases."
     ],
     antiPatterns: [
@@ -2427,7 +2427,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["idor-bola-object-level-authz", "indirect-prompt-injection-data-control"],
     relatedTerms: ["rag-acl-permission-trimming", "vector-metadata-pre-vs-post-filter", "multi-tenant-row-level-security", "semantic-caching"],
-    promptRule: "Pre-filter vector and keyword retrieval by verified tenant and principal ACLs, re-verify live permissions on top-k candidates, and partition semantic caches by ACL scope.",
+    promptRule: "Pre-filter vector and keyword retrieval by verified tenant and principal ACLs, re-verify live permissions on top-k candidates, and scope semantic caches by tenant and effective permissions. Recheck access on cache hits.",
     promptAvoid: "prompt-based access control, global cross-user semantic caches, or unsynced stale ACL metadata in shared vector indexes.",
     demoConfig: {
       archetype: "sql-table-diff",
@@ -2460,7 +2460,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
         {
           id: "acl-prefilter-live",
           label: "Pre-filtered ACL + live revocation check",
-          sqlSnippet: "SELECT chunk_id, tenant_id, allowed_groups, similarity\nFROM rag_chunks\nWHERE tenant_id = $1\n  AND allowed_groups && $2\n  AND revoked = false\nORDER BY similarity DESC LIMIT 3;",
+          sqlSnippet: "SELECT chunk_id, tenant_id, allowed_groups, similarity\nFROM rag_chunks\nWHERE tenant_id = $1\n  AND allowed_groups && $2\n  AND revoked = false\nORDER BY similarity DESC LIMIT 3;\n-- then re-check these IDs against the live ACL store before the LLM call",
           outputColumns: ["chunk_id", "tenant_id", "allowed_groups", "similarity"],
           outputRows: [
             ["chk_104", "tenant_a", "{eng,all}", 0.82]
