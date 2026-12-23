@@ -10,7 +10,7 @@ export const BRAND = {
   domain: 'builderlexicon.com',
   productionOrigin: 'https://builderlexicon.com',
   legacyDomains: ['datalexicon.dev', 'www.datalexicon.dev'] as const,
-  tagline: 'Every builder term, shown live.',
+  tagline: 'Builder terms, shown live. For you and your agent.',
   description:
     'Plain-English definitions, live micro-demos, and agent anti-patterns for builders across data, AI, software engineering, system design, product, and UX. Copy a term into your prompt, or let your agent look it up over the free remote MCP server.',
   mcpServerName: 'builderlexicon',
