@@ -166,7 +166,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
     } catch (e) {
       if (myId !== reqIdRef.current) return;
       if (e instanceof Error && e.name === 'AbortError') return;
-      setErr('Could not reach the grounding API. Please try again.');
+      setErr('Could not find terms right now. Please try again.');
       setResult(null);
     } finally {
       if (myId === reqIdRef.current) setBusy(false);
@@ -200,8 +200,8 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
       <div className="hero-copy">
         <h1 id="hero-title">{BRAND.tagline}</h1>
         <p className="hero-sub">
-          Once you know the word, you can ask for the right fix: <em>fanout join</em>, <em>API idempotency keys</em>,{' '}
-          <em>walk-forward validation</em>. Every term here has a live demo, typical values, and the mistakes agents make.
+          Once you know the word, you can name the problem and ask for the right fix. Think <em>fanout join</em>,{' '}
+          <em>API idempotency keys</em> or <em>walk-forward validation</em>. Every term here has a live demo, typical values, and the mistakes agents make.
         </p>
         <div className="hero-agent">
           <h2>Let your agent look terms up while it plans</h2>
@@ -209,7 +209,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
           <p className="small muted">
             Free, with no key and no sign-up.{' '}
             <button type="button" className="link-btn" onClick={() => selectTab('mcp')}>
-              Codex, Cursor and others
+              Set up Codex, Cursor and others
             </button>
           </p>
         </div>
@@ -233,7 +233,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             onClick={() => setTab('ground')}
             onKeyDown={(e) => onTabKeyDown(e, 'ground')}
           >
-            Find a term
+            Find terms
           </button>
           <button
             ref={(el) => {
@@ -249,7 +249,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             onClick={() => setTab('prompt')}
             onKeyDown={(e) => onTabKeyDown(e, 'prompt')}
           >
-            Copy Prompt
+            Copy prompt
           </button>
           <button
             ref={(el) => {
@@ -329,7 +329,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                   <>
                     <div className="ground-result-head">
                       <span className="ground-mode mono">{result.synthesisLabel}</span>
-                      <CopyButton text={result.reframedPromptScaffold} label="Copy grounded prompt" className="btn btn-mini" ariaLabel="Copy grounded prompt scaffold" />
+                      <CopyButton text={result.reframedPromptScaffold} label="Copy prompt with these terms" className="btn btn-mini" ariaLabel="Copy prompt with these terms" />
                     </div>
                     <ul role="list" className={result.matchedBy === 'model' ? 'ground-picks' : 'ground-terms'}>
                       {result.recommendedTerms.map((t) => (
@@ -369,7 +369,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                       : `${matchNote(result)} Nothing came close, and comparing wording can miss a problem described in plain English. Name the mechanism you suspect or `}
                     <a href="#lexicon">browse the terms</a>. Your coding agent sees more context than this box, so you can also{' '}
                     <button type="button" className="link-btn" onClick={() => selectTab('mcp')}>
-                      connect the MCP server
+                      connect your agent
                     </button>
                     {' '}and let it look terms up.
                   </p>

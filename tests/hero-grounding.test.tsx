@@ -259,6 +259,17 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain(`We may send your text to ${company}`);
   });
 
+  it('shows the agent setup beside the box, and its button opens the connect tab', async () => {
+    await render(<Hero origin={ORIGIN} hearts={[]} />);
+    const agent = document.querySelector('.hero-agent')!;
+    expect(agent.querySelector('code')?.textContent).toBe(`claude mcp add --transport http builderlexicon ${ORIGIN}/mcp`);
+    const setup = [...agent.querySelectorAll('button')].find((b) => b.textContent === 'Set up Codex, Cursor and others')!;
+    await act(async () => setup.click());
+    expect(document.activeElement?.id).toBe('tab-mcp');
+    expect(document.querySelector('#tab-mcp')?.getAttribute('aria-selected')).toBe('true');
+    expect(document.querySelector('#panel-mcp')?.hasAttribute('hidden')).toBe(false);
+  });
+
   it('ignores out-of-order responses so the latest submission always owns the rendered result', async () => {
     const resolvers: Array<(res: Response) => void> = [];
     vi.stubGlobal(
