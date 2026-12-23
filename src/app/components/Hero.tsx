@@ -109,7 +109,7 @@ function CommandRow({ label, command }: { label: string; command: string }) {
     <div className="cmd-row">
       <div className="cmd-label">{label}</div>
       <div className="cmd-box">
-        <code className="mono">{command}</code>
+        <code className="mono" tabIndex={0}>{command}</code>
         <CopyButton text={command} label="Copy" className="btn btn-mini" ariaLabel={`Copy ${label} command`} />
       </div>
     </div>
@@ -166,7 +166,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
     } catch (e) {
       if (myId !== reqIdRef.current) return;
       if (e instanceof Error && e.name === 'AbortError') return;
-      setErr('Could not find terms right now. Please try again.');
+      setErr('Something went wrong while finding terms. Please try again.');
       setResult(null);
     } finally {
       if (myId === reqIdRef.current) setBusy(false);
@@ -201,7 +201,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
         <h1 id="hero-title">{BRAND.tagline}</h1>
         <p className="hero-sub">
           Once you know the word, you can name the problem and ask for the right fix. Think <em>fanout join</em>,{' '}
-          <em>API idempotency keys</em> or <em>walk-forward validation</em>. Every term here has a live demo, typical values, and the mistakes agents make.
+          <em>API idempotency keys</em> or <em>walk-forward validation</em>. Every term here has a live demo, typical values and the mistakes agents tend to make.
         </p>
         <div className="hero-agent">
           <h2>Let your agent look terms up while it plans</h2>

@@ -171,8 +171,8 @@ describe('/api/ground.json deterministic grounding API', () => {
   });
 });
 
-describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> Lineage & Sources', () => {
-  it('defaults to Try Grounding, runs /api/ground.json on example click, opens demo on chip click, and respects modifier-click', async () => {
+describe('<Hero> 5-second Find terms workbench, keyboard tabs & <TermDetail> Lineage & Sources', () => {
+  it('defaults to Find terms, runs /api/ground.json on example click, opens demo on chip click, and respects modifier-click', async () => {
     vi.stubGlobal('fetch', (input: string | URL, init?: RequestInit) => {
       const url = typeof input === 'string' && input.startsWith('/') ? `${ORIGIN}${input}` : String(input);
       return handle(new Request(url, init));
