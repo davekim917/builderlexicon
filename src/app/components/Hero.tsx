@@ -166,7 +166,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
     } catch (e) {
       if (myId !== reqIdRef.current) return;
       if (e instanceof Error && e.name === 'AbortError') return;
-      setErr('Something went wrong while finding terms. Please try again.');
+      setErr('Grounding failed. Please try again.');
       setResult(null);
     } finally {
       if (myId === reqIdRef.current) setBusy(false);
@@ -233,7 +233,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             onClick={() => setTab('ground')}
             onKeyDown={(e) => onTabKeyDown(e, 'ground')}
           >
-            Find terms
+            Try Grounding
           </button>
           <button
             ref={(el) => {
@@ -249,7 +249,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             onClick={() => setTab('prompt')}
             onKeyDown={(e) => onTabKeyDown(e, 'prompt')}
           >
-            Copy prompt
+            Copy Prompt
           </button>
           <button
             ref={(el) => {
@@ -265,7 +265,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             onClick={() => setTab('mcp')}
             onKeyDown={(e) => onTabKeyDown(e, 'mcp')}
           >
-            Connect agent
+            Connect MCP
           </button>
         </div>
 
@@ -308,7 +308,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             </div>
             <div className="connect-foot">
               <button type="submit" className="btn btn-primary press" disabled={busy}>
-                {busy ? 'Finding terms…' : 'Find terms'}
+                {busy ? 'Grounding…' : 'Ground prompt'}
               </button>
               <span className="muted small" id="hero-ground-privacy">
                 We may send your text to OpenAI, where an AI model finds terms. Leave out secrets and customer data.
@@ -329,7 +329,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                   <>
                     <div className="ground-result-head">
                       <span className="ground-mode mono">{result.synthesisLabel}</span>
-                      <CopyButton text={result.reframedPromptScaffold} label="Copy prompt with these terms" className="btn btn-mini" ariaLabel="Copy prompt with these terms" />
+                      <CopyButton text={result.reframedPromptScaffold} label="Copy grounded prompt" className="btn btn-mini" ariaLabel="Copy grounded prompt scaffold" />
                     </div>
                     <ul role="list" className={result.matchedBy === 'model' ? 'ground-picks' : 'ground-terms'}>
                       {result.recommendedTerms.map((t) => (
@@ -369,7 +369,7 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
                       : `${matchNote(result)} Nothing came close, and comparing wording can miss a problem described in plain English. Name the mechanism you suspect or `}
                     <a href="#lexicon">browse the terms</a>. Your coding agent sees more context than this box, so you can also{' '}
                     <button type="button" className="link-btn" onClick={() => selectTab('mcp')}>
-                      connect your agent
+                      connect the MCP server
                     </button>
                     {' '}and let it look terms up.
                   </p>
