@@ -2532,7 +2532,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "margin-of-safety-intrinsic-value",
       "working-capital-cash-conversion-cycle"
     ],
-    promptRule: "Count incremental cash flows from today on, today's outlay included, and discount later ones at a rate that matches their risk. For mutually exclusive projects, pick the highest positive NPV and show IRR beside it.",
+    promptRule: "Count incremental cash flows from today on, today's outlay included, discounted at a rate that matches their risk. Among exclusive projects, pick the highest positive NPV, over a common horizon if they repeat, and show IRR beside it.",
     promptAvoid: "ranking competing projects by IRR, counting sunk costs, or trusting one IRR when cash flows change sign more than once.",
     demoConfig: {
       archetype: "sql-table-diff",
