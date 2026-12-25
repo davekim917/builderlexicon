@@ -4402,7 +4402,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "List the metrics that drive decisions, and write one named event for each action they count.",
       "Fire each explicit event when the action succeeds, such as after the account is created, not when the button is clicked.",
-      "Turn on autocapture for exploration, and exclude screens and elements that show personal, health or payment data.",
+      "Turn on autocapture for exploration, exclude screens and elements that show personal, health or payment data, and check that captured URLs carry no tokens or personal data.",
       "Add stable data attributes to important elements so autocapture queries do not depend on button text or CSS classes.",
       "Review saved autocapture queries on a schedule, and replace the ones people rely on with explicit events."
     ],

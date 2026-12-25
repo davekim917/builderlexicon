@@ -6430,10 +6430,10 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "BigQuery: `maxBadRecords` defaults to 0 for load jobs, so one bad record fails the job."
     ],
     implementationNotes: [
-      "Create a staging table with text columns, and empty it at the start of each run.",
+      "Give each run its own empty staging table with text columns, such as a temporary table in PostgreSQL, so overlapping runs cannot mix or erase rows.",
       "Load the file in one command, for example `COPY stg_orders FROM STDIN WITH (FORMAT csv, HEADER true)` in PostgreSQL.",
       "Write rows that fail type or required-field checks to a rejects table with the file name and reason, and stop the run if there are too many.",
-      "Deduplicate staging on the business key, then upsert valid rows into the target and record the file as loaded in the same transaction.",
+      "Deduplicate staging on the business key, then upsert valid rows into the target and record the file's name and content hash as loaded in the same transaction, so a corrected file with the same name still loads.",
       "For a first load into a new PostgreSQL table, create the indexes after the COPY, then run ANALYZE."
     ],
     antiPatterns: [

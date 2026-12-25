@@ -2487,7 +2487,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "llm-output-sink-sanitization",
       "sbom-dependency-pinning-lockfiles"
     ],
-    promptRule: "Parse untrusted input as plain data, such as JSON, then check it against a schema. Use safe loaders for YAML. If native objects must stay, verify an HMAC before loading.",
+    promptRule: "Parse untrusted input as plain data, such as JSON, then check it against a schema. Use safe loaders for YAML. If native objects must stay, load only ones your own service wrote, after verifying an HMAC.",
     promptAvoid: "pickle.loads, yaml.unsafe_load, Java readObject or PHP unserialize on bytes a user, queue or download could have changed.",
     demoConfig: {
       archetype: "dag-pipeline-flow",

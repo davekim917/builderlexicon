@@ -4127,7 +4127,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Store on-hand, unavailable and reserved quantities per SKU and location, and record each reservation with an order id, quantity, status and expiry.",
-      "Reserve atomically: `UPDATE inventory SET reserved = reserved + :qty WHERE sku = :sku AND location_id = :loc AND on_hand - unavailable - reserved >= :qty`, then reject the order if no row was updated.",
+      "In one transaction, run `UPDATE inventory SET reserved = reserved + :qty WHERE sku = :sku AND location_id = :loc AND on_hand - unavailable - reserved >= :qty`, then insert the reservation record if one row changed, or roll back and reject the order if none did.",
       "On shipment, mark the reservation shipped and reduce on-hand and reserved by the same quantity in one transaction.",
       "Release reservations when an order is cancelled or a checkout hold expires.",
       "Show incoming stock as a separate backorder or preorder promise with its own date."

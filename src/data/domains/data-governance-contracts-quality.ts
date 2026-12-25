@@ -5024,7 +5024,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           diffSummary: "+ region_code STRING optional, purpose: count signups by region",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "The report works in full, and no postal code is ever stored."
+          downstreamImpact: "The report works, with signups that skip the field counted as unknown, and no postal code is ever stored."
         },
         {
           id: "derive-and-discard",

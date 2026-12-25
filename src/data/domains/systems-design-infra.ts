@@ -4274,7 +4274,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     ],
     domain: "systems-design-infra",
     short: "Shard only when one node is not enough, and pick a key that spreads writes and keeps common queries on one shard.",
-    definition: "Sharding splits one logical database across several nodes, and the shard key is the column or set of columns that decides which node holds each row. A poor key sends most writes to one shard, or forces common queries to ask every shard, and changing it later means moving data while the system is live. Shard when writes or data size outgrow one primary, after tuning, a larger machine and read replicas have been tried. Then choose a key with many distinct values, no dominant value, and a place in the filter of most queries and transactions.",
+    definition: "Sharding splits one logical database across several nodes, and the shard key is the column or set of columns that decides which node holds each row. A poor key sends most writes to one shard, or forces common queries to ask every shard, and changing it later means moving data while the system is live. Shard when writes or data size outgrow one primary, after tuning and a larger machine have been tried; read replicas only relieve reads. Then choose a key with many distinct values, no dominant value, and a place in the filter of most queries and transactions.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Partitioning",
       voiceId: "martin-kleppmann",
@@ -4287,10 +4287,10 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "DynamoDB limits each partition to 3,000 read units and 1,000 write units per second, so one hot key can be throttled while the table has spare capacity."
     ],
     implementationNotes: [
-      "Confirm the limit first. Measure write throughput, data size and index size on the primary, and try query tuning, a larger machine and read replicas before sharding.",
+      "Confirm the limit first. Measure write throughput, data size and index size on the primary, and try query tuning and a larger machine before sharding. If reads are the limit, add read replicas instead.",
       "List the most frequent queries and transactions, and write down which column each one filters on.",
       "Score each candidate key on distinct values, share of rows and writes held by its largest value, and share of queries that include it.",
-      "Use the same shard key and shard mapping for tables that are joined or updated together, so those rows share a shard and commit in one local transaction.",
+      "Use the same shard key and shard mapping for tables that are joined or updated together, so rows with the same key value share a shard and can commit in one local transaction.",
       "Map keys to logical shards and logical shards to nodes, then rehearse moving one shard under live traffic before you need to."
     ],
     antiPatterns: [
@@ -4316,7 +4316,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "partition-key-ordering-guarantee",
       "saga-orchestration-vs-choreography"
     ],
-    promptRule: "Shard only after tuning, a larger primary and read replicas run out. Pick a high-cardinality key that spreads writes and appears in most queries and transactions.",
+    promptRule: "Shard only when a tuned, scaled-up primary cannot hold the writes or data; use replicas for read load. Pick a high-cardinality key that spreads writes and appears in most queries and transactions.",
     promptAvoid: "range sharding on timestamps or auto-increment ids, low-cardinality keys, or keys missing from the main queries.",
     demoConfig: {
       archetype: "matrix-grid-explorer",

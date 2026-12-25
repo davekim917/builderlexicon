@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { DemoConfig } from '../../data/types';
+import { Inline } from '../Inline';
 import { ARCHETYPE_LABELS } from './labels';
 import SqlTableDiff from './archetypes/SqlTableDiff';
 import DagPipelineFlow from './archetypes/DagPipelineFlow';
@@ -79,7 +80,7 @@ export function DemoRenderer({ config, title }: { config: DemoConfig; title?: st
         </div>
       </div>
       <p className="demo-caption">
-        <strong>What you’re seeing:</strong> {config.caption}
+        <strong>What you’re seeing:</strong> <Inline text={config.caption} />
       </p>
     </div>
   );

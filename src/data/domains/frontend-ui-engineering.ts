@@ -4207,7 +4207,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "List every route and record three facts: does the HTML differ per user, how old may it be, and must crawlers or link previews read it.",
-      "Start each route as static. Move it to ISR if content changes between deploys, and to SSR if the HTML depends on the request.",
+      "Start each route as static. Move it to ISR if content changes between deploys and may be slightly old, and to SSR if the HTML depends on the request or must always be current.",
       "Keep a mostly shared page static and load the small personal part, such as a cart count, separately.",
       "For ISR, set the interval from the accepted age and also trigger revalidation when content is published. With time-based revalidation in Next.js, the first request after the interval still gets the old page while a new one is generated.",
       "Check a production build: fetch the raw HTML and confirm the main content is there, then inspect the cache headers for each route."
@@ -4258,29 +4258,29 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           id: "csr",
           label: "CSR: built in the browser",
           scores: [90, 90, 5, 95, 80],
-          bestFor: "Tools behind a login, such as editors and internal dashboards, where indexing does not matter.",
-          avoidWhen: "The page is public. The first HTML is a shell, so content waits for JavaScript and data, and some bots never see it."
+          bestFor: "Tools behind a login, such as editors and internal dashboards, where indexing does not matter",
+          avoidWhen: "The page is public. The first HTML is a shell, so content waits for JavaScript and data, and some bots never see it"
         },
         {
           id: "ssr",
           label: "SSR: built per request",
           scores: [95, 95, 95, 20, 20],
-          bestFor: "Pages whose HTML depends on the user or must be current on every request.",
-          avoidWhen: "Everyone gets the same HTML and it rarely changes. The server repeats the same work on every visit."
+          bestFor: "Pages whose HTML depends on the user or must be current on every request",
+          avoidWhen: "Everyone gets the same HTML and it rarely changes. The server repeats the same work on every visit"
         },
         {
           id: "ssg",
           label: "SSG: built at deploy",
           scores: [15, 5, 100, 100, 95],
-          bestFor: "Docs, legal pages and other shared content that changes only when you deploy.",
-          avoidWhen: "Content changes between deploys or differs per user. Visitors see the old version until the next build."
+          bestFor: "Docs, legal pages and other shared content that changes only when you deploy",
+          avoidWhen: "Content changes between deploys or differs per user. Visitors see the old version until the next build"
         },
         {
           id: "isr",
           label: "ISR: static, then regenerated",
           scores: [65, 5, 100, 90, 80],
-          bestFor: "Large sets of shared pages that change between deploys and may be slightly old.",
-          avoidWhen: "The HTML is personal, or an old value would cause harm, such as an account balance."
+          bestFor: "Large sets of shared pages that change between deploys and may be slightly old",
+          avoidWhen: "The HTML is personal, or an old value would cause harm, such as an account balance"
         }
       ],
       presets: [
@@ -4317,7 +4317,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["srcset w descriptor", "img sizes attribute", "resolution switching", "retina images"],
     domain: "frontend-ui-engineering",
     short: "Offer image files at several widths and tell the browser how wide the image will be on the page.",
-    definition: "Responsive images let the browser choose among several files of the same picture. The `srcset` attribute lists each file with its real pixel width, and `sizes` states how wide the image will be displayed at each viewport width. The browser usually chooses before layout is known, so without an accurate `sizes` value it assumes the image fills the viewport and small cards download files that are far too large. Pick candidate widths by multiplying the displayed width by the pixel densities you support.",
+    definition: "Responsive images let the browser choose among several files of the same picture. The srcset attribute lists each file with its real pixel width, and sizes states how wide the image will be displayed at each viewport width. The browser usually chooses before layout is known, so without an accurate sizes value it assumes the image fills the viewport and small cards download files that are far too large. Pick candidate widths by multiplying the displayed width by the pixel densities you support.",
     voiceLineage: {
       primaryVoice: "Addy Osmani · Image Loading",
       voiceId: "addy-osmani",

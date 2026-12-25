@@ -4479,29 +4479,29 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
           id: "shared-db-services",
           label: "Services sharing one database",
           scores: [25, 55, 5, 10, 20],
-          bestFor: "A short, planned step during a migration, with an end date and one write owner per table.",
-          avoidWhen: "It is the target design. Schema changes still need coordinated releases, and every call can now fail on the network."
+          bestFor: "A short, planned step during a migration, with an end date and one write owner per table",
+          avoidWhen: "It is the target design. Schema changes still need coordinated releases, and every call can now fail on the network"
         },
         {
           id: "modular-monolith",
           label: "Modular monolith",
           scores: [20, 25, 75, 90, 90],
-          bestFor: "One team or a few teams, a young product, and boundaries that are still changing.",
-          avoidWhen: "Teams are regularly blocked by the shared release, or one module's load or failures harm the rest."
+          bestFor: "One team or a few teams, a young product, and boundaries that are still changing",
+          avoidWhen: "Teams are regularly blocked by the shared release, or one module's load or failures harm the rest"
         },
         {
           id: "monolith-plus-service",
           label: "Modular monolith plus one extracted service",
           scores: [45, 60, 80, 70, 65],
-          bestFor: "One module with a clear need for its own scaling, releases or isolation, while the rest works well together.",
-          avoidWhen: "The module still shares tables or transactions with the rest of the application."
+          bestFor: "One module with a clear need for its own scaling, releases or isolation, while the rest works well together",
+          avoidWhen: "The module still shares tables or transactions with the rest of the application"
         },
         {
           id: "microservices",
           label: "Microservices with separate data",
           scores: [90, 90, 90, 25, 15],
-          bestFor: "Many teams with stable boundaries that need to release alone and can run their own services.",
-          avoidWhen: "A small team would have to run every service, or the boundaries are still guesses."
+          bestFor: "Many teams with stable boundaries that need to release alone and can run their own services",
+          avoidWhen: "A small team would have to run every service, or the boundaries are still guesses"
         }
       ],
       presets: [
@@ -4591,11 +4591,11 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     promptAvoid: "library default timeouts, the same fixed timeout at every hop, or retries that restart the clock.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "The client waits 1,000 ms. A query that normally takes 80 ms is stuck and needs 5,000 ms. Compare how long the services keep working after their caller has given up.",
+      caption: "The client waits 1,000 ms. A query that normally takes 80 ms is stuck and needs 5,000 ms. Compare how long the query keeps running after the client has given up.",
       nodes: [
         {
           id: "client",
-          label: "Client (waits 1,000 ms)",
+          label: "Client",
           layer: "Client",
           defaultLatencyMs: 0
         },
@@ -4607,19 +4607,19 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
         },
         {
           id: "checkout",
-          label: "Checkout service",
+          label: "Checkout",
           layer: "Service",
           defaultLatencyMs: 150
         },
         {
           id: "inventory",
-          label: "Inventory service",
+          label: "Inventory",
           layer: "Service",
           defaultLatencyMs: 100
         },
         {
           id: "db",
-          label: "Inventory database",
+          label: "Database",
           layer: "Data",
           defaultLatencyMs: 80
         }
@@ -4654,7 +4654,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
             db: "degraded"
           },
           summaryMetric: {
-            label: "Query time after the caller quit",
+            label: "Query time past the client's limit",
             value: "4,300 ms"
           },
           explanation: "The query starts at 300 ms (50 + 150 + 100) and ends at 5,300 ms. The client left at 1,000 ms, so three services and a database connection stay busy for 4,300 ms on an answer nobody will read."
@@ -4670,10 +4670,10 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
             db: "degraded"
           },
           summaryMetric: {
-            label: "Query time after the caller quit",
-            value: "250 ms"
+            label: "Query time past the client's limit",
+            value: "100 ms"
           },
-          explanation: "The gateway calls checkout at 50 ms and gives up at 850 ms. Inventory started its own 800 ms at 300 ms, so it cancels the query only at 1,100 ms, 250 ms after the gateway quit."
+          explanation: "The gateway calls checkout at 50 ms and gives up at 850 ms. Inventory started its own 800 ms at 300 ms, so it cancels the query only at 1,100 ms, which is 250 ms after the gateway quit and 100 ms past the client's limit."
         },
         {
           id: "propagated-deadline",
@@ -4686,7 +4686,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
             db: "degraded"
           },
           summaryMetric: {
-            label: "Query time after the caller quit",
+            label: "Query time past the client's limit",
             value: "0 ms"
           },
           explanation: "Each hop subtracts its own work and reserves 50 ms to reply. Checkout gets 900 ms, inventory gets 700 ms and the query gets 550 ms. The query is cancelled at 850 ms, and the client gets a clear error within its 1,000 ms."

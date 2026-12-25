@@ -2192,12 +2192,12 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     promptAvoid: "treating a stop price as a guaranteed fill price, or relying on the broker's default time in force",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "You hold 100 shares, last trade $50, and place one protective sell order on day 1. Compare an assumed $48 fill with what each order does, including a gap down to $44 on day 2.",
-      rowLabels: ["Stop 48, day", "Stop 48, GTC", "Stop-limit 48 / 47.50, GTC"],
+      caption: "You hold 100 shares, last trade $50, and place one protective sell order on day 1. Each column is a separate price path, and both day 2 paths gap down to $44. Compare an assumed $48 fill with what each order does.",
+      rowLabels: ["Stop 48, day", "Stop 48, GTC", "Stop-limit 48/47.50, GTC"],
       colLabels: [
-        "Day 1: trades down through 48",
-        "Day 2: opens at 44, stays below 47",
-        "Day 2: opens at 44, rebounds to 48"
+        "Day 1: falls through 48",
+        "Day 2: gaps to 44",
+        "Day 2: gaps, rebounds"
       ],
       colorScale: "status",
       modes: [

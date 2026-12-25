@@ -66,6 +66,9 @@ async function expectInteractiveWithReset(config: DemoConfig) {
   expect(m.host.querySelectorAll('.readout-value.tabular.mono').length).toBeGreaterThan(0);
   expect(m.controls().length).toBeGreaterThan(0);
   expect(initial).not.toMatch(/NaN|undefined|Infinity/);
+  // Authored text renders as prose: code spans lose their backticks and a sentence ends once.
+  expect(m.host.querySelector('.demo-caption')?.textContent).not.toContain('`');
+  expect(initial).not.toMatch(/[a-z)]\.\.(\s|$)/);
 
   const changed = await interact(m);
   expect(changed, 'no control changed the rendered output').not.toBeNull();
