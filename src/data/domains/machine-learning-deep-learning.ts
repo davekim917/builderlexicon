@@ -1054,7 +1054,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     antiPatterns: ["Using predict() and its implicit 0.5 cutoff for a problem with asymmetric costs, such as fraud at 2% prevalence.", "Optimizing F1 when the business has explicit, unequal costs for each error type.", "Computing expected cost or setting the threshold on uncalibrated scores, for example from a resampled model.", "Setting a threshold that flags more cases than the review team can process, so the queue overflows on day one."],
     triggerPhrases: ["what threshold should we use", "is 0.5 the right cutoff", "false positives cost us money", "missing fraud is expensive", "how many cases should we flag", "how many customers to contact", "maximize profit from the model", "what is this model worth"],
     companionTerms: ["precision-recall-threshold", "calibration-curve"],
-    relatedTerms: ["overall-evaluation-criterion", "guardrail-metrics-experiment", "data-leakage"],
+    relatedTerms: ["overall-evaluation-criterion", "guardrail-metrics-experiment", "data-leakage", "type-i-vs-type-ii-error"],
     promptRule: "Price each confusion-matrix cell, calibrate the scores, and choose the threshold with the lowest expected cost (highest expected value) within operational capacity.",
     promptAvoid: "default 0.5 or F1-maximizing thresholds, and accuracy as the target when error costs are unequal",
     demoConfig: {

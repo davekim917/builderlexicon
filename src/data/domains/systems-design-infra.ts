@@ -591,7 +591,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "hash ring"
     ],
     companionTerms: ["cache-stampede-singleflight", "multi-tenant-noisy-neighbor-isolation"],
-    relatedTerms: ["data-skew-hot-partition", "partition-key-ordering-guarantee", "l7-load-balancing-health-checks", "raft-consensus-leader-election"],
+    relatedTerms: ["data-skew-hot-partition", "partition-key-ordering-guarantee", "l7-load-balancing-health-checks", "raft-consensus-leader-election", "database-sharding-shard-key"],
     promptRule: "Partition keys with consistent hashing and many weighted virtual nodes per machine so membership changes move about 1/N of keys.",
     promptAvoid: "hash(key) mod N sharding and single-point-per-node rings.",
     demoConfig: {
@@ -2985,7 +2985,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "timeout shorter than p99 causing retries"
     ],
     companionTerms: ["exponential-backoff-jitter", "load-shedding-admission-control"],
-    relatedTerms: ["service-circuit-breaker-bulkhead", "distributed-backpressure-flow-control", "graceful-degradation-static-stability", "tail-latency-hedged-requests"],
+    relatedTerms: ["service-circuit-breaker-bulkhead", "distributed-backpressure-flow-control", "graceful-degradation-static-stability", "tail-latency-hedged-requests", "timeouts-deadline-propagation"],
     promptRule: "Retry at a single layer with jittered backoff and a 10–20% retry budget, and protect backends with server-side adaptive concurrency limits.",
     promptAvoid: "nested multi-hop retries, unbudgeted retry loops and timeouts shorter than healthy p99 latency.",
     demoConfig: {
@@ -4258,6 +4258,432 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
           severity: "warning",
           failingChecks: ["app fails once previous secret slot revokes"],
           downstreamImpact: "First rotation succeeds via overlap, then long-lived pods crash when the previous version expires on the next cycle."
+        }
+      ]
+    }
+  },
+  {
+    slug: "database-sharding-shard-key",
+    term: "Database Sharding & Shard Key Selection",
+    aka: [
+      "horizontal sharding",
+      "horizontal partitioning",
+      "distribution key",
+      "how to choose a shard key",
+      "split database across servers"
+    ],
+    domain: "systems-design-infra",
+    short: "Shard only when one node is not enough, and pick a key that spreads writes and keeps common queries on one shard.",
+    definition: "Sharding splits one logical database across several nodes, and the shard key is the column or set of columns that decides which node holds each row. A poor key sends most writes to one shard, or forces common queries to ask every shard, and changing it later means moving data while the system is live. Shard when writes or data size outgrow one primary, after tuning, a larger machine and read replicas have been tried. Then choose a key with many distinct values, no dominant value, and a place in the filter of most queries and transactions.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Partitioning",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Data systems engineering treats partitioning as a tradeoff between spreading load evenly and keeping related records together, so the access pattern has to be known before the key is chosen."
+    },
+    typicalValues: [
+      "Multi-tenant app: tenant_id is a common first candidate. Consumer app: user_id or customer_id. Check the largest single value before committing.",
+      "A key with 4 distinct values can fill at most 4 shards, however many nodes you add.",
+      "Create more logical shards than nodes, such as 256 logical shards on 4 nodes (64 each), so growth moves whole shards instead of rehashing rows.",
+      "DynamoDB limits each partition to 3,000 read units and 1,000 write units per second, so one hot key can be throttled while the table has spare capacity."
+    ],
+    implementationNotes: [
+      "Confirm the limit first. Measure write throughput, data size and index size on the primary, and try query tuning, a larger machine and read replicas before sharding.",
+      "List the most frequent queries and transactions, and write down which column each one filters on.",
+      "Score each candidate key on distinct values, share of rows and writes held by its largest value, and share of queries that include it.",
+      "Use the same shard key and shard mapping for tables that are joined or updated together, so those rows share a shard and commit in one local transaction.",
+      "Map keys to logical shards and logical shards to nodes, then rehearse moving one shard under live traffic before you need to."
+    ],
+    antiPatterns: [
+      "Range sharding on created_at or an auto-increment id, so every new insert lands on the last shard while the others sit idle.",
+      "Sharding on status or country, so a few values hold most rows and the largest one cannot be split by adding nodes.",
+      "Hashing order_id when most screens list orders by customer, so each page load queries every shard and waits for the slowest.",
+      "Putting an order and its payment on different shards, so a simple commit now needs a distributed transaction or a saga.",
+      "Sharding a database that one larger machine could still serve, which adds routing, resharding and cross-shard query work for no gain."
+    ],
+    triggerPhrases: [
+      "when should I shard my database",
+      "how to choose a shard key",
+      "one shard is getting all the writes",
+      "postgres primary can't keep up with writes",
+      "query has to hit every shard",
+      "should I shard by tenant_id or user_id",
+      "how to change the shard key later"
+    ],
+    companionTerms: ["consistent-hashing-ring", "read-replica-routing-staleness", "data-skew-hot-partition"],
+    relatedTerms: [
+      "multi-tenant-noisy-neighbor-isolation",
+      "cell-based-architecture-blast-radius",
+      "partition-key-ordering-guarantee",
+      "saga-orchestration-vs-choreography"
+    ],
+    promptRule: "Shard only after tuning, a larger primary and read replicas run out. Pick a high-cardinality key that spreads writes and appears in most queries and transactions.",
+    promptAvoid: "range sharding on timestamps or auto-increment ids, low-cardinality keys, or keys missing from the main queries.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "10 million stored orders and 1,000 new ones on 4 shards. Date ranges send every new write to one shard. Hashing customer_id spreads writes and answers a one-customer read from one shard.",
+      rowLabels: ["Shard 1", "Shard 2", "Shard 3", "Shard 4"],
+      colLabels: ["Stored orders", "New orders", "Read: orders for customer 42"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "range-created-at",
+          label: "Range on created_at",
+          cells: [
+            [
+              {
+                value: 24,
+                display: "2.4M",
+                detail: "Oldest date range, 24% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "No new order has a date in this range.",
+                state: "pruned"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "The read has no date filter, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 25,
+                display: "2.5M",
+                detail: "Second date range, 25% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "No new order has a date in this range.",
+                state: "pruned"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "The read has no date filter, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 26,
+                display: "2.6M",
+                detail: "Third date range, 26% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "No new order has a date in this range.",
+                state: "pruned"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "The read has no date filter, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 25,
+                display: "2.5M",
+                detail: "Newest date range, 25% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "1,000",
+                detail: "All 1,000 new orders carry today's date, so they all land here.",
+                state: "warn"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "The read has no date filter, so this shard must be asked.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Busiest shard and read cost",
+            value: "100% of new writes, 4 shards read"
+          }
+        },
+        {
+          id: "list-country",
+          label: "By country",
+          cells: [
+            [
+              {
+                value: 62,
+                display: "6.2M",
+                detail: "US orders, 62% of stored orders on one shard.",
+                state: "warn"
+              },
+              {
+                value: 62,
+                display: "620",
+                detail: "62% of new orders are from the US. A new node cannot split a single country value.",
+                state: "warn"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "The read has customer_id but no country, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 20,
+                display: "2.0M",
+                detail: "German orders, 20% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 20,
+                display: "200",
+                detail: "20% of new orders.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "The read has customer_id but no country, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 12,
+                display: "1.2M",
+                detail: "Japanese orders, 12% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 12,
+                display: "120",
+                detail: "12% of new orders.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "The read has customer_id but no country, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 6,
+                display: "0.6M",
+                detail: "All other countries, 6% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 6,
+                display: "60",
+                detail: "6% of new orders.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "The read has customer_id but no country, so this shard must be asked.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Busiest shard and read cost",
+            value: "62% of new writes, 4 shards read"
+          }
+        },
+        {
+          id: "hash-order-id",
+          label: "Hash of order_id",
+          cells: [
+            [
+              {
+                value: 25,
+                display: "2.5M",
+                detail: "25% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 25.1,
+                display: "251",
+                detail: "25.1% of new orders.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "One customer's orders are scattered by order_id, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 25,
+                display: "2.5M",
+                detail: "25% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 24.9,
+                display: "249",
+                detail: "24.9% of new orders.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "One customer's orders are scattered by order_id, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 25,
+                display: "2.5M",
+                detail: "25% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 24.8,
+                display: "248",
+                detail: "24.8% of new orders.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "One customer's orders are scattered by order_id, so this shard must be asked.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 25,
+                display: "2.5M",
+                detail: "25% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 25.2,
+                display: "252",
+                detail: "25.2% of new orders.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "One customer's orders are scattered by order_id, so this shard must be asked.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Busiest shard and read cost",
+            value: "25.2% of new writes, 4 shards read"
+          }
+        },
+        {
+          id: "hash-customer-id",
+          label: "Hash of customer_id",
+          cells: [
+            [
+              {
+                value: 25.2,
+                display: "2.52M",
+                detail: "25.2% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 25.6,
+                display: "256",
+                detail: "25.6% of new orders.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "Customer 42 does not hash to this shard, so it is not asked.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 24.7,
+                display: "2.47M",
+                detail: "24.7% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 24.3,
+                display: "243",
+                detail: "24.3% of new orders.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "Customer 42 does not hash to this shard, so it is not asked.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 25.4,
+                display: "2.54M",
+                detail: "25.4% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 26.2,
+                display: "262",
+                detail: "26.2% of new orders. Slightly uneven, because some customers order more than others.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "Queried",
+                detail: "In this example customer 42 hashes to shard 3, which holds all of that customer's orders.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 24.7,
+                display: "2.47M",
+                detail: "24.7% of stored orders.",
+                state: "active"
+              },
+              {
+                value: 23.9,
+                display: "239",
+                detail: "23.9% of new orders.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "Customer 42 does not hash to this shard, so it is not asked.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Busiest shard and read cost",
+            value: "26.2% of new writes, 1 shard read"
+          }
         }
       ]
     }

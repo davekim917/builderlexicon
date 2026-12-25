@@ -768,7 +768,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["forward vs deferred", "clustered shading", "forward plus", "g buffer bandwidth", "many dynamic lights", "deferred msaa transparency", "tiled lighting"],
     companionTerms: ["graphics-pipeline-shaders-compute", "pbr-albedo-metallic-roughness"],
-    relatedTerms: ["post-processing-budgets-tonemapping-aa", "lod-frustum-occlusion-culling", "frame-time-profiling-cpu-gpu-budgets", "shader-compilation-stutter-pso-warmup"],
+    relatedTerms: ["post-processing-budgets-tonemapping-aa", "lod-frustum-occlusion-culling", "frame-time-profiling-cpu-gpu-budgets", "shader-compilation-stutter-pso-warmup", "shadow-mapping-cascaded-shadow-maps"],
     promptRule: "Select Classic Forward for low light counts or mobile/VR MSAA, Deferred when G-buffer effects and decoupled lighting justify the bandwidth, or Clustered Forward+ for many lights with MSAA and transparency.",
     promptAvoid: "looping over hundreds of global lights in unclustered Forward shaders or using a bloated G-buffer on bandwidth-starved mobile and VR GPUs.",
     demoConfig: {
@@ -961,7 +961,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["frustum culling", "occlusion culling", "level of detail lod", "hi z culling", "lod popping", "too many triangles", "visibility culling"],
     companionTerms: ["draw-call-batching-gpu-instancing", "spatial-partitioning-bvh-grids"],
-    relatedTerms: ["graphics-pipeline-shaders-compute", "frame-time-profiling-cpu-gpu-budgets", "texture-compression-bcn-astc-mipmap", "forward-deferred-clustered-shading"],
+    relatedTerms: ["graphics-pipeline-shaders-compute", "frame-time-profiling-cpu-gpu-budgets", "texture-compression-bcn-astc-mipmap", "forward-deferred-clustered-shading", "shadow-mapping-cascaded-shadow-maps"],
     promptRule: "Stack frustum culling, occlusion culling (PVS or Hi-Z), and screen-coverage LOD tiers with hysteresis so the GPU shades only visible, pixel-appropriate geometry.",
     promptAvoid: "submitting off-screen or wall-occluded meshes to the GPU or switching LODs purely on raw distance without hysteresis.",
     demoConfig: {
@@ -2023,4 +2023,278 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       ],
     },
   },
+  {
+    slug: "shadow-mapping-cascaded-shadow-maps",
+    term: "Shadow Mapping & Cascaded Shadow Maps",
+    aka: ["shadow acne", "peter panning shadows", "CSM", "shadow depth bias", "directional light shadows"],
+    domain: "game-dev-graphics",
+    short: "Compare light-space depths, with just enough bias and view-range cascades to keep shadows clean.",
+    definition: "Shadow mapping renders depth from the light into a texture, then treats a point as shadowed if it lies farther from the light than the stored depth. Each texel stores one depth for a patch of surface, so too little bias causes striped self-shadowing (acne) and too much bias detaches shadows from their casters (peter-panning). Cascaded shadow maps split the camera's view range into slices and give each slice its own map, so texels are small near the camera and larger far away. Shrink the texels first, then raise slope-scaled and normal bias only until the acne disappears.",
+    voiceLineage: {
+      primaryVoice: "John Carmack · Real-Time Shadows",
+      voiceId: "carmack-nystrom-gamedev",
+      traditionNote: "Real-time graphics engineering treats shadow artifacts as sampling errors to be measured and budgeted, trading map resolution and bias against frame time."
+    },
+    typicalValues: [
+      "Texel size in the world = width covered by the map / map resolution. 320 m across 2048 texels is about 15.6 cm per texel; 20 m is about 1 cm.",
+      "2 to 4 cascades is a common range for a directional light. Each cascade adds another depth pass over its casters.",
+      "Split i of m = λ × n × (f/n)^(i/m) + (1 - λ) × (n + (i/m) × (f - n)). With n = 1, f = 100, m = 4 and λ = 0.5, the splits are about 14.46, 30.25 and 53.44.",
+      "three.js light shadows default to a 512 × 512 map with `bias` 0 and `normalBias` 0, so expect to tune them."
+    ],
+    implementationNotes: [
+      "Choose a maximum shadow distance, then split the view range with a blend of logarithmic and uniform spacing.",
+      "Fit the light's orthographic projection to each slice. Extend it toward the light so off-screen casters still cast shadows.",
+      "Start with zero bias. Add a small constant for depth precision, then slope-scaled bias, then a normal offset scaled to the cascade's texel size.",
+      "Keep each cascade's size constant and snap its light-space position to whole texels, so edges do not shimmer when the camera moves.",
+      "Tint each cascade in a debug view, blend across the boundaries, and test with a low light angle and thin objects touching the ground."
+    ],
+    antiPatterns: [
+      "Raising the constant bias until all acne is gone, so shadows detach from feet and light leaks under thin walls.",
+      "Stretching one map over a whole outdoor view, so shadows near the camera look blocky.",
+      "Using the same world-space bias for every cascade, so near shadows detach or far surfaces show acne.",
+      "Refitting cascades every frame without snapping to texels, so shadow edges crawl as the camera moves.",
+      "Widening the soft shadow filter without checking bias again, so acne returns because samples reach farther across the surface."
+    ],
+    triggerPhrases: [
+      "striped lines on surfaces with shadows on",
+      "shadow is detached from the object",
+      "shadows look blocky up close",
+      "shadow edges shimmer when the camera moves",
+      "how to set shadow bias and normal bias",
+      "directional light shadows for a large outdoor scene",
+      "visible line where shadow quality changes"
+    ],
+    companionTerms: [
+      "forward-deferred-clustered-shading",
+      "lod-frustum-occlusion-culling",
+      "frame-time-profiling-cpu-gpu-budgets"
+    ],
+    relatedTerms: [
+      "graphics-pipeline-shaders-compute",
+      "draw-call-batching-gpu-instancing",
+      "post-processing-budgets-tonemapping-aa",
+      "webgl-webgpu-browser-context-loss"
+    ],
+    promptRule: "Fit cascades to slices of the view range and snap them to texels. Tune slope and normal bias per cascade, raising each only until acne disappears.",
+    promptAvoid: "one shadow map for a large outdoor view, or a big constant bias that hides acne but detaches shadows.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Cells show depth bias applied / needed in cm, where needed is half a texel × tan(surface angle) on 2048-texel maps with one hard sample. One map covers 320 m; the cascades cover 20, 80 and 320 m.",
+      rowLabels: ["Faces the light (0°)", "Tilted 45° from the light", "Tilted 60° from the light"],
+      colLabels: ["Near (0 to 10 m)", "Mid (10 to 40 m)", "Far (40 to 160 m)"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "single-no-bias",
+          label: "One map, no bias",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "0 / 0 cm",
+                detail: "No slope error here, but there is no margin for depth rounding, so speckles can still appear.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0 / 0 cm",
+                detail: "No slope error here, but there is no margin for depth rounding, so speckles can still appear.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0 / 0 cm",
+                detail: "No slope error here, but there is no margin for depth rounding, so speckles can still appear.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "0 / 7.81 cm",
+                detail: "Texels are 15.6 cm wide. Bias is 7.81 cm short, so the surface shadows itself in stripes.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0 / 7.81 cm",
+                detail: "Same map and same texel size as the near range. Bias is 7.81 cm short, so acne appears.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0 / 7.81 cm",
+                detail: "Same map and same texel size as the near range. Bias is 7.81 cm short, so acne appears.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "0 / 13.53 cm",
+                detail: "A steeper tilt needs more bias. It is 13.53 cm short, so acne appears.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0 / 13.53 cm",
+                detail: "A steeper tilt needs more bias. It is 13.53 cm short, so acne appears.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0 / 13.53 cm",
+                detail: "A steeper tilt needs more bias. It is 13.53 cm short, so acne appears.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Tilted cells with too little bias",
+            value: "6 of 6"
+          }
+        },
+        {
+          id: "single-large-bias",
+          label: "One map, 15 cm constant bias",
+          cells: [
+            [
+              {
+                value: 15,
+                display: "15 / 0 cm",
+                detail: "No acne, but 15 cm of bias near the camera visibly detaches shadows from small objects.",
+                state: "warn"
+              },
+              {
+                value: 15,
+                display: "15 / 0 cm",
+                detail: "No acne, but the surface gets 15 cm of bias it does not need. Contact shadows are lost.",
+                state: "warn"
+              },
+              {
+                value: 15,
+                display: "15 / 0 cm",
+                detail: "No acne. The 15 cm offset is harder to see at this distance.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 15,
+                display: "15 / 7.81 cm",
+                detail: "No acne, but the bias is almost twice what is needed and the gap is visible up close.",
+                state: "warn"
+              },
+              {
+                value: 15,
+                display: "15 / 7.81 cm",
+                detail: "No acne, but the bias is almost twice what is needed and shadows shift from their casters.",
+                state: "warn"
+              },
+              {
+                value: 15,
+                display: "15 / 7.81 cm",
+                detail: "No acne. The offset is harder to see at this distance.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 15,
+                display: "15 / 13.53 cm",
+                detail: "The bias just covers the need. Texels are still 15.6 cm wide, so the shadow is offset and blocky up close.",
+                state: "warn"
+              },
+              {
+                value: 15,
+                display: "15 / 13.53 cm",
+                detail: "The bias just covers the need, but the large texels still force a large offset.",
+                state: "warn"
+              },
+              {
+                value: 15,
+                display: "15 / 13.53 cm",
+                detail: "The bias just covers the need, and the offset is harder to see at this distance.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Bias at every distance",
+            value: "15 cm"
+          }
+        },
+        {
+          id: "cascades-slope-bias",
+          label: "3 cascades, 0.2 cm constant + slope bias",
+          cells: [
+            [
+              {
+                value: 0.2,
+                display: "0.20 / 0 cm",
+                detail: "Only the 0.2 cm constant applies. It gives a margin for depth rounding.",
+                state: "active"
+              },
+              {
+                value: 0.2,
+                display: "0.20 / 0 cm",
+                detail: "Only the 0.2 cm constant applies. It gives a margin for depth rounding.",
+                state: "active"
+              },
+              {
+                value: 0.2,
+                display: "0.20 / 0 cm",
+                detail: "Only the 0.2 cm constant applies. It gives a margin for depth rounding.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0.69,
+                display: "0.69 / 0.49 cm",
+                detail: "This cascade covers 20 m, so texels are about 0.98 cm. A small bias is enough and shadows stay attached.",
+                state: "active"
+              },
+              {
+                value: 2.15,
+                display: "2.15 / 1.95 cm",
+                detail: "This cascade covers 80 m, so texels are about 3.9 cm. The bias grows with the texel size.",
+                state: "active"
+              },
+              {
+                value: 8.01,
+                display: "8.01 / 7.81 cm",
+                detail: "This cascade covers 320 m, so texels are about 15.6 cm. The larger bias is used only far from the camera.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1.05,
+                display: "1.05 / 0.85 cm",
+                detail: "The slope term rises with the tilt, but small texels keep the total near 1 cm.",
+                state: "active"
+              },
+              {
+                value: 3.58,
+                display: "3.58 / 3.38 cm",
+                detail: "The slope term rises with the tilt and with this cascade's 3.9 cm texels.",
+                state: "active"
+              },
+              {
+                value: 13.73,
+                display: "13.73 / 13.53 cm",
+                detail: "The bias is still large here, but it applies only beyond 40 m, where it is harder to see.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Near bias at 45°",
+            value: "0.69 cm, down from 15 cm"
+          }
+        }
+      ]
+    }
+  }
 ];

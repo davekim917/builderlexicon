@@ -2082,7 +2082,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "retention period for logs"
     ],
     companionTerms: ["right-to-erasure-gdpr", "partition-pruning", "time-travel-snapshots"],
-    relatedTerms: ["pii-classification-tagging", "compaction-small-files", "compute-storage-separation", "audit-trail-access-logging"],
+    relatedTerms: ["pii-classification-tagging", "compaction-small-files", "compute-storage-separation", "audit-trail-access-logging", "data-minimization"],
     promptRule: "Set retention, archival tier and purge rule per data class with a documented reason, and enforce them with automated partition-level jobs.",
     promptAvoid: "keep-forever defaults and purges that skip raw files, snapshots or backups.",
     demoConfig: {
@@ -2355,7 +2355,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "segment tracking plan validation"
     ],
     companionTerms: ["data-contract", "schema-registry-enforcement", "semantic-versioning-datasets"],
-    relatedTerms: ["shift-left-governance", "dead-letter-queue", "funnel-conversion-window", "sessionization"],
+    relatedTerms: ["shift-left-governance", "dead-letter-queue", "funnel-conversion-window", "sessionization", "autocapture-vs-explicit-tracking"],
     promptRule: "Define every event in a versioned tracking plan, generate typed client calls from it, and quarantine non-conforming events at collection.",
     promptAvoid: "spreadsheet-only plans and downstream CASE fixes for naming drift.",
     demoConfig: {
@@ -3741,7 +3741,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "policy tags for sensitive data"
     ],
     companionTerms: ["pii-classification-tagging", "dynamic-data-masking", "rbac-vs-abac"],
-    relatedTerms: ["row-level-security-rls", "least-privilege-data-access", "audit-trail-access-logging", "ai-context-data-classification"],
+    relatedTerms: ["row-level-security-rls", "least-privilege-data-access", "audit-trail-access-logging", "ai-context-data-classification", "bopla-mass-assignment"],
     promptRule: "Bind masking policies to classification tags and tag columns at deploy time, so new PII columns are masked without per-view work.",
     promptAvoid: "hand-maintained masked views, BI-only masking, or masks that break authorized joins.",
     demoConfig: {
@@ -3891,7 +3891,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "ai training opt out"
     ],
     companionTerms: ["ai-context-data-classification", "pii-classification-tagging", "right-to-erasure-gdpr"],
-    relatedTerms: ["row-level-security-rls", "rbac-vs-abac", "data-retention-lifecycle", "ai-data-access-governance"],
+    relatedTerms: ["row-level-security-rls", "rbac-vs-abac", "data-retention-lifecycle", "ai-data-access-governance", "data-minimization"],
     promptRule: "Store consent as current per-purpose flags and serve each use (analytics, marketing, AI training) through a view that filters on its own purpose.",
     promptAvoid: "one blanket consent flag, signup-time consent joins, or defaulting new purposes to opted-in.",
     demoConfig: {
@@ -4921,6 +4921,236 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           nodeStates: { inputs: "healthy", code: "healthy", params: "healthy", run: "healthy", manifest: "healthy", figure: "healthy" },
           summaryMetric: { label: "Matches the reported figure", value: "yes: checksum match" },
           explanation: "Tagged snapshots, the commit SHA and versioned parameters rebuild the figure exactly, and the checksum proves it."
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-minimization",
+    term: "Data Minimization",
+    aka: [
+      "PII minimization",
+      "collect only necessary data",
+      "minimum necessary data",
+      "GDPR Article 5(1)(c)"
+    ],
+    domain: "data-governance-contracts-quality",
+    short: "Collect only the personal data a stated purpose needs, at the least detail that still works.",
+    definition: "Data minimization means deciding, before collection, whether each personal field is needed for a stated purpose. Fields that fail the test are dropped or never requested, and fields that pass are stored at the coarsest detail that still works. Without it, forms and event payloads gather birth dates, phone numbers and locations that no feature reads, and every one must still be secured, exported and erased. For each field, ask what breaks if it is missing, then ask whether a flag, range or region would do the same job.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Privacy & Compliance",
+      voiceId: "joe-reis",
+      traditionNote: "Data engineering treats privacy as a design choice made at the source, because a field that was never collected needs no masking, retention rule or deletion job later."
+    },
+    typicalValues: [
+      "Age gate: store an over-18 result instead of a full birth date, unless a law requires the date.",
+      "Regional reporting: store a country or region code instead of GPS coordinates or a street address.",
+      "GDPR Article 5(1)(c) limits personal data to what is adequate, relevant and necessary for the stated purposes."
+    ],
+    implementationNotes: [
+      "List every personal field in the form, API or event, and write one specific purpose next to each.",
+      "For each field, name the feature, report or legal duty that fails without it. Remove the field if there is none.",
+      "For each field that stays, test a coarser form: a flag, an age range, a region or a truncated value.",
+      "Ask for a field at the step that needs it, such as a delivery address at checkout instead of at signup.",
+      "Reject undeclared fields at the API boundary, and require a purpose in review before a new personal field is added."
+    ],
+    antiPatterns: [
+      "Adding phone, gender or birth date to a signup form because they are common, which creates personal data no feature uses.",
+      "Hiding a field in the UI while the API still accepts and stores it, so collection continues unnoticed.",
+      "Logging whole request bodies, which copies personal fields into log storage that the schema review never covered.",
+      "Writing a purpose such as 'analytics' or 'future use', which is too vague to rule any field out.",
+      "Storing an exact value and coarsening it only in dashboards, so the detailed data is still exposed in a breach."
+    ],
+    triggerPhrases: [
+      "what personal data should we collect at signup",
+      "do we really need date of birth",
+      "are we collecting too much user data",
+      "store age or birth date",
+      "gdpr only collect necessary data",
+      "remove unused pii fields from form"
+    ],
+    companionTerms: ["consent-purpose-limitation-tag", "data-retention-lifecycle", "pii-classification-tagging"],
+    relatedTerms: [
+      "pseudonymization-vs-anonymization",
+      "re-identification-quasi-identifier",
+      "right-to-erasure-gdpr",
+      "event-tracking-plan-governance"
+    ],
+    promptRule: "Write a specific purpose for every personal field before adding it. Drop fields without one, and store the coarsest form that works, such as an over-18 flag instead of a birth date.",
+    promptAvoid: "collecting personal fields in case they are useful later, or storing exact values where a flag or range is enough.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "This signup form already has what its purposes need. Each change adds or reshapes a personal field. The check asks which purpose needs it and whether less detail would do.",
+      baselineSchema: [
+        {
+          field: "email",
+          type: "STRING",
+          required: true,
+          constraint: "Purpose: sign in and account messages"
+        },
+        {
+          field: "country_code",
+          type: "STRING",
+          required: true,
+          constraint: "Purpose: show the right currency and terms"
+        },
+        {
+          field: "is_over_18",
+          type: "BOOLEAN",
+          required: true,
+          constraint: "Purpose: age gate; must be true to sign up"
+        }
+      ],
+      mutations: [
+        {
+          id: "just-in-case",
+          label: "Add birth date and phone, just in case",
+          diffSummary: "+ birth_date DATE required, + phone STRING optional, no purpose given",
+          severity: "breaking",
+          failingChecks: ["birth_date: the age gate only needs is_over_18", "phone: no stated purpose"],
+          downstreamImpact: "Two more personal fields to secure, export and erase, and no feature reads either one."
+        },
+        {
+          id: "too-precise",
+          label: "Add postal code for a regional report",
+          diffSummary: "+ postal_code STRING required, purpose: count signups by region",
+          severity: "warning",
+          failingChecks: ["postal_code: a region code is enough for this report"],
+          downstreamImpact: "The purpose is real but the field is too detailed. Postal code also makes people easier to single out when joined with other data."
+        },
+        {
+          id: "coarser-region",
+          label: "Add region code instead",
+          diffSummary: "+ region_code STRING optional, purpose: count signups by region",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "The report works in full, and no postal code is ever stored."
+        },
+        {
+          id: "derive-and-discard",
+          label: "Ask for birth date, store only the answer",
+          diffSummary: "birth_date is read from the request, is_over_18 is stored, birth_date is discarded and kept out of logs",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "The age gate works, and the stored schema does not change."
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-profiling",
+    term: "Data Profiling",
+    aka: [
+      "source data profiling",
+      "column profiling",
+      "source system analysis",
+      "check data before modeling"
+    ],
+    domain: "data-governance-contracts-quality",
+    short: "Query a new source's real keys, nulls, placeholders and ranges before you model it.",
+    definition: "Data profiling means querying an unfamiliar source to learn what its rows really contain before building on it. It establishes the grain, the columns that identify a row, which columns are truly filled in, and which values are placeholders. Documentation and column types often disagree with the data: an order_id can repeat, and a NOT NULL email can hold 'n/a'. Trust a key or null assumption only after a query on the full table supports it, then keep that query as a test.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Data Quality",
+      voiceId: "joe-reis",
+      traditionNote: "Data engineering treats source systems as something to investigate first, since a model built on an assumed grain passes its errors to every table downstream."
+    },
+    typicalValues: [
+      "COUNT(DISTINCT id) = COUNT(*) means id is unique and has no NULLs in the rows loaded so far.",
+      "Common placeholders: empty string, 'N/A', 'unknown', 0, -1, 1900-01-01, 1970-01-01, 9999-12-31.",
+      "Run key and null checks on the full table. A sample can miss rare duplicates."
+    ],
+    implementationNotes: [
+      "Write down what the documentation claims: the grain, the key, the required columns and the allowed values.",
+      "Compare COUNT(*) with COUNT(DISTINCT key). If they differ, check for NULL keys first, then group by the key, read any duplicated rows, and test a wider key.",
+      "For each column you will use, get the null count, distinct count, minimum, maximum and most frequent values.",
+      "Measure how many foreign key values match the table they should join to.",
+      "Record the confirmed grain and every contradiction, ask the source owner about each one, and turn the confirmed rules into tests."
+    ],
+    antiPatterns: [
+      "Assuming a column named id is unique, so the first join on it duplicates rows and inflates totals.",
+      "Reading LIMIT 10 and calling the source understood, which misses rare duplicates, old formats and outliers.",
+      "Counting only NULLs, so 'n/a', empty strings and 1900-01-01 pass as real values.",
+      "Adding SELECT DISTINCT to hide duplicates before finding their cause, which can drop valid rows or hide a wrong grain.",
+      "Treating a key that is unique today as guaranteed, so a later load breaks the model with no test to catch it."
+    ],
+    triggerPhrases: [
+      "how do i explore a new data source",
+      "what is the primary key of this table",
+      "documentation doesn't match the data",
+      "check for duplicates before modeling",
+      "find placeholder values in a column",
+      "what is the grain of this source table",
+      "profile a table in sql"
+    ],
+    companionTerms: ["table-grain", "unique-not-null-tests", "distribution-anomaly-monitor"],
+    relatedTerms: [
+      "data-quality-dimensions",
+      "schema-inference-drift-trap",
+      "surrogate-vs-natural-key",
+      "staging-intermediate-marts"
+    ],
+    promptRule: "Before modeling a new source, query its row count, distinct keys, nulls, placeholders, minimums and maximums. State the grain and key the data supports, and list where it contradicts the docs.",
+    promptAvoid: "inferring grain, keys or nullability from column names, documentation or a LIMIT 10 preview.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "The docs say one row per order and an email on every row. The profile finds 5 orders in 6 rows, 2 placeholder emails, a 1900 date and a negative amount.",
+      leftTable: {
+        name: "raw_orders",
+        columns: ["order_id", "line_no", "email", "order_date", "amount"],
+        rows: [
+          [1001, 1, "ana@example.com", "2026-03-02", 40],
+          [1001, 2, "ana@example.com", "2026-03-02", 15],
+          [1002, 1, "n/a", "2026-03-03", 25],
+          [1003, 1, "ben@example.com", "1900-01-01", 60],
+          [1004, 1, "n/a", "2026-03-04", -25],
+          [1005, 1, "cy@example.com", "2026-03-05", 30]
+        ]
+      },
+      modes: [
+        {
+          id: "trust-docs",
+          label: "Trust the docs",
+          sqlSnippet: "-- Docs: one row per order, email always present\nSELECT COUNT(*) AS orders,\n       COUNT(*) - COUNT(email) AS missing_emails\nFROM raw_orders;",
+          outputColumns: ["orders", "missing_emails"],
+          outputRows: [
+            [6, 0]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Orders reported",
+            value: "6",
+            delta: "The real count is 5"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "profile-columns",
+          label: "Profile the columns",
+          sqlSnippet: "SELECT COUNT(*) AS row_count,\n       COUNT(DISTINCT order_id) AS distinct_orders,\n       COUNT(CASE WHEN email = 'n/a' THEN 1 END) AS placeholder_emails,\n       MIN(order_date) AS min_date,\n       MIN(amount) AS min_amount\nFROM raw_orders;",
+          outputColumns: ["row_count", "distinct_orders", "placeholder_emails", "min_date", "min_amount"],
+          outputRows: [
+            [6, 5, 2, "1900-01-01", -25]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Contradictions to resolve",
+            value: "4",
+            delta: "Key, email, date, amount"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "confirm-key",
+          label: "Confirm the real key",
+          sqlSnippet: "SELECT order_id, line_no, COUNT(*) AS row_count\nFROM raw_orders\nGROUP BY order_id, line_no\nHAVING COUNT(*) > 1;",
+          outputColumns: ["order_id", "line_no", "row_count"],
+          outputRows: [],
+          status: "ok",
+          metricReadout: {
+            label: "Key that holds",
+            value: "(order_id, line_no)",
+            delta: "0 duplicates in 6 rows"
+          }
         }
       ]
     }

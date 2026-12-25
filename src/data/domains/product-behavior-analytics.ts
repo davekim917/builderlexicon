@@ -349,7 +349,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "leading indicators for our main metric"
     ],
     companionTerms: ["metric-registry", "overall-evaluation-criterion", "semantic-layer"],
-    relatedTerms: ["guardrail-metrics-experiment", "metric-drift-bi-sprawl", "cohort-retention", "metricflow-semantic-models"],
+    relatedTerms: ["guardrail-metrics-experiment", "metric-drift-bi-sprawl", "cohort-retention", "metricflow-semantic-models", "okrs-objectives-key-results"],
     promptRule: "Define one value-based North Star, decompose it into owned input metrics with an explicit additive or multiplicative combining rule, and pair each input with a counter-metric.",
     promptAvoid: "revenue or signups as the North Star and summed multiplicative inputs.",
     demoConfig: {
@@ -1200,7 +1200,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "move tracking server side"
     ],
     companionTerms: ["event-tracking-plan-governance", "sample-ratio-mismatch-srm", "exactly-once-semantics"],
-    relatedTerms: ["idempotency", "data-contract", "twymans-law", "late-arriving-data"],
+    relatedTerms: ["idempotency", "data-contract", "twymans-law", "late-arriving-data", "autocapture-vs-explicit-tracking"],
     promptRule: "Log business-critical events and experiment exposures server-side at commit time, keep client events for UI context, and deduplicate shared actions on one event_id.",
     promptAvoid: "client-only purchase or exposure logging used for decision metrics.",
     demoConfig: {
@@ -2209,7 +2209,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     antiPatterns: ["Rewarding daily actives or support speed alone, and getting notification spam or tickets closed unresolved.", "Picking a counter-metric the likely gaming tactic would not move, so the guard never fires.", "Tracking counter-metrics on a dashboard or in a separate quarterly review, with no veto in decisions.", "Adding the counter-metric only after the team has already gamed the target.", "Rolling a team's target and counter-metric into one weighted index, so nobody can see which one moved."],
     triggerPhrases: ["the metric went up but nothing improved", "team is gaming the metric", "how do we prevent metric gaming", "what counter metrics should we track", "kpi improved but quality dropped", "okr gaming", "bonus tied to one metric", "pick a target metric for the team"],
     companionTerms: ["guardrail-metrics-experiment", "overall-evaluation-criterion", "metric-registry"],
-    relatedTerms: ["twymans-law", "novelty-primacy-effects", "feedback-loop-selection-bias", "metric-drift-bi-sprawl"],
+    relatedTerms: ["twymans-law", "novelty-primacy-effects", "feedback-loop-selection-bias", "metric-drift-bi-sprawl", "okrs-objectives-key-results"],
     promptRule: "Pair every target with a counter-metric the likeliest gaming tactic would damage, set its tolerance before committing the goal, and withhold credit if it is breached.",
     promptAvoid: "single-metric targets, and counter-metrics with no tolerance or veto",
     demoConfig: {
@@ -3513,7 +3513,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "tool sessions higher than warehouse sessions"
     ],
     companionTerms: ["sessionization", "payment-gateway-self-referral", "unique-user-vs-session-funnel-grain"],
-    relatedTerms: ["funnel-conversion-window", "multi-touch-attribution-mta", "tumbling-hopping-session-windows", "client-clock-skew-event-timestamp"],
+    relatedTerms: ["funnel-conversion-window", "multi-touch-attribution-mta", "tumbling-hopping-session-windows", "client-clock-skew-event-timestamp", "utm-parameters-campaign-tagging"],
     promptRule: "Sessionize on inactivity only and keep midnight, campaign changes and payment redirects from splitting sessions.",
     promptAvoid: "session funnels built on tool sessions that split at midnight or on new UTMs.",
     demoConfig: {
@@ -3583,7 +3583,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "referral exclusion list"
     ],
     companionTerms: ["utm-midnight-session-split-trap", "multi-touch-attribution-mta", "client-vs-server-side-tracking"],
-    relatedTerms: ["sessionization", "cart-abandonment-checkout-funnel", "omnichannel-bopis-attribution", "plg-sales-assist-attribution"],
+    relatedTerms: ["sessionization", "cart-abandonment-checkout-funnel", "omnichannel-bopis-attribution", "plg-sales-assist-attribution", "utm-parameters-campaign-tagging"],
     promptRule: "Exclude payment, 3-D Secure, SSO and own domains from referral attribution and verify they carry zero conversions.",
     promptAvoid: "purchases credited to a payment gateway or login provider as referral.",
     demoConfig: {
@@ -4376,4 +4376,275 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       ]
     }
   },
+  {
+    slug: "autocapture-vs-explicit-tracking",
+    term: "Autocapture vs. Explicit Event Tracking",
+    aka: [
+      "automatic event tracking",
+      "codeless event tracking",
+      "retroactive event analytics",
+      "manual event instrumentation"
+    ],
+    domain: "product-behavior-analytics",
+    short: "Autocapture clicks and page views for exploration; hand-instrument the events that feed metrics and decisions.",
+    definition: "Autocapture is an SDK setting that records page views, clicks and form submits without code for each one, so you can ask new questions about past behavior. Explicit tracking is a named event that a developer fires at a chosen moment with chosen properties. Metrics built on autocapture break when a button's text or selector changes, and they count clicks rather than completed actions. Autocapture what you may want to explore later, and hand-instrument anything that feeds a KPI, an experiment or a billing decision.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth practice starts instrumentation from the decisions a team needs to make, then treats broad behavioral capture as raw material for new questions."
+    },
+    typicalValues: [
+      "Explicit: events behind activation, conversion, revenue, retention and experiment metrics.",
+      "Autocapture: page views, clicks and form submits used to explore paths and find friction.",
+      "Rule of thumb: once an autocaptured interaction feeds a recurring dashboard, promote it to an explicit event.",
+      "PostHog: adding the `ph-no-capture` class to an element keeps it out of autocapture."
+    ],
+    implementationNotes: [
+      "List the metrics that drive decisions, and write one named event for each action they count.",
+      "Fire each explicit event when the action succeeds, such as after the account is created, not when the button is clicked.",
+      "Turn on autocapture for exploration, and exclude screens and elements that show personal, health or payment data.",
+      "Add stable data attributes to important elements so autocapture queries do not depend on button text or CSS classes.",
+      "Review saved autocapture queries on a schedule, and replace the ones people rely on with explicit events."
+    ],
+    antiPatterns: [
+      "Defining a KPI by button text or CSS selector, so a copy change or redesign makes the metric drop with no change in behavior.",
+      "Counting clicks on a submit button as completed signups, which includes failed validation and repeat clicks.",
+      "Turning on autocapture everywhere without exclusions, so personal data shown on screen can reach the analytics vendor.",
+      "Hand-instrumenting every click, which leaves a long list of events that nobody uses or maintains.",
+      "Expecting autocapture to supply business properties such as plan or order value, which are missing unless code sends them."
+    ],
+    triggerPhrases: [
+      "should we use autocapture or track events manually",
+      "signup metric dropped after we renamed the button",
+      "too many autocaptured events to find anything",
+      "we forgot to track this event, can we get past data",
+      "autocapture is recording sensitive data",
+      "which events should I instrument by hand"
+    ],
+    companionTerms: [
+      "event-tracking-plan-governance",
+      "event-taxonomy-object-action",
+      "client-vs-server-side-tracking"
+    ],
+    relatedTerms: [
+      "data-minimization",
+      "path-analysis-sankey",
+      "session-replay-quant-qual",
+      "micro-vs-macro-conversions"
+    ],
+    promptRule: "Hand-instrument a named event for every metric that drives a decision, fired when the action succeeds. Use autocapture only for exploration, with sensitive elements excluded.",
+    promptAvoid: "building KPIs on autocaptured clicks matched by button text or CSS selector.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "On Mar 3 a release renames the button from Sign up to Get started. The click filter loses that day, while the explicit event counts 2 signups on each day.",
+      leftTable: {
+        name: "autocapture_clicks",
+        columns: ["click_id", "click_date", "element_text", "user_id"],
+        rows: [
+          [1, "2026-03-02", "Sign up", "u1"],
+          [2, "2026-03-02", "Sign up", "u2"],
+          [3, "2026-03-02", "Sign up", "u2"],
+          [4, "2026-03-03", "Get started", "u3"],
+          [5, "2026-03-03", "Get started", "u4"],
+          [6, "2026-03-03", "Get started", "u5"]
+        ]
+      },
+      rightTable: {
+        name: "tracked_events",
+        columns: ["event_date", "event_name", "user_id"],
+        rows: [
+          ["2026-03-02", "signup_completed", "u1"],
+          ["2026-03-02", "signup_completed", "u2"],
+          ["2026-03-03", "signup_completed", "u3"],
+          ["2026-03-03", "signup_completed", "u4"]
+        ]
+      },
+      modes: [
+        {
+          id: "text-match",
+          label: "Autocapture, matched by text",
+          sqlSnippet: "SELECT click_date, COUNT(*) AS signups\nFROM autocapture_clicks\nWHERE element_text = 'Sign up'\nGROUP BY click_date\nORDER BY click_date;",
+          outputColumns: ["click_date", "signups"],
+          outputRows: [
+            ["2026-03-02", 3]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Signups on Mar 3",
+            value: "No row",
+            delta: "2 accounts were created"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "patched-match",
+          label: "Autocapture, filter patched",
+          sqlSnippet: "SELECT click_date, COUNT(*) AS signups\nFROM autocapture_clicks\nWHERE element_text IN ('Sign up', 'Get started')\nGROUP BY click_date\nORDER BY click_date;",
+          outputColumns: ["click_date", "signups"],
+          outputRows: [
+            ["2026-03-02", 3],
+            ["2026-03-03", 3]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Signups on Mar 3",
+            value: "3",
+            delta: "1 too many: u5 clicked but did not finish"
+          }
+        },
+        {
+          id: "explicit-event",
+          label: "Explicit signup_completed",
+          sqlSnippet: "SELECT event_date, COUNT(*) AS signups\nFROM tracked_events\nWHERE event_name = 'signup_completed'\nGROUP BY event_date\nORDER BY event_date;",
+          outputColumns: ["event_date", "signups"],
+          outputRows: [
+            ["2026-03-02", 2],
+            ["2026-03-03", 2]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Signups on Mar 3",
+            value: "2",
+            delta: "Matches accounts created"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "utm-parameters-campaign-tagging",
+    term: "UTM Parameters & Campaign Tagging",
+    aka: ["utm tags", "utm codes", "utm naming convention", "campaign url builder", "link tagging"],
+    domain: "product-behavior-analytics",
+    short: "Pick source, medium and campaign values from one fixed list so the same traffic always lands in the same channel.",
+    definition: "UTM parameters are tags added to a link's query string that tell an analytics tool where a visit came from. Source names the sender, medium names the type of channel, and campaign names the specific push. When people type these by hand, one newsletter becomes Email, email and e-newsletter, and its visits split across channels or match no channel rule at all. Keep one list of allowed source and medium values, one pattern for campaign names, and build every external link from them.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth teams treat tracking as a designed vocabulary with an owner, because channel comparisons are only as reliable as the names recorded at the moment of the click."
+    },
+    typicalValues: [
+      "utm_source is who sent the visit (newsletter, facebook, google). utm_medium is the channel type (email, paid_social, cpc). utm_campaign is the push (2026_spring_sale).",
+      "Format: lowercase, underscores instead of spaces, and one spelling per value. Google Analytics treats utm_source=Google and utm_source=google as different values.",
+      "GA4 default channels: medium email maps to Email, google with cpc maps to Paid Search, and facebook with paid_social maps to Paid Social.",
+      "Use utm_content to tell two links or creatives in one campaign apart, and utm_term for a paid keyword."
+    ],
+    implementationNotes: [
+      "Write the list of allowed source and medium pairs, with the channel each pair belongs to. Check every pair against your analytics tool's channel rules.",
+      "Set one campaign pattern, such as year_season_offer, and give the list one owner who approves additions.",
+      "Generate links with a shared form or script that offers the values as dropdowns and rejects anything else.",
+      "Click each new link before launch, and confirm that the tags survive redirects and that the visit lands in the expected channel.",
+      "Review unassigned traffic and unknown tag values weekly. Fix the link at its origin, and map past values in the warehouse."
+    ],
+    antiPatterns: [
+      "Letting each team type tags by hand, so Email, email and e-newsletter split one channel into several rows.",
+      "Putting the platform in utm_medium, such as medium=facebook, so paid and organic visits from it cannot be told apart by medium.",
+      "Inventing a new medium for each campaign, so channel rules do not match and visits fall into Unassigned.",
+      "Fixing names only in a dashboard, so every other report and export still shows the split values.",
+      "Putting an email address or customer name in a tag, which exposes personal data in URLs, server logs and analytics."
+    ],
+    triggerPhrases: [
+      "what should I put in utm_source and utm_medium",
+      "utm naming convention",
+      "why is my traffic unassigned in ga4",
+      "same campaign shows up as several rows",
+      "facebook and fb show as different sources",
+      "how to tag links in a newsletter",
+      "utm source vs medium"
+    ],
+    companionTerms: [
+      "utm-midnight-session-split-trap",
+      "event-tracking-plan-governance",
+      "multi-touch-attribution-mta"
+    ],
+    relatedTerms: [
+      "payment-gateway-self-referral",
+      "event-taxonomy-object-action",
+      "schema-less-property-type-drift",
+      "controlled-vocabularies-skos-disambiguation",
+      "post-purchase-survey-triangulation"
+    ],
+    promptRule: "Build external campaign links from a shared list of lowercase source and medium values and one campaign name pattern. Reject any link that does not match.",
+    promptAvoid: "free-typed UTM values, mixed case, a new medium for an existing channel, or personal data in tags.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Five links from one spring sale brought 2,000 visits. With hand-typed tags and case-sensitive rules, 1,100 visits match no channel. With shared-list tags, all 2,000 match one.",
+      leftTable: {
+        name: "visits_hand_typed",
+        columns: ["link_id", "utm_source", "utm_medium", "utm_campaign", "visits"],
+        rows: [
+          [1, "Newsletter", "Email", "Spring Sale", 500],
+          [2, "newsletter", "email", "2026_spring_sale", 400],
+          [3, "mailchimp", "e-newsletter", "spring-sale", 300],
+          [4, "facebook", "paid_social", "2026_spring_sale", 500],
+          [5, "fb", "social-ad", "SpringSale", 300]
+        ]
+      },
+      rightTable: {
+        name: "visits_shared_list",
+        columns: ["link_id", "utm_source", "utm_medium", "utm_campaign", "visits"],
+        rows: [
+          [1, "newsletter", "email", "2026_spring_sale", 500],
+          [2, "newsletter", "email", "2026_spring_sale", 400],
+          [3, "newsletter", "email", "2026_spring_sale", 300],
+          [4, "facebook", "paid_social", "2026_spring_sale", 500],
+          [5, "facebook", "paid_social", "2026_spring_sale", 300]
+        ]
+      },
+      modes: [
+        {
+          id: "hand-typed",
+          label: "Hand-typed tags",
+          sqlSnippet: "-- PostgreSQL: string comparison is case-sensitive\nSELECT CASE utm_medium\n         WHEN 'email' THEN 'Email'\n         WHEN 'paid_social' THEN 'Paid Social'\n         ELSE 'Unassigned'\n       END AS channel,\n       SUM(visits) AS visits\nFROM visits_hand_typed\nGROUP BY 1\nORDER BY 2 DESC;",
+          outputColumns: ["channel", "visits"],
+          outputRows: [
+            ["Unassigned", 1100],
+            ["Paid Social", 500],
+            ["Email", 400]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Unassigned visits",
+            value: "55%",
+            delta: "1,100 of 2,000"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "lowercase-only",
+          label: "Lowercase in the report",
+          sqlSnippet: "SELECT CASE LOWER(utm_medium)\n         WHEN 'email' THEN 'Email'\n         WHEN 'paid_social' THEN 'Paid Social'\n         ELSE 'Unassigned'\n       END AS channel,\n       SUM(visits) AS visits\nFROM visits_hand_typed\nGROUP BY 1\nORDER BY 2 DESC;",
+          outputColumns: ["channel", "visits"],
+          outputRows: [
+            ["Email", 900],
+            ["Unassigned", 600],
+            ["Paid Social", 500]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Unassigned visits",
+            value: "30%",
+            delta: "600 of 2,000, invented mediums remain"
+          },
+          highlightRows: [1]
+        },
+        {
+          id: "shared-list",
+          label: "Tags from the shared list",
+          sqlSnippet: "SELECT CASE utm_medium\n         WHEN 'email' THEN 'Email'\n         WHEN 'paid_social' THEN 'Paid Social'\n         ELSE 'Unassigned'\n       END AS channel,\n       SUM(visits) AS visits\nFROM visits_shared_list\nGROUP BY 1\nORDER BY 2 DESC;",
+          outputColumns: ["channel", "visits"],
+          outputRows: [
+            ["Email", 1200],
+            ["Paid Social", 800]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Unassigned visits",
+            value: "0%",
+            delta: "0 of 2,000"
+          }
+        }
+      ]
+    }
+  }
 ];

@@ -1304,7 +1304,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "lead time buffer"
     ],
     companionTerms: ["quantile-forecasting-pinball", "prediction-interval", "stockout-censored-demand"],
-    relatedTerms: ["intermittent-demand-croston", "conformal-prediction-intervals", "forecast-bias-tracking-signal", "crps-probabilistic-scoring"],
+    relatedTerms: ["intermittent-demand-croston", "conformal-prediction-intervals", "forecast-bias-tracking-signal", "crps-probabilistic-scoring", "available-to-promise-atp"],
     promptRule: "Set reorder points per SKU as a service-level quantile of lead-time demand built from forecast error and lead-time variability.",
     promptAvoid: "flat weeks-of-cover safety stock for every SKU.",
     demoConfig: {
@@ -3460,7 +3460,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "lost sales from stockouts"
     ],
     companionTerms: ["stockout-censored-demand", "safety-stock-reorder-point", "size-color-broken-assortment"],
-    relatedTerms: ["avg-of-averages-simpson-sql", "abc-xyz-sku-classification", "inventory-turnover-vs-dio", "semi-additive-facts"],
+    relatedTerms: ["avg-of-averages-simpson-sql", "abc-xyz-sku-classification", "inventory-turnover-vs-dio", "semi-additive-facts", "available-to-promise-atp"],
     promptRule: "Weight in-stock rate by expected demand per SKU-location and report estimated lost units.",
     promptAvoid: "unweighted SKU in-stock percentages.",
     demoConfig: {
@@ -4097,6 +4097,140 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
             ]
           ],
           summaryReadout: { label: "Demand-constrained cells (utilization under 35%)", value: "3 of 12" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "available-to-promise-atp",
+    term: "Available-to-Promise (ATP) vs. On-Hand Inventory",
+    aka: [
+      "ATP inventory",
+      "available vs on hand",
+      "sellable stock",
+      "uncommitted inventory",
+      "inventory reservation"
+    ],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Promise new orders from sellable on-hand stock minus open reservations, not raw on-hand, and leave unreceived stock out.",
+    definition: "On-hand inventory is every unit physically in a location, including units already reserved for other orders. Available-to-promise (ATP), as used here, is sellable on-hand minus open reservations: the units a new order can claim now. Selling against raw on-hand promises the same unit twice, and counting unreceived stock promises units that may arrive late. Planning systems also use a time-phased ATP that adds scheduled receipts by date, so use that version only when you quote a later ship date.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Inventory Optimization",
+      voiceId: "rob-hyndman",
+      traditionNote: "Inventory planning separates stock that physically exists from stock that is still uncommitted, because only the second can answer a new order."
+    },
+    typicalValues: [
+      "ATP now = sellable on-hand - open reservations, per SKU and location.",
+      "With a safety buffer: ATP now = sellable on-hand - open reservations - buffer units.",
+      "Damaged, quarantined and in-transit units count as 0 toward ATP now.",
+      "Shopify: on hand includes available, committed and unavailable units, while incoming units are tracked separately."
+    ],
+    implementationNotes: [
+      "Store on-hand, unavailable and reserved quantities per SKU and location, and record each reservation with an order id, quantity, status and expiry.",
+      "Reserve atomically: `UPDATE inventory SET reserved = reserved + :qty WHERE sku = :sku AND location_id = :loc AND on_hand - unavailable - reserved >= :qty`, then reject the order if no row was updated.",
+      "On shipment, mark the reservation shipped and reduce on-hand and reserved by the same quantity in one transaction.",
+      "Release reservations when an order is cancelled or a checkout hold expires.",
+      "Show incoming stock as a separate backorder or preorder promise with its own date."
+    ],
+    antiPatterns: [
+      "Checking raw on-hand at checkout, which sells units that are already reserved for earlier orders.",
+      "Reading ATP and then writing the reservation in a separate step, so two checkouts can both claim the last unit.",
+      "Adding open purchase orders to today's stock, which promises units that have not arrived.",
+      "Subtracting shipped orders again after on-hand was already reduced, which hides stock that could be sold.",
+      "Never expiring checkout holds, so abandoned carts keep units unavailable."
+    ],
+    triggerPhrases: [
+      "we oversold an item that showed in stock",
+      "on hand says 10 but only 3 can be sold",
+      "how to calculate available to promise",
+      "two customers bought the last unit",
+      "should incoming stock count as available",
+      "available vs on hand vs committed inventory"
+    ],
+    companionTerms: ["safety-stock-reorder-point", "optimistic-vs-pessimistic-locking", "stockout-lost-sales-rate"],
+    relatedTerms: [
+      "semi-additive-facts",
+      "stockout-censored-demand",
+      "omnichannel-bopis-attribution",
+      "sell-through-rate-weeks-supply"
+    ],
+    promptRule: "Compute promisable stock per SKU and location as sellable on-hand minus open reservations, excluding unreceived stock. Check and reserve in one atomic statement.",
+    promptAvoid: "accepting orders against raw on-hand, counting purchase orders as stock, or checking and reserving in separate steps.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Open orders reserve 14 of the 20 units on hand, and 70 more units are on order but not received. Only 6 units can be promised to a new order now.",
+      leftTable: {
+        name: "inventory",
+        columns: ["sku", "on_hand", "incoming"],
+        rows: [
+          ["CAP-BLK", 6, 20],
+          ["MUG-01", 10, 50],
+          ["TEE-M", 4, 0]
+        ]
+      },
+      rightTable: {
+        name: "reservations",
+        columns: ["order_id", "sku", "qty", "status"],
+        rows: [
+          [501, "MUG-01", 7, "open"],
+          [502, "TEE-M", 1, "open"],
+          [503, "CAP-BLK", 6, "open"],
+          [504, "TEE-M", 2, "shipped"]
+        ]
+      },
+      modes: [
+        {
+          id: "raw-on-hand",
+          label: "Raw on-hand",
+          sqlSnippet: "SELECT sku, on_hand AS promisable\nFROM inventory\nORDER BY sku;",
+          outputColumns: ["sku", "promisable"],
+          outputRows: [
+            ["CAP-BLK", 6],
+            ["MUG-01", 10],
+            ["TEE-M", 4]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Units offered",
+            value: "20",
+            delta: "14 already reserved"
+          },
+          highlightRows: [0, 1, 2]
+        },
+        {
+          id: "with-incoming",
+          label: "Reservations out, incoming in",
+          sqlSnippet: "SELECT i.sku,\n  i.on_hand + i.incoming - COALESCE(SUM(r.qty), 0) AS promisable\nFROM inventory i\nLEFT JOIN reservations r\n  ON r.sku = i.sku AND r.status = 'open'\nGROUP BY i.sku, i.on_hand, i.incoming\nORDER BY i.sku;",
+          outputColumns: ["sku", "promisable"],
+          outputRows: [
+            ["CAP-BLK", 20],
+            ["MUG-01", 53],
+            ["TEE-M", 3]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Units offered",
+            value: "76",
+            delta: "70 not received yet"
+          },
+          highlightRows: [0, 1]
+        },
+        {
+          id: "atp-now",
+          label: "ATP: on-hand minus open reservations",
+          sqlSnippet: "-- shipped units have already left on_hand\nSELECT i.sku,\n  i.on_hand - COALESCE(SUM(r.qty), 0) AS promisable\nFROM inventory i\nLEFT JOIN reservations r\n  ON r.sku = i.sku AND r.status = 'open'\nGROUP BY i.sku, i.on_hand\nORDER BY i.sku;",
+          outputColumns: ["sku", "promisable"],
+          outputRows: [
+            ["CAP-BLK", 0],
+            ["MUG-01", 3],
+            ["TEE-M", 3]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Units offered",
+            value: "6",
+            delta: "All unreserved and on hand"
+          }
         }
       ]
     }

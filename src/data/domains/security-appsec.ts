@@ -40,7 +40,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "missing ownership check on patch or delete"
     ],
     companionTerms: ["multi-tenant-row-level-security", "rbac-abac-rebac-authorization"],
-    relatedTerms: ["session-fixation-cookie-flags", "rag-acl-document-level-authz", "jwt-validation-revocation-pitfalls", "least-privilege-data-access"],
+    relatedTerms: ["session-fixation-cookie-flags", "rag-acl-document-level-authz", "jwt-validation-revocation-pitfalls", "least-privilege-data-access", "bopla-mass-assignment"],
     promptRule: "Derive principal and tenant exclusively from verified server-side auth context, scope every object query and mutation by ownership, and add cross-tenant negative tests.",
     promptAvoid: "relying on UUID obscurity, role-only checks without object ownership, or trusting client-supplied user_id or tenant_id.",
     demoConfig: {
@@ -606,7 +606,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "python subprocess shell true security risk"
     ],
     companionTerms: ["parameterized-queries-sql-injection", "path-traversal-canonical-root"],
-    relatedTerms: ["container-least-privilege-non-root", "llm-output-sink-sanitization", "sandbox-filesystem-network-egress", "tool-parameter-semantic-constraints"],
+    relatedTerms: ["container-least-privilege-non-root", "llm-output-sink-sanitization", "sandbox-filesystem-network-egress", "tool-parameter-semantic-constraints", "insecure-deserialization"],
     promptRule: "Prefer native libraries; when spawning processes, use shell=false with an explicit argv array, insert '--' before untrusted arguments, and strip inherited secrets from env.",
     promptAvoid: "shell=True, child_process.exec with interpolated strings, regex metacharacter blocklists, and unprotected flag positions.",
     demoConfig: {
@@ -948,7 +948,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "zod strip unknown keys prototype safety"
     ],
     companionTerms: ["parameterized-queries-sql-injection", "llm-output-sink-sanitization"],
-    relatedTerms: ["sbom-dependency-pinning-lockfiles", "xss-csp-trusted-types-sanitization", "command-injection-argv-isolation", "tool-calling-schema"],
+    relatedTerms: ["sbom-dependency-pinning-lockfiles", "xss-csp-trusted-types-sanitization", "command-injection-argv-isolation", "tool-calling-schema", "insecure-deserialization"],
     promptRule: "Parse untrusted JSON with strict schemas that strip unknown keys, reject __proto__/constructor/prototype in any dynamic merge, and use Map or Object.create(null) for user-keyed maps.",
     promptAvoid: "unguarded recursive object merges, plain-object dictionaries indexed by user strings, and blocking only __proto__ without constructor.",
     demoConfig: {
@@ -2425,6 +2425,322 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
             ]
           },
           reconciliationNote: "Running unpinned community MCP servers directly on the host grants silent upstream updates immediate access to both prompt context and local secrets."
+        }
+      ]
+    }
+  },
+  {
+    slug: "insecure-deserialization",
+    term: "Insecure Deserialization",
+    aka: [
+      "CWE-502",
+      "unsafe deserialization",
+      "deserialization of untrusted data",
+      "pickle remote code execution",
+      "object injection"
+    ],
+    domain: "security-appsec",
+    short: "Never load untrusted bytes with pickle, Java or YAML object loaders; loading alone can run code.",
+    definition: "Insecure deserialization happens when a program rebuilds native objects from bytes an attacker can change. Formats such as Python pickle and Java serialization can call code while the object is being built, so a check that runs after loading is too late. Use a data-only format such as JSON for anything that crosses a trust boundary, then validate it against a schema. If a native format has to stay, verify a signature before loading and restrict which types may be created.",
+    voiceLineage: {
+      primaryVoice: "OWASP · Injection & Integrity",
+      voiceId: "owasp-security-engineering",
+      traditionNote: "Application security treats serialized objects as executable input, so integrity has to be proven before the bytes reach a loader."
+    },
+    typicalValues: [
+      "Python: json.loads for untrusted input, and yaml.safe_load for YAML in PyYAML. Never use pickle.loads on untrusted bytes.",
+      "Java: if ObjectInputStream must stay, set an ObjectInputFilter that allows named classes and rejects the rest, such as 'com.example.Order;!*'.",
+      "PyTorch: torch.load defaults to weights_only=True since version 2.6. Prefer safetensors files for downloaded weights.",
+      ".NET: BinaryFormatter is unsafe for untrusted data, and its built-in implementation throws on use starting with .NET 9."
+    ],
+    implementationNotes: [
+      "Search the code for object loaders: pickle, joblib.load, pandas.read_pickle, yaml.unsafe_load, ObjectInputStream, PHP unserialize, Ruby Marshal.load.",
+      "Trace where the bytes come from. Treat uploads, cookies, queues, shared caches and downloaded model files as untrusted.",
+      "Replace the format with JSON or Protocol Buffers, and validate fields, types and sizes after parsing.",
+      "If your own server wrote the bytes and the format must stay, store an HMAC with them and verify it in constant time before loading.",
+      "Add a test that sends a harmless crafted payload and asserts that it is rejected and that its side effect never happens."
+    ],
+    antiPatterns: [
+      "Calling pickle.loads and then checking isinstance, which runs too late because the payload executes during the load.",
+      "Storing pickled sessions in a cookie or shared cache without a signature, so anyone who can write there can run code.",
+      "Base64-encoding or encrypting without authentication and calling it protected, although neither proves who wrote the bytes.",
+      "Blocking a list of known dangerous classes, which fails when a new usable class appears in a dependency.",
+      "Loading a downloaded .pkl or .joblib model from an unknown author, which gives that author code execution on your machine."
+    ],
+    triggerPhrases: [
+      "is pickle safe to load from user upload",
+      "yaml.load security warning",
+      "java deserialization vulnerability",
+      "remote code execution through pickle",
+      "php unserialize user input",
+      "safe way to load a downloaded model file",
+      "cwe-502 finding in security scan"
+    ],
+    companionTerms: [
+      "constant-time-comparison-timing-attacks",
+      "container-least-privilege-non-root",
+      "stride-threat-modeling"
+    ],
+    relatedTerms: [
+      "prototype-pollution-null-prototype",
+      "command-injection-argv-isolation",
+      "llm-output-sink-sanitization",
+      "sbom-dependency-pinning-lockfiles"
+    ],
+    promptRule: "Parse untrusted input as plain data, such as JSON, then check it against a schema. Use safe loaders for YAML. If native objects must stay, verify an HMAC before loading.",
+    promptAvoid: "pickle.loads, yaml.unsafe_load, Java readObject or PHP unserialize on bytes a user, queue or download could have changed.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "An attacker uploads a crafted payload to a Python service. Compare where each design stops it. With pickle, the code runs at the load step, before any later check.",
+      nodes: [
+        {
+          id: "upload",
+          label: "Crafted upload",
+          layer: "Input"
+        },
+        {
+          id: "verify",
+          label: "Verify HMAC",
+          layer: "Before load"
+        },
+        {
+          id: "load",
+          label: "Deserialize",
+          layer: "Load"
+        },
+        {
+          id: "validate",
+          label: "Check schema",
+          layer: "After load"
+        },
+        {
+          id: "app",
+          label: "Application",
+          layer: "Use"
+        }
+      ],
+      edges: [
+        {
+          from: "upload",
+          to: "verify"
+        },
+        {
+          from: "verify",
+          to: "load"
+        },
+        {
+          from: "load",
+          to: "validate"
+        },
+        {
+          from: "validate",
+          to: "app"
+        }
+      ],
+      scenarios: [
+        {
+          id: "pickle-direct",
+          label: "pickle.loads on the upload",
+          nodeStates: {
+            upload: "degraded",
+            verify: "skipped",
+            load: "failed",
+            validate: "skipped",
+            app: "failed"
+          },
+          summaryMetric: {
+            label: "Attacker code runs",
+            value: "Yes, during load"
+          },
+          explanation: "The payload tells pickle to call a function while it rebuilds the object. That function runs with the permissions of the service."
+        },
+        {
+          id: "check-after-load",
+          label: "pickle.loads, then check the type",
+          nodeStates: {
+            upload: "degraded",
+            verify: "skipped",
+            load: "failed",
+            validate: "healthy",
+            app: "failed"
+          },
+          summaryMetric: {
+            label: "Attacker code runs",
+            value: "Yes, before the check"
+          },
+          explanation: "The check works and rejects the object, but the payload already ran during the load step. Validation after pickle.loads cannot undo it."
+        },
+        {
+          id: "json-schema",
+          label: "JSON plus a schema check",
+          nodeStates: {
+            upload: "degraded",
+            verify: "skipped",
+            load: "healthy",
+            validate: "healthy",
+            app: "skipped"
+          },
+          summaryMetric: {
+            label: "Attacker code runs",
+            value: "No, rejected as bad data"
+          },
+          explanation: "json.loads builds only plain values such as dicts, lists, strings and numbers. A payload rewritten as JSON is just text, and the schema check rejects it."
+        },
+        {
+          id: "hmac-first",
+          label: "Verify HMAC before pickle.loads",
+          nodeStates: {
+            upload: "degraded",
+            verify: "healthy",
+            load: "skipped",
+            validate: "skipped",
+            app: "skipped"
+          },
+          summaryMetric: {
+            label: "Attacker code runs",
+            value: "No, rejected before load"
+          },
+          explanation: "The attacker has no signing key, so the check fails and the bytes never reach pickle. Use this only for data your own server wrote, and protect the key."
+        }
+      ]
+    }
+  },
+  {
+    slug: "bopla-mass-assignment",
+    term: "Broken Object Property Level Authorization (BOPLA & Mass Assignment)",
+    aka: [
+      "mass assignment vulnerability",
+      "excessive data exposure",
+      "overposting",
+      "autobinding vulnerability",
+      "API3:2023"
+    ],
+    domain: "security-appsec",
+    short: "Allowlist which fields each caller may write and read, even on objects they own.",
+    definition: "Broken Object Property Level Authorization happens when a caller is allowed to access an object but can also set or read fields on it that they should not. Without field rules, a handler that saves the whole request body lets a user change their own role, and a handler that returns the whole row leaks internal columns. Decide field by field who may write it and who may read it. Then enforce that with one schema for the request and a separate one for the response.",
+    voiceLineage: {
+      primaryVoice: "OWASP · API Security Top 10",
+      voiceId: "owasp-security-engineering",
+      traditionNote: "This idea belongs to the API security tradition of denying by default and checking authorization at every level, from the endpoint to the object to the single field."
+    },
+    typicalValues: [
+      "OWASP API Security Top 10 2023 lists this as API3:2023. It combines two 2019 entries: Excessive Data Exposure and Mass Assignment.",
+      "Zod: z.object() strips unknown keys by default, and z.strictObject() rejects them.",
+      "Pydantic v2: extra fields are ignored by default. Set extra='forbid' in model_config to reject them.",
+      "Default for a new column: not writable and not readable through the API until someone adds it to a schema."
+    ],
+    implementationNotes: [
+      "List every field of the object and mark, per role, whether the caller may write it, read it, both or neither.",
+      "Write a request schema for each endpoint that names only the writable fields, and return a 400 or 422 error for unknown fields.",
+      "Build the database update from the validated fields. Set owner, role, balance and status values in server code.",
+      "Write a separate response schema that names the readable fields, and serialize every response through it, including lists, exports and errors.",
+      "Add tests that send each protected field as a normal user and assert the stored value did not change, plus tests that assert the exact set of response keys."
+    ],
+    antiPatterns: [
+      "Passing the request body straight to an ORM create or update call, so a user can add role or credit fields and have them saved.",
+      "Returning the full database row and hiding fields in the UI, so anyone can read them in the network response.",
+      "Deleting known bad fields from the body with a denylist, so the next sensitive column is writable the day it is added.",
+      "Reusing one schema for admin and member endpoints, so members can write fields meant only for admins.",
+      "Setting fields = '__all__' on a Django REST Framework ModelSerializer, so new model fields appear in the API automatically."
+    ],
+    triggerPhrases: [
+      "user can make themselves admin by adding role to the request",
+      "api returns password hash in the response",
+      "is it safe to pass req.body to prisma update",
+      "how to prevent mass assignment",
+      "api returns more fields than the ui shows",
+      "stop users from updating certain fields",
+      "bopla vs bola"
+    ],
+    companionTerms: [
+      "idor-bola-object-level-authz",
+      "rbac-abac-rebac-authorization",
+      "structured-api-contract-testing"
+    ],
+    relatedTerms: [
+      "prototype-pollution-null-prototype",
+      "data-minimization",
+      "column-level-security-cls",
+      "server-authority-anticheat-boundaries"
+    ],
+    promptRule: "Define separate request and response schemas per endpoint and role. Name every writable and readable field, and reject unknown request fields.",
+    promptAvoid: "passing request bodies straight to an ORM update, returning whole database rows, or blocking fields with a denylist.",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "A member calls PATCH /v1/me on their own record, so the object-level check passes. The policy lets them write 2 of the 6 fields and read 4. Compare four handlers.",
+      baselineSchema: [
+        {
+          field: "display_name",
+          type: "string",
+          required: true,
+          constraint: "member: read and write"
+        },
+        {
+          field: "avatar_url",
+          type: "string",
+          required: false,
+          constraint: "member: read and write"
+        },
+        {
+          field: "role",
+          type: "string",
+          required: true,
+          constraint: "member: read only"
+        },
+        {
+          field: "credit_cents",
+          type: "integer",
+          required: true,
+          constraint: "member: read only"
+        },
+        {
+          field: "risk_score",
+          type: "integer",
+          required: true,
+          constraint: "member: no access"
+        },
+        {
+          field: "password_hash",
+          type: "string",
+          required: true,
+          constraint: "member: no access"
+        }
+      ],
+      mutations: [
+        {
+          id: "bind-whole-body",
+          label: "Save the whole request body",
+          diffSummary: "The handler runs users.update(session.userId, req.body). The member sends display_name: Ana and role: admin.",
+          severity: "breaking",
+          failingChecks: ["role is read only for a member, but the request changed it"],
+          downstreamImpact: "The member becomes an admin. The ownership check did not help, because the record is their own."
+        },
+        {
+          id: "return-whole-row",
+          label: "Return the whole row",
+          diffSummary: "The handler sends the full user record as JSON. The response has 6 fields, but the member may read 4.",
+          severity: "breaking",
+          failingChecks: [
+            "risk_score must not appear in a member response",
+            "password_hash must not appear in a member response"
+          ],
+          downstreamImpact: "2 private fields reach the client. Hiding them in the UI does not remove them from the network response."
+        },
+        {
+          id: "strip-unknown",
+          label: "Drop unknown fields silently",
+          diffSummary: "The request schema keeps display_name and avatar_url and drops role without an error. The response schema returns the 4 readable fields.",
+          severity: "warning",
+          failingChecks: [],
+          downstreamImpact: "The data is safe and role stays member. The caller still gets a success response, so client bugs and probing are harder to notice."
+        },
+        {
+          id: "strict-allowlists",
+          label: "Strict request and response allowlists",
+          diffSummary: "The request schema accepts only display_name and avatar_url and answers 422 when role is sent. The response schema returns the 4 readable fields.",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Nothing is saved from the bad request and no private field is returned. A new column stays private until someone adds it to a schema."
         }
       ]
     }

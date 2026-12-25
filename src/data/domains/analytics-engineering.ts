@@ -1140,7 +1140,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "what tests should every model have"
     ],
     companionTerms: ["table-grain", "fanout-join", "referential-integrity-test"],
-    relatedTerms: ["surrogate-key-hashing", "qualify-deduplication", "model-contracts-enforced", "data-contract"],
+    relatedTerms: ["surrogate-key-hashing", "qualify-deduplication", "model-contracts-enforced", "data-contract", "data-profiling"],
     promptRule: "Declare each model's grain and test its key with both unique and not_null at error severity, using a combination test for composite keys.",
     promptAvoid: "unique-only key tests or DISTINCT patches over a failing unique test.",
     demoConfig: {

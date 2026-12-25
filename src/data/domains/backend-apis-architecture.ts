@@ -433,7 +433,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     antiPatterns: ["Immediate or fixed-interval retry loops, such as `sleep(1)` inside `while True`, which turn a blip into overload or get the API key banned.", "Exponential backoff without jitter, so 200 workers all retry at exactly 1, 2, 4 and 8 seconds.", "Retries in the SDK, the service and the gateway at once, multiplying load on the failing dependency.", "Each of 32 parallel workers enforcing the full quota on its own, multiplying the real request rate by 32.", "Retrying non-idempotent POSTs with no idempotency key, or 400 and 401 responses that will never succeed."],
     triggerPhrases: ["retry storm after an outage", "service can't recover after a restart", "how many times should we retry", "add retries to the http client", "thundering herd of retries", "api returns 429 too many requests", "retry loop got our api key banned", "extract job keeps hitting the rate limit"],
     companionTerms: ["api-idempotency-keys", "load-shedding-admission-control"],
-    relatedTerms: ["token-bucket-rate-limiting", "provider-fallback-circuit-breaker", "cascade-failure-bulkhead", "checkpoint-restartability"],
+    relatedTerms: ["token-bucket-rate-limiting", "provider-fallback-circuit-breaker", "cascade-failure-bulkhead", "checkpoint-restartability", "timeouts-deadline-propagation"],
     promptRule: "Retry only transient failures of idempotent calls, at one layer, with capped backoff, full jitter and a retry budget; honor Retry-After and share one rate limiter per API key.",
     promptAvoid: "tight or fixed-interval retry loops, unjittered backoff and retries stacked at every layer",
     demoConfig: {
@@ -753,7 +753,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "code is hard to follow across files"
     ],
     companionTerms: ["hexagonal-ports-and-adapters", "strangler-fig-migration"],
-    relatedTerms: ["cqrs-read-write-separation", "rest-graphql-rpc-tradeoffs", "dry-macros-jinja-hygiene"],
+    relatedTerms: ["cqrs-read-write-separation", "rest-graphql-rpc-tradeoffs", "dry-macros-jinja-hygiene", "modular-monolith-vs-microservices"],
     promptRule: "Design modules with small, common-case interfaces that hide internal decisions, and merge pass-through layers.",
     promptAvoid: "splitting code into many shallow classes or exposing internal knobs to every caller.",
     demoConfig: {
@@ -854,7 +854,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "modernize a legacy app"
     ],
     companionTerms: ["zero-downtime-schema-migration", "hexagonal-ports-and-adapters"],
-    relatedTerms: ["shadow-pipeline-parallel-run", "change-data-capture", "expand-and-contract-migration", "deep-modules-information-hiding"],
+    relatedTerms: ["shadow-pipeline-parallel-run", "change-data-capture", "expand-and-contract-migration", "deep-modules-information-hiding", "modular-monolith-vs-microservices"],
     promptRule: "Migrate legacy systems slice by slice behind a routing facade, with shadow comparison, staged traffic shifts and deletion of retired paths.",
     promptAvoid: "big-bang rewrites and dual writes to shared tables without a single owner.",
     demoConfig: {
@@ -1479,7 +1479,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "ports and adapters structure"
     ],
     companionTerms: ["deep-modules-information-hiding", "cqrs-read-write-separation"],
-    relatedTerms: ["strangler-fig-migration", "data-product-port-interface", "zero-downtime-schema-migration"],
+    relatedTerms: ["strangler-fig-migration", "data-product-port-interface", "zero-downtime-schema-migration", "modular-monolith-vs-microservices"],
     promptRule: "Keep domain logic free of framework and I/O imports, define ports in domain terms, and implement them with adapters at real volatility boundaries.",
     promptAvoid: "ORM or HTTP types inside domain logic, and ports wrapped around every class.",
     demoConfig: {
@@ -3596,7 +3596,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "offload reads from the primary"
     ],
     companionTerms: ["http-db-connection-pooling", "cqrs-read-write-separation"],
-    relatedTerms: ["replication-lag-read-your-writes", "read-after-write-consistency", "client-cache-stale-while-revalidate", "load-shedding-admission-control"],
+    relatedTerms: ["replication-lag-read-your-writes", "read-after-write-consistency", "client-cache-stale-while-revalidate", "load-shedding-admission-control", "database-sharding-shard-key"],
     promptRule: "Route each read by its staleness tolerance: primary or LSN-gated replicas after a user's write, lag-budgeted replicas otherwise, and fail toward the primary.",
     promptAvoid: "blind round-robin of all reads to replicas and post-write redirects that read from a lagging replica.",
     demoConfig: {
@@ -4403,6 +4403,293 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
           nodeStates: { pr: "healthy", schema: "healthy", contracts: "healthy", gate: "healthy", prod: "healthy", mobile: "healthy" },
           summaryMetric: { label: "Deploy", value: "allowed after 48 s of checks" },
           explanation: "Additive fields break neither the spec diff nor any consumer contract, since contracts cover only the fields each consumer reads."
+        }
+      ]
+    }
+  },
+  {
+    slug: "modular-monolith-vs-microservices",
+    term: "Modular Monolith vs. Microservices",
+    aka: [
+      "monolith vs microservices",
+      "modulith",
+      "distributed monolith",
+      "when to split a monolith",
+      "monolith first"
+    ],
+    domain: "backend-apis-architecture",
+    short: "Keep one deployable with enforced modules until one needs its own releases, scaling or isolation.",
+    definition: "A modular monolith is one deployable application split into modules that talk only through public interfaces and own their own tables. Microservices put those modules in separate processes with separate deployments and data. Splitting too early adds network failures, cross-service data consistency work and more systems to run, while a monolith without enforced boundaries becomes hard to change. Stay with one deployable until a specific module needs its own release schedule, scaling profile or failure isolation, and its interface has stopped changing often.",
+    voiceLineage: {
+      primaryVoice: "Martin Fowler · Service Boundaries",
+      voiceId: "ousterhout-fowler",
+      traditionNote: "This idea belongs to the evolutionary design tradition, where boundaries are proven inside one codebase before a network is placed between them."
+    },
+    typicalValues: [
+      "Default for a new product or a single team: one deployable with one module per business capability.",
+      "Good reasons to extract a module: its team is blocked by shared releases, its load needs different hardware or replica counts, or its failures must not affect the rest.",
+      "Each in-process call that becomes a network call needs a timeout, a retry decision and a plan for partial failure.",
+      "A database transaction that spans two modules must be redesigned, often as a saga, once each module has its own database."
+    ],
+    implementationNotes: [
+      "Split the code by business capability, such as billing, catalog and orders, not by technical layer.",
+      "Give each module one public interface and fail the build on any other cross-module import. Spring Modulith, ArchUnit, Packwerk with packwerk-extensions, import-linter and dependency-cruiser can check this.",
+      "Assign every table to one module. Other modules read that data through the owner's interface or its events, not with direct joins.",
+      "Before extracting a module, write down the need, the team that will run the service and how you will measure that the split helped.",
+      "Extract one module at a time. Move its tables with it, and add timeouts, tracing and alerts before sending it production traffic."
+    ],
+    antiPatterns: [
+      "Starting a new product as many services before the boundaries are known, so each boundary change needs coordinated API changes and deploys.",
+      "Letting several services read and write the same tables, so one column change can break all of them and they must be released together.",
+      "Naming folders modules without an import check, so code reaches across boundaries and later extraction means untangling it all.",
+      "Splitting out a service for scale when the shared database is the bottleneck, so network calls are added and the limit stays.",
+      "Replacing a local transaction with two service calls and no recovery step, so a failure in between leaves the data half updated."
+    ],
+    triggerPhrases: [
+      "should i use microservices or a monolith",
+      "when should we split the monolith",
+      "our microservices all share one database",
+      "we have to deploy all services together",
+      "too many services for a small team",
+      "how to enforce module boundaries in a monolith",
+      "one part of the app needs to scale separately"
+    ],
+    companionTerms: ["deep-modules-information-hiding", "hexagonal-ports-and-adapters", "strangler-fig-migration"],
+    relatedTerms: [
+      "saga-orchestration-vs-choreography",
+      "transactional-outbox-relay",
+      "timeouts-deadline-propagation",
+      "distributed-tracing-context-propagation",
+      "service-circuit-breaker-bulkhead"
+    ],
+    promptRule: "Start with one deployable and enforce module boundaries in CI. Extract a service only for a named release, scaling or isolation need, and give it its own data.",
+    promptAvoid: "splitting into services by default, sharing tables between services, or calling folders modules without an import check.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four ways to structure the same shop backend. Scores are illustrative and higher is better. Services that share a database pay the network cost without gaining independence.",
+      axes: [
+        "Independent releases",
+        "Independent scaling",
+        "Clear data ownership",
+        "Easy to move boundaries",
+        "Low operating cost"
+      ],
+      options: [
+        {
+          id: "shared-db-services",
+          label: "Services sharing one database",
+          scores: [25, 55, 5, 10, 20],
+          bestFor: "A short, planned step during a migration, with an end date and one write owner per table.",
+          avoidWhen: "It is the target design. Schema changes still need coordinated releases, and every call can now fail on the network."
+        },
+        {
+          id: "modular-monolith",
+          label: "Modular monolith",
+          scores: [20, 25, 75, 90, 90],
+          bestFor: "One team or a few teams, a young product, and boundaries that are still changing.",
+          avoidWhen: "Teams are regularly blocked by the shared release, or one module's load or failures harm the rest."
+        },
+        {
+          id: "monolith-plus-service",
+          label: "Modular monolith plus one extracted service",
+          scores: [45, 60, 80, 70, 65],
+          bestFor: "One module with a clear need for its own scaling, releases or isolation, while the rest works well together.",
+          avoidWhen: "The module still shares tables or transactions with the rest of the application."
+        },
+        {
+          id: "microservices",
+          label: "Microservices with separate data",
+          scores: [90, 90, 90, 25, 15],
+          bestFor: "Many teams with stable boundaries that need to release alone and can run their own services.",
+          avoidWhen: "A small team would have to run every service, or the boundaries are still guesses."
+        }
+      ],
+      presets: [
+        {
+          id: "split-too-early",
+          label: "One team, 6 services, one shared database",
+          recommendedOptionId: "modular-monolith",
+          rationale: "The services are released together and share tables, so the split gives no independence. Merge them into one deployable and enforce the boundaries in the build."
+        },
+        {
+          id: "new-product",
+          label: "New product, boundaries unclear",
+          recommendedOptionId: "modular-monolith",
+          rationale: "Boundaries will move as the team learns. Moving code between modules in one codebase is cheaper than changing service APIs and migrating data."
+        },
+        {
+          id: "one-hot-module",
+          label: "Image processing needs different hardware",
+          recommendedOptionId: "monolith-plus-service",
+          rationale: "Only one module has a different scaling need. Extract that module with its data and leave the others in one deployable."
+        },
+        {
+          id: "many-teams",
+          label: "Many teams blocked by one release",
+          recommendedOptionId: "microservices",
+          rationale: "The boundaries are stable and waiting on the shared release is the main cost. Separate services with separate data let each team release alone."
+        }
+      ]
+    }
+  },
+  {
+    slug: "timeouts-deadline-propagation",
+    term: "Timeouts & Deadline Propagation",
+    aka: [
+      "request timeout",
+      "time budget",
+      "grpc deadline",
+      "context deadline exceeded",
+      "cascading timeouts"
+    ],
+    domain: "backend-apis-architecture",
+    short: "Give every remote call a time limit, and pass the caller's remaining time down the chain.",
+    definition: "A timeout limits how long one call may wait. A deadline limits the whole request, and propagating it means each service tells the next one how much time is left. Without it, services keep working on requests whose caller has already given up, and they hold threads, connections and locks while they do. For each downstream call, take the time remaining, subtract what you need to build and send your own response, and cancel the work when that time runs out.",
+    voiceLineage: {
+      primaryVoice: "Marc Brooker · Timeouts & Retries",
+      voiceId: "leach-brooker",
+      traditionNote: "Distributed systems practice assumes that any remote call can hang, so waiting is treated as a resource that needs a limit just like memory or connections."
+    },
+    typicalValues: [
+      "Time to pass on = time remaining minus time reserved for your response. With a 1,000 ms budget, 50 ms spent and 50 ms reserved, pass 900 ms.",
+      "Cap per dependency: its p99.9 latency is a common starting point and accepts about 0.1% false timeouts. Use the smaller of the cap and the time to pass on.",
+      "Defaults that wait without limit: gRPC sets no deadline, Python requests sets no timeout, and a Timeout of 0 on Go's http.Client means no timeout.",
+      "PostgreSQL statement_timeout defaults to 0, which means disabled."
+    ],
+    implementationNotes: [
+      "Set one overall deadline where the request enters the system, based on how long the client will wait.",
+      "Send the remaining duration on each hop instead of a wall-clock time, because server clocks differ. gRPC does this with the grpc-timeout header. For plain HTTP, define one header and use it everywhere.",
+      "On arrival, turn the remaining duration into a local deadline and track it with a monotonic clock.",
+      "Before each downstream call, compute the time to pass on. If too little is left for the call to succeed, return an error without making it.",
+      "Connect the deadline to real cancellation: pass the context in Go, an AbortSignal in JavaScript, and a statement timeout or cancel request to the database."
+    ],
+    antiPatterns: [
+      "Leaving the library default in place, so one hung dependency holds request threads until the service stops answering.",
+      "Using the same fixed timeout at every hop, so inner services are still working after the outer one has given up.",
+      "Giving each retry a fresh full timeout, so three 1-second attempts take 3 seconds inside a 1-second request.",
+      "Timing out in the application without cancelling the SQL query, so the query can keep running and holding its locks.",
+      "Treating a timed-out write as a failed write, so a retry without an idempotency key can charge or create twice."
+    ],
+    triggerPhrases: [
+      "what timeout should I set for api calls",
+      "context deadline exceeded",
+      "request hangs forever when a service is down",
+      "504 gateway timeout but the backend is still running",
+      "query keeps running after the client disconnects",
+      "how to pass a timeout between microservices",
+      "retries make the request take too long"
+    ],
+    companionTerms: ["service-circuit-breaker-bulkhead", "exponential-backoff-jitter", "api-idempotency-keys"],
+    relatedTerms: [
+      "load-shedding-admission-control",
+      "tail-latency-hedged-requests",
+      "retry-storm-adaptive-concurrency",
+      "distributed-tracing-context-propagation",
+      "api-gateway-bff-aggregation"
+    ],
+    promptRule: "Set each downstream timeout to the caller's remaining time minus a reserve for the response, capped per dependency. Pass it on every hop and cancel work when it runs out.",
+    promptAvoid: "library default timeouts, the same fixed timeout at every hop, or retries that restart the clock.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "The client waits 1,000 ms. A query that normally takes 80 ms is stuck and needs 5,000 ms. Compare how long the services keep working after their caller has given up.",
+      nodes: [
+        {
+          id: "client",
+          label: "Client (waits 1,000 ms)",
+          layer: "Client",
+          defaultLatencyMs: 0
+        },
+        {
+          id: "gateway",
+          label: "API gateway",
+          layer: "Edge",
+          defaultLatencyMs: 50
+        },
+        {
+          id: "checkout",
+          label: "Checkout service",
+          layer: "Service",
+          defaultLatencyMs: 150
+        },
+        {
+          id: "inventory",
+          label: "Inventory service",
+          layer: "Service",
+          defaultLatencyMs: 100
+        },
+        {
+          id: "db",
+          label: "Inventory database",
+          layer: "Data",
+          defaultLatencyMs: 80
+        }
+      ],
+      edges: [
+        {
+          from: "client",
+          to: "gateway"
+        },
+        {
+          from: "gateway",
+          to: "checkout"
+        },
+        {
+          from: "checkout",
+          to: "inventory"
+        },
+        {
+          from: "inventory",
+          to: "db"
+        }
+      ],
+      scenarios: [
+        {
+          id: "fixed-30s",
+          label: "30 s timeout on every hop",
+          nodeStates: {
+            client: "failed",
+            gateway: "degraded",
+            checkout: "degraded",
+            inventory: "degraded",
+            db: "degraded"
+          },
+          summaryMetric: {
+            label: "Query time after the caller quit",
+            value: "4,300 ms"
+          },
+          explanation: "The query starts at 300 ms (50 + 150 + 100) and ends at 5,300 ms. The client left at 1,000 ms, so three services and a database connection stay busy for 4,300 ms on an answer nobody will read."
+        },
+        {
+          id: "fixed-800ms",
+          label: "800 ms timeout on every hop",
+          nodeStates: {
+            client: "degraded",
+            gateway: "healthy",
+            checkout: "degraded",
+            inventory: "degraded",
+            db: "degraded"
+          },
+          summaryMetric: {
+            label: "Query time after the caller quit",
+            value: "250 ms"
+          },
+          explanation: "The gateway calls checkout at 50 ms and gives up at 850 ms. Inventory started its own 800 ms at 300 ms, so it cancels the query only at 1,100 ms, 250 ms after the gateway quit."
+        },
+        {
+          id: "propagated-deadline",
+          label: "Remaining time passed down",
+          nodeStates: {
+            client: "degraded",
+            gateway: "healthy",
+            checkout: "healthy",
+            inventory: "healthy",
+            db: "degraded"
+          },
+          summaryMetric: {
+            label: "Query time after the caller quit",
+            value: "0 ms"
+          },
+          explanation: "Each hop subtracts its own work and reserves 50 ms to reply. Checkout gets 900 ms, inventory gets 700 ms and the query gets 550 ms. The query is cancelled at 850 ms, and the client gets a clear error within its 1,000 ms."
         }
       ]
     }

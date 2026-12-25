@@ -2426,7 +2426,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "uneven partition sizes"
     ],
     companionTerms: ["shuffling-network-spill", "partition-pruning", "clustering-z-ordering"],
-    relatedTerms: ["backpressure", "compute-storage-separation", "compaction-small-files", "concept-drift"],
+    relatedTerms: ["backpressure", "compute-storage-separation", "compaction-small-files", "concept-drift", "database-sharding-shard-key"],
     promptRule: "Profile key cardinality and per-partition row counts before choosing a partition key, and salt or isolate hot keys.",
     promptAvoid: "scaling compute to fix a straggler, or partitioning on low-cardinality or NULL-heavy keys.",
     demoConfig: {
@@ -2568,7 +2568,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "update existing rows and add new ones"
     ],
     companionTerms: ["idempotency", "qualify-deduplication", "change-data-capture"],
-    relatedTerms: ["incremental-materialization", "acid-table-formats", "scd-type-2", "late-arriving-data"],
+    relatedTerms: ["incremental-materialization", "acid-table-formats", "scd-type-2", "late-arriving-data", "bulk-loading-copy"],
     promptRule: "Use one atomic MERGE on a deduplicated source. Check operations and versions, and retain deletion versions against replay.",
     promptAvoid: "append INSERTs, split UPDATE plus INSERT, or MERGE on a source with duplicate keys.",
     demoConfig: {
@@ -6167,7 +6167,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "zstd vs snappy"
     ],
     companionTerms: ["parquet-row-group-sizing", "columnar-vs-row-storage", "compaction-small-files"],
-    relatedTerms: ["etl-vs-elt", "cross-region-egress-locality", "cold-tier-archival-lifecycle", "compute-storage-separation"],
+    relatedTerms: ["etl-vs-elt", "cross-region-egress-locality", "cold-tier-archival-lifecycle", "compute-storage-separation", "bulk-loading-copy"],
     promptRule: "Land and load data as many moderately sized files in splittable formats (Parquet with Snappy or Zstd) rather than single large gzip files.",
     promptAvoid: "multi-gigabyte single .gz files, or scaling compute to fix a non-splittable load.",
     demoConfig: {
@@ -6411,4 +6411,249 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       ]
     }
   },
+  {
+    slug: "bulk-loading-copy",
+    term: "Bulk Loading (COPY) vs. Row-by-Row Inserts",
+    aka: ["COPY command", "bulk insert", "COPY INTO", "LOAD DATA", "slow csv import"],
+    domain: "data-engineering",
+    short: "Load files with COPY or a bulk API into staging, then merge; row-by-row INSERTs pay overhead on every row.",
+    definition: "Bulk loading sends many rows to the database in one operation, such as COPY in PostgreSQL, COPY INTO in Snowflake or a load job in BigQuery. Row-by-row inserts repeat statement overhead for every row, plus a network round trip and a commit when each is sent and committed alone. They can also leave a half-loaded table when the script stops midway. Use INSERT for the few rows of an app request, and use a bulk load into a staging table for files.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Ingestion",
+      voiceId: "joe-reis",
+      traditionNote: "Data engineering treats ingestion as its own lifecycle stage, where loads should be repeatable and bad records should be visible before data is served."
+    },
+    typicalValues: [
+      "Rule of thumb: INSERT for a few rows, one multi-row INSERT for hundreds, COPY or a bulk API for files and many thousands of rows.",
+      "PostgreSQL: COPY stops at the first error by default, and version 17 added `ON_ERROR ignore` to skip rows that fail type conversion.",
+      "Snowflake: COPY INTO a table defaults to `ON_ERROR = ABORT_STATEMENT`, and its load metadata, kept for 64 days, lets it skip files already loaded.",
+      "BigQuery: `maxBadRecords` defaults to 0 for load jobs, so one bad record fails the job."
+    ],
+    implementationNotes: [
+      "Create a staging table with text columns, and empty it at the start of each run.",
+      "Load the file in one command, for example `COPY stg_orders FROM STDIN WITH (FORMAT csv, HEADER true)` in PostgreSQL.",
+      "Write rows that fail type or required-field checks to a rejects table with the file name and reason, and stop the run if there are too many.",
+      "Deduplicate staging on the business key, then upsert valid rows into the target and record the file as loaded in the same transaction.",
+      "For a first load into a new PostgreSQL table, create the indexes after the COPY, then run ANALYZE."
+    ],
+    antiPatterns: [
+      "Looping over a CSV with one INSERT and one commit per row, so load time is dominated by per-row overhead.",
+      "Rerunning a failed append-only load from the top, which duplicates every row that was already committed.",
+      "Turning on an option that ignores errors without checking the rejected count, so rows go missing silently.",
+      "Copying straight into a strictly typed production table, so one bad value fails the whole load and no good rows arrive.",
+      "Using PostgreSQL `COPY FROM` with a path on the client machine, which fails because the server reads that path; use `\\copy` or `COPY FROM STDIN`."
+    ],
+    triggerPhrases: [
+      "importing a csv into postgres takes hours",
+      "inserting a million rows is too slow",
+      "copy vs insert performance",
+      "one bad row fails the whole copy",
+      "import script crashed halfway and now I have duplicates",
+      "how to load a large file into snowflake"
+    ],
+    companionTerms: ["upsert-merge-semantics", "idempotency", "poison-pill-quarantine"],
+    relatedTerms: [
+      "file-compression-splittability",
+      "columnar-vs-row-storage",
+      "batch-bulk-endpoint-partial-failure",
+      "checkpoint-restartability"
+    ],
+    promptRule: "Load files with COPY or the native bulk API into a staging table, save rejected rows with a reason, then upsert into the target by key in one transaction.",
+    promptAvoid: "looping single-row INSERTs over a file, or ignoring load errors without checking the rejected count.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A 10,000-row orders file has a bad date on row 6,001. Compare what each method leaves behind after the first run and after rerunning the corrected file.",
+      rowLabels: ["First run", "Rerun, file fixed"],
+      colLabels: ["Load statements", "Rows in target", "Duplicate rows", "Bad rows saved"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "row-by-row",
+          label: "INSERT per row, autocommit",
+          cells: [
+            [
+              {
+                value: 6001,
+                display: "6,001",
+                detail: "6,000 inserts succeed. Insert 6,001 fails on the bad date and the script stops.",
+                state: "warn"
+              },
+              {
+                value: 6000,
+                display: "6,000",
+                detail: "Each insert was committed alone, so a partial file stays in the target.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "No row has been loaded twice yet.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The bad row appears only in the script's error message.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 10000,
+                display: "10,000",
+                detail: "The script starts again from row 1 and sends every row.",
+                state: "warn"
+              },
+              {
+                value: 16000,
+                display: "16,000",
+                detail: "6,000 rows from the first run plus 10,000 from the rerun. The target has no unique key.",
+                state: "warn"
+              },
+              {
+                value: 6000,
+                display: "6,000",
+                detail: "Rows 1 to 6,000 are now in the target twice.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The corrected file has no bad rows.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Target after rerun",
+            value: "16,000 rows, 6,000 duplicates"
+          }
+        },
+        {
+          id: "copy-direct",
+          label: "COPY straight to target",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1",
+                detail: "One COPY command. It stops with an error at row 6,001.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "PostgreSQL default: the failed COPY leaves no visible rows, so 9,999 good rows wait for the fix.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Nothing was loaded, so nothing is duplicated.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The error reports the first bad row only. Later bad rows stay unknown.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1",
+                detail: "One COPY command loads the corrected file.",
+                state: "active"
+              },
+              {
+                value: 10000,
+                display: "10,000",
+                detail: "The full file is loaded.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The failed run left no visible rows to collide with.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The corrected file has no bad rows.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Target after rerun",
+            value: "10,000 rows, 0 duplicates"
+          }
+        },
+        {
+          id: "copy-staging",
+          label: "COPY to staging, then upsert",
+          cells: [
+            [
+              {
+                value: 4,
+                display: "4",
+                detail: "Empty staging, COPY the file, insert rejects, upsert valid rows.",
+                state: "active"
+              },
+              {
+                value: 9999,
+                display: "9,999",
+                detail: "Every valid row reaches the target on the first run.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The target has a unique key on order_id.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Row 6,001 is in the rejects table with the reason: invalid date.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 4,
+                display: "4",
+                detail: "The same four statements run again with the corrected file.",
+                state: "active"
+              },
+              {
+                value: 10000,
+                display: "10,000",
+                detail: "9,999 rows match existing keys and 1 row is new.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The upsert matches on order_id, so the rerun adds no copies.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The corrected file has no bad rows.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Target after rerun",
+            value: "10,000 rows, 0 duplicates, 9,999 loaded on the first run"
+          }
+        }
+      ]
+    }
+  }
 ];
