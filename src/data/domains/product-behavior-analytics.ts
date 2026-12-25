@@ -4401,8 +4401,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "List the metrics that drive decisions, and write one named event for each action they count.",
-      "Fire each explicit event when the action succeeds, such as after the account is created, not when the button is clicked.",
-      "Turn on autocapture for exploration, exclude screens and elements that show personal, health or payment data, and check that captured URLs carry no tokens or personal data.",
+      "Fire each explicit event when the action it names happens, such as account creation for a signup or a decline for a failed payment, not when the button is clicked.",
+      "Before turning on autocapture for exploration, exclude screens and elements that show personal, health or payment data, and check that captured URLs and properties carry no secrets or personal data.",
       "Add stable data attributes to important elements so autocapture queries do not depend on button text or CSS classes.",
       "Review saved autocapture queries on a schedule, and replace the ones people rely on with explicit events."
     ],
@@ -4432,7 +4432,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "session-replay-quant-qual",
       "micro-vs-macro-conversions"
     ],
-    promptRule: "Hand-instrument a named event for every metric that drives a decision, fired when the action succeeds. Use autocapture only for exploration, with sensitive elements excluded.",
+    promptRule: "Hand-instrument each action behind a decision metric, and fire its event when that action happens. Use autocapture only for exploration, after excluding sensitive data.",
     promptAvoid: "building KPIs on autocaptured clicks matched by button text or CSS selector.",
     demoConfig: {
       archetype: "sql-table-diff",

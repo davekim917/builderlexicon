@@ -5032,7 +5032,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           diffSummary: "birth_date is read from the request, is_over_18 is stored, birth_date is discarded and kept out of logs",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "The age gate works, and the stored schema does not change."
+          downstreamImpact: "Use this when a rule makes you ask for the date itself. Only the answer is stored, and the schema does not change."
         }
       ]
     }

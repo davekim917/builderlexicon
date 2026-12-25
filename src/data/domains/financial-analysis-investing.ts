@@ -2486,7 +2486,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     ],
     domain: "financial-analysis-investing",
     short: "Discount the cash flows a project adds; when options compete, choose higher NPV over higher IRR.",
-    definition: "Net present value is the sum of a project's future incremental cash flows discounted to today, minus what you must still invest. IRR is the discount rate that makes that sum zero, so it is a percentage and says nothing about size. Accept an independent project when its NPV is positive, and leave out money already spent. When you can pick only one option, or when cash flows change sign more than once, decide on NPV, because IRR can favor a smaller gain or have more than one answer.",
+    definition: "Net present value is the sum of a project's incremental cash flows from today on, including what you must still invest, with later ones discounted to today. IRR is the discount rate that makes that sum zero, so it is a percentage and says nothing about size. Accept an independent project when its NPV is positive, and leave out money already spent. When you can pick only one option, or when cash flows change sign more than once, decide on NPV, because IRR can favor a smaller gain or have more than one answer.",
     voiceLineage: {
       primaryVoice: "Aswath Damodaran · Capital Budgeting",
       voiceId: "damodaran-buffett",
@@ -2503,7 +2503,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "Remove sunk costs, meaning money that is already spent and cannot be recovered whichever way you decide.",
       "Choose a discount rate that matches the risk of the project, and keep nominal cash flows with nominal rates.",
       "In Excel, NPV() treats its first value as one period away. Add today's cash flow outside the function, as in =NPV(10%, B2:B6) + B1.",
-      "For competing projects, also compute the IRR of the larger minus the smaller. With conventional cash flows, the larger is better when that IRR is above the discount rate."
+      "For competing projects, also compute the IRR of the larger minus the smaller. If both use the same discount rate and the extra cash flows change sign once, the larger is better when that IRR is above the rate."
     ],
     antiPatterns: [
       "Ranking mutually exclusive projects by IRR, which can pick a small project that adds less value.",
@@ -2532,7 +2532,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "margin-of-safety-intrinsic-value",
       "working-capital-cash-conversion-cycle"
     ],
-    promptRule: "Discount only future incremental cash flows at a rate that matches their risk. For mutually exclusive projects, pick the highest positive NPV and show IRR beside it.",
+    promptRule: "Count incremental cash flows from today on, today's outlay included, and discount later ones at a rate that matches their risk. For mutually exclusive projects, pick the highest positive NPV and show IRR beside it.",
     promptAvoid: "ranking competing projects by IRR, counting sunk costs, or trusting one IRR when cash flows change sign more than once.",
     demoConfig: {
       archetype: "sql-table-diff",
@@ -2582,7 +2582,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
         },
         {
           id: "npv-incremental",
-          label: "NPV of future cash flows only",
+          label: "NPV from today onward",
           sqlSnippet: "SELECT project,\n  ROUND(cash_in_year_1 / 1.10 - cost_now, 2) AS npv\nFROM projects\nORDER BY npv DESC;",
           outputColumns: ["project", "npv"],
           outputRows: [

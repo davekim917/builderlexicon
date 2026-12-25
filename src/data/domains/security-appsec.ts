@@ -2487,8 +2487,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "llm-output-sink-sanitization",
       "sbom-dependency-pinning-lockfiles"
     ],
-    promptRule: "Parse untrusted input as plain data, such as JSON, then check it against a schema. Use safe loaders for YAML. If native objects must stay, load only ones your own service wrote, after verifying an HMAC.",
-    promptAvoid: "pickle.loads, yaml.unsafe_load, Java readObject or PHP unserialize on bytes a user, queue or download could have changed.",
+    promptRule: "Parse untrusted input as plain data, such as JSON or safe-loaded YAML, then check it against a schema. If native objects must stay, load only ones your service serialized from validated data, after verifying an HMAC.",
+    promptAvoid: "pickle.loads, yaml.unsafe_load, Java readObject or PHP unserialize on unauthenticated bytes from a user, queue, cache or download.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "An attacker uploads a crafted payload to a Python service. Compare where each design stops it. With pickle, the code runs at the load step, before any later check.",
@@ -2633,7 +2633,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "List every field of the object and mark, per role, whether the caller may write it, read it, both or neither.",
       "Write a request schema for each endpoint that names only the writable fields, and return a 400 or 422 error for unknown fields.",
       "Build the database update from the validated fields. Set owner, role, balance and status values in server code.",
-      "Write a separate response schema that names the readable fields, and serialize every response through it, including lists, exports and errors.",
+      "Write a separate schema of readable fields for each kind of response, including lists, exports and errors, and serialize every response through its own schema.",
       "Add tests that send each protected field as a normal user and assert the stored value did not change, plus tests that assert the exact set of response keys."
     ],
     antiPatterns: [

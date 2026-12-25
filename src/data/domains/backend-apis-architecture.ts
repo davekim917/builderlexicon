@@ -4466,7 +4466,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     promptAvoid: "splitting into services by default, sharing tables between services, or calling folders modules without an import check.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Four ways to structure the same shop backend. Scores are illustrative and higher is better. Services that share a database pay the network cost without gaining independence.",
+      caption: "Four ways to structure the same shop backend. Scores are illustrative and higher is better. Services that share tables pay the network cost without gaining independence.",
       axes: [
         "Independent releases",
         "Independent scaling",
@@ -4477,7 +4477,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       options: [
         {
           id: "shared-db-services",
-          label: "Services sharing one database",
+          label: "Services sharing database tables",
           scores: [25, 55, 5, 10, 20],
           bestFor: "A short, planned step during a migration, with an end date and one write owner per table",
           avoidWhen: "It is the target design. Schema changes still need coordinated releases, and every call can now fail on the network"
@@ -4507,7 +4507,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       presets: [
         {
           id: "split-too-early",
-          label: "One team, 6 services, one shared database",
+          label: "One team, 6 services, shared tables",
           recommendedOptionId: "modular-monolith",
           rationale: "The services are released together and share tables, so the split gives no independence. Merge them into one deployable and enforce the boundaries in the build."
         },

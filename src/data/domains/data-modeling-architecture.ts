@@ -5836,7 +5836,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "update anomaly"
     ],
     domain: "data-modeling-architecture",
-    short: "Split a table when any column is determined by something that is not a key of that table.",
+    short: "Split a table when a nontrivial dependency has a left side that is not a superkey.",
     definition: "Normalization splits tables so that each fact is stored once, using functional dependencies (a value of X always determines one value of Y) and candidate keys. Without it, one fact sits in many rows: an update can miss some copies, a new product cannot be saved until someone orders it, and deleting the last order erases the product. To decide, list every dependency and check its left side. In Boyce-Codd normal form (BCNF), the left side of every nontrivial dependency is a superkey, so any other dependency marks a table to split.",
     voiceLineage: {
       primaryVoice: "Bill Inmon · Relational Design",
@@ -5847,11 +5847,11 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "1NF: each cell holds a single value, so no comma-separated lists of IDs in a column.",
       "2NF and 3NF: every non-key column depends on the whole candidate key, not on part of it and not through another non-key column.",
       "BCNF: for every nontrivial dependency X -> Y, X is a superkey. If (student, course) determines instructor and instructor determines course, the table is in 3NF but not BCNF.",
-      "Aim for BCNF in transactional schemas. Stop at 3NF when the BCNF split would leave a dependency that no single-table key can enforce."
+      "Aim for BCNF in transactional schemas. Stop at 3NF when the BCNF split would lose a dependency you need the keys to enforce."
     ],
     implementationNotes: [
       "Write down the candidate keys and each functional dependency as a business rule, such as product_id -> product_name. Sample data can disprove a dependency but cannot prove one.",
-      "For each dependency whose left side is not a superkey, move the left side and the columns it determines into a new table keyed by the left side.",
+      "For each nontrivial dependency whose left side is not a superkey, put the left side and the columns it determines in a new table keyed by the left side.",
       "Keep the left side in the original table as a foreign key. A two-way split is lossless when the shared columns are a key of at least one of the two tables.",
       "Resolve conflicting copies before the backfill, then join the new tables and compare the result with the cleaned original in both directions.",
       "Enforce the result with PRIMARY KEY, UNIQUE, NOT NULL and FOREIGN KEY constraints."
@@ -5879,7 +5879,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "eav-entity-attribute-value-trap",
       "conceptual-logical-physical"
     ],
-    promptRule: "List candidate keys and functional dependencies first. In transactional schemas, split any table where a determinant is not a superkey, but stop at 3NF if the split leaves a dependency no key can enforce. Enforce keys with constraints.",
+    promptRule: "List candidate keys and functional dependencies first. In transactional schemas, split on nontrivial dependencies whose left side is not a superkey, but stop at 3NF if BCNF would lose a dependency you need. Enforce keys with constraints.",
     promptAvoid: "copying one entity's attributes into another entity's rows, or splitting tables without a shared key",
     demoConfig: {
       archetype: "sql-table-diff",

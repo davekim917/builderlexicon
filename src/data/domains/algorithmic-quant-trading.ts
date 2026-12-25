@@ -2159,7 +2159,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "For a stop-limit, set the gap between stop and limit from the instrument's usual volatility and gaps, and define what happens if it triggers but does not fill.",
       "Set time in force on every order. Use GTC only if you also track and cancel stale orders, IOC if a partial fill is useful, and FOK if only the full size is.",
       "Check which pairs of order type and time in force your broker accepts, what price triggers a stop, and whether stops are active outside regular hours.",
-      "In a backtest, fill a sell stop at the open when the bar opens below the stop price, then apply slippage."
+      "In a backtest, check that the stop is still live, fill a sell stop at the open when the bar opens below the stop price, then apply slippage."
     ],
     antiPatterns: [
       "Filling every backtested stop at exactly the stop price, which hides gap losses and overstates returns.",
@@ -2196,8 +2196,8 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       rowLabels: ["Stop 48, day", "Stop 48, GTC", "Stop-limit 48/47.50, GTC"],
       colLabels: [
         "Day 1: falls through 48",
-        "Day 2: gaps to 44",
-        "Day 2: gaps, rebounds"
+        "Day 2: 44, stays below 47",
+        "Day 2: 44, back to 48"
       ],
       colorScale: "status",
       modes: [

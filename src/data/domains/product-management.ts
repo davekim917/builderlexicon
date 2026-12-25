@@ -3559,8 +3559,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     term: "Objectives & Key Results (OKRs)",
     aka: ["OKR", "quarterly goals", "key results", "OKR vs KPI", "goal setting framework"],
     domain: "product-management",
-    short: "Pair one qualitative objective with a few key results that move a metric from a baseline to a target by a date.",
-    definition: "An OKR pairs a qualitative objective, which says what should be better, with a few key results that measure whether it got better by a set date. Without that split, teams list tasks as key results and can finish all of them while nothing improves for users. If you can complete it by doing the work, it is a task. If it is a level you watch and want to hold, it is a KPI; it becomes a key result only when you commit to moving it from a baseline to a target.",
+    short: "Pair one qualitative objective with a few measurable key results that show, by a date, whether it was met.",
+    definition: "An OKR pairs a qualitative objective, which says what should be better, with a few key results that measure whether it got better by a set date. Without that split, teams list tasks as key results and can finish all of them while nothing improves for users. If you can complete it by doing the work, it is a task. If it is a level you only watch, it is a KPI; it becomes a key result when hitting its target by a date would show that the objective was met.",
     voiceLineage: {
       primaryVoice: "Lenny Rachitsky · Goal Setting",
       voiceId: "rachitsky-saarinen",
@@ -3569,7 +3569,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Google's re:Work guide suggests 3 to 5 objectives with about 3 key results each.",
       "Key result format: move [metric] from [baseline] to [target] by [date].",
-      "Linear grade: (actual - baseline) / (target - baseline). Moving 30% to 40% against a 45% target scores 10 / 15 = 0.67.",
+      "Linear grade for a change target, kept between 0 and 1: (actual - baseline) / (target - baseline). Moving 30% to 40% against a 45% target scores 10 / 15 = 0.67.",
       "Google grades from 0.0 to 1.0 and treats 0.6 to 0.7 as a good result for ambitious goals. Goals labeled as committed are expected to reach 1.0."
     ],
     implementationNotes: [
@@ -3602,8 +3602,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
       "strategy-kernel-rumelt",
       "shape-up-appetite-betting"
     ],
-    promptRule: "Write one qualitative objective and about 3 key results, each with a metric, baseline, target and date. Keep tasks in the plan and steady-state KPIs on a dashboard.",
-    promptAvoid: "key results that are tasks, launches or levels to hold steady, and invented baselines",
+    promptRule: "Write one qualitative objective and about 3 key results, each with a metric, baseline, target and date. Keep tasks in the plan and routine KPIs on a dashboard.",
+    promptAvoid: "key results that are tasks, launches or KPIs unrelated to the objective, and invented baselines",
     demoConfig: {
       archetype: "eval-rubric-grader",
       caption: "Three drafts of key results for one objective, graded by a reviewer and an automated judge. The judge accepts the task list and the KPI list on baseline and target; the reviewer does not.",
@@ -3647,7 +3647,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
               criterion: "Every key result moves a metric from a baseline to a target",
               humanPass: false,
               judgePass: true,
-              failureMode: "Both hold a level steady. They are KPIs to monitor."
+              failureMode: "Both hold a level steady and say nothing about first-week value. They are KPIs to monitor."
             },
             {
               criterion: "Hitting every key result would show the objective was met",
@@ -3819,7 +3819,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
         {
           id: "testable-story",
           prompt: "Rewritten story: monthly invoice CSV",
-          outputExcerpt: "As a bookkeeper, I want to download one month of invoices as a CSV so that I can import them without retyping. 1. Given 3 invoices dated in March, when I export March, then the file has 1 header row and 3 data rows. 2. Given no invoices in April, when I select April, then Export is disabled and the page says No invoices to export.",
+          outputExcerpt: "As a bookkeeper, I want to download one month of invoices as a CSV so that I can import them without retyping. 1. Given 3 invoices dated in March, when I export March, then the file has 1 header row and 1 row for each of the 3 invoices. 2. Given no invoices in April, when I select April, then Export is disabled and the page says No invoices to export.",
           rubricChecks: [
             {
               criterion: "Names a specific role",

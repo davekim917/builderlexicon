@@ -4536,7 +4536,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     aka: ["95% CI", "margin of error", "interval estimate", "confidence level"],
     domain: "statistics-experimentation-causal",
     short: "A range from a method that captures the true value in a stated share of repeated samples, such as 95%.",
-    definition: "A confidence interval is a range computed from a sample by a method with a known long-run success rate. If the method's assumptions hold, about 95% of the 95% intervals from repeated samples contain the true value. That does not mean the one interval you computed has a 95% probability of containing it. To decide, check whether both ends of the interval lead to the same action, and treat the result as inconclusive if they do not.",
+    definition: "A confidence interval is a range computed from a sample by a method with a known long-run success rate. If the method's assumptions hold, about 95% of the 95% intervals from repeated samples contain the true value. That does not mean the one interval you computed has a 95% probability of containing it. To decide, check whether every value in the interval leads to the same action, and treat the result as inconclusive if not.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Statistical Inference",
       voiceId: "kohavi-pearl",
@@ -4551,7 +4551,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "Choose the metric, the confidence level and the smallest effect that matters before looking at results.",
       "Compute the standard error at the unit that was sampled or randomized, such as the user and not the page view.",
       "To compare two groups, compute one interval for the difference between them.",
-      "Compare both ends with the smallest effect that matters. If one end says ship and the other says stop, the data has not settled the question.",
+      "Compare the whole interval with the smallest effect that matters. If part of it says ship and part says stop, the data has not settled the question.",
       "Report the estimate, interval, confidence level, sample size and method together. For a proportion that is near 0% or 100% or comes from a small sample, use a Wilson interval."
     ],
     antiPatterns: [
@@ -4578,7 +4578,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "type-i-vs-type-ii-error",
       "non-inferiority-equivalence-test"
     ],
-    promptRule: "Report estimate, interval, level and sample size. To compare two groups, compute the interval of the difference and check that both ends support the same action.",
+    promptRule: "Report estimate, interval, level and sample size. To compare two groups, compute the interval of the difference and check that all of it supports the same action.",
     promptAvoid: "saying the true value has a 95% chance of being inside a computed interval, or judging a difference by whether two intervals overlap.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
@@ -5150,7 +5150,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Write down the cost of launching a change that does nothing or harms users, including upkeep and rollback.",
       "Write down the value lost if a real effect of the minimum size you care about is missed.",
-      "Estimate p, the share of similar past tests that had a real effect, then compare options with (1 - p) × alpha (alpha/2 if two-sided) × false launch cost + p × beta × missed win cost.",
+      "Estimate p, the share of similar past tests with a real lift of the size you care about and the rest having none, then compare options with (1 - p) × alpha (alpha/2 if two-sided) × false launch cost + p × beta × missed win cost. Judge harmful effects separately.",
       "Compute the sample size for the chosen alpha, power and minimum effect. If traffic is too low, decide which error you will accept more of.",
       "Record alpha, power, the minimum effect and whether the test is one-sided or two-sided before launch."
     ],
