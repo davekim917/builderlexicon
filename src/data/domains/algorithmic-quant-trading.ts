@@ -40,7 +40,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "walking the order book"
     ],
     companionTerms: ["adverse-selection-toxic-flow", "maker-taker-queue-priority"],
-    relatedTerms: ["slippage-implementation-shortfall", "market-making-inventory-skew", "tick-size-latency-arbitrage", "market-impact-almgren-chriss"],
+    relatedTerms: ["slippage-implementation-shortfall", "market-making-inventory-skew", "tick-size-latency-arbitrage", "market-impact-almgren-chriss", "order-types-time-in-force"],
     promptRule: "Model fills against bid/ask quotes and multi-level book depth, and measure effective spread against pre-trade midpoint.",
     promptAvoid: "assuming zero-cost fills at midpoint or closing prices.",
     demoConfig: {
@@ -296,7 +296,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "transaction cost analysis TCA"
     ],
     companionTerms: ["market-impact-almgren-chriss", "transaction-cost-borrow-fee-modeling"],
-    relatedTerms: ["vwap-twap-pov-execution-algos", "limit-order-book-bid-ask-spread", "adverse-selection-toxic-flow", "alpha-decay-signal-crowding"],
+    relatedTerms: ["vwap-twap-pov-execution-algos", "limit-order-book-bid-ask-spread", "adverse-selection-toxic-flow", "alpha-decay-signal-crowding", "order-types-time-in-force"],
     promptRule: "Benchmark live execution against decision-time arrival price and decompose implementation shortfall into delay, impact, fees, and missed-trade opportunity cost.",
     promptAvoid: "reporting filled-only slippage or gaming VWAP benchmarks while ignoring unexecuted opportunity cost.",
     demoConfig: {
@@ -2132,6 +2132,214 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Zero lookahead leakage; smoothly de-risks during volatility clustering with minimal turnover whipsaw."
+        }
+      ]
+    }
+  },
+  {
+    slug: "order-types-time-in-force",
+    term: "Order Types & Time in Force",
+    aka: ["stop vs stop-limit order", "market vs limit order", "GTC order", "IOC vs FOK", "stop-loss order"],
+    domain: "algorithmic-quant-trading",
+    short: "Pick the order type by which failure hurts more, a bad price or no fill, then set how long it stays live.",
+    definition: "The order type sets the price terms: a market order takes the available price, a limit order trades only at its limit or better, a stop order becomes a market order once the stop price is reached, and a stop-limit order becomes a limit order instead. Time in force sets how long the order stays live and whether partial fills are allowed. After a price gap, a stop can fill far from its stop price, while a stop-limit can stay unfilled as the loss grows. Use a stop when getting out matters most, and a stop-limit when a fill beyond your limit would be worse than still holding the position.",
+    voiceLineage: {
+      primaryVoice: "Robert Almgren · Order Execution",
+      voiceId: "lopez-de-prado-thorp",
+      traditionNote: "Execution research weighs the cost of trading at a poor price against the risk of not trading, and every order type takes a side in that tradeoff."
+    },
+    typicalValues: [
+      "Day: expires at the end of the trading session if unfilled. GTC: stays live until filled or canceled, though brokers often set a maximum age.",
+      "IOC: fills what it can immediately and cancels the rest. FOK: fills the whole quantity immediately or cancels all of it.",
+      "Sell stop at 48 with an open at 44: expect a fill near 44. Sell stop-limit at 48 with a 47.50 limit: no fill until buyers pay 47.50 or more.",
+      "FIX protocol TimeInForce (tag 59): 0 = Day, 1 = GTC, 3 = IOC, 4 = FOK."
+    ],
+    implementationNotes: [
+      "Write down which failure costs more for this order, a poor price or no fill. Choose stop or market for the first, stop-limit or limit for the second.",
+      "For a stop-limit, set the gap between stop and limit from the instrument's usual volatility and gaps, and define what happens if it triggers but does not fill.",
+      "Set time in force on every order. Use GTC only if you also track and cancel stale orders, IOC if a partial fill is useful, and FOK if only the full size is.",
+      "Check which pairs of order type and time in force your broker accepts, what price triggers a stop, and whether stops are active outside regular hours.",
+      "In a backtest, check that the stop is still live, fill a sell stop at the open when the bar opens below the stop price, then apply slippage."
+    ],
+    antiPatterns: [
+      "Filling every backtested stop at exactly the stop price, which hides gap losses and overstates returns.",
+      "Protecting a position with a stop-limit and no plan for the unfilled case, so a fast drop leaves the full position open.",
+      "Leaving out time in force and getting a day order by default, so an overnight position has no protection the next morning.",
+      "Using IOC without handling the canceled remainder, so the strategy believes it holds more shares than it does.",
+      "Leaving GTC orders live after a strategy closes its position, so an old order fills later and opens an unwanted one."
+    ],
+    triggerPhrases: [
+      "my stop loss filled way below the stop price",
+      "stop vs stop-limit which should I use",
+      "stop-limit triggered but never filled",
+      "my order disappeared overnight",
+      "difference between IOC and FOK",
+      "what does GTC mean",
+      "which time in force should my trading bot use"
+    ],
+    companionTerms: [
+      "limit-order-book-bid-ask-spread",
+      "slippage-implementation-shortfall",
+      "drawdown-circuit-breaker-kill-switch"
+    ],
+    relatedTerms: [
+      "vwap-twap-pov-execution-algos",
+      "adverse-selection-toxic-flow",
+      "maker-taker-queue-priority",
+      "transaction-cost-borrow-fee-modeling"
+    ],
+    promptRule: "Use a stop when the exit matters most and a stop-limit when price does, and handle the unfilled case. Set time in force on every order: day, GTC, IOC or FOK.",
+    promptAvoid: "treating a stop price as a guaranteed fill price, or relying on the broker's default time in force",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "You hold 100 shares, last trade $50, and place one protective sell order on day 1. Each column is a separate price path, and both day 2 paths gap down to $44. Compare an assumed $48 fill with what each order does.",
+      rowLabels: ["Stop 48, day", "Stop 48, GTC", "Stop-limit 48/47.50, GTC"],
+      colLabels: [
+        "Day 1: falls through 48",
+        "Day 2: 44, stays below 47",
+        "Day 2: 44, back to 48"
+      ],
+      colorScale: "status",
+      modes: [
+        {
+          id: "assumed-stop-price",
+          label: "Assume every stop fills at 48",
+          cells: [
+            [
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: 100 shares sold at 48.00 for $4,800. Slippage is ignored.",
+                state: "warn"
+              },
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: $4,800. Wrong, because the day order expired at the end of day 1.",
+                state: "warn"
+              },
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: $4,800. Wrong, because the day order expired at the end of day 1.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: 100 shares sold at 48.00 for $4,800. Slippage is ignored.",
+                state: "warn"
+              },
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: $4,800. Wrong, because the stock never traded at 48 on day 2.",
+                state: "warn"
+              },
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: $4,800. Wrong, because the stop triggers at the open, when the price is 44.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: 100 shares sold at 48.00 for $4,800. Slippage is ignored.",
+                state: "warn"
+              },
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: $4,800. Wrong, because no buyer pays the 47.50 limit on day 2.",
+                state: "warn"
+              },
+              {
+                value: 48,
+                display: "$48.00",
+                detail: "Assumed: $4,800. Wrong, because the resting limit order fills at 47.50 on the way up.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Assumed result",
+            value: "9 of 9 filled at $48.00"
+          }
+        },
+        {
+          id: "modeled-by-type",
+          label: "Model each order's real rules",
+          cells: [
+            [
+              {
+                value: 47.98,
+                display: "$47.98",
+                detail: "The stop triggers at 48 and sells at market. With 2 cents of slippage, 100 shares bring $4,798.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Expired",
+                detail: "The day order ended with the day 1 session. You still hold 100 shares with no protection.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Expired",
+                detail: "The day order ended with the day 1 session. You still hold 100 shares with no protection.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 47.98,
+                display: "$47.98",
+                detail: "The stop triggers at 48 and sells at market. With 2 cents of slippage, 100 shares bring $4,798.",
+                state: "active"
+              },
+              {
+                value: 44,
+                display: "$44.00",
+                detail: "The stop triggers at the open and sells at 44.00 for $4,400. You are out, $400 below the assumed result.",
+                state: "warn"
+              },
+              {
+                value: 44,
+                display: "$44.00",
+                detail: "The stop triggers at the open and sells at 44.00 for $4,400. You are out before the rebound.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 47.98,
+                display: "$47.98",
+                detail: "The stop triggers at 48 and the limit allows 47.50 or better. It fills at 47.98 for $4,798.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "No fill",
+                detail: "The stop triggers at the open, but the price stays below the 47.50 limit. You still hold 100 shares.",
+                state: "pruned"
+              },
+              {
+                value: 47.5,
+                display: "$47.50",
+                detail: "The stop triggers at the open, the limit order rests, and it fills at 47.50 on the rebound for $4,750.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Modeled result",
+            value: "6 of 9 filled, from $44.00 to $47.98"
+          }
         }
       ]
     }

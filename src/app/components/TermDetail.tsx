@@ -5,6 +5,7 @@ import { formatPrompt } from '../../lib/promptCore';
 import { getEntry } from '../catalog';
 import { DemoRenderer } from '../../components/demos/DemoRenderer';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
+import { Inline } from '../../components/Inline';
 import { CopyButton, DomainPill, HeartButton, domainStyle } from './ui';
 
 function lineageLabel(primaryVoice: string, secondaryVoice?: string): string {
@@ -62,7 +63,9 @@ export function TermDetail({
             Also called: <span>{term.aka.join(' · ')}</span>
           </p>
         )}
-        <p className="detail-def">{term.definition}</p>
+        <p className="detail-def">
+          <Inline text={term.definition} />
+        </p>
       </header>
 
       <section className="demo-stage" aria-label={`Live demo: ${demoLabel}`}>
@@ -197,15 +200,5 @@ export function TermDetail({
         </div>
       </section>
     </div>
-  );
-}
-
-/** Renders `backtick` spans as inline code; everything else as text. */
-export function Inline({ text }: { text: string }) {
-  const parts = text.split(/(`[^`]+`)/g);
-  return (
-    <>
-      {parts.map((p, i) => (p.startsWith('`') && p.endsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : <span key={i}>{p}</span>))}
-    </>
   );
 }

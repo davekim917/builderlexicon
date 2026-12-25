@@ -347,7 +347,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "sample ratio check failed"
     ],
     companionTerms: ["aa-test-calibration", "guardrail-metrics-experiment", "twymans-law"],
-    relatedTerms: ["survivorship-bias", "network-effects-sutva", "data-observability-five-pillars", "semantic-drift-unchanged-schema"],
+    relatedTerms: ["survivorship-bias", "network-effects-sutva", "data-observability-five-pillars", "semantic-drift-unchanged-schema", "ab-test-randomized-experiment"],
     promptRule: "Run a chi-square sample ratio test against the configured split on every experiment readout and block the results when it fires.",
     promptAvoid: "eyeballed split checks, p < 0.05 SRM thresholds, and downsampling to rebalance.",
     demoConfig: {
@@ -454,7 +454,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "is our test underpowered"
     ],
     companionTerms: ["overall-evaluation-criterion", "cuped-variance-reduction", "peeking-problem-p-hacking"],
-    relatedTerms: ["twymans-law", "guardrail-metrics-experiment", "sequential-testing-always-valid", "ratio-metrics-delta-method"],
+    relatedTerms: ["twymans-law", "guardrail-metrics-experiment", "sequential-testing-always-valid", "ratio-metrics-delta-method", "ab-test-randomized-experiment"],
     promptRule: "Fix the MDE, power, sample size per arm and stop date before launch from baseline variance and per-arm traffic.",
     promptAvoid: "post-hoc power and runtime estimates built on total rather than per-arm traffic.",
     demoConfig: {
@@ -508,7 +508,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "it was significant yesterday but not today"
     ],
     companionTerms: ["sequential-testing-always-valid", "statistical-power-mde", "multiple-testing-fdr-bonferroni"],
-    relatedTerms: ["twymans-law", "bayesian-vs-frequentist-ab", "aa-test-calibration"],
+    relatedTerms: ["twymans-law", "bayesian-vs-frequentist-ab", "aa-test-calibration", "type-i-vs-type-ii-error"],
     promptRule: "Analyze a fixed-horizon test once at its pre-registered sample size, or use a sequential method designed for repeated looks.",
     promptAvoid: "stopping at the first significant look and slicing until something is significant.",
     demoConfig: {
@@ -632,7 +632,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "slice the results by country and device"
     ],
     companionTerms: ["overall-evaluation-criterion", "twymans-law", "peeking-problem-p-hacking"],
-    relatedTerms: ["guardrail-metrics-experiment", "simpsons-paradox", "aa-test-calibration"],
+    relatedTerms: ["guardrail-metrics-experiment", "simpsons-paradox", "aa-test-calibration", "type-i-vs-type-ii-error"],
     promptRule: "Define the family of comparisons up front and control it with Bonferroni or Holm for FWER, or Benjamini-Hochberg for FDR, stating which.",
     promptAvoid: "uncorrected scans of many metrics or segments reported as wins.",
     demoConfig: {
@@ -2839,7 +2839,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "uncertainty on a ratio metric"
     ],
     companionTerms: ["ratio-metrics-delta-method", "mean-vs-median-skewed", "permutation-randomization-test"],
-    relatedTerms: ["power-law-heavy-tail-clt", "metric-sensitivity-variance", "cluster-randomized-experiment", "bayesian-vs-frequentist-ab"],
+    relatedTerms: ["power-law-heavy-tail-clt", "metric-sensitivity-variance", "cluster-randomized-experiment", "bayesian-vs-frequentist-ab", "confidence-interval"],
     promptRule: "Bootstrap by resampling randomization units with replacement, and use percentile or BCa intervals when the distribution is skewed.",
     promptAvoid: "resampling events instead of units, and symmetric normal intervals on skewed bootstrap distributions.",
     demoConfig: {
@@ -2948,7 +2948,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "practical significance"
     ],
     companionTerms: ["statistical-power-mde", "overall-evaluation-criterion", "non-inferiority-equivalence-test"],
-    relatedTerms: ["winner-curse-magnitude-error", "bayesian-vs-frequentist-ab", "multiple-testing-fdr-bonferroni", "twymans-law"],
+    relatedTerms: ["winner-curse-magnitude-error", "bayesian-vs-frequentist-ab", "multiple-testing-fdr-bonferroni", "twymans-law", "confidence-interval"],
     promptRule: "Report effect sizes with intervals against a pre-declared minimum worthwhile effect; never decide on the p-value alone.",
     promptAvoid: "shipping significant-but-negligible effects or ranking tests by p-value.",
     demoConfig: {
@@ -4530,4 +4530,778 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       alertThreshold: 0.05
     }
   },
+  {
+    slug: "confidence-interval",
+    term: "Confidence Interval",
+    aka: ["95% CI", "margin of error", "interval estimate", "confidence level"],
+    domain: "statistics-experimentation-causal",
+    short: "A range from a method that captures the true value in a stated share of repeated samples, such as 95%.",
+    definition: "A confidence interval is a range computed from a sample by a method with a known long-run success rate. If the method's assumptions hold, about 95% of the 95% intervals from repeated samples contain the true value. That does not mean the one interval you computed has a 95% probability of containing it. To decide, check whether every value in the interval leads to the same action, and treat the result as inconclusive if not.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Statistical Inference",
+      voiceId: "kohavi-pearl",
+      traditionNote: "This idea belongs to the frequentist tradition, which judges a method by how often it is right over many repeated samples and not by the chance that one result is right."
+    },
+    typicalValues: [
+      "Large-sample interval: estimate ± z × standard error, with z = 1.645 for 90%, 1.96 for 95% and 2.576 for 99%.",
+      "For a simple random sample, width shrinks with the square root of sample size: 4 times the data gives about half the width.",
+      "Overlap example: independent estimates 10 and 13, each with standard error 1, have 95% intervals 8.04 to 11.96 and 11.04 to 14.96. They overlap, yet the interval for the difference is 0.23 to 5.77, which excludes 0."
+    ],
+    implementationNotes: [
+      "Choose the metric, the confidence level and the smallest effect that matters before looking at results.",
+      "Compute the standard error at the unit that was sampled or randomized, such as the user and not the page view.",
+      "To compare two groups, compute one interval for the difference between them.",
+      "Compare the whole interval with the smallest effect that matters. If part of it says ship and part says stop, the data has not settled the question.",
+      "Report the estimate, interval, confidence level, sample size and method together. For a proportion that is near 0% or 100% or comes from a small sample, use a Wilson interval."
+    ],
+    antiPatterns: [
+      "Writing that there is a 95% probability the true value is inside this interval, which states a posterior probability the method does not provide.",
+      "Declaring no difference because two group intervals overlap, which can hide a difference that the interval for the difference would show.",
+      "Treating an interval that includes 0 as proof of no effect, when it may also include effects large enough to matter.",
+      "Reading the interval for a mean as the range that holds 95% of individual values, which badly understates how much individuals vary.",
+      "Raising the confidence level to look more certain, which makes the interval wider for the same data."
+    ],
+    triggerPhrases: [
+      "what does a 95% confidence interval mean",
+      "is there a 95% chance the true value is in the interval",
+      "confidence intervals overlap is it significant",
+      "why is my confidence interval so wide",
+      "how do I make the margin of error smaller",
+      "confidence interval includes zero",
+      "how to report uncertainty in a metric"
+    ],
+    companionTerms: ["statistical-power-mde", "p-value-vs-effect-size", "bootstrap-confidence-interval"],
+    relatedTerms: [
+      "bayesian-vs-frequentist-ab",
+      "prediction-interval",
+      "uncertainty-error-visualization",
+      "type-i-vs-type-ii-error",
+      "non-inferiority-equivalence-test"
+    ],
+    promptRule: "Report estimate, interval, level and sample size. To compare two groups, compute the interval of the difference and check that all of it supports the same action.",
+    promptAvoid: "saying the true value has a 95% chance of being inside a computed interval, or judging a difference by whether two intervals overlap.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Twenty illustrative samples of order value. The true mean is $50 and the known SD is $30. Each interval either holds $50 or misses it. Here 19 of 20 hold it, but another batch of 20 could differ.",
+      rowLabels: ["Samples 1 to 5", "Samples 6 to 10", "Samples 11 to 15", "Samples 16 to 20"],
+      colLabels: ["1st", "2nd", "3rd", "4th", "5th"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "misread",
+          label: "Misread: 95% chance for each interval",
+          cells: [
+            [
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$48.44 to $52.36, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$47.24 to $51.16, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$49.24 to $53.16, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$47.84 to $51.76, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$48.64 to $52.56, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$46.64 to $50.56, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$48.24 to $52.16, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$48.84 to $52.76, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$47.44 to $51.36, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$50.24 to $54.16, misread as having a 95% chance of holding the true mean. It does not hold $50 at all.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$47.64 to $51.56, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$49.64 to $53.56, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$47.04 to $50.96, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$48.04 to $51.96, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$48.44 to $52.36, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$46.44 to $50.36, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$48.64 to $52.56, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$47.84 to $51.76, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$49.04 to $52.96, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              },
+              {
+                value: 95,
+                display: "95%?",
+                detail: "$47.24 to $51.16, misread as having a 95% chance of holding the true mean.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Claim about each interval",
+            value: "95% chance (wrong)"
+          }
+        },
+        {
+          id: "coverage",
+          label: "Correct: coverage across samples, n = 900",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.40, interval $48.44 to $52.36. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.20, interval $47.24 to $51.16. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $51.20, interval $49.24 to $53.16. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.80, interval $47.84 to $51.76. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.60, interval $48.64 to $52.56. Holds $50.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $48.60, interval $46.64 to $50.56. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.20, interval $48.24 to $52.16. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.80, interval $48.84 to $52.76. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.40, interval $47.44 to $51.36. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "misses",
+                detail: "Mean $52.20, interval $50.24 to $54.16. Misses $50.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.60, interval $47.64 to $51.56. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $51.60, interval $49.64 to $53.56. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.00, interval $47.04 to $50.96. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.00, interval $48.04 to $51.96. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.40, interval $48.44 to $52.36. Holds $50.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $48.40, interval $46.44 to $50.36. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.60, interval $48.64 to $52.56. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.80, interval $47.84 to $51.76. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $51.00, interval $49.04 to $52.96. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.20, interval $47.24 to $51.16. Holds $50.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Intervals that hold $50",
+            value: "19 of 20 (95%), each ± $1.96"
+          }
+        },
+        {
+          id: "larger-sample",
+          label: "Same coverage, half the width, n = 3,600",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.20, interval $49.22 to $51.18. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.60, interval $48.62 to $50.58. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.60, interval $49.62 to $51.58. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.90, interval $48.92 to $50.88. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.30, interval $49.32 to $51.28. Holds $50.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.30, interval $48.32 to $50.28. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.10, interval $49.12 to $51.08. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.40, interval $49.42 to $51.38. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.70, interval $48.72 to $50.68. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "misses",
+                detail: "Mean $51.10, interval $50.12 to $52.08. Misses $50.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.80, interval $48.82 to $50.78. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.80, interval $49.82 to $51.78. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.50, interval $48.52 to $50.48. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.00, interval $49.02 to $50.98. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.20, interval $49.22 to $51.18. Holds $50.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.20, interval $48.22 to $50.18. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.30, interval $49.32 to $51.28. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.90, interval $48.92 to $50.88. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $50.50, interval $49.52 to $51.48. Holds $50.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "holds",
+                detail: "Mean $49.60, interval $48.62 to $50.58. Holds $50.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Intervals that hold $50",
+            value: "19 of 20 (95%), each ± $0.98"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "ab-test-randomized-experiment",
+    term: "A/B Test (Randomized Controlled Experiment)",
+    aka: ["split test", "online controlled experiment", "randomized controlled trial", "RCT", "bucket test"],
+    domain: "statistics-experimentation-causal",
+    short: "Randomly split users between versions so a difference in results can be credited to the change.",
+    definition: "An A/B test randomly assigns users to a control version or a changed version and compares their outcomes. Random assignment makes the groups alike on average, including in ways you did not measure, so a difference beyond chance can be credited to the change. Without it, people who chose a feature may differ from those who did not, and that gap looks like an effect. Run a test when the result could change your decision, you have enough traffic to detect an effect that matters, and one user's assignment does not affect another user's outcome.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Trustworthy Experiments",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Online experimentation adapts the randomized trial to software, treating a product change as a question that random assignment and a preset metric can answer."
+    },
+    typicalValues: [
+      "Users per arm for about 80% power at a two-sided 5% level: 16 × variance ÷ (smallest effect that matters)².",
+      "Example: a 5% conversion rate and a 0.5 percentage point effect need 16 × 0.0475 ÷ 0.005² = 30,400 users per arm.",
+      "Split: 50/50 gives the most power for a fixed total when both arms have similar variance.",
+      "Duration: run for whole weeks, with at least one full week, so every day of the week is covered."
+    ],
+    implementationNotes: [
+      "Write the decision first: which result means ship, which means stop, and which primary metric decides it.",
+      "Compute the sample size from the baseline and the smallest effect that matters. If your traffic cannot reach it in a useful time, do not run the test as planned.",
+      "Assign each user with a stable hash of user ID and experiment ID, so the same user always sees the same version.",
+      "Check that arm counts match the planned split, then compare users by the arm they were assigned to and report an interval for the difference.",
+      "If you cannot randomize, consider a method such as difference-in-differences and state its assumptions. For a clear bug fix or a legal requirement, ship directly with a staged rollout and monitoring."
+    ],
+    antiPatterns: [
+      "Comparing users who adopted a feature with users who did not and calling the gap lift, which credits the feature for who chose it.",
+      "Comparing the week before launch with the week after, which mixes the change with seasonality, campaigns and other releases.",
+      "Assigning by signup date, region or device and calling it random, which builds existing group differences into the result.",
+      "Running a test with too little traffic and reading a flat result as no effect, which can discard a useful change.",
+      "Picking a new random version on each page load, so one user sees both versions and the arms no longer represent separate experiences."
+    ],
+    triggerPhrases: [
+      "should I A/B test this",
+      "did this feature actually cause the increase",
+      "how do I set up a split test",
+      "users of the new feature convert better",
+      "do we have enough traffic for an A/B test",
+      "can I just ship it and compare before and after",
+      "why do we need a control group"
+    ],
+    companionTerms: ["statistical-power-mde", "overall-evaluation-criterion", "sample-ratio-mismatch-srm"],
+    relatedTerms: [
+      "self-selection-feature-usage",
+      "network-effects-sutva",
+      "difference-in-differences",
+      "confidence-interval",
+      "progressive-rollout-release-rings"
+    ],
+    promptRule: "Randomly assign users before exposure, set one primary metric and sample size, and compare arms as assigned. If traffic is too low or users affect each other, pick another design.",
+    promptAvoid: "claiming a causal lift from users who chose the feature, or from a before and after comparison.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Toy data where the feature adds exactly 1 order per user. Heavy buyers chose it, so adopters look 5.0 orders better. Random assignment shows the real +1.0. Real tests need far more users for groups to balance.",
+      leftTable: {
+        name: "feature_log",
+        columns: ["user_id", "prior_orders", "used_feature", "orders_after"],
+        rows: [
+          [1, 6, "yes", 7],
+          [2, 6, "yes", 7],
+          [3, 5, "yes", 6],
+          [4, 5, "yes", 6],
+          [5, 2, "no", 2],
+          [6, 2, "no", 2],
+          [7, 1, "no", 1],
+          [8, 1, "no", 1]
+        ]
+      },
+      rightTable: {
+        name: "experiment",
+        columns: ["user_id", "prior_orders", "arm", "orders_after"],
+        rows: [
+          [1, 6, "treatment", 7],
+          [2, 6, "control", 6],
+          [3, 5, "control", 5],
+          [4, 5, "treatment", 6],
+          [5, 2, "control", 2],
+          [6, 2, "treatment", 3],
+          [7, 1, "treatment", 2],
+          [8, 1, "control", 1]
+        ]
+      },
+      modes: [
+        {
+          id: "self-selected",
+          label: "Compare adopters with non-adopters",
+          sqlSnippet: "-- PostgreSQL\nSELECT used_feature,\n       COUNT(*) AS users,\n       ROUND(AVG(prior_orders), 1) AS avg_prior,\n       ROUND(AVG(orders_after), 1) AS avg_after\nFROM feature_log\nGROUP BY used_feature\nORDER BY used_feature;",
+          outputColumns: ["used_feature", "users", "avg_prior", "avg_after"],
+          outputRows: [
+            ["no", 4, 1.5, 1.5],
+            ["yes", 4, 5.5, 6.5]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Apparent lift",
+            value: "+5.0 orders per user",
+            delta: "4.0 of it existed before the feature"
+          },
+          highlightRows: [1]
+        },
+        {
+          id: "randomized",
+          label: "Compare randomly assigned arms",
+          sqlSnippet: "-- PostgreSQL\nSELECT arm,\n       COUNT(*) AS users,\n       ROUND(AVG(prior_orders), 1) AS avg_prior,\n       ROUND(AVG(orders_after), 1) AS avg_after\nFROM experiment\nGROUP BY arm\nORDER BY arm;",
+          outputColumns: ["arm", "users", "avg_prior", "avg_after"],
+          outputRows: [
+            ["control", 4, 3.5, 3.5],
+            ["treatment", 4, 3.5, 4.5]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Measured lift",
+            value: "+1.0 orders per user",
+            delta: "Prior orders match at 3.5"
+          },
+          highlightRows: [1]
+        }
+      ]
+    }
+  },
+  {
+    slug: "type-i-vs-type-ii-error",
+    term: "Type I vs. Type II Error",
+    aka: [
+      "false positive vs false negative",
+      "alpha and beta error",
+      "type 1 and type 2 error",
+      "significance level vs power"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "Set alpha and power by what a false launch and a missed win would each cost you, not by the 5% and 80% defaults.",
+    definition: "A Type I error is a false positive: the test declares an effect that does not exist. A Type II error is a false negative: the test misses an effect that does exist. Alpha caps the first risk, and power (1 minus beta) controls the second for a chosen effect size, so using 5% and 80% everywhere accepts the same risks for a costly migration and a cheap copy change. Lower alpha when a false launch is expensive or hard to reverse, raise power when a missed win is expensive, and pay for both with sample size.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Error Control",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Online experimentation inherits the Neyman-Pearson approach to testing, which fixes long-run error rates before the data arrives and treats each test as a decision with consequences."
+    },
+    typicalValues: [
+      "Common default: alpha 5% and power 80%, which makes beta 20%, four times alpha.",
+      "Two-sided alpha of 5% with no true effect: about 2.5% of tests show a false win and 2.5% show a false loss.",
+      "Raising power from 80% to 90% at two-sided alpha 5% needs about 34% more sample.",
+      "Cutting one-sided alpha from 5% to 1% at 80% power needs about 62% more sample."
+    ],
+    implementationNotes: [
+      "Write down the cost of launching a change that does nothing or harms users, including upkeep and rollback.",
+      "Write down the value lost if a real effect of the minimum size you care about is missed.",
+      "Estimate p, the share of similar past tests with a real lift of the size you care about and the rest having none, then compare options with (1 - p) × alpha (alpha/2 if two-sided) × false launch cost + p × beta × missed win cost. Judge harmful effects separately.",
+      "Compute the sample size for the chosen alpha, power and minimum effect. If traffic is too low, decide which error you will accept more of.",
+      "Record alpha, power, the minimum effect and whether the test is one-sided or two-sided before launch."
+    ],
+    antiPatterns: [
+      "Hardcoding alpha 0.05 and power 0.80 in every test plan, which gives irreversible changes the same false launch risk as trivial ones.",
+      "Lowering alpha without recomputing sample size, which cuts power and hides more real wins.",
+      "Reporting a non-significant result as proof of no effect, which discards real wins and overlooks real harm in underpowered tests.",
+      "Reading alpha as the share of declared wins that are false, which understates false launches when few ideas work.",
+      "Loosening alpha after seeing the result, which makes the stated false positive rate untrue."
+    ],
+    triggerPhrases: [
+      "what is the difference between type 1 and type 2 error",
+      "should I use 0.05 or 0.01 for my ab test",
+      "is 80% power enough",
+      "false positive vs false negative in ab testing",
+      "how do I choose a significance level",
+      "we shipped a winning test and nothing improved",
+      "test was not significant but I think the change works"
+    ],
+    companionTerms: ["statistical-power-mde", "ab-test-randomized-experiment", "confusion-matrix-cost-sensitive"],
+    relatedTerms: [
+      "p-value-vs-effect-size",
+      "base-rate-neglect",
+      "multiple-testing-fdr-bonferroni",
+      "peeking-problem-p-hacking",
+      "one-way-two-way-door-decisions"
+    ],
+    promptRule: "Before launch, write down the cost of a false win and of a missed win, then choose alpha and power from them and size the test to meet both.",
+    promptAvoid: "defaulting to 5% alpha and 80% power without comparing the two error costs",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Expected results for 1,000 tests: 800 have no effect and 200 have a real lift. A false launch costs 5 units, a missed win costs 1, and alpha is one-sided.",
+      rowLabels: ["No real effect (800)", "Real lift (200)"],
+      colLabels: ["Do not launch", "Launch"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "default-5-80",
+          label: "Default: alpha 5%, power 80%",
+          cells: [
+            [
+              {
+                value: 760,
+                display: "760",
+                detail: "Correct hold: 95% of the 800 tests with no effect are not launched.",
+                state: "active"
+              },
+              {
+                value: 40,
+                display: "40 false launches",
+                detail: "Type I error: 5% of 800 is 40. At 5 units each, that costs 200 units. These are 40 of 200 launches, or 20%.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 40,
+                display: "40 missed wins",
+                detail: "Type II error: 20% of 200 is 40. At 1 unit each, that costs 40 units.",
+                state: "warn"
+              },
+              {
+                value: 160,
+                display: "160",
+                detail: "Correct launch: 80% power finds 160 of the 200 real lifts.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Total error cost",
+            value: "240 units (200 + 40)"
+          }
+        },
+        {
+          id: "strict-same-traffic",
+          label: "Alpha 1%, same traffic",
+          cells: [
+            [
+              {
+                value: 792,
+                display: "792",
+                detail: "Correct hold: 99% of the 800 tests with no effect are not launched.",
+                state: "active"
+              },
+              {
+                value: 8,
+                display: "8 false launches",
+                detail: "Type I error: 1% of 800 is 8. At 5 units each, that costs 40 units.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 87,
+                display: "87 missed wins",
+                detail: "Type II error: with the same sample, power falls to about 56.4%, so about 87 of 200 lifts are missed. That costs 87 units.",
+                state: "warn"
+              },
+              {
+                value: 113,
+                display: "113",
+                detail: "Correct launch: about 56.4% power finds about 113 of the 200 real lifts.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Total error cost",
+            value: "127 units (40 + 87)"
+          }
+        },
+        {
+          id: "strict-resized",
+          label: "Alpha 1%, power 80%, 62% more traffic",
+          cells: [
+            [
+              {
+                value: 792,
+                display: "792",
+                detail: "Correct hold: 99% of the 800 tests with no effect are not launched.",
+                state: "active"
+              },
+              {
+                value: 8,
+                display: "8 false launches",
+                detail: "Type I error: 1% of 800 is 8. At 5 units each, that costs 40 units. These are 8 of 168 launches, or about 4.8%.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 40,
+                display: "40 missed wins",
+                detail: "Type II error: about 62% more sample per test restores 80% power, so 40 lifts are missed. That costs 40 units.",
+                state: "warn"
+              },
+              {
+                value: 160,
+                display: "160",
+                detail: "Correct launch: 80% power finds 160 of the 200 real lifts.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Total error cost",
+            value: "80 units (40 + 40), before traffic cost"
+          }
+        }
+      ]
+    }
+  }
 ];

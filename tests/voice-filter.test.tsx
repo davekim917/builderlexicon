@@ -92,7 +92,7 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     expect(applyVoicePick(MATRIX, { domain: 'data-engineering', voice: 'all' }, 'rob-hyndman')).toEqual({
       domain: 'all',
       voice: 'rob-hyndman',
-      notice: 'Showing all 62 Rob Hyndman terms across all domains',
+      notice: 'Showing all 63 Rob Hyndman terms across all domains',
     });
   });
 
@@ -104,35 +104,35 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     // Contract change (PR A): +product-management domain (18 terms, 2 voices): Chad Sanderson +1 (data-product-management).
     // Contract change: merging duplicate entries lowers the per-voice counts.
     // Contract change (PR B): frontend, backend, systems add 54 terms under seven new voices plus Martin Kleppmann (+6).
-    expect(all.allCount).toBe(1239);
+    expect(all.allCount).toBe(1261);
     expect(all.primary.map((g) => g.domain)).toEqual(DOMAIN_IDS);
     expect(all.primary.flatMap((g) => g.options.map((o) => [o.voice.id, o.count])).slice(0, 4)).toEqual([
-      ['joe-reis', 103],
-      ['martin-kleppmann', 60],
-      ['kimball-inmon-linstedt', 34],
+      ['joe-reis', 106],
+      ['martin-kleppmann', 61],
+      ['kimball-inmon-linstedt', 35],
       ['tristan-handy-dbt', 77],
     ]);
     expect(all.primary.flatMap((g) => g.options)).toHaveLength(34);
     expect(all.other).toEqual([]);
 
     const de = voiceMenu(MATRIX, 'data-engineering');
-    expect(de.allCount).toBe(75);
+    expect(de.allCount).toBe(76);
     expect(de.primary).toHaveLength(1);
     expect(de.primary[0].label).toBe('Voices in Data Engineering');
     expect(de.primary[0].options.map((o) => [o.voice.id, o.count, o.switchesDomain])).toEqual([
-      ['joe-reis', 44, false],
+      ['joe-reis', 45, false],
       ['martin-kleppmann', 31, false],
     ]);
     const other = de.other.flatMap((g) => g.options);
     expect(other).toHaveLength(32); // 34 voices minus the 2 pinned in Data Engineering
     expect(other.every((o) => o.switchesDomain)).toBe(true);
-    expect(other.find((o) => o.voice.id === 'rob-hyndman')!.count).toBe(62); // global count in the secondary section
+    expect(other.find((o) => o.voice.id === 'rob-hyndman')!.count).toBe(63); // global count in the secondary section
 
     // A pinned domain lists its home voices first, then guest voices with terms there.
     const pm = voiceMenu(MATRIX, 'product-management');
     expect(pm.primary[0].options.map((o) => [o.voice.id, o.count])).toEqual([
-      ['rachitsky-saarinen', 23],
-      ['torres-singer', 12],
+      ['rachitsky-saarinen', 24],
+      ['torres-singer', 13],
       ['chad-sanderson', 1],
       ['huyen-husain-yan-liu', 3],
       ['brian-balfour-reforge', 8],
@@ -205,7 +205,7 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
     expect(onPick).toHaveBeenCalledWith('carmack-nystrom-gamedev', false);
     expect($('.vf-pop')).toBeNull(); // keyboard close is instant
     expect(document.activeElement).toBe(trigger);
-    expect(trigger.textContent).toBe('Voice: John Carmack · Game Loops, ECS & Shaders30');
+    expect(trigger.textContent).toBe('Voice: John Carmack · Game Loops, ECS & Shaders31');
   });
 
   it('Escape closes in 0ms and restores focus to the trigger without selecting', async () => {

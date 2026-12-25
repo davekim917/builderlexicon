@@ -206,7 +206,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "walk-forward-validation",
       "calibration-curve"
     ],
-    relatedTerms: ["adstock-diminishing-returns", "concept-drift", "back-transformation-bias-adjustment"],
+    relatedTerms: ["adstock-diminishing-returns", "concept-drift", "back-transformation-bias-adjustment", "confidence-interval"],
     promptRule: "Return P10/P50/P90 (or 80/95%) prediction intervals and backtest their empirical coverage.",
     promptAvoid: "single point forecasts or confidence-of-the-mean bands.",
     demoConfig: {

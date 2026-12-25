@@ -1036,7 +1036,7 @@ describe('search + helpers', () => {
     expect(searchTerms('churn', { domain: 'customer-segmentation-churn-clv' }).length).toBeGreaterThan(0);
     expect(searchTerms('zzqxj')).toEqual([]);
     expect(searchTerms('東京')).toEqual([]); // non-empty but unsearchable ≠ "show everything"
-    expect(searchTerms('   ')).toHaveLength(1239);
+    expect(searchTerms('   ')).toHaveLength(1261);
   });
 
   it('matches whole words (prefix only for the word being typed), so "late events" skips later/prevent', () => {
@@ -1067,13 +1067,13 @@ describe('search + helpers', () => {
 
   it('emits one compact line per term for ?format=text', () => {
     const lines = termsAsText(TERMS, ORIGIN).trim().split('\n');
-    expect(lines).toHaveLength(1240); // 1239 terms + header
+    expect(lines).toHaveLength(1262); // 1261 terms + header
     // v2 contract: catalog order is now domain order, so data-engineering terms come first.
     expect(lines[1]).toMatch(/^idempotency \| Idempotency \| data-engineering \| /);
     expect(lines.find((l) => l.startsWith('table-grain |'))).toMatch(/^table-grain \| Table Grain \| data-modeling-architecture \| One row per explicit entity/);
   });
 
-  it('builds a DefinedTermSet with all 1239 DefinedTerms and a SKILL.md with name: builderlexicon', () => {
+  it('builds a DefinedTermSet with all 1261 DefinedTerms and a SKILL.md with name: builderlexicon', () => {
     const set = definedTermSetJsonLd(ORIGIN);
     expect(set['@type']).toBe('DefinedTermSet');
     expect(set['@id']).toBe(`${ORIGIN}/#lexicon`);
@@ -1081,7 +1081,7 @@ describe('search + helpers', () => {
     expect(set.url).toBe(`${ORIGIN}/`);
     expect(set.creator).toEqual({ '@type': 'Person', name: 'Dave Kim', url: 'https://davekim.dev/' });
     expect('alternateName' in set).toBe(false);
-    expect(set.hasDefinedTerm).toHaveLength(1239);
+    expect(set.hasDefinedTerm).toHaveLength(1261);
     expect(set.hasDefinedTerm.find((t: { termCode: string }) => t.termCode === 'table-grain')).toMatchObject({ '@type': 'DefinedTerm', name: 'Table Grain', url: `${ORIGIN}/terms/table-grain` });
     const skill = buildSkillMd(ORIGIN);
     expect(skill.startsWith('---\nname: builderlexicon\ndescription: ')).toBe(true);

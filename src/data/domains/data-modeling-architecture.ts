@@ -61,7 +61,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "fanout-join",
       "metric-registry"
     ],
-    relatedTerms: ["semantic-layer", "scd-type-2", "header-line-allocation-grain"],
+    relatedTerms: ["semantic-layer", "scd-type-2", "header-line-allocation-grain", "data-profiling"],
     promptRule: "One row per explicit entity; state the grain and enforce it with unique + not_null tests on the surrogate key.",
     promptAvoid: "joining mismatched grains without pre-aggregation.",
     demoConfig: {
@@ -2654,7 +2654,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "should analytics hit the primary"
     ],
     companionTerms: ["columnar-vs-row-storage", "change-data-capture", "star-schema"],
-    relatedTerms: ["cdc-log-vs-query-polling", "read-after-write-consistency", "lakehouse-architecture", "schema-on-read-vs-write"],
+    relatedTerms: ["cdc-log-vs-query-polling", "read-after-write-consistency", "lakehouse-architecture", "schema-on-read-vs-write", "database-normalization-1nf-bcnf"],
     promptRule: "Match the engine to the access pattern: row stores for keyed transactions, columnar engines fed by CDC for scans and aggregates.",
     promptAvoid: "running analytical scans on the transactional primary or point lookups on the warehouse.",
     demoConfig: {
@@ -5280,7 +5280,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "one table per dashboard"
     ],
     companionTerms: ["mixed-model-arts", "one-big-table-obt", "staging-intermediate-marts"],
-    relatedTerms: ["star-schema", "semantic-layer", "pre-aggregation-rollup-cube", "semantic-twin-ai-ready-schema"],
+    relatedTerms: ["star-schema", "semantic-layer", "pre-aggregation-rollup-cube", "semantic-twin-ai-ready-schema", "database-normalization-1nf-bcnf"],
     promptRule: "Keep logic in normalized or star core models and denormalize only into owned serving tables built from the core for named workloads.",
     promptAvoid: "one-off wide tables with their own business logic per dashboard.",
     demoConfig: {
@@ -5821,6 +5821,140 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
           nodeStates: { src: "failed", stg: "skipped", core: "skipped", port_v2: "degraded", port_v1: "degraded", mkt: "degraded", fin: "degraded", adhoc: "degraded" },
           summaryMetric: { label: "Port SLA", value: "freshness breached, consumers alerted" },
           explanation: "Ports carry freshness SLAs, so consumers get a contract-level alert instead of silently stale numbers."
+        }
+      ]
+    }
+  },
+  {
+    slug: "database-normalization-1nf-bcnf",
+    term: "Database Normalization (1NF to BCNF)",
+    aka: [
+      "normal forms",
+      "third normal form (3NF)",
+      "Boyce-Codd normal form",
+      "functional dependency",
+      "update anomaly"
+    ],
+    domain: "data-modeling-architecture",
+    short: "Split a table when a nontrivial dependency has a left side that is not a superkey.",
+    definition: "Normalization splits tables so that each fact is stored once, using functional dependencies (a value of X always determines one value of Y) and candidate keys. Without it, one fact sits in many rows: an update can miss some copies, a new product cannot be saved until someone orders it, and deleting the last order erases the product. To decide, list every dependency and check its left side. In Boyce-Codd normal form (BCNF), the left side of every nontrivial dependency is a superkey, so any other dependency marks a table to split.",
+    voiceLineage: {
+      primaryVoice: "Bill Inmon · Relational Design",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Relational design, later carried into enterprise warehousing, stores each fact once so that a change has exactly one place to happen."
+    },
+    typicalValues: [
+      "1NF: each cell holds a single value, so no comma-separated lists of IDs in a column.",
+      "2NF and 3NF: every non-key column depends on the whole candidate key, not on part of it and not through another non-key column.",
+      "BCNF: for every nontrivial dependency X -> Y, X is a superkey. If (student, course) determines instructor and instructor determines course, the table is in 3NF but not BCNF.",
+      "Aim for BCNF in transactional schemas. Stop at 3NF when the BCNF split would lose a dependency you need the keys to enforce."
+    ],
+    implementationNotes: [
+      "Write down the candidate keys and each functional dependency as a business rule, such as product_id -> product_name. Sample data can disprove a dependency but cannot prove one.",
+      "For each nontrivial dependency whose left side is not a superkey, put the left side and the columns it determines in a new table keyed by the left side.",
+      "Keep the left side in the original table as a foreign key. A two-way split is lossless when the shared columns are a key of at least one of the two tables.",
+      "Resolve conflicting copies before the backfill, then join the new tables and compare the result with the cleaned original in both directions.",
+      "Enforce the result with PRIMARY KEY, UNIQUE, NOT NULL and FOREIGN KEY constraints."
+    ],
+    antiPatterns: [
+      "Adding an auto-increment id and calling the table normalized. The dependency product_id -> product_name is still there, so the copies can still disagree.",
+      "Storing a list of tag IDs in one text column, so the database cannot enforce foreign keys on them and lookups need string matching.",
+      "Splitting a table on columns that are not a key of either part, so the join back creates rows that never existed.",
+      "Removing the price charged from order lines because products has a price. The charged price is a fact about the sale, so a later price change rewrites old orders.",
+      "Copying customer email into every order row to save a join, so an address change leaves old and new values side by side."
+    ],
+    triggerPhrases: [
+      "same data repeated in many rows",
+      "when should I split a table",
+      "updated the name but some rows still show the old one",
+      "what is the difference between 3NF and BCNF",
+      "can't add a product until it has an order",
+      "is my database schema normalized"
+    ],
+    companionTerms: ["surrogate-vs-natural-key", "oltp-vs-olap", "zero-downtime-schema-migration"],
+    relatedTerms: [
+      "inmon-cif-3nf",
+      "one-big-table-obt",
+      "serving-layer-denormalization",
+      "eav-entity-attribute-value-trap",
+      "conceptual-logical-physical"
+    ],
+    promptRule: "List candidate keys and functional dependencies first. In transactional schemas, split on nontrivial dependencies whose left side is not a superkey, but stop at 3NF if BCNF would lose a dependency you need. Enforce keys with constraints.",
+    promptAvoid: "copying one entity's attributes into another entity's rows, or splitting tables without a shared key",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "The key of order_items is (order_id, product_id), but product_name depends on product_id alone. A rename reached one of three rows, so product 10 now has two names.",
+      leftTable: {
+        name: "order_items",
+        columns: ["order_id", "product_id", "qty", "product_name"],
+        rows: [
+          [1, 10, 2, "Desk Lamp"],
+          [2, 10, 1, "LED Desk Lamp"],
+          [2, 20, 1, "Oak Shelf"],
+          [3, 10, 4, "Desk Lamp"]
+        ]
+      },
+      rightTable: {
+        name: "products",
+        columns: ["product_id", "product_name"],
+        rows: [
+          [10, "LED Desk Lamp"],
+          [20, "Oak Shelf"],
+          [30, "Floor Mat"]
+        ]
+      },
+      modes: [
+        {
+          id: "repeated-name",
+          label: "Name repeated on every line",
+          sqlSnippet: "SELECT product_id, product_name, SUM(qty) AS units\nFROM order_items\nGROUP BY product_id, product_name\nORDER BY product_id, product_name;",
+          outputColumns: ["product_id", "product_name", "units"],
+          outputRows: [
+            [10, "Desk Lamp", 6],
+            [10, "LED Desk Lamp", 1],
+            [20, "Oak Shelf", 1]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Names for product 10",
+            value: "2",
+            delta: "7 units split into 6 and 1"
+          },
+          highlightRows: [0, 1]
+        },
+        {
+          id: "find-violation",
+          label: "Find rows that break the rule",
+          sqlSnippet: "-- Rule: product_id -> product_name\nSELECT product_id, COUNT(DISTINCT product_name) AS names\nFROM order_items\nGROUP BY product_id\nHAVING COUNT(DISTINCT product_name) > 1;",
+          outputColumns: ["product_id", "names"],
+          outputRows: [
+            [10, 2]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Products with conflicting names",
+            value: "1",
+            delta: "Fix before the split"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "split-table",
+          label: "Name stored once in products",
+          sqlSnippet: "-- order_items.product_name is no longer read and can be dropped\nSELECT p.product_id, p.product_name,\n       COALESCE(SUM(i.qty), 0) AS units\nFROM products p\nLEFT JOIN order_items i ON i.product_id = p.product_id\nGROUP BY p.product_id, p.product_name\nORDER BY p.product_id;",
+          outputColumns: ["product_id", "product_name", "units"],
+          outputRows: [
+            [10, "LED Desk Lamp", 7],
+            [20, "Oak Shelf", 1],
+            [30, "Floor Mat", 0]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Names for product 10",
+            value: "1",
+            delta: "Product 30 exists before its first order"
+          },
+          highlightRows: [0]
         }
       ]
     }

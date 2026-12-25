@@ -2,6 +2,8 @@ import { useState, type CSSProperties } from 'react';
 import type { ArchitectureTradeoffDialConfig } from '../../../data/types';
 import { Controls, Panel, Readout, Readouts, Slider, Summary } from '../kit';
 
+const sentence = (s: string) => (s.endsWith('.') ? s : `${s}.`);
+
 /** Weighted fit of each option given priority weights (0–100 per axis). */
 export function weightedFit(config: ArchitectureTradeoffDialConfig, weights: number[]) {
   const wsum = weights.reduce((a, b) => a + b, 0) || 1;
@@ -168,7 +170,7 @@ export default function ArchitectureTradeoffDial({ config }: { config: Architect
       </div>
       <Panel title={`preset · ${preset.label}`} tone="ok">
         <p className="small">
-          <b>{rec.label}</b> — {preset.rationale} <span className="muted">Best for: {rec.bestFor}. Avoid when: {rec.avoidWhen}.</span>
+          <b>{rec.label}</b> — {preset.rationale} <span className="muted">Best for: {sentence(rec.bestFor)} Avoid when: {sentence(rec.avoidWhen)}</span>
         </p>
       </Panel>
       <Readouts>

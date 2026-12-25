@@ -872,7 +872,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "intrinsic enterprise value DCF"
     ],
     companionTerms: ["ebitda-vs-free-cash-flow", "enterprise-value-vs-equity-value", "roic-vs-wacc-value-creation"],
-    relatedTerms: ["margin-of-safety-intrinsic-value", "trading-comps-precedent-multiples", "gross-margin-adjusted-clv", "sensitivity-analysis-unobserved"],
+    relatedTerms: ["margin-of-safety-intrinsic-value", "trading-comps-precedent-multiples", "gross-margin-adjusted-clv", "sensitivity-analysis-unobserved", "net-present-value-vs-irr"],
     promptRule: "Build FCFF DCFs using market-value WACC, cap terminal growth at nominal GDP, link terminal reinvestment to `g / Terminal ROIC`, and report a WACC × growth sensitivity table.",
     promptAvoid: "book-value WACC weights, perpetual growth above nominal GDP, or unverified single-point DCF price targets.",
     demoConfig: {
@@ -1797,7 +1797,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "IRR reinvestment assumption trap"
     ],
     companionTerms: ["vc-fund-tvpi-dpi-rvpi-moic", "venture-j-curve-power-law", "carry-waterfall-hurdle-clawback"],
-    relatedTerms: ["fama-french-factor-investing", "direct-indexing-custom-benchmarks", "dcf-wacc-terminal-value-sensitivity", "simpsons-paradox"],
+    relatedTerms: ["fama-french-factor-investing", "direct-indexing-custom-benchmarks", "dcf-wacc-terminal-value-sensitivity", "simpsons-paradox", "net-present-value-vs-irr"],
     promptRule: "Benchmark private fund dated cash flows with Kaplan-Schoar PME against a total-return public index, and disclose unlevered IRR alongside TVPI and DPI.",
     promptAvoid: "judging managers by subscription-line-boosted IRR alone or comparing dollar-weighted IRR directly to public CAGR.",
     demoConfig: {
@@ -2470,6 +2470,147 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             { label: "Year 8 Post-Recovery ($780k)", count: 780, pctOfStart: 78, dropoffNote: "Temporary 10% guardrail cut preserved equity shares" },
             { label: "Year 15 Sustainable Capital ($740k)", count: 740, pctOfStart: 74, dropoffNote: "Full 30+ year horizon remains safely funded" }
           ]
+        }
+      ]
+    }
+  },
+  {
+    slug: "net-present-value-vs-irr",
+    term: "Net Present Value (NPV) vs. IRR",
+    aka: [
+      "npv vs irr",
+      "capital budgeting decision",
+      "internal rate of return",
+      "discounted cash flow project analysis",
+      "incremental irr"
+    ],
+    domain: "financial-analysis-investing",
+    short: "Discount the cash flows a project adds; when options compete, choose higher NPV over higher IRR.",
+    definition: "Net present value is the sum of a project's incremental cash flows from today on, including what you must still invest, with later ones discounted to today. IRR is the discount rate that makes that sum zero, so it is a percentage and says nothing about size. Accept an independent project when its NPV is positive, and leave out money already spent. When you can pick only one option, or when cash flows change sign more than once, decide on NPV, because IRR can favor a smaller gain or have more than one answer.",
+    voiceLineage: {
+      primaryVoice: "Aswath Damodaran · Capital Budgeting",
+      voiceId: "damodaran-buffett",
+      traditionNote: "This idea belongs to the corporate finance tradition of judging an investment by the value it adds today, using only the cash flows that the decision changes."
+    },
+    typicalValues: [
+      "NPV = sum of CF_t / (1 + r)^t, where t = 0 is today and r is the discount rate for one period.",
+      "Independent project: accept when NPV is above 0. Mutually exclusive projects: take the highest positive NPV.",
+      "Cash flows of -1,000, +2,300 and -1,320, one year apart, have two IRRs: 10% and 20%.",
+      "If mutually exclusive projects have different lives and will be repeated, compare equivalent annual annuities instead of raw NPV."
+    ],
+    implementationNotes: [
+      "Forecast cash flows with the project and without it, and use the difference. Include taxes, working capital, lost sales of existing products and the value of assets you could have used elsewhere.",
+      "Remove sunk costs, meaning money that is already spent and cannot be recovered whichever way you decide.",
+      "Choose a discount rate that matches the risk of the project, and keep nominal cash flows with nominal rates.",
+      "In Excel, NPV() treats its first value as one period away. Add today's cash flow outside the function, as in =NPV(10%, B2:B6) + B1.",
+      "For competing projects, also compute the IRR of the larger minus the smaller. If both use the same discount rate and the extra cash flows change sign once, the larger is better when that IRR is above the rate."
+    ],
+    antiPatterns: [
+      "Ranking mutually exclusive projects by IRR, which can pick a small project that adds less value.",
+      "Subtracting past research or study costs from NPV, which can reject a project that adds value from today onward.",
+      "Counting all revenue of a new product, including sales it takes from existing products, which overstates NPV.",
+      "Putting today's investment inside the Excel NPV() range, which discounts every cash flow by one period too many.",
+      "Subtracting interest from cash flows that are discounted at WACC, which counts the cost of debt twice."
+    ],
+    triggerPhrases: [
+      "npv and irr give different answers",
+      "which project should we choose, higher irr or higher npv",
+      "should i include money already spent in the npv",
+      "irr returns two different values",
+      "how to decide if an investment is worth it",
+      "excel npv result looks wrong",
+      "compare two projects of different size"
+    ],
+    companionTerms: [
+      "dcf-wacc-terminal-value-sensitivity",
+      "roic-vs-wacc-value-creation",
+      "capital-allocation-buybacks-dividends"
+    ],
+    relatedTerms: [
+      "irr-vs-public-market-equivalent",
+      "ebitda-vs-free-cash-flow",
+      "margin-of-safety-intrinsic-value",
+      "working-capital-cash-conversion-cycle"
+    ],
+    promptRule: "Count incremental cash flows from today on, today's outlay included, discounted at a rate that matches their risk. Among exclusive projects, pick the highest positive NPV, over a common horizon if they repeat, and show IRR beside it.",
+    promptAvoid: "ranking competing projects by IRR, counting sunk costs, or trusting one IRR when cash flows change sign more than once.",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Only one project can be funded, and the discount rate is 10%. Large already had an $800 study that cannot be recovered. IRR and sunk costs both point to Small. NPV from today points to Large.",
+      leftTable: {
+        name: "projects",
+        columns: ["project", "already_spent", "cost_now", "cash_in_year_1"],
+        rows: [
+          ["Small", 0, 1000, 1500],
+          ["Large", 800, 10000, 12000]
+        ]
+      },
+      modes: [
+        {
+          id: "rank-by-irr",
+          label: "Rank by IRR",
+          sqlSnippet: "SELECT project,\n  ROUND(100.0 * cash_in_year_1 / cost_now - 100, 1) AS irr_pct\nFROM projects\nORDER BY irr_pct DESC;",
+          outputColumns: ["project", "irr_pct"],
+          outputRows: [
+            ["Small", "50.0"],
+            ["Large", "20.0"]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Project chosen",
+            value: "Small",
+            delta: "Gives up $545.45 of NPV"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "npv-with-sunk-cost",
+          label: "NPV with sunk cost included",
+          sqlSnippet: "SELECT project,\n  ROUND(cash_in_year_1 / 1.10 - cost_now - already_spent, 2) AS npv\nFROM projects\nORDER BY npv DESC;",
+          outputColumns: ["project", "npv"],
+          outputRows: [
+            ["Small", 363.64],
+            ["Large", 109.09]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Project chosen",
+            value: "Small",
+            delta: "The $800 is gone either way"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "npv-incremental",
+          label: "NPV from today onward",
+          sqlSnippet: "SELECT project,\n  ROUND(cash_in_year_1 / 1.10 - cost_now, 2) AS npv\nFROM projects\nORDER BY npv DESC;",
+          outputColumns: ["project", "npv"],
+          outputRows: [
+            ["Large", 909.09],
+            ["Small", 363.64]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Project chosen",
+            value: "Large",
+            delta: "+$545.45 NPV vs. Small"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "incremental-irr",
+          label: "Check: IRR of Large minus Small",
+          sqlSnippet: "SELECT\n  l.cost_now - s.cost_now AS extra_cost,\n  l.cash_in_year_1 - s.cash_in_year_1 AS extra_cash,\n  ROUND(100.0 * (l.cash_in_year_1 - s.cash_in_year_1)\n    / (l.cost_now - s.cost_now) - 100, 1) AS incremental_irr_pct\nFROM projects l\nCROSS JOIN projects s\nWHERE l.project = 'Large' AND s.project = 'Small';",
+          outputColumns: ["extra_cost", "extra_cash", "incremental_irr_pct"],
+          outputRows: [
+            [9000, 10500, "16.7"]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Incremental IRR",
+            value: "16.7%",
+            delta: "Above the 10% rate, so Large wins"
+          }
         }
       ]
     }

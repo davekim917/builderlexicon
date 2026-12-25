@@ -122,7 +122,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "lcp is too high"
     ],
     companionTerms: ["layout-thrashing-reflow", "code-splitting-tree-shaking", "speculative-prefetching-preloading"],
-    relatedTerms: ["hydration-selective-hydration", "virtualized-list-windowing", "progressive-enhancement-html-first", "latency-conversion-elasticity"],
+    relatedTerms: ["hydration-selective-hydration", "virtualized-list-windowing", "progressive-enhancement-html-first", "latency-conversion-elasticity", "responsive-images-srcset-sizes"],
     promptRule: "Judge performance on field p75 LCP, INP and CLS per device class, and fix the specific vital that fails.",
     promptAvoid: "optimizing a lab Lighthouse score as if it were user experience.",
     demoConfig: {
@@ -1506,7 +1506,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "suspense fallback flashes on ssr"
     ],
     companionTerms: ["hydration-selective-hydration", "suspense-waterfall-elimination"],
-    relatedTerms: ["react-server-components-boundary", "islands-architecture-partial-hydration", "module-preload-critical-rendering-path"],
+    relatedTerms: ["react-server-components-boundary", "islands-architecture-partial-hydration", "module-preload-critical-rendering-path", "rendering-strategies-csr-ssr-ssg-isr"],
     promptRule: "Flush the critical shell and LCP content immediately, isolate slow regions in Suspense boundaries, and verify proxies do not buffer the stream.",
     promptAvoid: "awaiting slow secondary queries before streaming the shell, or placing status-code decisions inside streamed children.",
     demoConfig: {
@@ -1588,7 +1588,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "zero js by default"
     ],
     companionTerms: ["hydration-selective-hydration", "streaming-ssr-suspense-boundaries"],
-    relatedTerms: ["code-splitting-tree-shaking", "progressive-enhancement-html-first", "react-server-components-boundary"],
+    relatedTerms: ["code-splitting-tree-shaking", "progressive-enhancement-html-first", "react-server-components-boundary", "rendering-strategies-csr-ssr-ssg-isr"],
     promptRule: "Keep non-interactive markup as zero-JS HTML and hydrate only isolated interactive islands using the laziest trigger that fits user intent.",
     promptAvoid: "hydrating static layout wrappers or shipping a full SPA runtime for content-first pages.",
     demoConfig: {
@@ -3814,7 +3814,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "skeleton height mismatch cls"
     ],
     companionTerms: ["core-web-vitals-lcp-inp-cls", "font-loading-display-swap-fallback"],
-    relatedTerms: ["intrinsic-sizing-min-max-clamp", "css-container-queries-subgrid", "module-preload-critical-rendering-path"],
+    relatedTerms: ["intrinsic-sizing-min-max-clamp", "css-container-queries-subgrid", "module-preload-critical-rendering-path", "responsive-images-srcset-sizes"],
     promptRule: "Declare intrinsic dimensions or `aspect-ratio` on all media, match skeleton heights to resolved content, and reserve space for async slots and banners.",
     promptAvoid: "dimensionless images, post-load top banners injected into flow, and 0-height async slots above the fold.",
     demoConfig: {
@@ -4177,6 +4177,356 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
             { label: "Order completed", count: 9600, pctOfStart: 96, dropoffNote: "Core checkout succeeds despite secondary widget failure." }
           ],
           headlineMetric: { label: "Affected sessions completing checkout", value: "96.0%" }
+        }
+      ]
+    }
+  },
+  {
+    slug: "rendering-strategies-csr-ssr-ssg-isr",
+    term: "Rendering Strategies: CSR, SSR, SSG & ISR",
+    aka: [
+      "ssr vs csr",
+      "ssg vs ssr",
+      "incremental static regeneration",
+      "static site generation",
+      "server-side rendering"
+    ],
+    domain: "frontend-ui-engineering",
+    short: "Choose per route whether HTML is built in the browser, per request, at build time, or by revalidation.",
+    definition: "A rendering strategy decides where and when a route's HTML is produced: in the browser (CSR), on the server for each request (SSR), once at build time (SSG), or ahead of time and then regenerated after an interval or an event (ISR). Pick the wrong one and a page goes stale, shows an empty shell until JavaScript runs, or repeats server work for content that rarely changes. Decide per route by asking whether the HTML differs per user, how old it may be, and whether crawlers need it. Shared pages can be static or regenerated, per-user pages need SSR or CSR, and public pages should carry their main content in the initial HTML.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · Rendering on the Web",
+      voiceId: "addy-osmani",
+      traditionNote: "Web performance practice treats rendering as a choice about where work happens, weighing first paint, interactivity, freshness and server load for each kind of page."
+    },
+    typicalValues: [
+      "Same HTML for everyone, changes only when you deploy: SSG. Examples are docs, changelogs and legal pages.",
+      "Same HTML for everyone, may be minutes or hours old: ISR. In the Next.js App Router without Cache Components, `export const revalidate = 3600` sets a one-hour interval.",
+      "HTML depends on the user or must be current on every request: SSR. Send personalized HTML with `Cache-Control: private, no-store`.",
+      "Behind a login, highly interactive, no need for indexing: CSR is acceptable."
+    ],
+    implementationNotes: [
+      "List every route and record three facts: does the HTML differ per user, how old may it be, and must crawlers or link previews read it.",
+      "Start each route as static. Move it to ISR if content changes between deploys and may be slightly old, and to SSR if the HTML depends on the request or must always be current.",
+      "Keep a mostly shared page static and load the small personal part, such as a cart count, separately.",
+      "For ISR, set the interval from the accepted age and also trigger revalidation when content is published. With time-based revalidation in Next.js, the first request after the interval still gets the old page while a new one is generated.",
+      "Check a production build: fetch the raw HTML and confirm the main content is there, then inspect the cache headers for each route."
+    ],
+    antiPatterns: [
+      "Using one strategy for the whole app, so marketing pages repeat server work on every visit or account pages show old data.",
+      "Reading cookies in a shared root layout. In the Next.js App Router this can switch every route below it to per-request rendering and lose static caching.",
+      "Letting a shared CDN cache personalized SSR HTML, so one user's data is served to another user.",
+      "Building public product or article pages as CSR only, so crawlers and link preview bots that do not run JavaScript see an empty page.",
+      "Rebuilding a large site for every content edit, so a small text fix waits for thousands of unchanged pages."
+    ],
+    triggerPhrases: [
+      "should this page be ssr or static",
+      "ssr vs ssg vs isr which one",
+      "page shows old content until I redeploy",
+      "google sees a blank page on my react app",
+      "link preview is empty when I share my page",
+      "every page is server rendered and slow",
+      "how to update a static page without a rebuild"
+    ],
+    companionTerms: [
+      "streaming-ssr-suspense-boundaries",
+      "edge-cdn-stale-while-revalidate",
+      "react-server-components-boundary",
+      "hydration-selective-hydration"
+    ],
+    relatedTerms: [
+      "islands-architecture-partial-hydration",
+      "core-web-vitals-lcp-inp-cls",
+      "http-caching-etag-conditional-requests",
+      "client-cache-stale-while-revalidate",
+      "progressive-enhancement-html-first"
+    ],
+    promptRule: "Per route, note allowed staleness, per-user content and indexing needs, then pick SSG, ISR, SSR or CSR. Default to static; use SSR when HTML is per-user or must be current.",
+    promptAvoid: "one strategy for the whole app, CSR for public indexed pages, or shared caching of personalized HTML.",
+    demoConfig: {
+      archetype: "architecture-tradeoff-dial",
+      caption: "A public product page built as CSR sends an empty shell first. Pick a route type to see which strategy fits; scores are illustrative and higher is better.",
+      axes: [
+        "Data freshness",
+        "Per-user content",
+        "Content in first HTML",
+        "CDN cacheable HTML",
+        "Low server work"
+      ],
+      options: [
+        {
+          id: "csr",
+          label: "CSR: built in the browser",
+          scores: [90, 90, 5, 95, 80],
+          bestFor: "Tools behind a login, such as editors and internal dashboards, where indexing does not matter",
+          avoidWhen: "The page is public. The first HTML is a shell, so content waits for JavaScript and data, and some bots never see it"
+        },
+        {
+          id: "ssr",
+          label: "SSR: built per request",
+          scores: [95, 95, 95, 20, 20],
+          bestFor: "Pages whose HTML depends on the user or must be current on every request",
+          avoidWhen: "Everyone gets the same HTML and it rarely changes. The server repeats the same work on every visit"
+        },
+        {
+          id: "ssg",
+          label: "SSG: built at deploy",
+          scores: [15, 5, 100, 100, 95],
+          bestFor: "Docs, legal pages and other shared content that changes only when you deploy",
+          avoidWhen: "Content changes between deploys or differs per user. Visitors see the old version until the next build"
+        },
+        {
+          id: "isr",
+          label: "ISR: static, then regenerated",
+          scores: [65, 5, 100, 90, 80],
+          bestFor: "Large sets of shared pages that change between deploys and may be slightly old",
+          avoidWhen: "The HTML is personal, or an old value would cause harm, such as an account balance"
+        }
+      ],
+      presets: [
+        {
+          id: "product-page",
+          label: "Public product page, edited a few times a day",
+          recommendedOptionId: "isr",
+          rationale: "Everyone sees the same HTML, crawlers need it, and a short delay is fine. Regenerate on an interval and when an edit is published."
+        },
+        {
+          id: "docs-page",
+          label: "Docs page, changed only by a deploy",
+          recommendedOptionId: "ssg",
+          rationale: "The content cannot change between deploys, so building it once is enough and the CDN can serve it."
+        },
+        {
+          id: "order-history",
+          label: "Order history for a signed-in user",
+          recommendedOptionId: "ssr",
+          rationale: "The HTML differs per user and must be current. Render it per request and keep it out of shared caches."
+        },
+        {
+          id: "internal-editor",
+          label: "Internal diagram editor behind a login",
+          recommendedOptionId: "csr",
+          rationale: "No crawler needs it and nearly all of the interface depends on JavaScript, so server HTML adds little."
+        }
+      ]
+    }
+  },
+  {
+    slug: "responsive-images-srcset-sizes",
+    term: "Responsive Images (srcset & sizes)",
+    aka: ["srcset w descriptor", "img sizes attribute", "resolution switching", "retina images"],
+    domain: "frontend-ui-engineering",
+    short: "Offer image files at several widths and tell the browser how wide the image will be on the page.",
+    definition: "Responsive images let the browser choose among several files of the same picture. The srcset attribute lists each file with its real pixel width, and sizes states how wide the image will be displayed at each viewport width. The browser usually chooses before layout is known, so without an accurate sizes value it assumes the image fills the viewport and small cards download files that are far too large. Pick candidate widths by multiplying the displayed width by the pixel densities you support.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · Image Loading",
+      voiceId: "addy-osmani",
+      traditionNote: "Image loading practice in web performance describes the layout in markup so the browser can choose a suitable file early, instead of leaving that choice to scripts."
+    },
+    typicalValues: [
+      "Needed pixel width = displayed width in CSS px × device pixel ratio. A 400 px slot at 2x needs an 800 px file.",
+      "With `w` descriptors and no `sizes`, the browser assumes `100vw`.",
+      "Files at 400, 800, 1200 and 1600 px wide are a reasonable starting set. Cover the smallest slot at 1x up to the largest slot at 2x.",
+      "For an image with one fixed size, such as a 48 px avatar, `1x` and `2x` descriptors are enough and `sizes` is not needed."
+    ],
+    implementationNotes: [
+      "Measure the displayed width of the image at each layout breakpoint in the browser's developer tools.",
+      "Generate files from the smallest slot at 1x to the largest slot at 2x. Do not upscale past the original.",
+      "List each file with its real width, for example `srcset=\"card-400.jpg 400w, card-800.jpg 800w\"`.",
+      "Write `sizes` to match the layout, for example `sizes=\"(max-width: 640px) 100vw, 400px\"`. The first matching condition wins, and the last value has no condition.",
+      "Keep `src`, `width` and `height`. Then read `currentSrc` at several viewport widths and densities with an empty cache, since browsers may reuse a larger cached file."
+    ],
+    antiPatterns: [
+      "Adding `w` descriptors without `sizes`, so the browser assumes 100vw and a small card downloads a file meant for the full viewport.",
+      "Copying `sizes=\"100vw\"` onto images in a grid, which causes the same oversized downloads.",
+      "Writing a `w` value that differs from the file's real width, so the browser computes the wrong density and may pick a blurry or oversized file.",
+      "Using a percentage such as `50%` in `sizes`. Percentages are not valid there, so the browser ignores that value.",
+      "Using `fill` on the Next.js Image component without `sizes`, so the browser assumes 100vw and small images load large files."
+    ],
+    triggerPhrases: [
+      "images are too big on mobile",
+      "properly size images lighthouse warning",
+      "how to write the sizes attribute",
+      "srcset always loads the largest image",
+      "image looks blurry on retina screen",
+      "thumbnail downloads the full size photo",
+      "next image fill sizes warning"
+    ],
+    companionTerms: [
+      "layout-shift-aspect-ratio-reservation",
+      "core-web-vitals-lcp-inp-cls",
+      "speculative-prefetching-preloading"
+    ],
+    relatedTerms: [
+      "responsive-breakpoints-content-first",
+      "css-container-queries-subgrid",
+      "vector-vs-raster-bleed-trim",
+      "edge-cdn-stale-while-revalidate"
+    ],
+    promptRule: "Give content images a srcset with real w widths and a sizes value matching the displayed width at each breakpoint. Keep src, width and height, then check currentSrc at 1x and 2x.",
+    promptAvoid: "w descriptors without sizes, 100vw on grid cards, or one large file for every screen.",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "The card is full width up to 640 px and 400 px wide above that. Cells show the file chosen if the browser takes the smallest one covering slot × density; real browsers may differ.",
+      rowLabels: ["Phone, 360 px viewport", "Tablet, 768 px viewport", "Desktop, 1440 px viewport"],
+      colLabels: ["1x screen", "2x screen"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "no-sizes",
+          label: "srcset without sizes",
+          cells: [
+            [
+              {
+                value: 400,
+                display: "400w",
+                detail: "The browser assumes 360 px, which happens to be right. It needs 360 px and picks 400w.",
+                state: "active"
+              },
+              {
+                value: 800,
+                display: "800w",
+                detail: "The browser assumes 360 px, which happens to be right. It needs 720 px and picks 800w.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 800,
+                display: "800w",
+                detail: "The browser assumes 768 px and picks 800w. The 400 px card needs 400 px, so the file is 2 times as wide as needed.",
+                state: "warn"
+              },
+              {
+                value: 1600,
+                display: "1600w",
+                detail: "The browser assumes 768 px × 2 = 1536 px and picks 1600w. The card needs 800 px, so the file is 2 times as wide as needed.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1600,
+                display: "1600w",
+                detail: "The browser assumes 1440 px and picks 1600w. The card needs 400 px, so the file is 4 times as wide as needed.",
+                state: "warn"
+              },
+              {
+                value: 1600,
+                display: "1600w",
+                detail: "The browser assumes 1440 px × 2 = 2880 px. No file is that wide, so it picks the largest, 1600w. The card needs 800 px.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Cases loading a larger file than necessary",
+            value: "4 of 6"
+          }
+        },
+        {
+          id: "one-file",
+          label: "One 1600 px file for everyone",
+          cells: [
+            [
+              {
+                value: 1600,
+                display: "1600 px",
+                detail: "The slot needs 360 px. The file is about 4.4 times as wide as needed.",
+                state: "warn"
+              },
+              {
+                value: 1600,
+                display: "1600 px",
+                detail: "The slot needs 360 px × 2 = 720 px. The file is about 2.2 times as wide as needed.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1600,
+                display: "1600 px",
+                detail: "The slot needs 400 px. The file is 4 times as wide as needed.",
+                state: "warn"
+              },
+              {
+                value: 1600,
+                display: "1600 px",
+                detail: "The slot needs 400 px × 2 = 800 px. The file is 2 times as wide as needed.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1600,
+                display: "1600 px",
+                detail: "The slot needs 400 px. The file is 4 times as wide as needed.",
+                state: "warn"
+              },
+              {
+                value: 1600,
+                display: "1600 px",
+                detail: "The slot needs 400 px × 2 = 800 px. The file is 2 times as wide as needed.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Cases loading a larger file than necessary",
+            value: "6 of 6"
+          }
+        },
+        {
+          id: "matched-sizes",
+          label: "srcset with sizes=\"(max-width: 640px) 100vw, 400px\"",
+          cells: [
+            [
+              {
+                value: 400,
+                display: "400w",
+                detail: "The slot is 100vw = 360 px. It needs 360 px, so 400w is the smallest file that covers it.",
+                state: "active"
+              },
+              {
+                value: 800,
+                display: "800w",
+                detail: "The slot is 100vw = 360 px. It needs 720 px, so 800w is the smallest file that covers it.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 400,
+                display: "400w",
+                detail: "The slot is 400 px. It needs 400 px, so 400w fits exactly.",
+                state: "active"
+              },
+              {
+                value: 800,
+                display: "800w",
+                detail: "The slot is 400 px. It needs 800 px, so 800w fits exactly.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 400,
+                display: "400w",
+                detail: "The slot is 400 px. It needs 400 px, so 400w fits exactly.",
+                state: "active"
+              },
+              {
+                value: 800,
+                display: "800w",
+                detail: "The slot is 400 px. It needs 800 px, so 800w fits exactly.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Cases loading a larger file than necessary",
+            value: "0 of 6"
+          }
         }
       ]
     }

@@ -33,7 +33,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     triggerPhrases: ["opportunity solution tree", "what should we build next", "map customer problems to solutions", "discovery framework", "connect roadmap to outcomes", "too many feature ideas"],
     companionTerms: ["continuous-discovery-habits", "assumption-mapping-riskiest-test", "outcome-vs-output-roadmap"],
-    relatedTerms: ["north-star-metric-input-tree", "jobs-to-be-done-forces", "fake-door-test", "session-replay-quant-qual"],
+    relatedTerms: ["north-star-metric-input-tree", "jobs-to-be-done-forces", "fake-door-test", "session-replay-quant-qual", "user-stories-acceptance-criteria"],
     promptRule: "Trace every proposed feature to a measurable outcome and an evidenced customer opportunity, comparing at least three alternative solutions.",
     promptAvoid: "jumping from a metric straight to a single feature idea.",
     demoConfig: {
@@ -288,7 +288,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     triggerPhrases: ["jobs to be done", "jtbd", "why do customers buy", "why customers switch", "customer motivation", "positioning research"],
     companionTerms: ["continuous-discovery-habits", "opportunity-solution-tree"],
-    relatedTerms: ["activation-aha-moment", "onboarding-friction-drop-off", "sean-ellis-pmf-survey", "value-metric-packaging"],
+    relatedTerms: ["activation-aha-moment", "onboarding-friction-drop-off", "sean-ellis-pmf-survey", "value-metric-packaging", "user-stories-acceptance-criteria"],
     promptRule: "Frame demand as the progress customers seek in a situation and weigh push and pull against anxiety and habit before proposing features.",
     promptAvoid: "defining the job as a product category or adding pull when anxiety blocks the switch.",
     demoConfig: {
@@ -3554,4 +3554,302 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
       ],
     },
   },
+  {
+    slug: "okrs-objectives-key-results",
+    term: "Objectives & Key Results (OKRs)",
+    aka: ["OKR", "quarterly goals", "key results", "OKR vs KPI", "goal setting framework"],
+    domain: "product-management",
+    short: "Pair one qualitative objective with a few measurable key results that show, by a date, whether it was met.",
+    definition: "An OKR pairs a qualitative objective, which says what should be better, with a few key results that measure whether it got better by a set date. Without that split, teams list tasks as key results and can finish all of them while nothing improves for users. If you can complete it by doing the work, it is a task. If it is a level you only watch, it is a KPI; it becomes a key result when hitting its target by a date would show that the objective was met.",
+    voiceLineage: {
+      primaryVoice: "Lenny Rachitsky · Goal Setting",
+      voiceId: "rachitsky-saarinen",
+      traditionNote: "Goal setting in product teams treats the quarter as a commitment to a measurable change and leaves the list of work open to revision."
+    },
+    typicalValues: [
+      "Google's re:Work guide suggests 3 to 5 objectives with about 3 key results each.",
+      "Key result format: move [metric] from [baseline] to [target] by [date].",
+      "Linear grade for a change target, kept between 0 and 1: (actual - baseline) / (target - baseline). Moving 30% to 40% against a 45% target scores 10 / 15 = 0.67.",
+      "Google grades from 0.0 to 1.0 and treats 0.6 to 0.7 as a good result for ambitious goals. Goals labeled as committed are expected to reach 1.0."
+    ],
+    implementationNotes: [
+      "Write the objective as one plain sentence about what will be better and for whom, with no number in it.",
+      "Pick about 3 metrics that would show the objective was met, and pull the current baseline for each before setting a target.",
+      "Label each OKR as committed or aspirational before the period starts, so everyone reads the final grade the same way.",
+      "Keep the projects in a separate plan linked to the key results, and change the projects when the numbers do not move.",
+      "Check progress weekly or every two weeks, grade at the end of the period, and write down what you learned."
+    ],
+    antiPatterns: [
+      "Writing key results such as launching a new dashboard, so the team scores full marks even if nobody uses it.",
+      "Copying the KPI dashboard into the OKRs, so the goals say what to watch but not what to change.",
+      "Inventing a baseline or target when no data exists, so the final grade means nothing.",
+      "Listing ten or more key results under one objective, so nothing is a priority.",
+      "Tying grades directly to pay, which pushes people to set targets they already know they will hit."
+    ],
+    triggerPhrases: [
+      "help me write OKRs for next quarter",
+      "is this a key result or a task",
+      "difference between OKR and KPI",
+      "our OKRs are just a to-do list",
+      "how do I grade OKRs",
+      "how many key results per objective",
+      "we hit all our OKRs but nothing improved"
+    ],
+    companionTerms: ["outcome-vs-output-roadmap", "north-star-metric-input-tree", "metric-gaming-goodharts-law"],
+    relatedTerms: [
+      "north-star-vs-guardrail-metrics",
+      "opportunity-solution-tree",
+      "strategy-kernel-rumelt",
+      "shape-up-appetite-betting"
+    ],
+    promptRule: "Write one qualitative objective and about 3 key results, each with a metric, baseline, target and date. Keep tasks in the plan and routine KPIs on a dashboard.",
+    promptAvoid: "key results that are tasks, launches or KPIs unrelated to the objective, and invented baselines",
+    demoConfig: {
+      archetype: "eval-rubric-grader",
+      caption: "Three drafts of key results for one objective, graded by a reviewer and an automated judge. The judge accepts the task list and the KPI list on baseline and target; the reviewer does not.",
+      cases: [
+        {
+          id: "task-list",
+          prompt: "Objective: New teams get value in their first week. Draft A of the Q1 key results.",
+          outputExcerpt: "KR1: Ship the onboarding checklist by Feb 15. KR2: Launch 3 email templates. KR3: Redesign the invite screen.",
+          rubricChecks: [
+            {
+              criterion: "Every key result measures an outcome, not work shipped",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "All three are tasks. They belong in the project plan."
+            },
+            {
+              criterion: "Every key result moves a metric from a baseline to a target",
+              humanPass: false,
+              judgePass: true,
+              failureMode: "The judge read a due date and a count of templates as targets."
+            },
+            {
+              criterion: "Hitting every key result would show the objective was met",
+              humanPass: false,
+              judgePass: true,
+              failureMode: "All three can ship while new teams still get no value in week 1."
+            }
+          ]
+        },
+        {
+          id: "kpi-list",
+          prompt: "Objective: New teams get value in their first week. Draft B of the Q1 key results.",
+          outputExcerpt: "KR1: Keep uptime at 99.9%. KR2: Keep support satisfaction at 90%.",
+          rubricChecks: [
+            {
+              criterion: "Every key result measures an outcome, not work shipped",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Every key result moves a metric from a baseline to a target",
+              humanPass: false,
+              judgePass: true,
+              failureMode: "Both hold a level steady and say nothing about first-week value. They are KPIs to monitor."
+            },
+            {
+              criterion: "Hitting every key result would show the objective was met",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "Neither number says anything about a new team's first week."
+            }
+          ]
+        },
+        {
+          id: "measurable-outcomes",
+          prompt: "Objective: New teams get value in their first week. Draft C of the Q1 key results.",
+          outputExcerpt: "By Mar 31: KR1: Raise week-1 activation from 30% to 45%. KR2: Cut median time to first shared project from 4 days to 1 day. KR3: Raise teams with 3 or more active members in week 1 from 20% to 35%.",
+          rubricChecks: [
+            {
+              criterion: "Every key result measures an outcome, not work shipped",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Every key result moves a metric from a baseline to a target",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Hitting every key result would show the objective was met",
+              humanPass: true,
+              judgePass: true
+            }
+          ]
+        }
+      ],
+      strictModeToggleLabel: "Require every check to pass"
+    }
+  },
+  {
+    slug: "user-stories-acceptance-criteria",
+    term: "User Stories & Acceptance Criteria",
+    aka: [
+      "user story format",
+      "as a user I want so that",
+      "given when then",
+      "story acceptance conditions",
+      "INVEST criteria"
+    ],
+    domain: "product-management",
+    short: "State who needs what and why, then agree on testable pass conditions before anyone builds.",
+    definition: "A user story describes a piece of product work as a role, a need and a reason. Acceptance criteria are the observable conditions that must be true for that story to be accepted. Without them, the builder guesses the scope and reviewers argue about whether the work is finished. Write the story so it fits in one iteration, and split it if the conditions describe several separate outcomes.",
+    voiceLineage: {
+      primaryVoice: "Teresa Torres · Discovery to Delivery",
+      voiceId: "torres-singer",
+      traditionNote: "This idea belongs to the agile product tradition, where a short story opens a conversation about a customer need and agreed examples settle when that need is met."
+    },
+    typicalValues: [
+      "Story form: As a [role], I want [goal], so that [reason].",
+      "Criterion form: Given [starting state], when [action], then [observable result].",
+      "Size: small enough to finish within one iteration. A Scrum sprint is one month or less.",
+      "Rule of thumb: if a story needs more than about 7 criteria, look for a way to split it."
+    ],
+    implementationNotes: [
+      "Name a specific role, such as bookkeeper or workspace admin, and the situation that creates the need.",
+      "Write the reason as the result the person wants. If it only repeats the feature, ask why again.",
+      "List pass or fail conditions with example data. Include at least one empty, error or permission case.",
+      "Review the conditions with the people who will build and test the work, and agree on them before coding starts.",
+      "If the story is too big for one iteration, split it by workflow step, rule or data type so each part is still useful to the person."
+    ],
+    antiPatterns: [
+      "Writing As a user for every story, which hides whose permissions, data and context the design must handle.",
+      "Using conditions such as works well or is fast, so two reviewers can reach different verdicts on the same build.",
+      "Writing criteria after the code is done, so they describe what was built and miss what was needed.",
+      "Splitting by technical layer into database, API and screen stories, so no single story gives the person anything usable.",
+      "Listing only the success path, so empty and error states are left for the coding agent to invent."
+    ],
+    triggerPhrases: [
+      "how do I write a user story",
+      "what are good acceptance criteria",
+      "ticket is too vague to build",
+      "how do we know when this feature is done",
+      "story is too big for one sprint",
+      "given when then example",
+      "developer built the wrong thing from my ticket"
+    ],
+    companionTerms: ["prd-one-pager-working-spec", "opportunity-solution-tree", "scope-hammering-fixed-time"],
+    relatedTerms: [
+      "ai-eval-acceptance-criteria",
+      "eval-driven-ai-product-spec",
+      "jobs-to-be-done-forces",
+      "dual-track-agile-discovery-delivery",
+      "problem-vs-solution-space"
+    ],
+    promptRule: "Before coding, write who needs what and why, then list pass or fail conditions, including error cases. Split any story that cannot ship in one iteration.",
+    promptAvoid: "tickets that name only a feature, or conditions such as works well that nobody can test.",
+    demoConfig: {
+      archetype: "eval-rubric-grader",
+      caption: "By human review, the vague ticket meets 0 of 5 checks, the oversized story 2 of 5, and the rewrite 5 of 5. The judge wrongly accepts one untestable condition in the vague ticket.",
+      cases: [
+        {
+          id: "vague-ticket",
+          prompt: "Vague ticket: invoice export",
+          outputExcerpt: "As a user, I want to export invoices so that I can export them. Done when: export works well.",
+          rubricChecks: [
+            {
+              criterion: "Names a specific role",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "User could mean a bookkeeper, an admin or a customer."
+            },
+            {
+              criterion: "Reason goes beyond the feature",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "The reason repeats the request."
+            },
+            {
+              criterion: "Every condition can be marked pass or fail",
+              humanPass: false,
+              judgePass: true,
+              failureMode: "Works well has no observable result. The judge accepted it anyway."
+            },
+            {
+              criterion: "Covers an empty or error case",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "Nothing says what happens when there are no invoices."
+            },
+            {
+              criterion: "Scope is clear and fits one iteration",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "No file format or date range is given, so the size is unknown."
+            }
+          ]
+        },
+        {
+          id: "oversized-story",
+          prompt: "Oversized story: accounting sync",
+          outputExcerpt: "As a bookkeeper, I want invoices to sync with every accounting tool so that I stop retyping them. Done when: all tools sync both ways, conflicts are handled and old invoices are imported.",
+          rubricChecks: [
+            {
+              criterion: "Names a specific role",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Reason goes beyond the feature",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Every condition can be marked pass or fail",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "Conflicts are handled does not say what the result should be."
+            },
+            {
+              criterion: "Covers an empty or error case",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "No result is given for a failed sync."
+            },
+            {
+              criterion: "Scope is clear and fits one iteration",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "Sync, conflict rules and import are separate stories."
+            }
+          ]
+        },
+        {
+          id: "testable-story",
+          prompt: "Rewritten story: monthly invoice CSV",
+          outputExcerpt: "As a bookkeeper, I want to download one month of invoices as a CSV so that I can import them without retyping. 1. Given 3 invoices dated in March, when I export March, then the file has 1 header row and 1 row for each of the 3 invoices. 2. Given no invoices in April, when I select April, then Export is disabled and the page says No invoices to export.",
+          rubricChecks: [
+            {
+              criterion: "Names a specific role",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Reason goes beyond the feature",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Every condition can be marked pass or fail",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Covers an empty or error case",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Scope is clear and fits one iteration",
+              humanPass: true,
+              judgePass: true
+            }
+          ]
+        }
+      ],
+      strictModeToggleLabel: "Require every check to pass before building"
+    }
+  }
 ];
