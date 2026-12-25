@@ -99,57 +99,26 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "simpsons-paradox",
     term: "Simpson's Paradox",
-    aka: [
-      "mix shift",
-      "aggregation reversal",
-      "composition effect",
-      "traffic mix"
-    ],
+    aka: ["Yule-Simpson effect", "mix shift", "aggregation reversal", "composition effect", "rate vs mix effect", "mix-shift decomposition", "stratified confounder check", "segment reversal check"],
     domain: "statistics-experimentation-causal",
     short: "An aggregate trend reverses inside every segment because the segment mix shifted.",
-    definition: "Simpson's Paradox occurs when a trend appears in aggregated data (e.g., overall conversion rate drops) but reverses inside every individual segment (both Desktop and Mobile conversion actually rose) due to a shift in traffic mix. The reversal comes from comparing groups with different segment mixes, so the right comparison is stratified or re-weighted to a common mix.",
+    definition: "Simpson's Paradox occurs when a trend in aggregated data reverses inside every segment: overall conversion drops although both desktop and mobile conversion rose. It happens when the periods or variants being compared have different segment mixes, such as more traffic from low-converting mobile. Splitting the change into a rate effect (segments getting better or worse) and a mix effect (traffic moving between segments with different baselines) shows what moved the total. A stratified or fixed-mix comparison is usually the right one, but if the decision under review caused the mix shift, the aggregate may be the relevant figure.",
     voiceLineage: {
       primaryVoice: "Judea Pearl · Causal Inference",
       voiceId: "kohavi-pearl",
       traditionNote: "A classic causal inference lesson: whether to aggregate or stratify depends on the causal structure, not on the data alone."
     },
-    typicalValues: [
-      "Check mix across device, channel, geo, new vs. returning",
-      "Use weighted / stratified comparisons when mix shifts"
-    ],
-    implementationNotes: [
-      "Always decompose a top-line change into rate effect vs. mix effect.",
-      "Compare segment-level rates and segment shares before declaring a regression.",
-      "Use stratified or re-weighted comparisons when traffic mix differs between periods or variants."
-    ],
-    antiPatterns: [
-      "Reporting top-line blended percentage changes without checking whether channel or device mix changed.",
-      "Declaring an A/B test loser from the blended rate when every segment improved.",
-      "Choosing between the blended and the stratified answer by which one looks better."
-    ],
-    triggerPhrases: [
-      "conversion dropped",
-      "conversion rate",
-      "a/b test",
-      "ab test",
-      "experiment",
-      "why did it drop",
-      "mobile",
-      "desktop",
-      "channel mix",
-      "segment",
-      "blended",
-      "overall rate",
-      "root cause",
-      "metric dropped"
-    ],
+    typicalValues: ["Δtotal = Σ last share × Δrate (rate effect) + Σ Δshare × this rate (mix effect)", "Example: desktop rises 6.0% → 6.3% and mobile 2.0% → 2.2%, but mobile grows from 40% to 70% of traffic. Total −0.97 pp = +0.26 pp rate effect − 1.23 pp mix effect", "Check at least device, channel, geography and new vs. returning before reporting a KPI move", "Flag any period where a segment's traffic share moves by more than a few points"],
+    implementationNotes: ["Compute rates and traffic shares per segment for both periods in one query (`GROUP BY period, segment`). Do the same by variant for an A/B test.", "Recompute this period's total at last period's mix to isolate the rate effect.", "Report the rate effect and mix effect side by side whenever they disagree in sign.", "Ask what caused the mix shift. If the decision or treatment under test caused it, keep the aggregate in view."],
+    antiPatterns: ["Escalating a blended conversion drop when every segment improved and only mobile's traffic share grew.", "Declaring an A/B test loser from the blended rate when every segment improved, without asking why the mix differs.", "Always preferring the stratified number, even when the treatment itself shifted the mix.", "Choosing between the blended and the stratified answer by which one looks better.", "Checking one segmentation and declaring there is no mix effect."],
+    triggerPhrases: ["overall rate down but every segment up", "conversion dropped but segments improved", "conversion dropped", "why did it drop", "metric dropped", "channel mix", "decompose the change", "rate effect vs mix effect"],
     companionTerms: [
       "funnel-conversion-window",
       "survivorship-bias"
     ],
-    relatedTerms: ["concept-drift", "cohort-retention", "seasonality-confounded-churn", "comparable-store-sales-comp"],
-    promptRule: "Decompose top-line changes into rate vs. mix effects across device, channel, geo before concluding.",
-    promptAvoid: "blended percentage changes reported without a mix check.",
+    relatedTerms: ["concept-drift", "cohort-retention", "seasonality-confounded-churn", "comparable-store-sales-comp", "ramp-up-schedule-simpson-srm"],
+    promptRule: "Decompose any KPI move into rate and mix effects across device, channel and geo, and recompute the total at a fixed mix. If the change under test caused the mix shift, weigh the aggregate too.",
+    promptAvoid: "acting on blended changes without a segment-level mix check",
     demoConfig: {
       archetype: "ab-stat-calculator",
       caption: "Variant B converts better on desktop and on mobile; shift its traffic toward mobile and its blended rate drops below A anyway.",
@@ -378,7 +347,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "sample ratio check failed"
     ],
     companionTerms: ["aa-test-calibration", "guardrail-metrics-experiment", "twymans-law"],
-    relatedTerms: ["survivorship-bias", "network-effects-sutva", "data-observability-five-pillars", "silent-data-corruption"],
+    relatedTerms: ["survivorship-bias", "network-effects-sutva", "data-observability-five-pillars", "semantic-drift-unchanged-schema"],
     promptRule: "Run a chi-square sample ratio test against the configured split on every experiment readout and block the results when it fires.",
     promptAvoid: "eyeballed split checks, p < 0.05 SRM thresholds, and downsampling to rebalance.",
     demoConfig: {
@@ -1421,7 +1390,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "observational comparison of adopters"
     ],
     companionTerms: ["causal-dag-structural", "simpsons-paradox", "propensity-score-matching"],
-    relatedTerms: ["do-calculus-intervention", "mediator-vs-confounder", "collider-bias", "instrumental-variables", "feature-retention-lift-propensity"],
+    relatedTerms: ["do-calculus-intervention", "mediator-vs-confounder", "collider-bias", "instrumental-variables", "self-selection-feature-usage"],
     promptRule: "Identify confounders from a causal graph and adjust only for a set that blocks every backdoor path without including post-treatment variables.",
     promptAvoid: "adopter-versus-non-adopter gaps reported as causal effects.",
     demoConfig: {
@@ -1440,44 +1409,23 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "collider-bias",
     term: "Collider Bias (Conditioning on a Collider)",
-    aka: ["Berkson's paradox", "conditioning on a common effect", "endogenous selection bias", "M-bias"],
+    aka: ["Berkson's paradox", "Berkson bias", "conditioning on a common effect", "endogenous selection bias", "selection-induced correlation", "conditioning on success", "admission bias", "M-bias"],
     domain: "statistics-experimentation-causal",
     short: "Filtering on, or controlling for, a common effect of two variables manufactures a correlation between them.",
-    definition: "A collider is a variable with two arrows pointing into it, and a path through a collider stays blocked until you condition on it. Filtering the data to that variable, stratifying on it or adding it as a control opens the path and manufactures an association between its causes, even when they are independent. Conditioning on a descendant of the collider opens the path partially, which is how analyses restricted to ticket filers, survey responders or approved applicants produce confident, wrong effects.",
+    definition: "A collider is a variable with two arrows pointing into it, and the path through it stays blocked until you condition on it. Filtering to it, stratifying on it or adding it as a control opens the path and manufactures an association between its causes, even when they are independent; conditioning on a descendant of the collider opens the path partially. Berkson's paradox is the common filtered-data case: closed-won deals need strong product fit or a strong champion, and hired candidates need great interviews or great experience, so inside the cohort one trait seems to substitute for the other. The false association is often negative, but not always.",
     voiceLineage: {
       primaryVoice: "Judea Pearl · Causal Inference",
       voiceId: "kohavi-pearl",
       traditionNote: "Follows from the d-separation rules of causal graphs, which show that conditioning can create dependence as well as remove it and so unify Berkson's hospital paradox with many selection biases as one structure."
     },
-    typicalValues: [
-      "Any filter on a variable the treatment can affect (`WHERE filed_ticket`, `WHERE responded_to_survey`) is a candidate collider",
-      "A sign flip between the full-population estimate and the filtered one is a classic collider signature",
-      "M-bias: a pre-treatment variable can still be a collider of two unobserved causes, so pre-treatment is necessary, not sufficient"
-    ],
-    implementationNotes: [
-      "Before adding any `WHERE` clause or control, ask whether the variable is caused by the treatment, the outcome, or the outcome's causes.",
-      "Estimate on the full assigned or eligible population, not on those who reached a downstream event.",
-      "Define experiment triggers on events that happen before or independently of the variant, never on post-exposure behavior.",
-      "When outcomes exist only for a selected subset (ratings, survey answers), model the selection explicitly or report bounds."
-    ],
-    antiPatterns: [
-      "Analyzing only users who contacted support and concluding the new flow reduces churn.",
-      "Controlling for an engagement score that both the treatment and user intent drive.",
-      "Studying only funded startups or hired candidates and inferring trade-offs between their traits.",
-      "Restricting an experiment readout to users who reached a checkout step the variant itself changed."
-    ],
-    triggerPhrases: [
-      "among users who contacted support",
-      "only looking at survey responders",
-      "negative correlation that makes no sense",
-      "filtered to people who converted",
-      "effect flips when we filter",
-      "berkson paradox in our data"
-    ],
+    typicalValues: ["Candidate colliders: any filter on an outcome or on something the treatment can affect, such as filed a ticket, answered a survey, won, retained, hired or approved", "Warning sign: a correlation that is near zero in the full population turns clearly non-zero after filtering, or an effect flips sign", "Illustration: product fit and champion strength correlate 0.00 across 900 opportunities but −0.36 across the 440 closed-won deals", "M-bias: a pre-treatment variable can still be a collider of two unobserved causes, so pre-treatment is necessary, not sufficient"],
+    implementationNotes: ["Before adding a `WHERE` clause or control, ask which filter produced the data and whether the treatment, the outcome or the outcome's causes influence passing it.", "Draw the DAG: trait A → selected ← trait B makes the filter a collider.", "Estimate on the full assigned or eligible population, and recompute any cohort correlation on all opportunities, applicants or users before interpreting a trade-off.", "Define experiment triggers on events that happen before or independently of the variant, never on post-exposure behavior.", "When outcomes exist only for a selected subset (ratings, survey answers), model the selection, report bounds, or state the result as conditional on the filter."],
+    antiPatterns: ["Analyzing only users who contacted support and concluding the new flow reduces churn.", "Concluding product fit matters less when a champion is strong, using closed-won deals only.", "Studying only funded startups or hired candidates and inferring trade-offs between traits, such as test scores against interview performance.", "Controlling for an engagement score that both the treatment and user intent drive.", "Restricting an experiment readout to users who reached a checkout step the variant itself changed."],
+    triggerPhrases: ["among users who contacted support", "only looking at survey responders", "only closed won deals", "negative correlation among our best customers", "negative correlation that makes no sense", "effect flips when we filter", "trade-off between two traits", "berkson paradox in our data"],
     companionTerms: ["causal-dag-structural", "selection-bias-truncation", "survivorship-bias"],
     relatedTerms: ["mediator-vs-confounder", "confounding-backdoor-criterion", "simpsons-paradox", "do-calculus-intervention"],
-    promptRule: "Never filter or control on a variable caused by the treatment or the outcome; estimate on the full assigned population.",
-    promptAvoid: "readouts restricted to users who reached a post-treatment event.",
+    promptRule: "Never filter or control on a variable that the treatment, outcome or traits under study influence; estimate on the full assigned or eligible population, or model the selection.",
+    promptAvoid: "effects or trade-offs read from outcome-filtered cohorts or from users who reached a post-treatment event.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "New checkout has no effect on churn. Analyze everyone and the estimate is 0.0 pp; filter to ticket filers and it looks like a 3.0 pp churn cut, because the filter links new checkout to unrelated payment issues.",
@@ -1521,45 +1469,24 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mediator-vs-confounder",
-    term: "Mediator vs. Confounder Variable",
-    aka: ["overcontrol bias", "bad controls", "total vs direct effect", "mediation analysis", "post-treatment bias"],
+    term: "Mediator vs. Confounder (Bad Controls & Post-Treatment Bias)",
+    aka: ["bad control", "post-treatment bias", "post-treatment variable", "overcontrol bias", "controlling for a mediator", "included variable bias", "total vs direct effect", "mediation analysis"],
     domain: "statistics-experimentation-causal",
-    short: "Adjust for a confounder; never for a mediator, which sits on the causal path and erases part of the effect.",
-    definition: "A confounder causes both treatment and outcome, so leaving it out biases the estimate; a mediator is caused by the treatment and carries part of its effect to the outcome, so adjusting for it removes that part. Controlling for a mediator therefore answers a different question, the direct effect, and if the mediator shares an unmeasured cause with the outcome it also opens a collider path and biases even that. The same column can play either role depending on timing, so the deciding question is whether it was determined before or after treatment.",
+    short: "Adjust for confounders, never for variables the treatment changes: that blocks part of the effect or opens a collider path.",
+    definition: "A confounder causes both treatment and outcome, so leaving it out biases the estimate; a mediator is caused by the treatment and carries part of its effect, so adjusting for it removes that part. Any variable the treatment can change, such as sessions, cart size or plan tier in a pricing test, is a bad control in a total-effect model. If an unmeasured cause drives both that variable and the outcome, conditioning on it also opens a collider path, and the coefficient is neither the total nor the direct effect. The same column can play either role depending on timing, so ask first whether it was determined before or after treatment.",
     voiceLineage: {
       primaryVoice: "Judea Pearl · Causal Inference",
       voiceId: "kohavi-pearl",
       traditionNote: "Draws on the graphical treatment of mediation, which separates total, controlled direct and natural indirect effects and shows that conditioning on an intermediate variable targets a different estimand rather than a more careful version of the same one."
     },
-    typicalValues: [
-      "Total effect: adjust for pre-treatment confounders only",
-      "Direct effect: adjust for the mediator plus every mediator–outcome confounder, a much stronger assumption",
-      "Indirect share = (total − direct) / total, reported only with the assumptions that justify it"
-    ],
-    implementationNotes: [
-      "Timestamp every covariate and drop anything measured after treatment assignment from a total-effect model.",
-      "Decide the estimand first: launch decisions need the total effect; mechanism questions need mediation analysis.",
-      "For mediation, use a dedicated estimator (the R `mediation` package or DoWhy natural direct and indirect effect estimands) and list mediator–outcome confounders explicitly.",
-      "Show how the estimate moves when the mediator is added; a large drop means the mediator carries the effect, not that the effect was spurious."
-    ],
-    antiPatterns: [
-      "Controlling for basket size when measuring a free-shipping offer's effect on repeat purchase.",
-      "Reading the coefficient after adding the mediator as the effect and calling the difference confounding.",
-      "Using engagement measured after exposure as a control in an experiment readout.",
-      "Treating every variable correlated with both treatment and outcome as a confounder."
-    ],
-    triggerPhrases: [
-      "should i control for engagement",
-      "effect disappears when i add controls",
-      "direct vs indirect effect",
-      "how much of the lift goes through",
-      "is basket size a confounder",
-      "too many controls in the regression"
-    ],
+    typicalValues: ["Total effect: adjust for pre-treatment confounders; typical safe controls are pre-period spend, signup cohort and region", "Direct effect: adjust for the mediator plus every mediator–outcome confounder, a much stronger assumption; indirect share = (total − direct) / total", "Anything timestamped after exposure is suspect until a DAG shows it is not a descendant of the treatment", "In randomized tests, post-treatment controls can add bias and remove none; pre-period covariates (CUPED) are the safe way to cut variance"],
+    implementationNotes: ["Decide the estimand first: launch decisions need the total effect; mechanism questions need mediation analysis.", "Draw the DAG and mark every candidate control as pre- or post-treatment before writing the model.", "Filter covariates by timestamp, for example `WHERE feature_ts < assignment_ts`, and report the estimate without post-treatment controls as primary.", "For mediation, use a dedicated estimator (the R `mediation` package or DoWhy natural direct and indirect effects), list the measured mediator–outcome confounders and state as an assumption that none are unmeasured.", "If you show the estimate with the mediator added, explain that a large drop points to mediation or collider bias and does not show the effect was spurious."],
+    antiPatterns: ["Controlling for basket size or number of orders when measuring what a free-shipping offer does to repeat purchase or revenue.", "Reading the coefficient after adding the mediator as the effect and calling the difference confounding.", "Controlling for engagement during the test to make the arms more comparable.", "Matching users on post-launch plan tier in a pricing experiment.", "Treating every variable correlated with both treatment and outcome as a confounder."],
+    triggerPhrases: ["should i control for engagement", "effect disappears when i add controls", "control for sessions in the regression", "should I add this covariate", "is basket size a confounder", "direct vs indirect effect", "how much of the lift goes through", "too many controls in the regression"],
     companionTerms: ["confounding-backdoor-criterion", "causal-dag-structural", "collider-bias"],
-    relatedTerms: ["counterfactual-potential-outcomes", "do-calculus-intervention", "cuped-variance-reduction", "overall-evaluation-criterion"],
-    promptRule: "Adjust only for pre-treatment confounders when estimating a total effect and never add post-treatment mediators as controls.",
-    promptAvoid: "post-treatment controls that absorb part of the effect.",
+    relatedTerms: ["counterfactual-potential-outcomes", "do-calculus-intervention", "cuped-variance-reduction", "overall-evaluation-criterion", "front-door-criterion"],
+    promptRule: "Adjust only for pre-treatment covariates when estimating a total effect; use formal mediation analysis if the direct effect is the question.",
+    promptAvoid: "controlling for, or matching on, variables the treatment can change.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "Free shipping lifts repeat purchase by 3.0 pp: 1.0 direct, 2.0 via bigger baskets. Adjust for tenure only to get it right; also adjust for basket size and the estimate drops to +0.6 pp, overcontrolled and collider-biased.",
@@ -2701,7 +2628,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "gradual rollout analysis",
       "treatment share changed mid test"
     ],
-    companionTerms: ["simpsons-paradox", "sample-ratio-mismatch-srm", "yule-simpson-aggregation-check"],
+    companionTerms: ["simpsons-paradox", "sample-ratio-mismatch-srm"],
     relatedTerms: ["novelty-primacy-effects", "peeking-problem-p-hacking", "aa-test-calibration", "triggered-analysis-dilution"],
     promptRule: "Analyze ramp phases separately and combine them with phase weights, or start the readout at the final allocation.",
     promptAvoid: "pooling users and conversions across different allocation phases.",
@@ -3985,88 +3912,6 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "bad-control-post-treatment",
-    term: "Bad Control (Post-Treatment Variable Bias)",
-    aka: ["bad control", "post-treatment variable", "overcontrol", "controlling for a mediator", "included variable bias"],
-    domain: "statistics-experimentation-causal",
-    short: "Never control for variables the treatment changes; it blocks the effect or opens a collider path.",
-    definition: "A bad control is a variable measured after treatment that the treatment itself can change, such as sessions, cart size or plan tier in a pricing test. Conditioning on it either blocks the part of the causal effect that runs through it or, when an unobserved factor also drives it, opens a collider path that creates a spurious association, so the treatment coefficient no longer means anything clean. Adjust only for pre-treatment covariates, and if a direct or mediated effect is the real question, use formal mediation analysis with its stronger assumptions.",
-    voiceLineage: {
-      primaryVoice: "Judea Pearl · Causal Inference",
-      voiceId: "kohavi-pearl",
-      traditionNote: "Follows from causal-graph logic, where valid adjustment sets exclude descendants of the treatment, and echoes the econometric warning about bad controls in regression."
-    },
-    typicalValues: [
-      "Safe controls are measured before assignment and unaffected by it: pre-period spend, signup cohort, region",
-      "Anything timestamped after exposure is suspect until a DAG shows it is not a descendant of the treatment",
-      "In randomized tests, post-treatment controls can only add bias; pre-period covariates (CUPED) are the safe way to cut variance"
-    ],
-    implementationNotes: [
-      "Draw the DAG and mark every candidate control as pre- or post-treatment before writing the model.",
-      "Filter covariates by timestamp, for example `WHERE feature_ts < assignment_ts`.",
-      "Report the total effect without post-treatment controls as the primary estimate.",
-      "If a direct effect is needed, run mediation analysis and state its no-unmeasured-confounding assumption for the mediator."
-    ],
-    antiPatterns: [
-      "Regressing revenue on a free-shipping treatment while controlling for number of orders.",
-      "Controlling for engagement during the test to make the arms more comparable.",
-      "Matching users on post-launch plan tier in a pricing experiment."
-    ],
-    triggerPhrases: [
-      "control for sessions in the regression",
-      "adjust for engagement",
-      "should I add this covariate",
-      "post treatment variable",
-      "controlling made the effect disappear",
-      "bad control"
-    ],
-    companionTerms: ["mediator-vs-confounder", "collider-bias", "causal-dag-structural"],
-    relatedTerms: ["confounding-backdoor-criterion", "cuped-variance-reduction", "front-door-criterion", "double-machine-learning-dml"],
-    promptRule: "Adjust only for pre-treatment covariates; never condition on variables the treatment can change.",
-    promptAvoid: "post-treatment controls in effect estimates.",
-    demoConfig: {
-      archetype: "dag-pipeline-flow",
-      caption: "Illustrative randomized free-shipping test. Controlling for orders, which the offer itself changes, turns a +6.0% revenue effect into a spurious −1.5%; controlling for pre-period spend keeps +6.0% with less noise.",
-      nodes: [
-        { id: "offer", label: "Free-shipping offer", layer: "Treatment (randomized)" },
-        { id: "pre", label: "Pre-period spend", layer: "Pre-treatment covariate" },
-        { id: "intent", label: "Shopping intent", layer: "Unobserved cause" },
-        { id: "orders", label: "Orders during the test", layer: "Post-treatment variable" },
-        { id: "revenue", label: "Revenue", layer: "Outcome" }
-      ],
-      edges: [
-        { from: "offer", to: "orders" },
-        { from: "intent", to: "orders" },
-        { from: "intent", to: "revenue" },
-        { from: "orders", to: "revenue" },
-        { from: "pre", to: "revenue" }
-      ],
-      scenarios: [
-        {
-          id: "total",
-          label: "No post-treatment controls",
-          nodeStates: { offer: "healthy", pre: "healthy", intent: "healthy", orders: "healthy", revenue: "healthy" },
-          summaryMetric: { label: "Revenue effect (illustrative)", value: "+6.0% (total effect)" },
-          explanation: "Randomization makes the simple comparison unbiased for the total effect, which runs through the extra orders the offer causes."
-        },
-        {
-          id: "bad",
-          label: "Control for orders",
-          nodeStates: { offer: "healthy", pre: "healthy", intent: "degraded", orders: "skipped", revenue: "failed" },
-          summaryMetric: { label: "Revenue effect (illustrative)", value: "−1.5% (spurious)" },
-          explanation: "Holding orders fixed blocks the path the offer works through and compares low-intent treated users with high-intent controls who ordered as much: a collider path through intent."
-        },
-        {
-          id: "good",
-          label: "Control for pre-period spend",
-          nodeStates: { offer: "healthy", pre: "healthy", intent: "healthy", orders: "healthy", revenue: "healthy" },
-          summaryMetric: { label: "Revenue effect (illustrative)", value: "+6.0% with a tighter interval" },
-          explanation: "A pre-treatment covariate cannot be moved by the offer, so it reduces variance without adding bias."
-        }
-      ]
-    }
-  },
-  {
     slug: "front-door-criterion",
     term: "Front-Door Criterion",
     aka: ["front-door adjustment", "front-door formula", "mediator-based identification", "identification through a mechanism", "front door"],
@@ -4103,7 +3948,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "front door adjustment"
     ],
     companionTerms: ["do-calculus-intervention", "causal-dag-structural", "mediator-vs-confounder"],
-    relatedTerms: ["confounding-backdoor-criterion", "instrumental-variables", "bad-control-post-treatment", "sensitivity-analysis-unobserved"],
+    relatedTerms: ["confounding-backdoor-criterion", "instrumental-variables", "sensitivity-analysis-unobserved"],
     promptRule: "Use front-door adjustment only with a DAG-justified, fully mediating and unconfounded mediator; estimate both steps and bootstrap.",
     promptAvoid: "front-door estimates through partial or confounded mediators.",
     demoConfig: {
@@ -4236,100 +4081,6 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "berksons-paradox-selection",
-    term: "Berkson's Paradox (Conditioning on a Collider)",
-    aka: ["berkson bias", "selection-induced correlation", "filtered cohort correlation", "conditioning on success", "admission bias"],
-    domain: "statistics-experimentation-causal",
-    short: "Filtering to winners, such as closed-won deals, creates negative correlations that aren't real.",
-    definition: "Berkson's paradox appears when a dataset contains only units that passed a filter depending on two traits, so the traits become negatively correlated inside the filtered data even when they are independent in the full population. Closed-won deals need either strong product fit or a strong champion, power users need either free time or a pressing need, and hired candidates need either great interviews or great experience, so within each filtered cohort one trait seems to substitute for the other. It is collider bias in its most common analytics form, and the fix is to analyze the unfiltered population or model the selection explicitly.",
-    voiceLineage: {
-      primaryVoice: "Judea Pearl · Everyday Statistical Traps",
-      voiceId: "kohavi-pearl",
-      traditionNote: "Named for Joseph Berkson's observation about hospital patients and explained by causal graphs as conditioning on a common effect, which opens a path between its causes."
-    },
-    typicalValues: [
-      "Any analysis restricted by an outcome-based filter (won, retained, hired, approved) is a Berkson candidate",
-      "Signature: a correlation near zero in the full population turns negative after filtering",
-      "Re-run the correlation on all opportunities, applicants or users before interpreting a trade-off"
-    ],
-    implementationNotes: [
-      "Ask which filter produced the dataset and whether both variables influence passing it.",
-      "Recompute the relationship on the unfiltered population, such as all opportunities or all applicants.",
-      "If only filtered data exists, model the selection explicitly or report the result as conditional on the filter.",
-      "Draw the DAG: trait A → selected ← trait B makes the filter a collider."
-    ],
-    antiPatterns: [
-      "Concluding product fit matters less when a champion is strong, using closed-won deals only.",
-      "Finding that power users who visit often buy less and redesigning around the trade-off.",
-      "Inferring that test scores and interview performance trade off among hired candidates."
-    ],
-    triggerPhrases: [
-      "only closed won deals",
-      "negative correlation among our best customers",
-      "among power users",
-      "trade-off between two traits",
-      "berkson",
-      "filtered to successful"
-    ],
-    companionTerms: ["collider-bias", "selection-bias-truncation", "survivorship-bias"],
-    relatedTerms: ["causal-dag-structural", "simpsons-paradox", "ecological-fallacy", "self-selection-feature-usage"],
-    promptRule: "Before interpreting a correlation in a filtered cohort, recompute it on the unfiltered population or model the filter.",
-    promptAvoid: "trade-off conclusions drawn from outcome-filtered data.",
-    demoConfig: {
-      archetype: "matrix-grid-explorer",
-      caption: "Fit and champion strength are independent across all 900 opportunities. Keep only the 440 closed-won deals, where a deal needs one or the other, and their correlation drops to −0.36: a trade-off created by the filter.",
-      rowLabels: ["Product fit: low", "Product fit: medium", "Product fit: high"],
-      colLabels: ["Champion: weak", "Champion: medium", "Champion: strong"],
-      colorScale: "sequential",
-      modes: [
-        {
-          id: "all",
-          label: "All opportunities",
-          cells: [
-            [
-              { value: 100, display: "100", detail: "100 opportunities with low fit and a weak champion" },
-              { value: 100, display: "100", detail: "100 opportunities with low fit and a medium champion" },
-              { value: 100, display: "100", detail: "100 opportunities with low fit and a strong champion" }
-            ],
-            [
-              { value: 100, display: "100", detail: "100 opportunities with medium fit and a weak champion" },
-              { value: 100, display: "100", detail: "100 opportunities with medium fit and a medium champion" },
-              { value: 100, display: "100", detail: "100 opportunities with medium fit and a strong champion" }
-            ],
-            [
-              { value: 100, display: "100", detail: "100 opportunities with high fit and a weak champion" },
-              { value: 100, display: "100", detail: "100 opportunities with high fit and a medium champion" },
-              { value: 100, display: "100", detail: "100 opportunities with high fit and a strong champion" }
-            ]
-          ],
-          summaryReadout: { label: "Correlation of fit and champion strength", value: "0.00 across 900 opportunities" }
-        },
-        {
-          id: "won",
-          label: "Closed-won deals only",
-          cells: [
-            [
-              { value: 0, display: "0", detail: "Low fit and a weak champion never close", state: "pruned" },
-              { value: 5, display: "5", detail: "5 of 100 close: a medium champion rarely rescues low fit" },
-              { value: 50, display: "50", detail: "50 of 100 close: a strong champion carries a low-fit deal" }
-            ],
-            [
-              { value: 5, display: "5", detail: "5 of 100 close: medium fit with a weak champion" },
-              { value: 50, display: "50", detail: "50 of 100 close: medium fit, medium champion" },
-              { value: 90, display: "90", detail: "90 of 100 close: medium fit, strong champion" }
-            ],
-            [
-              { value: 50, display: "50", detail: "50 of 100 close: high fit sells itself despite a weak champion" },
-              { value: 90, display: "90", detail: "90 of 100 close: high fit, medium champion" },
-              { value: 100, display: "100", detail: "Every high-fit deal with a strong champion closes" }
-            ]
-          ],
-          summaryReadout: { label: "Correlation of fit and champion strength", value: "−0.36 across 440 closed-won deals" }
-        }
-      ]
-    }
-  },
-  {
     slug: "ecological-fallacy",
     term: "Ecological Fallacy (Group-to-Individual Inference)",
     aka: ["aggregation bias", "ecological inference", "group-level correlation", "cross-level inference", "store-level fallacy"],
@@ -4365,8 +4116,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "ecological fallacy",
       "average by store vs by customer"
     ],
-    companionTerms: ["simpsons-paradox", "yule-simpson-aggregation-check", "table-grain"],
-    relatedTerms: ["avg-of-averages-simpson-sql", "berksons-paradox-selection", "confounding-backdoor-criterion", "cohort-vs-calendar-aggregation"],
+    companionTerms: ["simpsons-paradox", "table-grain"],
+    relatedTerms: ["avg-of-averages-simpson-sql", "collider-bias", "confounding-backdoor-criterion", "cohort-vs-calendar-aggregation"],
     promptRule: "Answer individual-level questions with individual-level data or multilevel models that separate within- and between-group effects.",
     promptAvoid: "inferring individual behavior from group-level correlations.",
     demoConfig: {
@@ -4585,7 +4336,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "multicollinearity"
     ],
     companionTerms: ["marketing-mix-modeling-mmm", "causal-dag-structural", "regularization-l1-l2-dropout"],
-    relatedTerms: ["shap-feature-attribution", "confounding-backdoor-criterion", "spurious-time-series-correlation", "bad-control-post-treatment"],
+    relatedTerms: ["shap-feature-attribution", "confounding-backdoor-criterion", "spurious-time-series-correlation", "mediator-vs-confounder"],
     promptRule: "Check VIFs before interpreting coefficients, and combine, drop or regularize collinear predictors.",
     promptAvoid: "interpreting individual coefficients of highly collinear predictors.",
     demoConfig: {
@@ -4760,7 +4511,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "are these transaction amounts real",
       "data looks made up"
     ],
-    companionTerms: ["silent-data-corruption", "distribution-anomaly-monitor", "twymans-law"],
+    companionTerms: ["semantic-drift-unchanged-schema", "distribution-anomaly-monitor", "twymans-law"],
     relatedTerms: ["data-quality-dimensions", "volume-anomaly-detection", "aa-test-calibration", "mean-vs-median-skewed"],
     promptRule: "Screen naturally ranging amounts with a first-digit Benford test, localize deviations by source, and treat hits as leads, not proof.",
     promptAvoid: "Benford tests on bounded or assigned numbers, and fraud claims from deviations alone.",
@@ -4779,120 +4530,4 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       alertThreshold: 0.05
     }
   },
-  {
-    slug: "yule-simpson-aggregation-check",
-    term: "Stratified Confounder Check Before Aggregating",
-    aka: ["mix-shift decomposition", "rate vs mix effect", "subgroup decomposition", "segment reversal check", "stratified kpi check"],
-    domain: "statistics-experimentation-causal",
-    short: "When the total contradicts the segments, decompose by device, geo and channel before acting.",
-    definition: "Before acting on a change in an overall KPI, check whether it agrees with the same KPI inside the main segments, because a shift in traffic mix can move the total in the opposite direction from every segment. The check splits the change into a rate effect (segments getting better or worse) and a mix effect (traffic moving between segments with different baselines), then recomputes the total at a fixed mix. Which number is right depends on the causal question: if the decision under review caused the mix shift, the aggregate may be the relevant figure, so the decomposition informs the decision rather than replacing it.",
-    voiceLineage: {
-      primaryVoice: "Judea Pearl · Everyday Statistical Traps",
-      voiceId: "kohavi-pearl",
-      traditionNote: "Turns the Yule-Simpson reversal into a routine analytics check, with causal graphs deciding whether the stratified or the aggregated number answers the question."
-    },
-    typicalValues: [
-      "Δtotal = Σ last share × Δrate (rate effect) + Σ Δshare × this rate (mix effect)",
-      "Check at least device, channel, geography and new versus returning before reporting a KPI move",
-      "Flag any period where a segment's traffic share moves by more than a few points"
-    ],
-    implementationNotes: [
-      "Compute rates and traffic shares per segment for both periods in one query (`GROUP BY period, segment`).",
-      "Recompute this period's total at last period's mix to isolate the rate effect.",
-      "Report the rate effect and mix effect side by side whenever they disagree in sign.",
-      "Ask what caused the mix shift; if the decision under test caused it, keep the aggregate in view."
-    ],
-    antiPatterns: [
-      "Escalating a conversion drop when every segment improved and only mobile's traffic share grew.",
-      "Always preferring the stratified number, even when the treatment itself shifted the mix.",
-      "Checking one segmentation and declaring there is no mix effect."
-    ],
-    triggerPhrases: [
-      "overall rate down but every segment up",
-      "conversion dropped but segments improved",
-      "mix shift",
-      "decompose the change",
-      "rate effect vs mix effect",
-      "segment level check"
-    ],
-    companionTerms: ["simpsons-paradox", "avg-of-averages-simpson-sql", "ramp-up-schedule-simpson-srm"],
-    relatedTerms: ["ecological-fallacy", "cohort-vs-calendar-aggregation", "causal-dag-structural", "metric-drift-bi-sprawl"],
-    promptRule: "Decompose any KPI move into segment rate and mix effects, and recompute the total at a fixed mix, before acting on it.",
-    promptAvoid: "acting on blended KPI changes without a segment-level check.",
-    demoConfig: {
-      archetype: "matrix-grid-explorer",
-      caption: "Both segments improved, yet the blend fell 0.97 pp because low-converting mobile grew from 40% to 70% of traffic. At last month's mix the rate effect is +0.26 pp; the mix effect is −1.23 pp.",
-      rowLabels: ["Desktop", "Mobile", "All traffic"],
-      colLabels: ["Last month", "This month", "Change"],
-      colorScale: "diverging",
-      modes: [
-        {
-          id: "rates",
-          label: "Conversion rate",
-          cells: [
-            [
-              { value: 6.0, display: "6.0%", detail: "Desktop conversion last month" },
-              { value: 6.3, display: "6.3%", detail: "Desktop conversion this month" },
-              { value: 0.3, display: "+0.30 pp", detail: "Desktop improved" }
-            ],
-            [
-              { value: 2.0, display: "2.0%", detail: "Mobile conversion last month" },
-              { value: 2.2, display: "2.2%", detail: "Mobile conversion this month" },
-              { value: 0.2, display: "+0.20 pp", detail: "Mobile improved" }
-            ],
-            [
-              { value: 4.4, display: "4.40%", detail: "0.6 × 6.0% + 0.4 × 2.0%" },
-              { value: 3.43, display: "3.43%", detail: "0.3 × 6.3% + 0.7 × 2.2%" },
-              { value: -0.97, display: "−0.97 pp", detail: "The blend falls although both segments rose", state: "warn" }
-            ]
-          ],
-          summaryReadout: { label: "Blended change", value: "−0.97 pp while both segments rose" }
-        },
-        {
-          id: "mix",
-          label: "Traffic share",
-          cells: [
-            [
-              { value: 60, display: "60%", detail: "Desktop share of traffic last month" },
-              { value: 30, display: "30%", detail: "Desktop share this month" },
-              { value: -30, display: "−30 pp", detail: "Traffic moved away from the high-converting segment", state: "warn" }
-            ],
-            [
-              { value: 40, display: "40%", detail: "Mobile share last month" },
-              { value: 70, display: "70%", detail: "Mobile share this month" },
-              { value: 30, display: "+30 pp", detail: "Traffic moved toward the low-converting segment", state: "warn" }
-            ],
-            [
-              { value: 100, display: "100%", detail: "All traffic" },
-              { value: 100, display: "100%", detail: "All traffic" },
-              { value: 0, display: "—", detail: "Shares always sum to 100%" }
-            ]
-          ],
-          summaryReadout: { label: "Mix shift toward mobile", value: "+30 pp" }
-        },
-        {
-          id: "fixed",
-          label: "At last month's mix",
-          cells: [
-            [
-              { value: 6.0, display: "6.0%", detail: "Desktop last month" },
-              { value: 6.3, display: "6.3%", detail: "Desktop this month" },
-              { value: 0.3, display: "+0.30 pp", detail: "Weighted at last month's 60% share" }
-            ],
-            [
-              { value: 2.0, display: "2.0%", detail: "Mobile last month" },
-              { value: 2.2, display: "2.2%", detail: "Mobile this month" },
-              { value: 0.2, display: "+0.20 pp", detail: "Weighted at last month's 40% share" }
-            ],
-            [
-              { value: 4.4, display: "4.40%", detail: "Last month's blend" },
-              { value: 4.66, display: "4.66%", detail: "0.6 × 6.3% + 0.4 × 2.2%" },
-              { value: 0.26, display: "+0.26 pp", detail: "Rate effect: the true improvement at a constant mix" }
-            ]
-          ],
-          summaryReadout: { label: "Rate effect at a fixed mix", value: "+0.26 pp (mix effect −1.23 pp)" }
-        }
-      ]
-    }
-  }
 ];

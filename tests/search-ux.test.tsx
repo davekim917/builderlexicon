@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { App } from '../src/app/App';
 import { CURATED_SUGGESTION_SLUGS, CommandPalette, highlightMatches } from '../src/app/components/CommandPalette';
 import { ENTRIES } from '../src/app/catalog';
+import { useHearts } from '../src/app/hooks';
+import { BRAND } from '../src/config/brand';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -91,5 +93,15 @@ describe('App ?q= URL sync (Track 2)', () => {
     params = new URLSearchParams(window.location.search);
     expect(params.has('q')).toBe(false);
     expect(params.get('utm_medium')).toBe('social');
+  });
+});
+
+describe('saved terms', () => {
+  it('keeps a saved term after it is merged into another entry or renamed, without listing the target twice', async () => {
+    window.localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(['dual-write-inconsistency', 'optical-label-typography-lock', 'product-label-compositing', 'not-a-term']));
+    const Saved = () => <output>{useHearts().hearts.join(' ')}</output>;
+    const el = await render(<Saved />);
+    expect(el.textContent).toBe('outbox-pattern product-label-compositing');
+    window.localStorage.removeItem(BRAND.heartsStorageKey);
   });
 });

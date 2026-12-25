@@ -32,7 +32,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
       "Skipping security policy inheritance so downstream apps bypass object-level permissions.",
     ],
     triggerPhrases: ["operational ontology", "objects links actions", "semantic twin architecture", "enterprise object model", "decision layer ontology", "bind tables to objects"],
-    companionTerms: ["kinetic-ontology-action-writeback", "canonical-uri-entity-resolution", "upper-vs-domain-ontology-alignment"],
+    companionTerms: ["ontology-action-types-writeback", "canonical-uri-entity-resolution", "upper-vs-domain-ontology-alignment"],
     relatedTerms: ["semantic-layer", "canonical-domain-entity-model", "semantic-twin-ai-ready-schema", "data-product-port-interface"],
     promptRule: "Define canonical Object types, typed Links with cardinality, and governed Action types backed by primary-keyed datasets instead of exposing raw tables directly.",
     promptAvoid: "mirroring raw warehouse tables 1:1 as objects or letting apps mutate state outside governed Actions.",
@@ -1118,65 +1118,40 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "graphrag-community-summaries-multihop",
-    term: "GraphRAG (Entity-Centric Retrieval, Community Summaries & Multi-Hop QA)",
-    aka: ["GraphRAG", "Microsoft GraphRAG", "global community summaries", "multi-hop graph QA"],
+    term: "GraphRAG (Entity Graph Retrieval, Community Summaries & Multi-Hop QA)",
+    aka: ["GraphRAG", "Microsoft GraphRAG", "knowledge graph RAG", "entity-relation retrieval", "entity graph retrieval", "community summaries", "multi-hop graph QA"],
     domain: "ontology-knowledge-graphs",
-    short: "Pair local entity subgraphs for multi-hop questions with hierarchical community summaries for global sensemaking.",
-    definition: "Standard vector RAG retrieves isolated top-k text chunks, which fails on both multi-hop relational questions (connecting facts split across three documents) and global sensemaking questions (such as summarizing recurring risks across an entire corpus). GraphRAG constructs an entity-and-relationship knowledge graph over the corpus, partitions it hierarchically with Leiden community detection, and pre-summarizes each community level. At query time, local search traverses k-hop neighborhoods around extracted entities, while global search map-reduces across hierarchical community summaries — dramatically improving synthesis completeness at higher indexing cost.",
+    short: "Use an entity graph for multi-hop questions, community summaries for corpus-wide synthesis, and hybrid RAG for lookups.",
+    definition: "Flat vector RAG retrieves isolated top-k chunks, so it finds pieces but misses connections in multi-hop questions, and it cannot summarize themes across a whole corpus. GraphRAG uses LLMs to extract entities and relationships into a graph, partitions it hierarchically with Leiden community detection, and pre-summarizes each community. Local search then walks the neighborhood around the entities in a question, while global search map-reduces over community summaries. Construction is expensive, extraction errors propagate and refreshes are slow, so it is over-engineering where hybrid search already answers the real questions.",
     voiceLineage: {
       primaryVoice: "Tom Gruber · Neuro-Symbolic Retrieval",
       voiceId: "meadows-ontology-systems",
       traditionNote: "A neuro-symbolic retrieval architecture combining structured entity graphs and hierarchical community summaries to overcome flat vector RAG's blind spots on multi-hop and corpus-wide queries.",
     },
-    typicalValues: [
-      "Indexing cost: 3–10× higher LLM token spend than flat vector chunking (justify via eval lift)",
-      "Local search: 1–2 hop entity neighborhood + linked source text chunks",
-      "Global search: map-reduce over Leiden level-1 / level-2 community summaries with explicit citations",
-    ],
-    implementationNotes: [
-      "Route queries explicitly: use cheap hybrid vector search for single-fact lookups, local GraphRAG for multi-hop entity questions, and global GraphRAG for corpus-wide thematic synthesis.",
-      "Constrain graph extraction to a domain ontology schema so community summaries reflect real business concepts instead of noisy noun soup.",
-      "Benchmark GraphRAG against strong hybrid BM25 + dense + reranker baselines on an actual multi-hop/global eval suite before paying indexing costs.",
-      "Preserve pointers from every community summary back to original chunk IDs so global answers remain auditable.",
-    ],
-    antiPatterns: [
-      "Deploying full LLM-indexed GraphRAG on a corpus that only receives simple single-chunk FAQ queries, burning 10× index cost for zero gain.",
-      "Extracting open-ended unnormalized entities, producing duplicate nodes and fragmented Leiden communities.",
-      "Skipping source-chunk links in community summaries so global answers cannot cite primary evidence.",
-      "Running global map-reduce over hundreds of summaries on every interactive request without caching or query routing.",
-    ],
-    triggerPhrases: ["graphrag architecture", "community summaries rag", "multi-hop qa rag", "global sensemaking rag", "local vs global graphrag", "when to use graphrag"],
+    typicalValues: ["Indexing cost: many LLM calls per document, roughly 3–10× the LLM token spend of flat vector chunking", "Local search: 1–2 hop entity neighborhood plus linked source chunks", "Global search: map-reduce over Leiden level-1 or level-2 community summaries with explicit citations", "Baseline to beat: hybrid BM25 + dense retrieval with a reranker"],
+    implementationNotes: ["Classify a sample of real questions into local lookup, multi-hop and global synthesis, then prototype on a slice of the corpus and compare with the hybrid baseline on labeled questions.", "Route queries: hybrid search for single facts, local graph search for multi-hop questions (an entity index plus vector hybrid can be enough when entity types are known), global search for corpus-wide themes.", "Constrain extraction to a domain ontology, normalize entities, and sample extracted relations for errors.", "Keep pointers from every entity, relation and community summary to source chunk IDs so answers stay citable.", "Plan incremental graph updates; full rebuilds on every change rarely scale."],
+    antiPatterns: ["Building a graph for an FAQ bot whose questions are single-fact lookups, paying the index cost for no gain.", "Extracting open-ended, unnormalized entities, which produces duplicate nodes and fragmented communities.", "Answering from community summaries with no links back to source text.", "Running global map-reduce over hundreds of summaries on every interactive request without caching or routing.", "Ignoring rebuild cost when the corpus changes daily."],
+    triggerPhrases: ["should we use graphrag", "when to use graphrag", "knowledge graph for rag", "multi-hop questions across documents", "questions about the whole corpus", "what are the main themes across all documents", "local vs global graphrag"],
     companionTerms: ["hybrid-vector-graph-subgraph-grounding", "kg-extraction-hallucination-guards", "graph-partitioning-leiden-modularity"],
-    relatedTerms: ["graph-rag-entity-traversal", "rag-chunking-hybrid-search", "citation-grounding-attribution", "retrieval-eval-recall-mrr-before-gen"],
-    promptRule: "Route single-fact queries to hybrid vector retrieval, multi-hop entity queries to local GraphRAG subgraphs, and corpus-wide synthesis to Leiden community summaries with chunk citations.",
-    promptAvoid: "paying full GraphRAG indexing costs for simple lookup corpora or generating community summaries without source-chunk citations.",
+    relatedTerms: ["rag-chunking-hybrid-search", "citation-grounding-attribution", "retrieval-eval-recall-mrr-before-gen", "incremental-index-upsert-tombstone"],
+    promptRule: "Route lookups to hybrid RAG, multi-hop questions to local graph search and corpus-wide synthesis to community summaries. Adopt GraphRAG only where it beats hybrid RAG on labeled questions, and cite source chunks.",
+    promptAvoid: "GraphRAG indexing for simple lookup corpora or uncited summary answers",
     demoConfig: {
-      archetype: "eval-rubric-grader",
-      caption: "Evaluate multi-hop and global sensemaking answers on relational completeness, cross-document synthesis, and source citation faithfulness.",
-      strictModeToggleLabel: "Require multi-hop path + source chunk citation",
-      cases: [
-        {
-          id: "global-theme-qa",
-          prompt: "What are the top three recurring supplier compliance risks across all 400 Q3 audit memos?",
-          outputExcerpt: "Flat Vector RAG (top-5 chunks): Mentions only 1 cold-chain delay from Memo #118; misses systemic customs and subcontractor issues across the other 395 memos.",
-          rubricChecks: [
-            { criterion: "Covers themes aggregated across >= 80% of corpus memos", humanPass: false, judgePass: true, failureMode: "Judge fooled by fluent summary of top-5 chunks" },
-            { criterion: "Cites distinct source memo IDs per risk theme", humanPass: false, judgePass: false, failureMode: "Single-memo tunnel vision" },
-            { criterion: "No fabricated policy clauses", humanPass: true, judgePass: true },
-          ],
-        },
-        {
-          id: "graphrag-multihop",
-          prompt: "Which Tier-2 chemical suppliers feed factories impacted by the Port of Antwerp strike?",
-          outputExcerpt: "GraphRAG Local + Global: Traverses Port(Antwerp) -> Plant(Ghent) <- supplies <- Tier1(ChemCo) <- supplies <- Tier2(NordSalt, ValOx), citing Memo #42 and Contract #19.",
-          rubricChecks: [
-            { criterion: "Resolves 3-hop entity chain across separate documents", humanPass: true, judgePass: true },
-            { criterion: "Grounds every intermediate edge to a verified source chunk", humanPass: true, judgePass: true },
-            { criterion: "Respects bounded hop depth without supernode drift", humanPass: true, judgePass: true },
-          ],
-        },
+      archetype: "architecture-tradeoff-dial",
+      caption: "Four retrieval designs scored on question types and cost. Flat hybrid RAG wins local lookups cheaply; GraphRAG earns its build cost only when global synthesis or multi-hop questions dominate.",
+      axes: ["Local fact lookup", "Multi-hop entity questions", "Global corpus synthesis", "Build and refresh cost (higher = cheaper)"],
+      options: [
+        { id: "hybrid", label: "Flat hybrid RAG + reranker", scores: [90, 45, 25, 90], bestFor: "FAQ, docs and policy lookups", avoidWhen: "users ask what themes run across the whole corpus" },
+        { id: "graphrag", label: "GraphRAG with community summaries", scores: [70, 80, 90, 25], bestFor: "sensemaking over large report collections", avoidWhen: "the corpus changes daily or questions are single facts" },
+        { id: "entity-hybrid", label: "Entity index + vector hybrid", scores: [85, 78, 50, 60], bestFor: "multi-hop questions over known entity types", avoidWhen: "entity extraction quality is unmeasured" },
+        { id: "sql", label: "Structured tables + Text-to-SQL", scores: [80, 85, 40, 70], bestFor: "entities and relations that already live in tables", avoidWhen: "knowledge exists only in prose" }
       ],
-    },
+      presets: [
+        { id: "faq", label: "Support FAQ bot", recommendedOptionId: "hybrid", rationale: "Questions are local lookups; graph construction adds cost with no recall gain." },
+        { id: "research", label: "Themes across 5,000 interview transcripts", recommendedOptionId: "graphrag", rationale: "Global synthesis questions need summaries over entity communities, not top-k chunks." },
+        { id: "supplier", label: "Which suppliers of our suppliers had recalls", recommendedOptionId: "entity-hybrid", rationale: "Multi-hop joins over known entity types; vector search alone finds pieces but not chains." }
+      ]
+    }
   },
   {
     slug: "hybrid-vector-graph-subgraph-grounding",
@@ -1209,7 +1184,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["hybrid vector graph retrieval", "subgraph grounding", "vector plus knowledge graph", "fuse vector and graph rag", "graph context serialization", "entity linked chunks"],
     companionTerms: ["graphrag-community-summaries-multihop", "graph-traversal-supernodes-hop-explosion", "provenance-prov-o-named-graphs"],
-    relatedTerms: ["reciprocal-rank-fusion-rrf", "cross-encoder-reranking", "rag-acl-permission-trimming", "context-window-budgeting"],
+    relatedTerms: ["reciprocal-rank-fusion-rrf", "cross-encoder-reranking", "rag-acl-document-level-authz", "context-window-budgeting"],
     promptRule: "Link indexed chunks to canonical entity URIs, expand a bounded ACL-filtered k-hop subgraph from top vector/lexical seeds, and fuse + rerank before compact triple serialization.",
     promptAvoid: "dumping unpruned multi-hop neighborhoods into the prompt or leaving graph edges unfiltered by document ACLs.",
     demoConfig: {
@@ -1303,12 +1278,12 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     },
   },
   {
-    slug: "kinetic-ontology-action-writeback",
-    term: "Action Types, Kinetic Ontologies & Write-Back Governance",
-    aka: ["kinetic ontology", "ontology action types", "governed write-back", "operational action layer"],
+    slug: "ontology-action-types-writeback",
+    term: "Ontology Action Types & Governed Write-Back",
+    aka: ["kinetic ontology", "write-back governance", "typed ontology actions", "kinetic layer", "operational action layer"],
     domain: "ontology-knowledge-graphs",
     short: "Expose mutations only as typed ontology Actions with preconditions, RBAC/ABAC, dry-run checks, and audit logs.",
-    definition: "A semantic graph becomes a kinetic ontology when it defines not just how entities read, but how humans and AI agents safely change reality through typed Action types (such as `ApproveCreditLimit`, `RerouteShipment`, or `QuarantineBatch`). Each Action type declares its target Object parameters, business preconditions, authorization rules, side-effect webhooks to systems of record, and rollback or compensation semantics. Routing every operational mutation through governed Action contracts eliminates shadow scripts and unsafe direct database writes while giving AI agents a bounded, auditable execution surface.",
+    definition: "Ontology Action types (such as `ApproveCreditLimit`, `RerouteShipment`, or `QuarantineBatch`) define how humans and AI agents safely change reality, not just how entities read; a semantic graph that includes them is called a kinetic ontology. Each Action type declares its target Object parameters, business preconditions, authorization rules, side-effect webhooks to systems of record, and rollback or compensation semantics. Routing every operational mutation through governed Action contracts eliminates shadow scripts and unsafe direct database writes while giving AI agents a bounded, auditable execution surface.",
     voiceLineage: {
       primaryVoice: "Palantir Ontology · Kinetic Operations",
       voiceId: "meadows-ontology-systems",
@@ -1331,7 +1306,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
       "Allowing high-blast-radius bulk Actions (e.g., repricing 50,000 SKUs) to auto-commit without human-in-the-loop review.",
       "Updating the ontology store locally without reconciling write-back failures against the authoritative system of record.",
     ],
-    triggerPhrases: ["kinetic ontology", "ontology action types", "write back governance", "governed agent writeback", "typed ontology actions", "safe operational writeback"],
+    triggerPhrases: ["kinetic ontology", "ontology action types", "write back governance", "typed ontology actions", "let an agent write to production safely", "agent write back to ERP"],
     companionTerms: ["operational-ontology-objects-actions", "provenance-prov-o-named-graphs", "bitemporal-knowledge-graphs"],
     relatedTerms: ["dry-run-preview-commit-two-phase", "read-only-vs-write-tool-split", "idempotent-tool-call-keys", "audit-log-immutable-action-ledger", "human-in-the-loop-approval"],
     promptRule: "Route all human and agent state mutations through typed ontology Action contracts enforcing preconditions, RBAC/ABAC, idempotency keys, dry-run previews, and immutable audit logs.",
@@ -1840,7 +1815,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["bounded rationality", "local optimization trap", "sub-optimization trap", "siloed kpis hurting whole", "global vs local optimum", "misaligned subsystem incentives"],
     companionTerms: ["meadows-leverage-points-hierarchy", "system-archetypes-fixes-shifting-burden", "feedback-loop-observability-indicators"],
-    relatedTerms: ["counter-metrics-goodhart-guard", "metric-gaming-goodharts-law", "overall-evaluation-criterion", "north-star-vs-guardrail-metrics"],
+    relatedTerms: ["metric-gaming-goodharts-law", "overall-evaluation-criterion", "north-star-vs-guardrail-metrics"],
     promptRule: "Audit local KPIs and algorithms for bounded-rationality sub-optimization, aligning incentives and upstream visibility to end-to-end system throughput and counter-metrics.",
     promptAvoid: "maximizing local departmental efficiency metrics that shift hidden rework, churn, or defects downstream.",
     demoConfig: {

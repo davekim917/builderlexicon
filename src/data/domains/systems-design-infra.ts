@@ -1042,7 +1042,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "tunable consistency quorum"
     ],
     companionTerms: ["raft-consensus-leader-election", "replication-lag-read-your-writes"],
-    relatedTerms: ["read-after-write-consistency", "dual-write-inconsistency", "exactly-once-semantics", "consistent-hashing-ring", "optimistic-vs-pessimistic-locking"],
+    relatedTerms: ["read-after-write-consistency", "outbox-pattern", "exactly-once-semantics", "consistent-hashing-ring", "optimistic-vs-pessimistic-locking"],
     promptRule: "Specify the tolerated anomalies per operation, use strong consistency only for invariants, and design explicit conflict resolution where availability wins.",
     promptAvoid: "system-wide CP/AP labels, default last-writer-wins and blanket synchronous cross-region writes.",
     demoConfig: {
@@ -1102,7 +1102,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "zero trust"
     ],
     companionTerms: ["immutable-infrastructure-declarative-iac", "multi-tenant-noisy-neighbor-isolation"],
-    relatedTerms: ["secret-rotation-workload-identity", "least-privilege-data-access", "least-privilege-tool-scoping", "webhook-hmac-replay-protection", "audit-trail-access-logging"],
+    relatedTerms: ["service-account-oidc-workload-identity", "least-privilege-data-access", "least-privilege-tool-scoping", "webhook-hmac-replay-protection", "audit-trail-access-logging"],
     promptRule: "Authenticate every service call with a short-lived workload identity over mTLS, authorize named actions on named resources, and deny by default.",
     promptAvoid: "IP- or VPC-based trust, wildcard roles and long-lived static keys.",
     demoConfig: {
@@ -1646,7 +1646,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "infrastructure as code"
     ],
     companionTerms: ["canary-blue-green-rollout", "zero-trust-least-privilege"],
-    relatedTerms: ["secret-rotation-workload-identity", "blue-green-wap-deploy", "graceful-shutdown-connection-draining", "zero-downtime-schema-migration"],
+    relatedTerms: ["service-account-oidc-workload-identity", "blue-green-wap-deploy", "graceful-shutdown-connection-draining", "zero-downtime-schema-migration"],
     promptRule: "Declare all infrastructure in version-controlled code applied only from CI, ship changes as new images rather than in-place patches, and reconcile drift continuously.",
     promptAvoid: "console or SSH hot-fixes, in-place server mutation and one shared state file across environments.",
     demoConfig: {
@@ -2290,7 +2290,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "should we update or delete cache on write"
     ],
     companionTerms: ["cache-stampede-singleflight", "edge-cdn-stale-while-revalidate"],
-    relatedTerms: ["transactional-outbox-relay", "dual-write-inconsistency", "change-data-capture", "replication-lag-read-your-writes"],
+    relatedTerms: ["transactional-outbox-relay", "outbox-pattern", "change-data-capture", "replication-lag-read-your-writes"],
     promptRule: "Match cache topology to staleness and durability needs, prefer delete-on-commit or CDC invalidation over blind overwrites, and always attach a bounded backstop TTL.",
     promptAvoid: "write-behind for durable business records, infinite TTLs without a backstop and unversioned concurrent cache overwrites.",
     demoConfig: {
@@ -2558,7 +2558,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "s3 strong consistency guarantees"
     ],
     companionTerms: ["split-brain-quorum-fencing", "write-ahead-log-durability"],
-    relatedTerms: ["acid-table-formats", "optimistic-vs-pessimistic-locking", "atomic-swap-staging-table", "idempotent-producer-fencing"],
+    relatedTerms: ["acid-table-formats", "optimistic-vs-pessimistic-locking", "blue-green-wap-deploy", "idempotent-producer-fencing"],
     promptRule: "Guard concurrent object-store commits with If-None-Match: * for immutable version files or If-Match ETag CAS for updates, treating ETags as opaque tokens.",
     promptAvoid: "blind PUT read-modify-writes on shared keys, assuming ETag equals MD5 and tight ListObjects polling loops.",
     demoConfig: {
@@ -2902,7 +2902,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "east-west service authentication"
     ],
     companionTerms: ["zero-trust-least-privilege", "secret-rotation-short-lived-credentials"],
-    relatedTerms: ["l7-load-balancing-health-checks", "connection-draining-zero-downtime-deploy", "kubernetes-requests-limits-oomkill", "immutable-infrastructure-declarative-iac"],
+    relatedTerms: ["l7-load-balancing-health-checks", "graceful-shutdown-connection-draining", "kubernetes-requests-limits-oomkill", "immutable-infrastructure-declarative-iac"],
     promptRule: "Issue auto-rotated SPIFFE workload certificates through the mesh, migrate PERMISSIVE to STRICT mTLS, and enforce explicit L7 caller-identity authorization policies.",
     promptAvoid: "mTLS without authorization rules, manual static PEM certificates and unmonitored mesh CA expiries.",
     demoConfig: {
@@ -3273,7 +3273,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "guaranteed vs burstable qos eviction",
       "jvm or go pod oom inside container"
     ],
-    companionTerms: ["pod-disruption-budget-autoscaling", "connection-draining-zero-downtime-deploy"],
+    companionTerms: ["pod-disruption-budget-autoscaling", "graceful-shutdown-connection-draining"],
     relatedTerms: ["continuous-profiling-flamegraphs", "mtls-service-mesh-identity", "cloud-finops-egress-unit-economics", "distributed-backpressure-flow-control"],
     promptRule: "Set memory requests equal to limits with runtime heap caps at 75–85% of the limit, size CPU requests from real p99 load, and avoid tight CPU limits on latency-sensitive pods.",
     promptAvoid: "BestEffort pods with no requests, tight CFS CPU limits on multi-threaded APIs and runtime heaps sized at 100% of container memory.",
@@ -3360,7 +3360,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "pod disruption budget minAvailable vs maxUnavailable",
       "spread pods across availability zones"
     ],
-    companionTerms: ["kubernetes-requests-limits-oomkill", "connection-draining-zero-downtime-deploy"],
+    companionTerms: ["kubernetes-requests-limits-oomkill", "graceful-shutdown-connection-draining"],
     relatedTerms: ["graceful-degradation-static-stability", "cold-start-serverless-vs-long-lived", "blue-green-vs-rolling-update-risks", "l7-load-balancing-health-checks"],
     promptRule: "Attach non-blocking PDBs and multi-AZ topology spread constraints to replicated services, and damp HPA scale-down with stabilization windows and warm headroom.",
     promptAvoid: "zero-disruption deadlocking PDBs, missing PDBs on critical deployments and undamped reactive HPA thrashing.",
@@ -3456,7 +3456,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "spiky webhook traffic compute choice"
     ],
     companionTerms: ["http-db-connection-pooling", "cloud-finops-egress-unit-economics"],
-    relatedTerms: ["pod-disruption-budget-autoscaling", "kubernetes-requests-limits-oomkill", "tail-latency-hedged-requests", "connection-draining-zero-downtime-deploy"],
+    relatedTerms: ["pod-disruption-budget-autoscaling", "kubernetes-requests-limits-oomkill", "tail-latency-hedged-requests", "graceful-shutdown-connection-draining"],
     promptRule: "Choose serverless for spiky, low-duty-cycle workloads with pooled DB connections and slim bundles, and use long-lived compute or provisioned concurrency for steady load or strict p99 SLOs.",
     promptAvoid: "cron warm-up hacks, bloated synchronous FaaS bundles and direct unpooled DB connections from serverless bursts.",
     demoConfig: {
@@ -3473,89 +3473,6 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
         { id: "webhooks", label: "Bursty webhook & image-resize pipeline", recommendedOptionId: "faas-ondemand", rationale: "Pays zero at idle and scales across hundreds of concurrent bursts instantly." },
         { id: "core-api", label: "24/7 high-QPS checkout API (< 50 ms p99)", recommendedOptionId: "long-lived", rationale: "Zero cold starts, persistent DB connection pools and lowest unit cost under steady load." },
         { id: "serverless-api", label: "Interactive serverless API with burst spikes", recommendedOptionId: "faas-provisioned", rationale: "Pre-warmed sandboxes eliminate baseline cold starts while retaining elastic burst headroom." }
-      ]
-    }
-  },
-  {
-    slug: "connection-draining-zero-downtime-deploy",
-    term: "Connection Draining, PreStop Hooks & Zero-Downtime Deploys",
-    aka: ["Kubernetes PreStop drain", "EndpointSlice propagation race", "ALB deregistration delay", "zero-downtime pod termination"],
-    domain: "systems-design-infra",
-    short: "Wait in a PreStop hook while kube-proxy and LBs deregister the pod asynchronously, then drain in-flight requests.",
-    definition: "Zero-downtime deployments fail subtly in orchestrated clusters because pod termination and traffic deregistration happen asynchronously in parallel. When Kubernetes sends SIGTERM to a pod, it updates EndpointSlices and cloud load-balancer target groups concurrently, meaning kube-proxy iptables rules, Envoy clusters, and external ALBs often keep forwarding new requests to the terminating pod for 5–20 seconds after SIGTERM fires. If the server immediately stops listening on SIGTERM, those in-flight and late-arriving requests hit connection-refused 502 errors on every single deploy. True zero-downtime teardown runs a PreStop hook sleep (typically 10–15 seconds) while continuing to accept and finish traffic as endpoints propagate out, then stops accepting new connections (sending Connection: close or HTTP/2 GOAWAY), drains remaining in-flight requests within terminationGracePeriodSeconds, and exits cleanly.",
-    voiceLineage: {
-      primaryVoice: "Kelsey Hightower · Zero-Downtime Rollouts",
-      voiceId: "hightower-google-sre",
-      traditionNote: "Follows cloud-native rollout engineering that respects asynchronous control-plane propagation rather than assuming SIGTERM arrives after traffic has already stopped."
-    },
-    typicalValues: [
-      "PreStop sleep of 10–15 seconds covers EndpointSlice + kube-proxy / Envoy / ALB deregistration propagation.",
-      "terminationGracePeriodSeconds set to PreStop sleep + max request timeout + 10 s safety buffer (commonly 45–60 s).",
-      "Keep-alive connection draining: send HTTP/1.1 Connection: close or HTTP/2 GOAWAY frames so persistent clients reopen cleanly on healthy pods."
-    ],
-    implementationNotes: [
-      "Add a lifecycle.preStop exec sleep (10–15 s) on Kubernetes pods so the app keeps serving late-arriving traffic while iptables, Envoy, and cloud LBs deregister the endpoint.",
-      "Ensure the server receives SIGTERM as PID 1 (use exec form in Dockerfile CMD, never shell-wrapped sh -c) so termination signals are not silently swallowed.",
-      "Configure terminationGracePeriodSeconds strictly larger than preStop sleep plus longest request deadline, or Kubernetes will send SIGKILL mid-drain.",
-      "Verify zero-downtime behavior by running a continuous load generator (100 req/s) across a rolling deploy and asserting literally zero 502/503/connection-reset errors."
-    ],
-    antiPatterns: [
-      "Closing the HTTP listener the instant SIGTERM arrives without a PreStop propagation wait, producing a 5–10 second burst of 502s on every deploy.",
-      "Wrapping the app in a shell entrypoint (CMD node server.js without JSON array syntax) so PID 1 swallows SIGTERM and waits 30 s until SIGKILL kills active requests.",
-      "Leaving terminationGracePeriodSeconds at 30 s when preStop is 20 s and long-running requests take 25 s, guaranteeing SIGKILL mid-request.",
-      "Forgetting long-lived WebSocket or gRPC keep-alive streams, which stay pinned to a draining pod until hard timeout unless GOAWAY / graceful reconnect is sent."
-    ],
-    triggerPhrases: [
-      "502 errors during every kubernetes rolling deploy",
-      "prestop hook sleep kubernetes sigterm race",
-      "kube-proxy still sends traffic to terminating pod",
-      "pid 1 swallows sigterm in docker",
-      "alb deregistration delay connection draining",
-      "http2 goaway graceful drain"
-    ],
-    companionTerms: ["graceful-shutdown-connection-draining", "pod-disruption-budget-autoscaling"],
-    relatedTerms: ["l7-load-balancing-health-checks", "blue-green-vs-rolling-update-risks", "kubernetes-requests-limits-oomkill", "mtls-service-mesh-identity"],
-    promptRule: "Pair a 10–15 s PreStop propagation sleep with PID-1 SIGTERM handling, GOAWAY/Connection-close keep-alive draining, and terminationGracePeriodSeconds exceeding PreStop plus max request duration.",
-    promptAvoid: "closing listeners immediately on SIGTERM, shell-wrapped PID-1 entrypoints and grace periods shorter than PreStop plus request timeout.",
-    demoConfig: {
-      archetype: "dag-pipeline-flow",
-      caption: "Tracing pod shutdown during a rolling deploy at 1,000 req/s. Because EndpointSlice updates lag SIGTERM, skipping the PreStop sleep drops requests even if your app handles SIGTERM.",
-      nodes: [
-        { id: "ctrl", label: "K8s initiates termination", layer: "Control" },
-        { id: "ep", label: "EndpointSlice & LB deregister (5–10 s)", layer: "Network" },
-        { id: "prestop", label: "PreStop sleep (15 s)", layer: "Lifecycle" },
-        { id: "drain", label: "SIGTERM → GOAWAY & drain in-flight", layer: "App" },
-        { id: "exit", label: "Clean exit (0 dropped)", layer: "Result" }
-      ],
-      edges: [
-        { from: "ctrl", to: "ep" },
-        { from: "ctrl", to: "prestop" },
-        { from: "ep", to: "drain" },
-        { from: "prestop", to: "drain" },
-        { from: "drain", to: "exit" }
-      ],
-      scenarios: [
-        {
-          id: "no-prestop",
-          label: "SIGTERM closes listener immediately (no PreStop)",
-          nodeStates: { ctrl: "healthy", ep: "degraded", prestop: "skipped", drain: "failed", exit: "failed" },
-          summaryMetric: { label: "Dropped requests per pod rollout", value: "340 HTTP 502 errors (7 s propagation race)" },
-          explanation: "The server closed its socket immediately on SIGTERM while kube-proxy and ALB were still routing new requests for 7 seconds."
-        },
-        {
-          id: "shell-pid1",
-          label: "Shell PID 1 swallows SIGTERM → SIGKILL at 30 s",
-          nodeStates: { ctrl: "healthy", ep: "healthy", prestop: "skipped", drain: "failed", exit: "failed" },
-          summaryMetric: { label: "Dropped requests per pod rollout", value: "48 abruptly reset mid-request on SIGKILL" },
-          explanation: "Because /bin/sh did not forward SIGTERM, the app never drained or sent GOAWAY and was hard-killed at the grace deadline."
-        },
-        {
-          id: "full-drain",
-          label: "15 s PreStop + PID 1 SIGTERM drain + 60 s grace",
-          nodeStates: { ctrl: "healthy", ep: "healthy", prestop: "healthy", drain: "healthy", exit: "healthy" },
-          summaryMetric: { label: "Dropped requests per pod rollout", value: "0 errors across 100% of rolling deploys" },
-          explanation: "Pod serves late packets during the 15 s PreStop window until LB deregistration finishes, then drains all in-flight calls and exits cleanly."
-        }
       ]
     }
   },
@@ -3596,7 +3513,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "cold green fleet spiked latency on cutover",
       "database connections doubled during blue green deploy"
     ],
-    companionTerms: ["canary-blue-green-rollout", "connection-draining-zero-downtime-deploy"],
+    companionTerms: ["canary-blue-green-rollout", "graceful-shutdown-connection-draining"],
     relatedTerms: ["zero-downtime-schema-migration", "pod-disruption-budget-autoscaling", "immutable-infrastructure-declarative-iac", "blue-green-wap-deploy"],
     promptRule: "Keep schemas and caches N−1 compatible across every deploy, set maxUnavailable: 0 on rolling updates, and pre-warm green stacks plus DB connection headroom before blue-green cutovers.",
     promptAvoid: "unversioned cache format breaks, cold 100% green cutovers and destructive migrations tied to a single release.",
@@ -4297,7 +4214,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "dual secret overlap rotation pattern"
     ],
     companionTerms: ["zero-trust-least-privilege", "mtls-service-mesh-identity"],
-    relatedTerms: ["secret-rotation-workload-identity", "immutable-infrastructure-declarative-iac", "audit-trail-access-logging", "least-privilege-data-access"],
+    relatedTerms: ["service-account-oidc-workload-identity", "immutable-infrastructure-declarative-iac", "audit-trail-access-logging", "least-privilege-data-access"],
     promptRule: "Prefer OIDC workload federation and short-lived dynamic credentials over static keys, and automate dual-version rotation with overlap windows and reload-on-auth-error.",
     promptAvoid: "single-slot password rotation without overlap, static cloud keys in CI/images and shared credentials across services.",
     demoConfig: {

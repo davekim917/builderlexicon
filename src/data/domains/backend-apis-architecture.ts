@@ -122,7 +122,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "keep the database and the queue in sync"
     ],
     companionTerms: ["api-idempotency-keys", "cqrs-read-write-separation"],
-    relatedTerms: ["outbox-pattern", "dual-write-inconsistency", "change-data-capture", "exactly-once-semantics", "dead-letter-queue"],
+    relatedTerms: ["outbox-pattern", "change-data-capture", "exactly-once-semantics", "dead-letter-queue"],
     promptRule: "Insert outbox rows in the same transaction as the business write, publish them from a separate relay at least once, and dedupe consumers on event id.",
     promptAvoid: "publishing to a broker from the request path, before or after commit.",
     demoConfig: {
@@ -395,7 +395,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "rate limiter in redis"
     ],
     companionTerms: ["exponential-backoff-jitter", "load-shedding-admission-control"],
-    relatedTerms: ["api-rate-limit-backoff", "multi-tenant-isolation-modeling", "provider-fallback-circuit-breaker"],
+    relatedTerms: ["multi-tenant-isolation-modeling", "provider-fallback-circuit-breaker", "concurrency-pools-rate-limits"],
     promptRule: "Enforce per-principal token-bucket or GCRA limits atomically in a shared store and reject with 429 plus Retry-After.",
     promptAvoid: "fixed-window counters, per-node local limits behind a load balancer and non-atomic counters.",
     demoConfig: {
@@ -419,44 +419,23 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   {
     slug: "exponential-backoff-jitter",
     term: "Exponential Backoff & Full Jitter",
-    aka: ["capped exponential backoff", "decorrelated jitter", "retry budget", "jittered retries", "retry amplification"],
+    aka: ["exponential backoff with jitter", "retry with jitter", "429 backoff", "API rate-limit backoff", "Retry-After handling", "capped exponential backoff", "retry budget", "retry amplification"],
     domain: "backend-apis-architecture",
     short: "Spread retries with randomized, capped exponential delays, and cap retry volume so a recovering service is not flattened.",
-    definition: "Capped exponential backoff waits base × 2^attempt between retries up to a maximum, and full jitter replaces that wait with a uniform random value between zero and the cap, so clients that failed together do not retry together. Without jitter, a fleet that errors at the same instant retries in synchronized waves that hit the recovering service at the same moments and prolong the outage. Backoff controls timing but not volume: retries at several layers multiply, so a three-layer stack that makes up to three attempts per layer can send 27 calls to the bottom service for one user request. Retry budgets, which cap retries at a small fraction of recent successful calls, and retrying only idempotent, transient failures bound that amplification.",
+    definition: "Capped exponential backoff waits base × 2^attempt between retries up to a maximum, and full jitter replaces that wait with a uniform random value between zero and the computed wait. Without jitter, clients that failed together retry together, and the synchronized waves prolong the outage or the throttling. Backoff controls timing, not volume: retries at several layers multiply, so three layers making up to three attempts each can send 27 calls to the bottom service for one user request. Bound the volume with a retry budget, a single retrying layer and, for rate-limited APIs, one client-side limiter shared by every worker on the key.",
     voiceLineage: {
       primaryVoice: "Marc Brooker · Retries & Jitter",
       voiceId: "leach-brooker",
       traditionNote: "Draws on the distributed-systems view that retries multiply load at exactly the moments a system is weakest, so both their timing and their volume need explicit limits."
     },
-    typicalValues: [
-      "Base delay 50–200 ms, cap 10–30 s, 3–5 attempts on interactive paths.",
-      "Retry budget of roughly 10% of recent successful requests per client.",
-      "Retry on timeouts, connection errors, 429 and 503; never on 4xx validation errors."
-    ],
-    implementationNotes: [
-      "Use full jitter: sleep = random(0, min(cap, base × 2^attempt)).",
-      "Retry at one layer, usually the outermost caller that knows the operation is idempotent, and fail fast below it.",
-      "Honor a server's Retry-After header instead of the computed delay when it is present.",
-      "Send an idempotency key with every retried mutation so it cannot apply twice."
-    ],
-    antiPatterns: [
-      "Immediate retries in a tight loop, turning a brief blip into self-inflicted overload.",
-      "Exponential backoff without jitter, so synchronized clients retry in waves.",
-      "Retries in the SDK, the service and the gateway at once, multiplying load on the failing dependency.",
-      "Retrying non-idempotent POSTs with no idempotency key."
-    ],
-    triggerPhrases: [
-      "retry storm after an outage",
-      "service can't recover after a restart",
-      "how many times should we retry",
-      "add retries to the http client",
-      "thundering herd of retries",
-      "requests amplified across services"
-    ],
+    typicalValues: ["Interactive paths: base 50–200 ms, cap 10–30 s, 3–5 attempts", "Background jobs against a throttled API: base 0.5–1 s, cap 30–60 s, 5–8 attempts, then park the request in a retry queue or fail the task", "Retry timeouts, connection errors, 429, 502, 503 and 504; fail fast on 400, 401, 403 and 404", "Retry budget of roughly 10% of recent successful requests per client; shared token bucket at 70–80% of the documented API quota"],
+    implementationNotes: ["Use full jitter: sleep = random(0, min(cap, base × 2^attempt)). When the server sends Retry-After, honor it instead of the computed delay.", "Retry at one layer, usually the outermost caller that knows the operation is idempotent, and fail fast below it.", "Share one rate limiter across every worker that uses the same API key, not one per thread.", "Send an idempotency key with every retried mutation so it cannot apply twice.", "Track attempts and throttle rate per endpoint, and alert when retries exceed a few percent of calls."],
+    antiPatterns: ["Immediate or fixed-interval retry loops, such as `sleep(1)` inside `while True`, which turn a blip into overload or get the API key banned.", "Exponential backoff without jitter, so 200 workers all retry at exactly 1, 2, 4 and 8 seconds.", "Retries in the SDK, the service and the gateway at once, multiplying load on the failing dependency.", "Each of 32 parallel workers enforcing the full quota on its own, multiplying the real request rate by 32.", "Retrying non-idempotent POSTs with no idempotency key, or 400 and 401 responses that will never succeed."],
+    triggerPhrases: ["retry storm after an outage", "service can't recover after a restart", "how many times should we retry", "add retries to the http client", "thundering herd of retries", "api returns 429 too many requests", "retry loop got our api key banned", "extract job keeps hitting the rate limit"],
     companionTerms: ["api-idempotency-keys", "load-shedding-admission-control"],
-    relatedTerms: ["api-rate-limit-backoff", "token-bucket-rate-limiting", "provider-fallback-circuit-breaker", "cascade-failure-bulkhead"],
-    promptRule: "Retry only transient failures of idempotent operations, with capped exponential backoff and full jitter, at a single layer and within a retry budget.",
-    promptAvoid: "tight retry loops, unjittered backoff and retries stacked at every layer.",
+    relatedTerms: ["token-bucket-rate-limiting", "provider-fallback-circuit-breaker", "cascade-failure-bulkhead", "checkpoint-restartability"],
+    promptRule: "Retry only transient failures of idempotent calls, at one layer, with capped backoff, full jitter and a retry budget; honor Retry-After and share one rate limiter per API key.",
+    promptAvoid: "tight or fixed-interval retry loops, unjittered backoff and retries stacked at every layer",
     demoConfig: {
       archetype: "matrix-grid-explorer",
       caption: "1,000 clients hit a 5 s dependency outage at the same instant; the dependency handles 500 calls per 100 ms. Illustrative load and recovery under five retry policies.",
@@ -1261,81 +1240,61 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   {
     slug: "graceful-shutdown-connection-draining",
     term: "Graceful Shutdown & Connection Draining",
-    aka: ["graceful shutdown", "connection draining", "SIGTERM handling", "preStop hook", "zero-downtime deploys"],
+    aka: ["graceful shutdown", "connection draining", "SIGTERM handling", "preStop hook", "zero-downtime deploys", "ALB deregistration delay", "EndpointSlice propagation race"],
     domain: "backend-apis-architecture",
-    short: "On SIGTERM, stop taking new work, finish in-flight requests and jobs, then close connections and exit.",
-    definition: "During a deploy or scale-down, the orchestrator sends SIGTERM, waits a grace period and then kills the process, while load balancers and service discovery take several seconds to stop routing to it. A graceful shutdown first fails readiness and keeps serving while routing converges, then stops accepting new connections, lets in-flight requests and jobs finish within a deadline, and finally closes database pools and exits. Background workers must stop claiming new jobs and either finish or release the current one so it is retried elsewhere. Skipping any step shows up as a burst of 502s, reset connections or half-processed jobs on every deploy.",
+    short: "Keep serving until routing stops, then finish in-flight requests and jobs, close connections and exit.",
+    definition: "During a deploy or scale-down, the orchestrator terminates a pod while load balancers and service discovery deregister it in parallel, so new requests can keep arriving for 5–20 seconds. A graceful shutdown fails readiness and keeps serving through a preStop delay, then on SIGTERM stops accepting connections, finishes in-flight work within a deadline, closes database pools and exits before the grace period ends in SIGKILL. Background workers must stop claiming new jobs and either finish the current one or release it so it is retried elsewhere. Skipping a step shows up as 502s, reset connections or half-processed jobs on every deploy.",
     voiceLineage: {
       primaryVoice: "Brandur Leach · Graceful Restarts",
       voiceId: "leach-brooker",
       traditionNote: "Fits the operational view that deploys happen many times a day, so every process must treat termination as a routine, orderly event rather than a crash."
     },
-    typicalValues: [
-      "Kubernetes default terminationGracePeriodSeconds is 30 s; set it above the preStop delay plus the longest request.",
-      "preStop delay of 5–15 s so endpoints and load balancers deregister the pod before it stops accepting.",
-      "An in-flight drain deadline shorter than the grace period, with a hard exit after it."
-    ],
-    implementationNotes: [
-      "Handle SIGTERM explicitly and make sure the app, not a shell wrapper, receives it as PID 1.",
-      "Flip readiness to failing first, keep serving through the preStop delay, then call the server's graceful close.",
-      "During drain, close idle keep-alive connections and tell long-lived WebSocket or streaming clients to reconnect.",
-      "For queue workers, stop polling, then finish or release the current job and commit offsets before exit."
-    ],
-    antiPatterns: [
-      "Exiting immediately on SIGTERM, cutting off in-flight requests mid-response.",
-      "Closing the listener before the load balancer stops routing, causing connection-refused errors.",
-      "A shell entrypoint that swallows SIGTERM, so the app is SIGKILLed when the grace period ends.",
-      "A grace period shorter than the longest request or job, guaranteeing truncated work."
-    ],
-    triggerPhrases: [
-      "502 errors during every deploy",
-      "requests fail when pods restart",
-      "handle sigterm in node",
-      "jobs lost during a deploy",
-      "rolling deploy drops connections",
-      "kubernetes pod shutdown errors"
-    ],
+    typicalValues: ["preStop delay of 10–15 s, to cover EndpointSlice, kube-proxy, Envoy and ALB deregistration.", "terminationGracePeriodSeconds: preStop delay + longest request + about 10 s buffer, commonly 45–60 s. The Kubernetes default is 30 s.", "An in-flight drain deadline that ends before the grace period does, with a hard exit after it."],
+    implementationNotes: ["Fail readiness first and keep serving through a preStop sleep, then call the server's graceful close on SIGTERM.", "Make sure the app itself receives SIGTERM as PID 1: use the exec form of Dockerfile CMD, not a shell wrapper.", "During drain, send Connection: close or HTTP/2 GOAWAY, close idle keep-alive connections, and tell WebSocket, gRPC and streaming clients to reconnect.", "For queue workers, stop polling, finish or release the current job, and commit offsets only for finished work before exit.", "Test with steady load (for example 100 req/s) across a rolling deploy and require zero 502s, 503s and connection resets."],
+    antiPatterns: ["Closing the listener the moment SIGTERM arrives with no preStop delay, so requests still being routed to the pod are refused.", "Exiting immediately on SIGTERM, cutting off in-flight requests mid-response.", "A shell entrypoint (`CMD node server.js`) that swallows SIGTERM, so the app is SIGKILLed when the grace period ends.", "A grace period shorter than preStop plus the longest request or job, such as 30 s with a 20 s preStop and 25 s requests.", "Forgetting long-lived WebSocket or gRPC streams, which stay pinned to the draining pod until it is killed."],
+    triggerPhrases: ["502 errors during every deploy", "requests fail when pods restart", "handle sigterm in node", "jobs lost during a deploy", "rolling deploy drops connections", "pid 1 swallows sigterm in docker", "traffic still sent to terminating pod", "prestop hook sleep kubernetes"],
     companionTerms: ["http-db-connection-pooling", "load-shedding-admission-control"],
     relatedTerms: ["zero-downtime-schema-migration", "checkpoint-restartability", "dead-letter-queue", "api-idempotency-keys"],
-    promptRule: "On SIGTERM fail readiness, keep serving until routing drains, finish in-flight work under a deadline, then close pools and exit.",
-    promptAvoid: "exiting immediately on SIGTERM or closing the listener before the pod is deregistered.",
+    promptRule: "Fail readiness, keep serving through a 10–15 s preStop delay, then on SIGTERM finish in-flight requests and jobs, close pools and exit. Set the grace period above preStop plus the longest request or job.",
+    promptAvoid: "closing the listener on SIGTERM without a preStop delay, or shell-wrapped entrypoints.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "One pod leaving during a rolling deploy. Each missing shutdown step shows up as a different kind of deploy-time error.",
+      caption: "Tracing pod shutdown during a rolling deploy at 1,000 req/s. Because EndpointSlice updates lag SIGTERM, skipping the PreStop sleep drops requests even if your app handles SIGTERM.",
       nodes: [
-        { id: "sigterm", label: "SIGTERM received", layer: "Orchestrator" },
-        { id: "ready", label: "readiness fails", layer: "Pod" },
-        { id: "lb", label: "load balancer deregisters pod", layer: "Edge", defaultLatencyMs: 5000 },
-        { id: "drain", label: "in-flight requests finish", layer: "Pod" },
-        { id: "close", label: "close DB pool and exit", layer: "Pod" }
+        { id: "ctrl", label: "K8s initiates termination", layer: "Control" },
+        { id: "ep", label: "EndpointSlice & LB deregister (5–10 s)", layer: "Network" },
+        { id: "prestop", label: "PreStop sleep (15 s)", layer: "Lifecycle" },
+        { id: "drain", label: "SIGTERM → GOAWAY & drain in-flight", layer: "App" },
+        { id: "exit", label: "Clean exit (0 dropped)", layer: "Result" }
       ],
       edges: [
-        { from: "sigterm", to: "ready" },
-        { from: "ready", to: "lb" },
-        { from: "lb", to: "drain" },
-        { from: "drain", to: "close" }
+        { from: "ctrl", to: "ep" },
+        { from: "ctrl", to: "prestop" },
+        { from: "ep", to: "drain" },
+        { from: "prestop", to: "drain" },
+        { from: "drain", to: "exit" }
       ],
       scenarios: [
         {
-          id: "immediate",
-          label: "Exit immediately on SIGTERM",
-          nodeStates: { sigterm: "healthy", ready: "skipped", lb: "degraded", drain: "failed", close: "skipped" },
-          summaryMetric: { label: "Errors per pod replaced", value: "about 140 (502s)" },
-          explanation: "The process dies with requests in flight, and the load balancer keeps sending traffic to a dead address for several seconds."
-        },
-        {
           id: "no-prestop",
-          label: "Graceful close, but no preStop delay",
-          nodeStates: { sigterm: "healthy", ready: "healthy", lb: "failed", drain: "healthy", close: "healthy" },
-          summaryMetric: { label: "Errors per pod replaced", value: "about 60 (connection refused)" },
-          explanation: "In-flight work finishes, but the listener closes before routing converges, so new requests hit a closed port."
+          label: "SIGTERM closes listener immediately (no PreStop)",
+          nodeStates: { ctrl: "healthy", ep: "degraded", prestop: "skipped", drain: "failed", exit: "failed" },
+          summaryMetric: { label: "Dropped requests per pod rollout", value: "340 HTTP 502 errors (7 s propagation race)" },
+          explanation: "The server closed its socket immediately on SIGTERM while kube-proxy and ALB were still routing new requests for 7 seconds."
         },
         {
-          id: "graceful",
-          label: "Readiness off, preStop delay, drain, exit",
-          nodeStates: { sigterm: "healthy", ready: "healthy", lb: "healthy", drain: "healthy", close: "healthy" },
-          summaryMetric: { label: "Errors per pod replaced", value: "0" },
-          explanation: "Traffic stops arriving before the listener closes, in-flight requests complete, and the pool closes cleanly."
+          id: "shell-pid1",
+          label: "Shell PID 1 swallows SIGTERM → SIGKILL at 30 s",
+          nodeStates: { ctrl: "healthy", ep: "healthy", prestop: "skipped", drain: "failed", exit: "failed" },
+          summaryMetric: { label: "Dropped requests per pod rollout", value: "48 abruptly reset mid-request on SIGKILL" },
+          explanation: "Because /bin/sh did not forward SIGTERM, the app never drained or sent GOAWAY and was hard-killed at the grace deadline."
+        },
+        {
+          id: "full-drain",
+          label: "15 s PreStop + PID 1 SIGTERM drain + 60 s grace",
+          nodeStates: { ctrl: "healthy", ep: "healthy", prestop: "healthy", drain: "healthy", exit: "healthy" },
+          summaryMetric: { label: "Dropped requests per pod rollout", value: "0 errors across 100% of rolling deploys" },
+          explanation: "Pod serves late packets during the 15 s PreStop window until LB deregistration finishes, then drains all in-flight calls and exits cleanly."
         }
       ]
     }
@@ -1619,7 +1578,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "distributed transaction without two phase commit"
     ],
     companionTerms: ["two-phase-commit-vs-outbox", "idempotent-consumer-inbox-pattern"],
-    relatedTerms: ["transactional-outbox-relay", "api-idempotency-keys", "cqrs-read-write-separation", "dual-write-inconsistency"],
+    relatedTerms: ["transactional-outbox-relay", "api-idempotency-keys", "cqrs-read-write-separation", "outbox-pattern"],
     promptRule: "Model cross-service workflows as sagas with idempotent steps and compensations, explicit pending states, and an orchestrator once the flow spans more than a few services.",
     promptAvoid: "distributed locks or 2PC across services, and compensations that assume nobody saw the intermediate state.",
     demoConfig: {
@@ -1677,7 +1636,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "do we need 2pc"
     ],
     companionTerms: ["transactional-outbox-relay", "saga-orchestration-vs-choreography"],
-    relatedTerms: ["outbox-pattern", "dual-write-inconsistency", "exactly-once-semantics", "idempotent-consumer-inbox-pattern", "raft-consensus-leader-election"],
+    relatedTerms: ["outbox-pattern", "exactly-once-semantics", "idempotent-consumer-inbox-pattern", "raft-consensus-leader-election"],
     promptRule: "Prefer a local transaction plus transactional outbox and idempotent consumers over 2PC; use 2PC only inside one trust domain and monitor in-doubt transactions.",
     promptAvoid: "2PC across team-owned services or vendor APIs, and assuming a commit plus publish is atomic.",
     demoConfig: {
@@ -2058,7 +2017,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "at least once delivery duplicates",
       "sqs message processed twice"
     ],
-    companionTerms: ["transactional-outbox-relay", "dead-letter-queue-poison-pill"],
+    companionTerms: ["transactional-outbox-relay", "dead-letter-queue"],
     relatedTerms: ["event-idempotency-uuid-dedup", "exactly-once-semantics", "webhook-deduplication-window", "api-idempotency-keys", "consumer-group-rebalancing"],
     promptRule: "Make consumers idempotent by inserting the producer's event id into an inbox table in the same transaction as the side effect, and ack only after commit.",
     promptAvoid: "dedupe on broker offsets, check-then-process caches and acking before the write commits.",
@@ -2848,90 +2807,6 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "dead-letter-queue-poison-pill",
-    term: "Dead-Letter Queues & Poison Messages",
-    aka: ["DLQ", "poison pill message", "maxReceiveCount", "redrive policy", "parking-lot queue"],
-    domain: "backend-apis-architecture",
-    short: "Move a message that keeps failing to a dead-letter queue after N attempts, so it stops blocking or burning workers.",
-    definition: "A poison message fails every time it is processed, because of malformed data, a bug or a missing dependency, so retrying it forever wastes worker capacity and, in ordered queues or partitions, blocks every message behind it. A dead-letter queue caps the damage: after a configured number of receives or retries, the broker or consumer moves the message to a separate queue along with its error context, and normal traffic continues. The DLQ is not a trash can; it needs an alarm on depth and age, a way to inspect messages, and a redrive path that replays them once the bug is fixed. Transient failures such as timeouts should be retried with backoff before a message is declared dead, while permanent ones such as validation errors can go straight to the DLQ.",
-    voiceLineage: {
-      primaryVoice: "Marc Brooker · Queue Reliability",
-      voiceId: "leach-brooker",
-      traditionNote: "Reflects the operator's view of queues as buffers that must never let one bad input consume unbounded capacity or hide failures from the people who can fix them."
-    },
-    typicalValues: [
-      "A maxReceiveCount or retry limit of 3–10 before dead-lettering.",
-      "Alarm when DLQ depth is above zero for critical flows, or when its oldest message passes an hour.",
-      "DLQ retention longer than the source queue's, for example 14 days against 4."
-    ],
-    implementationNotes: [
-      "Attach the error, a stack summary, the attempt count and the source queue to the dead-lettered message or a side table.",
-      "Classify errors: retry transient ones with backoff and dead-letter permanent ones immediately.",
-      "Build and rehearse a redrive tool that replays selected DLQ messages to the source queue at a controlled rate.",
-      "In ordered partitions, move the poison message aside so later messages for other keys can proceed."
-    ],
-    antiPatterns: [
-      "Infinite retries on a message that can never succeed, pinning a worker or blocking a partition.",
-      "A DLQ with no alarm, quietly collecting thousands of failed orders.",
-      "Redriving the whole DLQ at full speed before the bug is fixed, re-poisoning the main queue.",
-      "Catching every exception and acknowledging the message, so failures vanish without a trace."
-    ],
-    triggerPhrases: [
-      "one bad message is blocking the queue",
-      "consumer keeps crashing on the same message",
-      "set up a dead letter queue",
-      "sqs redrive policy",
-      "messages retried forever",
-      "poison message in kafka"
-    ],
-    companionTerms: ["idempotent-consumer-inbox-pattern", "visibility-timeout-heartbeat-leases"],
-    relatedTerms: ["dead-letter-queue", "poison-pill-quarantine", "exponential-backoff-jitter", "competing-consumers-work-stealing"],
-    promptRule: "Cap retries per message, dead-letter permanent failures with error context, alarm on DLQ depth and age, and keep a rate-limited redrive path.",
-    promptAvoid: "infinite retries, silent DLQs with no alarm, and swallowing exceptions by acknowledging failed messages.",
-    demoConfig: {
-      archetype: "dag-pipeline-flow",
-      caption: "A fulfillment consumer on a FIFO queue meets an order event with a malformed address. Without a DLQ it blocks the whole message group; with one it is parked, alarmed and replayed after the fix.",
-      nodes: [
-        { id: "producer", label: "order events producer", layer: "Producer" },
-        { id: "queue", label: "orders queue (FIFO groups)", layer: "Queue" },
-        { id: "consumer", label: "fulfillment consumer", layer: "Worker", defaultLatencyMs: 300 },
-        { id: "db", label: "fulfillment database", layer: "Postgres" },
-        { id: "dlq", label: "orders DLQ", layer: "Queue" },
-        { id: "redrive", label: "redrive after fix", layer: "Operations" }
-      ],
-      edges: [
-        { from: "producer", to: "queue" },
-        { from: "queue", to: "consumer" },
-        { from: "consumer", to: "db" },
-        { from: "consumer", to: "dlq" },
-        { from: "dlq", to: "redrive" }
-      ],
-      scenarios: [
-        {
-          id: "no-dlq",
-          label: "Unlimited retries, no DLQ",
-          nodeStates: { producer: "healthy", queue: "degraded", consumer: "failed", db: "skipped", dlq: "skipped", redrive: "skipped" },
-          summaryMetric: { label: "Orders stuck behind one bad message", value: "4,300 in its group after 2 hours" },
-          explanation: "The consumer throws on the bad address, the message reappears, and FIFO ordering keeps every later message in that group waiting behind it."
-        },
-        {
-          id: "dlq",
-          label: "Dead-letter after 5 receives",
-          nodeStates: { producer: "healthy", queue: "healthy", consumer: "healthy", db: "healthy", dlq: "degraded", redrive: "skipped" },
-          summaryMetric: { label: "Messages parked", value: "1 (alarm fired at depth 1)" },
-          explanation: "After five failed receives the message moves to the DLQ with its error, the group unblocks, and on-call is paged to look at one order."
-        },
-        {
-          id: "redrive",
-          label: "Bug fixed, message redriven",
-          nodeStates: { producer: "healthy", queue: "healthy", consumer: "healthy", db: "healthy", dlq: "healthy", redrive: "replaying" },
-          summaryMetric: { label: "Recovered", value: "1 of 1, processed on replay" },
-          explanation: "The address parser is fixed and deployed, and the redrive tool replays the parked message to the source queue at a low rate."
-        }
-      ]
-    }
-  },
-  {
     slug: "visibility-timeout-heartbeat-leases",
     term: "Visibility Timeouts, Leases & Heartbeats",
     aka: ["visibility timeout", "job lease", "heartbeat extension", "ack deadline", "locked_until"],
@@ -2968,7 +2843,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "ack deadline exceeded",
       "heartbeat for long running jobs"
     ],
-    companionTerms: ["dead-letter-queue-poison-pill", "advisory-locks-fencing-tokens"],
+    companionTerms: ["dead-letter-queue", "advisory-locks-fencing-tokens"],
     relatedTerms: ["competing-consumers-work-stealing", "async-job-202-accepted-polling", "graceful-shutdown-connection-draining", "idempotent-consumer-inbox-pattern"],
     promptRule: "Claim jobs with a short lease extended by heartbeats while progressing, enforce a maximum runtime, and keep handlers idempotent for lease lapses.",
     promptAvoid: "one fixed timeout for variable jobs, very long timeouts that hide crashed work, and unbounded heartbeats.",
@@ -3988,7 +3863,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "secure token storage in a mobile app"
     ],
     companionTerms: ["jwt-validation-revocation-pitfalls", "rbac-abac-rebac-authorization"],
-    relatedTerms: ["secret-rotation-workload-identity", "capability-based-ephemeral-tokens", "identity-stitching-anon-auth", "webhook-hmac-replay-protection"],
+    relatedTerms: ["service-account-oidc-workload-identity", "capability-based-ephemeral-tokens", "identity-stitching-anon-auth", "webhook-hmac-replay-protection"],
     promptRule: "Use the authorization code flow with PKCE (S256) for every client, exact redirect URI matching, short-lived access tokens and rotating refresh tokens with family revocation on reuse.",
     promptAvoid: "the implicit flow, long-lived unrotated refresh tokens, wildcard redirect URIs and tokens in localStorage.",
     demoConfig: {
@@ -4070,7 +3945,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "how long should access tokens last"
     ],
     companionTerms: ["oauth2-pkce-token-rotation", "rbac-abac-rebac-authorization"],
-    relatedTerms: ["secret-rotation-workload-identity", "webhook-hmac-replay-protection", "capability-based-ephemeral-tokens", "api-gateway-bff-aggregation"],
+    relatedTerms: ["service-account-oidc-workload-identity", "webhook-hmac-replay-protection", "capability-based-ephemeral-tokens", "api-gateway-bff-aggregation"],
     promptRule: "Validate every JWT with a pinned algorithm allowlist, JWKS signature check by kid, and iss, aud, exp and nbf claims; keep access tokens short-lived with a jti denylist for revocation.",
     promptAvoid: "trusting the alg header, skipping audience checks, long-lived access tokens and secrets in JWT payloads.",
     demoConfig: {
@@ -4224,7 +4099,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "validate urls before fetching"
     ],
     companionTerms: ["request-body-size-streaming-limits", "webhook-hmac-replay-protection"],
-    relatedTerms: ["sandbox-filesystem-network-egress", "indirect-prompt-injection-channel", "least-privilege-data-access", "secret-rotation-workload-identity"],
+    relatedTerms: ["sandbox-filesystem-network-egress", "prompt-injection-boundaries", "least-privilege-data-access", "service-account-oidc-workload-identity"],
     promptRule: "Fetch user-supplied URLs only after resolving and validating every IP, connect to the checked address, re-validate redirects, route through an egress proxy and require IMDSv2.",
     promptAvoid: "string blocklists, letting the HTTP client re-resolve or follow redirects freely, and fetchers with internal network access.",
     demoConfig: {

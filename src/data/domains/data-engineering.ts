@@ -599,57 +599,26 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "partition-pruning",
     term: "Partition Pruning",
-    aka: [
-      "partition elimination",
-      "predicate pushdown",
-      "block pruning",
-      "micro-partition pruning"
-    ],
+    aka: ["partition elimination", "predicate pushdown", "non-sargable predicate", "function on partition column", "implicit cast scan", "micro-partition pruning", "block pruning"],
     domain: "data-engineering",
-    short: "Filter directly on the partition column so the engine skips whole partitions — never wrap it in a function.",
-    definition: "Partition pruning lets a query engine skip reading entire storage partitions (e.g., old dates) when a WHERE clause filters directly on the partition column, cutting scan cost and runtime by 10–100×. Pruning only works when the filter is sargable: a bare comparison on the partition or cluster column that the planner can match against file metadata.",
+    short: "Filter on the bare partition or cluster column so engines skip partitions and files; never wrap it in a function or cast.",
+    definition: "Partition pruning lets a query engine skip whole storage partitions, such as old dates, when a WHERE clause filters directly on the partition column, often cutting scan cost and runtime by 10–100×. The engine compares the filter's literal with partition values and with min/max file statistics, so the predicate must be sargable: a bare column against a literal of the same type. Wrapping the column in a function, or comparing a STRING column with a number, can force the engine to evaluate every row, so it reads everything and filters afterward.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Storage & Serving",
       voiceId: "joe-reis",
       traditionNote: "Belongs to the storage and serving stage of the lifecycle, where physical layout decides how much data every query must read."
     },
-    typicalValues: [
-      "Filter: `WHERE event_date >= '2026-11-01'` (bare column)",
-      "Partitions ≥100 MB–1 GB each",
-      "Transform the literal, not the column"
-    ],
-    implementationNotes: [
-      "Never wrap the partition column in CAST, DATE_TRUNC, or CONVERT_TIMEZONE inside WHERE.",
-      "Transform the literal bound instead (compute the date range in the literal).",
-      "Partition by day/month only when partitions are large enough to avoid tiny-file overhead."
-    ],
-    antiPatterns: [
-      "Filtering with `DATE(event_ts) = '2026-12-01'`, disabling pruning.",
-      "Using `TO_CHAR(event_date, 'YYYY-MM') = '2026-12'` on BigQuery/Snowflake/Iceberg.",
-      "Partitioning a small table by day, producing thousands of tiny files that cost more to list than to scan."
-    ],
-    triggerPhrases: [
-      "slow query",
-      "query is slow",
-      "expensive query",
-      "cost",
-      "bigquery cost",
-      "snowflake credits",
-      "scan",
-      "partition",
-      "partitioned",
-      "date filter",
-      "optimize",
-      "performance",
-      "warehouse bill"
-    ],
+    typicalValues: ["Range form: `event_ts >= '2026-12-01' AND event_ts < '2026-12-02'` instead of `DATE(event_ts) = '2026-12-01'`", "Partitions or files scanned should be a small fraction of the total for selective filters; equal to the total means pruning failed", "Partition size: at least 100 MB–1 GB each", "Literal types match column types (string IDs compared with string literals)"],
+    implementationNotes: ["Keep CAST, DATE_TRUNC and CONVERT_TIMEZONE off the partition column in WHERE; compute the bound in the literal and use a half-open range.", "Check partitions or files scanned versus total in the query profile for every heavy scheduled query.", "Watch for implicit casts in joins and filters, such as a STRING `order_id` compared with an integer literal.", "Persist normalized columns (`email_lower`) at write time when case-insensitive lookups are common.", "Partition by day or month only when partitions are large enough to avoid tiny-file overhead."],
+    antiPatterns: ["`WHERE DATE(event_ts) = CURRENT_DATE - 1` on a table partitioned by event_ts.", "Filtering a month with `TO_CHAR(event_date, 'YYYY-MM') = '2026-12'` or `CAST(order_date AS STRING) LIKE '2026-12%'`.", "Comparing a STRING `order_id` column with the number 12345, forcing a per-row cast.", "Filtering a view whose definition already wraps the partition column in a function.", "Partitioning a small table by day, producing thousands of tiny files that cost more to list than to scan."],
+    triggerPhrases: ["query is slow", "bigquery cost", "snowflake credits", "query scans the whole table despite a date filter", "partition pruning not working", "bytes scanned too high", "where date(timestamp) is slow", "full table scan on a partitioned table"],
     companionTerms: [
       "incremental-materialization",
       "backfill"
     ],
     relatedTerms: ["late-arriving-data", "idempotency", "over-partitioning-cardinality"],
-    promptRule: "Filter on the bare partition column and transform the literal bound so the engine can prune.",
-    promptAvoid: "wrapping partition columns in DATE()/DATE_TRUNC()/TO_CHAR() in WHERE.",
+    promptRule: "Filter partition and cluster columns with raw-column ranges and type-matched literals. Transform the literal bound, not the column, so the engine can prune.",
+    promptAvoid: "functions or casts such as DATE(), DATE_TRUNC() or TO_CHAR() around partition, cluster or join key columns in WHERE clauses.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
       caption: "Filtering on the raw partition column lets the engine skip irrelevant micro-partitions; wrapping it in a function forces a full scan.",
@@ -1585,44 +1554,23 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "dead-letter-queue",
     term: "Dead-Letter Queue (DLQ)",
-    aka: ["DLQ", "poison message queue", "error topic", "quarantine queue"],
+    aka: ["DLQ", "poison message queue", "poison pill message", "maxReceiveCount", "redrive policy", "parking-lot queue", "error topic", "quarantine queue"],
     domain: "data-engineering",
-    short: "A side queue that holds records a consumer cannot process, so one bad message neither halts nor silently vanishes.",
-    definition: "A dead-letter queue receives records that fail parsing, validation or delivery after bounded retries, together with the error and source position. It keeps a single poison message from blocking a partition while still accounting for every record, unlike skip-and-log handling that drops data silently. A DLQ is only useful with an alert on its depth and a tested replay path back into the main flow once the cause is fixed.",
+    short: "A side queue for messages a consumer cannot process, so one bad record neither blocks the rest nor silently vanishes.",
+    definition: "A poison message fails every time it is processed, because of malformed data, a bug or a missing dependency; retrying it forever wastes workers and, in ordered queues or partitions, blocks everything behind it. A dead-letter queue takes such records out of the main flow, after bounded retries or at once for permanent errors, together with the error and source position. Every record stays accounted for, unlike skip-and-log handling that drops data silently. A DLQ is only useful with an alert on its depth and age and a tested replay path back into the main flow once the cause is fixed.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Ingestion Reliability",
       voiceId: "joe-reis",
       traditionNote: "Belongs to the ingestion-reliability practice of the lifecycle model, which assumes malformed input is inevitable and designs for quarantine, visibility and replay instead of crash or silent loss."
     },
-    typicalValues: [
-      "Bounded retries with backoff (commonly 3–5 attempts) before routing to the DLQ",
-      "Alert on any non-zero DLQ depth for financial data; on a rate threshold for high-volume telemetry",
-      "Kafka Connect: `errors.tolerance=all`, `errors.deadletterqueue.topic.name`, `errors.deadletterqueue.context.headers.enable=true`"
-    ],
-    implementationNotes: [
-      "Wrap parse and validate steps so failures are caught per record and written to the DLQ with error message, source topic, partition and offset.",
-      "Distinguish retryable errors (timeouts, throttling) from poison records (bad schema); retry the first, dead-letter the second.",
-      "Alert on DLQ depth and age, and track the DLQ rate as a data quality metric.",
-      "Build a replay job that re-reads DLQ records through the fixed parser into the main sink, idempotently."
-    ],
-    antiPatterns: [
-      "Letting one malformed record crash the consumer, which restarts on the same offset forever.",
-      "`try/except: pass` that logs and skips bad records with no count or quarantine.",
-      "A DLQ nobody monitors, discovered months later holding thousands of orders.",
-      "Replaying DLQ records with plain inserts, duplicating rows already loaded."
-    ],
-    triggerPhrases: [
-      "consumer stuck on bad message",
-      "poison pill message kafka",
-      "malformed records crash the pipeline",
-      "where do failed records go",
-      "silently dropping bad events",
-      "kafka connect error handling"
-    ],
+    typicalValues: ["Retry limit or `maxReceiveCount` of 3–10 with backoff, commonly 3–5, before dead-lettering", "Alert on any non-zero depth for critical flows such as orders or financial data, or when the oldest message passes an hour; use a rate threshold for high-volume telemetry", "DLQ retention longer than the source queue's, for example 14 days against 4", "Kafka Connect: `errors.tolerance=all`, `errors.deadletterqueue.topic.name`, `errors.deadletterqueue.context.headers.enable=true`"],
+    implementationNotes: ["Catch parse, validation and delivery failures per record, and store the error, a stack summary, the attempt count and the source queue or topic, partition and offset with the message.", "Classify errors: retry transient ones (timeouts, throttling) with backoff, and dead-letter permanent ones (bad schema, failed validation) immediately.", "In ordered partitions, move the poison message aside so later messages for other keys can proceed.", "Track the DLQ rate as a data quality metric, alongside the depth and age alerts.", "Build and rehearse a replay path that re-reads selected DLQ records through the fixed consumer, idempotently and at a controlled rate."],
+    antiPatterns: ["Endlessly retrying a message that can never succeed, or letting it crash a consumer that restarts on the same offset.", "`try/except: pass`, or catching every exception and acknowledging the message, so failures vanish with no count or quarantine.", "A DLQ nobody monitors, discovered months later holding thousands of orders.", "Redriving the whole DLQ at full speed before the bug is fixed, re-poisoning the main queue.", "Replaying DLQ records with plain inserts, duplicating rows already loaded."],
+    triggerPhrases: ["one bad message is blocking the queue", "consumer keeps crashing on the same message", "poison pill message kafka", "malformed records crash the pipeline", "where do failed records go", "silently dropping bad events", "sqs redrive policy", "kafka connect error handling"],
     companionTerms: ["exactly-once-semantics", "data-contract", "idempotency"],
     relatedTerms: ["backpressure", "freshness-sla", "write-ahead-log", "model-contracts-enforced"],
-    promptRule: "Route records that fail after bounded retries to a DLQ with error context, alert on its depth and replay them idempotently after the fix.",
-    promptAvoid: "crash-looping on poison messages or silently skipping bad records.",
+    promptRule: "Dead-letter records that exhaust bounded retries or fail permanently, with error context; alert on DLQ depth and age, and replay idempotently at a controlled rate after the fix.",
+    promptAvoid: "infinite retries, crash-looping on poison messages, unmonitored DLQs and silently skipping or acknowledging failures.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "312 of 104,000 orders carry a new currency format the parser rejects; compare crash-looping, silent skipping, quarantine and replay.",
@@ -3013,45 +2961,23 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "outbox-pattern",
     term: "Transactional Outbox Pattern",
-    aka: ["outbox table", "transactional outbox", "dual-write problem", "outbox relay"],
+    aka: ["transactional outbox", "outbox table", "outbox relay", "dual-write problem", "dual write", "write to DB and Kafka", "non-atomic publish"],
     domain: "data-engineering",
     short: "Write the business row and its event in one database transaction, then relay the event to the broker afterward.",
-    definition: "The outbox pattern avoids the dual-write problem, where a service commits to its database and separately publishes to a broker, and a crash between the two leaves them disagreeing. Instead the service inserts the event into an outbox table in the same local transaction as the business change, and a relay, often log-based CDC such as Debezium, publishes outbox rows to the broker. Delivery becomes at-least-once and in commit order, so consumers must still deduplicate on the event id.",
+    definition: "The outbox pattern avoids the dual-write problem, where one handler writes to a database and a broker with no transaction spanning both, and a crash, broker timeout or rollback between the two leaves them silently out of sync. Instead the service inserts the event into an outbox table in the same local transaction as the business change, and a relay, often log-based CDC such as Debezium, publishes outbox rows to the broker. A log-based relay publishes in commit order, but delivery is at-least-once, so consumers must still deduplicate on the event id.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Distributed Systems",
       voiceId: "martin-kleppmann",
       traditionNote: "Follows the distributed-systems principle of deriving downstream state from one durable log instead of coordinating two writes, so the database commit is the single atomic source of truth."
     },
-    typicalValues: [
-      "Outbox columns: `event_id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `created_at`",
-      "Broker message key = `aggregate_id`, so all events for one entity stay ordered within a partition",
-      "With a log-based relay, outbox rows can be deleted right after insert; with a polling relay, prune published rows on a schedule"
-    ],
-    implementationNotes: [
-      "In one transaction: `INSERT INTO orders ...; INSERT INTO outbox (event_id, aggregate_id, event_type, payload) VALUES (...); COMMIT;`.",
-      "Relay with log-based CDC (Debezium's outbox event router) rather than a polling query, to preserve commit order and avoid missed rows.",
-      "Key broker messages by aggregate id and carry the event id for consumer dedupe.",
-      "Make consumers idempotent by recording processed `event_id`s or upserting by key with a version check.",
-      "Version the payload schema in a registry and treat the outbox shape as a data contract."
-    ],
-    antiPatterns: [
-      "Publishing to Kafka in the request handler after the database commit, losing the event whenever the process dies in between.",
-      "Publishing before committing, so consumers act on orders that later roll back.",
-      "Polling the outbox with `WHERE created_at > :last`, missing rows from transactions that commit out of timestamp order.",
-      "Consumers that assume exactly-once delivery from the relay and double-apply redelivered events."
-    ],
-    triggerPhrases: [
-      "publish event after saving to database",
-      "kafka and postgres out of sync",
-      "events lost when service crashes",
-      "dual write problem",
-      "reliably emit domain events",
-      "order saved but event never sent"
-    ],
+    typicalValues: ["Outbox columns: `event_id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `created_at`; version the payload schema in a registry as a data contract", "Broker message key = `aggregate_id`, so all events for one entity stay ordered within a partition", "Relay or CDC lag is usually sub-second to a few seconds", "With a log-based relay, outbox rows can be deleted right after insert; with a polling relay, prune published rows on a schedule"],
+    implementationNotes: ["In one transaction: `INSERT INTO orders ...; INSERT INTO outbox (event_id, aggregate_id, event_type, payload) VALUES (...); COMMIT;`.", "Relay with log-based CDC (Debezium's outbox event router) rather than a polling query, to preserve commit order and avoid missed rows.", "The alternative to an outbox table is direct CDC from the database log: the database stays the source of truth and events are derived from it.", "Make consumers idempotent by recording processed `event_id`s or upserting by key with a version check.", "Reconcile counts or checksums between the database and downstream consumers on a schedule to detect drift."],
+    antiPatterns: ["`db.commit(); kafka.send(event)` in a request handler, losing the event whenever the process dies between the calls.", "Publishing before committing, so consumers act on orders that later roll back.", "Polling the outbox with `WHERE created_at > :last`, missing rows from transactions that commit out of timestamp order.", "Wrapping both writes in try/except and logging failures with no repair path, or counting on two-phase commit with a broker that does not support it.", "Consumers that assume exactly-once delivery from the relay and double-apply redelivered events."],
+    triggerPhrases: ["publish event after saving to database", "write to postgres and kafka in the same request", "kafka and postgres out of sync", "events lost when service crashes", "order saved but event never sent", "consumer saw an order that was rolled back", "dual write problem", "reliably emit domain events"],
     companionTerms: ["change-data-capture", "exactly-once-semantics", "idempotency"],
     relatedTerms: ["append-only-event-log", "write-ahead-log", "cdc-log-vs-query-polling", "dead-letter-queue", "data-contract"],
-    promptRule: "Insert the event into an outbox table in the same transaction as the state change, and relay it to the broker via CDC.",
-    promptAvoid: "dual writes to the database and the broker from application code.",
+    promptRule: "Insert the event into an outbox table in the same transaction as the state change, relay it to the broker via CDC, and keep consumers idempotent on the event id.",
+    promptAvoid: "commit-then-send or send-then-commit dual writes from application code",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "Crash the order service mid-request and compare dual writes, publish-before-commit and the outbox: only the outbox keeps the database and topic in agreement.",
@@ -3258,7 +3184,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "how to paginate a rest api in a pipeline",
       "next page token"
     ],
-    companionTerms: ["high-watermark-incremental", "idempotency", "api-rate-limit-backoff"],
+    companionTerms: ["high-watermark-incremental", "idempotency", "exponential-backoff-jitter"],
     relatedTerms: ["checkpoint-restartability", "change-data-capture", "cdc-log-vs-query-polling", "upsert-merge-semantics"],
     promptRule: "Paginate extracts with the provider cursor or a unique (updated_at, id) keyset, and checkpoint the cursor after each committed page.",
     promptAvoid: "OFFSET or page-number loops over data that changes during the extract.",
@@ -3300,77 +3226,6 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           summaryMetric: { label: "Rows off vs source", value: "0 skipped, 0 duplicated" },
           explanation: "Each request asks for rows after the last unique key, so writes elsewhere cannot move the boundary; new rows arrive in the next incremental run."
         }
-      ]
-    }
-  },
-  {
-    slug: "api-rate-limit-backoff",
-    term: "Exponential Backoff with Jitter",
-    aka: ["retry with jitter", "429 backoff", "full jitter", "Retry-After handling"],
-    domain: "data-engineering",
-    short: "Retry 429s and 5xx with randomized, growing waits so workers spread out instead of stampeding a throttled API.",
-    definition: "When a SaaS API throttles with HTTP 429 or fails with a 5xx, every retry adds load to a system that is already saturated. Exponential backoff doubles the wait after each failure up to a cap, and jitter randomizes each wait so hundreds of workers stop retrying in lockstep. Combined with honoring the Retry-After header and a shared client-side limiter below the published quota, it turns a throttling event into a short slowdown instead of a retry storm or a temporary key ban.",
-    voiceLineage: {
-      primaryVoice: "Joe Reis · Ingestion & Extraction",
-      voiceId: "joe-reis",
-      traditionNote: "Reflects the lifecycle stance that source systems are shared, rate-limited dependencies whose limits belong in the ingestion design rather than in an incident review."
-    },
-    typicalValues: [
-      "Full jitter: `sleep = random(0, min(cap, base * 2^attempt))`, base 0.5–1 s, cap 30–60 s",
-      "5–8 attempts before parking the request in a retry queue or failing the task",
-      "Shared token bucket at 70–80% of the documented quota",
-      "Always honor `Retry-After` when the provider sends it"
-    ],
-    implementationNotes: [
-      "Classify errors: retry 429, 502, 503, 504 and timeouts; fail fast on 400, 401, 403 and 404.",
-      "Apply full jitter so concurrent workers desynchronize instead of retrying on the same tick.",
-      "Share one rate limiter across every worker that uses the same API key, not one per thread.",
-      "Make each retried request idempotent (an idempotency key or a GET), so a retried POST cannot create duplicates.",
-      "Track attempts and throttle rate per endpoint, and alert when retries exceed a few percent of calls."
-    ],
-    antiPatterns: [
-      "A `while True: try/except: sleep(1)` loop that hammers a throttled endpoint every second.",
-      "Exponential backoff without jitter, so 200 workers all retry at exactly 1, 2, 4 and 8 seconds.",
-      "Retrying 400 or 401 responses that will never succeed.",
-      "Each of 32 parallel workers enforcing the full quota independently, multiplying the real request rate by 32."
-    ],
-    triggerPhrases: [
-      "api returns 429 too many requests",
-      "rate limited by the salesforce api",
-      "retry loop got our api key banned",
-      "how to retry failed api calls",
-      "thundering herd on retries",
-      "extract job keeps hitting the rate limit"
-    ],
-    companionTerms: ["cursor-vs-offset-pagination", "idempotency", "concurrency-pools-rate-limits"],
-    relatedTerms: ["checkpoint-restartability", "dead-letter-queue", "backpressure", "freshness-sla"],
-    promptRule: "Retry only retryable API errors with capped exponential backoff and full jitter, honor Retry-After, and share one rate limiter per API key.",
-    promptAvoid: "fixed-interval retry loops, unjittered backoff and per-thread quotas that multiply the real request rate.",
-    demoConfig: {
-      archetype: "curve-slider-sim",
-      caption: "Retries count against the quota: once the attempted rate (first tries plus retries) passes the API limit, throttled calls pile up faster than they clear.",
-      xLabel: "Attempted request rate incl. retries (req/s)",
-      yLabel: "Mean request latency (ms)",
-      xRange: [0, 100],
-      yRange: [0, 3000],
-      formulaId: "queue-saturation",
-      sliders: [
-        { id: "capacity", label: "API quota", min: 10, max: 100, step: 5, defaultValue: 50, unit: "req/s" },
-        { id: "serviceMs", label: "Server time per call", min: 50, max: 500, step: 50, defaultValue: 200, unit: "ms" },
-        { id: "inputRate", label: "Attempted rate (incl. retries)", min: 0, max: 100, step: 1, defaultValue: 30, unit: "req/s" },
-        { id: "sloMs", label: "Per-call latency budget", min: 200, max: 3000, step: 100, defaultValue: 1000, unit: "ms" }
-      ],
-      presets: [
-        { label: "Backoff + jitter (60% of quota)", values: { capacity: 50, serviceMs: 200, inputRate: 30, sloMs: 1000 } },
-        { label: "Shared limiter at 80% of quota", values: { capacity: 50, serviceMs: 200, inputRate: 40, sloMs: 1000 } },
-        { label: "Tight retry loop (retries double the rate)", values: { capacity: 50, serviceMs: 200, inputRate: 75, sloMs: 1000 } },
-        { label: "32 workers × full quota each", values: { capacity: 50, serviceMs: 200, inputRate: 100, sloMs: 1000 } }
-      ],
-      readouts: [
-        { id: "utilization", label: "Quota utilization", unit: "%" },
-        { id: "latencyAtRate", label: "Latency at attempted rate", unit: "ms" },
-        { id: "maxRateAtSlo", label: "Max rate within budget", unit: "req/s" },
-        { id: "backlogGrowth", label: "Calls throttled (429)", unit: "req/s" }
       ]
     }
   },
@@ -3972,7 +3827,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "parquet min max statistics",
       "files scanned equals total files"
     ],
-    companionTerms: ["clustering-z-ordering", "partition-pruning", "predicate-pushdown-busting"],
+    companionTerms: ["clustering-z-ordering", "partition-pruning"],
     relatedTerms: ["liquid-clustering", "parquet-row-group-sizing", "columnar-vs-row-storage", "acid-table-formats"],
     promptRule: "Cluster or sort files on selective filter columns and filter them in their stored type so min/max statistics can skip files.",
     promptAvoid: "expecting file skipping on randomly ordered keys, string-typed dates or function-wrapped columns.",
@@ -4147,7 +4002,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "hive partition column stored as a string date"
     ],
     companionTerms: ["partition-pruning", "acid-table-formats", "over-partitioning-cardinality"],
-    relatedTerms: ["metadata-manifest-pruning", "predicate-pushdown-busting", "liquid-clustering", "dynamic-partition-pruning"],
+    relatedTerms: ["metadata-manifest-pruning", "liquid-clustering", "dynamic-partition-pruning"],
     promptRule: "Partition with transforms of real columns (days(event_ts), bucket(n, id)) and evolve the spec in place instead of adding derived partition columns.",
     promptAvoid: "string date partition columns that every query must remember to filter, or full rewrites to change granularity.",
     demoConfig: {
@@ -4749,90 +4604,6 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "predicate-pushdown-busting",
-    term: "Predicate Pushdown Busting",
-    aka: ["non-sargable predicate", "function on partition column", "pruning defeated", "implicit cast scan"],
-    domain: "data-engineering",
-    short: "Wrapping a partition or cluster column in a function or cast (DATE(ts), LOWER(col)) stops the engine from pruning files.",
-    definition: "Engines prune partitions and skip files by comparing a filter's literal directly against the column's partition values or min/max statistics. Writing `DATE(event_ts) = '2026-12-01'`, `LOWER(email) = ...` or comparing a STRING column with a number forces the engine to evaluate the expression on every row, so it reads everything and filters afterward. Rewrite filters as ranges on the raw column, store normalized values at write time, and match literal types to column types so the predicate reaches the scan.",
-    voiceLineage: {
-      primaryVoice: "Joe Reis · Distributed Compute",
-      voiceId: "joe-reis",
-      traditionNote: "Belongs to the lifecycle's serving-stage practice of writing queries that cooperate with the storage layout, since the cheapest bytes are the ones never read."
-    },
-    typicalValues: [
-      "Range form: `event_ts >= '2026-12-01' AND event_ts < '2026-12-02'` instead of `DATE(event_ts) = '2026-12-01'`",
-      "Partitions or files scanned should drop to a small fraction for selective filters; equal to total means pushdown failed",
-      "Literal types matching column types (string IDs compared to string literals)"
-    ],
-    implementationNotes: [
-      "Check partitions or files scanned versus total in the query profile for every heavy scheduled query.",
-      "Rewrite function-wrapped filters as half-open ranges or equality on the raw column.",
-      "Persist normalized columns (`email_lower`) at write time when case-insensitive lookups are common.",
-      "Watch for implicit casts in joins and filters, such as a STRING `order_id` compared with an integer literal."
-    ],
-    antiPatterns: [
-      "`WHERE DATE(event_ts) = CURRENT_DATE - 1` on a table partitioned by event_ts.",
-      "`WHERE CAST(order_date AS STRING) LIKE '2026-12%'` to filter a month.",
-      "Comparing a STRING `order_id` column with the number 12345, forcing a per-row cast.",
-      "Filtering a view whose definition already wraps the partition column in a function."
-    ],
-    triggerPhrases: [
-      "query scans the whole table despite a date filter",
-      "partition pruning not working",
-      "where date(timestamp) is slow",
-      "bytes scanned too high",
-      "filter not pushed down",
-      "full table scan on a partitioned table"
-    ],
-    companionTerms: ["partition-pruning", "metadata-manifest-pruning", "dynamic-partition-pruning"],
-    relatedTerms: ["partition-evolution-hidden", "clustering-z-ordering", "query-cost-attribution", "dag-idempotent-logical-date"],
-    promptRule: "Filter partition and cluster columns with raw-column ranges and type-matched literals so predicates reach the scan.",
-    promptAvoid: "functions or casts around partition, cluster or join key columns in WHERE clauses.",
-    demoConfig: {
-      archetype: "sql-table-diff",
-      caption: "Three years of events partitioned by days(event_ts) and clustered on email; the same intent written three ways, with what the scan actually reads.",
-      leftTable: {
-        name: "events layout (1,095 daily partitions, 8.4 TB)",
-        columns: ["column", "type", "layout role"],
-        rows: [
-          ["event_ts", "TIMESTAMP", "partitioned by days(event_ts)"],
-          ["email_lower", "STRING", "cluster key (normalized at write)"],
-          ["order_id", "STRING", "min/max stats collected"]
-        ]
-      },
-      modes: [
-        {
-          id: "wrapped",
-          label: "DATE(event_ts) = '2026-12-01'",
-          sqlSnippet: "SELECT COUNT(*) FROM events\nWHERE DATE(event_ts) = '2026-12-01';",
-          outputColumns: ["scan metric", "value"],
-          outputRows: [["partitions scanned", "1,095 of 1,095"], ["bytes scanned", "8.4 TB"], ["runtime", "6 min 12 s"]],
-          status: "error",
-          metricReadout: { label: "Bytes scanned", value: "8.4 TB", delta: "function hides the partition column" }
-        },
-        {
-          id: "cast",
-          label: "order_id = 12345 (number vs STRING)",
-          sqlSnippet: "SELECT * FROM events\nWHERE event_ts >= '2026-12-01' AND event_ts < '2026-12-02'\n  AND order_id = 12345;  -- implicit cast per row",
-          outputColumns: ["scan metric", "value"],
-          outputRows: [["partitions scanned", "1 of 1,095"], ["files scanned", "212 of 212 in partition"], ["runtime", "14 s"]],
-          status: "warn",
-          metricReadout: { label: "Bytes scanned", value: "7.9 GB", delta: "partition pruned, file stats unused" }
-        },
-        {
-          id: "range",
-          label: "Half-open range + typed literal",
-          sqlSnippet: "SELECT * FROM events\nWHERE event_ts >= '2026-12-01' AND event_ts < '2026-12-02'\n  AND order_id = '12345';",
-          outputColumns: ["scan metric", "value"],
-          outputRows: [["partitions scanned", "1 of 1,095"], ["files scanned", "3 of 212 in partition"], ["runtime", "1.2 s"]],
-          status: "ok",
-          metricReadout: { label: "Bytes scanned", value: "110 MB", delta: "partition and file stats both used" }
-        }
-      ]
-    }
-  },
-  {
     slug: "dynamic-partition-pruning",
     term: "Dynamic Partition Pruning (DPP)",
     aka: ["DPP", "runtime partition pruning", "runtime filter", "join-based pruning"],
@@ -4869,7 +4640,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "star schema query slow",
       "fiscal quarter filter scans full history"
     ],
-    companionTerms: ["partition-pruning", "predicate-pushdown-busting", "star-schema"],
+    companionTerms: ["partition-pruning", "star-schema"],
     relatedTerms: ["broadcast-vs-shuffle-join", "adaptive-query-execution", "partition-evolution-hidden", "metadata-manifest-pruning"],
     promptRule: "Partition facts on the join key of their most-filtered dimension and join with plain, type-matched equality so runtime pruning applies.",
     promptAvoid: "casts or expressions in fact-to-dimension join conditions.",
@@ -5043,7 +4814,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "executor lost mid job"
     ],
     companionTerms: ["checkpoint-restartability", "idempotency", "exactly-once-semantics"],
-    relatedTerms: ["compute-storage-separation", "atomic-swap-staging-table", "shuffling-network-spill", "cascade-failure-bulkhead"],
+    relatedTerms: ["compute-storage-separation", "blue-green-wap-deploy", "shuffling-network-spill", "cascade-failure-bulkhead"],
     promptRule: "Run spot workloads with on-demand drivers, durable checkpoints and idempotent partition-overwrite sinks so preemption only costs the last interval.",
     promptAvoid: "spot drivers, local-disk checkpoints or append-only sinks on interruptible capacity.",
     demoConfig: {
@@ -5569,8 +5340,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "enable idempotence in kafka",
       "what is transactional id"
     ],
-    companionTerms: ["exactly-once-semantics", "partition-key-ordering-guarantee", "dual-write-inconsistency"],
-    relatedTerms: ["outbox-pattern", "idempotency", "consumer-group-rebalancing", "webhook-deduplication-window"],
+    companionTerms: ["exactly-once-semantics", "partition-key-ordering-guarantee", "outbox-pattern"],
+    relatedTerms: ["idempotency", "consumer-group-rebalancing", "webhook-deduplication-window"],
     promptRule: "Keep producer idempotence with acks=all and give each logical producer a stable transactional.id so restarts fence zombies.",
     promptAvoid: "disabling idempotence, random transactional IDs, or retrying after a fencing error.",
     demoConfig: {
@@ -5610,91 +5381,6 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           nodeStates: { oldPod: "failed", newPod: "healthy", coord: "healthy", broker: "healthy", consumer: "healthy" },
           summaryMetric: { label: "Duplicate or stale batches", value: "0 (epoch 7 rejected)" },
           explanation: "The replacement registered the same transactional ID and bumped the epoch, so the old pod's late commit is rejected."
-        }
-      ]
-    }
-  },
-  {
-    slug: "dual-write-inconsistency",
-    term: "Dual-Write Problem",
-    aka: ["dual write", "write to db and kafka", "non-atomic publish", "split write"],
-    domain: "data-engineering",
-    short: "Writing to a database and a message broker in one handler without a shared transaction leaves them silently out of sync.",
-    definition: "A dual write updates two systems, such as Postgres and Kafka, from the same application handler with no transaction spanning both. If the process crashes, the broker times out or the database rolls back between the two writes, one system has the change and the other does not, and nothing reconciles them. The fix is to make one write the source of truth and derive the other from it, through a transactional outbox row written in the same database transaction or through CDC from the database log.",
-    voiceLineage: {
-      primaryVoice: "Martin Kleppmann · Streaming Mechanics",
-      voiceId: "martin-kleppmann",
-      traditionNote: "A recurring theme in the distributed-data tradition, which holds that derived systems stay consistent only when they follow a single ordered log of changes rather than independent writes."
-    },
-    typicalValues: [
-      "Even a 0.01% failure rate between the two writes becomes thousands of mismatches a month at modest volume",
-      "Outbox relay or CDC lag usually sub-second to a few seconds",
-      "Scheduled count or checksum reconciliation between the database and downstream consumers"
-    ],
-    implementationNotes: [
-      "Write the business row and an outbox row in the same database transaction.",
-      "Publish outbox rows with a relay or CDC connector, such as Debezium's outbox event router.",
-      "Make consumers idempotent on the event ID, since the relay delivers at least once.",
-      "Reconcile downstream state against the database periodically to detect drift."
-    ],
-    antiPatterns: [
-      "`db.commit(); kafka.send(event)` in a request handler, losing the event when the process dies between the calls.",
-      "Publishing first and committing second, so consumers act on orders that were rolled back.",
-      "Wrapping both calls in try/except and logging failures with no repair path.",
-      "Counting on a distributed two-phase commit across a database and a broker that does not support it."
-    ],
-    triggerPhrases: [
-      "write to postgres and kafka in the same request",
-      "events missing for some orders",
-      "database and kafka out of sync",
-      "publish an event after commit",
-      "dual write problem",
-      "consumer saw an order that was rolled back"
-    ],
-    companionTerms: ["outbox-pattern", "change-data-capture", "idempotent-producer-fencing"],
-    relatedTerms: ["exactly-once-semantics", "read-after-write-consistency", "write-ahead-log", "webhook-deduplication-window"],
-    promptRule: "Never write to a database and a broker independently; publish through a transactional outbox or CDC and keep consumers idempotent.",
-    promptAvoid: "commit-then-send or send-then-commit handlers.",
-    demoConfig: {
-      archetype: "dag-pipeline-flow",
-      caption: "A checkout handler records an order and must notify fulfillment and analytics; compare two dual-write orderings with a transactional outbox over 30 days.",
-      nodes: [
-        { id: "handler", label: "checkout handler", layer: "Compute" },
-        { id: "db", label: "orders (Postgres)", layer: "Storage" },
-        { id: "outbox", label: "outbox table (same txn)", layer: "Storage" },
-        { id: "relay", label: "outbox relay / CDC", layer: "Ingestion" },
-        { id: "topic", label: "orders topic", layer: "Ingestion" },
-        { id: "consumers", label: "fulfillment + analytics", layer: "Serving" }
-      ],
-      edges: [
-        { from: "handler", to: "db" },
-        { from: "handler", to: "outbox" },
-        { from: "handler", to: "topic" },
-        { from: "outbox", to: "relay" },
-        { from: "relay", to: "topic" },
-        { from: "topic", to: "consumers" }
-      ],
-      scenarios: [
-        {
-          id: "commitThenSend",
-          label: "Commit, then send",
-          nodeStates: { handler: "failed", db: "healthy", outbox: "skipped", relay: "skipped", topic: "degraded", consumers: "degraded" },
-          summaryMetric: { label: "Mismatched orders (30 days)", value: "1,140 orders with no event" },
-          explanation: "The commit succeeded but the process died or the send timed out before publishing, so fulfillment never heard about those orders."
-        },
-        {
-          id: "sendThenCommit",
-          label: "Send, then commit",
-          nodeStates: { handler: "degraded", db: "degraded", outbox: "skipped", relay: "skipped", topic: "healthy", consumers: "failed" },
-          summaryMetric: { label: "Mismatched orders (30 days)", value: "260 events for rolled-back orders" },
-          explanation: "The event went out, then the transaction failed validation and rolled back, so consumers shipped orders that do not exist."
-        },
-        {
-          id: "outbox",
-          label: "Transactional outbox",
-          nodeStates: { handler: "healthy", db: "healthy", outbox: "healthy", relay: "healthy", topic: "healthy", consumers: "healthy" },
-          summaryMetric: { label: "Mismatched orders (30 days)", value: "0 (relay lag ~400 ms)" },
-          explanation: "The order and its outbox row commit atomically; the relay publishes from the outbox, so the event exists exactly when the order does."
         }
       ]
     }
@@ -5901,7 +5587,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "throttle pipeline concurrency"
     ],
     companionTerms: ["backfill", "dynamic-task-mapping", "connection-pool-exhaustion-elt"],
-    relatedTerms: ["api-rate-limit-backoff", "cascade-failure-bulkhead", "warehouse-autoscaling-concurrency", "orchestration-dag-scheduling"],
+    relatedTerms: ["exponential-backoff-jitter", "cascade-failure-bulkhead", "warehouse-autoscaling-concurrency", "orchestration-dag-scheduling"],
     promptRule: "Assign every task that touches a shared resource to a pool sized below that resource's safe concurrency, with live work prioritized over backfills.",
     promptAvoid: "unpooled backfills, one global pool for every resource, or pool sizes based on worker count.",
     demoConfig: {
@@ -5970,7 +5656,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "ds macro in airflow"
     ],
     companionTerms: ["backfill", "idempotency", "orchestration-dag-scheduling"],
-    relatedTerms: ["late-arriving-data", "high-watermark-incremental", "checkpoint-restartability", "predicate-pushdown-busting"],
+    relatedTerms: ["late-arriving-data", "high-watermark-incremental", "checkpoint-restartability", "partition-pruning"],
     promptRule: "Configure a nonempty data interval and drive query filters and output partitions from its boundaries.",
     promptAvoid: "CURRENT_DATE, NOW() or datetime.now() inside pipeline logic.",
     demoConfig: {
@@ -6112,8 +5798,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "save intermediate results in a pipeline",
       "retry only the failed task"
     ],
-    companionTerms: ["idempotency", "spot-preemption-checkpointing", "atomic-swap-staging-table"],
-    relatedTerms: ["api-rate-limit-backoff", "cursor-vs-offset-pagination", "etl-vs-elt", "dag-idempotent-logical-date"],
+    companionTerms: ["idempotency", "spot-preemption-checkpointing", "blue-green-wap-deploy"],
+    relatedTerms: ["exponential-backoff-jitter", "cursor-vs-offset-pagination", "etl-vs-elt", "dag-idempotent-logical-date"],
     promptRule: "Persist each pipeline stage's output with a completion marker, keyed by logical date, so retries resume at the failed stage.",
     promptAvoid: "monolithic extract-transform-load tasks that re-extract on any failure.",
     demoConfig: {
@@ -6158,90 +5844,6 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "atomic-swap-staging-table",
-    term: "Atomic Staging-Table Swap",
-    aka: ["table swap", "write-then-swap", "SWAP WITH", "blue-green table load"],
-    domain: "data-engineering",
-    short: "Build a full refresh in a staging table, validate it, then swap it in atomically so readers never see half-loaded data.",
-    definition: "A full refresh that truncates the production table and then reloads it leaves a window, sometimes minutes or hours long, in which dashboards and downstream jobs read an empty or partial table. The atomic swap pattern builds the new version in a staging table, runs row-count and quality checks against it, and then exchanges it with the production table in a single metadata operation, such as Snowflake's `ALTER TABLE stg SWAP WITH prod`, a transactional rename or a view repoint. If validation fails the swap never happens, and readers keep the previous complete data.",
-    voiceLineage: {
-      primaryVoice: "Joe Reis · Orchestration & Reliability",
-      voiceId: "joe-reis",
-      traditionNote: "Comes from the lifecycle's serving-stage concern that consumers should only ever see complete, validated states of a dataset, never the process of building one."
-    },
-    typicalValues: [
-      "Snowflake `ALTER TABLE fct_orders_stg SWAP WITH fct_orders`; Postgres renames inside one transaction; views repointed to a new version",
-      "Swap gated on row count within a set tolerance of the previous load plus key uniqueness",
-      "Previous version kept for one cycle for instant rollback"
-    ],
-    implementationNotes: [
-      "Load into `<table>_stg` or a versioned table with the same schema as production.",
-      "Run blocking checks on the staging table: row count versus the last load, uniqueness, not-null and freshness.",
-      "Swap atomically only if every check passes; otherwise alert and leave production untouched.",
-      "Re-apply grants where needed, since some swap and rename mechanisms do not carry privileges."
-    ],
-    antiPatterns: [
-      "`TRUNCATE fct_orders; INSERT INTO fct_orders SELECT ...` during business hours.",
-      "Dropping the production table and renaming staging in two statements outside a transaction.",
-      "Swapping without validation, so an empty extract replaces a complete table.",
-      "Forgetting grants after a swap, so BI service accounts suddenly get permission errors."
-    ],
-    triggerPhrases: [
-      "dashboard showed an empty table during reload",
-      "full refresh without downtime",
-      "swap tables in snowflake",
-      "truncate and reload causes gaps",
-      "atomic table replace",
-      "readers see half loaded data"
-    ],
-    companionTerms: ["blue-green-wap-deploy", "circuit-breaker-data-pipeline", "idempotency"],
-    relatedTerms: ["checkpoint-restartability", "zero-copy-cloning", "view-vs-table-vs-ephemeral", "freshness-sla"],
-    promptRule: "Rebuild full-refresh tables in staging, validate them, and swap atomically only when checks pass.",
-    promptAvoid: "truncate-and-reload in place or unvalidated swaps.",
-    demoConfig: {
-      archetype: "dag-pipeline-flow",
-      caption: "A nightly full refresh of fct_orders takes 23 minutes; compare an in-place truncate and reload, build-check-swap, and an empty extract caught by the checks.",
-      nodes: [
-        { id: "src", label: "source extract", layer: "Ingestion" },
-        { id: "stg", label: "fct_orders_stg (build)", layer: "Storage", defaultLatencyMs: 1380000 },
-        { id: "checks", label: "row count + uniqueness checks", layer: "Quality" },
-        { id: "swap", label: "atomic swap", layer: "Orchestration" },
-        { id: "prod", label: "fct_orders", layer: "Storage" },
-        { id: "bi", label: "BI dashboards", layer: "Serving" }
-      ],
-      edges: [
-        { from: "src", to: "stg" },
-        { from: "stg", to: "checks" },
-        { from: "checks", to: "swap" },
-        { from: "swap", to: "prod" },
-        { from: "prod", to: "bi" }
-      ],
-      scenarios: [
-        {
-          id: "truncate",
-          label: "TRUNCATE + INSERT in place",
-          nodeStates: { src: "healthy", stg: "skipped", checks: "skipped", swap: "skipped", prod: "degraded", bi: "failed" },
-          summaryMetric: { label: "Minutes BI saw partial data", value: "23" },
-          explanation: "Dashboards queried the production table while it was empty and then partly loaded, showing revenue far below reality."
-        },
-        {
-          id: "swap",
-          label: "Build, check, swap",
-          nodeStates: { src: "healthy", stg: "healthy", checks: "healthy", swap: "healthy", prod: "healthy", bi: "healthy" },
-          summaryMetric: { label: "Minutes BI saw partial data", value: "0" },
-          explanation: "Readers see yesterday's complete table until the validated new version replaces it in one metadata operation."
-        },
-        {
-          id: "emptyExtract",
-          label: "Empty extract, checks block the swap",
-          nodeStates: { src: "degraded", stg: "failed", checks: "healthy", swap: "skipped", prod: "healthy", bi: "healthy" },
-          summaryMetric: { label: "Minutes BI saw partial data", value: "0 (stale but complete; alert sent)" },
-          explanation: "The row-count check caught a zero-row build, so the swap never ran and the previous complete data stayed live."
-        }
-      ]
-    }
-  },
-  {
     slug: "shadow-pipeline-parallel-run",
     term: "Shadow Pipeline Parallel Run",
     aka: ["parallel run", "shadow mode pipeline", "dual-run migration", "row-hash diff"],
@@ -6279,8 +5881,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "row by row comparison of two tables",
       "zero downtime pipeline migration"
     ],
-    companionTerms: ["data-diff-pr-validation", "zero-copy-cloning", "atomic-swap-staging-table"],
-    relatedTerms: ["blue-green-wap-deploy", "golden-queries", "spill-safe-deduplication", "unique-not-null-tests"],
+    companionTerms: ["data-diff-pr-validation", "zero-copy-cloning", "blue-green-wap-deploy"],
+    relatedTerms: ["golden-queries", "spill-safe-deduplication", "unique-not-null-tests"],
     promptRule: "Shadow-run migrated pipelines on the same inputs for full business cycles and require a keyed, row-hash diff with every difference explained before cutover.",
     promptAvoid: "cutting over on matching totals alone, or without a rollback path.",
     demoConfig: {
@@ -6809,92 +6411,4 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       ]
     }
   },
-  {
-    slug: "secret-rotation-workload-identity",
-    term: "Workload Identity & Short-Lived Credentials",
-    aka: ["workload identity federation", "OIDC role assumption", "short-lived credentials", "keyless authentication"],
-    domain: "data-engineering",
-    short: "Authenticate pipelines with short-lived, federated workload identities instead of static service-account keys in configs.",
-    definition: "Static credentials, such as service-account JSON keys, long-lived access keys or database passwords in pipeline configs, get copied into repositories, CI variables and laptops, are rarely rotated and cannot be scoped to a single run. Workload identity federation lets a pipeline exchange a token from its own runtime, such as a Kubernetes service account, a CI job's OIDC token or a cloud instance role, for temporary cloud credentials tied to one role. Credentials then expire on their own, nothing secret lives in code, and access can be audited per workload.",
-    voiceLineage: {
-      primaryVoice: "Joe Reis · Warehouse Ops & Cost",
-      voiceId: "joe-reis",
-      traditionNote: "Part of the lifecycle's security undercurrent, which treats credentials as infrastructure with owners, scope and expiry rather than strings pasted into config files."
-    },
-    typicalValues: [
-      "Temporary credentials lasting 15 minutes to 1 hour (typical default session durations)",
-      "One role per pipeline or workload, with least-privilege grants",
-      "Zero long-lived keys in repositories, CI variables or orchestrator connections; remaining secrets in a vault with rotation"
-    ],
-    implementationNotes: [
-      "Configure OIDC federation between the CI or orchestrator runtime and the cloud provider, mapping each workload to one role.",
-      "Scope each role to the specific buckets, datasets and actions that pipeline needs.",
-      "Replace static keys in orchestrator connections with role assumption, then delete the old keys.",
-      "Keep unavoidable third-party tokens in a vault with automated rotation, referenced by path.",
-      "Run secret scanning in CI to block committed keys."
-    ],
-    antiPatterns: [
-      "Committing a service-account JSON key to the repo so the nightly job can run.",
-      "One shared admin service account used by every pipeline and engineer.",
-      "Never rotating a database password embedded in an orchestrator connection.",
-      "Raising maximum session duration to 12 hours to avoid re-authenticating."
-    ],
-    triggerPhrases: [
-      "service account key in config",
-      "rotate pipeline credentials",
-      "oidc from ci to the cloud",
-      "workload identity federation",
-      "remove hardcoded secrets",
-      "least privilege for etl"
-    ],
-    companionTerms: ["least-privilege-data-access", "audit-trail-access-logging", "rbac-vs-abac"],
-    relatedTerms: ["ai-data-access-governance", "de-undercurrents", "pii-classification-tagging", "data-engineering-lifecycle"],
-    promptRule: "Authenticate pipelines through federated workload identity with short-lived, least-privilege role credentials and vault-referenced secrets.",
-    promptAvoid: "static keys or passwords in repositories, configs or shared admin accounts.",
-    demoConfig: {
-      archetype: "schema-contract-validator",
-      caption: "The credential contract every pipeline config must meet; each mutation is a change proposed in a pull request.",
-      baselineSchema: [
-        { field: "auth_method", type: "ENUM(oidc_federation, instance_role)", required: true, constraint: "no static keys" },
-        { field: "role_id", type: "STRING", required: true, constraint: "one role per pipeline" },
-        { field: "session_ttl", type: "DURATION", required: true, constraint: "<= 1 h" },
-        { field: "scopes", type: "ARRAY<STRING>", required: true, constraint: "least privilege, no admin roles" },
-        { field: "secret_ref", type: "STRING", required: false, constraint: "vault path only, never an inline value" }
-      ],
-      mutations: [
-        {
-          id: "staticKey",
-          label: "Service-account JSON key added to the repo",
-          diffSummary: "auth_method: oidc_federation → static_key; key committed in config/prod.json",
-          severity: "breaking",
-          failingChecks: ["auth_method in allowed set", "secret scan: private key detected"],
-          downstreamImpact: "Anyone with repo access can act as the pipeline indefinitely, and rotation means hunting down every copy."
-        },
-        {
-          id: "adminScope",
-          label: "Role granted storage admin for convenience",
-          diffSummary: "scopes: + storage.admin",
-          severity: "breaking",
-          failingChecks: ["no admin roles in scopes"],
-          downstreamImpact: "A compromised pipeline could delete or exfiltrate every bucket instead of reading its own prefix."
-        },
-        {
-          id: "longTtl",
-          label: "Session TTL raised to 12 hours",
-          diffSummary: "session_ttl: 1 h → 12 h",
-          severity: "warning",
-          failingChecks: ["session_ttl <= 1 h"],
-          downstreamImpact: "A leaked token stays usable for half a day instead of expiring within the hour."
-        },
-        {
-          id: "vaultRef",
-          label: "Database password moved to a vault reference",
-          diffSummary: "secret_ref: inline value → vault:kv/elt/postgres",
-          severity: "compatible",
-          failingChecks: [],
-          downstreamImpact: "Rotation happens in the vault with no config change or redeploy."
-        }
-      ]
-    }
-  }
 ];

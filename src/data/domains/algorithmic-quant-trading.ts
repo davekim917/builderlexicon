@@ -471,44 +471,24 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "purged-embargoed-kfold-cv",
-    term: "Purged & Embargoed K-Fold Cross-Validation",
-    aka: ["PurgedKFold", "embargo period CV", "overlapping label purging", "financial cross-validation"],
+    term: "Purged & Embargoed Cross-Validation",
+    aka: ["PurgedKFold", "purged k-fold", "purged time-series CV", "purged cross-validation", "combinatorial purged CV", "embargo period", "label overlap leakage", "financial cross-validation"],
     domain: "algorithmic-quant-trading",
-    short: "Remove training rows whose label horizons overlap the test fold and add a post-test embargo gap to stop serial leakage.",
-    definition: "Financial labels—such as 5-day forward returns or triple-barrier outcomes—span intervals rather than single timestamps, so adjacent observations share overlapping price paths. Standard K-Fold or naive temporal splits leak information whenever a training sample's outcome window overlaps the test period, or when serial correlation carries test-set regimes immediately into subsequent training rows. Purged K-Fold deletes every training observation whose evaluation interval overlaps any test label, and appends a post-test embargo buffer before resuming training.",
+    short: "Drop training rows whose label windows overlap the test fold, plus an embargo gap after it, so folds don't leak.",
+    definition: "When a label spans several periods, such as a 5-day forward return, a triple-barrier outcome or a 2-week-ahead target, training rows near the test block share outcomes with it, so the model trains on what it is scored on. Purging deletes every training row whose label interval overlaps any test label interval. An embargo also drops a gap of rows right after the test block, because their lagged features read test-period values and they are serially correlated with it. Both matter most in blocked k-fold or combinatorial CV, where training data sits on both sides of the test block.",
     voiceLineage: {
       primaryVoice: "Marcos López de Prado · Financial ML",
       voiceId: "lopez-de-prado-thorp",
       traditionNote: "Introduced in Advances in Financial Machine Learning to eliminate label-overlap and serial-correlation leakage in financial cross-validation."
     },
-    typicalValues: [
-      "Purge window = full label horizon [t_start, t_end] of every overlapping training observation",
-      "Embargo buffer: typically 1–5% of total sample length (or >= max feature lookback / autocorrelation decay)",
-      "Sample uniqueness weights down-weight heavily overlapping concurrent labels during training"
-    ],
-    implementationNotes: [
-      "Store both observation timestamp `t0` and label resolution timestamp `t1` on every row so purging can be computed deterministically.",
-      "Purge every training row whose `[t0, t1]` interval intersects any test row's `[t0, t1]` interval before fitting scalers or models.",
-      "Apply an embargo gap immediately after each test block to drop serially correlated training rows that follow the test regime.",
-      "Fit all feature normalizers, PCA transforms, and feature selectors strictly inside the purged training split."
-    ],
-    antiPatterns: [
-      "Using `sklearn.model_selection.KFold(shuffle=True)` on financial bars or overlapping multi-day return labels.",
-      "Splitting strictly on `t0` while ignoring `t1`, allowing training labels built on future days inside the test window to leak.",
-      "Computing z-scores, volatility scaling, or universe selection across the full dataset before splitting folds."
-    ],
-    triggerPhrases: [
-      "purged k fold cross validation",
-      "embargo gap financial backtest",
-      "overlapping return label leakage",
-      "time series CV with multi day horizon",
-      "why standard KFold leaks in finance",
-      "serial correlation train test split"
-    ],
+    typicalValues: ["Purge length = full label horizon (a 2-week target means purging 2 weeks before each test block)", "Embargo: at least the longest feature lag or rolling window; 1–5% of total sample length is typical", "Walk-forward splits need only the pre-test gap: `TimeSeriesSplit(gap=h)` in scikit-learn", "Sample uniqueness weights down-weight heavily overlapping concurrent labels during training"],
+    implementationNotes: ["Store the observation time `t0` and label resolution time `t1` on every row so purging is deterministic.", "Purge every training row whose `[t0, t1]` interval intersects any test row's `[t0, t1]` interval before fitting scalers or models.", "Apply the embargo immediately after each test block, before training rows resume.", "Fit normalizers, PCA transforms and feature selectors strictly inside the purged training split.", "Report how many training rows were removed so the cost of the safeguard is visible."],
+    antiPatterns: ["Using `KFold(shuffle=True)` on daily rows or financial bars with overlapping multi-day labels.", "Splitting on `t0` while ignoring `t1`, so training labels built on days inside the test window leak.", "Setting `gap=0` in a walk-forward split when the target is a 4-week-ahead sum.", "Purging before the test block but training on the week right after it, whose lag features read test values.", "Computing z-scores, volatility scaling or universe selection across the full dataset before splitting folds."],
+    triggerPhrases: ["purged k fold cross validation", "embargo between train and test", "cross validate time series with overlapping labels", "my backtest leaks across folds", "overlapping return label leakage", "time series CV with multi day horizon", "why standard KFold leaks in finance", "blocked k fold for time series"],
     companionTerms: ["combinatorial-purged-cv-backtest", "walk-forward-validation"],
-    relatedTerms: ["data-leakage", "purged-embargo-time-cv", "triple-barrier-meta-labeling", "deflated-sharpe-multiple-testing"],
-    promptRule: "Track [t0, t1] label spans on every sample, purge all overlapping training rows from each fold, and add a post-test embargo buffer.",
-    promptAvoid: "shuffled K-Fold or timestamp-only splits that ignore overlapping multi-bar label horizons.",
+    relatedTerms: ["data-leakage", "triple-barrier-meta-labeling", "deflated-sharpe-multiple-testing", "expanding-vs-sliding-window"],
+    promptRule: "Store [t0, t1] label spans, purge training rows whose span overlaps any test label, and embargo rows after each test block for at least the longest feature lookback.",
+    promptAvoid: "shuffled K-Fold, timestamp-only splits, or adjacent train and test folds when labels span multiple periods.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "Multi-day labels straddle fold boundaries: without purging overlapping [t0, t1] spans and embargoing trailing rows, the model memorizes the test regime.",

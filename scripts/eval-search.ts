@@ -23,7 +23,7 @@ export interface GoldenQuery {
 export const GOLDEN_QUERIES: readonly GoldenQuery[] = [
   // ── 15 Exact Acronyms ──
   { query: 'MER', bucket: 'acronym', expected: ['mer-marketing-efficiency-ratio'] },
-  { query: 'CLV', bucket: 'acronym', expected: ['gross-margin-adjusted-clv', 'dcf-discounted-clv-wacc', 'bg-nbd-buy-til-you-die', 'ltv-to-cac-ratio-payback'] },
+  { query: 'CLV', bucket: 'acronym', expected: ['gross-margin-adjusted-clv', 'bg-nbd-buy-til-you-die', 'ltv-to-cac-ratio-payback'] },
   { query: 'SCD2', bucket: 'acronym', expected: ['scd-type-2'] },
   { query: 'ROAS', bucket: 'acronym', expected: ['marginal-roas-vs-blended-roas', 'new-to-brand-vs-repeat-roas'] },
   { query: 'MDE', bucket: 'acronym', expected: ['statistical-power-mde'] },
@@ -41,7 +41,7 @@ export const GOLDEN_QUERIES: readonly GoldenQuery[] = [
   // ── 15 Typos (1–2 edits) ──
   { query: 'fanuot', bucket: 'typo', expected: ['fanout-join'] },
   { query: 'chrun', bucket: 'typo', expected: ['cohort-retention', 'churn-propensity-vs-uplift', 'logo-vs-net-dollar-retention'] },
-  { query: 'idempontent', bucket: 'typo', expected: ['idempotency', 'dag-idempotent-logical-date', 'idempotent-snapshot-capture'] },
+  { query: 'idempontent', bucket: 'typo', expected: ['idempotency', 'dag-idempotent-logical-date'] },
   { query: 'chasn trap', bucket: 'typo', expected: ['chasm-trap'] },
   { query: 'lookhaead', bucket: 'typo', expected: ['data-leakage', 'temporal-entity-split-hygiene'] },
   { query: 'backfil', bucket: 'typo', expected: ['backfill'] },
@@ -66,7 +66,7 @@ export const GOLDEN_QUERIES: readonly GoldenQuery[] = [
   { query: 'pipeline rerun created duplicate rows', bucket: 'symptom', expected: ['idempotency', 'qualify-deduplication', 'table-grain'] },
   { query: 'model accuracy degraded after launch', bucket: 'symptom', expected: ['concept-drift', 'training-serving-skew', 'data-leakage'] },
   { query: 'deleted rows still showing in warehouse', bucket: 'symptom', expected: ['change-data-capture', 'change-feed-tombstone-handling', 'cdc-log-vs-query-polling'] },
-  { query: 'overall conversion dropped even though every segment improved', bucket: 'symptom', expected: ['simpsons-paradox', 'yule-simpson-aggregation-check'] },
+  { query: 'overall conversion dropped even though every segment improved', bucket: 'symptom', expected: ['simpsons-paradox'] },
   { query: 'warehouse bill spiked from full table scans', bucket: 'symptom', expected: ['partition-pruning', 'clustering-z-ordering', 'query-cost-attribution'] },
   { query: 'upstream column rename broke our pipeline', bucket: 'symptom', expected: ['data-contract', 'breaking-vs-non-breaking-change', 'schema-evolution-compatibility'] },
   { query: 'agent stuck repeating the same tool call', bucket: 'symptom', expected: ['agent-loop-budget', 'verification-loops'] },

@@ -339,7 +339,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "safe way to change a column type"
     ],
     companionTerms: ["schema-evolution-compatibility", "data-contract", "column-level-lineage"],
-    relatedTerms: ["semantic-versioning-datasets", "silent-data-corruption", "data-diff-pr-validation", "model-contracts-enforced", "shadow-table-deprecation"],
+    relatedTerms: ["semantic-versioning-datasets", "semantic-drift-unchanged-schema", "data-diff-pr-validation", "model-contracts-enforced", "data-deprecation-sunset-protocol"],
     promptRule: "Classify every schema or semantic change by whether existing consumers keep correct results unchanged, and ship breaking ones as new versioned fields with a deprecation window.",
     promptAvoid: "in-place renames, narrowing or meaning changes justified by a passing type check.",
     demoConfig: {
@@ -735,7 +735,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "field-level impact of a change"
     ],
     companionTerms: ["impact-analysis-blast-radius", "dbt-dag-ref-lineage", "exposure-downstream-tracking"],
-    relatedTerms: ["breaking-vs-non-breaking-change", "data-observability-five-pillars", "pii-classification-tagging", "shadow-table-deprecation", "shadow-it-spreadsheet-sprawl"],
+    relatedTerms: ["breaking-vs-non-breaking-change", "data-observability-five-pillars", "pii-classification-tagging", "data-deprecation-sunset-protocol", "shadow-it-spreadsheet-sprawl"],
     promptRule: "Trace changes at column level, including columns used in joins and filters, and list the specific downstream fields and owners affected.",
     promptAvoid: "table-level impact lists and unused-column claims that ignore SELECT * and BI-side logic.",
     demoConfig: {
@@ -1058,46 +1058,24 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "circuit-breaker-data-pipeline",
-    term: "Data Quality Circuit Breaker (Quarantine)",
-    aka: ["data circuit breaker", "pipeline circuit breaker", "quarantine table", "publish gate"],
+    term: "Data Quality Circuit Breaker (Halt / Quarantine / Warn)",
+    aka: ["data circuit breaker", "pipeline circuit breaker", "quarantine table", "publish gate", "quarantine vs halt vs warn", "contract violation handling", "contract enforcement mode", "fail open vs fail closed pipeline"],
     domain: "data-governance-contracts-quality",
-    short: "Stop a pipeline from publishing when quality checks fail, quarantining bad rows so consumers keep the last good data.",
-    definition: "A data circuit breaker evaluates quality checks between computing a batch and publishing it, and trips when a check fails, so downstream consumers keep reading the last good version instead of bad data. Isolated bad records below a tolerance go to a quarantine table with the failure reason attached, while dataset-level failures such as a volume collapse or a null spike stop publication entirely and page the owner. The tolerance is what makes it work: too tight and the breaker trips on noise, too loose and bad data flows through as before.",
+    short: "Check each batch before it publishes, and halt, quarantine bad rows or warn according to the failure and dataset tier.",
+    definition: "A data circuit breaker runs quality and contract checks between computing a batch and publishing it, and gives every check an explicit action on failure. Halt blocks the publish so consumers keep the last good version, quarantine moves violating rows to a side table and publishes the rest, and warn publishes everything and alerts the owner. The choice depends on the kind of failure and the dataset's tier: a schema break on a revenue table halts, a few malformed clickstream events are quarantined under a cap, and a sandbox table warns. The cap needs tuning: too tight and the breaker trips on noise, too loose and bad data flows through.",
     voiceLineage: {
       primaryVoice: "Chad Sanderson · Data Contracts",
       voiceId: "chad-sanderson",
       traditionNote: "Adapts the circuit-breaker pattern from distributed systems to batch data, combined with write-audit-publish staging, so a failure stops propagating at the point of detection instead of reaching every consumer."
     },
-    typicalValues: [
-      "Quarantine isolated bad records; trip on dataset-level failures (volume, null rate, reconciliation) or when quarantined rows exceed a tolerance such as 1%",
-      "Write-audit-publish: write to a staging table or table-format branch, run the audits, then swap or fast-forward to publish",
-      "`dbt build` skips downstream models when an error-severity test fails; `warn_if` and `error_if` set count thresholds per test"
-    ],
-    implementationNotes: [
-      "Write each batch to a staging location (`orders__staging` or a table-format branch) instead of the production table.",
-      "Run blocking audits: row count against the expected range, key uniqueness, null rate on critical columns, reconciliation to source totals.",
-      "Route rows failing row-level rules to `orders_quarantine` with `failed_rule`, `batch_id` and `quarantined_at`, and publish the rest only if the quarantined share is under tolerance.",
-      "On a trip, skip the publish step, keep consumers on the last good partition, mark the dataset stale where consumers will see it, and page the owner.",
-      "Provide a reviewed, idempotent path to release quarantined rows once the cause is fixed."
-    ],
-    antiPatterns: [
-      "Running tests after the data is already in the production table, which detects the problem but does not contain it.",
-      "Silently dropping failing rows with a WHERE clause, so totals shrink and nobody knows.",
-      "Tripping on any single bad row in a high-volume feed, causing frequent outages that teams learn to override.",
-      "No staleness signal on a trip, so dashboards show yesterday's numbers as if they were today's."
-    ],
-    triggerPhrases: [
-      "stop bad data from reaching dashboards",
-      "halt the pipeline when tests fail",
-      "quarantine bad records",
-      "write audit publish pattern",
-      "don't publish if data looks wrong",
-      "bad data keeps flowing downstream"
-    ],
+    typicalValues: ["Halt: schema breaks and dataset-level failures (volume, null rate, reconciliation), above all on tier 1 (finance, regulatory, customer-facing)", "Quarantine: isolated bad rows up to a cap such as 1% of the batch; above the cap, halt, because the remainder is no longer representative", "Warn: tier-3 or sandbox data only, with a named owner and a triage SLA", "`dbt build` skips downstream models when an error-severity test fails; `warn_if` and `error_if` set count thresholds per test"],
+    implementationNotes: ["Attach a tier and an action (halt, quarantine or warn) to every rule, not one global setting per pipeline.", "Write-audit-publish: write to staging (`orders__staging` or a table-format branch), audit row count, key uniqueness, null rate on critical columns and reconciliation to source, then swap or fast-forward to publish.", "Send failing rows to `orders_quarantine` with `raw_payload`, `failed_rule`, `batch_id` and `quarantined_at`, partitioned by date.", "On a halt, keep consumers on the last good partition and page the owner; show a stale or partial-data banner downstream whenever a halt or quarantine affects inputs.", "Alert on quarantine volume and age, and provide a reviewed, idempotent replay once the cause is fixed."],
+    antiPatterns: ["Running tests after the data is already in the production table, which detects the problem but does not contain it.", "Silently dropping rows with a WHERE clause, or coercing them with `TRY_CAST(... AS NUMBER)` or `COALESCE(x, 0)`, so defects become missing rows, NULLs and zeros.", "Halting on any single bad row or on a warning-level rule for a non-critical table, causing outages that teams learn to override.", "A quarantine table with no owner, alert or replay path, where rows pile up unseen.", "Quarantining without a cap, or when failures cluster in one partner or region, so the published total looks complete but is biased."],
+    triggerPhrases: ["stop bad data from reaching dashboards", "should the pipeline fail on bad data", "skip bad rows or stop the load", "quarantine bad records", "where do invalid rows go", "dbt test failures block everything", "write audit publish pattern", "bad data keeps flowing downstream"],
     companionTerms: ["blue-green-wap-deploy", "dead-letter-queue", "data-observability-five-pillars"],
     relatedTerms: ["shift-left-governance", "volume-anomaly-detection", "distribution-anomaly-monitor", "idempotency", "unique-not-null-tests"],
-    promptRule: "Audit each batch in staging before publishing, quarantine row-level failures with reasons, and block publication on dataset-level failures while signaling staleness.",
-    promptAvoid: "testing after publish, or silently filtering out failing rows.",
+    promptRule: "Audit each batch in staging before publishing, and give every rule an action by dataset tier: halt and signal staleness, quarantine under a cap with a replay path, or warn.",
+    promptAvoid: "testing after publish, silently dropping or coercing bad rows, or halting on low-severity rules",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "A 48,210-row payments batch passes through audits before publish. Compare a clean run, 145 rows quarantined under the 1% tolerance, a tripped breaker on an 18% null spike, and no breaker at all.",
@@ -1153,45 +1131,23 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "volume-anomaly-detection",
     term: "Row-Volume Anomaly Detection",
-    aka: ["row count anomaly", "volume monitor", "missing rows alert", "day-of-week volume baseline"],
+    aka: ["row count anomaly", "volume monitor", "missing rows alert", "day-of-week baseline", "seasonal dynamic thresholds", "dynamic thresholds", "seasonality-aware alerting", "static min max bounds"],
     domain: "data-governance-contracts-quality",
     short: "Alert when a table's row count departs from its expected seasonal pattern, not from one flat global threshold.",
-    definition: "Volume anomaly detection compares each period's row count with an expected value and band learned from history, flagging sudden drops (lost partitions, broken filters, failed syncs) and spikes (duplicate loads, replays). Most business tables have a strong weekly cycle, so a single static band wide enough to tolerate the weekend dip is too wide to catch a real 30% drop, while a day-of-week-aware band can be tight and sensitive at once. Sensitivity is a trade between false alarms and missed incidents, set by the band multiplier and the noise left after seasonality is removed.",
+    definition: "Volume anomaly detection compares each period's row count with an expected value and band learned from history, flagging sudden drops (lost partitions, broken filters, failed syncs) and spikes (duplicate loads, replays). Most business tables have a strong weekly cycle, so a static band wide enough to tolerate the weekend dip is too wide to catch a real 30% drop, while a weekday-aware band can be tight and sensitive at once. Band width trades false alarms against missed incidents. The same method works for null rates and key sums.",
     voiceLineage: {
       primaryVoice: "Joe Reis · DataOps Undercurrent",
       voiceId: "joe-reis",
       traditionNote: "Part of the DataOps undercurrent, which borrows statistical process control and seasonal baselines from operations monitoring so that row counts are judged against what is normal for that day rather than a fixed number."
     },
-    typicalValues: [
-      "Day-of-week seasonality once several weeks of history exist: Elementary `volume_anomalies` with `seasonality: day_of_week`",
-      "Band of about 3σ of the deseasonalized residual (Elementary default `anomaly_sensitivity: 3`); tighten for tier-1 tables only after checking false alarms",
-      "Exclude known events (holidays, backfills, migrations) from the training window, or the band learns them as normal"
-    ],
-    implementationNotes: [
-      "Count rows per event-time day (`SELECT DATE(event_time) AS d, COUNT(*) FROM orders GROUP BY 1`) and wait for the lateness window to close before judging a day.",
-      "Compute expected volume per day of week from a trailing window (for example 4 to 8 weeks) and the residual standard deviation after removing it.",
-      "Alert when the observed count falls outside expected ± k·σ, choosing k from the false-alarm budget for that table's tier.",
-      "Treat a zero-row load as a hard failure independent of the anomaly model.",
-      "Feed tier-1 volume alerts into the circuit breaker so a collapse blocks publication."
-    ],
-    antiPatterns: [
-      "A static `row_count > 1000` check that passes a 40% drop on a high-volume day.",
-      "One global mean ± 3σ band across all days, so the weekend dip inflates σ and real drops hide inside it.",
-      "Training the baseline on a window that contains the incident, so the anomaly becomes the new normal.",
-      "Counting by load timestamp, so a late batch looks like a drop today and a spike tomorrow."
-    ],
-    triggerPhrases: [
-      "alert when row counts drop",
-      "table loaded half the usual rows",
-      "too many false alarms on volume",
-      "how do I detect missing data",
-      "row count monitor keeps firing on weekends",
-      "expected number of rows check"
-    ],
+    typicalValues: ["Baseline from the same weekday over the trailing 4–8 weeks, adjusted for trend and holidays. Elementary's `volume_anomalies` with `seasonality: day_of_week` covers only the weekday part", "Band of about 3σ of the deseasonalized residual (Elementary default `anomaly_sensitivity: 3`), tuned per table", "Robust σ estimate for the residual: MAD × 1.4826", "Incident, backfill and migration days excluded from the training window, or the band learns them as normal"],
+    implementationNotes: ["Count rows per event-time day (`SELECT DATE(event_time) AS d, COUNT(*) FROM orders GROUP BY 1`) and wait for the lateness window to close before judging a day.", "Start with a weekday median plus trend before heavier models. Feed in a holiday and promotion calendar so planned dips and spikes are expected.", "Alert outside expected ± k·σ, choosing k from the table's false-alarm budget. Show expected and observed values side by side, and review false alarms and misses monthly.", "Store daily volume, null rate and key sums per table so each has a history to model.", "Treat a zero-row load as a hard failure independent of the model, and feed tier-1 volume alerts into the circuit breaker so a collapse blocks publication."],
+    antiPatterns: ["Using a static `row_count > 1000` check that passes a 40% drop, or min/max values copied from one ordinary week.", "Widening a static band to silence weekend alerts until a real outage fits inside it.", "Using one global mean ± 3σ band across all days, so the weekend dip inflates σ and real drops hide inside it.", "Training the baseline on a window that contains the incident, so the anomaly becomes the new normal.", "Counting by load timestamp, so a late batch looks like a drop today and a spike tomorrow."],
+    triggerPhrases: ["alert when row counts drop", "table loaded half the usual rows", "how do I detect missing data", "row count monitor keeps firing on weekends", "too many false alarms on volume", "set thresholds for row counts", "holiday traffic triggered alerts", "static thresholds keep breaking"],
     companionTerms: ["data-observability-five-pillars", "anomaly-detection-time-series", "circuit-breaker-data-pipeline"],
     relatedTerms: ["distribution-anomaly-monitor", "time-series-decomposition", "late-arriving-data", "freshness-sla"],
-    promptRule: "Judge row counts against a day-of-week-aware baseline with a residual-based band, and size the band from the table's false-alarm budget.",
-    promptAvoid: "fixed row-count thresholds or one global band across a strongly weekly series.",
+    promptRule: "Judge row counts against a weekday- and holiday-aware baseline fitted without incident days, alert on robust residuals, and size the band from the table's false-alarm budget.",
+    promptAvoid: "fixed min/max row-count bounds, one global band on a weekly series, or bands widened to silence weekend alerts",
     demoConfig: {
       archetype: "curve-slider-sim",
       caption: "Eight weeks of daily orders, −30% incident on day 42. A static 3σ band must be ±54% wide to absorb the weekly swing and never fires; the day-of-week band is ±12% and catches it. Even a 2σ static band catches it only 6% of the time.",
@@ -1258,7 +1214,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "field stopped being populated"
     ],
     companionTerms: ["data-observability-five-pillars", "volume-anomaly-detection", "concept-drift"],
-    relatedTerms: ["data-quality-dimensions", "circuit-breaker-data-pipeline", "silent-data-corruption", "null-propagation-three-valued"],
+    relatedTerms: ["data-quality-dimensions", "circuit-breaker-data-pipeline", "semantic-drift-unchanged-schema", "null-propagation-three-valued"],
     promptRule: "Profile critical columns on each load with NULL as an explicit bucket and alert on per-column drift thresholds such as PSI above 0.25.",
     promptAvoid: "average-only monitors and NULL-filling before profiling.",
     demoConfig: {
@@ -1279,45 +1235,23 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "data-catalog-vs-governance",
     term: "Active Metadata vs. Passive Data Catalog",
-    aka: ["active metadata", "passive data catalog", "metadata activation", "catalog as documentation"],
+    aka: ["data catalog", "active metadata", "passive data catalog", "active vs passive metadata", "metadata activation", "metadata-driven automation", "runtime metadata", "event-driven catalog"],
     domain: "data-governance-contracts-quality",
-    short: "A passive catalog documents data for people to look up; active metadata pushes context and policy into the tools people use.",
-    definition: "A passive data catalog crawls schemas on a schedule and waits for people to search it, so its descriptions, owners and tags drift out of date and nothing enforces them. Active metadata is collected continuously from query logs, lineage, tests and usage, then pushed back into the tools where work happens: certification badges in BI, PII tags that drive masking policies, owners in alert routing, freshness status next to the data. Governance happens where metadata changes behavior; a catalog that only documents is a reference, not a control.",
+    short: "A passive catalog waits to be searched; active metadata pushes context and policy into the tools people use.",
+    definition: "A passive data catalog crawls schemas on a schedule and waits for people to search it, so its descriptions, owners and tags go stale and nothing enforces them. Active metadata is collected continuously from query logs, lineage events, test results and usage, then pushed back into workflows: it can block a deploy, mask a newly tagged column, alert an owner, show a certification badge in BI or tell an AI agent which table is current. The practical test is whether the metadata changes behavior anywhere without a human reading it. A catalog that only documents is a reference, not a control.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Data Management",
       voiceId: "joe-reis",
       traditionNote: "Comes from the data management tradition of metadata as the backbone of governance, updated by the move from static documentation repositories to metadata that is streamed, computed from usage and acted on automatically."
     },
-    typicalValues: [
-      "Owners, tiers, descriptions and PII tags defined in code (dbt `meta`, YAML) and synced to the catalog, not typed into it by hand",
-      "First automations worth building: PII tag drives the masking policy, owner drives alert routing, deprecation flag drives BI warnings",
-      "Stale-owner reports whenever an owner leaves or a tier-1 asset goes unreviewed past its review cadence"
-    ],
-    implementationNotes: [
-      "Make the code repository the source of truth for descriptions, owners, tiers and tags, and publish them to the catalog from CI.",
-      "Ingest query logs to compute usage, then use it to rank search results and find unused tables.",
-      "Wire sensitivity tags to enforcement through tag-based masking or row access policies in the warehouse.",
-      "Push certification and freshness status into BI tools so consumers see trust signals where they read data.",
-      "Measure adoption by metadata-driven actions (alerts routed, policies applied, deprecations enforced), not catalog page views."
-    ],
-    antiPatterns: [
-      "Buying a catalog and asking analysts to write descriptions by hand, which go stale as soon as the models change.",
-      "Tagging PII in the catalog while masking is configured separately, so the two drift apart.",
-      "Measuring governance success by the number of documented tables.",
-      "Presenting a weekly crawl as current lineage."
-    ],
-    triggerPhrases: [
-      "do we need a data catalog",
-      "nobody uses our data catalog",
-      "catalog descriptions are out of date",
-      "how to make governance automatic",
-      "active metadata platform",
-      "data discovery tool selection"
-    ],
+    typicalValues: ["Defined in code (dbt `meta`, YAML): descriptions, owners, tiers and PII tags, synced to the catalog rather than typed into it", "Collected automatically: lineage from query logs or OpenLineage, freshness, test status and usage counts", "First automations worth building: PII tag drives masking, owner drives alert routing, deprecation flag drives BI warnings, lineage drives CI impact analysis", "Descriptions go stale within weeks unless reviewed with code changes; report assets whose owner has left or whose tier-1 review is overdue"],
+    implementationNotes: ["Keep descriptions, owners, tiers and tags in the repository so they change in the same PR as the model, and publish them to the catalog from CI.", "Generate lineage, usage and freshness from warehouse logs, the orchestrator and dbt artifacts. Use usage to rank search results and find unused tables.", "Wire metadata into one enforcement point first, such as tag-based masking or CI impact analysis, then add others.", "Push certification, freshness and ownership to where data is read: badges in BI tools, and an API or tool for AI agents so they prefer trusted assets.", "Measure value by actions taken (alerts routed, policies applied, breaks blocked), not page views or tables documented."],
+    antiPatterns: ["Buying a catalog and having analysts type descriptions into its UI, away from the code review where models change.", "Tagging PII in the catalog while masking is configured separately, so the two drift apart.", "Handing stale catalog descriptions to an AI agent as ground truth.", "Filling the catalog once during a migration and never refreshing it, or presenting a weekly crawl as current lineage.", "Judging governance by the number or percentage of documented tables."],
+    triggerPhrases: ["do we need a data catalog", "nobody uses our data catalog", "catalog is always out of date", "should we buy a data catalog", "how to make governance automatic", "metadata for ai agents", "documentation is stale", "data discovery tool selection"],
     companionTerms: ["pii-classification-tagging", "column-level-lineage", "data-stewardship-ownership"],
     relatedTerms: ["golden-dataset-certification", "dynamic-data-masking", "exposure-downstream-tracking", "semantic-layer"],
-    promptRule: "Keep metadata in code, sync it to the catalog, and wire tags and owners to enforcement such as masking, alert routing and BI trust badges.",
-    promptAvoid: "hand-maintained catalog descriptions with no link to enforcement.",
+    promptRule: "Keep descriptions, owners and tags in code, collect lineage and freshness from the systems, and wire them to enforcement: masking, CI checks, alert routing, BI badges and agent context.",
+    promptAvoid: "hand-maintained catalog descriptions that nothing reads automatically",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
       caption: "At equal weights active metadata leads. Weight discovery and a passive catalog wins narrowly; weight speed or low overhead and a wiki dictionary wins; only active metadata scores high on enforcement.",
@@ -2180,45 +2114,24 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "data-stewardship-ownership",
     term: "Data Product Ownership & Stewardship",
-    aka: ["dataset owner", "data steward", "RACI for datasets", "accountable data owner"],
+    aka: ["dataset owner", "data steward", "RACI for data", "producer-consumer ownership boundary", "data product ownership", "accountable data owner", "ownership gap"],
     domain: "data-governance-contracts-quality",
     short: "Naming who is accountable for a dataset's correctness and changes, and who governs its definitions and access.",
-    definition: "Ownership assigns one accountable team, with a named lead, to each dataset: it owns the schema, the contract, the on-call response and the decision to change or retire it. Stewardship is a related but separate role, usually held by a business expert, that governs definitions, quality rules and access approvals for a domain. When ownership defaults to whoever built the table or to the central data team, producers change sources without knowing who depends on them and every break becomes a ticket bounced between teams.",
+    definition: "Ownership assigns one accountable team, with a named lead, to each dataset: it owns the schema, the contract, the on-call response and the decision to change or retire it. Stewardship is a separate role, usually held by a business expert, that governs definitions, quality rules and access approvals for a domain. The producer owns the data up to the contract boundary; consumers own whatever they derive from it. Without these lines, a break lands between the team that emits the data, the team that moves it and the team that models it, and each reasonably assumes another will act.",
     voiceLineage: {
       primaryVoice: "Chad Sanderson · Data Governance",
       secondaryVoice: "Joe Reis · Data Management",
       voiceId: "chad-sanderson",
       traditionNote: "Joins the data contracts view, which puts accountability on the producing team, with the data management tradition of business stewards who own meaning, quality rules and access decisions."
     },
-    typicalValues: [
-      "Exactly one accountable owner team per dataset, with a named lead and an on-call rotation; consumers are informed, not accountable",
-      "Store owner, steward and on-call channel as required catalog or dbt `meta` fields and fail CI when they are missing",
-      "Re-confirm ownership on every reorganization and at least yearly; unowned datasets go on a deprecation list"
-    ],
-    implementationNotes: [
-      "Add `meta: {owner: team-checkout, steward: finance-ops, oncall: '#checkout-data'}` to each dbt model or catalog entry and enforce it with a CI check.",
-      "Write a RACI per data product: producer accountable for schema and freshness, steward for definitions and access approval, platform team for tooling.",
-      "Route data-quality alerts to the owning team's pager, not to a shared data-team channel.",
-      "Run a quarterly report of datasets with no owner or an owner who has left, and either reassign or deprecate them."
-    ],
-    antiPatterns: [
-      "Listing a whole department or a former employee as owner.",
-      "Making the central data team the owner of every table, so producers never feel the cost of breaking changes.",
-      "Confusing the steward who defines revenue with the engineer who runs the pipeline, leaving definition disputes unresolved.",
-      "Ownership recorded in a wiki page that no alert, CI check or catalog reads."
-    ],
-    triggerPhrases: [
-      "who owns this table",
-      "nobody knows who to ask about this data",
-      "data team gets blamed for upstream changes",
-      "assign data owners",
-      "who approves access to this dataset",
-      "tickets bounce between teams"
-    ],
+    typicalValues: ["Exactly one accountable owner team per dataset, with a named lead and an on-call rotation; consumers are informed, not accountable", "Exactly one accountable party per activity; responsibility can be shared, accountability cannot", "Owner, steward and on-call channel are required catalog or dbt `meta` fields; CI fails when they are missing", "Re-confirm ownership on every reorganization and at least yearly; unowned datasets go on a deprecation list"],
+    implementationNotes: ["Add `meta: {owner: team-checkout, steward: finance-ops, oncall: '#checkout-data'}` to each dbt model or catalog entry and enforce it with a CI check.", "Write a RACI per data product with one row each for schema change, pipeline failure, definition change, quality breach and access request. Typical split: producer accountable for schema and freshness, steward for definitions and access approval, platform team for tooling.", "Route data-quality alerts to the owning team's pager and access requests to the steward's queue, not to a shared data-team channel.", "Run a quarterly report of datasets with no owner or an owner who has left, and either reassign or deprecate them.", "After incidents, look for RACI rows where nobody or several parties acted, and fix the matrix."],
+    antiPatterns: ["Listing a whole department or a former employee as owner.", "Making the central data team the owner of every table, so producers never feel the cost of breaking changes and analytics engineers patch producer bugs downstream indefinitely.", "Marking two teams accountable for pipeline failures, so each waits for the other.", "Confusing the steward who defines revenue with the engineer who runs the pipeline, leaving definition disputes unresolved.", "Ownership recorded in a wiki page that no alert, CI check or catalog reads."],
+    triggerPhrases: ["who owns this table", "nobody knows who to ask about this data", "nobody fixed the broken pipeline", "data team gets blamed for upstream changes", "who approves schema changes", "who approves access to this dataset", "assign data owners", "tickets bounce between teams"],
     companionTerms: ["data-contract", "data-catalog-vs-governance", "producer-consumer-sla"],
-    relatedTerms: ["data-mesh-domain-ownership", "shift-left-governance", "golden-dataset-certification", "shadow-table-deprecation"],
-    promptRule: "Record one accountable owner team, a business steward and an on-call route for every dataset as enforced metadata.",
-    promptAvoid: "departments, departed employees or the central data team as default owners.",
+    relatedTerms: ["data-mesh-domain-ownership", "shift-left-governance", "golden-dataset-certification", "data-deprecation-sunset-protocol"],
+    promptRule: "Record one accountable owner team, a business steward and an on-call route per dataset as enforced metadata, with exactly one accountable party per activity.",
+    promptAvoid: "departments, departed employees, the central data team or two teams at once as the accountable owner.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
       caption: "Compare a data product with explicit roles against a table owned by nobody; expand each branch to see who decides, who fixes and who approves access.",
@@ -2354,7 +2267,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "release notes for data changes"
     ],
     companionTerms: ["data-contract", "breaking-vs-non-breaking-change", "schema-evolution-compatibility"],
-    relatedTerms: ["model-contracts-enforced", "shadow-table-deprecation", "schema-registry-enforcement", "event-tracking-plan-governance"],
+    relatedTerms: ["model-contracts-enforced", "data-deprecation-sunset-protocol", "schema-registry-enforcement", "event-tracking-plan-governance"],
     promptRule: "Version every dataset and event contract as MAJOR.MINOR.PATCH, enforce the bump size in CI, and ship majors side by side with a migration window.",
     promptAvoid: "semantic changes shipped as patches and in-place major replacements.",
     demoConfig: {
@@ -2489,96 +2402,6 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           severity: "breaking",
           failingChecks: ["revenue_cents expected integer, got string", "Missing required property: currency"],
           downstreamImpact: "Quarantined: loading it would sum dollar strings as cents and mix currencies in revenue."
-        }
-      ]
-    }
-  },
-  {
-    slug: "shadow-table-deprecation",
-    term: "Graceful Table Deprecation & Sunset Protocol",
-    aka: ["table sunset", "dataset deprecation window", "brownout before drop", "legacy table retirement"],
-    domain: "data-governance-contracts-quality",
-    short: "Retiring a table in announced stages: mark deprecated, run old and new in parallel, migrate readers, brown out, then drop.",
-    definition: "A deprecation protocol retires a dataset in stages instead of dropping it: announce a sunset date, run the replacement in parallel while diffing the two, migrate consumers found through lineage and query logs, then brown out the old table before the final drop. Lineage alone misses readers such as notebooks, spreadsheets and scripts, which is why access logs and a temporary brownout are part of the protocol. The drop happens only after an agreed period with no reads, and the final state is archived so it can be restored if something was missed.",
-    voiceLineage: {
-      primaryVoice: "Chad Sanderson · Data Contracts",
-      voiceId: "chad-sanderson",
-      traditionNote: "Extends the data contract view to the end of a dataset's life, treating removal as the largest breaking change and giving consumers notice, a parallel path and evidence-based cutover."
-    },
-    typicalValues: [
-      "Announce the sunset date with the replacement and a migration guide; 30–90 day windows are common",
-      "Shadow period: build both tables and diff them daily until mismatches are zero or explained",
-      "Brownout: revoke or rename the old table for a few hours, then restore, to surface readers no lineage tool knew about",
-      "Drop only after an agreed period with zero reads in the access history"
-    ],
-    implementationNotes: [
-      "Set `deprecation_date` on the dbt model (dbt warns downstream projects that reference it) and mark the table deprecated in the catalog.",
-      "Build the replacement alongside and run a data diff (row counts plus key-level column comparison) between legacy and new every day of the shadow period.",
-      "Query the warehouse access history (Snowflake `ACCESS_HISTORY`, BigQuery `INFORMATION_SCHEMA.JOBS`) for every principal that read the old table and contact each owner.",
-      "Schedule announced brownouts, then drop and keep an archived snapshot for a fixed restore window."
-    ],
-    antiPatterns: [
-      "Dropping the table on the day the replacement ships.",
-      "Trusting lineage as the full consumer list and breaking the notebook and spreadsheet readers it never saw.",
-      "Leaving the deprecated table running indefinitely, so new work keeps building on it.",
-      "Replacing it with a view of a different grain and the same name, silently changing results."
-    ],
-    triggerPhrases: [
-      "can we drop this old table",
-      "retire the legacy model",
-      "who still uses this table",
-      "migrate everyone to the new table",
-      "how to deprecate a dataset safely",
-      "clean up unused tables"
-    ],
-    companionTerms: ["impact-analysis-blast-radius", "semantic-versioning-datasets", "data-diff-pr-validation"],
-    relatedTerms: ["exposure-downstream-tracking", "column-level-lineage", "audit-trail-access-logging", "data-stewardship-ownership"],
-    promptRule: "Retire datasets through announcement, a diffed shadow period, log-driven consumer migration and a brownout before dropping and archiving.",
-    promptAvoid: "same-day drops and lineage-only consumer lists.",
-    demoConfig: {
-      archetype: "dag-pipeline-flow",
-      caption: "Retire fct_orders_legacy three ways: an immediate drop breaks all 3 readers, lineage-only migration misses the notebook found in query logs, and a brownout surfaces it before a clean drop.",
-      nodes: [
-        { id: "stg", label: "stg_orders", layer: "Staging" },
-        { id: "v2", label: "fct_orders (replacement)", layer: "Marts" },
-        { id: "legacy", label: "fct_orders_legacy (deprecated)", layer: "Marts" },
-        { id: "diff", label: "shadow diff legacy vs new", layer: "Checks" },
-        { id: "dash", label: "finance dashboard", layer: "Consumers" },
-        { id: "crm", label: "CRM reverse-ETL sync", layer: "Consumers" },
-        { id: "notebook", label: "analyst notebook", layer: "Consumers" },
-        { id: "logs", label: "access-history scan", layer: "Governance" }
-      ],
-      edges: [
-        { from: "stg", to: "v2" },
-        { from: "stg", to: "legacy" },
-        { from: "v2", to: "diff" },
-        { from: "legacy", to: "diff" },
-        { from: "legacy", to: "dash" },
-        { from: "legacy", to: "crm" },
-        { from: "legacy", to: "notebook" },
-        { from: "legacy", to: "logs" }
-      ],
-      scenarios: [
-        {
-          id: "drop-now",
-          label: "Drop on launch day",
-          nodeStates: { stg: "healthy", v2: "healthy", legacy: "failed", diff: "skipped", dash: "failed", crm: "failed", notebook: "failed", logs: "skipped" },
-          summaryMetric: { label: "Readers broken at drop", value: "3 of 3" },
-          explanation: "The legacy table disappears the day the replacement ships; the dashboard, the CRM sync and the notebook all error with no warning."
-        },
-        {
-          id: "lineage-only",
-          label: "Shadow period, lineage-only migration",
-          nodeStates: { stg: "healthy", v2: "healthy", legacy: "degraded", diff: "healthy", dash: "healthy", crm: "healthy", notebook: "degraded", logs: "healthy" },
-          summaryMetric: { label: "Readers still on legacy", value: "1 (found only in query logs)" },
-          explanation: "The diff shows legacy and new agree, and lineage-tracked consumers migrate, but the access-history scan still sees the notebook reading the deprecated table."
-        },
-        {
-          id: "brownout",
-          label: "Brownout, then drop",
-          nodeStates: { stg: "healthy", v2: "healthy", legacy: "skipped", diff: "skipped", dash: "healthy", crm: "healthy", notebook: "healthy", logs: "healthy" },
-          summaryMetric: { label: "Reads of legacy before drop", value: "0 over the agreed window" },
-          explanation: "A short announced brownout makes the notebook fail loudly, its owner migrates, reads fall to zero and the table is dropped with an archived snapshot."
         }
       ]
     }
@@ -2924,103 +2747,6 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "silent-data-corruption",
-    term: "Silent Data Corruption (Semantic Bugs)",
-    aka: ["semantic data bug", "valid but wrong data", "upstream unit change", "silent-failure", "upstream-drift-bug"],
-    domain: "data-governance-contracts-quality",
-    short: "Data that passes every schema and null test but means something different, so numbers are wrong without any failure.",
-    definition: "Silent corruption is a change in what values mean while their shape stays valid: a column switches from cents to dollars, a timestamp from UTC to local time, or a status code is reused for a new state. Type, not-null and uniqueness tests all pass, so the error surfaces only when someone notices a number looks off, often weeks later. Catching it takes semantic expectations written into the contract (units, ranges, distributions, reconciliations to a trusted source) and monitors that compare today's values with their history.",
-    voiceLineage: {
-      primaryVoice: "Chad Sanderson · Data Contracts",
-      voiceId: "chad-sanderson",
-      traditionNote: "Central to the data contracts argument that schema checks are necessary but not sufficient, since the costliest breaks are changes in meaning that only the producer knows about."
-    },
-    typicalValues: [
-      "Put units and meaning in the contract (`amount: INT64, unit: cents`), not just the type",
-      "Reconcile key totals against an independent system of record (ledger, payment processor) each day with a stated tolerance",
-      "Distribution monitors on core measures: alert when the daily mean or median moves far outside its recent range"
-    ],
-    implementationNotes: [
-      "Add range and magnitude expectations per measure (for example `dbt_expectations.expect_column_mean_to_be_between`) based on profiled history.",
-      "Reconcile warehouse revenue to the payment processor or ledger daily and fail the pipeline when the gap exceeds tolerance.",
-      "Require producers to declare unit and semantic changes in the contract, which forces a major version.",
-      "When corruption is found, quantify the affected window from the first bad load and restate downstream tables, not just fix new rows."
-    ],
-    antiPatterns: [
-      "Treating green schema tests as proof the data is correct.",
-      "Patching the dashboard with a `* 100` for recent dates instead of fixing and versioning the source.",
-      "Alerting only on row counts and freshness, which a unit change never moves.",
-      "Fixing the producer and leaving weeks of corrupted history in derived tables."
-    ],
-    triggerPhrases: [
-      "revenue dropped but nothing failed",
-      "numbers look wrong but tests pass",
-      "values changed after upstream deploy",
-      "dashboard off by 100x",
-      "data looks valid but is wrong",
-      "timestamps shifted by hours"
-    ],
-    companionTerms: ["data-contract", "distribution-anomaly-monitor", "semantic-versioning-datasets"],
-    relatedTerms: ["data-quality-dimensions", "data-observability-five-pillars", "breaking-vs-non-breaking-change", "backfill"],
-    promptRule: "Encode units and semantic ranges in the contract and monitor distributions and reconciliations, not only schema, nulls and row counts.",
-    promptAvoid: "schema-only tests and dashboard-side patches for upstream meaning changes.",
-    demoConfig: {
-      archetype: "sql-table-diff",
-      caption: "From Dec 12 the producer sends dollars into a cents column: schema tests stay green, daily revenue falls 100x on identical purchases, and a mean check against history flags both bad days.",
-      leftTable: {
-        name: "payments",
-        columns: ["payment_id", "paid_date", "amount", "currency"],
-        rows: [
-          ["P-1", "2026-12-10", 4999, "USD"],
-          ["P-2", "2026-12-10", 12500, "USD"],
-          ["P-3", "2026-12-11", 2599, "USD"],
-          ["P-4", "2026-12-12", 49.99, "USD"],
-          ["P-5", "2026-12-12", 125, "USD"],
-          ["P-6", "2026-12-13", 25.99, "USD"]
-        ]
-      },
-      modes: [
-        {
-          id: "schema-tests",
-          label: "Schema tests",
-          sqlSnippet: "SELECT COUNT(*) AS row_count,\n       SUM(CASE WHEN amount IS NULL THEN 1 ELSE 0 END) AS null_amounts,\n       SUM(CASE WHEN amount < 0 THEN 1 ELSE 0 END) AS negative_amounts\nFROM payments;",
-          outputColumns: ["row_count", "null_amounts", "negative_amounts"],
-          outputRows: [[6, 0, 0]],
-          status: "warn",
-          metricReadout: { label: "Failing tests", value: "0", delta: "Volume, not-null and range checks are all green" }
-        },
-        {
-          id: "daily-revenue",
-          label: "Daily revenue dashboard",
-          sqlSnippet: "SELECT paid_date, SUM(amount) AS revenue\nFROM payments\nGROUP BY paid_date ORDER BY paid_date;",
-          outputColumns: ["paid_date", "revenue"],
-          outputRows: [
-            ["2026-12-10", 17499],
-            ["2026-12-11", 2599],
-            ["2026-12-12", 174.99],
-            ["2026-12-13", 25.99]
-          ],
-          status: "error",
-          metricReadout: { label: "Dec 12 vs Dec 10 revenue", value: "174.99 vs 17,499", delta: "Same two purchases, 100x lower" },
-          highlightRows: [2, 3]
-        },
-        {
-          id: "mean-check",
-          label: "Semantic check: mean vs history",
-          sqlSnippet: "SELECT paid_date, AVG(amount) AS avg_amount\nFROM payments\nGROUP BY paid_date\nHAVING AVG(amount) < 0.05 * (SELECT AVG(amount) FROM payments WHERE paid_date < '2026-12-12')\nORDER BY paid_date;",
-          outputColumns: ["paid_date", "avg_amount"],
-          outputRows: [
-            ["2026-12-12", 87.495],
-            ["2026-12-13", 25.99]
-          ],
-          status: "ok",
-          metricReadout: { label: "Days flagged", value: "2 of 4", delta: "Mean below 5% of the prior average (6,699.33)" },
-          highlightRows: [0, 1]
-        }
-      ]
-    }
-  },
-  {
     slug: "golden-dataset-certification",
     term: "Certified Tier-1 Datasets & Trust Badges",
     aka: ["dataset certification", "trust badge", "Tier-1 dataset", "endorsed table"],
@@ -3358,66 +3084,6 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "contract-quarantine-vs-halt",
-    term: "Contract Violation: Quarantine vs. Halt vs. Warn",
-    aka: ["violation handling policy", "fail open vs fail closed pipeline", "halt quarantine warn", "contract enforcement mode"],
-    domain: "data-governance-contracts-quality",
-    short: "Choose per dataset tier whether a contract violation stops the load, isolates bad rows, or alerts.",
-    definition: "Every contract check needs an explicit action on failure: halt blocks the publish so consumers keep the last good version, quarantine routes violating rows to a side table and publishes the rest, and warn publishes everything and alerts the owner. The right action depends on the dataset's tier and the kind of violation, so a schema break on a revenue table halts, a few malformed events in a clickstream are quarantined under a volume cap, and an exploratory table warns. Without a written policy, pipelines drift to one of two defaults, silent coercion that hides bad data or a hard failure that turns every minor defect into an outage.",
-    voiceLineage: {
-      primaryVoice: "Chad Sanderson · Contract Enforcement",
-      voiceId: "chad-sanderson",
-      traditionNote: "Extends the data contracts view that enforcement must be designed per contract and SLA tier, not left to whatever a pipeline happens to do when a check fails."
-    },
-    typicalValues: [
-      "Tier 1 (finance, regulatory, customer-facing): halt on schema breaks and failed reconciliations; consumers keep the last good snapshot",
-      "Quarantine with a cap: when quarantined rows pass a set share of the batch (for example 1%), escalate to halt because the remainder is no longer representative",
-      "Warn only on tier-3 or sandbox data, and only with a named owner and a triage SLA",
-      "Each quarantined row keeps the raw payload, the failed rule, the batch ID and a timestamp so it can be replayed"
-    ],
-    implementationNotes: [
-      "Attach an action (halt, quarantine or warn) and a tier to every contract rule rather than one global setting per pipeline.",
-      "Write quarantined rows to a table with `raw_payload`, `failed_rule`, `batch_id` and `quarantined_at`, partitioned by date.",
-      "Publish through a write-audit-publish step so a halted batch never replaces the current production version.",
-      "Alert on quarantine volume and age, and give the producing team a replay command once the defect is fixed.",
-      "Show a freshness or partial-data banner on downstream dashboards whenever a halt or quarantine affects their inputs."
-    ],
-    antiPatterns: [
-      "Defaulting to `TRY_CAST(... AS NUMBER)` or `COALESCE(x, 0)`, which turns violations into plausible NULLs and zeros.",
-      "Halting the whole DAG on a warning-level rule for a non-critical table, so every consumer goes stale for a cosmetic defect.",
-      "A quarantine table with no owner, alert or replay path, where rows accumulate unseen until totals are audited.",
-      "An uncapped quarantine that diverts a large share of a partner feed while the published total looks complete."
-    ],
-    triggerPhrases: [
-      "should the pipeline fail on bad data",
-      "what happens when validation fails",
-      "skip bad rows or stop the load",
-      "dbt test failures block everything",
-      "bad records keep breaking the job",
-      "where do invalid rows go"
-    ],
-    companionTerms: ["circuit-breaker-data-pipeline", "data-contract", "test-severity-warn-vs-error"],
-    relatedTerms: ["poison-pill-quarantine", "dead-letter-queue", "producer-consumer-sla", "blue-green-wap-deploy", "golden-dataset-certification"],
-    promptRule: "Give every contract rule an explicit halt, quarantine (with a cap and replay path) or warn action chosen by dataset tier.",
-    promptAvoid: "silent coercion of violations, or halting everything on low-severity rules.",
-    demoConfig: {
-      archetype: "architecture-tradeoff-dial",
-      caption: "Weight correctness against availability: halt wins for tier-1 revenue, capped quarantine for high-volume events, warn only for sandboxes. Silent coercion scores well only on convenience.",
-      axes: ["Downstream correctness", "Data availability", "Low operator toil", "Blast-radius containment"],
-      options: [
-        { id: "halt", label: "Halt the publish", scores: [95, 35, 60, 90], bestFor: "Tier-1 revenue, finance and regulatory tables where a wrong number costs more than a late one.", avoidWhen: "High-volume event streams where a handful of malformed rows would stall every consumer." },
-        { id: "quarantine", label: "Quarantine bad rows (capped)", scores: [85, 85, 45, 80], bestFor: "Row-level defects in large feeds: publish valid rows and isolate the rest with the failed rule attached.", avoidWhen: "Violations are correlated (one partner, one region), so publishing the remainder biases totals." },
-        { id: "warn", label: "Publish and warn", scores: [40, 100, 80, 20], bestFor: "Exploratory or tier-3 tables with a named owner who triages alerts.", avoidWhen: "Anyone downstream reports externally or automates decisions from the table." },
-        { id: "coerce", label: "Silent coercion (TRY_CAST → NULL)", scores: [10, 100, 95, 0], bestFor: "Never as a default; only as an explicit, logged transform for one documented field.", avoidWhen: "Always as a policy: defects disappear into NULLs and zeros nobody investigates." }
-      ],
-      presets: [
-        { id: "tier1-revenue", label: "Tier-1 revenue fact", recommendedOptionId: "halt", rationale: "Finance would rather see yesterday's correct revenue than today's wrong revenue." },
-        { id: "clickstream", label: "High-volume clickstream", recommendedOptionId: "quarantine", rationale: "A few malformed events should not freeze product dashboards; the cap catches a systemic break." },
-        { id: "sandbox", label: "Analyst sandbox table", recommendedOptionId: "warn", rationale: "Availability matters most and the owner can triage at their own pace." }
-      ]
-    }
-  },
-  {
     slug: "expand-and-contract-migration",
     term: "Expand-and-Contract Schema Migration",
     aka: ["parallel change", "expand contract pattern", "dual write column migration", "zero downtime column rename"],
@@ -3456,7 +3122,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "switch amount to cents"
     ],
     companionTerms: ["breaking-vs-non-breaking-change", "backfill", "contract-ci-breaking-check"],
-    relatedTerms: ["semantic-versioning-datasets", "model-versioning-deprecation-window", "dual-write-inconsistency", "data-deprecation-sunset-protocol", "schema-evolution-compatibility"],
+    relatedTerms: ["semantic-versioning-datasets", "model-versioning-deprecation-window", "outbox-pattern", "data-deprecation-sunset-protocol", "schema-evolution-compatibility"],
     promptRule: "Ship breaking column changes as expand, dual-write, backfill, parity check, migrate readers, then drop the old column.",
     promptAvoid: "in-place renames or retypes, and drops scheduled by date instead of by observed reads.",
     demoConfig: {
@@ -3514,10 +3180,10 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "semantic-drift-unchanged-schema",
     term: "Semantic Drift Under Unchanged Schema",
-    aka: ["meaning drift in a column", "unit change drift", "status code reuse", "same schema different meaning"],
+    aka: ["silent data corruption", "semantic data bug", "valid but wrong data", "upstream unit change", "meaning drift in a column", "status code reuse", "same schema different meaning"],
     domain: "data-governance-contracts-quality",
     short: "A column keeps its name and type but changes meaning, like dollars to cents, so schema checks pass.",
-    definition: "Semantic drift is a change in what a column means while its name and type stay the same: `amount` switches from dollars to cents, a timestamp moves from UTC to local time, or status code 3 is reused for a new state. Schema registries and type checks compare structure, so they pass, and the break surfaces as a 100x revenue jump or a slow shift in a ratio nobody can explain. Detecting it needs meaning written into the contract (units, time zone, a definition for every allowed code) plus distribution and reconciliation monitors that compare new values with history.",
+    definition: "Semantic drift is a change in what a column means while its name and type stay the same: `amount` switches from dollars to cents, a timestamp moves from UTC to local time, or status code 3 is reused for a new state. Schema, not-null and uniqueness checks all pass, so the break surfaces only when someone notices a 100x revenue jump or a slow shift in a ratio, often weeks later. Catching it takes meaning written into the contract (units, time zone, a definition for every allowed code), monitors that compare new values with history, and reconciliation to a trusted source.",
     voiceLineage: {
       primaryVoice: "Chad Sanderson · Contract Enforcement",
       voiceId: "chad-sanderson",
@@ -3529,30 +3195,13 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "A sudden 100x or 0.01x jump in a measure's daily median almost always means a unit change, not a business change",
       "Retired codes stay retired: a new state gets a new code and a contract version bump"
     ],
-    implementationNotes: [
-      "Add unit, time zone and code definitions to the contract for every measure and status column consumers aggregate.",
-      "Monitor daily median, p99 and category shares for contracted measures and alert on large ratio changes.",
-      "Reconcile key totals against an independent system (ledger, payment processor) so a unit change shows up as a gap.",
-      "When meaning must change, ship a new column (`amount_cents`) through expand-and-contract instead of reinterpreting the old one."
-    ],
-    antiPatterns: [
-      "Taking a green schema-registry check as proof that nothing changed.",
-      "Patching the dashboard with a `/ 100` while the warehouse table holds mixed units before and after the deploy.",
-      "Reusing a retired status code for a new state because the column type allows it.",
-      "Monitoring only nulls and row counts on a table whose values changed scale."
-    ],
-    triggerPhrases: [
-      "revenue jumped 100x overnight",
-      "numbers changed but nothing broke",
-      "schema didn't change but data is wrong",
-      "they changed what the status means",
-      "units changed upstream",
-      "dollars vs cents bug"
-    ],
-    companionTerms: ["silent-data-corruption", "distribution-anomaly-monitor", "data-contract"],
+    implementationNotes: ["Add unit, time zone and code definitions to the contract for every measure and status column consumers aggregate.", "Monitor daily mean or median, p99 and category shares, and add range expectations from profiled history (e.g., `dbt_expectations.expect_column_mean_to_be_between`).", "Reconcile key totals daily against an independent system (ledger, payment processor), and fail the pipeline when the gap exceeds a stated tolerance.", "Make producers declare meaning changes as a major contract version. Ship a new column (`amount_cents`) through expand-and-contract instead of reinterpreting the old one.", "When corruption is found, trace it to the first bad load, quantify the affected window and restate downstream tables, not just new rows."],
+    antiPatterns: ["Taking green schema checks as proof that the data is correct.", "Patching the dashboard with a `/ 100` while the warehouse table holds mixed units before and after the deploy.", "Reusing a retired status code for a new state because the column type allows it.", "Monitoring only nulls, row counts and freshness, which a unit change never moves.", "Fixing the producer and leaving weeks of corrupted history in derived tables."],
+    triggerPhrases: ["revenue jumped 100x overnight", "revenue dropped but nothing failed", "numbers look wrong but tests pass", "schema didn't change but data is wrong", "they changed what the status means", "dollars vs cents bug", "timestamps shifted by hours", "values changed after upstream deploy"],
+    companionTerms: ["distribution-anomaly-monitor", "data-contract", "semantic-versioning-datasets"],
     relatedTerms: ["schema-registry-enforcement", "reconciliation-control-total", "metric-reconciliation-drift-alert", "timezone-normalization-utc-local", "consumer-driven-contract-testing"],
-    promptRule: "Write units, time zones and code meanings into contracts and monitor value distributions, since schema checks cannot see meaning changes.",
-    promptAvoid: "treating schema compatibility as proof of unchanged meaning, or fixing unit changes downstream in BI.",
+    promptRule: "Write units, time zones and code meanings into contracts, monitor value distributions and reconcile key totals to an independent source. After a break, restate the affected history.",
+    promptAvoid: "treating schema checks as proof of unchanged meaning, or patching unit changes in BI",
     demoConfig: {
       archetype: "distribution-drift-lab",
       caption: "Grey bars are a normal day of order amounts in dollars. Slide the unit change to 2 (dollars sent as cents, ×100): every value moves two decades right, the schema is identical, and PSI blows past the alert line.",
@@ -3606,7 +3255,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "who depends on this field"
     ],
     companionTerms: ["data-contract", "contract-ci-breaking-check", "exposure-downstream-tracking"],
-    relatedTerms: ["shift-left-governance", "producer-consumer-sla", "column-level-lineage", "raci-producer-consumer-ownership"],
+    relatedTerms: ["shift-left-governance", "producer-consumer-sla", "column-level-lineage", "data-stewardship-ownership"],
     promptRule: "Let each consumer register the exact fields and invariants it depends on, and run all of them in the producer's CI.",
     promptAvoid: "consumers freezing whole schemas, or expectations the producer never executes.",
     demoConfig: {
@@ -3694,7 +3343,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "enforce schema on events",
       "every app version sends different fields"
     ],
-    companionTerms: ["event-tracking-plan-governance", "schema-registry-enforcement", "contract-quarantine-vs-halt"],
+    companionTerms: ["event-tracking-plan-governance", "schema-registry-enforcement", "circuit-breaker-data-pipeline"],
     relatedTerms: ["json-variant-promotion", "json-flattening-explode-fanout", "schema-inference-drift-trap", "event-taxonomy-object-action", "client-vs-server-side-tracking"],
     promptRule: "Validate every event payload, nested properties included, against a versioned schema at ingestion and quarantine failures.",
     promptAvoid: "free-form JSON blobs parsed ad hoc downstream, or undeclared properties allowed through.",
@@ -4180,7 +3829,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "keep the format of the id",
       "is sha256 enough for pii"
     ],
-    companionTerms: ["pseudonymization-vs-anonymization", "dynamic-data-masking", "secret-rotation-workload-identity"],
+    companionTerms: ["pseudonymization-vs-anonymization", "dynamic-data-masking", "service-account-oidc-workload-identity"],
     relatedTerms: ["surrogate-key-hashing", "crypto-shredding-erasure", "data-clean-room", "pii-classification-tagging"],
     promptRule: "Pick vaulted or format-preserving tokens when originals must be recovered and keyed HMACs when only joins are needed, with keys outside the warehouse.",
     promptAvoid: "unsalted hashes of low-entropy identifiers, or keys stored beside the data.",
@@ -4565,7 +4214,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "spike in empty values"
     ],
     companionTerms: ["distribution-anomaly-monitor", "data-quality-dimensions", "unique-not-null-tests"],
-    relatedTerms: ["null-propagation-three-valued", "silent-data-corruption", "statistical-threshold-vs-static-rule", "data-observability-five-pillars"],
+    relatedTerms: ["null-propagation-three-valued", "semantic-drift-unchanged-schema", "volume-anomaly-detection", "data-observability-five-pillars"],
     promptRule: "Monitor NULL plus sentinel-value shares per column against their own history, and convert sentinels to NULL with a flag in staging.",
     promptAvoid: "treating passing not_null tests as completeness, or COALESCE-to-zero in staging.",
     demoConfig: {
@@ -4727,8 +4376,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "reconcile with the payment processor",
       "dashboard lower than the erp"
     ],
-    companionTerms: ["reconciliation-control-total", "silent-data-corruption", "golden-dataset-certification"],
-    relatedTerms: ["semantic-drift-unchanged-schema", "volume-anomaly-detection", "changepoint-detection", "data-quality-dimensions"],
+    companionTerms: ["reconciliation-control-total", "semantic-drift-unchanged-schema", "golden-dataset-certification"],
+    relatedTerms: ["volume-anomaly-detection", "changepoint-detection", "data-quality-dimensions"],
     promptRule: "Reconcile key metrics daily against the system of record on closed periods, with both a tolerance check and a cumulative-gap detector.",
     promptAvoid: "reconciling against upstream copies, or relying only on a wide daily tolerance.",
     demoConfig: {
@@ -4795,7 +4444,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "severity levels for data problems"
     ],
     companionTerms: ["root-cause-lineage-triage", "dataset-sla-vs-slo-error-budget", "data-stewardship-ownership"],
-    relatedTerms: ["impact-analysis-blast-radius", "circuit-breaker-data-pipeline", "golden-dataset-certification", "raci-producer-consumer-ownership"],
+    relatedTerms: ["impact-analysis-blast-radius", "circuit-breaker-data-pipeline", "golden-dataset-certification"],
     promptRule: "Classify data incidents by consumer impact into SEV levels with a named lead, response targets, dashboard banners and a blameless postmortem.",
     promptAvoid: "silent fixes, severity by technical difficulty, or postmortems with no new check.",
     demoConfig: {
@@ -4862,122 +4511,6 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "statistical-threshold-vs-static-rule",
-    term: "Seasonal Dynamic Thresholds vs. Static Bounds",
-    aka: ["dynamic thresholds", "seasonality-aware alerting", "static min max bounds", "day-of-week baseline"],
-    domain: "data-governance-contracts-quality",
-    short: "Alert on deviation from a seasonal expectation, not fixed min/max bounds that fire every weekend.",
-    definition: "Static bounds such as `row_count BETWEEN 80000 AND 120000` treat every day alike, so a normal weekend dip or holiday trough fires an alert while a real 20% drop on a busy Monday can stay inside the band. Seasonal dynamic thresholds compute the expected value for this specific day from history (same weekday, trend, known holidays) and alert on the residual, measured in robust units such as the median absolute deviation. Teams get fewer false alarms and earlier detection at once, provided the baseline is fitted on clean history with incident days excluded.",
-    voiceLineage: {
-      primaryVoice: "Joe Reis · Observability & Quality",
-      voiceId: "joe-reis",
-      traditionNote: "Part of the observability undercurrent of the lifecycle, where monitors must understand the business rhythm of the data or they train people to ignore alerts."
-    },
-    typicalValues: [
-      "Baseline from the same weekday over the trailing 4–8 weeks, adjusted for trend and a holiday calendar",
-      "Alert on residuals beyond about 3 robust standard deviations (MAD × 1.4826), tuned per table",
-      "Exclude known incident and backfill days from the baseline so outages do not widen future bands"
-    ],
-    implementationNotes: [
-      "Store daily volume, null rate and key sums per table so each has a history to model.",
-      "Fit a simple seasonal baseline first (weekday median plus trend) before reaching for heavier models.",
-      "Express alerts as residual z-scores with the expected value and the observed value side by side.",
-      "Feed the holiday and promotion calendar into the baseline so planned spikes are expected.",
-      "Review false positives and misses monthly and adjust per-table sensitivity."
-    ],
-    antiPatterns: [
-      "Hard-coding min and max values copied from one ordinary week.",
-      "Widening a static band to silence weekend alerts until a real outage fits inside it.",
-      "Letting incident days into the baseline, which teaches the monitor that outages are normal.",
-      "Applying one global threshold to tables with very different volume and seasonality."
-    ],
-    triggerPhrases: [
-      "volume alert fires every weekend",
-      "too many false positive alerts",
-      "set thresholds for row counts",
-      "holiday traffic triggered alerts",
-      "static thresholds keep breaking",
-      "anomaly alerts are noisy"
-    ],
-    companionTerms: ["volume-anomaly-detection", "anomaly-detection-time-series", "time-series-decomposition"],
-    relatedTerms: ["distribution-anomaly-monitor", "calendar-effects-trading-days", "null-rate-spike-detection", "data-observability-five-pillars"],
-    promptRule: "Alert on residuals from a weekday- and holiday-aware baseline in robust units, fitted on history with incident days excluded.",
-    promptAvoid: "fixed min/max row-count bounds or bands widened to silence seasonal false alarms.",
-    demoConfig: {
-      archetype: "distribution-drift-lab",
-      caption: "Grey bars are daily volume relative to a weekday-aware expectation: tight around zero. Widen the spread to see what a static band sees once weekly seasonality is ignored, then add a real drop to compare.",
-      metricLabel: "Daily row count vs expected for that weekday",
-      baselineBins: [2, 8, 60, 160, 60, 8, 2],
-      binLabels: ["< -30%", "-30 to -15%", "-15 to -5%", "±5%", "+5 to +15%", "+15 to +30%", "> +30%"],
-      sliders: [
-        { id: "spread", label: "Ignore weekday seasonality (residuals widen)", min: 1, max: 1.75, step: 0.25, defaultValue: 1 },
-        { id: "meanShift", label: "Real incident: volume drop", min: -3, max: 0, step: 0.5, defaultValue: 0 }
-      ],
-      toggles: [{ id: "showReference", label: "Show seasonal-baseline residuals", defaultChecked: true }],
-      statLabel: "PSI",
-      alertThreshold: 0.25
-    }
-  },
-  {
-    slug: "active-vs-passive-metadata",
-    term: "Active vs. Passive Metadata Catalog",
-    aka: ["passive vs active metadata", "runtime metadata", "metadata-driven automation", "event-driven catalog"],
-    domain: "data-governance-contracts-quality",
-    short: "Passive metadata documents data; active metadata drives lineage, freshness and policy at runtime.",
-    definition: "Passive metadata is documentation written and read by people: wiki pages, column descriptions and owner fields that go stale as soon as the warehouse changes. Active metadata is collected continuously from the systems themselves (query logs, lineage events, test results, freshness, classification tags) and pushed back into workflows, so it can block a deploy, mask a newly tagged column, alert an owner or tell an AI agent which table is certified and current. The practical test is whether the metadata changes behavior anywhere without a human reading it.",
-    voiceLineage: {
-      primaryVoice: "Joe Reis · AI & Catalog Governance",
-      voiceId: "joe-reis",
-      traditionNote: "Treats metadata as an operational undercurrent of the data lifecycle, valuable when it is generated by the systems and fed back into them rather than curated by hand."
-    },
-    typicalValues: [
-      "Passive signals: descriptions, glossary links, owner fields; useful, but stale within weeks unless reviewed with code changes",
-      "Active signals: lineage from query logs or OpenLineage, freshness and test status, usage counts, classification tags, certification state",
-      "Actions driven by active metadata: CI impact analysis, tag-based masking, deprecation notices, alert routing, AI agent context"
-    ],
-    implementationNotes: [
-      "Generate lineage, usage and freshness automatically from warehouse logs, the orchestrator and dbt artifacts.",
-      "Keep human-written descriptions in version-controlled files (dbt YAML) so they change in the same PR as the model.",
-      "Wire metadata into at least one enforcement point first, such as CI impact analysis or tag-based masking.",
-      "Expose certification, freshness and ownership to AI agents through an API or tool so they prefer trusted assets.",
-      "Measure catalog value by actions taken (blocked breaks, routed alerts) rather than by tables documented."
-    ],
-    antiPatterns: [
-      "Populating a catalog once during a migration and never refreshing it.",
-      "Writing documentation only in a catalog UI, disconnected from the code review where models change.",
-      "Handing stale catalog descriptions to an AI agent as ground truth.",
-      "Judging the catalog by the percentage of tables with a description."
-    ],
-    triggerPhrases: [
-      "nobody uses our data catalog",
-      "catalog is always out of date",
-      "should we buy a data catalog",
-      "documentation is stale",
-      "metadata for ai agents",
-      "make the catalog useful"
-    ],
-    companionTerms: ["data-catalog-vs-governance", "column-level-lineage", "pii-classification-tagging"],
-    relatedTerms: ["golden-dataset-certification", "semantic-glossary-business-term", "ai-context-data-classification", "exposure-downstream-tracking"],
-    promptRule: "Generate metadata from system activity and wire it into enforcement points (CI, masking, alerting, agent context), not just documentation.",
-    promptAvoid: "hand-curated catalogs that nothing reads automatically.",
-    demoConfig: {
-      archetype: "architecture-tradeoff-dial",
-      caption: "Four ways to run metadata. Weight freshness and enforcement and the active platform wins; weight low setup cost and docs-in-code is the pragmatic start; the wiki rarely wins on anything but cost.",
-      axes: ["Metadata freshness", "Enforcement (acts on violations)", "Low setup cost", "Usable by AI agents"],
-      options: [
-        { id: "wiki", label: "Wiki or spreadsheet dictionary", scores: [10, 0, 90, 15], bestFor: "A first glossary draft in a very small team.", avoidWhen: "More than a handful of people change the warehouse." },
-        { id: "crawled", label: "Crawled catalog (scheduled scans)", scores: [55, 15, 82, 45], bestFor: "Search and discovery across many systems.", avoidWhen: "You need metadata to block, mask or route anything." },
-        { id: "docs-in-code", label: "Docs and tags in dbt YAML + CI checks", scores: [75, 60, 70, 65], bestFor: "Analytics teams already reviewing models in pull requests.", avoidWhen: "Most data lives outside the dbt project." },
-        { id: "active", label: "Active metadata platform (events + policies)", scores: [90, 85, 30, 85], bestFor: "Organizations enforcing contracts, masking and certification across many tools and agents.", avoidWhen: "No team will own the policies the platform enforces." }
-      ],
-      presets: [
-        { id: "small-team", label: "Small analytics team on dbt", recommendedOptionId: "docs-in-code", rationale: "Metadata changes in the same PR as the model and CI acts on it, at low cost." },
-        { id: "enterprise-ai", label: "Enterprise rolling out AI agents", recommendedOptionId: "active", rationale: "Agents need current certification, freshness and policy signals, not stale descriptions." },
-        { id: "discovery", label: "Many sources, discovery first", recommendedOptionId: "crawled", rationale: "Search across systems is the immediate need; enforcement can follow." }
-      ]
-    }
-  },
-  {
     slug: "ai-context-data-classification",
     term: "AI-Eligibility & RAG-Indexing Classification",
     aka: ["ai eligibility tag", "rag indexing policy", "llm data classification", "training corpus eligibility"],
@@ -5016,7 +4549,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "keep sensitive docs out of the vector store"
     ],
     companionTerms: ["ai-data-access-governance", "pii-classification-tagging", "consent-purpose-limitation-tag"],
-    relatedTerms: ["rag-chunking-hybrid-search", "prompt-injection-boundaries", "lethal-trifecta-exfiltration", "column-level-security-cls", "active-vs-passive-metadata"],
+    relatedTerms: ["rag-chunking-hybrid-search", "prompt-injection-boundaries", "lethal-trifecta-exfiltration", "column-level-security-cls", "data-catalog-vs-governance"],
     promptRule: "Label every asset with an explicit AI-eligibility level and make indexing, retrieval and training jobs fail closed on it.",
     promptAvoid: "indexing whole drives, or reusing generic sensitivity tags to decide AI use.",
     demoConfig: {
@@ -5112,7 +4645,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "business glossary"
     ],
     companionTerms: ["metric-registry", "semantic-layer", "data-stewardship-ownership"],
-    relatedTerms: ["metric-drift-bi-sprawl", "metric-certification-tiers", "schema-linking-text-to-sql", "active-vs-passive-metadata"],
+    relatedTerms: ["metric-drift-bi-sprawl", "metric-certification-tiers", "schema-linking-text-to-sql", "data-catalog-vs-governance"],
     promptRule: "Resolve business terms through the governed glossary to their single bound metric before writing any SQL or answer.",
     promptAvoid: "definitions inferred from column names, or per-dashboard variants of the same term.",
     demoConfig: {
@@ -5247,45 +4780,23 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "data-deprecation-sunset-protocol",
     term: "Dataset Deprecation & Sunset Protocol",
-    aka: ["sunset protocol", "deprecation notice", "consumer discovery before drop", "dataset retirement"],
+    aka: ["graceful table deprecation", "sunset protocol", "table sunset", "deprecation notice", "dataset retirement", "legacy table retirement", "consumer discovery before drop", "brownout before drop"],
     domain: "data-governance-contracts-quality",
-    short: "Retire tables safely: find consumers in query logs, notify, mark deprecated, brown out, then drop.",
-    definition: "A deprecation protocol retires a dataset through observable stages instead of a surprise drop. It starts from query and access logs to list every real consumer (dashboards, extracts, service accounts, agents), marks the table deprecated in the catalog and in dbt with a removal date and a replacement, notifies owners, and runs a short brownout that revokes access temporarily to flush out consumers nobody listed. The drop happens only after reads reach zero, and a recoverable snapshot is kept for a set period in case a hidden dependency surfaces.",
+    short: "Retire tables in stages: find consumers in query logs, announce a date, diff the replacement, brown out, then drop.",
+    definition: "A deprecation protocol retires a dataset through announced, observable stages instead of a surprise drop. List every real consumer from query and access logs (dashboards, notebooks, extracts, service accounts, agents), because lineage alone misses some of them, then mark the table deprecated with a removal date and a replacement and notify owners. Run the old and new tables in parallel and diff them while consumers migrate, then revoke access briefly in a brownout to flush out anyone still unlisted. Drop only after an agreed period with zero reads, and keep a recoverable snapshot for a fixed time.",
     voiceLineage: {
       primaryVoice: "Chad Sanderson · AI & Catalog Governance",
       voiceId: "chad-sanderson",
       traditionNote: "Treats retiring a dataset as a change to a contract with its consumers, which needs notice, a migration path and evidence that nobody is left behind."
     },
-    typicalValues: [
-      "Discover consumers from access history (for example Snowflake ACCESS_HISTORY or BigQuery INFORMATION_SCHEMA.JOBS) over at least one full business cycle",
-      "Deprecation window commonly 30–90 days with dated reminders, plus one or more brownouts of a few hours to a day before the drop",
-      "Keep a zero-copy clone or snapshot after the drop for a defined recovery period"
-    ],
-    implementationNotes: [
-      "Query access history for every principal and query that read the table, including service accounts and BI extracts.",
-      "Set `deprecation_date` on the dbt model, mark the catalog entry deprecated, and point to the replacement.",
-      "Notify each consumer's owner with the date, the replacement and a migration example.",
-      "Run a scheduled brownout (revoke SELECT for a few hours) and watch for errors and tickets.",
-      "Drop only after reads reach zero, keeping a clone for recovery, and record the retirement in the changelog."
-    ],
-    antiPatterns: [
-      "Dropping tables because nobody on the team remembers using them.",
-      "Checking consumers in dbt lineage only, which misses BI extracts, notebooks and service accounts.",
-      "Announcing deprecation in a chat channel with no date, replacement or follow-up.",
-      "Dropping without a recoverable snapshot, so a hidden month-end dependency becomes a restore project."
-    ],
-    triggerPhrases: [
-      "can we delete this table",
-      "clean up unused tables",
-      "who still uses this dataset",
-      "retire old models",
-      "warehouse is full of old tables",
-      "deprecate a legacy table"
-    ],
-    companionTerms: ["shadow-table-deprecation", "model-versioning-deprecation-window", "audit-trail-access-logging"],
-    relatedTerms: ["expand-and-contract-migration", "exposure-downstream-tracking", "impact-analysis-blast-radius", "zero-copy-cloning"],
-    promptRule: "Retire datasets by discovering consumers from access logs, marking deprecation with a date and replacement, running a brownout, and dropping only at zero reads with a recovery snapshot.",
-    promptAvoid: "drops based on memory or dbt lineage alone, or without a recovery snapshot.",
+    typicalValues: ["Consumer discovery: access history (for example Snowflake ACCESS_HISTORY or BigQuery INFORMATION_SCHEMA.JOBS) over at least one full business cycle", "Deprecation window: commonly 30–90 days, with dated reminders and a migration guide", "Parallel run: diff old and new daily until mismatches are zero or explained", "Brownout: one or more, each lasting a few hours to a day, before the drop"],
+    implementationNotes: ["Query access history for every principal that read the table, including service accounts, notebooks and BI extracts.", "Set `deprecation_date` on the dbt model (dbt warns downstream projects that reference it), mark the catalog entry, and send each owner the date, the replacement and a migration example.", "Build the replacement alongside and compare row counts and key-level column values every day of the parallel run.", "Schedule an announced brownout (revoke SELECT or rename the table), watch for errors and tickets, then restore access.", "Drop only after reads reach zero, keep a clone or snapshot for a fixed restore window, and record the retirement in the changelog."],
+    antiPatterns: ["Dropping a table because nobody remembers using it, or on the day its replacement ships.", "Checking consumers in dbt lineage only, which misses BI extracts, notebooks, spreadsheets and service accounts.", "Announcing deprecation in chat with no date or replacement, then leaving the table running so new work keeps building on it.", "Replacing the table with a view of a different grain under the same name, silently changing results.", "Dropping without a recoverable snapshot, so a hidden month-end dependency becomes a restore project."],
+    triggerPhrases: ["can we delete this table", "clean up unused tables", "who still uses this table", "retire old models", "warehouse is full of old tables", "deprecate a legacy table", "migrate everyone to the new table", "how to deprecate a dataset safely"],
+    companionTerms: ["model-versioning-deprecation-window", "audit-trail-access-logging", "impact-analysis-blast-radius"],
+    relatedTerms: ["expand-and-contract-migration", "exposure-downstream-tracking", "zero-copy-cloning", "column-level-lineage"],
+    promptRule: "Find consumers in access logs, announce a removal date and replacement, diff old against new in parallel, run a brownout, and drop only after an agreed period of zero reads, keeping a recovery snapshot.",
+    promptAvoid: "same-day drops, drops based on memory or lineage alone, or drops without a snapshot.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "Retiring legacy_orders. A drop without discovery breaks a listed dashboard and an unlisted month-end extract; the brownout surfaces the hidden consumer before anything is deleted.",
@@ -5330,132 +4841,6 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "raci-producer-consumer-ownership",
-    term: "Producer-Consumer Ownership Boundary",
-    aka: ["raci for data", "data product ownership", "single-threaded data owner", "ownership gap"],
-    domain: "data-governance-contracts-quality",
-    short: "Name one accountable technical and business owner per data product so failures can't fall in gaps.",
-    definition: "An ownership boundary states, for each data product, who is accountable for its technical health, who owns its business meaning, and where the producer's responsibility ends and the consumer's begins. Without it, a broken pipeline lands between the application team that emits the data, the platform team that moves it and the analytics team that models it, and each reasonably assumes another will act. A RACI matrix per activity (schema change, pipeline failure, metric definition change, quality breach, access request) with exactly one accountable party per row closes the gap.",
-    voiceLineage: {
-      primaryVoice: "Chad Sanderson · AI & Catalog Governance",
-      voiceId: "chad-sanderson",
-      traditionNote: "Rests on the data contracts premise that quality follows ownership, and that the boundary between producer and consumer must be explicit to be enforceable."
-    },
-    typicalValues: [
-      "Exactly one A (accountable) per activity per data product; responsibility can be shared, accountability cannot",
-      "Owners recorded as teams with an on-call rotation, not as individuals who change roles",
-      "The producer owns emitted data up to the contract boundary; the consumer owns everything it derives from it"
-    ],
-    implementationNotes: [
-      "List data products and, for each, the five recurring activities: schema change, pipeline failure, definition change, quality breach, access request.",
-      "Assign one accountable team per activity and record it in the catalog and the contract file.",
-      "Route alerts and access requests automatically to the accountable team's on-call or queue.",
-      "Review the matrix whenever a reorg, new source or new consumer team appears.",
-      "Audit incidents for rows where no one or several parties acted, and fix the matrix."
-    ],
-    antiPatterns: [
-      "Listing 'the data team' as owner of everything, which means no one in particular.",
-      "Two teams both marked accountable for pipeline failures, so each waits for the other.",
-      "Owners recorded as individual names that left the company months ago.",
-      "Analytics engineers fixing producer bugs downstream indefinitely because the producer has no stated obligation."
-    ],
-    triggerPhrases: [
-      "who owns this table",
-      "nobody fixed the broken pipeline",
-      "data team vs engineering blame",
-      "who approves schema changes",
-      "ownership for data products",
-      "pipeline broke and no one responded"
-    ],
-    companionTerms: ["data-stewardship-ownership", "data-contract", "producer-consumer-sla"],
-    relatedTerms: ["data-mesh-domain-ownership", "data-incident-severity-runbook", "consumer-driven-contract-testing", "data-product-port-interface"],
-    promptRule: "Assign exactly one accountable team per activity per data product and route alerts and requests to it automatically.",
-    promptAvoid: "'the data team' as a blanket owner, shared accountability, or individual-name owners.",
-    demoConfig: {
-      archetype: "matrix-grid-explorer",
-      caption: "Five recurring activities for the orders data product by four teams. The ambiguous matrix leaves four activities with no accountable party or two; the clear one gives each exactly one A.",
-      rowLabels: ["Schema change", "Pipeline failure", "Metric definition change", "Quality SLA breach", "Access request"],
-      colLabels: ["App (producer) team", "Data platform", "Analytics engineering", "Business owner"],
-      colorScale: "status",
-      modes: [
-        {
-          id: "ambiguous",
-          label: "Ambiguous",
-          cells: [
-            [
-              { value: 3, display: "R", detail: "Ships the change but nobody is accountable for consumers", state: "warn" },
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 1, display: "I", detail: "Learns about it when models fail", state: "warn" },
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" }
-            ],
-            [
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 4, display: "A", detail: "Believes it owns failures", state: "warn" },
-              { value: 4, display: "A", detail: "Also believes it owns failures", state: "warn" },
-              { value: 1, display: "I", detail: "Informed", state: "active" }
-            ],
-            [
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 3, display: "R", detail: "Edits the SQL with no approver", state: "warn" },
-              { value: 2, display: "C", detail: "Consulted sometimes", state: "warn" }
-            ],
-            [
-              { value: 1, display: "I", detail: "Informed, no obligation", state: "warn" },
-              { value: 3, display: "R", detail: "Investigates", state: "warn" },
-              { value: 3, display: "R", detail: "Also investigates", state: "warn" },
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" }
-            ],
-            [
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 4, display: "A", detail: "Grants access", state: "active" },
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 2, display: "C", detail: "Consulted", state: "active" }
-            ]
-          ],
-          summaryReadout: { label: "Activities with exactly one A", value: "1 of 5" }
-        },
-        {
-          id: "clear",
-          label: "Single-threaded ownership",
-          cells: [
-            [
-              { value: 4, display: "A, R", detail: "Owns the contract and runs the breaking-change gate", state: "active" },
-              { value: 2, display: "C", detail: "Reviews compatibility tooling", state: "active" },
-              { value: 2, display: "C", detail: "Named in the PR via lineage", state: "active" },
-              { value: 1, display: "I", detail: "Informed of user-visible changes", state: "active" }
-            ],
-            [
-              { value: 2, display: "C", detail: "Fixes source-side causes", state: "active" },
-              { value: 4, display: "A, R", detail: "On-call for pipeline health", state: "active" },
-              { value: 1, display: "I", detail: "Informed via status channel", state: "active" },
-              { value: 1, display: "I", detail: "Informed via dashboard banner", state: "active" }
-            ],
-            [
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 3, display: "R", detail: "Implements the metric change", state: "active" },
-              { value: 4, display: "A", detail: "Approves the definition", state: "active" }
-            ],
-            [
-              { value: 4, display: "A", detail: "Accountable for data at the contract boundary", state: "active" },
-              { value: 3, display: "R", detail: "Runs detection and replay", state: "active" },
-              { value: 2, display: "C", detail: "Assesses downstream impact", state: "active" },
-              { value: 1, display: "I", detail: "Informed", state: "active" }
-            ],
-            [
-              { value: 0, display: "—", detail: "Not involved", state: "pruned" },
-              { value: 3, display: "R", detail: "Provisions the grant", state: "active" },
-              { value: 2, display: "C", detail: "Advises on scope", state: "active" },
-              { value: 4, display: "A", detail: "Approves who may see the data", state: "active" }
-            ]
-          ],
-          summaryReadout: { label: "Activities with exactly one A", value: "5 of 5" }
-        }
-      ]
-    }
-  },
-  {
     slug: "audit-reproducibility-snapshot",
     term: "Regulatory Audit Reproducibility Snapshot",
     aka: ["reproducible reporting", "audit snapshot", "report run manifest", "point-in-time report reproduction"],
@@ -5494,7 +4879,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "prove how this figure was calculated"
     ],
     companionTerms: ["time-travel-snapshots", "restatement-vs-immutable-ledger", "audit-trail-access-logging"],
-    relatedTerms: ["bi-temporal-modeling", "vacuum-snapshot-expiration", "golden-dataset-certification", "idempotent-snapshot-capture"],
+    relatedTerms: ["bi-temporal-modeling", "vacuum-snapshot-expiration", "golden-dataset-certification", "dbt-snapshot-check-vs-timestamp"],
     promptRule: "Write a run manifest (input snapshot IDs, code SHA, parameters, checksum) for every published figure and pin those snapshots for the audit retention period.",
     promptAvoid: "relying on default time travel or re-running current code on current tables to reproduce past figures.",
     demoConfig: {

@@ -706,45 +706,23 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   {
     slug: "hierarchical-reconciliation",
     term: "Hierarchical Forecast Reconciliation (MinT)",
-    aka: ["MinT", "coherent forecasts", "minimum trace reconciliation", "optimal combination forecasting"],
+    aka: ["MinT", "MinT shrink", "optimal reconciliation", "minimum trace reconciliation", "coherent forecasts", "optimal combination forecasting", "WLS reconciliation", "GLS forecast reconciliation"],
     domain: "forecasting-time-series",
     short: "Adjusts independent forecasts at every level of a hierarchy so they add up, using information from all levels.",
-    definition: "Hierarchical series such as total, region and store, or category and SKU, need coherent forecasts in which every parent equals the sum of its children, but forecasts fitted independently at each level almost never add up. Reconciliation maps all base forecasts ŷ to coherent ones with ỹ = S G ŷ, where S is the summing matrix and G combines information from every level. MinT chooses G to minimize the trace of the reconciled forecast-error covariance given an estimate W of the base-forecast error covariance: OLS sets W to the identity, WLS keeps only its diagonal, and the shrinkage estimator is the usual robust default.",
+    definition: "Hierarchical series such as total, region and store need coherent forecasts, where every parent equals the sum of its children, but forecasts fitted separately at each level almost never add up. MinT projects all base forecasts ŷ onto coherent ones with ỹ = S(SᵀW⁻¹S)⁻¹SᵀW⁻¹ŷ, where S is the summing matrix and W is the covariance of the base-forecast errors. This minimizes total error variance among unbiased linear reconciliations, so relatively accurate levels pull the result toward their forecasts. The choice of W sets the method: OLS uses the identity and ignores scale differences between levels, WLS keeps only the diagonal, and MinT-shrink shrinks the sample covariance toward its diagonal and is the usual default.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Hierarchical Forecasting",
       voiceId: "rob-hyndman",
       traditionNote: "Builds on hierarchical forecasting research that replaced picking one level, bottom-up or top-down, with an optimal combination of forecasts from every level under a coherence constraint."
     },
-    typicalValues: [
-      "fable: `reconcile(bu = bottom_up(base), ols = min_trace(base, method = 'ols'), mint = min_trace(base, method = 'mint_shrink'))`",
-      "Nixtla hierarchicalforecast: `HierarchicalReconciliation(reconcilers=[BottomUp(), MinTrace(method='mint_shrink')])`",
-      "Use `wls_struct` (variance proportional to the number of bottom series under each node) when histories are too short to estimate residual variances"
-    ],
-    implementationNotes: [
-      "Build the hierarchy once (`aggregate_key(region / store, units = sum(units))` in fable) so every node is a real series with its own base forecast.",
-      "Fit base models at every node, keep their in-sample residuals, and reconcile with `mint_shrink`; fall back to `wls_struct` for short histories.",
-      "Evaluate reconciled forecasts at every level in a rolling backtest, since the gains differ by level and some levels can get slightly worse.",
-      "Use non-negative reconciliation (`MinTrace(method='mint_shrink', nonnegative=True)`) when store or SKU counts must not go below zero.",
-      "Reconcile the full forecast distribution (sample paths or reconciled covariances), not only the point forecasts."
-    ],
-    antiPatterns: [
-      "Publishing store forecasts that sum to 1,115 next to a company forecast of 1,000 and letting each team pick its number.",
-      "Forcing coherence by pro-rating the gap across children, which ignores which level forecasts best.",
-      "Estimating the full sample covariance (`mint_cov`) from a few dozen residuals across hundreds of series, giving an unstable W.",
-      "Reconciling point forecasts but leaving the prediction intervals from the base models untouched."
-    ],
-    triggerPhrases: [
-      "store forecasts don't add up to the total",
-      "regional numbers don't match the company forecast",
-      "make forecasts consistent across levels",
-      "finance and supply chain forecasts disagree",
-      "sku forecasts vs category forecast",
-      "roll up forecasts that match"
-    ],
+    typicalValues: ["fable: `reconcile(bu = bottom_up(base), ols = min_trace(base, method = 'ols'), mint = min_trace(base, method = 'mint_shrink'))`", "Nixtla hierarchicalforecast: `HierarchicalReconciliation(reconcilers=[BottomUp(), MinTrace(method='mint_shrink')])`", "Cheap, robust fallback: WLS with variance scaling (W = diagonal of error variances)", "Histories too short to estimate residual variances: `wls_struct` (variance proportional to the number of bottom series under each node)"],
+    implementationNotes: ["Build the hierarchy once (`aggregate_key(region / store, units = sum(units))` in fable) and fit a base model at every node, using whatever model suits each level.", "Estimate W from in-sample one-step residuals with shrinkage, which is needed when series outnumber error observations.", "Backtest reconciled forecasts against base and bottom-up ones at every level with a rolling origin; gains differ by level and some levels can get slightly worse.", "Use non-negative reconciliation (`MinTrace(method='mint_shrink', nonnegative=True)`) when store or SKU counts must not go below zero.", "Reconcile the full forecast distribution (sample paths or reconciled covariances), not only the point forecasts."],
+    antiPatterns: ["Publishing store forecasts that sum to 1,115 next to a company forecast of 1,000 and letting each team pick its number.", "Defaulting to bottom-up because it is coherent, which discards accurate upper-level models.", "Forcing coherence by pro-rating the gap across children, which ignores which level forecasts best.", "Estimating the full sample covariance (`mint_cov`) without shrinkage, such as 10,000 series from 100 residuals, giving an unstable W.", "Reconciling point forecasts but leaving the base models' prediction intervals untouched."],
+    triggerPhrases: ["store forecasts don't add up to the total", "regional numbers don't match the company forecast", "make forecasts consistent across levels", "finance and supply chain forecasts disagree", "sku forecasts vs category forecast", "roll up forecasts that match", "which reconciliation method", "mint vs bottom up"],
     companionTerms: ["bottom-up-vs-top-down-forecast", "walk-forward-validation"],
-    relatedTerms: ["prediction-interval", "temporal-aggregation-mta", "global-vs-local-forecast-models", "conformed-dimension"],
-    promptRule: "Forecast every level of the hierarchy, reconcile with MinT (shrinkage covariance), and evaluate coherent forecasts at every level in a rolling backtest.",
-    promptAvoid: "independently published level forecasts that do not add up and ad hoc pro-rating of the gap.",
+    relatedTerms: ["prediction-interval", "temporal-aggregation-mta", "global-vs-local-forecast-models", "conformed-dimension", "probabilistic-reconciliation-samples"],
+    promptRule: "Forecast every level, reconcile with MinT using a shrinkage error covariance (`wls_struct` if histories are too short to estimate variances), and backtest the coherent forecasts at every level.",
+    promptAvoid: "level forecasts that do not add up, ad hoc pro-rating, or bottom-up by default when upper-level models are more accurate.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
       caption: "Next week's forecast for a company, its two regions and four stores. Base forecasts disagree (regions 1,065 and stores 1,115 vs a 1,000 total); bottom-up, OLS and MinT each make every level add up, at 1,115, 1,035 and 1,073.",
@@ -976,46 +954,24 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "quantile-forecasting-pinball",
-    term: "Quantile Forecasting & Pinball Loss",
-    aka: ["pinball loss", "quantile loss", "newsvendor quantile", "check loss"],
+    term: "Quantile Forecasting, Pinball Loss & the Newsvendor Critical Ratio",
+    aka: ["pinball loss", "quantile loss", "newsvendor critical ratio", "critical fractile", "asymmetric forecast loss", "stockout vs overstock cost", "underforecast vs overforecast cost", "check loss"],
     domain: "forecasting-time-series",
-    short: "Forecast the demand level you need to cover, such as the 90th percentile, and score it with asymmetric pinball loss.",
-    definition: "A quantile forecast predicts the value the outcome falls below with probability τ, so a 0.9 quantile forecast should be exceeded only about 10% of the time. Pinball loss scores it asymmetrically, charging τ times the shortfall when the actual exceeds the forecast and 1 − τ times the excess when it falls below, and its expected value is minimized exactly at the true τ-quantile. In inventory terms τ is the newsvendor critical ratio, underage cost over underage plus overage cost, so the business cost structure chooses the quantile.",
+    short: "When under- and over-forecasting cost different amounts, forecast the cost-ratio quantile and score it with pinball loss.",
+    definition: "A quantile forecast predicts the value the outcome falls below with probability τ, so a 0.9 quantile forecast should be exceeded only about 10% of the time. When under-forecasting costs c_u per unit (lost margin, lost customers) and over-forecasting costs c_o (holding, markdown, waste), the cost-minimizing forecast is the quantile τ = c_u / (c_u + c_o), the newsvendor critical ratio. Pinball loss charges τ times the shortfall and 1 − τ times the excess, and its expected value is lowest at the true τ-quantile. RMSE targets the mean and MAE the median, so neither fits a decision with unequal costs.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Probabilistic Forecasting",
       voiceId: "rob-hyndman",
       traditionNote: "Joins quantile regression, where the asymmetric check loss identifies conditional quantiles, with inventory theory, where the newsvendor critical ratio says which quantile of demand to stock."
     },
-    typicalValues: [
-      "L_τ(y, q) = τ(y − q) when y ≥ q, otherwise (1 − τ)(q − y); at τ = 0.5 it is half the absolute error",
-      "Critical ratio τ = c_u / (c_u + c_o): a stockout costing 9 times the holding cost gives τ = 0.9",
-      "A dense grid of quantiles approximates CRPS as twice the average pinball loss",
-      "Backtest calibration: the share of actuals at or below the 0.9 quantile forecast should be close to 90%"
-    ],
-    implementationNotes: [
-      "Train quantile models directly, for example LightGBM with `objective='quantile', alpha=0.9` or neuralforecast models with `MQLoss(level=[80, 90])`.",
-      "Sort the predicted quantiles per row after fitting them separately, so no 0.9 forecast falls below the 0.5 forecast.",
-      "Choose τ per item from its own cost ratio instead of applying one global percentile.",
-      "Evaluate with mean pinball loss per τ and empirical coverage per quantile on a rolling-origin backtest."
-    ],
-    antiPatterns: [
-      "Stocking to the mean forecast when a stockout costs far more than a leftover unit.",
-      "Scoring a 0.9 quantile forecast with MAPE or RMSE, which rewards pulling it back toward the middle.",
-      "Building the upper and lower bounds as the mean plus or minus a fixed percentage instead of estimating the quantiles.",
-      "Publishing quantiles that cross, with the 0.9 forecast below the median in some weeks."
-    ],
-    triggerPhrases: [
-      "how much stock should we hold",
-      "forecast for a 95% service level",
-      "upside demand scenario",
-      "underforecasting costs more than overforecasting",
-      "asymmetric forecast error",
-      "train a model to predict the 90th percentile"
-    ],
+    typicalValues: ["Critical ratio τ = c_u / (c_u + c_o): a shortage costing 4 times an excess unit gives 0.80, 9 times gives 0.90", "When waste costs more than a lost sale (c_o > c_u), τ falls below 0.5, as for many perishables", "L_τ(y, q) = τ(y − q) when y ≥ q, otherwise (1 − τ)(q − y); over a dense quantile grid, twice the average approximates CRPS", "Calibration: the share of actuals at or below the 0.9 quantile forecast should be close to 90%"],
+    implementationNotes: ["Get c_u and c_o per unit from finance, including lost future sales and markdown costs, not just purchase price.", "Compute τ per item or category and store it with the forecast configuration, instead of applying one global percentile.", "Train at τ directly, for example LightGBM with `objective='quantile', alpha=0.9` or neuralforecast with `MQLoss(level=[80, 90])`, or take the τ-quantile of a calibrated predictive distribution.", "Sort separately fitted quantiles per row, so no 0.9 forecast falls below the 0.5 forecast.", "Evaluate mean pinball loss or expected cost at τ, plus empirical coverage, on a rolling-origin backtest."],
+    antiPatterns: ["Ordering the mean forecast when a stockout costs several times as much as an unsold unit.", "Picking the model with the lowest RMSE or MAPE, which pulls a 0.9 forecast toward the middle, then adding an arbitrary 20% buffer.", "Building upper and lower bounds as the mean plus or minus a fixed percentage instead of estimating the quantiles.", "Using one global service level for perishables and long-life goods alike.", "Flagging forecast bias as a defect when the forecast deliberately targets τ = 0.8."],
+    triggerPhrases: ["how much stock should we hold", "how much should we order", "we keep running out of stock", "stockouts cost more than overstock", "forecast for a 95% service level", "underforecasting costs more than overforecasting", "train a model to predict the 90th percentile", "asymmetric forecast error"],
     companionTerms: ["prediction-interval", "crps-probabilistic-scoring"],
     relatedTerms: ["conformal-prediction-intervals", "stockout-censored-demand", "intermittent-demand-croston", "forecast-bias-tracking-signal"],
-    promptRule: "Set the forecast quantile from the cost ratio of under- versus over-forecasting, train for that quantile and score it with pinball loss and coverage.",
-    promptAvoid: "mean forecasts for asymmetric-cost decisions and quantiles scored with symmetric error metrics.",
+    promptRule: "Compute τ = c_u / (c_u + c_o) from per-unit shortage and excess costs, train for that quantile, and score it with pinball loss and coverage.",
+    promptAvoid: "mean forecasts when shortage and excess costs differ, or scoring quantiles with RMSE or MAPE.",
     demoConfig: {
       archetype: "curve-slider-sim",
       caption: "Demand is normal with mean 100 and sd 20. At τ = 0.9 the expected loss bottoms out at 3.51 near 126 units; forecasting the median (100) costs 7.98 and covers only 50% of outcomes. Slide τ to your cost ratio.",
@@ -1779,45 +1735,23 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   {
     slug: "structural-breaks-regime-shift",
     term: "Structural Breaks & Regime Shifts",
-    aka: ["regime change", "structural break test", "Chow test", "Bai-Perron breakpoints", "break dummy"],
+    aka: ["regime change", "regime shift retraining", "drift-triggered retraining", "training window truncation", "exponential decay weights", "Chow test", "Bai-Perron breakpoints", "break dummy"],
     domain: "forecasting-time-series",
-    short: "A lasting change in level, trend or season makes pre-break history misleading unless you model it or drop it.",
-    definition: "A structural break is a point after which the process generating the data changes for good: a step in level, a new trend slope, a different seasonal shape or a change in volatility, caused by events such as a price change, a channel launch or a competitor exit. Models that weight all history equally keep forecasting a blend of the old and new regimes, and the error persists until the old data age out of the training window. The fixes are to shorten or reweight the window, add a step or trend-change dummy at a known date, or detect the break statistically and model each regime explicitly.",
+    short: "A lasting change in level, trend or season misleads models fit on old history; model it, down-weight it or drop it.",
+    definition: "A structural break is a point after which the process generating the data changes for good: a step in level, a new trend slope, a different seasonal shape or a change in volatility, caused by events such as a price change, a channel migration or a competitor exit. Models that weight all history equally keep forecasting a blend of the old and new regimes until the old data age out of the training window, while truncating too hard leaves too little data to estimate seasonality. The options are to truncate the window, down-weight older observations with exponential decay, or keep the history and add a step or trend-change regressor. Choose among them by backtesting from post-break origins.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Forecasting Principles",
       voiceId: "rob-hyndman",
       traditionNote: "Draws on econometric tests for parameter stability and on the forecasting view that a model is only as reliable as the stability of the process behind its training data."
     },
-    typicalValues: [
-      "Known break date: add a step dummy `as.integer(t >= break_week)` or a piecewise trend, for example `TSLM(y ~ trend(knots = ...) + season())` in fable",
-      "Unknown date: `strucchange::breakpoints(y ~ 1)` for Bai-Perron multiple breaks, or a Chow test at a candidate date",
-      "Keep full history plus a step dummy when seasonality must still be estimated; a 12-week post-break window cannot carry an annual season"
-    ],
-    implementationNotes: [
-      "Log known business events (price changes, store openings, channel launches, range resets) in a calendar table and join them as candidate break dates.",
-      "Plot rolling-origin errors over time; a sustained run of same-signed errors starting on one date is the signature of a break, not noise.",
-      "When the break date is known, add a step or slope dummy and keep the full history so seasonality is still estimated from several years.",
-      "When the old regime is irrelevant and seasonality is weak, shorten the window and confirm in a backtest that variance rises less than bias falls.",
-      "Re-estimate interval widths too, since residual variance from the old regime misstates uncertainty after a volatility break."
-    ],
-    antiPatterns: [
-      "Training on five years of history through a channel change and treating the persistent over-forecast as noise.",
-      "Treating a single promotion spike as a regime change and refitting the model around it.",
-      "Cutting history to the 12 weeks since the break and losing the annual seasonal pattern entirely.",
-      "Adding a break dummy at a guessed date without checking the residuals around it."
-    ],
-    triggerPhrases: [
-      "forecast keeps overshooting since the price change",
-      "things changed after the reorg",
-      "should we throw away old data",
-      "the model is stuck on last year's level",
-      "demand shifted permanently",
-      "is this a new normal"
-    ],
+    typicalValues: ["Known break date: a step dummy `as.integer(t >= break_week)` or a piecewise trend, for example `TSLM(y ~ trend(knots = ...) + season())` in fable", "Unknown date: `strucchange::breakpoints(y ~ 1)` for Bai-Perron multiple breaks, or a Chow test at a candidate date", "Exponential decay weight w = 0.5^(age / half-life); half-lives of 26–52 weeks make a reasonable starting grid", "PSI above 0.25 on the target or key inputs is a common retrain trigger"],
+    implementationNotes: ["Log known business events (price changes, store openings, channel launches, range resets) in a calendar table and join them as candidate break dates; log the retraining trigger and window choice with each model version.", "Monitor PSI or a changepoint statistic and plot rolling-origin errors; a sustained run of same-signed errors starting on one date is the signature of a break, not noise.", "Backtest full history, a truncated window, decay weights and full history plus a dummy from post-break origins; shorten the window only if variance rises less than bias falls.", "When seasonality matters, keep full history with a step or slope dummy, or keep at least two seasonal cycles. If too little history remains, borrow seasonal indices from related series or a global model.", "Re-estimate interval widths too, since residual variance from the old regime misstates uncertainty after a volatility break."],
+    antiPatterns: ["Retraining on schedule over the full history while the post-break level sits 30% lower, and treating the persistent over-forecast as noise.", "Treating a single promotion spike or a one-week drift alert as a regime change and refitting around it.", "Cutting history to the 12 weeks since the break and losing the annual seasonal pattern entirely.", "Adding a break dummy at a guessed date without checking the residuals around it.", "Treating a temporary shock as permanent and never restoring the older history."],
+    triggerPhrases: ["forecast keeps overshooting since the price change", "the model is stuck on last year's level", "should we throw away old data", "should we drop covid data", "how much history to train on", "demand shifted permanently", "model drift in forecasting", "is this a new normal"],
     companionTerms: ["changepoint-detection", "expanding-vs-sliding-window"],
     relatedTerms: ["stationarity-differencing", "exogenous-regressors-arimax", "concept-drift", "forecast-bias-tracking-signal"],
-    promptRule: "Check for structural breaks before fitting, and handle a confirmed one with a step or slope dummy or a shorter window chosen by backtest.",
-    promptAvoid: "persistent post-break error treated as noise and seasonality-bearing history discarded without a test.",
+    promptRule: "Check for structural breaks before fitting. Handle a confirmed one with a step or slope dummy, decay weights or a shorter window, chosen by backtest from post-break origins.",
+    promptAvoid: "treating persistent post-break error as noise, or discarding seasonal history without a test",
     demoConfig: {
       archetype: "curve-slider-sim",
       caption: "A −30% level shift at week 80. Training on all 104 weeks leaves 76.0% of the window in the old regime and the forecast 32.6% too high; a 24-week window cuts that to 1.68%, a break dummy to 1.60%.",
@@ -2071,45 +2005,23 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   {
     slug: "forecast-value-added-fva",
     term: "Forecast Value Added (FVA)",
-    aka: ["FVA analysis", "stairstep report", "override value analysis", "forecast process benchmarking", "naive benchmark comparison"],
+    aka: ["FVA waterfall", "FVA analysis", "stairstep report", "forecast process waterfall", "planner override audit", "override value analysis", "step-by-step forecast accuracy", "naive benchmark comparison"],
     domain: "forecasting-time-series",
     short: "Score each step of the forecasting process against the one before it to see whether overrides add or destroy accuracy.",
-    definition: "Forecast Value Added measures the change in forecast error contributed by each step of the planning process, from a naive benchmark through the statistical model, planner overrides, consensus meetings and executive adjustments. A step's FVA is the error before it minus the error after it, so a negative value means that step made the forecast worse. Research on planner adjustments has found that small, frequent tweaks tend to reduce accuracy while larger adjustments based on specific information more often help, which is why FVA reviews usually end with overrides restricted to reason-coded cases.",
+    definition: "Forecast Value Added measures the change in forecast error contributed by each step of the planning process, from a naive benchmark through the statistical model, planner overrides, consensus meetings and executive adjustments. A step's FVA is the error before it minus the error after it, so a negative value means that step made the forecast worse. Charted step by step as a waterfall or stairstep, it exposes harmful steps that a final accuracy figure hides. Research on planner adjustments has found that small, frequent tweaks tend to reduce accuracy, while larger adjustments based on specific information more often help.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Forecast Governance",
       voiceId: "rob-hyndman",
       traditionNote: "Grew out of demand-planning practice that benchmarks every touchpoint in the forecasting process against a naive forecast, treating each human or system step as something that must earn its cost."
     },
-    typicalValues: [
-      "FVA of a step = error before the step − error after it, using one metric (WAPE or MASE) on the same items and periods",
-      "Always include a naive or seasonal naive step as the baseline; a process that cannot beat it has negative value overall",
-      "Keep every version (naive, statistical, override, consensus, final) with a timestamp and author so FVA can be computed once actuals arrive",
-      "Judge FVA by override reason, size and planner over at least a quarter of forecast cycles before changing the process"
-    ],
-    implementationNotes: [
-      "Snapshot each forecast version when it is locked into a `forecast_versions` table keyed by item, period, process step and forecast lag.",
-      "After actuals land, compute absolute error per step and aggregate to WAPE by step, item segment and planner.",
-      "Publish the stairstep (naive → statistical → override → consensus) every month and flag steps whose FVA is negative in most segments.",
-      "Restrict overrides to cases with a reason code (promotion, new listing, known supply event) and review their FVA separately."
-    ],
-    antiPatterns: [
-      "Comparing only the final forecast with actuals, so no one knows which step added or removed accuracy.",
-      "Letting planners overwrite the statistical forecast in place, so the pre-override version is lost and FVA cannot be computed.",
-      "Using MAPE for FVA on low-volume items, where a few tiny actuals dominate the comparison.",
-      "Judging overrides by a handful of memorable wins instead of the full error ledger."
-    ],
-    triggerPhrases: [
-      "are planner overrides helping",
-      "is our consensus process worth it",
-      "does sales input improve the forecast",
-      "why is the final forecast worse than the model",
-      "measure the value of our demand planning",
-      "should we stop manual adjustments"
-    ],
+    typicalValues: ["FVA of a step = error before the step − error after it, using one metric (WAPE or MASE) on identical items and periods", "Steps: naive or seasonal naive → statistical → enriched model, if used → planner override → consensus or executive adjustment", "A process that cannot beat the naive step has negative value overall", "Judge FVA over at least a quarter of forecast cycles before changing the process"],
+    implementationNotes: ["Snapshot each forecast version when it is locked, with timestamp and author, in a `forecast_versions` table keyed by item, location, period, process step and forecast lag.", "After actuals land, compute absolute error per step and aggregate to WAPE by step, item segment and planner.", "Publish the stairstep every month and flag steps whose FVA is negative in most segments.", "Break override FVA down by direction (up versus down), size, reason code and planner.", "Restrict overrides to cases with a reason code (promotion, new listing, known supply event), and drop or restrict steps whose FVA stays negative over several cycles."],
+    antiPatterns: ["Comparing only the final forecast with actuals, so a harmful override or consensus step stays invisible.", "Letting planners overwrite the statistical forecast in place, so the pre-override version is lost and FVA cannot be computed.", "Letting executive targets overwrite the demand forecast instead of living in a separate plan.", "Using MAPE for FVA on low-volume items, where a few tiny actuals dominate the comparison.", "Judging overrides by their count or a handful of memorable wins instead of the full error ledger."],
+    triggerPhrases: ["are planner overrides helping", "is our consensus process worth it", "does sales input improve the forecast", "why is the final forecast worse than the model", "forecast accuracy by process step", "measure the value of our demand planning", "should we stop manual adjustments"],
     companionTerms: ["naive-seasonal-naive-baseline", "mape-trap-vs-mase-wape"],
-    relatedTerms: ["forecast-bias-tracking-signal", "walk-forward-validation", "idempotent-snapshot-capture", "hierarchical-reconciliation"],
-    promptRule: "Snapshot every forecast version, compute error per process step against a naive baseline on the same items, and report the value each step adds or removes.",
-    promptAvoid: "final-only accuracy reporting and overrides that overwrite the statistical version.",
+    relatedTerms: ["forecast-bias-tracking-signal", "walk-forward-validation", "dbt-snapshot-check-vs-timestamp", "hierarchical-reconciliation"],
+    promptRule: "Snapshot every forecast version, score each step's error against the step before it on the same items and periods, starting from a naive baseline, and restrict steps or overrides whose value added stays negative.",
+    promptAvoid: "final-only accuracy reporting and overrides that overwrite the statistical forecast",
     demoConfig: {
       archetype: "funnel-flow-sankey",
       caption: "Absolute error (units) left after each planning step, against 50,000 units of actual demand. Free-form overrides and consensus push WAPE from 22% to 25.2%; reason-coded overrides cut it to 20.8%.",
@@ -3034,15 +2946,9 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "horizon-specific-error-curve",
-    term: "Horizon-Specific Error Decay Curve",
-    aka: [
-      "error by horizon",
-      "horizon-wise accuracy",
-      "forecast error decay",
-      "accuracy by lead time",
-      "per-horizon backtest"
-    ],
+    slug: "forecast-error-by-horizon",
+    term: "Forecast Error by Horizon",
+    aka: ["horizon-specific error curve", "horizon-wise accuracy", "forecast error decay", "accuracy by lead time", "per-horizon backtest"],
     domain: "forecasting-time-series",
     short: "Report accuracy per horizon (h = 1, 7, 14, 28); one averaged number hides how fast error grows.",
     definition: "Forecast error grows with the horizon because each step ahead adds uncertainty that history cannot resolve. Averaging errors across h = 1 to 28 into one MAE or WAPE blends the easy short horizons with the hard long ones, so the headline flatters decisions made far ahead and understates the accuracy of near-term ones. Evaluate and report error as a curve over the horizon, aligned to the lead time at which each business decision is actually made.",
@@ -3179,148 +3085,6 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
           id: "shockHalfLife",
           label: "Shock half-life",
           unit: "days"
-        }
-      ]
-    }
-  },
-  {
-    slug: "asymmetric-loss-under-vs-over",
-    term: "Asymmetric Forecast Loss (Stockout vs. Overstock)",
-    aka: [
-      "newsvendor critical ratio",
-      "asymmetric cost of error",
-      "underforecast vs overforecast cost",
-      "cost-weighted forecast",
-      "critical fractile"
-    ],
-    domain: "forecasting-time-series",
-    short: "When stockouts cost more than overstock, forecast the quantile c_u/(c_u+c_o), not the mean.",
-    definition: "When under-forecasting costs c_u per unit (lost margin, lost customers) and over-forecasting costs c_o per unit (holding, markdown, waste), the cost-minimizing forecast is the quantile q = c_u / (c_u + c_o) of the demand distribution, the newsvendor critical ratio. Symmetric losses such as RMSE and MAE target the mean and the median, which are optimal only when the two costs are equal. Translate business costs into a target quantile, train or post-process for that quantile with pinball loss, and evaluate with the same asymmetric cost.",
-    voiceLineage: {
-      primaryVoice: "Rob Hyndman · Leakage & Validation",
-      voiceId: "rob-hyndman",
-      traditionNote: "Decision-focused forecasting practice that derives the point forecast to act on from the loss function rather than defaulting to the mean."
-    },
-    typicalValues: [
-      "c_u = 4 and c_o = 1 per unit gives q = 4 / 5 = 0.80",
-      "When waste costs more than a lost sale (c_o > c_u), q falls below 0.5, as for many perishables",
-      "High-margin items with costly stockouts: q of 0.9 or higher"
-    ],
-    implementationNotes: [
-      "Get c_u and c_o per unit from finance, including lost future sales and markdown costs, not just purchase price.",
-      "Compute q = c_u / (c_u + c_o) per category and store it with the forecast configuration.",
-      "Train a quantile model at q, or read q from a calibrated predictive distribution.",
-      "Score models on expected cost or pinball loss at q, not on RMSE."
-    ],
-    antiPatterns: [
-      "Ordering the mean forecast for a product where a stockout costs four times an unsold unit.",
-      "Selecting the model with the lowest RMSE and then adding an arbitrary 20% buffer.",
-      "Using one global service level for perishables and long-life goods alike.",
-      "Flagging forecast bias as a defect when the forecast deliberately targets q = 0.8."
-    ],
-    triggerPhrases: [
-      "stockouts cost more than overstock",
-      "how much should we order",
-      "forecast for inventory decisions",
-      "cost of under forecasting",
-      "we keep running out of stock",
-      "optimize the forecast for cost"
-    ],
-    companionTerms: [
-      "quantile-forecasting-pinball",
-      "safety-stock-reorder-point"
-    ],
-    relatedTerms: [
-      "prediction-interval",
-      "stockout-censored-demand",
-      "lead-time-demand-distribution",
-      "forecast-bias-tracking-signal"
-    ],
-    promptRule: "Derive the target quantile q = c_u / (c_u + c_o) from per-unit shortage and excess costs, forecast that quantile, and evaluate with the same cost.",
-    promptAvoid: "acting on the mean forecast when shortage and excess costs differ.",
-    demoConfig: {
-      archetype: "curve-slider-sim",
-      caption: "Demand is normal(100, 20) with c_u = 4 and c_o = 1, so q = 0.8. Forecasting the mean covers 50% of outcomes at expected pinball loss 7.98; the optimum is 116.8 units at 5.60, covering 80%.",
-      xLabel: "Forecast (units)",
-      yLabel: "Expected pinball loss",
-      xRange: [
-        40,
-        160
-      ],
-      yRange: [
-        0,
-        60
-      ],
-      formulaId: "pinball-quantile",
-      sliders: [
-        {
-          id: "tau",
-          label: "Critical ratio q = c_u / (c_u + c_o)",
-          min: 0.05,
-          max: 0.95,
-          step: 0.05,
-          defaultValue: 0.8
-        },
-        {
-          id: "forecast",
-          label: "Your forecast",
-          min: 40,
-          max: 160,
-          step: 1,
-          defaultValue: 100,
-          unit: "units"
-        },
-        {
-          id: "sigma",
-          label: "Demand sd",
-          min: 5,
-          max: 40,
-          step: 1,
-          defaultValue: 20,
-          unit: "units"
-        }
-      ],
-      presets: [
-        {
-          label: "Equal costs (q = 0.5)",
-          values: {
-            tau: 0.5,
-            forecast: 100
-          }
-        },
-        {
-          label: "Stockout 4× overstock (q = 0.8)",
-          values: {
-            tau: 0.8,
-            forecast: 117
-          }
-        },
-        {
-          label: "Waste-heavy perishable (q = 0.3)",
-          values: {
-            tau: 0.3,
-            forecast: 90
-          }
-        }
-      ],
-      readouts: [
-        {
-          id: "optimalForecast",
-          label: "Cost-minimizing forecast",
-          unit: "units"
-        },
-        {
-          id: "lossAtForecast",
-          label: "Expected loss at your forecast"
-        },
-        {
-          id: "lossAtOptimal",
-          label: "Expected loss at the optimum"
-        },
-        {
-          id: "serviceLevel",
-          label: "Chance demand is covered",
-          unit: "%"
         }
       ]
     }
@@ -3502,496 +3266,6 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "purged-embargo-time-cv",
-    term: "Purged & Embargoed Time-Series CV",
-    aka: [
-      "purged cross-validation",
-      "embargo period",
-      "purged k-fold",
-      "label overlap leakage",
-      "combinatorial purged CV"
-    ],
-    domain: "forecasting-time-series",
-    short: "Drop training rows whose labels overlap the test window, plus a gap after it, so folds don't leak.",
-    definition: "When a row's label spans several future periods, such as a 2-week-ahead target or a 30-day return, training rows just before the test block have labels that overlap it, so the model trains on outcomes it is then scored on. Purging removes those training rows, and an embargo also removes a gap of rows right after the test block, whose lagged features were computed from test-period values. Both matter most in blocked k-fold or combinatorial CV, where training data sits on both sides of the test block, and the purge length should equal the label horizon.",
-    voiceLineage: {
-      primaryVoice: "Rob Hyndman · Leakage & Validation",
-      voiceId: "rob-hyndman",
-      traditionNote: "Backtesting practice, popularized in financial machine learning, of purging and embargoing training samples adjacent to each test block."
-    },
-    typicalValues: [
-      "Purge length = label horizon (a 2-week target means purging 2 weeks before each test block)",
-      "Embargo of roughly the longest lag or rolling window used in features, placed after the test block",
-      "Walk-forward splits need only the pre-test gap; blocked k-fold needs both purge and embargo"
-    ],
-    implementationNotes: [
-      "Record each row's label window [t+1, t+h] and drop training rows whose window intersects the test block.",
-      "Drop an embargo of rows after the test block equal to the longest feature lag or rolling window.",
-      "In scikit-learn walk-forward splits, set `TimeSeriesSplit(gap=h)` to purge before each test fold.",
-      "Report how many training rows were purged so the cost of the safeguard is visible."
-    ],
-    antiPatterns: [
-      "Using blocked k-fold on overlapping 30-day labels with no purge.",
-      "Setting `gap=0` when the target is a 4-week-ahead sum.",
-      "Purging before the test block but training on the week right after it, whose lag features read test values.",
-      "Shuffled k-fold on daily rows with multi-day labels."
-    ],
-    triggerPhrases: [
-      "cross validate time series with overlapping labels",
-      "blocked k fold for time series",
-      "my backtest leaks across folds",
-      "embargo between train and test",
-      "label horizon overlap",
-      "purge training data"
-    ],
-    companionTerms: [
-      "walk-forward-validation",
-      "data-leakage"
-    ],
-    relatedTerms: [
-      "expanding-vs-sliding-window",
-      "train-val-test-split-hygiene",
-      "lag-and-rolling-features",
-      "cross-validation-stratified-group"
-    ],
-    promptRule: "Purge training rows whose label windows overlap each test block and embargo rows after it whose features read test-period values.",
-    promptAvoid: "adjacent train and test folds when labels span multiple periods.",
-    demoConfig: {
-      archetype: "matrix-grid-explorer",
-      caption: "Three blocked folds over 12 weeks with a 2-week-ahead label. Without purging, 8 of 30 training weeks overlap or read a test block; purging 2 weeks before and embargoing 1 week after removes them.",
-      rowLabels: [
-        "Fold A (test W3–W4)",
-        "Fold B (test W7–W8)",
-        "Fold C (test W11–W12)"
-      ],
-      colLabels: [
-        "W1",
-        "W2",
-        "W3",
-        "W4",
-        "W5",
-        "W6",
-        "W7",
-        "W8",
-        "W9",
-        "W10",
-        "W11",
-        "W12"
-      ],
-      colorScale: "status",
-      modes: [
-        {
-          id: "naive",
-          label: "Blocked k-fold, no purge",
-          cells: [
-            [
-              {
-                value: 3,
-                display: "leak",
-                detail: "W1's 2-week label window (W2–W3) overlaps the test block: the model trains on outcomes it is scored on",
-                state: "warn"
-              },
-              {
-                value: 3,
-                display: "leak",
-                detail: "W2's 2-week label window (W3–W4) overlaps the test block: the model trains on outcomes it is scored on",
-                state: "warn"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold A: week 3 is in the test block (W3–W4)"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold A: week 4 is in the test block (W3–W4)"
-              },
-              {
-                value: 3,
-                display: "leak",
-                detail: "W5 sits right after the test block; its 1-week lag features read test-period values",
-                state: "warn"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 6 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 7 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 8 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 9 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 10 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 11 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 12 is clean training data"
-              }
-            ],
-            [
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 1 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 2 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 3 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 4 is clean training data"
-              },
-              {
-                value: 3,
-                display: "leak",
-                detail: "W5's 2-week label window (W6–W7) overlaps the test block: the model trains on outcomes it is scored on",
-                state: "warn"
-              },
-              {
-                value: 3,
-                display: "leak",
-                detail: "W6's 2-week label window (W7–W8) overlaps the test block: the model trains on outcomes it is scored on",
-                state: "warn"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold B: week 7 is in the test block (W7–W8)"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold B: week 8 is in the test block (W7–W8)"
-              },
-              {
-                value: 3,
-                display: "leak",
-                detail: "W9 sits right after the test block; its 1-week lag features read test-period values",
-                state: "warn"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 10 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 11 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 12 is clean training data"
-              }
-            ],
-            [
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 1 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 2 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 3 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 4 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 5 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 6 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 7 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 8 is clean training data"
-              },
-              {
-                value: 3,
-                display: "leak",
-                detail: "W9's 2-week label window (W10–W11) overlaps the test block: the model trains on outcomes it is scored on",
-                state: "warn"
-              },
-              {
-                value: 3,
-                display: "leak",
-                detail: "W10's 2-week label window (W11–W12) overlaps the test block: the model trains on outcomes it is scored on",
-                state: "warn"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold C: week 11 is in the test block (W11–W12)"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold C: week 12 is in the test block (W11–W12)"
-              }
-            ]
-          ],
-          summaryReadout: {
-            label: "Training weeks touching a test block",
-            value: "8 of 30"
-          }
-        },
-        {
-          id: "purged",
-          label: "Purged (h = 2) + 1-week embargo",
-          cells: [
-            [
-              {
-                value: 0,
-                display: "purged",
-                detail: "W1's 2-week label window (W2–W3) overlaps the test block, so the row is removed",
-                state: "pruned"
-              },
-              {
-                value: 0,
-                display: "purged",
-                detail: "W2's 2-week label window (W3–W4) overlaps the test block, so the row is removed",
-                state: "pruned"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold A: week 3 is in the test block (W3–W4)"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold A: week 4 is in the test block (W3–W4)"
-              },
-              {
-                value: 0,
-                display: "embargo",
-                detail: "W5 sits right after the test block; its lag features read test weeks, so it is embargoed",
-                state: "pruned"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 6 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 7 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 8 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 9 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 10 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 11 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold A: week 12 is clean training data"
-              }
-            ],
-            [
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 1 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 2 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 3 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 4 is clean training data"
-              },
-              {
-                value: 0,
-                display: "purged",
-                detail: "W5's 2-week label window (W6–W7) overlaps the test block, so the row is removed",
-                state: "pruned"
-              },
-              {
-                value: 0,
-                display: "purged",
-                detail: "W6's 2-week label window (W7–W8) overlaps the test block, so the row is removed",
-                state: "pruned"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold B: week 7 is in the test block (W7–W8)"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold B: week 8 is in the test block (W7–W8)"
-              },
-              {
-                value: 0,
-                display: "embargo",
-                detail: "W9 sits right after the test block; its lag features read test weeks, so it is embargoed",
-                state: "pruned"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 10 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 11 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold B: week 12 is clean training data"
-              }
-            ],
-            [
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 1 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 2 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 3 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 4 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 5 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 6 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 7 is clean training data"
-              },
-              {
-                value: 1,
-                display: "train",
-                detail: "Fold C: week 8 is clean training data"
-              },
-              {
-                value: 0,
-                display: "purged",
-                detail: "W9's 2-week label window (W10–W11) overlaps the test block, so the row is removed",
-                state: "pruned"
-              },
-              {
-                value: 0,
-                display: "purged",
-                detail: "W10's 2-week label window (W11–W12) overlaps the test block, so the row is removed",
-                state: "pruned"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold C: week 11 is in the test block (W11–W12)"
-              },
-              {
-                value: 2,
-                display: "test",
-                detail: "Fold C: week 12 is in the test block (W11–W12)"
-              }
-            ]
-          ],
-          summaryReadout: {
-            label: "Clean training weeks kept",
-            value: "22 of 30 (8 removed)"
-          }
-        }
-      ]
-    }
-  },
-  {
     slug: "promotional-pantry-loading",
     term: "Promotional Pull-Forward (Pantry Loading)",
     aka: [
@@ -4034,10 +3308,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "is the promo incremental",
       "demand fell after the sale"
     ],
-    companionTerms: [
-      "exogenous-regressors-arimax",
-      "halo-effect-cannibalization"
-    ],
+    companionTerms: ["exogenous-regressors-arimax", "promo-baseline-vs-incremental-lift"],
     relatedTerms: [
       "holiday-moving-event-windows",
       "sku-cannibalization-cross-effect",
@@ -4179,12 +3450,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "safety-stock-reorder-point",
       "prediction-interval"
     ],
-    relatedTerms: [
-      "asymmetric-loss-under-vs-over",
-      "bullwhip-effect-amplification",
-      "quantile-forecasting-pinball",
-      "intermittent-demand-croston"
-    ],
+    relatedTerms: ["quantile-forecasting-pinball", "bullwhip-effect-amplification", "intermittent-demand-croston"],
     promptRule: "Size safety stock on lead-time demand that combines forecast-error variance with measured lead-time variance.",
     promptAvoid: "a fixed deterministic lead time in the safety-stock formula.",
     demoConfig: {
@@ -4570,10 +3836,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "cannibalization between SKUs",
       "what happens if we delist this item"
     ],
-    companionTerms: [
-      "halo-effect-cannibalization",
-      "price-elasticity-of-demand"
-    ],
+    companionTerms: ["promo-baseline-vs-incremental-lift", "price-elasticity-of-demand"],
     relatedTerms: [
       "promotional-pantry-loading",
       "stockout-censored-demand",
@@ -5062,232 +4325,6 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "mint-optimal-reconciliation",
-    term: "MinT (Minimum Trace) Optimal Reconciliation",
-    aka: [
-      "MinT shrink",
-      "trace minimization reconciliation",
-      "GLS forecast reconciliation",
-      "WLS reconciliation",
-      "optimal reconciliation"
-    ],
-    domain: "forecasting-time-series",
-    short: "Reconcile hierarchies with MinT, weighting levels by forecast-error covariance, not bottom-up.",
-    definition: "MinT reconciles base forecasts from every level of a hierarchy into coherent ones with a generalized least-squares projection, ỹ = S(SᵀW⁻¹S)⁻¹SᵀW⁻¹ŷ, where W is the covariance matrix of the base forecast errors. Levels whose models are relatively accurate pull the reconciled numbers toward their forecasts and correlated errors are accounted for, which minimizes total error variance among unbiased linear reconciliations. In practice W is estimated from in-sample one-step errors with shrinkage (MinT-shrink), and WLS with variance scaling is a robust fallback.",
-    voiceLineage: {
-      primaryVoice: "Rob Hyndman · Modeling & Reconciliation",
-      voiceId: "rob-hyndman",
-      traditionNote: "Hierarchical forecasting practice that reconciles all levels jointly by minimizing the trace of the reconciled forecast error covariance."
-    },
-    typicalValues: [
-      "MinT-shrink shrinks the sample covariance toward its diagonal; needed when series outnumber error observations",
-      "WLS with variance scaling (W = diagonal of error variances) is a strong, cheap fallback",
-      "OLS reconciliation ignores scale differences between levels"
-    ],
-    implementationNotes: [
-      "Produce base forecasts for every node with whatever model suits each level.",
-      "Estimate W from in-sample one-step residuals, using shrinkage or diagonal WLS for large hierarchies.",
-      "Apply the projection with a library such as fable `min_trace(method = 'mint_shrink')` or hierarchicalforecast `MinTrace(method='mint_shrink')`.",
-      "Backtest reconciled forecasts against base and bottom-up ones at every level, not just the total."
-    ],
-    antiPatterns: [
-      "Defaulting to bottom-up because it is coherent, discarding accurate upper-level models.",
-      "Estimating a full sample covariance for 10,000 series from 100 residuals without shrinkage.",
-      "Reconciling only the total and letting lower levels drift.",
-      "Evaluating reconciliation at the top level alone."
-    ],
-    triggerPhrases: [
-      "forecasts don't add up across levels",
-      "reconcile store and region forecasts",
-      "optimal reconciliation",
-      "make the hierarchy coherent",
-      "which reconciliation method",
-      "mint vs bottom up"
-    ],
-    companionTerms: [
-      "hierarchical-reconciliation",
-      "bottom-up-vs-top-down-forecast"
-    ],
-    relatedTerms: [
-      "probabilistic-reconciliation-samples",
-      "temporal-aggregation-mta",
-      "forecast-ensembling-stacking",
-      "global-vs-local-forecast-models"
-    ],
-    promptRule: "Reconcile hierarchical forecasts with MinT using a shrinkage estimate of the base-forecast error covariance, and evaluate every level.",
-    promptAvoid: "bottom-up by default when upper-level models are more accurate.",
-    demoConfig: {
-      archetype: "tree-hierarchy-split",
-      caption: "A snacks and beverages hierarchy with an illustrative error covariance. Base forecasts disagree (items sum to 2,060, total says 2,000); bottom-up gives 2,060, variance-scaled WLS 2,036 and MinT 2,009.",
-      modes: [
-        {
-          id: "base",
-          label: "Base (incoherent)",
-          root: {
-            label: "Total, next week",
-            value: "2,000 units",
-            children: [
-              {
-                label: "Snacks",
-                value: "1,150",
-                badge: "items sum to 1,120 ≠ 1,150",
-                children: [
-                  {
-                    label: "Chips",
-                    value: "700"
-                  },
-                  {
-                    label: "Nuts",
-                    value: "420"
-                  }
-                ]
-              },
-              {
-                label: "Beverages",
-                value: "900",
-                badge: "items sum to 940 ≠ 900",
-                children: [
-                  {
-                    label: "Soda",
-                    value: "560"
-                  },
-                  {
-                    label: "Water",
-                    value: "380"
-                  }
-                ]
-              }
-            ]
-          },
-          reconciliationNote: "Seven separately fitted forecasts: the categories sum to 2,050 and the items to 2,060, against a total forecast of 2,000."
-        },
-        {
-          id: "bottom-up",
-          label: "Bottom-up",
-          root: {
-            label: "Total, next week",
-            value: "2,060 units",
-            children: [
-              {
-                label: "Snacks",
-                value: "1,120",
-                badge: "coherent: 700 + 420",
-                children: [
-                  {
-                    label: "Chips",
-                    value: "700"
-                  },
-                  {
-                    label: "Nuts",
-                    value: "420"
-                  }
-                ]
-              },
-              {
-                label: "Beverages",
-                value: "940",
-                badge: "coherent: 560 + 380",
-                children: [
-                  {
-                    label: "Soda",
-                    value: "560"
-                  },
-                  {
-                    label: "Water",
-                    value: "380"
-                  }
-                ]
-              }
-            ]
-          },
-          reconciliationNote: "Item forecasts are summed upward, so the total model, the most accurate relative to its level, is thrown away."
-        },
-        {
-          id: "wls",
-          label: "WLS (variance scaling)",
-          root: {
-            label: "Total, next week",
-            value: "2,036 units",
-            children: [
-              {
-                label: "Snacks",
-                value: "1,126",
-                badge: "coherent: 704 + 422",
-                children: [
-                  {
-                    label: "Chips",
-                    value: "704"
-                  },
-                  {
-                    label: "Nuts",
-                    value: "422"
-                  }
-                ]
-              },
-              {
-                label: "Beverages",
-                value: "910",
-                badge: "coherent: 538 + 372",
-                children: [
-                  {
-                    label: "Soda",
-                    value: "538"
-                  },
-                  {
-                    label: "Water",
-                    value: "372"
-                  }
-                ]
-              }
-            ]
-          },
-          reconciliationNote: "Each node is weighted by its own error variance, but correlations between errors are ignored. Items rounded, then summed."
-        },
-        {
-          id: "mint",
-          label: "MinT (full covariance)",
-          root: {
-            label: "Total, next week",
-            value: "2,009 units",
-            children: [
-              {
-                label: "Snacks",
-                value: "1,117",
-                badge: "coherent: 698 + 419",
-                children: [
-                  {
-                    label: "Chips",
-                    value: "698"
-                  },
-                  {
-                    label: "Nuts",
-                    value: "419"
-                  }
-                ]
-              },
-              {
-                label: "Beverages",
-                value: "892",
-                badge: "coherent: 521 + 371",
-                children: [
-                  {
-                    label: "Soda",
-                    value: "521"
-                  },
-                  {
-                    label: "Water",
-                    value: "371"
-                  }
-                ]
-              }
-            ]
-          },
-          reconciliationNote: "The full error covariance lets the accurate total model and the correlated item errors pull the reconciled total close to 2,000. Items rounded, then summed."
-        }
-      ]
-    }
-  },
-  {
     slug: "probabilistic-reconciliation-samples",
     term: "Coherent Probabilistic Forecast Reconciliation",
     aka: [
@@ -5334,12 +4371,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "hierarchical-reconciliation",
       "prediction-interval"
     ],
-    relatedTerms: [
-      "mint-optimal-reconciliation",
-      "crps-probabilistic-scoring",
-      "quantile-forecasting-pinball",
-      "conformal-prediction-intervals"
-    ],
+    relatedTerms: ["crps-probabilistic-scoring", "quantile-forecasting-pinball", "conformal-prediction-intervals"],
     promptRule: "Reconcile hierarchical probabilistic forecasts through joint sample paths and read every node's quantiles from the reconciled paths.",
     promptAvoid: "adding lower-level quantiles to get aggregate quantiles.",
     demoConfig: {
@@ -5944,12 +4976,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "walk-forward-validation",
       "naive-seasonal-naive-baseline"
     ],
-    relatedTerms: [
-      "global-vs-local-forecast-models",
-      "bias-variance-tradeoff",
-      "foundation-time-series-zero-shot",
-      "mint-optimal-reconciliation"
-    ],
+    relatedTerms: ["global-vs-local-forecast-models", "bias-variance-tradeoff", "foundation-time-series-zero-shot", "hierarchical-reconciliation"],
     promptRule: "Combine forecasts from diverse model families with equal weights by default, and evaluate the combination against the best single model on rolling origins.",
     promptAvoid: "picking a single winner from one validation split.",
     demoConfig: {
@@ -6513,146 +5540,6 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "forecast-value-added-waterfall",
-    term: "FVA Stepwise Process Waterfall",
-    aka: [
-      "FVA waterfall",
-      "forecast process waterfall",
-      "step-by-step forecast accuracy",
-      "planner override audit",
-      "consensus adjustment value"
-    ],
-    domain: "forecasting-time-series",
-    short: "Chart error after each step (naive, model, planner, exec) to catch edits that destroy value.",
-    definition: "An FVA waterfall measures forecast error after every step of the planning process, typically naive benchmark, statistical model, enriched model, planner override and consensus or executive adjustment, on the same items and periods. Each step's value added is the error it removes compared with the step before, so steps that make the forecast worse show up as negative value instead of hiding inside a final accuracy figure. Track it by step, by override direction and by planner, and remove or restrict steps that consistently destroy value.",
-    voiceLineage: {
-      primaryVoice: "Rob Hyndman · Monitoring & Ops",
-      voiceId: "rob-hyndman",
-      traditionNote: "Forecast-process practice that evaluates every human and statistical touchpoint against the previous step and a naive benchmark."
-    },
-    typicalValues: [
-      "Steps: naive → statistical → enriched model → planner override → consensus or executive adjustment",
-      "Report absolute error in units (or WAPE) per step on identical item-periods",
-      "Small, frequent overrides rarely add value; large, reason-coded ones are worth reviewing"
-    ],
-    implementationNotes: [
-      "Snapshot the forecast after every step with the same item, location and period keys.",
-      "Compute error per step against actuals and the change versus the previous step.",
-      "Break FVA down by override direction (up versus down), override size and planner.",
-      "Require a reason code for overrides, and drop steps whose FVA stays negative over several cycles."
-    ],
-    antiPatterns: [
-      "Reporting only final forecast accuracy, so a harmful consensus step stays invisible.",
-      "Comparing steps on different item sets or periods.",
-      "Letting executive targets overwrite the demand forecast instead of living in a separate plan.",
-      "Judging planners by override count rather than value added."
-    ],
-    triggerPhrases: [
-      "are planner overrides helping",
-      "forecast accuracy by process step",
-      "consensus forecast is worse",
-      "should we keep manual adjustments",
-      "measure forecast process value",
-      "who is changing the forecast"
-    ],
-    companionTerms: [
-      "forecast-value-added-fva",
-      "naive-seasonal-naive-baseline"
-    ],
-    relatedTerms: [
-      "forecast-bias-tracking-signal",
-      "mape-trap-vs-mase-wape",
-      "forecast-stability-nervousness",
-      "promotional-pantry-loading"
-    ],
-    promptRule: "Measure error after every forecasting step against the same items and periods, and flag steps whose value added is negative.",
-    promptAvoid: "reporting only final accuracy without stepwise value added.",
-    demoConfig: {
-      archetype: "funnel-flow-sankey",
-      caption: "Absolute error after each step against 80,000 units of demand. Models cut WAPE from 25% to 15.5%; free-form overrides and an executive adjustment push it back to 17.8%. Reason-coded overrides alone reach 14.9%.",
-      modes: [
-        {
-          id: "free-form",
-          label: "Free-form overrides + exec step",
-          steps: [
-            {
-              label: "Abs. error: naive",
-              count: 20000,
-              pctOfStart: 100
-            },
-            {
-              label: "Abs. error: statistical model",
-              count: 14000,
-              pctOfStart: 70,
-              dropoffNote: "−6,000 units of error, WAPE 25% → 17.5%"
-            },
-            {
-              label: "Abs. error: ML with promo features",
-              count: 12400,
-              pctOfStart: 62,
-              dropoffNote: "−1,600, WAPE 15.5%"
-            },
-            {
-              label: "Abs. error: planner overrides",
-              count: 13100,
-              pctOfStart: 65.5,
-              dropoffNote: "+700 units of error, WAPE 16.4%"
-            },
-            {
-              label: "Abs. error: executive adjustment",
-              count: 14200,
-              pctOfStart: 71,
-              dropoffNote: "+1,100 more, WAPE 17.8%"
-            }
-          ],
-          headlineMetric: {
-            label: "FVA of the human steps",
-            value: "−2.3 pp WAPE"
-          }
-        },
-        {
-          id: "reason-coded",
-          label: "Reason-coded overrides, no exec step",
-          steps: [
-            {
-              label: "Abs. error: naive",
-              count: 20000,
-              pctOfStart: 100
-            },
-            {
-              label: "Abs. error: statistical model",
-              count: 14000,
-              pctOfStart: 70,
-              dropoffNote: "−6,000 units of error, WAPE 25% → 17.5%"
-            },
-            {
-              label: "Abs. error: ML with promo features",
-              count: 12400,
-              pctOfStart: 62,
-              dropoffNote: "−1,600, WAPE 15.5%"
-            },
-            {
-              label: "Abs. error: planner overrides",
-              count: 11900,
-              pctOfStart: 59.5,
-              dropoffNote: "−500: promotion and listing overrides only, WAPE 14.9%"
-            },
-            {
-              label: "Abs. error: executive adjustment",
-              count: 11900,
-              pctOfStart: 59.5,
-              dropoffNote: "step removed; targets kept in a separate plan"
-            }
-          ],
-          headlineMetric: {
-            label: "FVA of the human steps",
-            value: "+0.6 pp WAPE"
-          }
-        }
-      ]
-    }
-  },
-  {
     slug: "forecast-stability-nervousness",
     term: "Forecast Stability / Plan Nervousness",
     aka: [
@@ -6695,16 +5582,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "suppliers complain about changing orders",
       "forecast volatility week to week"
     ],
-    companionTerms: [
-      "exponential-smoothing-ets",
-      "forecast-value-added-waterfall"
-    ],
-    relatedTerms: [
-      "bullwhip-effect-amplification",
-      "forecast-ensembling-stacking",
-      "horizon-specific-error-curve",
-      "forecast-bias-tracking-signal"
-    ],
+    companionTerms: ["exponential-smoothing-ets", "forecast-value-added-fva"],
+    relatedTerms: ["bullwhip-effect-amplification", "forecast-ensembling-stacking", "forecast-error-by-horizon", "forecast-bias-tracking-signal"],
     promptRule: "Measure run-to-run forecast revisions for fixed target periods alongside accuracy, and tune smoothing or freeze windows to control them.",
     promptAvoid: "optimizing accuracy alone while ignoring week-to-week forecast swings.",
     demoConfig: {
@@ -7150,118 +6029,6 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "drift-triggered-retraining-ts",
-    term: "Regime-Shift Retraining & Window Truncation",
-    aka: [
-      "regime shift retraining",
-      "training window truncation",
-      "exponential decay weights",
-      "post-shock retraining",
-      "drift-triggered retrain"
-    ],
-    domain: "forecasting-time-series",
-    short: "After a regime shift, truncate pre-shock history or decay its weight; don't train on a dead regime.",
-    definition: "A regime shift such as a pandemic, a price-architecture change or a channel migration changes the level or dynamics of demand, so history from before the shift describes a process that no longer exists. Training on the full history drags forecasts toward the old regime, while truncating too aggressively leaves too little data to estimate seasonality. Detect the shift with drift or changepoint monitoring, then truncate to post-shift data, down-weight older observations with exponential decay, or keep the history with a level-shift regressor, choosing among them by backtesting from post-shift origins.",
-    voiceLineage: {
-      primaryVoice: "Rob Hyndman · Monitoring & Ops",
-      voiceId: "rob-hyndman",
-      traditionNote: "Forecasting practice that adapts the training window or observation weights to structural change instead of fixing them by habit."
-    },
-    typicalValues: [
-      "Exponential decay weight w = 0.5^(age / half-life); half-lives of 26–52 weeks make a reasonable starting grid",
-      "Keep at least two seasonal cycles when truncating, or borrow seasonality from related series",
-      "PSI above 0.25 on the target or key inputs is a common retrain trigger"
-    ],
-    implementationNotes: [
-      "Monitor PSI or a changepoint statistic on the target and key drivers, and alert on sustained shifts only.",
-      "Backtest three options from post-shift origins: full history, truncated window and decay-weighted history.",
-      "If truncation leaves too little history for seasonality, keep old data with a level-shift dummy or borrow seasonal indices from a global model.",
-      "Log the retraining trigger and window choice with each model version."
-    ],
-    antiPatterns: [
-      "Retraining on schedule over the full history while the post-shock level sits 30% lower.",
-      "Dropping all pre-shock data and losing every seasonal cycle.",
-      "Retraining on every drift alert, including one-week blips.",
-      "Treating a temporary shock as permanent and never restoring the older history."
-    ],
-    triggerPhrases: [
-      "forecast still assumes the old level",
-      "should we drop covid data",
-      "retrain after the change",
-      "demand changed after the price change",
-      "how much history to train on",
-      "model drift in forecasting"
-    ],
-    companionTerms: [
-      "structural-breaks-regime-shift",
-      "expanding-vs-sliding-window"
-    ],
-    relatedTerms: [
-      "changepoint-detection",
-      "concept-drift",
-      "distribution-anomaly-monitor",
-      "walk-forward-validation"
-    ],
-    promptRule: "After a detected regime shift, choose between truncating, decay-weighting or level-shift modeling of history by backtesting from post-shift origins.",
-    promptAvoid: "retraining on the full pre-shift history by default.",
-    demoConfig: {
-      archetype: "distribution-drift-lab",
-      caption: "Weekly demand before a price-architecture change (reference) and after. A one-bin drop (about 50 units) gives PSI 0.315, above the 0.25 retrain trigger; a two-bin drop gives 1.181, so the old regime no longer describes demand.",
-      metricLabel: "Weekly units, one category (pre-shift reference vs post-shift)",
-      baselineBins: [
-        3,
-        8,
-        15,
-        22,
-        22,
-        15,
-        8,
-        4,
-        2,
-        1
-      ],
-      binLabels: [
-        "<400",
-        "400–450",
-        "450–500",
-        "500–550",
-        "550–600",
-        "600–650",
-        "650–700",
-        "700–750",
-        "750–800",
-        "800+"
-      ],
-      sliders: [
-        {
-          id: "meanShift",
-          label: "Post-shift level change (bins of 50 units)",
-          min: -3,
-          max: 3,
-          step: 0.5,
-          defaultValue: 0
-        },
-        {
-          id: "spread",
-          label: "Post-shift volatility (1 = unchanged)",
-          min: 0.5,
-          max: 2,
-          step: 0.1,
-          defaultValue: 1
-        }
-      ],
-      toggles: [
-        {
-          id: "showReference",
-          label: "Show pre-shift distribution",
-          defaultChecked: true
-        }
-      ],
-      statLabel: "PSI",
-      alertThreshold: 0.25
-    }
-  },
-  {
     slug: "pinball-vs-winkler-interval-score",
     term: "Winkler Score & Interval Coverage Calibration",
     aka: [
@@ -7308,12 +6075,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "prediction-interval",
       "conformal-prediction-intervals"
     ],
-    relatedTerms: [
-      "crps-probabilistic-scoring",
-      "quantile-forecasting-pinball",
-      "horizon-specific-error-curve",
-      "calibration-curve"
-    ],
+    relatedTerms: ["crps-probabilistic-scoring", "quantile-forecasting-pinball", "forecast-error-by-horizon", "calibration-curve"],
     promptRule: "Evaluate prediction intervals on empirical coverage per horizon and on the Winkler score, and inspect PIT histograms for over- or under-confidence.",
     promptAvoid: "judging intervals by width alone or on in-sample residuals.",
     demoConfig: {

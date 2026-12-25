@@ -980,44 +980,23 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "design-tokens-semantic-theming",
     term: "Design Tokens & Semantic Theming",
-    aka: ["design tokens", "semantic tokens", "theming", "CSS custom properties", "dark mode tokens"],
+    aka: ["design tokens", "semantic tokens", "semantic vs. primitive tokens", "three-tier design tokens", "design system tokens", "dark mode tokens", "theming", "CSS custom properties"],
     domain: "frontend-ui-engineering",
     short: "Name colors, spacing and motion by purpose, so themes and dark mode remap one layer instead of every component.",
-    definition: "Design tokens are named, platform-agnostic design decisions (color, spacing, type, radius, motion) stored as data and compiled to CSS custom properties or native platform values. A tiered system separates primitive tokens that hold raw values (violet-700), semantic tokens that express intent (color-text-muted, color-surface-raised), and optional component tokens, and components consume only the semantic names. Theming, dark mode and high-contrast modes then remap the semantic layer to different primitives without touching component code.",
+    definition: "Design tokens are named, platform-agnostic design decisions (color, spacing, type, radius, motion) stored as data and compiled to CSS custom properties or native platform values. Primitive tokens hold raw values (violet-700), semantic tokens express intent (color-text-muted, color-surface-raised), and optional component tokens override a specific widget; components otherwise consume only the semantic names. Theming, dark mode, high-contrast modes and rebrands then remap the semantic layer to different primitives without touching component code. When screens bind straight to primitives like gray-100, each new theme means hunting down hundreds of raw references, and contrast breaks.",
     voiceLineage: {
       primaryVoice: "Rauno Freiberg · Design Systems",
       voiceId: "kowalski-freiberg",
       traditionNote: "Reflects the design-engineering habit of encoding taste as reusable decisions, so consistency comes from a shared vocabulary rather than from reviewers catching stray values."
     },
-    typicalValues: [
-      "Three tiers: primitive (raw palette), semantic (intent), component (optional overrides).",
-      "Every semantic text and surface pair at 4.5:1 or better in every theme; 3:1 for large text and UI parts.",
-      "Themes switched by one root attribute or the light-dark() function, with no per-component media queries."
-    ],
-    implementationNotes: [
-      "Store tokens as data (for example JSON in the Design Tokens Community Group format) and generate CSS variables and platform outputs.",
-      "Let components reference semantic tokens only; lint against raw hex values and primitive tokens in component styles.",
-      "Define every semantic token in every theme and test contrast pairs automatically.",
-      "Name tokens by role and state (color-border-danger, color-bg-hover), not by appearance."
-    ],
-    antiPatterns: [
-      "Hardcoded hex values in components, so dark mode means rewriting every file.",
-      "Semantic names that describe appearance (color-blue) and break on the next rebrand.",
-      "Dark mode built by inverting the light palette, producing low-contrast or garish pairs.",
-      "One-off tokens per component that duplicate existing semantics."
-    ],
-    triggerPhrases: [
-      "add dark mode",
-      "hardcoded colors everywhere",
-      "set up a theme",
-      "design system colors",
-      "rebrand the app colors",
-      "css variables for theming"
-    ],
+    typicalValues: ["Two required tiers, primitive and semantic; add a component tier only for genuine multi-brand divergence.", "About 25–45 core semantic color tokens, so people can find the right role.", "Every semantic text and surface pair at 4.5:1 or better in every theme; 3:1 for large text and UI parts.", "Themes switched by one root attribute or the light-dark() function, with no per-component media queries."],
+    implementationNotes: ["Store tokens as data (for example JSON in the Design Tokens Community Group format), generate CSS variables and platform outputs, and use the same semantic names in Figma and code.", "Let product screens and Figma components reference semantic tokens only; lint against raw hex values and primitive tokens in component styles.", "Name tokens by role and state (color-border-danger, color-bg-hover), and pair foreground with background explicitly (surface-danger-subtle + text-danger).", "Define every semantic token in every theme and test contrast pairs automatically.", "Audit new token requests: if an existing semantic role fits, reuse it instead of adding a one-off component token."],
+    antiPatterns: ["Hardcoded hex values or primitives in components, so dark mode means rewriting every file.", "Semantic names that describe appearance (color-blue, bg-white) and become false in dark mode or after a rebrand.", "Dark mode built by inverting the light palette, producing low-contrast or garish pairs.", "A 1:1 semantic alias for every primitive (color-primary-500 wrapping blue-500), or hundreds of component tokens before the semantic roles settle.", "Overloading one semantic token (accent-primary) for links, primary buttons, charts and error highlights."],
+    triggerPhrases: ["add dark mode", "hardcoded colors everywhere", "dark mode breaks because components use gray-100 directly", "rebrand the app colors", "css variables for theming", "naming convention for design system color tokens", "too many design tokens nobody knows which one to use", "designer and engineer token names don't match"],
     companionTerms: ["stacking-context-css-containment", "reduced-motion-accessible-focus"],
-    relatedTerms: ["spring-physics-easing-curves", "aria-landmarks-keyboard-roving", "interruptible-gesture-transitions"],
-    promptRule: "Reference semantic design tokens in components and remap them per theme with contrast-checked pairs.",
-    promptAvoid: "hardcoded hex values or appearance-named tokens in components.",
+    relatedTerms: ["spring-physics-easing-curves", "aria-landmarks-keyboard-roving", "interruptible-gesture-transitions", "component-api-composition-slots"],
+    promptRule: "Reference only semantic design tokens in components, pair foreground and background roles, and remap them per theme with contrast checks.",
+    promptAvoid: "raw hex or primitive tokens in components, appearance-named tokens and premature component-token tiers.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
       caption: "One card, three mappings. Components read semantic tokens, so dark mode remaps that layer and keeps AA contrast; light-theme hex values hardcoded into components fail on a dark surface.",
@@ -1455,44 +1434,23 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "interruptible-gesture-transitions",
     term: "Interruptible Animations & Gesture Physics",
-    aka: ["interruptible animation", "gesture physics", "velocity handoff", "momentum projection", "rubber banding"],
+    aka: ["interruptible animation", "interruptible gesture-driven springs", "velocity inheritance", "velocity handoff", "gesture physics", "momentum projection", "rubber banding"],
     domain: "frontend-ui-engineering",
     short: "Motion should retarget mid-flight from its current position and velocity, so gestures never wait on animations.",
-    definition: "An interruptible animation can be redirected at any moment, starting the new motion from the element's current position and velocity instead of snapping to an end state or queueing behind the running animation. CSS transitions retarget from the current value when interrupted, whereas keyframe animations restart from their first frame, and spring-driven animations also preserve velocity so a flicked sheet continues naturally. Gesture-driven UI adds physics on release: projecting momentum to choose the destination, rubber-banding past boundaries, and deciding dismissal by velocity as well as distance.",
+    definition: "An interruptible animation can be redirected at any moment, starting from the element's current position and velocity instead of snapping to an end state or queueing behind the running animation. CSS transitions retarget from the current value but do not carry a gesture's velocity, while keyframe animations restart from their first frame. A spring defined by stiffness, damping and mass accepts both current position and release velocity, so a flicked sheet keeps its momentum. On release, gesture-driven UI projects that momentum to choose the destination, rubber-bands past boundaries, and stays grabbable while it settles.",
     voiceLineage: {
       primaryVoice: "Rauno Freiberg · Interaction Design",
       voiceId: "kowalski-freiberg",
       traditionNote: "Comes from the interaction-design craft of making interfaces feel like direct manipulation, where the user can change their mind at any instant and the interface follows without hesitation."
     },
-    typicalValues: [
-      "Dismiss a sheet on a fast flick (roughly 0.5–1 px/ms) or on a drag past about 30–50% of its height.",
-      "Rubber-band resistance past a boundary, for example scaling overscroll by about 0.3–0.5.",
-      "Release velocity handed to the spring rather than restarting the animation from rest."
-    ],
-    implementationNotes: [
-      "Use CSS transitions or springs for state changes users can reverse mid-flight; reserve keyframes for one-shot or looping motion.",
-      "Track pointer velocity during drags and pass it into the release animation.",
-      "Decide gesture outcomes from the projected end position (position plus decayed velocity), not raw distance.",
-      "Move elements with transform and use pointer capture so the gesture stays smooth and owns the pointer."
-    ],
-    antiPatterns: [
-      "Keyframe animations for open/close, so a quick re-toggle jumps back to frame one.",
-      "Blocking input until the current animation finishes.",
-      "Dismissing sheets on distance alone, ignoring a fast flick.",
-      "Hard stops at scroll or drag boundaries with no resistance."
-    ],
-    triggerPhrases: [
-      "animation jumps when clicked quickly",
-      "swipe to dismiss drawer",
-      "drag gesture feels stiff",
-      "animation restarts when toggled",
-      "make the sheet follow my finger",
-      "momentum on release"
-    ],
+    typicalValues: ["Dismiss a sheet on a fast flick (roughly 0.5–1 px/ms) or on a drag past about 30–50% of its height", "Snap target: project release velocity 100–180 ms forward from the drop position", "Release spring: damping ratio ζ = 0.85–1.0, stiffness 260–420; below ζ = 0.5 it visibly oscillates before settling", "Rubber-band resistance past a boundary: scale overscroll by about 0.3–0.5"],
+    implementationNotes: ["Use CSS transitions or springs for state changes users can reverse mid-flight; reserve keyframes for one-shot or looping motion.", "Track smoothed pointer velocity over the last 30–60 ms so one noisy touch event does not launch the sheet off-screen.", "On pointerup, pass current displacement and release velocity (px/s) into the spring, clamping extreme velocities to a sensible ceiling.", "On pointerdown, cancel the running animation and hand control back to the finger at once; input lock during settle is 0 ms.", "Move elements with transform and use pointer capture so the gesture stays smooth and owns the pointer."],
+    antiPatterns: ["Keyframe animations for open/close, so a quick re-toggle jumps back to frame one.", "Blocking input until the animation finishes, for example `pointer-events: none` on a settling sheet.", "A fixed 300 ms cubic-bezier after a swipe release, which discards the user's flick speed.", "Choosing the snap or dismiss target from drop position alone, ignoring a fast flick.", "Hard stops at scroll or drag boundaries with no resistance."],
+    triggerPhrases: ["animation jumps when clicked quickly", "animation restarts when toggled", "swipe to dismiss drawer", "drag gesture feels stiff", "swipe release feels abrupt", "make the sheet follow my finger", "momentum on release", "sheet snap momentum"],
     companionTerms: ["spring-physics-easing-curves", "reduced-motion-accessible-focus"],
     relatedTerms: ["optimistic-ui-updates", "layout-thrashing-reflow", "reconciliation-virtual-dom"],
-    promptRule: "Make reversible motion interruptible with transitions or springs, and carry gesture velocity into release animations.",
-    promptAvoid: "keyframe animations for reversible state, and input blocked during animation.",
+    promptRule: "Make reversible motion interruptible with transitions or springs. On release, pass gesture velocity into a near-critically damped spring and pick the target from the projected position.",
+    promptAvoid: "keyframes for reversible state, restarting from zero velocity after a gesture, or blocking input during animation.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
       caption: "Four ways to animate, scored on interruptibility and velocity handoff. Weight the axes to see why toggles want transitions, gestures want springs and only loops want keyframes.",
