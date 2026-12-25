@@ -1019,7 +1019,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "track status every day even without activity",
     ],
     companionTerms: ["semi-additive-facts", "transaction-fact-table", "date-spine-gap-filling"],
-    relatedTerms: ["accumulating-snapshot-fact", "table-grain", "time-travel-snapshots", "idempotent-snapshot-capture"],
+    relatedTerms: ["accumulating-snapshot-fact", "table-grain", "time-travel-snapshots", "dbt-snapshot-check-vs-timestamp"],
     promptRule: "Write one row per entity per period with the period-end level, including idle entities, built incrementally from the prior snapshot.",
     promptAvoid: "deriving balances by filtering or re-summing the transaction table in every query.",
     demoConfig: {
@@ -1125,7 +1125,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "update the order row as status changes",
     ],
     companionTerms: ["transaction-fact-table", "upsert-merge-semantics", "role-playing-dimension"],
-    relatedTerms: ["periodic-snapshot-fact", "table-grain", "late-arriving-data", "idempotent-snapshot-capture"],
+    relatedTerms: ["periodic-snapshot-fact", "table-grain", "late-arriving-data", "dbt-snapshot-check-vs-timestamp"],
     promptRule: "Keep one row per process instance with a date column per milestone and precomputed lags, updated by MERGE as milestones complete.",
     promptAvoid: "reconstructing pipelines with inner self-joins on the event log that drop unfinished instances.",
     demoConfig: {
@@ -1606,7 +1606,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "should I just update the dimension row",
     ],
     companionTerms: ["scd-type-2", "surrogate-vs-natural-key"],
-    relatedTerms: ["bi-temporal-modeling", "upsert-merge-semantics", "idempotent-snapshot-capture", "conformed-dimension"],
+    relatedTerms: ["bi-temporal-modeling", "upsert-merge-semantics", "dbt-snapshot-check-vs-timestamp", "conformed-dimension"],
     promptRule: "Choose the SCD type per attribute: Type 1 for corrections, Type 3 for one previous-value view, and state which reports restate.",
     promptAvoid: "overwriting analytically important attributes by default and silently restating history.",
     demoConfig: {
@@ -1665,44 +1665,23 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   {
     slug: "bridge-table-many-to-many",
     term: "Bridge Table (Many-to-Many Dimensions)",
-    aka: ["bridge table", "multivalued dimension", "group bridge", "allocation bridge", "many-to-many dimension"],
+    aka: ["bridge table", "multivalued dimension", "many-to-many dimension", "group bridge", "allocation bridge", "bridge table weighting factor", "allocation weight", "split credit"],
     domain: "data-modeling-architecture",
     short: "A table linking one fact to several dimension members, with weights so allocated totals still add up.",
-    definition: "A bridge table resolves a many-to-many relationship between a fact and a dimension, such as a deal credited to several sales reps or a hospital visit with several diagnoses. Each row pairs a group or fact key with one dimension member, usually with an allocation weight that sums to 1 per group. Weighted joins produce totals that add back to the fact, while unweighted joins produce an impact view in which each member sees the full amount and members cannot be summed.",
+    definition: "A bridge table resolves a many-to-many relationship between a fact and a dimension, such as a deal credited to several sales reps, a product in two categories or a hospital visit with several diagnoses. Each row pairs a group or fact key with one dimension member, usually with an allocation weight (weighting factor) that sums to 1 per group. Multiplying the measure by the weight before aggregating gives member totals that add back to the fact. Unweighted joins give an impact view, in which each member sees the full amount and members cannot be summed.",
     voiceLineage: {
       primaryVoice: "Ralph Kimball · Dimensional Modeling",
       voiceId: "kimball-inmon-linstedt",
       traditionNote: "Kimball's answer to multivalued dimensions, keeping the fact at its natural grain while making the allocation of shared credit an explicit, testable modeling choice.",
     },
-    typicalValues: [
-      "Allocation weights sum to exactly 1.0 per group or fact key",
-      "Weighted report: SUM(amount × weight) adds back to the fact total",
-      "Impact report: unweighted SUM per member, valid per member but never summed across members",
-    ],
-    implementationNotes: [
-      "Keep the fact at one row per deal and build the bridge as (`deal_id`, `rep`, `allocation`).",
-      "Test that weights sum to 1: `SELECT deal_id FROM bridge_deal_rep GROUP BY 1 HAVING ABS(SUM(allocation) - 1) > 0.0001` must return zero rows.",
-      "Expose two named measures in the semantic layer, weighted credit and influenced amount, so nobody picks one by accident.",
-      "Compute grand totals from the fact alone (or `COUNT(DISTINCT deal_id)`), never from the bridged result.",
-    ],
-    antiPatterns: [
-      "Joining through the bridge and summing unweighted amounts, inflating totals by the number of members per group.",
-      "Duplicating the fact row once per rep to avoid a bridge, which breaks the fact grain.",
-      "Keeping only a primary rep and dropping the others, under-crediting shared work.",
-      "Allocations that don't sum to 1, so weighted totals drift away from the booked amount.",
-    ],
-    triggerPhrases: [
-      "deal credited to multiple sales reps",
-      "many to many between fact and dimension",
-      "revenue double counted across reps",
-      "split credit between team members",
-      "multiple diagnoses per visit",
-      "allocation weight per group member",
-    ],
+    typicalValues: ["Weights sum to 1.0 per group or fact key, tested with a tolerance of 0.0001 to absorb rounding", "Default to an equal split (1/n) when the source gives no allocation rule", "Store weights as DECIMAL(9,6), not FLOAT", "Weighted report: SUM(amount × weight) adds back to the fact total; impact report: unweighted SUM, valid per member only"],
+    implementationNotes: ["Keep the fact at one row per deal and build the bridge as (`deal_id`, `rep`, `allocation`), filling the weight from the business rule (commission split, primary category share) or 1/n.", "Multiply inside the aggregate: `SUM(f.amount * b.allocation)`.", "Fail the build unless this returns zero rows: `SELECT deal_id FROM bridge_deal_rep GROUP BY 1 HAVING ABS(SUM(allocation) - 1) > 0.0001`.", "Expose two named measures, weighted credit and influenced amount (for example `rep_influenced_revenue`), and suppress grand totals on the influenced one.", "Compute grand totals from the fact alone (or `COUNT(DISTINCT deal_id)`), never from the bridged result."],
+    antiPatterns: ["Joining through the bridge and summing unweighted amounts, so a deal shared by two reps counts twice.", "Duplicating the fact row once per rep to avoid a bridge, which breaks the fact grain.", "Keeping only a primary rep and dropping the others, under-crediting shared work.", "Adding a member to a group without rebalancing the other weights, so weighted totals drift from the booked amount.", "Recomputing weights in every dashboard instead of storing them once on the bridge."],
+    triggerPhrases: ["deal credited to multiple sales reps", "split credit between reps", "revenue double counted across reps", "rep totals exceed company total", "many to many between fact and dimension", "revenue inflated by bridge join", "multi-category product revenue", "multiple diagnoses per visit"],
     companionTerms: ["fanout-join", "table-grain", "fact-vs-dimension-table"],
     relatedTerms: ["chasm-trap", "factless-fact-table", "semantic-layer", "role-playing-dimension", "recursive-cte-cycle-guard"],
-    promptRule: "Resolve many-to-many dimensions through a bridge whose allocation weights sum to 1 per group, and label weighted versus impact measures.",
-    promptAvoid: "summing unweighted amounts through a bridge join and calling it a total.",
+    promptRule: "Resolve many-to-many dimensions through a bridge with stored weights that sum to 1 per group, test that sum, and label weighted versus impact measures.",
+    promptAvoid: "summing unweighted amounts through a bridge join and calling it a total",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "Three deals worth 200, two of them shared between reps. Summing through the bridge unweighted credits 340; weighting by allocation adds back to 200; the impact view is valid per rep but not additive.",
@@ -3667,90 +3646,6 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "bridge-table-weighting-factor",
-    term: "Bridge Table Weighting Factor",
-    aka: ["allocation weight", "weighting factor", "bridge weight", "split credit"],
-    domain: "data-modeling-architecture",
-    short: "A per-member weight on a many-to-many bridge that sums to 1.0 per group, so allocated measures add back to the fact total.",
-    definition: "A weighting factor is a numeric column on a bridge table that allocates each fact across the members of a group, such as two reps splitting a deal 50/50 or a product sitting 70/30 across two categories. Multiplying the fact measure by the weight before aggregating makes member-level totals reconcile exactly to the fact total. Summing the raw measure through the bridge without the weight produces an impact report (each member gets full credit), which is valid only when it is labeled as such and never totaled.",
-    voiceLineage: {
-      primaryVoice: "Ralph Kimball · Dimensional Modeling",
-      voiceId: "kimball-inmon-linstedt",
-      traditionNote: "Dimensional modeling pairs multivalued bridge tables with allocation weights so that correctly weighted reports reconcile and impact reports are a deliberate, labeled choice."
-    },
-    typicalValues: [
-      "Weights per group sum to 1.0 (test with a tolerance of 0.0001)",
-      "Default to equal split (1/n) when the source gives no allocation rule",
-      "Store weights as DECIMAL(9,6), not FLOAT, to keep sums exact"
-    ],
-    implementationNotes: [
-      "Add a weight column to the bridge and populate it from the business rule (commission split, primary category share, or 1/n).",
-      "Multiply the measure by the weight inside the aggregate: SUM(f.amount * b.weight).",
-      "Add a data test that each group's weights sum to 1.0 and fail the build otherwise.",
-      "If an unweighted impact view is needed, name it explicitly (rep_influenced_revenue) and suppress grand totals."
-    ],
-    antiPatterns: [
-      "Summing deal amount through a rep bridge without weights, so total rep revenue is twice the booked revenue.",
-      "Recomputing weights in every dashboard instead of storing them once on the bridge.",
-      "Letting weights drift from 1.0 when a member is added to a group without rebalancing the others."
-    ],
-    triggerPhrases: [
-      "split credit between reps",
-      "multi-category product revenue",
-      "rep totals exceed company total",
-      "many-to-many allocation",
-      "commission split",
-      "revenue inflated by bridge join"
-    ],
-    companionTerms: ["bridge-table-many-to-many", "fanout-join", "table-grain"],
-    relatedTerms: ["chasm-trap", "unique-not-null-tests", "header-line-allocation-grain", "semi-additive-facts"],
-    promptRule: "Allocate measures through a bridge with a stored weight that sums to 1.0 per group and test that invariant.",
-    promptAvoid: "unweighted sums through many-to-many bridges presented as totals.",
-    demoConfig: {
-      archetype: "sql-table-diff",
-      caption: "Two deals worth 1,600 are shared across reps. Without weights every rep gets full credit and the rep total is 3,200; with weights it reconciles to 1,600.",
-      leftTable: {
-        name: "fct_deals",
-        columns: ["deal_id", "rep_group_key", "amount"],
-        rows: [["D-1", "G-1", 1000], ["D-2", "G-2", 600]]
-      },
-      rightTable: {
-        name: "bridge_rep_group",
-        columns: ["rep_group_key", "rep", "weight"],
-        rows: [["G-1", "Ana", 0.5], ["G-1", "Ben", 0.5], ["G-2", "Ana", 0.7], ["G-2", "Cy", 0.3]]
-      },
-      modes: [
-        {
-          id: "unweighted",
-          label: "Unweighted sum through the bridge",
-          sqlSnippet: "SELECT b.rep, SUM(f.amount) AS revenue\nFROM fct_deals f JOIN bridge_rep_group b USING (rep_group_key)\nGROUP BY b.rep;",
-          outputColumns: ["rep", "revenue"],
-          outputRows: [["Ana", 1600], ["Ben", 1000], ["Cy", 600]],
-          status: "error",
-          metricReadout: { label: "Sum of rep revenue", value: "3,200", delta: "+100% vs 1,600 booked" }
-        },
-        {
-          id: "weighted",
-          label: "Weighted allocation",
-          sqlSnippet: "SELECT b.rep, SUM(f.amount * b.weight) AS revenue\nFROM fct_deals f JOIN bridge_rep_group b USING (rep_group_key)\nGROUP BY b.rep;",
-          outputColumns: ["rep", "revenue"],
-          outputRows: [["Ana", 920], ["Ben", 500], ["Cy", 180]],
-          status: "ok",
-          metricReadout: { label: "Sum of rep revenue", value: "1,600", delta: "reconciles to bookings" }
-        },
-        {
-          id: "weight-test",
-          label: "Invariant test: weights sum to 1.0",
-          sqlSnippet: "SELECT rep_group_key, SUM(weight) AS total_weight\nFROM bridge_rep_group\nGROUP BY rep_group_key\nHAVING ABS(SUM(weight) - 1.0) > 0.0001;",
-          outputColumns: ["rep_group_key", "total_weight"],
-          outputRows: [],
-          status: "ok",
-          metricReadout: { label: "Groups failing the test", value: "0" }
-        }
-      ]
-    }
-  },
-  {
     slug: "ragged-variable-depth-hierarchy",
     term: "Ragged / Variable-Depth Hierarchy Bridge",
     aka: ["ragged hierarchy", "variable-depth hierarchy", "closure table", "hierarchy bridge", "parent-child hierarchy"],
@@ -3876,7 +3771,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "product margin with shipping"
     ],
     companionTerms: ["table-grain", "fanout-join", "transaction-fact-table"],
-    relatedTerms: ["bridge-table-weighting-factor", "degenerate-dimension", "non-additive-fact-ratio", "consolidated-fact-table"],
+    relatedTerms: ["bridge-table-many-to-many", "degenerate-dimension", "non-additive-fact-ratio", "consolidated-fact-table"],
     promptRule: "Allocate header-grain measures down to lines by a documented rule with remainder handling, and test that line sums reconcile to the header.",
     promptAvoid: "repeating header measures on every line row.",
     demoConfig: {
@@ -5873,7 +5768,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "data mesh contract"
     ],
     companionTerms: ["data-mesh-domain-ownership", "dbt-mesh-public-models", "data-contract"],
-    relatedTerms: ["model-contracts-enforced", "semantic-versioning-datasets", "shadow-table-deprecation", "canonical-domain-entity-model"],
+    relatedTerms: ["model-contracts-enforced", "semantic-versioning-datasets", "data-deprecation-sunset-protocol", "canonical-domain-entity-model"],
     promptRule: "Expose data products only through versioned, contract-enforced output ports with owners and SLAs; keep internal models private.",
     promptAvoid: "consumers coupling to another domain's staging or intermediate tables.",
     demoConfig: {

@@ -261,59 +261,26 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   {
     slug: "calibration-curve",
     term: "Probability Calibration (Platt / Isotonic)",
-    aka: [
-      "calibration",
-      "reliability diagram",
-      "Platt scaling",
-      "isotonic regression",
-      "Brier score",
-      "ECE",
-      "expected-calibration-error"
-    ],
+    aka: ["Platt vs isotonic", "Platt scaling", "isotonic regression", "post-hoc calibration", "temperature scaling", "reliability diagram", "expected calibration error (ECE)", "Brier score"],
     domain: "machine-learning-deep-learning",
-    short: "Predicted 30% should happen ~30% of the time — ranking well is not the same as being calibrated.",
-    definition: "A model is calibrated when its predicted probabilities match real-world frequencies — meaning events predicted at 30% actually happen roughly 30% of the time, not just rank-ordered correctly. Calibration is checked with a reliability diagram and fixed post hoc with Platt scaling or isotonic regression on held-out data.",
+    short: "Predicted 30% should happen about 30% of the time; if not, refit scores with Platt or isotonic on held-out data.",
+    definition: "A model is calibrated when its predicted probabilities match real-world frequencies, so events predicted at 30% happen roughly 30% of the time. Ranking cases well is not enough. Check calibration with a reliability diagram and fix it post hoc by fitting a map from scores to observed frequencies on data the model never trained on. Platt scaling fits a two-parameter sigmoid and is stable on small sets, isotonic regression fits any monotone step function but overfits small sets, and temperature scaling is the one-parameter variant for neural networks.",
     voiceLineage: {
       primaryVoice: "Chip Huyen · ML Systems",
       voiceId: "huyen-husain-yan-liu",
       traditionNote: "An ML systems concern: scores that feed expected-value math must be probabilities, not just rankings."
     },
-    typicalValues: [
-      "Platt scaling for small calibration sets; Isotonic for ≥1,000 validation rows",
-      "Check Brier score and Expected Calibration Error (ECE)",
-      "Calibrate on a separate split from training"
-    ],
-    implementationNotes: [
-      "ROC-AUC does not guarantee calibration; check a reliability diagram.",
-      "Calibrate whenever probabilities feed expected-value math or budget allocation.",
-      "Re-calibrate after oversampling/SMOTE or class re-weighting."
-    ],
-    antiPatterns: [
-      "Multiplying raw predict_proba() from an oversampled or SMOTE-trained classifier by dollar values.",
-      "Treating a high-AUC model's scores as true probabilities.",
-      "Calibrating on the training set, which leaves held-out probabilities just as overconfident."
-    ],
-    triggerPhrases: [
-      "probability",
-      "probabilities",
-      "likelihood",
-      "expected value",
-      "expected revenue",
-      "propensity score",
-      "predict_proba",
-      "risk score",
-      "scoring",
-      "calibrate",
-      "calibration",
-      "budget allocation"
-    ],
+    typicalValues: ["Isotonic needs about 1,000+ calibration rows; use Platt or temperature scaling below that", "Calibration split: 10–20% of labeled data, disjoint from training and test", "Target ECE under about 2 percentage points on the test split; report Brier score too"],
+    implementationNotes: ["Plot a reliability diagram whenever probabilities feed expected-value math or budget allocation; ROC-AUC does not show miscalibration.", "Choose by calibration-set size and curve shape: Platt suits the S-shaped distortion of boosted trees and SVMs, isotonic handles odd shapes such as random forests' underconfidence at the extremes.", "Use `CalibratedClassifierCV(method='sigmoid')` or `method='isotonic'` with cross-validation, or calibrate a frozen model on a dedicated split.", "Evaluate on a third split, not the one used to fit the calibrator.", "Recalibrate after every retrain, oversampling/SMOTE, class re-weighting or significant drift."],
+    antiPatterns: ["Multiplying raw predict_proba() from an oversampled or SMOTE-trained classifier by dollar values.", "Treating a high-AUC model's scores as true probabilities, or expecting calibration to raise AUC.", "Fitting the calibrator on the training set, which leaves held-out probabilities just as overconfident.", "Using isotonic regression on 200 calibration rows and shipping its step-function artifacts.", "Calibrating once and reusing the mapping across retrains."],
+    triggerPhrases: ["predict_proba is not a real probability", "probabilities are overconfident", "calibrate the model", "platt or isotonic", "fix the reliability curve", "expected revenue", "propensity score", "risk score"],
     companionTerms: [
       "precision-recall-threshold",
       "prediction-interval"
     ],
     relatedTerms: ["data-leakage", "adstock-diminishing-returns", "pinball-vs-winkler-interval-score"],
-    promptRule: "Calibrate probabilities (Platt/Isotonic on a held-out split) before using them in expected-value math; report Brier/ECE.",
-    promptAvoid: "raw predict_proba() from resampled models multiplied by dollars.",
+    promptRule: "Fit Platt (small sets) or isotonic (1,000+ rows) on a held-out split before using probabilities in expected-value math, and report Brier and ECE on a separate test split.",
+    promptAvoid: "raw predict_proba() from resampled models multiplied by dollars, calibrating on training data, or isotonic on tiny sets",
     demoConfig: {
       archetype: "curve-slider-sim",
       caption: "An oversampled model says 90% when the true rate is far lower; post-hoc calibration pulls the curve back to the diagonal.",
@@ -1073,44 +1040,23 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   {
     slug: "confusion-matrix-cost-sensitive",
     term: "Cost-Sensitive Confusion Matrix & Expected Value",
-    aka: ["expected value framework", "cost matrix", "misclassification costs", "expected cost of errors"],
+    aka: ["expected value framework", "cost matrix", "misclassification costs", "expected cost of errors", "profit curve", "expected value threshold", "cost-benefit threshold"],
     domain: "machine-learning-deep-learning",
     short: "Price each confusion-matrix cell and pick the threshold that minimizes expected cost, not the default 0.5.",
-    definition: "A confusion matrix counts true positives, false negatives, false positives and true negatives at one decision threshold; attaching a business cost or value to each cell turns it into an expected-value calculation. With calibrated probabilities, Elkan's general optimal threshold is `p* = (C_FP − C_TN) / ((C_FP − C_TN) + (C_FN − C_TP))`, which simplifies to `p > c_act / c_miss` in the special case where a fixed action cost is paid on every flagged case (TP and FP) and acting prevents the full miss cost. Moving the threshold trades cells against each other, so the right operating point depends on prices and capacity, not on accuracy.",
+    definition: "A confusion matrix counts true positives, false negatives, false positives and true negatives at one decision threshold; attaching a business cost or value to each cell turns it into an expected-value calculation. With calibrated probabilities the best threshold follows directly from those prices, and in the common case it is the cost of acting divided by the cost of a miss. A profit curve plots total expected value across thresholds so the peak can be read off. The 0.5 default and the F1-maximizing cutoff ignore costs, so they are almost never the best choice.",
     voiceLineage: {
       primaryVoice: "Andrew Ng · ML Diagnostics",
       voiceId: "andrew-ng",
       traditionNote: "Draws on decision theory as used in machine learning diagnostics, where a classifier's errors are priced so that model choice and threshold choice follow from expected cost rather than a symmetric accuracy score."
     },
-    typicalValues: [
-      "General Elkan (2001) threshold: p* = (C_FP − C_TN) / ((C_FP − C_TN) + (C_FN − C_TP)); when C_TP = C_FP = c_act, C_FN = c_miss and C_TN = 0, this simplifies to p > c_act / c_miss (here 5 / 150 ≈ 0.033)",
-      "Check the threshold against operational capacity, for example the review team's daily case limit",
-      "Recompute the threshold whenever costs, prevalence or calibration change"
-    ],
-    implementationNotes: [
-      "Calibrate scores first (isotonic or Platt via `CalibratedClassifierCV`) so the cost formula's probability is meaningful.",
-      "Sweep thresholds on a validation set at true prevalence and compute expected cost = FN × miss cost + flagged × action cost for each.",
-      "Store the cost assumptions with the model version so the threshold can be audited and recomputed.",
-      "Report the confusion matrix and expected cost at the chosen threshold, not only AUC."
-    ],
-    antiPatterns: [
-      "Shipping the library default threshold of 0.5 for a problem with asymmetric costs.",
-      "Optimizing F1 when the business has explicit, unequal costs for each error type.",
-      "Computing expected cost from uncalibrated scores.",
-      "Setting a threshold that flags more cases than the review team can process."
-    ],
-    triggerPhrases: [
-      "what threshold should we use",
-      "false positives cost us money",
-      "missing fraud is expensive",
-      "is 0.5 the right cutoff",
-      "how many cases should we flag",
-      "what is this model worth"
-    ],
+    typicalValues: ["General Elkan (2001) threshold: p* = (C_FP − C_TN) / ((C_FP − C_TN) + (C_FN − C_TP))", "When every flagged case costs c_act and acting prevents the full miss cost: act if p > c_act / c_miss (5 / 150 ≈ 0.033), the same as cost per action ÷ value per true positive", "Treat capacity as a constraint on how many cases can be flagged, for example 500 reviews a day", "Recompute the threshold whenever costs, prevalence or calibration change"],
+    implementationNotes: ["Get the cost of acting on a flagged case and the value of a caught positive from the business owner, and store them with the model version so the threshold can be audited.", "Calibrate scores on held-out data first (isotonic or Platt via `CalibratedClassifierCV`); thresholds on raw scores drift with every retrain.", "Sweep thresholds on a validation set at true prevalence, compute expected cost = sum of each cell's count × its cost (or plot the profit curve), and take the best point within capacity.", "Report the confusion matrix and expected cost at the chosen threshold, not only AUC.", "Monitor realized value per flagged case after launch."],
+    antiPatterns: ["Using predict() and its implicit 0.5 cutoff for a problem with asymmetric costs, such as fraud at 2% prevalence.", "Optimizing F1 when the business has explicit, unequal costs for each error type.", "Computing expected cost or setting the threshold on uncalibrated scores, for example from a resampled model.", "Setting a threshold that flags more cases than the review team can process, so the queue overflows on day one."],
+    triggerPhrases: ["what threshold should we use", "is 0.5 the right cutoff", "false positives cost us money", "missing fraud is expensive", "how many cases should we flag", "how many customers to contact", "maximize profit from the model", "what is this model worth"],
     companionTerms: ["precision-recall-threshold", "calibration-curve"],
     relatedTerms: ["overall-evaluation-criterion", "guardrail-metrics-experiment", "data-leakage"],
-    promptRule: "Price each confusion-matrix cell, calibrate the scores, and choose the threshold that minimizes expected cost within operational capacity.",
-    promptAvoid: "default 0.5 thresholds and symmetric accuracy for asymmetric costs.",
+    promptRule: "Price each confusion-matrix cell, calibrate the scores, and choose the threshold with the lowest expected cost (highest expected value) within operational capacity.",
+    promptAvoid: "default 0.5 or F1-maximizing thresholds, and accuracy as the target when error costs are unequal",
     demoConfig: {
       archetype: "matrix-grid-explorer",
       caption: "10,000 transactions, 2% fraud, $150 per missed fraud and $5 per review. The 0.5 default costs $19,105; the cost-optimal 0.033 threshold costs $8,915 despite 713 false alarms. Step through the thresholds and click cells for the math.",
@@ -1270,7 +1216,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "is this drift or a bug"
     ],
     companionTerms: ["distribution-anomaly-monitor", "data-contract"],
-    relatedTerms: ["concept-drift", "data-leakage", "silent-data-corruption", "schema-registry-enforcement"],
+    relatedTerms: ["concept-drift", "data-leakage", "semantic-drift-unchanged-schema", "schema-registry-enforcement"],
     promptRule: "Compute features from one shared definition for training and serving, log served vectors, and diff them against offline recomputation.",
     promptAvoid: "duplicated feature logic and unmonitored default fills.",
     demoConfig: {
@@ -2531,8 +2477,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "probabilities are too high after resampling",
       "fraud is only 1% of rows"
     ],
-    companionTerms: ["class-imbalance-pr-auc", "calibration-curve", "platt-vs-isotonic-calibration"],
-    relatedTerms: ["confusion-matrix-cost-sensitive", "expected-value-threshold-optimization", "brier-score-log-loss-ece", "precision-recall-threshold"],
+    companionTerms: ["class-imbalance-pr-auc", "calibration-curve"],
+    relatedTerms: ["confusion-matrix-cost-sensitive", "brier-score-log-loss-ece", "precision-recall-threshold"],
     promptRule: "Prefer class weights or threshold tuning on the true prior; if resampling, do it in-fold and recalibrate probabilities.",
     promptAvoid: "SMOTE before the split or using resampled-model probabilities as real rates.",
     demoConfig: {
@@ -2933,7 +2879,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "split by user"
     ],
     companionTerms: ["cross-validation-stratified-group", "train-val-test-split-hygiene", "data-leakage"],
-    relatedTerms: ["walk-forward-validation", "entity-id-memorization-leak", "nested-cross-validation", "purged-embargo-time-cv"],
+    relatedTerms: ["walk-forward-validation", "entity-id-memorization-leak", "nested-cross-validation", "purged-embargoed-kfold-cv"],
     promptRule: "Split by entity group (and time when relevant) so no user, device or patient appears in both train and validation.",
     promptAvoid: "random row-level splits when entities contribute many rows.",
     demoConfig: {
@@ -3120,69 +3066,6 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "platt-vs-isotonic-calibration",
-    term: "Post-Hoc Calibration: Platt Scaling vs. Isotonic Regression",
-    aka: ["platt vs isotonic", "post-hoc calibration", "sigmoid calibration", "temperature scaling", "calibratedclassifiercv"],
-    domain: "machine-learning-deep-learning",
-    short: "Refit raw scores into probabilities on held-out data: Platt for small sets, isotonic for large.",
-    definition: "Post-hoc calibration fits a mapping from a trained model's raw scores to observed frequencies on data the model never trained on. Platt scaling fits a two-parameter sigmoid, so it is stable on small calibration sets and suits the S-shaped distortion of boosted trees and SVMs. Isotonic regression fits any monotone step function, correcting odd shapes such as random forests' underconfidence at the extremes, but it overfits below roughly a thousand calibration rows; temperature scaling is the one-parameter neural-network variant.",
-    voiceLineage: {
-      primaryVoice: "Andrew Ng · Evaluation & Calibration",
-      voiceId: "andrew-ng",
-      traditionNote: "An applied ML practice: treat calibration as its own fitting step with its own held-out data, separate from training and from final evaluation."
-    },
-    typicalValues: [
-      "Isotonic needs on the order of 1,000+ calibration rows; use Platt or temperature scaling below that",
-      "Calibration split: 10–20% of labeled data, disjoint from training and test",
-      "Target ECE under ~2 pp on the test split after calibration"
-    ],
-    implementationNotes: [
-      "Use CalibratedClassifierCV(method='sigmoid' or 'isotonic') with cross-validation, or calibrate a frozen model on a dedicated split.",
-      "Pick the method by calibration-set size and the shape of the reliability diagram.",
-      "Evaluate calibration on a third split, not the one used to fit the calibrator.",
-      "Re-calibrate after every retrain, resampling change or significant drift."
-    ],
-    antiPatterns: [
-      "Fitting the calibrator on the training set, which leaves held-out probabilities overconfident.",
-      "Using isotonic regression on 200 calibration rows and shipping its step-function artifacts.",
-      "Calibrating once and reusing the mapping across model retrains.",
-      "Expecting calibration to improve ranking metrics such as AUC; monotone maps cannot."
-    ],
-    triggerPhrases: [
-      "calibrate the model",
-      "probabilities are overconfident",
-      "platt or isotonic",
-      "predict_proba is not a real probability",
-      "fix the reliability curve"
-    ],
-    companionTerms: ["calibration-curve", "brier-score-log-loss-ece"],
-    relatedTerms: ["smote-calibration-distortion", "expected-value-threshold-optimization", "conformal-classification-prediction-sets", "train-val-test-split-hygiene"],
-    promptRule: "Fit Platt (small data) or isotonic (≥1k rows) calibration on a held-out split and verify ECE on a separate test split.",
-    promptAvoid: "calibrating on training data or isotonic on tiny calibration sets.",
-    demoConfig: {
-      archetype: "curve-slider-sim",
-      caption: "Overconfident nets bow below the diagonal; random forests bow above it near the extremes. Raising calibration applied pulls either shape back to the diagonal; read ECE before and after.",
-      xLabel: "Predicted probability (%)",
-      yLabel: "Observed frequency (%)",
-      xRange: [0, 100],
-      yRange: [0, 100],
-      formulaId: "calibration-reliability",
-      sliders: [
-        { id: "sharpness", label: "Distortion (k > 1 overconfident, k < 1 underconfident)", min: 0.5, max: 3, step: 0.1, defaultValue: 2.2 },
-        { id: "calibration", label: "Calibration applied", min: 0, max: 1, step: 0.1, defaultValue: 0 }
-      ],
-      presets: [
-        { label: "Raw boosted trees", values: { sharpness: 2.2, calibration: 0 } },
-        { label: "Raw random forest", values: { sharpness: 0.6, calibration: 0 } },
-        { label: "After calibration", values: { sharpness: 2.2, calibration: 1 } }
-      ],
-      readouts: [
-        { id: "ece", label: "Expected calibration error", unit: "pp" },
-        { id: "observedAt90", label: "Observed rate when model says 90%", unit: "%" }
-      ]
-    }
-  },
-  {
     slug: "brier-score-log-loss-ece",
     term: "Proper Scoring Rules (Log-Loss, Brier, ECE)",
     aka: ["proper scoring rule", "log loss", "cross-entropy loss metric", "brier decomposition"],
@@ -3218,8 +3101,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "log loss vs brier",
       "compare probabilistic models"
     ],
-    companionTerms: ["calibration-curve", "platt-vs-isotonic-calibration"],
-    relatedTerms: ["crps-probabilistic-scoring", "precision-recall-threshold", "expected-value-threshold-optimization", "class-imbalance-pr-auc"],
+    companionTerms: ["calibration-curve", "smote-calibration-distortion"],
+    relatedTerms: ["crps-probabilistic-scoring", "precision-recall-threshold", "confusion-matrix-cost-sensitive", "class-imbalance-pr-auc"],
     promptRule: "Score probability models with log-loss or Brier (plus a base-rate skill score) and use ECE only as a diagnostic.",
     promptAvoid: "accuracy or F1 at 0.5 as the selection metric for probability outputs.",
     demoConfig: {
@@ -3280,7 +3163,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "check fairness across groups"
     ],
     companionTerms: ["systematic-error-analysis", "data-centric-ai"],
-    relatedTerms: ["guardrail-metrics-experiment", "yule-simpson-aggregation-check", "label-noise-confident-learning", "offline-online-metric-disconnect"],
+    relatedTerms: ["guardrail-metrics-experiment", "simpsons-paradox", "label-noise-confident-learning", "offline-online-metric-disconnect"],
     promptRule: "Report per-slice metrics with counts for predefined critical slices and block releases on worst-slice regressions.",
     promptAvoid: "shipping on aggregate metrics alone.",
     demoConfig: {
@@ -3343,7 +3226,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "is my cv score optimistic"
     ],
     companionTerms: ["hyperparameter-tuning-overfit", "cross-validation-stratified-group"],
-    relatedTerms: ["early-stopping-val-leakage", "train-val-test-split-hygiene", "temporal-entity-split-hygiene", "winner-curse-magnitude-error"],
+    relatedTerms: ["validation-set-overfitting", "train-val-test-split-hygiene", "temporal-entity-split-hygiene", "winner-curse-magnitude-error"],
     promptRule: "Report performance from nested CV (tuning inside each outer training fold), not from the tuning search's best score.",
     promptAvoid: "GridSearchCV.best_score_ quoted as generalization performance.",
     demoConfig: {
@@ -3573,71 +3456,6 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "expected-value-threshold-optimization",
-    term: "Expected-Value Profit Curve Thresholding",
-    aka: ["profit curve", "expected value threshold", "cost-benefit threshold", "dollar-optimal cutoff"],
-    domain: "machine-learning-deep-learning",
-    short: "Pick the score cutoff that maximizes dollars from true and false positives, not 0.5 or max F1.",
-    definition: "A classifier's threshold is a business decision: acting on a case earns a benefit when it is a true positive and costs money every time it is flagged. With calibrated probabilities, acting pays when p times the benefit exceeds the cost of acting, which gives a threshold of cost divided by benefit in this setup; a profit curve plots total expected value across thresholds so the peak can be read off. The 0.5 default and the F1-maximizing cutoff ignore costs and base rate, so they are almost never the profit-maximizing choice.",
-    voiceLineage: {
-      primaryVoice: "Andrew Ng · Evaluation & Calibration",
-      voiceId: "andrew-ng",
-      traditionNote: "An applied ML habit: connect model outputs to the decision and its costs, then choose the operating point from that, not from a generic metric."
-    },
-    typicalValues: [
-      "Threshold = cost per action ÷ value per true positive when every flagged case costs the same",
-      "Re-derive the threshold whenever costs, base rate or calibration change",
-      "Add capacity limits (e.g. 500 reviews a day) as a constraint on how many cases can be flagged"
-    ],
-    implementationNotes: [
-      "Get unit economics from the business owner: value of a caught positive and cost of acting on any flagged case.",
-      "Calibrate probabilities on held-out data first; thresholds on raw scores drift with every retrain.",
-      "Plot expected value vs. threshold on validation data and choose the peak, subject to capacity.",
-      "Monitor realized value per flagged case after launch."
-    ],
-    antiPatterns: [
-      "Using predict() and its implicit 0.5 cutoff for a 2%-prevalence fraud problem.",
-      "Choosing the threshold that maximizes F1.",
-      "Setting the threshold on uncalibrated scores from a resampled model.",
-      "Ignoring review capacity, so the queue overflows on day one."
-    ],
-    triggerPhrases: [
-      "what threshold should we use",
-      "maximize profit from the model",
-      "cost of false positives",
-      "how many customers to contact",
-      "0.5 cutoff"
-    ],
-    companionTerms: ["precision-recall-threshold", "calibration-curve"],
-    relatedTerms: ["confusion-matrix-cost-sensitive", "platt-vs-isotonic-calibration", "brier-score-log-loss-ece", "churn-propensity-vs-uplift"],
-    promptRule: "Choose the decision threshold that maximizes expected value from calibrated probabilities and real unit costs, within capacity.",
-    promptAvoid: "default 0.5 or F1-max thresholds.",
-    demoConfig: {
-      archetype: "curve-slider-sim",
-      caption: "Contacting a customer costs $20 and a saved churner is worth $250 at 15% prevalence. Value peaks at a score cutoff near 0.41, not 0.5; a cheap email moves it to 0.18, a costly call to 0.62.",
-      xLabel: "Decision threshold",
-      yLabel: "Precision / recall (%)",
-      xRange: [0.01, 0.99],
-      yRange: [0, 100],
-      formulaId: "roc-pr-threshold",
-      sliders: [
-        { id: "threshold", label: "Score cutoff", min: 0.05, max: 0.95, step: 0.01, defaultValue: 0.5 },
-        { id: "costFp", label: "Cost per contacted customer", min: 1, max: 100, step: 1, defaultValue: 20, unit: "$" },
-        { id: "valueTp", label: "Value per saved churner", min: 50, max: 1000, step: 10, defaultValue: 250, unit: "$" },
-        { id: "prevalence", label: "Churn base rate", min: 1, max: 40, step: 1, defaultValue: 15, unit: "%" }
-      ],
-      presets: [
-        { label: "Cheap email offer", values: { costFp: 2, valueTp: 250 } },
-        { label: "Costly call-center save", values: { costFp: 80, valueTp: 250 } }
-      ],
-      readouts: [
-        { id: "netValue", label: "Expected value per 100 customers", unit: "$" },
-        { id: "bestThreshold", label: "Value-maximizing score cutoff" },
-        { id: "precision", label: "Precision at threshold", unit: "%" }
-      ]
-    }
-  },
-  {
     slug: "conformal-classification-prediction-sets",
     term: "Conformal Prediction Sets (Abstention / Deferral)",
     aka: ["conformal prediction sets", "prediction sets", "abstain and defer", "selective classification", "split conformal classification"],
@@ -3673,8 +3491,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "model should say i dont know",
       "route low confidence predictions"
     ],
-    companionTerms: ["conformal-prediction-intervals", "platt-vs-isotonic-calibration", "human-in-the-loop-approval"],
-    relatedTerms: ["calibration-curve", "covariate-vs-label-vs-concept-drift", "slice-based-error-evaluation", "deterministic-guardrails"],
+    companionTerms: ["conformal-prediction-intervals", "calibration-curve", "human-in-the-loop-approval"],
+    relatedTerms: ["covariate-vs-label-vs-concept-drift", "slice-based-error-evaluation", "deterministic-guardrails"],
     promptRule: "Use split conformal prediction sets on a held-out calibration split to guarantee 1−α coverage and defer large sets to review.",
     promptAvoid: "treating top-1 softmax probability as a coverage guarantee.",
     demoConfig: {
@@ -4051,7 +3869,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "training unstable early"
     ],
     companionTerms: ["gradient-descent-lr-schedule", "weight-decay-adamw-decoupled"],
-    relatedTerms: ["gradient-accumulation-effective-batch", "gradient-clipping-norm", "chinchilla-scaling-laws", "early-stopping-val-leakage"],
+    relatedTerms: ["gradient-accumulation-effective-batch", "gradient-clipping-norm", "chinchilla-scaling-laws", "validation-set-overfitting"],
     promptRule: "Use linear warmup then cosine decay to ~10% of peak, with the cycle length equal to total optimizer steps.",
     promptAvoid: "no warmup on transformers or cosine cycles longer than the run.",
     demoConfig: {
@@ -4077,9 +3895,9 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "early-stopping-val-leakage",
-    term: "Early Stopping Validation Overfit",
-    aka: ["early stopping overfit", "validation set reuse", "best checkpoint selection bias", "patience tuning leakage"],
+    slug: "validation-set-overfitting",
+    term: "Validation Set Overfitting (Early Stopping & Checkpoint Selection)",
+    aka: ["early stopping overfit", "validation set reuse", "best checkpoint selection bias", "model selection bias"],
     domain: "machine-learning-deep-learning",
     short: "Picking the best of dozens of early-stopped runs on one validation split overfits that split.",
     definition: "Early stopping chooses the checkpoint with the best validation score, and every extra run, seed or hyperparameter compared on the same validation split adds another chance to win by luck. After dozens of such choices, the selected run's validation score is the maximum of many noisy estimates, so it regresses when measured on fresh data. Keep an untouched test set for the final number, or use repeated or nested splits, and report how many configurations were compared.",
@@ -4412,7 +4230,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "class balance changed"
     ],
     companionTerms: ["concept-drift", "psi-ks-jensen-shannon-drift", "delayed-ground-truth-monitoring"],
-    relatedTerms: ["continual-learning-retrain-cadence", "calibration-curve", "distribution-anomaly-monitor", "drift-triggered-retraining-ts"],
+    relatedTerms: ["continual-learning-retrain-cadence", "calibration-curve", "distribution-anomaly-monitor", "structural-breaks-regime-shift"],
     promptRule: "Classify drift as covariate, label or concept shift using input, prediction and labeled monitors, then apply the matching fix.",
     promptAvoid: "blind retraining or input-only monitors as proof of health.",
     demoConfig: {
@@ -4469,7 +4287,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "monitor feature distributions"
     ],
     companionTerms: ["covariate-vs-label-vs-concept-drift", "concept-drift"],
-    relatedTerms: ["distribution-anomaly-monitor", "statistical-threshold-vs-static-rule", "p-value-vs-effect-size", "feature-null-spike-fallback"],
+    relatedTerms: ["distribution-anomaly-monitor", "volume-anomaly-detection", "p-value-vs-effect-size", "feature-null-spike-fallback"],
     promptRule: "Alert on effect-size drift distances (PSI, JS, KS statistic) with backtested thresholds and persistence, not on p-values.",
     promptAvoid: "KS p-value alerts on large windows or per-window rebinning.",
     demoConfig: {
@@ -4977,7 +4795,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "continuous training pipeline"
     ],
     companionTerms: ["covariate-vs-label-vs-concept-drift", "model-registry-lineage-repro"],
-    relatedTerms: ["feedback-loop-selection-bias", "drift-triggered-retraining-ts", "model-rollback-kill-switch", "catastrophic-forgetting-replay"],
+    relatedTerms: ["feedback-loop-selection-bias", "structural-breaks-regime-shift", "model-rollback-kill-switch", "catastrophic-forgetting-replay"],
     promptRule: "Choose retraining cadence from measured staleness decay, add drift triggers, and promote only challengers that beat the champion.",
     promptAvoid: "auto-promoting retrains or retraining on purely self-selected feedback.",
     demoConfig: {

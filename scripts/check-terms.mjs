@@ -18,9 +18,9 @@ ${imports}
 import { LexiconTermSchema } from './src/data/schema';
 import { catalogEntry, CATALOG } from './src/data/catalog';
 import { voiceIdForLineage } from './src/data/voices';
-import { TERMS } from './src/data/terms';
+import { TERMS, SLUG_ALIASES } from './src/data/terms';
 export const modules = [${files.map((f, i) => `[${JSON.stringify(f)}, m${i}]`).join(', ')}];
-export { LexiconTermSchema, catalogEntry, CATALOG, voiceIdForLineage, TERMS };
+export { LexiconTermSchema, catalogEntry, CATALOG, voiceIdForLineage, TERMS, SLUG_ALIASES };
 `;
 const dir = resolve(root, 'node_modules/.cache/check-terms');
 mkdirSync(dir, { recursive: true });
@@ -28,7 +28,9 @@ const outfile = resolve(dir, `check-${process.pid}-${Date.now()}.mjs`);
 await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, outfile, bundle: true, platform: 'node', format: 'esm', target: 'node20', packages: 'external', logLevel: 'warning', jsx: 'automatic' });
 const mod = await import(pathToFileURL(outfile).href);
 rmSync(outfile, { force: true });
-const { modules, LexiconTermSchema, catalogEntry, CATALOG, voiceIdForLineage, TERMS } = mod;
+const { modules, LexiconTermSchema, catalogEntry, CATALOG, voiceIdForLineage, TERMS, SLUG_ALIASES } = mod;
+// Terms that absorbed or replaced another keep the old names as aliases, up to the schema's 8.
+const inherited = new Set(Object.values(SLUG_ALIASES));
 
 const V1 = new Set(['table-grain', 'fanout-join', 'semantic-layer', 'metric-registry', 'scd-type-2', 'incremental-materialization', 'golden-queries', 'idempotency', 'backfill', 'change-data-capture', 'data-contract', 'freshness-sla', 'partition-pruning', 'late-arriving-data', 'cohort-retention', 'logo-vs-net-dollar-retention', 'funnel-conversion-window', 'rfm-segmentation', 'sessionization', 'survivorship-bias', 'simpsons-paradox', 'data-leakage', 'walk-forward-validation', 'precision-recall-threshold', 'calibration-curve', 'adstock-diminishing-returns', 'prediction-interval', 'concept-drift', 'eval-harness', 'rag-chunking-hybrid-search', 'tool-calling-schema', 'context-rot', 'llm-as-a-judge', 'deterministic-guardrails', 'agent-loop-budget']);
 // Reference universe: everything already live plus every Domain 1–6 catalog slug (Batches 2–3).
@@ -71,7 +73,7 @@ for (const [file, m] of modules) {
       if (pos < lastPos) report(s, 'out of catalog order');
       lastPos = pos;
       if (!V1.has(s)) {
-        if (t.aka.length < 2 || t.aka.length > 5) report(s, `aka has ${t.aka.length} entries (new terms: 2–5)`);
+        if (t.aka.length < 2 || t.aka.length > (inherited.has(s) ? 8 : 5)) report(s, `aka has ${t.aka.length} entries (new terms: 2–5, or 8 with inherited names)`);
         if (t.triggerPhrases.length < 4 || t.triggerPhrases.length > 8) report(s, `triggerPhrases has ${t.triggerPhrases.length} entries (new terms: 4–8)`);
         if (t.short.length > 125) report(s, `short is ${t.short.length} chars (keep ≤ 125 for the client index budget)`);
       }

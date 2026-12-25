@@ -92,7 +92,7 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     expect(applyVoicePick(MATRIX, { domain: 'data-engineering', voice: 'all' }, 'rob-hyndman')).toEqual({
       domain: 'all',
       voice: 'rob-hyndman',
-      notice: 'Showing all 67 Rob Hyndman terms across all domains',
+      notice: 'Showing all 62 Rob Hyndman terms across all domains',
     });
   });
 
@@ -102,30 +102,31 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
     // Contract change (v3 PR 3): Domains 4–6 add 94 terms (Joe Reis +18, Kleppmann +1, Chad Sanderson +9, Kohavi · Pearl +38, Rob Hyndman +28).
     // Contract change (v3 PR 4): Domains 7–9 add 139 terms; Tristan Handy +1 (semantic-layer-grounded-text-to-sql in AI Engineering).
     // Contract change (PR A): +product-management domain (18 terms, 2 voices): Chad Sanderson +1 (data-product-management).
+    // Contract change: merging duplicate entries lowers the per-voice counts.
     // Contract change (PR B): frontend, backend, systems add 54 terms under seven new voices plus Martin Kleppmann (+6).
-    expect(all.allCount).toBe(1295);
+    expect(all.allCount).toBe(1239);
     expect(all.primary.map((g) => g.domain)).toEqual(DOMAIN_IDS);
     expect(all.primary.flatMap((g) => g.options.map((o) => [o.voice.id, o.count])).slice(0, 4)).toEqual([
-      ['joe-reis', 109],
-      ['martin-kleppmann', 61],
-      ['kimball-inmon-linstedt', 35],
-      ['tristan-handy-dbt', 83],
+      ['joe-reis', 103],
+      ['martin-kleppmann', 60],
+      ['kimball-inmon-linstedt', 34],
+      ['tristan-handy-dbt', 77],
     ]);
     expect(all.primary.flatMap((g) => g.options)).toHaveLength(34);
     expect(all.other).toEqual([]);
 
     const de = voiceMenu(MATRIX, 'data-engineering');
-    expect(de.allCount).toBe(80);
+    expect(de.allCount).toBe(75);
     expect(de.primary).toHaveLength(1);
     expect(de.primary[0].label).toBe('Voices in Data Engineering');
     expect(de.primary[0].options.map((o) => [o.voice.id, o.count, o.switchesDomain])).toEqual([
-      ['joe-reis', 48, false],
-      ['martin-kleppmann', 32, false],
+      ['joe-reis', 44, false],
+      ['martin-kleppmann', 31, false],
     ]);
     const other = de.other.flatMap((g) => g.options);
     expect(other).toHaveLength(32); // 34 voices minus the 2 pinned in Data Engineering
     expect(other.every((o) => o.switchesDomain)).toBe(true);
-    expect(other.find((o) => o.voice.id === 'rob-hyndman')!.count).toBe(67); // global count in the secondary section
+    expect(other.find((o) => o.voice.id === 'rob-hyndman')!.count).toBe(62); // global count in the secondary section
 
     // A pinned domain lists its home voices first, then guest voices with terms there.
     const pm = voiceMenu(MATRIX, 'product-management');
@@ -134,7 +135,7 @@ describe('Domain × Voice rules (v3 spec §1.4) — pure model', () => {
       ['torres-singer', 12],
       ['chad-sanderson', 1],
       ['huyen-husain-yan-liu', 3],
-      ['brian-balfour-reforge', 9],
+      ['brian-balfour-reforge', 8],
       ['ousterhout-fowler', 2],
     ]);
   });
@@ -229,8 +230,8 @@ describe('<VoiceFilter> desktop popover: keyboard & selection', () => {
     const [primary, other] = $$('[role="listbox"]');
     expect(primary.getAttribute('aria-label')).toBe('Filter by practitioner voice');
     expect(Array.from(primary.querySelectorAll<HTMLElement>('[role="option"]')).map((o) => [o.dataset.voice, o.querySelector('.vf-count')!.textContent])).toEqual([
-      ['all', '60 terms'],
-      ['rob-hyndman', '60 terms'],
+      ['all', '55 terms'],
+      ['rob-hyndman', '55 terms'],
     ]);
     expect(primary.querySelector('.vf-group-head')!.textContent).toBe('Voices in Forecasting & Time Series');
     expect($('.vf-section-head')!.textContent).toBe('Other domains (switches to all domains)');

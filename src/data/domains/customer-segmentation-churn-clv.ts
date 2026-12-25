@@ -309,7 +309,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "cohort-retention",
       "logo-vs-net-dollar-retention"
     ],
-    relatedTerms: ["survivorship-bias", "calibration-curve", "non-contractual-lapsed-window-tuning", "decile-concentration-lorenz-gini"],
+    relatedTerms: ["survivorship-bias", "calibration-curve", "reactivation-lapsed-definition", "decile-concentration-lorenz-gini"],
     promptRule: "Score Recency (inverted) and Monetary with NTILE(5) quantiles on a rolling 12-month window, and bin Frequency with explicit order-count thresholds when ties dominate.",
     promptAvoid: "ascending Recency scores, outlier-skewed averages, and NTILE(5) splitting tied one-time buyers.",
     demoConfig: {
@@ -1297,64 +1297,43 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   {
     slug: "gross-margin-adjusted-clv",
     term: "Gross-Margin & Discount-Rate Adjusted CLV",
-    aka: ["margin-based CLV", "discounted customer lifetime value", "contribution CLV", "NPV of a customer"],
+    aka: ["margin-based CLV", "discounted CLV", "DCF customer lifetime value", "WACC discount rate for LTV", "NPV of a customer", "contribution CLV", "present value of customer margin"],
     domain: "customer-segmentation-churn-clv",
     short: "Customer lifetime value as discounted future gross margin weighted by survival, not revenue divided by churn.",
-    definition: "Customer lifetime value is the present value of the gross margin a customer is expected to generate, summing each future period's margin times the probability the customer is still active, divided by (1 + d) raised to that period for a discount rate d. With constant retention r and per-period margin m, the closed form is m × (1 + d) ÷ (1 + d − r) when the first margin is collected at acquisition and m × r ÷ (1 + d − r) when it is not. Revenue-based, undiscounted versions such as ARPU ÷ churn can overstate value by more than half, and should not drive acquisition budgets.",
+    definition: "Customer lifetime value is the present value of the gross margin a customer is expected to generate: each future period's margin times the probability the customer is still active, divided by (1 + d) raised to that period, where d is the cost of capital (WACC) or a stated hurdle rate converted to the model's period. With constant retention r and per-period margin m, the closed form is m × (1 + d) ÷ (1 + d − r) when the first margin is collected at acquisition and m × r ÷ (1 + d − r) when it is not. Revenue-based, undiscounted versions such as ARPU ÷ churn can overstate value by more than half, and should not drive acquisition budgets. Discounting matters most for long-lived customers, and finance compares CLV with CAC on this basis, so an undiscounted LTV will not reconcile with payback and valuation models.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Customer Valuation",
       voiceId: "peter-fader",
       traditionNote: "Applies corporate-finance discounting to customer relationships, treating each customer as an asset whose expected cash flows depend on survival, so value is margin-based, forward-looking and comparable to the cost of acquiring it."
     },
-    typicalValues: [
-      "Margin per period = revenue × gross margin % after returns, payment fees and cost to serve",
-      "Monthly discount rate ≈ (1 + annual rate)^(1/12) − 1; about 0.8% a month for 10% a year",
-      "Worked example: ARPU 50, 80% margin, 97% monthly retention, 1% monthly discount: 40 × 1.01 ÷ 0.04 = 1,010 vs 1,667 for ARPU ÷ churn",
-      "State whether the first period's margin is included; the two closed forms differ by one full margin"
-    ],
-    implementationNotes: [
-      "Compute per-cohort monthly gross margin per original customer, `SUM(gross_margin) / cohort_size`, so churn is already in the curve.",
-      "Discount each month: `SUM(margin_per_original_customer / POWER(1 + monthly_rate, month_index))` over observed months.",
-      "Extrapolate beyond observed months with a fitted retention curve (sBG or power law), not a constant churn rate from the first months.",
-      "Cap the horizon (for example 5 years) and report how much value sits beyond it, so the terminal assumption is visible."
-    ],
-    antiPatterns: [
-      "Computing LTV as ARPU ÷ churn, which ignores margin and discounting and assumes constant churn.",
-      "Using early-cohort churn as the steady-state rate, which understates long-run survival for curves that flatten.",
-      "Summing undiscounted value over an unlimited horizon.",
-      "Mixing the include-first-period and exclude-first-period closed forms between reports."
-    ],
-    triggerPhrases: [
-      "what is a customer worth",
-      "calculate lifetime value properly",
-      "ltv formula",
-      "clv with margin",
-      "how much is a subscriber worth"
-    ],
+    typicalValues: ["Margin per period = revenue × gross margin % after returns, payment fees and cost to serve", "Monthly discount rate = (1 + annual rate)^(1/12) − 1: 10% a year ≈ 0.80% a month, 15% ≈ 1.17%. Do not divide by 12 or apply the annual rate to monthly cash flows", "Worked example: ARPU 50, 80% margin, 97% monthly retention, 1% monthly discount: 40 × 1.01 ÷ 0.04 = 1,010 vs 1,667 for ARPU ÷ churn", "Effect of discounting alone: 2% monthly churn over 60 months gives 35.1 undiscounted margin-months vs 29.4 at 10% a year, about 20% higher"],
+    implementationNotes: ["Get the discount rate from finance (WACC or a hurdle rate, higher for riskier businesses) and record it and its source with the CLV model version.", "Compute per-cohort monthly gross margin per original customer, `SUM(gross_margin) / cohort_size`, so churn is already in the curve.", "Discount each month: `SUM(margin_per_original_customer / POWER(1 + monthly_rate, month_index))` over observed months.", "Extrapolate beyond observed months with a fitted retention curve (sBG or power law), not a constant churn rate from the first months.", "Cap the horizon (for example 5 years), report how much value sits beyond it, and publish CLV at the base rate and at ±5 points so both assumptions are visible."],
+    antiPatterns: ["Computing LTV as ARPU ÷ churn, which ignores margin and discounting and assumes constant churn.", "Using early-cohort churn as the steady-state rate, which understates long-run survival for curves that flatten.", "Summing undiscounted margin over five or more years, or over an unlimited horizon.", "Picking a discount rate that makes LTV:CAC clear a target.", "Mixing the include-first-period and exclude-first-period closed forms between reports; they differ by one full margin."],
+    triggerPhrases: ["what is a customer worth", "calculate lifetime value properly", "ltv formula", "clv with margin", "how much is a subscriber worth", "should ltv be discounted", "discount rate for ltv", "5 year ltv"],
     companionTerms: ["logo-vs-net-dollar-retention", "cohort-retention"],
-    relatedTerms: ["metric-registry", "survivorship-bias", "prediction-interval", "semi-additive-facts"],
-    promptRule: "Compute CLV as survival-weighted gross margin discounted at a stated rate, and state whether the first period is included.",
-    promptAvoid: "ARPU ÷ churn revenue LTVs and unlimited undiscounted horizons.",
+    relatedTerms: ["metric-registry", "prediction-interval", "semi-additive-facts", "naive-ltv-formula-heterogeneity-bias", "cohort-cumulative-ltv-payback-curve"],
+    promptRule: "Compute CLV as survival-weighted gross margin discounted at a stated WACC or hurdle rate compounded to the model period, and state whether the first period is included.",
+    promptAvoid: "ARPU ÷ churn revenue LTVs and undiscounted multi-year LTVs compared with CAC.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Survival is the weight on every future month's margin. At 3% monthly churn half the cohort is gone by month 22.8 and 16.1% remain at month 60; discounting shrinks that tail further, so extra years of horizon add little CLV.",
+      caption: "Weight on each future month's margin: survival × discount, approximated as one combined monthly decay. At 2% churn alone month-60 margin keeps a 29.8% weight; adding a 10% annual cost of capital cuts it to 18.2%.",
       xLabel: "Months since acquisition",
-      yLabel: "% of cohort still active",
+      yLabel: "Weight on that month's margin (%)",
       xRange: [0, 60],
       yRange: [0, 100],
       formulaId: "exponential-decay",
       sliders: [
-        { id: "churn", label: "Monthly churn", min: 0.5, max: 10, step: 0.5, defaultValue: 3, unit: "%" }
+        { id: "churn", label: "Monthly churn + monthly discount", min: 0.5, max: 6, step: 0.1, defaultValue: 2.8, unit: "%" }
       ],
       presets: [
-        { label: "Consumer subscription (3%)", values: { churn: 3 } },
-        { label: "B2B contract base (1.5%)", values: { churn: 1.5 } },
-        { label: "Low-commitment app (8%)", values: { churn: 8 } }
+        { label: "Undiscounted (2% churn)", values: { churn: 2 } },
+        { label: "10% WACC (2% + 0.8%)", values: { churn: 2.8 } },
+        { label: "15% WACC (2% + 1.2%)", values: { churn: 3.2 } }
       ],
       readouts: [
-        { id: "halfLife", label: "Months until half the cohort is gone" },
-        { id: "logoAt12", label: "Survival weight at month 12", unit: "%" },
-        { id: "logoAtEnd", label: "Survival weight at month 60", unit: "%" }
+        { id: "logoAt12", label: "Weight at month 12", unit: "%" },
+        { id: "logoAtEnd", label: "Weight at month 60", unit: "%" },
+        { id: "halfLife", label: "Months until the weight halves" }
       ]
     }
   },
@@ -1469,45 +1448,23 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   {
     slug: "expansion-contraction-mrr",
     term: "Expansion, Contraction & Net New MRR",
-    aka: ["MRR bridge", "MRR movements", "net new MRR", "SaaS quick ratio"],
+    aka: ["MRR bridge", "MRR waterfall", "MRR movements", "net new MRR", "ARR bridge", "paused MRR", "MRR proration", "SaaS quick ratio"],
     domain: "customer-segmentation-churn-clv",
-    short: "Split MRR change into new, reactivation, expansion, contraction and churned components so growth quality is visible.",
-    definition: "Net new MRR is the month's change in monthly recurring revenue, decomposed into new MRR from new customers, reactivation from returning customers, expansion from existing customers paying more, contraction from downgrades and churned MRR from cancellations. Gross revenue retention uses only churn and contraction on the starting book, while net revenue retention adds expansion, so a business can show strong net retention while losing many customers. The SaaS quick ratio, (new + reactivation + expansion) ÷ (contraction + churn), summarizes how efficiently the business replaces lost revenue.",
+    short: "Split MRR change into new, reactivation, expansion, contraction, churned and paused parts that sum to the total.",
+    definition: "Net new MRR is the month's change in monthly recurring revenue, split into mutually exclusive movements: new, reactivation from returning customers, expansion, contraction from downgrades, churned MRR from cancellations and paused MRR. Each movement is a deterministic rule on prior and current normalized MRR, so proration never enters the bridge, a pause is not churn and a returning customer is not new. Gross revenue retention uses only churn and contraction on the starting book, while net revenue retention adds expansion, so a business can show strong net retention while losing many customers. The SaaS quick ratio, (new + reactivation + expansion) ÷ (contraction + churn), summarizes how efficiently the business replaces lost revenue.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · SaaS Economics",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Follows SaaS growth accounting, which treats recurring revenue as a stock moved by four flows, so each flow can be owned, forecast and diagnosed instead of reading one net change."
     },
-    typicalValues: [
-      "Ending MRR = starting MRR + new + reactivation + expansion − contraction − churned",
-      "GRR = (start − churn − contraction) ÷ start, capped at 100%; NRR adds expansion",
-      "Quick ratio above about 4 is often cited as efficient growth; near 1 means losses cancel gains",
-      "Classify movements per customer per month from MRR snapshots, not from invoice totals"
-    ],
-    implementationNotes: [
-      "Snapshot MRR per customer at month end and compare with the prior snapshot using a full outer join on `customer_id`.",
-      "Label each customer's delta as new (first paid month), reactivated (back after churn), churned (no current MRR), expansion (up) or contraction (down).",
-      "Normalize annual and multi-month contracts to monthly before differencing.",
-      "Check that all signed movements sum exactly to the change in total MRR each month."
-    ],
-    antiPatterns: [
-      "Netting expansion against churn inside one account list, hiding how many customers left.",
-      "Counting a one-off usage spike as expansion and then forecasting it to repeat.",
-      "Classifying an annual prepayment as a huge new MRR month instead of normalizing it.",
-      "Treating reactivated customers as new, which inflates acquisition and hides win-back."
-    ],
-    triggerPhrases: [
-      "mrr bridge",
-      "where did revenue growth come from",
-      "net new mrr",
-      "expansion revenue",
-      "downgrades and upgrades",
-      "quick ratio"
-    ],
+    typicalValues: ["Ending MRR = starting MRR + new + reactivation + expansion − contraction − churned − paused ± FX and discount-expiry changes, to the cent", "GRR = (start − churn − contraction) ÷ start, capped at 100%; NRR adds expansion. Report paused MRR beside them, since neither formula counts it", "Quick ratio above about 4 is often cited as efficient growth; near 1 means losses cancel gains", "Normalize to monthly (annual price ÷ 12); multi-year ramp deals step MRR up on each scheduled ramp date as contracted expansion"],
+    implementationNotes: ["Snapshot normalized MRR per customer at month end and compare with the prior snapshot using a full outer join on `customer_id`.", "Classify with a `CASE` on (prior_mrr, current_mrr, ever_paid_before, status): 0 to positive is new if first-ever paid, otherwise reactivation; positive to 0 is churned or paused; up is expansion; down is contraction.", "Track pause as its own status with an expected resume date, and book resumed MRR as reactivation, not new.", "Put FX and discount-expiry changes in a separate bucket of the bridge instead of dropping them into expansion.", "Assert in a data test that all signed movements sum exactly to closing minus opening MRR every month."],
+    antiPatterns: ["Netting expansion against churn inside one account list, hiding how many customers left.", "Counting a one-off usage spike as expansion and then forecasting it to repeat.", "Using invoice totals, so a prorated upgrade appears as a one-month spike followed by contraction and an annual prepayment as a huge new MRR month.", "Counting paused subscriptions as churn and their return as new MRR.", "Treating reactivated customers as new, which inflates acquisition and hides win-back."],
+    triggerPhrases: ["mrr bridge does not reconcile", "where did revenue growth come from", "net new mrr", "how to classify mrr changes", "paused subscriptions in churn", "proration in mrr", "reactivated customers counted as new", "quick ratio"],
     companionTerms: ["logo-vs-net-dollar-retention", "semi-additive-facts"],
     relatedTerms: ["cohort-retention", "periodic-snapshot-fact", "metric-registry", "simpsons-paradox"],
-    promptRule: "Decompose MRR change into new, reactivation, expansion, contraction and churn from per-customer snapshots that reconcile to the total.",
-    promptAvoid: "net MRR change alone and one-off expansion treated as recurring.",
+    promptRule: "Classify MRR change per customer from normalized month-end snapshots as new, reactivation, expansion, contraction, churned, paused or FX/discount-expiry, and assert the movements sum to the total.",
+    promptAvoid: "invoice-based MRR, pauses booked as churn, and one-off expansion treated as recurring",
     demoConfig: {
       archetype: "funnel-flow-sankey",
       caption: "One quarter's MRR movements three ways. The starting book keeps 93% gross but 102% net; net new MRR is 70k with a quick ratio of 3.0, but without one account's 40k one-off expansion it drops to 30k and 1.86.",
@@ -1889,43 +1846,23 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   {
     slug: "reactivation-lapsed-definition",
     term: "Empirical Lapsed-Customer Threshold (No Arbitrary 90 Days)",
-    aka: ["lapsed customer definition", "inactivity threshold", "data-driven lapse window", "dormancy cut-off"],
+    aka: ["lapsed customer definition", "calibrated lapsed-customer window", "inactivity threshold", "lapse window calibration", "data-driven lapse window", "per-tier inactivity window", "dormancy cut-off", "non-contractual churn definition"],
     domain: "customer-segmentation-churn-clv",
-    short: "Set the lapsed cut-off from the observed gap distribution of your own repeat buyers, not a round number of days.",
-    definition: "A lapsed or dormant threshold should come from the distribution of gaps between consecutive purchases for the product or segment, typically a high percentile such as the 90th or 95th, so that only unusually long silences count as lapsed. A fixed 90 days fits a weekly grocery habit and a yearly furniture purchase equally badly, mislabeling normal buyers as lapsed in slow categories and missing real defection in fast ones. Where latent-attrition models are available, P(alive) per customer replaces any single threshold.",
+    short: "Set the lapsed cut-off from each segment's own purchase gaps, not a round number of days, then backtest false lapses.",
+    definition: "In a non-contractual business nobody announces churn, so a lapsed cut-off is a classifier and should be calibrated like one. Take a high percentile, typically the 90th, of the gaps between consecutive purchases in each category or buying-frequency tier, then backtest how many flagged customers buy again. A fixed 90 days fits a weekly grocery habit and a yearly furniture purchase equally badly: it mislabels normal buyers in slow categories and misses real defection in fast ones. Where latent-attrition models are available, P(alive) per customer replaces any single threshold.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Customer-Base Audit",
       voiceId: "peter-fader",
       traditionNote: "Follows customer-base analysis in deriving inactivity rules from observed purchase rhythms, treating silence as meaningful only relative to how often a given kind of customer normally buys."
     },
-    typicalValues: [
-      "Threshold = p90 or p95 of observed inter-purchase gaps for the category or segment",
-      "Recompute per category, channel or frequency tier where purchase cycles differ",
-      "Validate: share of lapsed-flagged customers who buy again within the next window should be low"
-    ],
-    implementationNotes: [
-      "Compute all consecutive gaps per customer with `LAG(order_date)`, using customers with at least two orders and a full observation window.",
-      "Take `PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY gap_days)` per category or segment as the lapse threshold.",
-      "Backtest: flag customers lapsed at a past date and measure how many purchased again later (false lapses).",
-      "Store thresholds in a versioned config so CRM and reporting use the same definition."
-    ],
-    antiPatterns: [
-      "Using 90 days because it is a round quarter, regardless of the purchase cycle.",
-      "Deriving gaps from a short window, which drops long gaps and makes the threshold too tight.",
-      "Applying one threshold across categories with very different cycles.",
-      "Counting win-back campaign responses from customers who were never really lapsed as reactivations."
-    ],
-    triggerPhrases: [
-      "when is a customer lapsed",
-      "how many days until a customer is inactive",
-      "define dormant customers",
-      "win back campaign audience",
-      "90 day inactive rule"
-    ],
+    typicalValues: ["Candidate threshold = p90 or p95 of observed inter-purchase gaps per category, channel or frequency tier", "Backtest sweep: percentiles 0.80–0.95", "False-lapse rate = share flagged lapsed at date D who buy within the next cutoff-length window; it should be low", "Lookback of several times the segment's p90 gap, so long cycles are observed"],
+    implementationNotes: ["Compute consecutive gaps with `LAG(order_date)` for every customer with at least two orders, and tag each customer's frequency tier from the prior year.", "Take `PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY gap_days)` per segment as the candidate threshold.", "Account for the still-open gap since each customer's last order: it is right-censored, and dropping it biases the percentile low.", "Backtest by flagging customers at a past date and counting later purchases, then choose the percentile whose false-lapse rate the CRM team accepts.", "Store thresholds in a versioned config shared by CRM and reporting, re-run monthly, and alert when a segment's gap distribution drifts."],
+    antiPatterns: ["Using 90 days because it is a round quarter, regardless of the purchase cycle.", "Applying one threshold to every category or tier; a window tuned on weekly buyers marks monthly buyers as lapsed.", "Deriving gaps from a short window or only from customers with many orders, which drops long gaps and makes the threshold too tight.", "Never measuring how many lapsed-flagged customers come back on their own.", "Counting win-back responses from customers who were never really lapsed as reactivations."],
+    triggerPhrases: ["when is a customer lapsed", "how many days until a customer is inactive", "how long until a customer is churned", "define dormant customers", "win back campaign audience", "90 day inactive rule", "customers who stopped buying", "inactivity cutoff by segment"],
     companionTerms: ["rfm-segmentation", "survivorship-bias"],
-    relatedTerms: ["cohort-retention", "mean-vs-median-skewed", "selection-bias-truncation", "metric-registry"],
-    promptRule: "Derive the lapsed threshold from a high percentile of observed inter-purchase gaps per category instead of a fixed number of days.",
-    promptAvoid: "round-number inactivity rules applied to every category.",
+    relatedTerms: ["mean-vs-median-skewed", "selection-bias-truncation", "metric-registry", "contractual-vs-non-contractual", "probability-alive-p-alive"],
+    promptRule: "Derive the lapsed threshold per category or frequency tier from about the p90 of observed inter-purchase gaps, and backtest the false-lapse rate before use.",
+    promptAvoid: "round-number inactivity rules or one untested window for every segment.",
     demoConfig: {
       archetype: "distribution-drift-lab",
       caption: "Gaps between repeat orders in one category: 24% of normal gaps already exceed 90 days, and the 90th percentile sits in the 120–180 day bin. Shift the purchase cycle and the mean gap moves past 20%, so the threshold must be re-derived.",
@@ -2361,7 +2298,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "nrr above 100 but logos falling"
     ],
     companionTerms: ["logo-vs-net-dollar-retention", "expansion-contraction-mrr", "customer-heterogeneity-whale"],
-    relatedTerms: ["mrr-waterfall-proration-pause", "negative-net-dollar-churn", "cohort-retention", "metric-registry"],
+    relatedTerms: ["negative-net-dollar-churn", "cohort-retention", "metric-registry"],
     promptRule: "Report GRR, capped at each account's starting revenue, beside NRR on the same fixed T0 book.",
     promptAvoid: "NRR alone as proof of retention health.",
     demoConfig: {
@@ -2387,76 +2324,6 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
             { label: "After contraction (GRR)", count: 7500, pctOfStart: 75, dropoffNote: "600k downgrades; 3,700k expansion, 3,100k of it from 3 accounts" }
           ],
           headlineMetric: { label: "GRR · NRR", value: "75% · 112%" }
-        }
-      ]
-    }
-  },
-  {
-    slug: "mrr-waterfall-proration-pause",
-    term: "MRR Movement Waterfall (Proration, Pause & Reactivation)",
-    aka: ["MRR waterfall", "ARR bridge", "MRR movement classification", "paused MRR"],
-    domain: "customer-segmentation-churn-clv",
-    short: "Classify every MRR change as new, expansion, contraction, churn, pause or reactivation.",
-    definition: "An MRR waterfall bridges opening to closing monthly recurring revenue through mutually exclusive movement types, assigned per subscription by comparing its normalized MRR at the start and end of the month. Edge cases decide whether the bridge reconciles: mid-cycle proration is normalized to a full-month rate rather than booked as revenue, a paused subscription drops to zero without counting as churn, and a returning customer is reactivation rather than new. Each movement is a deterministic rule on prior and current state, so the movements sum exactly to the change in MRR.",
-    voiceLineage: {
-      primaryVoice: "Peter Fader · SaaS & Billing Mechanics",
-      voiceId: "peter-fader",
-      traditionNote: "Extends customer-base accounting, which explains period-over-period change as flows of customers and value between states, to the movement-by-movement bridge of recurring revenue."
-    },
-    typicalValues: [
-      "Opening + new + expansion + reactivation − contraction − churn − paused = closing MRR, to the cent",
-      "Normalize to monthly (annual price ÷ 12); prorated invoice lines never enter MRR",
-      "Reactivation = MRR from a customer with prior paid history; new = first-ever paid MRR",
-      "Multi-year ramp deals step MRR up on each scheduled ramp date, booked as contracted expansion"
-    ],
-    implementationNotes: [
-      "Build a month-end snapshot of normalized MRR per subscription instead of reading invoice amounts.",
-      "Classify with a `CASE` on (prior_mrr, current_mrr, ever_paid_before, status): 0 to positive is new or reactivation, positive to 0 is churn or paused, up is expansion, down is contraction.",
-      "Track pause as its own status with an expected resume date so resumed MRR is not counted as new.",
-      "Assert in a data test that the movement sum equals closing minus opening MRR for every month."
-    ],
-    antiPatterns: [
-      "Using invoice totals, so a prorated upgrade appears as a one-month spike followed by contraction.",
-      "Counting paused subscriptions as churn and their return as new MRR.",
-      "Classifying a returning former customer as new, inflating acquisition.",
-      "Dropping FX or discount-expiry changes into expansion without a separate bucket."
-    ],
-    triggerPhrases: [
-      "mrr bridge does not reconcile",
-      "how to classify mrr changes",
-      "paused subscriptions in churn",
-      "proration in mrr",
-      "reactivated customers counted as new",
-      "arr waterfall"
-    ],
-    companionTerms: ["expansion-contraction-mrr", "grr-vs-nrr-decomposition", "semi-additive-facts"],
-    relatedTerms: ["voluntary-vs-involuntary-churn", "annual-vs-monthly-plan-lockin", "bookings-billings-recognized-revenue", "metric-registry"],
-    promptRule: "Classify MRR movements per subscription from normalized month-end state, with pause and reactivation as their own buckets, and assert the bridge reconciles.",
-    promptAvoid: "invoice-based MRR that books proration and pauses as churn or expansion.",
-    demoConfig: {
-      archetype: "funnel-flow-sankey",
-      caption: "One month of a 500,000 MRR book under two rule sets. Invoice-based classification reports 8.0% churn because pauses and a proration reversal leak in; state-based rules report 5.0% churn plus 3.0% paused.",
-      modes: [
-        {
-          id: "invoice",
-          label: "Invoice-based classification",
-          steps: [
-            { label: "Opening MRR", count: 500000, pctOfStart: 100 },
-            { label: "After churn", count: 460000, pctOfStart: 92, dropoffNote: "40,000 booked as churn, 15,000 of it paused subscriptions" },
-            { label: "After contraction", count: 444000, pctOfStart: 88.8, dropoffNote: "16,000 contraction, 6,000 of it last month's proration reversing" }
-          ],
-          headlineMetric: { label: "Reported churn", value: "8.0%" }
-        },
-        {
-          id: "state",
-          label: "Normalized state rules",
-          steps: [
-            { label: "Opening MRR", count: 500000, pctOfStart: 100 },
-            { label: "After churn", count: 475000, pctOfStart: 95, dropoffNote: "25,000 from true cancellations" },
-            { label: "After pauses", count: 460000, pctOfStart: 92, dropoffNote: "15,000 paused; returns later as reactivation, not new" },
-            { label: "After contraction", count: 450000, pctOfStart: 90, dropoffNote: "10,000 real downgrades; proration normalized out" }
-          ],
-          headlineMetric: { label: "Churn · paused", value: "5.0% · 3.0%" }
         }
       ]
     }
@@ -2586,7 +2453,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "billings vs recognized revenue",
       "deferred revenue in unit economics"
     ],
-    companionTerms: ["metric-registry", "semi-additive-facts", "mrr-waterfall-proration-pause"],
+    companionTerms: ["metric-registry", "semi-additive-facts", "expansion-contraction-mrr"],
     relatedTerms: ["gross-margin-adjusted-clv", "ltv-to-cac-ratio-payback", "annual-vs-monthly-plan-lockin"],
     promptRule: "Name whether each revenue metric uses bookings, billings or recognized revenue, and use recognized revenue for LTV, ARPA and margin.",
     promptAvoid: "invoice or booking amounts treated as earned monthly revenue.",
@@ -2744,7 +2611,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "churn date vs cancel date",
       "cancelled subscriptions still active"
     ],
-    companionTerms: ["mrr-waterfall-proration-pause", "voluntary-vs-involuntary-churn"],
+    companionTerms: ["expansion-contraction-mrr", "voluntary-vs-involuntary-churn"],
     relatedTerms: ["churn-prediction-horizon-lead-time", "renewal-cohort-vs-calendar-churn", "save-offer-margin-cannibalization", "scd-type-2"],
     promptRule: "Store cancel-request and effective-end dates separately: act on the request, book churn on the effective end.",
     promptAvoid: "a single cancellation date used for both outreach and financial churn.",
@@ -2790,70 +2657,6 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "dcf-discounted-clv-wacc",
-    term: "Discounted Cash-Flow CLV (Cost of Capital / WACC)",
-    aka: ["discounted CLV", "WACC discount rate", "present value of customer margin", "cost of capital for LTV"],
-    domain: "customer-segmentation-churn-clv",
-    short: "Discount future customer margin at the firm's cost of capital; distant months are worth less.",
-    definition: "Discounted cash-flow CLV values each future period's expected contribution margin at its present value, dividing by (1 + d) raised to the period, where d is the company's weighted average cost of capital or a stated hurdle rate converted to the model's period. The rate matters most for long-lived customers: at 2% monthly churn, ignoring a 10% annual rate overstates five-year value by about a fifth, and the gap widens as churn falls or the rate rises. Finance compares CLV with CAC on this basis, so an undiscounted LTV will not reconcile with payback and valuation models.",
-    voiceLineage: {
-      primaryVoice: "Peter Fader · CLV & Probabilistic Models",
-      voiceId: "peter-fader",
-      traditionNote: "Treats each customer as a financial asset whose expected future margin is priced like any other cash flow, discounted at the return the business must earn on its capital."
-    },
-    typicalValues: [
-      "Monthly discount rate = (1 + annual rate)^(1/12) − 1: 10% a year ≈ 0.80% a month, 15% ≈ 1.17%",
-      "2% monthly churn over 60 months: 35.1 undiscounted margin-months vs 29.4 at 10% a year, about 20% higher",
-      "State the rate and its source (WACC or a hurdle rate); riskier businesses warrant a higher one"
-    ],
-    implementationNotes: [
-      "Get the discount rate from finance and record it with the CLV model version.",
-      "Convert the annual rate to the model's period by compounding, not by dividing by 12.",
-      "Discount each period: `SUM(expected_margin_t / POWER(1 + r_month, t))`.",
-      "Publish CLV at the base rate and at ±5 points so the sensitivity is visible."
-    ],
-    antiPatterns: [
-      "Summing undiscounted margin over five or more years.",
-      "Picking a rate that makes LTV:CAC clear a target.",
-      "Discounting revenue instead of contribution margin.",
-      "Applying an annual rate to monthly cash flows without converting it."
-    ],
-    triggerPhrases: [
-      "discount rate for ltv",
-      "wacc in clv",
-      "should ltv be discounted",
-      "5 year ltv",
-      "npv customer lifetime value",
-      "present value of a customer"
-    ],
-    companionTerms: ["gross-margin-adjusted-clv", "ltv-to-cac-ratio-payback"],
-    relatedTerms: ["customer-equity-portfolio-valuation", "cohort-cumulative-ltv-payback-curve", "naive-ltv-formula-heterogeneity-bias", "bg-nbd-buy-til-you-die"],
-    promptRule: "Discount expected contribution margin at the stated WACC or hurdle rate, converted to the model period by compounding.",
-    promptAvoid: "undiscounted multi-year LTV compared with CAC.",
-    demoConfig: {
-      archetype: "curve-slider-sim",
-      caption: "Weight on each future month's margin: survival × discount, approximated as one combined monthly decay. At 2% churn alone month-60 margin keeps a 29.8% weight; adding a 10% annual cost of capital cuts it to 18.2%.",
-      xLabel: "Months since acquisition",
-      yLabel: "Weight on that month's margin (%)",
-      xRange: [0, 60],
-      yRange: [0, 100],
-      formulaId: "exponential-decay",
-      sliders: [
-        { id: "churn", label: "Monthly churn + monthly discount", min: 0.5, max: 6, step: 0.1, defaultValue: 2.8, unit: "%" }
-      ],
-      presets: [
-        { label: "Undiscounted (2% churn)", values: { churn: 2 } },
-        { label: "10% WACC (2% + 0.8%)", values: { churn: 2.8 } },
-        { label: "15% WACC (2% + 1.2%)", values: { churn: 3.2 } }
-      ],
-      readouts: [
-        { id: "logoAt12", label: "Weight at month 12", unit: "%" },
-        { id: "logoAtEnd", label: "Weight at month 60", unit: "%" },
-        { id: "halfLife", label: "Months until the weight halves" }
-      ]
-    }
-  },
-  {
     slug: "naive-ltv-formula-heterogeneity-bias",
     term: "Why `ARPU / Churn Rate` Understates True LTV",
     aka: ["ARPU over churn", "naive LTV formula", "Jensen's inequality LTV", "heterogeneity bias in LTV"],
@@ -2891,7 +2694,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "average churn rate ltv"
     ],
     companionTerms: ["customer-heterogeneity-whale", "gross-margin-adjusted-clv", "cohort-retention"],
-    relatedTerms: ["dcf-discounted-clv-wacc", "early-life-vs-steady-state-churn", "kaplan-meier-survival-curve", "simpsons-paradox"],
+    relatedTerms: ["early-life-vs-steady-state-churn", "kaplan-meier-survival-curve", "simpsons-paradox"],
     promptRule: "Estimate lifetime per segment or with a mixture survival model, then weight; do not invert a blended churn rate.",
     promptAvoid: "ARPU ÷ blended churn as the lifetime estimate.",
     demoConfig: {
@@ -2954,7 +2757,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "ltv by month since acquisition"
     ],
     companionTerms: ["ltv-to-cac-ratio-payback", "gross-margin-adjusted-clv", "cohort-retention"],
-    relatedTerms: ["dcf-discounted-clv-wacc", "cohort-quality-degradation", "discount-hunter-adverse-selection"],
+    relatedTerms: ["cohort-quality-degradation", "discount-hunter-adverse-selection", "first-order-profitability-vs-payback"],
     promptRule: "Plot cumulative gross margin per originally acquired customer by cohort month and read payback where it crosses fully loaded CAC.",
     promptAvoid: "payback computed from surviving customers or revenue.",
     demoConfig: {
@@ -2978,62 +2781,6 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
         { id: "atMid", label: "Cumulative margin at payback (= CAC)" },
         { id: "x90", label: "Month 90% of lifetime margin is banked" }
       ]
-    }
-  },
-  {
-    slug: "non-contractual-lapsed-window-tuning",
-    term: "Empirically Calibrated Lapsed-Customer Window",
-    aka: ["lapse window calibration", "per-tier inactivity window", "buyer-cadence lapse rule", "inactivity cutoff backtest"],
-    domain: "customer-segmentation-churn-clv",
-    short: "Calibrate the lapsed cutoff per buying tier from purchase gaps, then backtest false lapses.",
-    definition: "In a non-contractual business nobody announces churn, so a lapsed window is a classifier and should be calibrated like one: derive a candidate cutoff from a high percentile, typically the 90th, of observed inter-purchase gaps for each buying-frequency tier, then backtest how many flagged customers buy again. Gaps must come from a lookback long enough to contain slow buyers' full cycles, and the still-open gap since each customer's last order is right-censored, so dropping it biases the percentile low. Recalibrate when a tier's gap distribution shifts, because a window tuned on weekly buyers mislabels monthly buyers as lapsed.",
-    voiceLineage: {
-      primaryVoice: "Peter Fader · CLV & Probabilistic Models",
-      voiceId: "peter-fader",
-      traditionNote: "Comes from the non-contractual setting, where defection is latent and silence is only meaningful relative to each kind of customer's normal buying rhythm."
-    },
-    typicalValues: [
-      "Candidate cutoff = p90 of closed inter-purchase gaps per frequency tier",
-      "False-lapse rate = share flagged lapsed at date D who buy within the next cutoff-length window",
-      "Lookback of several times the tier's p90 gap, so long cycles are observed"
-    ],
-    implementationNotes: [
-      "Compute closed gaps with `LAG(order_date)` per customer and tag each customer's frequency tier from the prior year.",
-      "Take `PERCENTILE_CONT(0.9)` per tier as the candidate cutoff and sweep 0.8–0.95 in the backtest.",
-      "Choose the percentile whose false-lapse rate the CRM team accepts, and record it in versioned config.",
-      "Re-run monthly and alert when a tier's gap distribution drifts."
-    ],
-    antiPatterns: [
-      "Applying one window tuned on frequent buyers to every tier.",
-      "Computing gaps only from customers with many orders, which drops slow buyers.",
-      "Ignoring the open gap since each customer's last order.",
-      "Never measuring how many lapsed-flagged customers come back on their own."
-    ],
-    triggerPhrases: [
-      "how long until a customer is churned",
-      "lapsed window per segment",
-      "non-contractual churn definition",
-      "silent churn threshold",
-      "customers who stopped buying",
-      "inactivity cutoff by segment"
-    ],
-    companionTerms: ["reactivation-lapsed-definition", "repeat-purchase-rate-interpurchase", "probability-alive-p-alive"],
-    relatedTerms: ["contractual-vs-non-contractual", "bg-nbd-buy-til-you-die", "selection-bias-truncation", "rfm-segmentation"],
-    promptRule: "Calibrate lapsed windows per frequency tier from p90 inter-purchase gaps and backtest the false-lapse rate before use.",
-    promptAvoid: "one inactivity window for every tier, never backtested.",
-    demoConfig: {
-      archetype: "distribution-drift-lab",
-      caption: "Closed gaps for the tier the window was tuned on: the 90th percentile falls at about 90 days. Shift one bin toward a slower tier and KS reaches 0.257, past the 0.15 alert, so that tier needs its own window.",
-      metricLabel: "Days between consecutive orders",
-      baselineBins: [2200, 2400, 1700, 1100, 1000, 500, 300, 150],
-      binLabels: ["0–15", "15–30", "30–45", "45–60", "60–90", "90–120", "120–180", "180+"],
-      sliders: [
-        { id: "meanShift", label: "Slower-buying tier (bins)", min: 0, max: 2, step: 0.25, defaultValue: 0 },
-        { id: "truncateAbove", label: "Long gaps cut by a short lookback (bins)", min: 0, max: 3, step: 1, defaultValue: 0 }
-      ],
-      toggles: [{ id: "showReference", label: "Show the tier the window was tuned on", defaultChecked: true }],
-      statLabel: "KS",
-      alertThreshold: 0.15
     }
   },
   {
@@ -3136,7 +2883,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "customer equity"
     ],
     companionTerms: ["gross-margin-adjusted-clv", "churn-propensity-vs-uplift", "customer-base-audit"],
-    relatedTerms: ["dcf-discounted-clv-wacc", "ltv-to-cac-ratio-payback", "bg-nbd-buy-til-you-die", "uplift-qini-auuc-evaluation"],
+    relatedTerms: ["ltv-to-cac-ratio-payback", "bg-nbd-buy-til-you-die", "uplift-qini-auuc-evaluation"],
     promptRule: "Value the base as summed residual CLV and allocate retention and acquisition spend by incremental equity per dollar.",
     promptAvoid: "retention budgets justified by observed rather than incremental retention.",
     demoConfig: {
@@ -3926,7 +3673,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "insufficient funds retry"
     ],
     companionTerms: ["dunning-recovery-rate", "voluntary-vs-involuntary-churn"],
-    relatedTerms: ["competing-risks-survival-analysis", "grace-period-pending-cancel-state", "mrr-waterfall-proration-pause"],
+    relatedTerms: ["competing-risks-survival-analysis", "grace-period-pending-cancel-state", "expansion-contraction-mrr"],
     promptRule: "Route failed charges by decline code: timed retries for soft declines, account updater and card prompts for hard declines.",
     promptAvoid: "fixed-interval retries applied to every decline.",
     demoConfig: {

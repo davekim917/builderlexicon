@@ -147,10 +147,10 @@ describe('domains & voices', () => {
 describe('spec §6 master catalog', () => {
   // Contract change (v3 PR 2): the catalog gains the 129 v3 spec §3.3 rows for Domains 1–3 (+48, +33, +48).
   // Contract change (PR A + PR B): product-management and Domains 14–16 (frontend, backend, systems) add 18 rows each.
-  it('indexes 1295 unique slugs across 25 domains, all mapped to a known archetype', () => {
-    expect(CATALOG).toHaveLength(1295);
-    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(1295);
-    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 50, 50, 50, 50, 30, 30, 30, 30, 30, 30, 30, 30, 30]);
+  it('indexes 1239 unique slugs across 25 domains, all mapped to a known archetype', () => {
+    expect(CATALOG).toHaveLength(1239);
+    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(1239);
+    expect(DOMAINS.map((d) => CATALOG.filter((e) => e.domain === d.id).length)).toEqual([75, 64, 75, 54, 67, 55, 73, 77, 74, 54, 52, 57, 49, 50, 49, 49, 28, 29, 30, 30, 30, 30, 28, 30, 30]);
     for (const e of CATALOG) expect(ARCHETYPE_FIXTURES[e.archetype], e.slug).toBeDefined();
   });
 
@@ -181,11 +181,11 @@ const V1_SLUGS = [
         'deterministic-guardrails', 'agent-loop-budget',
 ];
 
-describe('live catalog (25 domains, 1295 terms)', () => {
-  it('ships all 1295 terms across 25 wired domains', () => {
-    expect(TERMS).toHaveLength(1295);
-    expect(slugs.size).toBe(1295);
-    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([80, 65, 80, 60, 70, 60, 75, 80, 80, 60, 55, 60, 50, 50, 50, 50, 30, 30, 30, 30, 30, 30, 30, 30, 30]);
+describe('live catalog (25 domains, 1239 terms)', () => {
+  it('ships all 1239 terms across 25 wired domains', () => {
+    expect(TERMS).toHaveLength(1239);
+    expect(slugs.size).toBe(1239);
+    expect(DOMAINS.map((d) => TERMS_BY_DOMAIN[d.id].length)).toEqual([75, 64, 75, 54, 67, 55, 73, 77, 74, 54, 52, 57, 49, 50, 49, 49, 28, 29, 30, 30, 30, 30, 28, 30, 30]);
     // Hand-authored post-v3 domain: live terms equal its catalog rows, in order.
     expect(TERMS_BY_DOMAIN['product-management'].map((t) => t.slug)).toEqual(CATALOG.filter((e) => e.domain === 'product-management').map((e) => e.slug));
     expect(Object.keys(TERMS_BY_DOMAIN)).toEqual(DOMAINS.map((d) => d.id));
@@ -197,10 +197,12 @@ describe('live catalog (25 domains, 1295 terms)', () => {
     for (const s of V1_SLUGS) expect(slugs.has(s), s).toBe(true);
   });
 
-  it('new (non-v1) terms meet the strict §6 bounds: 2–5 aka, 4–8 trigger phrases', () => {
+  // Contract change: a term that absorbed or replaced another keeps the old names as aliases, so it may use the schema's full 8.
+  it('new (non-v1) terms meet the strict §6 bounds: 2–5 aka (8 with inherited names), 4–8 trigger phrases', () => {
+    const inherited = new Set(Object.values(SLUG_ALIASES));
     for (const t of TERMS.filter((x) => !V1_SLUGS.includes(x.slug))) {
       expect(t.aka.length, `${t.slug} aka`).toBeGreaterThanOrEqual(2);
-      expect(t.aka.length, `${t.slug} aka`).toBeLessThanOrEqual(5);
+      expect(t.aka.length, `${t.slug} aka`).toBeLessThanOrEqual(inherited.has(t.slug) ? 8 : 5);
       expect(t.triggerPhrases.length, `${t.slug} triggerPhrases`).toBeGreaterThanOrEqual(4);
       expect(t.triggerPhrases.length, `${t.slug} triggerPhrases`).toBeLessThanOrEqual(8);
     }

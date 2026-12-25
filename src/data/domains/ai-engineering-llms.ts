@@ -1927,44 +1927,23 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   {
     slug: "test-time-compute-scaling",
     term: "Test-Time Compute & Reasoning Token Budgets",
-    aka: ["test-time compute", "thinking budget", "reasoning effort", "inference-time scaling"],
+    aka: ["test-time compute", "inference-time scaling", "reasoning effort", "thinking budget", "thinking-token budget control", "max thinking tokens", "reasoning token cap", "per-route reasoning effort"],
     domain: "ai-engineering-llms",
-    short: "More reasoning tokens at inference raise hard-task accuracy, with diminishing returns past a task-specific point.",
-    definition: "Reasoning models can trade inference compute for accuracy by generating longer chains of thought, sampling several attempts and voting, or verifying candidates before answering. Accuracy on hard multi-step problems typically climbs roughly with the logarithm of the thinking budget and then flattens at a ceiling set by the model and task, while easy questions saturate within a small budget. The engineering job is to set reasoning effort per task class from measured accuracy, latency and token cost rather than defaulting every request to the maximum.",
+    short: "More reasoning tokens raise hard-task accuracy up to a ceiling; easy tasks gain little, so set effort per task class.",
+    definition: "Reasoning models can trade inference compute for accuracy by generating longer chains of thought, sampling several attempts and voting, or verifying candidates before answering. Accuracy on hard multi-step problems typically climbs roughly with the logarithm of the thinking budget, then flattens at a ceiling set by the model and task, while easy questions saturate within a small budget. Most APIs expose an effort level or token budget, and the hidden thinking tokens are billed as output, add latency and can use up the output limit before the answer appears. Set effort per task class from measured accuracy, latency and token cost instead of defaulting every request to the maximum.",
     voiceLineage: {
       primaryVoice: "Andrej Karpathy · Reasoning Models",
       voiceId: "andrej-karpathy",
       traditionNote: "Extends scaling thinking from training to inference, treating tokens spent thinking as a second compute axis that can substitute for model size on problems with checkable multi-step structure."
     },
-    typicalValues: [
-      "Accuracy gains per doubling of thinking tokens shrink as the budget approaches the task's ceiling",
-      "Set budgets per task class (lookup, analysis, multi-step math or code) from an eval sweep at 3–5 effort levels",
-      "Count reasoning tokens in latency and cost budgets; they are billed and generated even when hidden",
-      "Self-consistency (majority vote over k samples) multiplies cost by k; measure the gain before adopting it"
-    ],
-    implementationNotes: [
-      "Sweep reasoning effort or max thinking tokens on a labeled eval set and plot accuracy against log tokens per class.",
-      "Route easy classes to low effort or a non-reasoning model and reserve high effort for classes where the curve still climbs.",
-      "Log reasoning token counts per request and alert on runaway budgets.",
-      "Pair high effort with a verifier (tests, schema, recomputation) so extra thinking is checked, not just longer."
-    ],
-    antiPatterns: [
-      "Running every request at maximum reasoning effort, including simple lookups.",
-      "Measuring accuracy at one budget and assuming more thinking always helps.",
-      "Ignoring hidden reasoning tokens in latency and cost estimates.",
-      "Treating longer chains of thought as proof of correctness."
-    ],
-    triggerPhrases: [
-      "should i use a reasoning model",
-      "how much thinking budget",
-      "reasoning effort high or low",
-      "model is slow because it thinks too long",
-      "does more thinking help accuracy"
-    ],
+    typicalValues: ["Low or minimal effort for lookup, extraction, routing and short classification; higher effort for multi-step math, code and analysis", "Eval sweep at 3–5 effort levels per task class; gains per doubling of thinking tokens shrink near the ceiling", "Reasoning tokens per call tracked at p50 and p95 by route", "Self-consistency (majority vote over k samples) multiplies cost by k; measure the gain before adopting it"],
+    implementationNotes: ["Sweep effort or max thinking tokens on a labeled set per task class. Record accuracy, latency and tokens, and plot accuracy against log tokens.", "Configure effort per route in code, not as one global setting. Send easy classes to low effort or a non-reasoning model, and reserve high effort for classes where the curve still climbs.", "Set max output tokens high enough to leave room for the visible answer after thinking.", "Log the reasoning-token counts reported in usage fields, and alert on runaway budgets or jumps after a model or prompt change.", "Pair high effort with a verifier (tests, schema, recomputation) so extra thinking is checked, not just longer."],
+    antiPatterns: ["Running every request at maximum effort, including simple lookups and sentiment labels.", "Measuring accuracy at one budget and assuming more thinking always helps.", "Leaving hidden reasoning tokens out of latency and cost estimates.", "Setting max tokens so low that thinking consumes it and the answer is empty.", "Treating longer chains of thought as proof of correctness."],
+    triggerPhrases: ["reasoning effort high or low", "how much thinking budget should i set", "should i use a reasoning model", "reasoning model is too slow", "does more thinking help accuracy", "hidden tokens on my bill", "empty response from reasoning model"],
     companionTerms: ["eval-harness", "query-cost-attribution"],
     relatedTerms: ["agent-loop-budget", "llm-as-a-judge", "deterministic-guardrails"],
-    promptRule: "Set reasoning effort per task class from an accuracy-versus-thinking-tokens sweep, and count reasoning tokens in latency and cost budgets.",
-    promptAvoid: "maximum effort on every request and single-budget accuracy claims.",
+    promptRule: "Set reasoning effort per task class from an accuracy-versus-thinking-tokens sweep, count reasoning tokens in cost and latency, and reserve output tokens for the visible answer.",
+    promptAvoid: "maximum effort on every request, single-budget accuracy claims, and output caps that thinking can exhaust",
     demoConfig: {
       archetype: "curve-slider-sim",
       caption: "Accuracy against log2 thinking tokens. At the defaults half the 80% ceiling arrives at 2k tokens (log2 11) and 90% of it near 9k (log2 13.2). Easy lookups hit 90% of their ceiling by about 550 tokens (log2 9.1).",
@@ -2532,46 +2511,26 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   {
     slug: "prompt-cache-prefix-stability",
     term: "Prompt Cache Prefix Stability",
-    aka: ["append-only context", "cache-busting prefix", "deterministic prompt serialization", "cache breakpoint placement"],
+    aka: ["append-only context", "prefix-preserving tool append", "stable prompt prefix", "agent prefix caching", "cache-friendly prompts", "cache-busting prefix", "deterministic prompt serialization", "cache breakpoint placement"],
     domain: "ai-engineering-llms",
-    short: "Keep the prompt's leading tokens byte-identical across calls so prefix caches keep hitting.",
-    definition: "Prefix caches reuse work only for an exact token match from the first token onward, so the first byte that differs between two requests ends the reusable prefix. Prefix stability means keeping everything that varies, such as timestamps, request IDs, user names, retrieved documents and the newest turn, after a frozen block of system prompt, tool definitions and examples, and treating the conversation as append-only. Editing an earlier turn, re-sorting tools, switching models or compacting history all reset the cache, so each should be a deliberate, measured event.",
+    short: "Keep the prompt's leading tokens byte-identical and append new turns at the end, so prefix caches keep hitting.",
+    definition: "Prefix caches reuse work only for an exact match from the first token onward, so the first byte that differs ends the reusable prefix and everything after it is reprocessed at full price. Prefix stability means freezing the system prompt, tool definitions and examples at the front, and putting timestamps, request IDs, user names, retrieved documents and the newest turn after them. Treat the conversation as append-only: add tool results and state updates as new messages and never edit earlier ones. Editing an old turn, re-sorting tools, switching models or compacting history resets some or all of the cache, so make each a deliberate, measured event.",
     voiceLineage: {
       primaryVoice: "Andrej Karpathy · Prompting & Context",
       voiceId: "andrej-karpathy",
       traditionNote: "Treats the context window as a program whose prefix is compiled once and reused, so prompt layout becomes a performance decision as much as a wording decision."
     },
-    typicalValues: [
-      "Multi-turn agent traffic with a stable prefix often serves most input tokens from cache; a drop to near zero right after a deploy means the prefix changed",
-      "Freeze order: system prompt, tool schemas, few-shot examples, long reference docs, then conversation, then the new turn",
-      "Provider caches expire after minutes of inactivity and need a minimum prefix length; check current provider docs for both"
-    ],
-    implementationNotes: [
-      "Diff the rendered bytes of two consecutive requests in CI and fail if anything above the volatile section changed.",
-      "Serialize tools and JSON examples with sorted keys and a fixed tool order; never build them from an unordered set.",
-      "Hide tools that are temporarily unavailable by rejecting their calls instead of deleting their definitions mid-session.",
-      "Log cached and uncached input tokens per call and alert on hit-rate drops by route."
-    ],
-    antiPatterns: [
-      "Injecting the current date or a request UUID into the first line of the system prompt.",
-      "Rewriting or re-summarizing earlier turns on every step, which invalidates everything after the edit.",
-      "Loading tool definitions dynamically per step so their order and content shift between calls.",
-      "Blaming the provider for slow first tokens without checking cached-token counts in the usage fields."
-    ],
-    triggerPhrases: [
-      "prompt cache keeps missing",
-      "cache hit rate dropped after deploy",
-      "why are cached tokens zero",
-      "where to put the timestamp in the prompt",
-      "agent costs exploded on long sessions"
-    ],
+    typicalValues: ["Multi-turn agent traffic with a stable prefix often serves most input tokens from cache; a drop to near zero right after a deploy means the prefix changed", "Stable order: system prompt, tool schemas, few-shot examples, long reference docs, then conversation, then the new turn, with cache breakpoints placed deliberately", "Provider caches expire after minutes of inactivity and need a minimum prefix length; check current provider docs for both"],
+    implementationNotes: ["Diff the rendered bytes of two consecutive requests in CI and fail if anything above the volatile section changed.", "Serialize tools and JSON examples with sorted keys and a fixed tool order; never build them from an unordered set.", "Keep the tool list fixed for the session: reject calls to unavailable tools instead of deleting their definitions, and append new tools later through deferred search.", "Append tool results and state updates as new messages, and put volatile data such as the current time in the latest message.", "Log cached and uncached input tokens per call and alert on hit-rate drops by route."],
+    antiPatterns: ["Injecting the current date or a request UUID into the first line of the system prompt.", "Re-summarizing earlier turns every step or trimming old tool results in place to save tokens, which breaks the cache for everything after the edit.", "Loading, filtering or re-sorting tool definitions per step, so their order and content shift between calls.", "Compacting so often that the prefix never stays stable long enough to pay off.", "Blaming the provider for slow first tokens without checking cached-token counts in the usage fields."],
+    triggerPhrases: ["prompt cache keeps missing", "cache hit rate dropped after deploy", "why are cached tokens zero", "where to put the timestamp in the prompt", "agent costs too much per turn", "agent latency grows every turn", "agent costs exploded on long sessions", "why did caching stop working"],
     companionTerms: ["kv-cache-prompt-caching", "ttft-vs-tpot-latency"],
     relatedTerms: ["context-engineering-pillars", "context-offloading-isolation", "token-cost-asymmetry-in-out", "context-window-budgeting"],
-    promptRule: "Keep system prompt, tool schemas and examples byte-identical at the top, append new content only at the end and monitor cached-token share per route.",
-    promptAvoid: "timestamps or IDs in the first lines, history rewrites and per-step tool reshuffles.",
+    promptRule: "Keep system prompt, tool schemas and examples byte-identical at the top, append turns and tool results only at the end, and monitor cached-token share per route.",
+    promptAvoid: "timestamps or IDs in the first lines, edits to earlier messages and per-step tool reshuffles.",
     demoConfig: {
       archetype: "token-context-meter",
-      caption: "Turn 14 of an agent session, about 64k tokens. With a frozen prefix only the newest turn is uncached; a UUID at the top or a rewritten history forces the whole context to be prefilled again.",
+      caption: "Turn 14 of an agent session, about 64k tokens. With a frozen prefix only the newest turn is uncached; a UUID at the top forces a full prefill, and rewriting history re-prefills everything after the tool schemas.",
       maxTokens: 200000,
       presets: [
         {
@@ -2873,7 +2832,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "model forgets the instructions"
     ],
     companionTerms: ["context-rot", "needle-in-haystack-lost-middle"],
-    relatedTerms: ["context-engineering-pillars", "bpe-tokenization", "context-length-quadratic-cost", "reasoning-token-budget-control"],
+    relatedTerms: ["context-engineering-pillars", "bpe-tokenization", "context-length-quadratic-cost", "test-time-compute-scaling"],
     promptRule: "Assemble prompts against explicit per-segment token ceilings with a reserved output budget and drop lowest-ranked retrieval first on overflow.",
     promptAvoid: "default library truncation and windows filled to the limit with no output reserve.",
     demoConfig: {
@@ -3182,7 +3141,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "regex constrained output"
     ],
     companionTerms: ["structured-outputs-constrained", "structured-output-reasoning-order"],
-    relatedTerms: ["tool-calling-schema", "test-time-compute-scaling", "eval-harness", "reasoning-token-budget-control"],
+    relatedTerms: ["tool-calling-schema", "test-time-compute-scaling", "eval-harness"],
     promptRule: "Measure accuracy with and without output constraints and give multi-step tasks a reasoning field or a separate formatting pass.",
     promptAvoid: "answer-only grammars on multi-step tasks and parse validity as a proxy for correctness.",
     demoConfig: {
@@ -3410,7 +3369,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "metadata filter returns empty",
       "multi-tenant vector search"
     ],
-    companionTerms: ["rag-acl-permission-trimming", "hnsw-ef-search-recall-latency"],
+    companionTerms: ["rag-acl-document-level-authz", "hnsw-ef-search-recall-latency"],
     relatedTerms: ["rag-chunking-hybrid-search", "row-level-security-rls", "partition-pruning", "retrieval-eval-recall-mrr-before-gen"],
     promptRule: "Apply tenant, ACL and date filters inside the vector search (filtered traversal, namespaces or exact scan on the subset), never after top-K.",
     promptAvoid: "application-side post-filtering of global top-K results.",
@@ -3536,7 +3495,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "follow-up questions lose context"
     ],
     companionTerms: ["rag-chunking-hybrid-search", "reciprocal-rank-fusion-rrf"],
-    relatedTerms: ["hyde-hypothetical-document", "graph-rag-entity-traversal", "retrieval-eval-recall-mrr-before-gen", "routing-and-parallelization"],
+    relatedTerms: ["hyde-hypothetical-document", "graphrag-community-summaries-multihop", "retrieval-eval-recall-mrr-before-gen", "routing-and-parallelization"],
     promptRule: "Decompose multi-constraint questions into typed, filtered sub-queries retrieved in parallel, and evaluate recall per sub-query.",
     promptAvoid: "one embedding for multi-part questions and rewriting every simple lookup.",
     demoConfig: {
@@ -3938,148 +3897,6 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
         }
       ],
       strictModeToggleLabel: "Per-stage binary checks (vs. one 1–5 answer score)"
-    }
-  },
-  {
-    slug: "rag-acl-permission-trimming",
-    term: "Retrieval-Time ACL & Row-Level Permission Filtering",
-    aka: ["permission-aware retrieval", "document-level security for RAG", "ACL filtering", "security trimming"],
-    domain: "ai-engineering-llms",
-    short: "Enforce each user's document permissions inside retrieval so RAG never leaks restricted docs.",
-    definition: "Permission-aware retrieval copies each source document's access control list onto its chunks at indexing time and filters every query by the requesting user's identity and groups before results reach the model. Once a restricted chunk is in the context window, no instruction reliably stops the model from quoting or paraphrasing it, so filtering after generation or by prompt is too late. ACLs also change, which makes permission sync latency and deletion of revoked access part of the security boundary.",
-    voiceLineage: {
-      primaryVoice: "Simon Willison · RAG & Retrieval",
-      voiceId: "context-security-practitioners",
-      traditionNote: "Applies the rule that anything placed in a model's context can come back out, so access control must be enforced before content enters the context."
-    },
-    typicalValues: [
-      "ACL groups stored on every chunk and filtered inside the vector query",
-      "Permission sync lag measured in minutes, with revocations prioritized",
-      "Audit log of user, query and returned chunk ids for every retrieval"
-    ],
-    implementationNotes: [
-      "Resolve the user's groups from the identity provider at query time, never from the prompt.",
-      "Apply ACL filters natively in the vector store query, combined with tenant filters.",
-      "Re-sync chunk ACLs on source permission changes and treat revocations as urgent.",
-      "Test with users of different roles on the same queries and assert restricted chunk ids never appear."
-    ],
-    antiPatterns: [
-      "Indexing HR and finance documents in a shared index with no ACL metadata.",
-      "Asking the model not to reveal documents the user should not see.",
-      "Filtering answers after generation, when restricted text already shaped the response.",
-      "Taking group membership from a user-editable field or the conversation."
-    ],
-    triggerPhrases: [
-      "rag leaks confidential documents",
-      "permission aware search",
-      "users should only see their documents",
-      "acl for vector database",
-      "chatbot shows salary data"
-    ],
-    companionTerms: ["vector-metadata-pre-vs-post-filter", "row-level-security-rls"],
-    relatedTerms: ["least-privilege-data-access", "audit-trail-access-logging", "ai-data-access-governance", "system-vs-user-instruction-hierarchy"],
-    promptRule: "Carry source ACLs onto every chunk and filter retrieval by identity-provider groups inside the vector query, before anything enters the context.",
-    promptAvoid: "prompt-based secrecy and post-generation filtering of restricted content.",
-    demoConfig: {
-      archetype: "schema-contract-validator",
-      caption: "Chunk metadata as a security contract. Dropping ACLs during chunking or filtering after generation both leak; a revocation that syncs late is a warning, and query-time group filtering passes.",
-      baselineSchema: [
-        { field: "chunk_id", type: "string", required: true },
-        { field: "acl_groups", type: "array<string>", required: true, constraint: "copied from the source ACL at index time" },
-        { field: "tenant_id", type: "string", required: true, constraint: "filtered in the same query as acl_groups" },
-        { field: "acl_synced_at", type: "timestamp", required: true, constraint: "revocations synced within 15 minutes" }
-      ],
-      mutations: [
-        {
-          id: "acl-dropped",
-          label: "Chunker drops acl_groups",
-          diffSummary: "new chunking job writes chunks without acl_groups",
-          severity: "breaking",
-          failingChecks: ["acl-presence: chunk without acl_groups", "role-test: intern query returned compensation chunk"],
-          downstreamImpact: "Any employee query can retrieve HR and finance chunks into the context."
-        },
-        {
-          id: "post-gen-filter",
-          label: "Filtering moved after generation",
-          diffSummary: "retrieval unfiltered; answer scanned for restricted doc ids",
-          severity: "breaking",
-          failingChecks: ["acl-order: filter must run inside retrieval"],
-          downstreamImpact: "Paraphrased restricted facts pass the scan because no doc id appears in the answer."
-        },
-        {
-          id: "sync-lag",
-          label: "Revocation sync slips to 6 hours",
-          diffSummary: "acl_synced_at lag grows after a connector change",
-          severity: "warning",
-          failingChecks: ["freshness: revocations older than 15 minutes"],
-          downstreamImpact: "A user removed from a deal room can still retrieve its documents for hours."
-        },
-        {
-          id: "query-time-groups",
-          label: "Groups resolved from identity provider per query",
-          diffSummary: "filter uses IdP groups instead of a cached session claim",
-          severity: "compatible",
-          failingChecks: [],
-          downstreamImpact: "Permission changes apply on the next query; results unchanged for authorized users."
-        }
-      ]
-    }
-  },
-  {
-    slug: "graph-rag-entity-traversal",
-    term: "GraphRAG & Entity-Relation Retrieval",
-    aka: ["GraphRAG", "knowledge graph RAG", "entity graph retrieval", "community summaries"],
-    domain: "ai-engineering-llms",
-    short: "Use a knowledge graph when questions need global synthesis or multi-hop entity joins.",
-    definition: "GraphRAG extracts entities and relationships from a corpus into a graph, often with LLM-written summaries of entity communities, and answers by traversing or summarizing that graph instead of only fetching similar chunks. It helps with questions about the whole corpus, such as main themes across thousands of reports, and with multi-hop questions that chain entities, where flat chunk retrieval finds pieces but not connections. Graph construction is expensive, extraction errors propagate and refreshes are slow, so it is over-engineering for corpora where hybrid search already answers the real questions.",
-    voiceLineage: {
-      primaryVoice: "Jason Liu · RAG & Retrieval",
-      voiceId: "huyen-husain-yan-liu",
-      traditionNote: "Comes from applied retrieval work that picks index structures from the question types users actually ask, not from the novelty of the technique."
-    },
-    typicalValues: [
-      "Indexing cost is many LLM calls per document for entity and relation extraction",
-      "Pays off for global sensemaking and multi-hop entity questions",
-      "Flat hybrid RAG remains the baseline for local fact lookup"
-    ],
-    implementationNotes: [
-      "Classify a sample of real questions into local lookup, multi-hop and global synthesis before choosing.",
-      "Prototype on a slice of the corpus and compare answers against hybrid RAG on labeled questions.",
-      "Store entity ids with source chunk references so graph answers stay citable.",
-      "Plan incremental graph updates; full rebuilds on every change rarely scale."
-    ],
-    antiPatterns: [
-      "Building a knowledge graph for an FAQ bot whose questions are single-fact lookups.",
-      "Trusting extracted relations without sampling them for errors.",
-      "Answering from community summaries with no links back to source text.",
-      "Ignoring rebuild cost when the corpus changes daily."
-    ],
-    triggerPhrases: [
-      "should we use graphrag",
-      "knowledge graph for rag",
-      "questions about the whole corpus",
-      "multi-hop questions across documents",
-      "what are the main themes across all documents"
-    ],
-    companionTerms: ["query-rewriting-decomposition", "rag-chunking-hybrid-search"],
-    relatedTerms: ["citation-grounding-attribution", "retrieval-eval-recall-mrr-before-gen", "incremental-index-upsert-tombstone"],
-    promptRule: "Adopt GraphRAG only for global-synthesis or multi-hop entity questions where it beats hybrid RAG on labeled questions, and keep graph answers citable.",
-    promptAvoid: "knowledge graphs for single-fact lookup corpora and uncited summary answers.",
-    demoConfig: {
-      archetype: "architecture-tradeoff-dial",
-      caption: "Four retrieval designs scored on question types and cost. Flat hybrid RAG wins local lookups cheaply; GraphRAG earns its build cost only when global synthesis or multi-hop questions dominate.",
-      axes: ["Local fact lookup", "Multi-hop entity questions", "Global corpus synthesis", "Build and refresh cost (higher = cheaper)"],
-      options: [
-        { id: "hybrid", label: "Flat hybrid RAG + reranker", scores: [90, 45, 25, 90], bestFor: "FAQ, docs and policy lookups", avoidWhen: "users ask what themes run across the whole corpus" },
-        { id: "graphrag", label: "GraphRAG with community summaries", scores: [70, 80, 90, 25], bestFor: "sensemaking over large report collections", avoidWhen: "the corpus changes daily or questions are single facts" },
-        { id: "entity-hybrid", label: "Entity index + vector hybrid", scores: [85, 78, 50, 60], bestFor: "multi-hop questions over known entity types", avoidWhen: "entity extraction quality is unmeasured" },
-        { id: "sql", label: "Structured tables + Text-to-SQL", scores: [80, 85, 40, 70], bestFor: "entities and relations that already live in tables", avoidWhen: "knowledge exists only in prose" }
-      ],
-      presets: [
-        { id: "faq", label: "Support FAQ bot", recommendedOptionId: "hybrid", rationale: "Questions are local lookups; graph construction adds cost with no recall gain." },
-        { id: "research", label: "Themes across 5,000 interview transcripts", recommendedOptionId: "graphrag", rationale: "Global synthesis questions need summaries over entity communities, not top-k chunks." },
-        { id: "supplier", label: "Which suppliers of our suppliers had recalls", recommendedOptionId: "entity-hybrid", rationale: "Multi-hop joins over known entity types; vector search alone finds pieces but not chains." }
-      ]
     }
   },
   {
@@ -4507,7 +4324,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "cost of chain of thought"
     ],
     companionTerms: ["prompt-cache-prefix-stability", "query-cost-attribution"],
-    relatedTerms: ["reasoning-token-budget-control", "batch-api-async-discount", "model-routing-cascading", "kv-cache-prompt-caching"],
+    relatedTerms: ["test-time-compute-scaling", "batch-api-async-discount", "model-routing-cascading", "kv-cache-prompt-caching"],
     promptRule: "Budget LLM cost by token type (input, cached input, output, reasoning) from real usage fields and cut output verbosity before cutting useful context.",
     promptAvoid: "blended per-token estimates and verbose outputs on high-volume routes.",
     demoConfig: {
@@ -4623,91 +4440,6 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
           nodeStates: { app: "healthy", breaker: "healthy", primary: "failed", fallback: "degraded", schemaCheck: "failed", response: "degraded" },
           summaryMetric: { label: "Malformed tool calls", value: "18% of fallback responses" },
           explanation: "HTTP 200s hide the problem; the fallback emits a different tool-call format that only the schema check catches."
-        }
-      ]
-    }
-  },
-  {
-    slug: "reasoning-token-budget-control",
-    term: "Reasoning-Effort / Thinking-Token Budget Control",
-    aka: ["thinking tokens", "reasoning token cap", "max thinking tokens", "per-route reasoning effort"],
-    domain: "ai-engineering-llms",
-    short: "Set reasoning effort per route so trivial tasks don't burn thousands of hidden thinking tokens.",
-    definition: "Reasoning models spend hidden thinking tokens before answering, and most APIs expose an effort level or token budget that controls how many. Those tokens are billed as output and add latency, yet simple lookups and classifications gain little from them while multi-step math, code and analysis can gain a lot. Effort should be chosen per task class from an accuracy-versus-budget sweep on labeled data, with caps and monitoring on the reasoning-token counts reported in usage fields.",
-    voiceLineage: {
-      primaryVoice: "Andrej Karpathy · Inference & Serving",
-      voiceId: "andrej-karpathy",
-      traditionNote: "Frames thinking tokens as test-time compute that can be allocated per problem, an engineering dial rather than a fixed property of the model."
-    },
-    typicalValues: [
-      "Low or minimal effort for extraction, routing and short classification",
-      "Higher effort reserved for multi-step reasoning, coding and analysis routes",
-      "Track reasoning tokens per call at p50 and p95 by route",
-      "Set a max output budget that leaves room for the visible answer after thinking"
-    ],
-    implementationNotes: [
-      "Sweep effort levels on a labeled set per task class and record accuracy, latency and tokens.",
-      "Configure effort per route in code instead of one global setting.",
-      "Alert when reasoning tokens per call jump after a model or prompt change.",
-      "Reserve enough max tokens so thinking cannot exhaust the budget before the answer."
-    ],
-    antiPatterns: [
-      "Running every request at maximum effort, including sentiment labels.",
-      "Leaving hidden reasoning tokens out of cost and latency estimates.",
-      "Setting max tokens so low that thinking consumes it and the answer is empty.",
-      "Assuming more thinking always improves accuracy without a sweep."
-    ],
-    triggerPhrases: [
-      "reasoning model is too slow",
-      "how much thinking budget should i set",
-      "reasoning effort high or low",
-      "hidden tokens on my bill",
-      "empty response from reasoning model"
-    ],
-    companionTerms: ["test-time-compute-scaling", "token-cost-asymmetry-in-out"],
-    relatedTerms: ["model-routing-cascading", "context-window-budgeting", "agent-loop-budget", "eval-harness"],
-    promptRule: "Set reasoning effort per task class from an accuracy-versus-budget sweep and monitor reasoning tokens per route.",
-    promptAvoid: "maximum effort everywhere and output caps that thinking can exhaust.",
-    demoConfig: {
-      archetype: "token-context-meter",
-      caption: "One routing call at three settings. High effort spends 9k hidden tokens on a label that low effort gets right with 300; a tight cap with high effort exhausts the budget before any answer appears.",
-      maxTokens: 16000,
-      presets: [
-        {
-          id: "low-effort",
-          label: "Low effort on routing",
-          segments: [
-            { label: "Instructions", tokens: 1500, kind: "system" },
-            { label: "Ticket", tokens: 500, kind: "retrieval" },
-            { label: "Hidden reasoning", tokens: 300, kind: "output" },
-            { label: "Visible label", tokens: 20, kind: "output" }
-          ],
-          recallScorePct: 94,
-          note: "Accurate label with 320 billed output tokens."
-        },
-        {
-          id: "high-effort",
-          label: "High effort on routing",
-          segments: [
-            { label: "Instructions", tokens: 1500, kind: "system" },
-            { label: "Ticket", tokens: 500, kind: "retrieval" },
-            { label: "Hidden reasoning, mostly redundant", tokens: 9000, kind: "noise" },
-            { label: "Visible label", tokens: 20, kind: "output" }
-          ],
-          recallScorePct: 95,
-          note: "One point more accurate for about 28× the output tokens and seconds of extra latency."
-        },
-        {
-          id: "capped",
-          label: "High effort, 4k output cap",
-          segments: [
-            { label: "Instructions", tokens: 1500, kind: "system" },
-            { label: "Ticket", tokens: 500, kind: "retrieval" },
-            { label: "Hidden reasoning (hit cap)", tokens: 4000, kind: "noise" },
-            { label: "Visible label", tokens: 0, kind: "output" }
-          ],
-          recallScorePct: 0,
-          note: "Thinking consumed the whole output budget, so the response arrives with no label."
         }
       ]
     }

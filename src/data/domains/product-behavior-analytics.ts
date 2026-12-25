@@ -644,44 +644,23 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "natural-usage-frequency",
     term: "Natural Usage Frequency & Retention Interval",
-    aka: ["natural frequency", "retention interval", "usage cadence", "return interval", "expected return gap"],
+    aka: ["inter-event time", "natural cadence", "natural frequency", "retention interval", "usage cadence", "time between repeat actions", "repeat gap distribution", "expected return gap"],
     domain: "product-behavior-analytics",
-    short: "Measure retention at the interval users naturally need the product (daily, weekly, monthly), not a default daily cadence.",
-    definition: "Natural usage frequency is how often a healthy user needs the product, set by the underlying job: messaging is daily, grocery reordering weekly, expense reporting monthly. The retention interval used in cohort curves, active definitions and churn rules should match it, typically by choosing the window that captures most return gaps among users who keep coming back. Measuring a weekly product on daily retention labels most healthy users as lapsed and pushes teams toward notification spam to manufacture daily visits.",
+    short: "Set retention, active-user and churn windows from measured gaps between core actions, not a default daily cadence.",
+    definition: "Natural usage frequency is how often a healthy user needs the product, set by the underlying job: messaging is daily, grocery reordering weekly, expense reporting monthly. It shows up in the inter-event time distribution, the histogram of gaps between consecutive core actions by the same user. The median and upper percentiles of those gaps should set the active-user window, cohort retention period and churn rule. Measuring a weekly product on daily retention labels most healthy users as lapsed and pushes teams toward notification spam to manufacture daily visits.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Retention",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Retention practice anchors every engagement definition to the frequency of the job the product solves, so the measurement window follows customer behavior instead of the analytics tool's default daily cadence."
     },
-    typicalValues: [
-      "Pick the retention interval covering about 80–90% of observed return gaps among repeat users",
-      "Daily jobs: day-N retention; weekly jobs: week-N; monthly or episodic jobs: month-N or a 30–60 day lapse rule",
-      "Re-check the gap distribution per segment, since power users and casual users often have different cadences"
-    ],
-    implementationNotes: [
-      "Compute each user's gaps with `DATEDIFF('day', LAG(active_date) OVER (PARTITION BY user_id ORDER BY active_date), active_date)` on a core-action daily table.",
-      "Plot the cumulative distribution of gaps among users with 3+ active days and read the 80th and 90th percentiles.",
-      "Set the cohort retention period and the inactivity (churn) rule from that percentile, and document it in the metric registry.",
-      "Exclude right-censored users whose last activity is more recent than the chosen interval from churn counts."
-    ],
-    antiPatterns: [
-      "Reporting day-1 and day-7 retention for a monthly product and concluding nobody retains.",
-      "Defining churn as 7 days inactive for a product people use every two weeks.",
-      "Measuring gaps on all events, including background syncs, which makes cadence look daily.",
-      "Driving daily notifications to lift a daily metric the product's job does not need."
-    ],
-    triggerPhrases: [
-      "should we track daily or weekly retention",
-      "how often should users come back",
-      "what inactivity window means churned",
-      "our day 1 retention looks terrible",
-      "right cadence for engagement metrics",
-      "how long until a user counts as lapsed"
-    ],
+    typicalValues: ["Median gap of about 2 days or less: daily (DAU, day-N retention); 4–10 days: weekly (WAU, week-N); 20+ days: monthly (month-N or a 30–60 day lapse rule)", "Set the retention interval and inactivity threshold at the 80th–90th percentile gap among repeat users", "Measure users with at least two active days, the minimum that yields a gap, and report how many qualify"],
+    implementationNotes: ["Compute each user's gaps with `DATEDIFF('day', LAG(active_date) OVER (PARTITION BY user_id ORDER BY active_date), active_date)` on a core-action daily table.", "If you work from raw timestamps, collapse repeats within one session or day so bursts do not dominate the short gaps.", "Plot the gap distribution, read the median, P80 and P90, and document the chosen interval in the metric registry.", "Re-run per segment: power users and casual users, or admins and contributors, often have different cadences.", "Handle right-censoring: each user's last gap is still open, not zero, so leave users whose last activity is more recent than the chosen interval out of churn counts."],
+    antiPatterns: ["Reporting DAU or day-1 and day-7 retention for a monthly product and concluding nobody retains.", "Defining churn as 7 days inactive for a product people use every two weeks.", "Measuring gaps on all events, including background syncs and push opens, which makes cadence look daily.", "Measuring gaps only among the most active users, which biases cadence toward daily.", "Driving daily notifications to lift a daily metric the product's job does not need."],
+    triggerPhrases: ["should we track daily or weekly retention", "should we track dau or wau", "how often should users come back", "what inactivity window means churned", "our day 1 retention looks terrible", "time between purchases or sessions", "users look inactive but still retained", "when should we call a user dormant"],
     companionTerms: ["cohort-retention", "sessionization", "metric-registry"],
     relatedTerms: ["funnel-conversion-window", "survivorship-bias", "late-arriving-data", "table-grain"],
-    promptRule: "Derive the retention interval from the distribution of return gaps among repeat users and use it for cohort periods and churn rules.",
-    promptAvoid: "default daily retention applied to weekly or monthly products.",
+    promptRule: "Derive the retention period, active-user window and churn rule from the median and P80–P90 gap between core actions among repeat users, checked per segment.",
+    promptAvoid: "a daily cadence assumed without measuring return gaps",
     demoConfig: {
       archetype: "curve-slider-sim",
       caption: "The curve is the share of users back within x days. For the weekly preset, 90% of eventual returners are back by 11.4 days, so a daily lens mislabels healthy users as lapsed. Try the daily and monthly presets.",
@@ -708,45 +687,24 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "power-user-curve-l7",
-    term: "Power User Curve (L7 / L30 Histogram)",
-    aka: ["power user curve", "L7 histogram", "L30 histogram", "active days distribution", "engagement smile"],
+    term: "Power User Curve (L7 / L28 / L30 Histogram)",
+    aka: ["power user curve", "L7 histogram", "L28 histogram", "L30 histogram", "lness", "active days distribution", "engagement smile", "bimodal engagement"],
     domain: "product-behavior-analytics",
-    short: "Histogram of active users by days active in a week (L7) or month (L30), showing whether a habitual core exists.",
-    definition: "The power user curve plots how many of a period's active users were active on 1, 2, up to 7 days of the week (L7) or 1 to 30 days of the month (L30). A left-heavy curve that only declines means most users drop in occasionally, while a smile with a second hump at the right edge shows a habitual core that engages almost every day. Tracking how the curve shifts over time and by cohort reveals whether product changes deepen engagement or just add casual visitors.",
+    short: "Histogram of users by days active in a week (L7) or month (L28/L30), showing the habitual core a DAU/MAU average hides.",
+    definition: "The power user curve plots how many of a period's active users were active on 1, 2, up to 7 days of the week (L7) or up to 28 or 30 days of the month (L28, L30). A left-heavy curve that only declines means most users drop in occasionally, while a smile with a second hump at the right edge shows a habitual core. DAU/MAU is only the mean of the L28 distribution divided by 28, so a casual majority plus a power-user tail can score the same as a product everyone uses about half the time. The shape decides the strategy: a smile calls for separate casual and power-user plays, a single hump for moving the whole distribution.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Engagement",
       voiceId: "brian-balfour-reforge",
       traditionNote: "The power user curve came from consumer social products as a richer substitute for DAU/MAU, replacing a single ratio with the full distribution of active days so the habitual segment can be seen and grown."
     },
-    typicalValues: [
-      "L7 for daily-habit products, L30 (or L28) for weekly-cadence products",
-      "Denominator: users active at least once in the period; zero-day users are excluded by construction",
-      "Compare the curve month over month and by signup cohort, not as a single snapshot"
-    ],
-    implementationNotes: [
-      "From a `user_day` core-action table, count active days per user in the trailing 7 or 28 days and group by that count.",
-      "Normalize to the share of period actives so curves from different months are comparable.",
-      "Overlay the curve by signup cohort or plan to see whether the power-user hump comes from tenure or from a segment.",
-      "Track mean active days and the share in the top two bins as headline summaries beside the full histogram."
-    ],
-    antiPatterns: [
-      "Filtering out 1-day users as noise, which makes the curve look healthier without any behavior change.",
-      "Counting any event as an active day, so background syncs create fake power users.",
-      "Reading a growing right hump as success when it comes from churn of casual users shrinking the denominator.",
-      "Using L7 for a product whose natural cadence is weekly, which piles everyone into the 1-day bin."
-    ],
-    triggerPhrases: [
-      "how many power users do we have",
-      "how many days a week do people use it",
-      "distribution of engagement",
-      "are our users habitual",
-      "l7 l28 engagement",
-      "smile curve for engagement"
-    ],
+    typicalValues: ["L7 for daily-habit products, L28 or L30 for weekly-cadence products", "DAU/MAU = mean(L28) ÷ 28, so the ratio cannot reveal the shape", "Denominator: users active at least once in the period; zero-day users are excluded by construction", "Power-user KPI: share in the top buckets, for example 20+ of 28 days or the top two L7 bins"],
+    implementationNotes: ["From a `user_day` table of qualified core actions, count active days per user in the trailing 7 or 28 days and group by that count; for L28, plot 28 bars or 4-day groups.", "Normalize to the share of period actives so curves from different months are comparable.", "Compare month over month and by signup cohort, plan or segment to see where the power-user hump comes from.", "Show mean active days and the top-bucket share beside the full histogram.", "Alert on shape change (PSI or KS) as well as on the mean."],
+    antiPatterns: ["Filtering out 1-day users as noise, which makes the curve look healthier without any behavior change.", "Counting any event as an active day, so background syncs create fake power users.", "Reading a growing right hump as success when it comes from churn of casual users shrinking the denominator.", "Reading a flat DAU/MAU as no change while the mix of casual and power users shifts underneath.", "Using L7 for a product whose natural cadence is weekly, which piles everyone into the 1-day bin, or comparing curves across products with different cadences."],
+    triggerPhrases: ["how many power users do we have", "how many days a week do people use it", "are our users habitual", "dau mau is flat but something changed", "power users vs casual users", "stickiness ratio is misleading", "distribution of days active", "l7 l28 engagement"],
     companionTerms: ["cohort-retention", "mean-vs-median-skewed"],
     relatedTerms: ["survivorship-bias", "selection-bias-truncation", "sessionization", "rfm-segmentation"],
-    promptRule: "Plot the full L7 or L28 active-day histogram on core actions, normalized to period actives and split by cohort, alongside mean active days.",
-    promptAvoid: "dropping 1-day users or counting background events as active days.",
+    promptRule: "Plot the full L7 or L28 active-day histogram on core actions, normalized to period actives and split by cohort, next to DAU/MAU, and act on its shape.",
+    promptAvoid: "dropping 1-day users, counting background events as active days, or treating one DAU/MAU ratio as the full picture.",
     demoConfig: {
       archetype: "distribution-drift-lab",
       caption: "Weekly actives by days active (L7, mean 3.44 days). Grow the 6–7 day tail or shift engagement and the mean moves; truncating 1-day users fakes a healthier curve though no one's behavior changed.",
@@ -801,7 +759,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "quick ratio for our product"
     ],
     companionTerms: ["cohort-retention", "logo-vs-net-dollar-retention", "table-grain"],
-    relatedTerms: ["survivorship-bias", "simpsons-paradox", "sql-unit-testing", "idempotent-snapshot-capture"],
+    relatedTerms: ["survivorship-bias", "simpsons-paradox", "sql-unit-testing", "dbt-snapshot-check-vs-timestamp"],
     promptRule: "Decompose active-user change into new, retained, resurrected and churned with a reconciling identity test, and report the quick ratio beside net growth.",
     promptAvoid: "net active-user growth reported without gross inflows and churn.",
     demoConfig: {
@@ -2237,44 +2195,23 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "metric-gaming-goodharts-law",
     term: "Goodhart's Law & Counter-Metrics",
-    aka: ["Goodhart's law", "counter-metrics", "metric gaming", "paired metrics", "proxy metric corruption"],
+    aka: ["Goodhart's law", "counter-metrics", "metric gaming", "paired metrics", "counter-metric pairing", "Goodhart guard", "counter-metric OKRs", "anti-gaming metric"],
     domain: "product-behavior-analytics",
     short: "A measure that becomes a target stops measuring well; pair every target with counter-metrics that expose gaming.",
-    definition: "Goodhart's law observes that a measure which becomes a target tends to stop being a good measure, because people and systems find ways to move the number without moving the outcome it stood for. In product teams it shows up as notification spam to raise daily actives, shorter support replies to cut handle time, or friction against cancellation to lift retention. The standard defenses are pairing every target with counter-metrics that would expose gaming, preferring metrics closer to long-term customer value, and reviewing how a metric moved, not only that it moved.",
+    definition: "Goodhart's law observes that a measure which becomes a target tends to stop being a good measure, because people and systems find the cheapest way to move the number without moving the outcome it stood for. It shows up as notification spam to raise daily actives, tickets closed unresolved to cut handle time, or a hidden cancel flow to lift retention. The defense is to pair each target with a counter-metric that the likeliest gaming tactic would damage, set a tolerance for it, and review how the number moved, not only that it moved. Fix all three before the goal is committed or a bonus depends on it, because a guard added after gaming starts reads as moving the goalposts.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Experimentation",
       voiceId: "kohavi-pearl",
       traditionNote: "Experimentation practice operationalizes the Goodhart warning by surrounding any optimized metric with guardrails and counter-metrics, and by preferring evaluation criteria that predict long-term value over easily moved proxies."
     },
-    typicalValues: [
-      "Every target metric gets 1–3 named counter-metrics (quality, retention, complaints, unsubscribes) reviewed alongside it",
-      "Prefer metrics validated against long-term retention or revenue in past experiments over raw activity counts",
-      "Revisit a target whenever it improves with no change in the downstream outcome it was meant to predict"
-    ],
-    implementationNotes: [
-      "For each goal metric, write down how it could be gamed and choose a counter-metric that would move if it were.",
-      "Encode the target and its counter-metrics together in the metric registry and experiment scorecards, with guardrail thresholds that can block a launch.",
-      "Decompose every metric win by user segment, surface and behavior before celebrating it.",
-      "Periodically re-check that the proxy still tracks the long-term outcome across recent experiments."
-    ],
-    antiPatterns: [
-      "Rewarding a team on daily actives alone and getting push-notification spam that raises unsubscribes and uninstalls.",
-      "Lifting retention by hiding the cancel flow, which surfaces later as chargebacks and complaints.",
-      "Adding counter-metrics to a dashboard but never giving them veto power in decisions.",
-      "Treating any metric improvement as success without asking how it was achieved."
-    ],
-    triggerPhrases: [
-      "the metric went up but nothing improved",
-      "teams are gaming the kpi",
-      "how do we prevent metric gaming",
-      "what counter metrics should we track",
-      "engagement is up but so are complaints",
-      "pick a target metric for the team"
-    ],
+    typicalValues: ["1 counter-metric per target, aimed at the likeliest gaming tactic; up to 3 when there are several real risks", "Example pairs: ticket close time + reopen rate; signups + Day-7 activation; notification sends + opt-out rate", "Tolerance stated in the goal: no worse than baseline, or e.g. refund rate may rise ≤ 0.5 pp while the conversion target is chased", "Prefer targets validated against long-term retention or revenue in past experiments; revisit any target that improves while that outcome does not"],
+    implementationNotes: ["Red-team each draft goal for five minutes: list the three easiest ways to hit it without creating value, then pick the counter-metric those tactics would move.", "Write the tolerance, an owner and a review date into the goal so a breach voids credit without a debate. If a bonus depends on the target, pay only when the counter-metric is inside tolerance.", "Show the target and counter-metric side by side in every scorecard and experiment readout, with guardrail thresholds that can block a launch.", "Mid-quarter, and before celebrating any win, split the gain by tactic, user segment and surface.", "Re-check periodically that the proxy still tracks the long-term outcome, and revisit the pair when the metric's definition or incentive changes."],
+    antiPatterns: ["Rewarding daily actives or support speed alone, and getting notification spam or tickets closed unresolved.", "Picking a counter-metric the likely gaming tactic would not move, so the guard never fires.", "Tracking counter-metrics on a dashboard or in a separate quarterly review, with no veto in decisions.", "Adding the counter-metric only after the team has already gamed the target.", "Rolling a team's target and counter-metric into one weighted index, so nobody can see which one moved."],
+    triggerPhrases: ["the metric went up but nothing improved", "team is gaming the metric", "how do we prevent metric gaming", "what counter metrics should we track", "kpi improved but quality dropped", "okr gaming", "bonus tied to one metric", "pick a target metric for the team"],
     companionTerms: ["guardrail-metrics-experiment", "overall-evaluation-criterion", "metric-registry"],
     relatedTerms: ["twymans-law", "novelty-primacy-effects", "feedback-loop-selection-bias", "metric-drift-bi-sprawl"],
-    promptRule: "Pair every target metric with named counter-metrics that would expose gaming, give them decision weight, and prefer metrics validated against long-term value.",
-    promptAvoid: "single-proxy targets without counter-metrics.",
+    promptRule: "Pair every target with a counter-metric the likeliest gaming tactic would damage, set its tolerance before committing the goal, and withhold credit if it is breached.",
+    promptAvoid: "single-metric targets, and counter-metrics with no tolerance or veto",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
       caption: "Weight what the metric must do. A lone proxy is sensitive and simple but easy to game; a proxy with counter-metrics leads at equal weights; an OEC resists gaming best; long-term outcomes align best but barely move in a test.",
@@ -2433,44 +2370,23 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "feature-flag-exposure-logging",
     term: "Feature Flag Exposure Logging (Assignment vs. Trigger)",
-    aka: ["exposure logging", "trigger analysis", "triggered experiment analysis", "counterfactual logging", "flag evaluation event"],
+    aka: ["exposure logging", "assignment vs exposure logging", "exposure logging point", "trigger analysis", "triggered experiment analysis", "counterfactual logging", "experiment dilution", "flag evaluation event"],
     domain: "product-behavior-analytics",
     short: "Log an exposure when a user reaches the point where variants differ, in every arm, and analyze that triggered population.",
-    definition: "In feature-flag experiments, assignment is the moment a user is bucketed into a variant, while exposure, or trigger, is the moment the user reaches the point where variants actually differ and the flag is evaluated. Analyzing all assigned users dilutes the effect with people who never saw the change, so trustworthy platforms log an exposure event at the divergence point for every arm, including control, and analyze the triggered population. Exposure logging must be symmetric and free of side effects, otherwise it creates sample ratio mismatch or selection bias.",
+    definition: "Assignment is the moment a user is bucketed into a variant; exposure, or trigger, is the moment the user reaches the point where the variants actually differ. Analyzing all assigned users dilutes the effect with people who never reached the change, which sharply raises the sample needed for the same power. Log the exposure at the divergence point in every arm, including control, where it marks the counterfactual moment the change would have appeared. The trigger must be a condition the treatment cannot influence, or the arms are filtered differently and sample ratio mismatch (SRM) or selection bias follows.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Experimentation",
       voiceId: "kohavi-pearl",
       traditionNote: "Experimentation practice distinguishes being assigned from being affected, and triggered analysis with symmetric counterfactual logging in control became the standard way to gain sensitivity without biasing the comparison."
     },
-    typicalValues: [
-      "Log exposure where the flag is evaluated at the divergence point, in treatment and control alike",
-      "Triggered effect ≈ all-assigned effect ÷ trigger rate; report both together with the trigger rate",
-      "Run the SRM check on exposed users per arm, not only on assigned users"
-    ],
-    implementationNotes: [
-      "Evaluate the flag lazily where behavior diverges, for example when checkout renders, and emit `experiment_exposed` with experiment_id, variant and timestamp.",
-      "In control, log the same exposure at the same point even though nothing changes for the user.",
-      "Analyze outcomes after each user's first exposure by joining assignments to exposures on user_id.",
-      "Alert on SRM among exposed users and on exposure rates that differ by arm, which signal asymmetric logging or a treatment that changes who reaches the trigger."
-    ],
-    antiPatterns: [
-      "Evaluating every flag at app start, logging everyone as exposed and diluting the effect.",
-      "Logging exposure only when the treatment renders, leaving control without a comparable triggered population.",
-      "Counting outcomes that happened before a user's first exposure.",
-      "Triggering on a condition the treatment itself changes, such as reaching a page the new design makes easier to reach."
-    ],
-    triggerPhrases: [
-      "experiment effect is too small to detect",
-      "most users never see the change",
-      "how to log experiment exposure",
-      "feature flag experiment analysis",
-      "triggered vs all users analysis",
-      "exposure events missing in control"
-    ],
+    typicalValues: ["Triggered effect ≈ all-assigned effect ÷ trigger rate; report both together with the trigger rate", "If a fraction p of assigned users reach the change, the all-assigned effect is about p times the triggered effect and the required sample grows by about 1 ÷ p² (p = 12% means roughly 70×), assuming no effect on unexposed users and similar outcome variance", "Run the SRM check on exposed users per arm, not only on assigned users"],
+    implementationNotes: ["Evaluate the flag lazily where behavior diverges, for example when checkout renders, and emit `experiment_exposed` there with experiment_id, variant and timestamp.", "If the flag must be evaluated earlier, such as at app start, do not log from the SDK evaluation call; log when the user reaches the divergence point.", "In control, log the same event at the same point through the same code path, even though nothing changes for the user.", "Join assignments to exposures on user_id, count outcomes only after first exposure, and keep every triggered user in their assigned arm.", "Alert on SRM among exposed users and on exposed-to-assigned ratios that differ by arm; both signal asymmetric logging or a treatment that changes who reaches the trigger."],
+    antiPatterns: ["Logging exposure at assignment or app start for a checkout test that 12% of users reach.", "Logging exposure only when the treatment renders, leaving control without a comparable triggered population.", "Comparing exposed treatment users with all control users.", "Counting outcomes that happened before a user's first exposure.", "Triggering on a condition the treatment itself changes, such as reaching a page the new design makes easier to reach."],
+    triggerPhrases: ["experiment effect is too small to detect", "most users never see the change", "when should we log the exposure event", "how to log experiment exposure", "assignment vs exposure", "triggered vs all users analysis", "exposure events missing in control", "sample ratio mismatch after exposure filter"],
     companionTerms: ["sample-ratio-mismatch-srm", "statistical-power-mde", "guardrail-metrics-experiment"],
-    relatedTerms: ["cuped-variance-reduction", "selection-bias-truncation", "twymans-law", "overall-evaluation-criterion"],
-    promptRule: "Log a symmetric exposure event at the divergence point in every arm, analyze triggered users from first exposure onward and check SRM on exposures.",
-    promptAvoid: "all-assigned dilution or treatment-only exposure logging.",
+    relatedTerms: ["cuped-variance-reduction", "selection-bias-truncation", "twymans-law", "overall-evaluation-criterion", "flicker-variant-reassignment-bug"],
+    promptRule: "Log the same exposure event in every arm at the point where variants diverge, on a trigger treatment cannot influence. Analyze triggered users from first exposure onward and check SRM on exposures.",
+    promptAvoid: "exposure logged at assignment or app start, or in the treatment arm only",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "Twelve assigned users, six reach the changed checkout. All-assigned analysis shows 16.7% vs 33.3%, diluted by users who never saw it; joining the exposure log isolates triggered users (33.3% vs 66.7%), and exposures balance 3 to 3.",
@@ -2706,44 +2622,23 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "self-selection-feature-usage",
     term: "Self-Selection Bias in Feature-Usage Retention",
-    aka: ["feature adopter bias", "usage-retention self-selection", "power users adopt everything", "adopter vs non-adopter fallacy"],
+    aka: ["feature retention lift", "activity-adjusted lift", "matched feature lift", "feature adopter bias", "power-user activity bias", "power users adopt everything", "adopter vs non-adopter fallacy"],
     domain: "product-behavior-analytics",
     short: "Feature adopters retain better partly because engaged users choose features; compare within prior engagement or randomize.",
-    definition: "Users choose which features to use, and adopters are typically already more engaged, more experienced or better fits for the product, so they would retain better even without the feature. Comparing retention of adopters with non-adopters therefore mixes the feature's causal effect with self-selection, often by a wide margin. Credible estimates come from randomized exposure such as a test or staged rollout, from encouragement designs, or at minimum from comparisons that adjust for pre-adoption engagement and tenure.",
+    definition: "Users choose which features to use, and adopters are typically already more engaged, more experienced or better fits for the product, so they would retain better even without the feature. The raw adopter vs non-adopter gap therefore mixes the feature's causal effect with self-selection, often by a wide margin. Credible lift comes from randomized exposure such as a test or staged rollout, from encouragement designs, or at minimum from comparing users matched or stratified on activity and tenure before adoption.",
     voiceLineage: {
       primaryVoice: "Judea Pearl / Ron Kohavi · Product Analytics",
       voiceId: "kohavi-pearl",
       traditionNote: "Causal inference frames feature adoption as a treatment users assign to themselves, so experimentation practice requires randomization or pre-treatment adjustment before crediting a feature with the retention of the users who chose it."
     },
-    typicalValues: [
-      "Adjust only for pre-adoption covariates (prior activity, tenure, plan, channel), never for post-adoption behavior",
-      "Prefer a randomized rollout or encouragement test, since observational adjustment cannot remove unmeasured intent",
-      "Report the naive gap and the adjusted or experimental estimate side by side"
-    ],
-    implementationNotes: [
-      "Fix a pre-period, for example the 28 days before first eligible exposure, and compute engagement covariates there.",
-      "Match or stratify adopters and non-adopters on those covariates (propensity scores or coarsened exact matching) and compare retention within strata.",
-      "Where possible, randomize feature availability or a promotional nudge and estimate the effect from assignment.",
-      "Run a negative-control check: adopters should not show better outcomes in the pre-period, which the feature cannot affect."
-    ],
-    antiPatterns: [
-      "Claiming a feature increases retention because its users retain several times better than non-users.",
-      "Adjusting for sessions after adoption, which are partly caused by the feature.",
-      "Comparing adopters with all non-adopters, including users who never reached the screen where the feature lives.",
-      "Using the observational lift to forecast the impact of forcing the feature on everyone."
-    ],
-    triggerPhrases: [
-      "users of this feature retain better",
-      "does this feature drive retention",
-      "should we push everyone to use this feature",
-      "feature users are more valuable",
-      "adoption correlates with lower churn",
-      "prove the feature's impact on retention"
-    ],
+    typicalValues: ["Adjust only for covariates measured before first eligible exposure (activity such as days active in the prior 28, tenure, plan, channel)", "Report the raw gap, the adjusted or experimental lift, and the share of the gap explained by activity mix", "Prefer a randomized rollout or encouragement test, since observational adjustment cannot remove unmeasured intent", "If a lift vanishes within activity strata, do not claim it unless a test shows it"],
+    implementationNotes: ["Fix an index date per user (first eligible exposure) and compute activity covariates in the 28 days before it.", "Match adopters and non-adopters on those covariates (propensity scores or coarsened exact matching), or compare retention within activity strata and weight by the population mix.", "Run a negative-control check: after adjustment, adopters should not show better outcomes in the pre-period, which the feature cannot affect.", "Where possible, randomize feature availability or a promotional nudge and estimate the effect from assignment.", "Validate an observational lift with a staged rollout or holdout before using it for roadmap sizing."],
+    antiPatterns: ["Claiming Feature X drives retention because its users retain 3× better.", "Adjusting for or matching on activity after adoption, which is partly caused by the feature.", "Comparing adopters with all non-adopters, including users who never reached the screen where the feature lives.", "Ranking features by raw adopter lift, which ranks them by popularity with power users.", "Using the observational lift to forecast the impact of forcing the feature on everyone."],
+    triggerPhrases: ["users of this feature retain better", "users of feature x retain 3x better", "does this feature drive retention", "which features drive retention", "should we push everyone to use this feature", "adoption correlates with lower churn", "rank features by retention lift", "prove the feature's impact on retention"],
     companionTerms: ["confounding-backdoor-criterion", "propensity-score-matching", "selection-bias-truncation"],
     relatedTerms: ["collider-bias", "survivorship-bias", "instrumental-variables", "counterfactual-potential-outcomes", "do-calculus-intervention"],
-    promptRule: "Estimate a feature's retention effect with randomized exposure or adjustment for pre-adoption engagement, and never present the adopter vs non-adopter gap as causal.",
-    promptAvoid: "raw adopter vs non-adopter retention gaps credited to the feature.",
+    promptRule: "Estimate a feature's retention effect with randomized exposure, or within strata of pre-adoption activity and tenure. Report the raw adopter gap beside it, never as causal or as an upper bound.",
+    promptAvoid: "raw adopter vs non-adopter retention gaps credited to the feature",
     demoConfig: {
       archetype: "ab-stat-calculator",
       caption: "Feature adopters retain 9.0 pp better, but 8.0 pp of that is prior engagement: adopters were already more active. Toggle stratification to recover the true 1.0 pp effect, or shrink the engagement gap to watch the bias vanish.",
@@ -2795,7 +2690,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "how should we define retention"
     ],
     companionTerms: ["cohort-retention", "day-0-eligibility-maturity-filter", "natural-usage-frequency"],
-    relatedTerms: ["retention-flattening-asymptote", "cohort-vs-calendar-aggregation", "habit-loop-inter-event-cadence", "cohort-triangle-retention-matrix", "right-censoring-bias"],
+    relatedTerms: ["retention-flattening-asymptote", "cohort-vs-calendar-aggregation", "cohort-triangle-retention-matrix", "right-censoring-bias"],
     promptRule: "State whether retention is exact Day-N, bracket or unbounded, with its window and cohort maturity rule, before comparing any two retention numbers.",
     promptAvoid: "unlabeled d7 or d30 retention compared across tools or benchmarks.",
     demoConfig: {
@@ -3029,7 +2924,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "monthly sessions down but daily flat"
     ],
     companionTerms: ["dau-wau-mau-stickiness", "cohort-vs-calendar-aggregation", "qualified-active-user-definition"],
-    relatedTerms: ["period-over-period-calendar-parity", "date-spine-gap-filling", "l-ness-histogram-stickiness-shape", "natural-usage-frequency"],
+    relatedTerms: ["period-over-period-calendar-parity", "date-spine-gap-filling", "power-user-curve-l7", "natural-usage-frequency"],
     promptRule: "Trend active users on fixed-length windows such as rolling 28-day MAU. Normalize monthly sums per day, not distinct users.",
     promptAvoid: "reporting a February calendar-MAU dip as a behavior change.",
     demoConfig: {
@@ -3223,169 +3118,6 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "l-ness-histogram-stickiness-shape",
-    term: "L28 / L30 Histogram & Bimodal Usage Shape",
-    aka: ["l28 histogram", "lness", "days active histogram", "bimodal engagement", "smile curve usage"],
-    domain: "product-behavior-analytics",
-    short: "Plot users by days active out of 28; one DAU/MAU average can hide casual and power modes.",
-    definition: "An L28 histogram buckets monthly actives by how many of the last 28 days they were active, from 1 to 28. DAU/MAU equals the mean of that distribution divided by 28, so a product with a casual majority and a dedicated power-user tail can share a stickiness ratio with a product where everyone uses it about half the time. The shape decides the strategy: a smile (bimodal) curve calls for separate casual and power-user plays, while a single hump calls for moving the whole distribution.",
-    voiceLineage: {
-      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
-      voiceId: "brian-balfour-reforge",
-      traditionNote: "Engagement analysis in the growth tradition reads the whole distribution of active days rather than one ratio, because different user modes need different growth levers."
-    },
-    typicalValues: [
-      "DAU/MAU = mean(L28) ÷ 28, so the ratio cannot reveal the shape",
-      "Use L7 for weekly-cadence products and L28 for daily or monthly ones",
-      "Track the share in the top buckets (for example 20+ of 28 days) as a power-user KPI"
-    ],
-    implementationNotes: [
-      "Compute days_active over the trailing 28 days per monthly active user from qualified actions only.",
-      "Bucket into 28 bars (or 4-day groups) and plot share of monthly actives.",
-      "Compare histograms across segments and cohorts instead of comparing DAU/MAU alone.",
-      "Alert on shape change (PSI or KS) as well as on the mean."
-    ],
-    antiPatterns: [
-      "Reporting stable DAU/MAU while casual users churn and power users intensify.",
-      "Setting one engagement target for a product whose users fall into two distinct modes.",
-      "Building the histogram from any-event activity, so background pings fill the top buckets.",
-      "Comparing L28 shapes across products with very different natural usage cadence."
-    ],
-    triggerPhrases: [
-      "dau mau is flat but something changed",
-      "how sticky is our product",
-      "are we a daily or weekly product",
-      "power users vs casual users",
-      "distribution of days active",
-      "stickiness ratio is misleading"
-    ],
-    companionTerms: ["power-user-curve-l7", "dau-wau-mau-stickiness", "qualified-active-user-definition"],
-    relatedTerms: ["natural-usage-frequency", "habit-loop-inter-event-cadence", "mean-vs-median-skewed", "distribution-anomaly-monitor"],
-    promptRule: "Show the L28 (or L7) days-active histogram alongside DAU/MAU and act on its shape, not the average alone.",
-    promptAvoid: "treating one DAU/MAU ratio as a full description of engagement.",
-    demoConfig: {
-      archetype: "distribution-drift-lab",
-      caption: "Squeeze the spread to turn a casual-plus-power-user smile into one hump. The mean, and so DAU/MAU, barely moves while PSI flags a completely different user mix.",
-      metricLabel: "Share of monthly actives",
-      baselineBins: [34, 12, 7, 5, 6, 11, 25],
-      binLabels: ["1–4 days", "5–8", "9–12", "13–16", "17–20", "21–24", "25–28"],
-      sliders: [
-        { id: "spread", label: "Spread around the average user", min: 0.3, max: 1, step: 0.1, defaultValue: 1 }
-      ],
-      statLabel: "PSI",
-      alertThreshold: 0.25
-    }
-  },
-  {
-    slug: "feature-retention-lift-propensity",
-    term: "Feature Retention Lift (Controlled for Activity Bias)",
-    aka: ["feature retention lift", "feature usage lift", "activity-adjusted lift", "power-user activity bias", "matched feature lift"],
-    domain: "product-behavior-analytics",
-    short: "Feature retention lift counts only with prior activity held fixed; power users adopt more.",
-    definition: "Feature retention lift compares retention of users who adopted a feature with comparable users who did not, where comparable means matched or stratified on activity before adoption. Heavy users discover and adopt more features and also retain better regardless, so the raw adopter gap mostly measures who adopts. The reportable lift is the within-stratum (or matched, or randomized) difference; the raw gap belongs in the report only as the upper bound it is.",
-    voiceLineage: {
-      primaryVoice: "Ron Kohavi · Retention & Engagement",
-      voiceId: "kohavi-pearl",
-      traditionNote: "Experimentation and causal practice treat adoption as self-assigned treatment, so the effect is estimated by intervention or by adjustment for the pre-adoption activity that drives both adoption and retention."
-    },
-    typicalValues: [
-      "Stratify or match on pre-period activity (for example L28 days active and tenure) measured before first exposure",
-      "Report raw gap, adjusted lift and the share of the gap explained by activity mix",
-      "Treat any lift that vanishes within activity strata as zero until a test says otherwise"
-    ],
-    implementationNotes: [
-      "Fix an index date per user (first eligible exposure) and compute activity covariates in the 28 days before it.",
-      "Bucket users into activity strata, compute adopter vs non-adopter retention within each, and weight by the population mix.",
-      "Validate with a staged rollout or holdout before using the lift for roadmap sizing.",
-      "Check the pre-period: adopters should not already differ in retention before they adopted."
-    ],
-    antiPatterns: [
-      "Users who use Feature X retain 3× better, so Feature X drives retention.",
-      "Matching on activity measured after adoption, which absorbs part of the feature's effect.",
-      "Forecasting company-wide retention gains by forcing the feature on light users.",
-      "Ranking features by raw adopter lift, which simply ranks features by how popular they are with power users."
-    ],
-    triggerPhrases: [
-      "users of feature x retain 3x better",
-      "which features drive retention",
-      "feature retention correlation",
-      "should we push this feature in onboarding",
-      "feature impact analysis",
-      "rank features by retention lift"
-    ],
-    companionTerms: ["self-selection-feature-usage", "propensity-score-matching", "correlation-vs-causation-aha"],
-    relatedTerms: ["confounding-backdoor-criterion", "do-calculus-intervention", "bad-control-post-treatment", "holdback-long-term-validation"],
-    promptRule: "Estimate feature retention lift within pre-adoption activity strata or by randomized exposure, and report the raw gap only as an upper bound.",
-    promptAvoid: "crediting a feature with the raw adopter vs non-adopter retention gap.",
-    demoConfig: {
-      archetype: "ab-stat-calculator",
-      caption: "Adopters retain about 15.8 pp better, but the feature is worth 1.0 pp: power users are 57% of adopters vs 8% of non-adopters. Toggle adjustment to hold the power-user mix at its population share.",
-      calculatorId: "do-intervention",
-      sliders: [
-        { id: "heavyShare", label: "Power users in the population", min: 5, max: 60, step: 5, defaultValue: 25, unit: "%" },
-        { id: "exposureGap", label: "Adoption gap, power vs light users", min: 0, max: 90, step: 10, defaultValue: 60, unit: "pp" },
-        { id: "effect", label: "True retention effect of the feature", min: -3, max: 6, step: 0.5, defaultValue: 1, unit: "pp" },
-        { id: "heavyLift", label: "Power-user retention advantage", min: 0, max: 40, step: 5, defaultValue: 30, unit: "pp" }
-      ],
-      toggles: [{ id: "adjust", label: "Adjust for prior activity (power vs light)", defaultChecked: false }],
-      verdictLabels: { pass: "Lift isolates the feature's effect", fail: "Activity bias inflates the feature's lift" }
-    }
-  },
-  {
-    slug: "habit-loop-inter-event-cadence",
-    term: "Inter-Event Time Distribution (Natural Cadence Discovery)",
-    aka: ["inter-event time", "time between repeat actions", "repeat gap distribution", "usage cadence discovery", "return interval histogram"],
-    domain: "product-behavior-analytics",
-    short: "Measure gaps between repeat core actions to find the real cadence before choosing DAU or WAU.",
-    definition: "The inter-event time distribution is the histogram of gaps between consecutive core actions by the same user, measured across retained users. Its median and upper percentiles reveal whether the product is naturally used daily, weekly or monthly, which should set the active-user window, the retention bracket and the habit target. Guessing the cadence instead (usually daily) makes healthy weekly users look disengaged and sends teams chasing the wrong engagement goal.",
-    voiceLineage: {
-      primaryVoice: "Brian Balfour / Reforge · Retention & Engagement",
-      voiceId: "brian-balfour-reforge",
-      traditionNote: "Growth practice derives a product's natural frequency from observed repeat behavior and then aligns engagement metrics and habit loops to that frequency."
-    },
-    typicalValues: [
-      "Median repeat gap under 2 days: daily product (DAU, L28); 4–10 days: weekly (WAU, L7 brackets); 20+ days: monthly",
-      "Use the 80th–90th percentile gap to size the inactivity threshold for dormancy or churn",
-      "Measure on users with at least two core actions, and report how many qualify"
-    ],
-    implementationNotes: [
-      "Compute LAG(event_ts) OVER (PARTITION BY user_id ORDER BY event_ts) on core actions only and take the differences.",
-      "Collapse repeats within one session (or one day) so bursts do not dominate the short-gap bins.",
-      "Plot the gap histogram on a log or bucketed axis and read the median and P80/P90.",
-      "Re-run per segment: admins and contributors in the same product often have different cadences."
-    ],
-    antiPatterns: [
-      "Defaulting to DAU for a product people use weekly by design.",
-      "Including passive events, so a daily push open masks a weekly core cadence.",
-      "Measuring gaps only among the most active users, which biases cadence toward daily.",
-      "Ignoring right-censoring: the last gap for each user is still open and is not zero."
-    ],
-    triggerPhrases: [
-      "how often do users come back",
-      "should we track dau or wau",
-      "what is our natural usage frequency",
-      "time between purchases or sessions",
-      "users look inactive but still retained",
-      "when should we call a user dormant"
-    ],
-    companionTerms: ["natural-usage-frequency", "n-day-vs-unbounded-vs-bracket-retention", "dau-wau-mau-stickiness"],
-    relatedTerms: ["repeat-purchase-rate-interpurchase", "l-ness-histogram-stickiness-shape", "reactivation-lapsed-definition", "right-censoring-bias"],
-    promptRule: "Derive the active window and retention brackets from the measured median and P80–P90 gap between repeat core actions.",
-    promptAvoid: "assuming a daily cadence without measuring repeat-action gaps.",
-    demoConfig: {
-      archetype: "distribution-drift-lab",
-      caption: "The median repeat gap falls in the 4–7 day bin: a weekly product, so WAU and weekly brackets fit, not DAU. Shift the cadence to see how far the average gap moves before the active window should change.",
-      metricLabel: "Share of repeat core actions",
-      baselineBins: [6, 9, 15, 30, 18, 10, 7, 5],
-      binLabels: ["< 1 d", "1–2 d", "2–4 d", "4–7 d", "7–10 d", "10–14 d", "14–21 d", "21–30 d"],
-      sliders: [
-        { id: "meanShift", label: "Cadence shift (bins, + = slower)", min: -3, max: 3, step: 0.5, defaultValue: 0, unit: "bins" }
-      ],
-      statLabel: "Mean Shift %",
-      alertThreshold: 15
-    }
-  },
-  {
     slug: "event-idempotency-uuid-dedup",
     term: "Client Event UUID Deduplication",
     aka: ["event uuid dedup", "client event id", "sdk retry duplicates", "insert_id dedup", "duplicate events from retries"],
@@ -3510,7 +3242,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "identity merge changed metrics"
     ],
     companionTerms: ["identity-stitching-anon-auth", "shared-device-identity-collision", "audit-reproducibility-snapshot"],
-    relatedTerms: ["late-arriving-data", "idempotent-snapshot-capture", "time-travel-snapshots", "bi-temporal-modeling", "ad-blocker-itp-client-signal-loss"],
+    relatedTerms: ["late-arriving-data", "dbt-snapshot-check-vs-timestamp", "time-travel-snapshots", "bi-temporal-modeling", "ad-blocker-itp-client-signal-loss"],
     promptRule: "Treat person-level history as restatable after identity merges: version the identity map and publish metrics with an as-of date.",
     promptAvoid: "treating a post-merge drop in past unique counts as data loss.",
     demoConfig: {
@@ -4457,7 +4189,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "hybrid sales motion metrics"
     ],
     companionTerms: ["product-qualified-lead-pql", "multi-touch-attribution-mta", "metric-registry"],
-    relatedTerms: ["payment-gateway-self-referral", "cac-blended-vs-paid-incremental", "raci-producer-consumer-ownership", "reconciliation-control-total"],
+    relatedTerms: ["payment-gateway-self-referral", "cac-blended-vs-paid-incremental", "data-stewardship-ownership", "reconciliation-control-total"],
     promptRule: "Assign each hybrid PLG conversion to exactly one motion with a written touch rule, and reconcile credited totals to actual revenue.",
     promptAvoid: "overlapping self-serve and sales credit for the same conversions.",
     demoConfig: {
@@ -4525,7 +4257,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "incremental feature usage"
     ],
     companionTerms: ["feature-adoption-breadth-depth", "holdback-long-term-validation", "feature-flag-exposure-logging"],
-    relatedTerms: ["halo-effect-cannibalization", "self-selection-feature-usage", "overall-evaluation-criterion", "metric-gaming-goodharts-law"],
+    relatedTerms: ["promo-baseline-vs-incremental-lift", "self-selection-feature-usage", "overall-evaluation-criterion", "metric-gaming-goodharts-law"],
     promptRule: "Evaluate a feature by incremental completions of the underlying job across all paths against a holdout, and report prior-path overlap as a proxy for substitution.",
     promptAvoid: "reporting new-feature adoption as incremental impact.",
     demoConfig: {
@@ -4551,90 +4283,6 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
             { label: "New to exporting", count: 100, pctOfStart: 1 }
           ],
           headlineMetric: { label: "Net change in weekly exporters", value: "+100 (+2.4%)" }
-        }
-      ]
-    }
-  },
-  {
-    slug: "exposure-event-bucketing-parity",
-    term: "Assignment vs. Exposure Event Logging",
-    aka: ["exposure logging point", "assignment vs exposure", "log exposure at render", "counterfactual exposure logging", "experiment dilution"],
-    domain: "product-behavior-analytics",
-    short: "Log exposure when the variant is actually shown, in both arms, not at assignment or startup.",
-    definition: "Assignment decides which variant a user would get; exposure is the moment the user actually encounters the changed experience. Logging exposure at app startup or at assignment puts every assigned user in the analysis, most of whom never reached the change, which dilutes the effect and sharply raises the sample needed for the same power. Exposure must also be logged at the same point in control (the counterfactual moment the change would have appeared), or the arms are filtered differently and sample ratio mismatch follows.",
-    voiceLineage: {
-      primaryVoice: "Ron Kohavi · Experiment Telemetry",
-      voiceId: "kohavi-pearl",
-      traditionNote: "Trustworthy experimentation practice triggers analysis on the users who could be affected and requires identical trigger logic in every arm."
-    },
-    typicalValues: [
-      "If only a fraction p of assigned users reach the change, the measured effect shrinks by about p and required sample grows by about 1 ÷ p²",
-      "Log exposure in control at the counterfactual point with the same code path",
-      "Run an SRM check on exposed users, not only on assigned users"
-    ],
-    implementationNotes: [
-      "Fire the exposure event from the component that renders the variant, at render time.",
-      "In control, fire the same event where the treatment would have rendered.",
-      "Analyze exposed users with intention-to-treat inside the triggered population.",
-      "Monitor the exposed-to-assigned ratio per arm; a gap between arms signals asymmetric logging."
-    ],
-    antiPatterns: [
-      "Logging exposure on app start for a test of a checkout page that 12% of users reach.",
-      "Firing exposure only in the treatment branch, so control is never triggered the same way.",
-      "Analyzing only exposed treatment users against all control users.",
-      "Logging exposure from the feature-flag SDK evaluation call instead of the render."
-    ],
-    triggerPhrases: [
-      "experiment has no power",
-      "test effect is tiny",
-      "when should we log the exposure event",
-      "assignment vs exposure",
-      "sample ratio mismatch after exposure filter",
-      "experiment dilution"
-    ],
-    companionTerms: ["feature-flag-exposure-logging", "triggered-analysis-dilution", "sample-ratio-mismatch-srm"],
-    relatedTerms: ["statistical-power-mde", "flicker-variant-reassignment-bug", "intention-to-treat-vs-per-protocol", "aa-test-calibration"],
-    promptRule: "Log experiment exposure at the render of the variant, at the identical counterfactual point in control, and analyze the exposed population.",
-    promptAvoid: "exposure logged at assignment or app startup, or in one arm only.",
-    demoConfig: {
-      archetype: "dag-pipeline-flow",
-      caption: "A checkout test where 12% of assigned users ever reach checkout. Compare logging exposure at app start, at render in both arms, and at render in treatment only.",
-      nodes: [
-        { id: "assign", label: "Hash user into variant", layer: "Assignment" },
-        { id: "app_start", label: "App start", layer: "Client" },
-        { id: "checkout_render", label: "Checkout renders variant", layer: "Client" },
-        { id: "exposure", label: "Exposure event", layer: "Telemetry" },
-        { id: "population", label: "Analysis population", layer: "Analysis" },
-        { id: "readout", label: "Effect estimate and SRM check", layer: "Analysis" }
-      ],
-      edges: [
-        { from: "assign", to: "app_start" },
-        { from: "app_start", to: "checkout_render" },
-        { from: "checkout_render", to: "exposure" },
-        { from: "exposure", to: "population" },
-        { from: "population", to: "readout" }
-      ],
-      scenarios: [
-        {
-          id: "at-startup",
-          label: "Exposure logged at app start",
-          nodeStates: { assign: "healthy", app_start: "healthy", checkout_render: "skipped", exposure: "degraded", population: "degraded", readout: "degraded" },
-          summaryMetric: { label: "Analyzed users who saw checkout", value: "12%" },
-          explanation: "88% of the analyzed users never reached checkout, so the effect is diluted to about 12% of its size and roughly 1 ÷ 0.12² ≈ 70× more users are needed for the same power."
-        },
-        {
-          id: "render-both",
-          label: "Logged at render in both arms",
-          nodeStates: { assign: "healthy", app_start: "healthy", checkout_render: "healthy", exposure: "healthy", population: "healthy", readout: "healthy" },
-          summaryMetric: { label: "Analyzed users who saw checkout", value: "100%" },
-          explanation: "Treatment logs at the new checkout's render and control logs at the old checkout's render through the same code path, so both arms are triggered identically."
-        },
-        {
-          id: "treatment-only",
-          label: "Logged at render in treatment only",
-          nodeStates: { assign: "healthy", app_start: "healthy", checkout_render: "healthy", exposure: "failed", population: "failed", readout: "failed" },
-          summaryMetric: { label: "Arms compared", value: "Exposed treatment vs all control" },
-          explanation: "Control has no exposure event, so the analysis compares triggered treatment users with every assigned control user; the populations differ and the ratio check fails."
         }
       ]
     }
@@ -4676,8 +4324,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "control ui flashes before treatment",
       "experiment contamination"
     ],
-    companionTerms: ["exposure-event-bucketing-parity", "sample-ratio-mismatch-srm", "identity-stitching-anon-auth"],
-    relatedTerms: ["network-effects-sutva", "intention-to-treat-vs-per-protocol", "feature-flag-exposure-logging", "carryover-effect-re-randomization"],
+    companionTerms: ["feature-flag-exposure-logging", "sample-ratio-mismatch-srm", "identity-stitching-anon-auth"],
+    relatedTerms: ["network-effects-sutva", "intention-to-treat-vs-per-protocol", "carryover-effect-re-randomization"],
     promptRule: "Count distinct variants per canonical user, report contamination by arm, and fix the bucketing key before analyzing.",
     promptAvoid: "silently dropping or last-variant-assigning users who saw multiple arms.",
     demoConfig: {
@@ -4728,146 +4376,4 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       ]
     }
   },
-  {
-    slug: "counter-metric-anti-gaming-pair",
-    term: "Primary + Counter-Metric Pairing",
-    aka: ["counter-metric", "kpi counterweight", "anti-gaming metric", "quality counterweight", "metric pairing"],
-    domain: "product-behavior-analytics",
-    short: "Pair each speed or volume KPI with a quality counter-metric so gaming one shows in the other.",
-    definition: "A counter-metric is a quality or downstream measure reported with a primary KPI so that improving the primary by cutting corners becomes visible immediately. Ticket close time pairs with reopen rate, signups with Day-7 activation, notification sends with opt-out rate. Pairing keeps a team's target simple while making the most likely gaming behavior show up in the paired number, which is cheaper and clearer than a composite index.",
-    voiceLineage: {
-      primaryVoice: "Brian Balfour / Reforge · Experiment Telemetry",
-      voiceId: "brian-balfour-reforge",
-      traditionNote: "Growth practice sets team goals as metric pairs so that optimizing one number cannot quietly degrade the user value it was meant to represent."
-    },
-    typicalValues: [
-      "One counter-metric per primary KPI, chosen for the most likely gaming behavior",
-      "Examples: close time + reopen rate; signups + Day-7 activation; sends + opt-out rate",
-      "Review both together; a primary win with a counter-metric loss is not a win"
-    ],
-    implementationNotes: [
-      "For each KPI, ask how a team could hit the target while making users worse off, and measure that.",
-      "Display the pair side by side in every scorecard and experiment readout.",
-      "Set an explicit tolerance for the counter-metric (for example no worse than baseline).",
-      "Revisit pairs when the primary metric's definition or incentive changes."
-    ],
-    antiPatterns: [
-      "Rewarding support speed alone and watching tickets get closed unresolved.",
-      "Rolling primary and counter into one weighted index that nobody can interpret.",
-      "Choosing a counter-metric that the gaming behavior does not move.",
-      "Showing the counter-metric only in a separate quarterly review."
-    ],
-    triggerPhrases: [
-      "team is gaming the metric",
-      "kpi improved but quality dropped",
-      "how to prevent metric gaming",
-      "what metric to pair with this kpi",
-      "faster close times but more complaints",
-      "balanced scorecard for product teams"
-    ],
-    companionTerms: ["metric-gaming-goodharts-law", "guardrail-metrics-experiment", "north-star-metric-input-tree"],
-    relatedTerms: ["overall-evaluation-criterion", "goodhart-surrogate-metric-drift", "qualified-active-user-definition", "dashboard-metric-lineage-contract"],
-    promptRule: "Report every speed or volume KPI with a paired quality counter-metric chosen for the most likely gaming behavior.",
-    promptAvoid: "single-number targets with no counterweight.",
-    demoConfig: {
-      archetype: "architecture-tradeoff-dial",
-      caption: "Four ways to set a team target. A single KPI is fast but easy to game; a primary plus counter-metric resists gaming while staying readable. Pick a scenario to see the recommended design.",
-      axes: ["Gaming resistance", "Decision speed", "Interpretability", "Long-term alignment"],
-      options: [
-        { id: "single", label: "Primary KPI only", scores: [15, 90, 90, 25], bestFor: "Short diagnostic sprints with no incentive attached", avoidWhen: "The number is tied to goals, bonuses or launch decisions" },
-        { id: "pair", label: "Primary + counter-metric", scores: [80, 75, 80, 80], bestFor: "Team goals where one specific shortcut is the main risk", avoidWhen: "No measurable quality signal exists for the shortcut" },
-        { id: "guardrail", label: "Primary + guardrail threshold", scores: [70, 80, 80, 70], bestFor: "Experiments and launches with a hard do-no-harm limit", avoidWhen: "Quality should be improved, not just held above a floor" },
-        { id: "composite", label: "Weighted composite index", scores: [55, 60, 30, 60], bestFor: "Executive summaries over many stable inputs", avoidWhen: "Teams need to see which input moved and why" }
-      ],
-      presets: [
-        { id: "support", label: "Support: ticket close time", recommendedOptionId: "pair", rationale: "Closing tickets unresolved is the obvious shortcut; reopen rate exposes it directly." },
-        { id: "notifications", label: "Growth: notification-driven engagement", recommendedOptionId: "guardrail", rationale: "Engagement can be bought with more sends; cap opt-out and unsubscribe rates as a hard limit." },
-        { id: "diagnostic", label: "One-week funnel diagnostic", recommendedOptionId: "single", rationale: "No incentive is attached, so a single clear metric gives the fastest read." }
-      ]
-    }
-  },
-  {
-    slug: "dashboard-metric-lineage-contract",
-    term: "Single-Source KPI Definition in BI & Product Tools",
-    aka: ["single-source kpi", "three different dau numbers", "warehouse-native product analytics", "governed metric sync", "kpi definition drift"],
-    domain: "product-behavior-analytics",
-    short: "Bind product-tool and BI KPIs to one warehouse definition so DAU means one number everywhere.",
-    definition: "Product analytics tools, BI dashboards and spreadsheets often compute the same KPI from different inputs: the product tool from its own SDK ingestion, BI from warehouse tables with bot filtering, the board deck from an export. Each applies its own identity rules, filters and time zones, so DAU shows three values and meetings turn into reconciliation sessions. Defining the KPI once in the warehouse or semantic layer, and feeding product tools from it (warehouse-native analytics or synced cohorts and metrics), makes every surface show one governed number with visible lineage.",
-    voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs · Experiment Telemetry",
-      voiceId: "tristan-handy-dbt",
-      traditionNote: "Analytics engineering practice defines each metric once in version-controlled code upstream of every consuming tool, so numbers agree by construction rather than by reconciliation."
-    },
-    typicalValues: [
-      "One owner and one versioned definition per KPI, with the definition linked from every surface",
-      "Product tools read warehouse-modeled events or synced metrics instead of re-deriving them",
-      "Reconcile any remaining tool-native metric to the governed value daily and alert on drift"
-    ],
-    implementationNotes: [
-      "Define DAU (qualifying events, identity grain, bot filter, time zone) in the semantic layer or a governed dbt model.",
-      "Point product analytics at the warehouse model (warehouse-native mode or metric sync) rather than raw SDK streams.",
-      "Version definitions and announce changes with a restatement note and effective date.",
-      "Add a reconciliation check between any tool-native figure and the governed figure."
-    ],
-    antiPatterns: [
-      "Letting the product tool, BI and the exec deck each compute DAU independently.",
-      "Fixing a definition in BI while the product tool keeps the old filters.",
-      "Changing the bot filter without versioning, so trend lines break silently.",
-      "Answering which number is right with whichever is highest."
-    ],
-    triggerPhrases: [
-      "amplitude and looker show different dau",
-      "three different numbers for the same metric",
-      "product analytics doesn't match the warehouse",
-      "which dau number is correct",
-      "metrics differ between tools",
-      "single source of truth for kpis"
-    ],
-    companionTerms: ["semantic-layer", "metric-registry", "metric-drift-bi-sprawl"],
-    relatedTerms: ["qualified-active-user-definition", "headless-bi", "metric-certification-tiers", "column-level-lineage", "counter-metric-anti-gaming-pair"],
-    promptRule: "Define each product KPI once in the warehouse or semantic layer and feed product tools, BI and decks from that definition.",
-    promptAvoid: "tool-by-tool KPI definitions reconciled after the fact.",
-    demoConfig: {
-      archetype: "dag-pipeline-flow",
-      caption: "Trace DAU from SDK events to three surfaces. Without a governed definition each surface computes its own number; with one, all three read the same value, and an unversioned change shows up as tools drifting apart.",
-      nodes: [
-        { id: "sdk", label: "SDK events", layer: "Capture" },
-        { id: "staging", label: "Warehouse staging (dedup, identity)", layer: "Warehouse" },
-        { id: "metric", label: "Governed DAU definition", layer: "Semantic layer" },
-        { id: "product_tool", label: "Product analytics tool", layer: "Surfaces" },
-        { id: "bi", label: "BI dashboard", layer: "Surfaces" },
-        { id: "deck", label: "Exec deck", layer: "Surfaces" }
-      ],
-      edges: [
-        { from: "sdk", to: "staging" },
-        { from: "staging", to: "metric" },
-        { from: "metric", to: "product_tool" },
-        { from: "metric", to: "bi" },
-        { from: "metric", to: "deck" }
-      ],
-      scenarios: [
-        {
-          id: "three-definitions",
-          label: "Each surface defines DAU itself",
-          nodeStates: { sdk: "healthy", staging: "healthy", metric: "skipped", product_tool: "degraded", bi: "degraded", deck: "degraded" },
-          summaryMetric: { label: "DAU values in circulation", value: "3" },
-          explanation: "The product tool counts any SDK event, BI filters bots from warehouse tables and the deck uses a monthly export, so the same day shows three DAU numbers."
-        },
-        {
-          id: "governed",
-          label: "One governed definition",
-          nodeStates: { sdk: "healthy", staging: "healthy", metric: "healthy", product_tool: "healthy", bi: "healthy", deck: "healthy" },
-          summaryMetric: { label: "DAU values in circulation", value: "1" },
-          explanation: "All surfaces read the semantic-layer DAU (qualified actions, bot-filtered, one time zone), so they agree by construction and link to the definition."
-        },
-        {
-          id: "unversioned-change",
-          label: "Bot filter changed, sync lags",
-          nodeStates: { sdk: "healthy", staging: "healthy", metric: "degraded", product_tool: "replaying", bi: "healthy", deck: "degraded" },
-          summaryMetric: { label: "DAU values in circulation", value: "2 until the sync and restatement land" },
-          explanation: "BI picks up the new filter immediately while the product tool backfills and the deck keeps last week's figure; version the change and publish a restatement note."
-        }
-      ]
-    }
-  }
 ];

@@ -449,7 +449,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "losing more money as volume grows"
     ],
     companionTerms: ["unit-economics-burn-multiple", "ebitda-vs-free-cash-flow", "rule-of-40-saas-magic-number"],
-    relatedTerms: ["cm1-cm2-cm3-contribution-tiers", "contribution-margin-unit-econ", "gross-to-net-revenue-waterfall", "gmv-vs-net-revenue-take-rate", "cloud-finops-egress-unit-economics"],
+    relatedTerms: ["contribution-margin-unit-econ", "gross-to-net-revenue-waterfall", "gmv-vs-net-revenue-take-rate", "cloud-finops-egress-unit-economics"],
     promptRule: "Classify all direct delivery and usage costs (hosting, inference, support, fulfillment) into COGS and variable layers before evaluating fixed-cost operating leverage.",
     promptAvoid: "hiding production hosting or variable fulfillment costs in R&D/OpEx to report artificially inflated gross margins.",
     demoConfig: {
@@ -519,7 +519,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "annual prepay distorted billings growth"
     ],
     companionTerms: ["accrual-vs-cash-accounting", "three-statement-financial-linkage", "rule-of-40-saas-magic-number"],
-    relatedTerms: ["bookings-billings-recognized-revenue", "grr-vs-nrr-decomposition", "mrr-waterfall-proration-pause", "working-capital-cash-conversion-cycle"],
+    relatedTerms: ["bookings-billings-recognized-revenue", "grr-vs-nrr-decomposition", "expansion-contraction-mrr", "working-capital-cash-conversion-cycle"],
     promptRule: "Reconcile Bookings, Calculated Billings (`Revenue + ΔDeferred Revenue`), cRPO, and ARR in one bridge and disclose billing-duration changes.",
     promptAvoid: "mixing one-time services into ARR or treating multi-year upfront billing pull-forwards as accelerating recurring demand.",
     demoConfig: {
@@ -872,7 +872,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "intrinsic enterprise value DCF"
     ],
     companionTerms: ["ebitda-vs-free-cash-flow", "enterprise-value-vs-equity-value", "roic-vs-wacc-value-creation"],
-    relatedTerms: ["margin-of-safety-intrinsic-value", "trading-comps-precedent-multiples", "dcf-discounted-clv-wacc", "sensitivity-analysis-unobserved"],
+    relatedTerms: ["margin-of-safety-intrinsic-value", "trading-comps-precedent-multiples", "gross-margin-adjusted-clv", "sensitivity-analysis-unobserved"],
     promptRule: "Build FCFF DCFs using market-value WACC, cap terminal growth at nominal GDP, link terminal reinvestment to `g / Terminal ROIC`, and report a WACC × growth sensitivity table.",
     promptAvoid: "book-value WACC weights, perpetual growth above nominal GDP, or unverified single-point DCF price targets.",
     demoConfig: {

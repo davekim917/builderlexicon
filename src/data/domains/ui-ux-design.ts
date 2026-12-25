@@ -39,7 +39,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "all buttons look equally important",
       "page looks flat and hard to scan"
     ],
-    companionTerms: ["typographic-scale-measure-leading", "whitespace-grouping-density-rhythm"],
+    companionTerms: ["typographic-scale-measure-leading", "whitespace-spacing-scale"],
     relatedTerms: ["gestalt-proximity-common-region", "oklch-perceptual-color-contrast", "design-critique-heuristic-evaluation"],
     promptRule: "Establish one clear primary focal point per view by quieting secondary chrome and verifying emphasis under a squint or blur test.",
     promptAvoid: "competing solid primary buttons, uniform high-contrast metadata, and fixing flat hierarchy by inflating sizes alone.",
@@ -111,7 +111,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "numbers jitter horizontally in my table"
     ],
     companionTerms: ["visual-hierarchy-squint-test", "fluid-responsive-type-scale"],
-    relatedTerms: ["whitespace-grouping-density-rhythm", "optical-alignment-vs-geometric", "responsive-breakpoints-content-first", "font-loading-display-swap-fallback"],
+    relatedTerms: ["whitespace-spacing-scale", "optical-alignment-vs-geometric", "responsive-breakpoints-content-first", "font-loading-display-swap-fallback"],
     promptRule: "Constrain prose measure to 50–75 characters, tighten line-height as font size increases, and lock interfaces to 5–7 named type roles.",
     promptAvoid: "full-bleed 120-character prose lines, uniform 1.6 line-height on headings, and ad hoc 1 px size increments.",
     demoConfig: {
@@ -216,7 +216,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "heading left edge looks indented relative to body text"
     ],
     companionTerms: ["visual-hierarchy-squint-test", "typographic-scale-measure-leading"],
-    relatedTerms: ["whitespace-grouping-density-rhythm", "micro-interaction-popover-origin", "design-critique-heuristic-evaluation"],
+    relatedTerms: ["whitespace-spacing-scale", "micro-interaction-popover-origin", "design-critique-heuristic-evaluation"],
     promptRule: "Adjust asymmetric icons, icon-label padding and nested corner radii optically so perceived mass and curvature look balanced.",
     promptAvoid: "relying blindly on bounding-box centering for triangles, uneven icon buttons, or identical radii on concentric containers.",
     demoConfig: {
@@ -320,7 +320,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "gestalt proximity and common region in UI",
       "dashboard feels like a grid of heavy borders"
     ],
-    companionTerms: ["whitespace-grouping-density-rhythm", "visual-hierarchy-squint-test"],
+    companionTerms: ["whitespace-spacing-scale", "visual-hierarchy-squint-test"],
     relatedTerms: ["information-architecture-card-sorting", "progressive-disclosure-complexity", "responsive-breakpoints-content-first"],
     promptRule: "Communicate relationships first through a clear proximity ratio (inner gap << outer gap), and reserve common-region containers for genuinely heterogeneous groups.",
     promptAvoid: "ambiguous equal vertical margins around labels and nested bordered cards on homogeneous lists.",
@@ -374,9 +374,9 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "whitespace-grouping-density-rhythm",
-    term: "Whitespace Grouping & Density Rhythm",
-    aka: ["whitespace", "negative space", "spacing scale", "8pt grid", "information density"],
+    slug: "whitespace-spacing-scale",
+    term: "Whitespace & Spacing Scale",
+    aka: ["whitespace grouping", "negative space", "spacing system", "8pt grid", "information density"],
     domain: "ui-ux-design",
     short: "Use a constrained spacing scale to group content and tune information density intentionally to the user's task.",
     definition: "Whitespace is an active structural element, not leftover empty canvas: consistent spacing tokens establish rhythm while deliberate jumps in scale show where one group ends and the next begins. Rather than chasing a single universal density, strong interfaces calibrate whitespace to user expertise and task frequency — generous editorial breathing room for onboarding and marketing, balanced rhythm for everyday SaaS, and compact scannable rows for high-frequency operational tools. Starting with generous space and tightening deliberately yields cleaner layouts than cramming everything in and trying to rescue it later.",
@@ -411,7 +411,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "everything feels jammed above the fold"
     ],
     companionTerms: ["gestalt-proximity-common-region", "visual-hierarchy-squint-test"],
-    relatedTerms: ["typographic-scale-measure-leading", "semantic-vs-primitive-design-tokens", "responsive-breakpoints-content-first"],
+    relatedTerms: ["typographic-scale-measure-leading", "design-tokens-semantic-theming", "responsive-breakpoints-content-first"],
     promptRule: "Snap layout spacing to a discrete 4/8 px scale, keep outer padding >= inner gaps, and calibrate density to the workflow's scan frequency.",
     promptAvoid: "arbitrary pixel spacing, tighter outer margins than inner gaps, and forcing one density across both onboarding and data tables.",
     demoConfig: {
@@ -500,8 +500,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "perceptually uniform color palette",
       "dark mode color ramp looks unbalanced"
     ],
-    companionTerms: ["wcag-contrast-non-color-cues", "semantic-vs-primitive-design-tokens"],
-    relatedTerms: ["visual-hierarchy-squint-test", "design-tokens-semantic-theming", "high-contrast-forced-colors-mode"],
+    companionTerms: ["wcag-contrast-non-color-cues", "design-tokens-semantic-theming"],
+    relatedTerms: ["visual-hierarchy-squint-test", "high-contrast-forced-colors-mode", "color-harmony-60-30-10-contrast"],
     promptRule: "Generate multi-hue UI color ramps in OKLCH for uniform perceptual lightness, then verify each foreground/background pair for WCAG contrast.",
     promptAvoid: "rotating HSL hue at fixed lightness for status tokens or pushing out-of-gamut chroma without sRGB checks.",
     demoConfig: {
@@ -1957,7 +1957,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "navbar links wrap awkwardly at 1024px"
     ],
     companionTerms: ["css-container-queries-subgrid", "mobile-thumb-zone-ergonomics"],
-    relatedTerms: ["typographic-scale-measure-leading", "whitespace-grouping-density-rhythm", "intrinsic-sizing-min-max-clamp"],
+    relatedTerms: ["typographic-scale-measure-leading", "whitespace-spacing-scale", "intrinsic-sizing-min-max-clamp"],
     promptRule: "Trigger responsive breakpoints where line measure, card widths or navigation actually degrade, and test awkward intermediate widths from 320 px to 1440 px.",
     promptAvoid: "testing only 375 px and 1440 px, chasing device-model pixel widths, or hiding core actions on smaller screens.",
     demoConfig: {
@@ -2120,105 +2120,6 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "semantic-vs-primitive-design-tokens",
-    term: "Semantic vs. Primitive Design Tokens",
-    aka: ["semantic design tokens", "token taxonomy", "three-tier design tokens", "primitive vs alias tokens", "design system tokens"],
-    domain: "ui-ux-design",
-    short: "Separate raw palette primitives from intent-named semantic tokens so themes, dark mode and rebrands change in one place.",
-    definition: "A design token system splits visual values into distinct tiers of abstraction: primitive tokens hold raw scale values (like `blue-600`, `gray-900`, `space-4`), semantic tokens name intent and surface pairing (`bg-surface`, `text-primary`, `border-danger`, `action-primary`), and optional component tokens override only when a specific widget needs localized control. When screens bind directly to primitives like `gray-100` or `blue-500`, flipping to dark mode or high-contrast mode requires hunting down hundreds of raw references and inevitably breaks contrast. Semantic naming creates a shared contract between Figma and code where every role carries clear usage rules.",
-    voiceLineage: {
-      primaryVoice: "Alla Kholmatova · Design Systems",
-      voiceId: "norman-wroblewski-design",
-      traditionNote: "Reflects systematic design-language architecture where shared, purpose-driven vocabulary replaces brittle raw color and spacing constants across design and code."
-    },
-    typicalValues: [
-      "Two mandatory tiers (Primitive → Semantic) cover 90% of teams; add a 3rd Component tier only for genuine multi-brand divergence.",
-      "Semantic names describe role and pairing (`surface-subtle`, `text-on-accent`, `status-warning-fg`), never hue names (`bg-light-blue`).",
-      "Keep the core semantic color set lean (~25–45 tokens) so designers pick the right role without searching a 400-token spreadsheet."
-    ],
-    implementationNotes: [
-      "Ban direct primitive tokens (`blue-600`, `zinc-200`) inside product screens and Figma components; expose only semantic roles to feature teams.",
-      "Pair foreground and background semantic tokens explicitly (`surface-danger-subtle` + `text-danger`) so contrast holds across both light and dark modes.",
-      "Avoid creating a 1:1 semantic alias for every primitive (such as `color-primary-500` wrapping `blue-500`), which adds indirection without intent.",
-      "Audit new token requests before adding them: if an existing semantic role fits, reuse it instead of spawning one-off component overrides."
-    ],
-    antiPatterns: [
-      "Naming semantic tokens after visual appearance (`bg-white`, `text-dark-gray`) that becomes absurd and false in dark mode.",
-      "Creating 500 granular component tokens (`button-secondary-hover-border-left`) before semantic roles even stabilize.",
-      "Letting Figma use raw hex values while code uses semantic tokens, breaking designer-developer handoff on every theme tweak.",
-      "Overloading one semantic token (like `accent-primary`) for links, primary buttons, charts and error highlights simultaneously."
-    ],
-    triggerPhrases: [
-      "dark mode breaks because components use gray-100 directly",
-      "how to structure primitive vs semantic design tokens",
-      "naming convention for design system color tokens",
-      "too many design tokens nobody knows which one to use",
-      "three tier design token architecture",
-      "designer and engineer token names don't match"
-    ],
-    companionTerms: ["design-tokens-semantic-theming", "oklch-perceptual-color-contrast"],
-    relatedTerms: ["component-api-composition-slots", "wcag-contrast-non-color-cues", "whitespace-grouping-density-rhythm"],
-    promptRule: "Bind product UI strictly to intent-named semantic tokens mapped over raw primitives, pairing foreground/background roles for theme-safe contrast.",
-    promptAvoid: "raw primitive hex/scale tokens in screens, appearance-named aliases like bg-white, or premature 500-token component hierarchies.",
-    demoConfig: {
-      archetype: "tree-hierarchy-split",
-      caption: "Tracing how a Dark Mode switch propagates through raw primitive bindings vs. a Primitive → Semantic → Component token hierarchy.",
-      modes: [
-        {
-          id: "primitive-coupled",
-          label: "Primitive-coupled screens",
-          rollup: "none",
-          root: {
-            label: "Dark mode switch (broken bindings)",
-            value: "48 manual overrides",
-            children: [
-              { label: "Card background -> white", value: "Stays blinding #FFFFFF in dark mode", badge: "broken" },
-              { label: "Error text -> red-600", value: "Drops to 2.9:1 contrast on dark surface", badge: "a11y fail" },
-              { label: "Dividers -> gray-200", value: "Harsh bright lines cut across dark canvas", badge: "broken" }
-            ]
-          },
-          reconciliationNote: "Screens referenced raw palette primitives directly, forcing scattered dark: overrides across dozens of files."
-        },
-        {
-          id: "semantic-tiered",
-          label: "Primitive -> Semantic hierarchy",
-          rollup: "none",
-          root: {
-            label: "Semantic contract (single theme swap)",
-            value: "0 screen edits",
-            children: [
-              {
-                label: "surface.elevated",
-                value: "light: neutral-0 | dark: neutral-900",
-                badge: "semantic",
-                children: [
-                  { label: "Card, Popover, Modal", value: "Inherits automatically" }
-                ]
-              },
-              {
-                label: "text.danger (paired w/ surface.elevated)",
-                value: "light: red-700 | dark: red-300",
-                badge: "AA >= 5.2:1",
-                children: [
-                  { label: "Form errors, destructive labels", value: "Contrast guaranteed in both modes" }
-                ]
-              },
-              {
-                label: "border.subtle",
-                value: "light: neutral-200 | dark: neutral-800",
-                badge: "semantic",
-                children: [
-                  { label: "Table rows, card outlines", value: "Calm separation in both modes" }
-                ]
-              }
-            ]
-          },
-          reconciliationNote: "Swapping the semantic mapping layer flips every screen to dark mode with verified contrast and zero component edits."
-        }
-      ]
-    }
-  },
-  {
     slug: "component-api-composition-slots",
     term: "Component API Composition & Slots",
     aka: ["slot-based composition", "compound components", "boolean prop explosion", "component API design", "composable UI primitives"],
@@ -2255,7 +2156,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "compound component pattern for design systems",
       "how to keep flexible components consistent"
     ],
-    companionTerms: ["semantic-vs-primitive-design-tokens", "progressive-disclosure-complexity"],
+    companionTerms: ["design-tokens-semantic-theming", "progressive-disclosure-complexity"],
     relatedTerms: ["css-container-queries-subgrid", "empty-loading-error-partial-states", "design-critique-heuristic-evaluation"],
     promptRule: "Use explicit variant unions for visual modes and composable slots/compound subcomponents for multi-region layouts instead of accumulating boolean flags.",
     promptAvoid: "boolean prop explosion (`showX`, `hasY`), conflicting mutually exclusive booleans, or rigid monoliths that force teams to fork.",

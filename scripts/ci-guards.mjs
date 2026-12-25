@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 
 const root = process.cwd();
 const ORIGIN = 'https://builderlexicon.com';
-// indexGz: raised to 185 KiB as the catalog expands to 25 domains (1,295+ terms across
+// indexGz: raised to 185 KiB as the catalog expands to 25 domains (1,200+ terms across
 // data, AI, software, security, product/design, creative, game dev, finance and quant); packed format 2 keeps per-term
 // gzip cost ~0.10 KiB/term.
 const BUDGET = { indexGz: 185 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
@@ -95,6 +95,7 @@ function check(name, fn) {
   let detail = '';
   try {
     detail = fn((msg) => problems.push(msg)) ?? '';
+    if (detail instanceof Promise) problems.push('async check: its failures would be lost, so await outside and pass the result in');
   } catch (e) {
     problems.push(`threw: ${e instanceof Error ? e.stack : e}`);
   }
@@ -107,17 +108,24 @@ const get = async (path) => handle(new Request(`${ORIGIN}${path}`));
 const gz = (s) => gzipSync(s, { level: 9 }).length;
 const kb = (n) => `${(n / 1024).toFixed(1)} KiB`;
 
-// 1. Slugs: unique, and every frozen v2 slug still live (0 deleted URLs).
-const v2 = JSON.parse(readFileSync(resolve(root, 'scripts/v2-slugs.json'), 'utf8'));
-check('unique slugs + 0 deleted v2 slugs', (fail) => {
+// 1. Slugs: unique, and every address ever published still opens a term: live, or a 301 to the term that absorbed or replaced it.
+const published = JSON.parse(readFileSync(resolve(root, 'scripts/published-slugs.json'), 'utf8'));
+const liveSlugs = new Set(TERMS.map((t) => t.slug));
+const moved = [];
+for (const slug of published.filter((s) => !liveSlugs.has(s))) {
+  const r = await get(`/terms/${slug}`);
+  moved.push({ slug, status: r.status, to: r.headers.get('location')?.replace('/terms/', '') });
+}
+check('unique slugs + 0 dead published slugs', (fail) => {
   const seen = new Set();
   for (const t of TERMS) {
     if (seen.has(t.slug)) fail(`duplicate slug ${t.slug}`);
     seen.add(t.slug);
   }
-  if (v2.length !== 384) fail(`v2 baseline has ${v2.length} slugs (expected 384)`);
-  for (const s of v2) if (!seen.has(s)) fail(`v2 slug deleted: ${s}`);
-  return `${TERMS.length} live, ${v2.length}/${v2.length} v2 slugs intact`;
+  if (published.length < 1302) fail(`scripts/published-slugs.json has ${published.length} slugs (it only grows; expected at least 1302)`);
+  for (const s of liveSlugs) if (!published.includes(s)) fail(`${s} is live but missing from scripts/published-slugs.json, so a later rename could break its address`);
+  for (const { slug, status, to } of moved) if (status !== 301 || !liveSlugs.has(to)) fail(`published slug neither live nor redirected: ${slug} (${status} → ${to})`);
+  return `${TERMS.length} live, ${published.length}/${published.length} published slugs open (${moved.length} redirected)`;
 });
 
 // 2. Demo archetypes: every config validates against the Zod contract and uses one of the 14 archetypes.

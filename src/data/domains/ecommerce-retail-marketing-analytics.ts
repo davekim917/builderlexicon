@@ -671,99 +671,6 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "halo-effect-cannibalization",
-    term: "Promo Halo Effect & Product Cannibalization",
-    aka: ["promo cannibalization", "halo lift", "net promo incrementality", "basket halo", "substitution effect"],
-    domain: "ecommerce-retail-marketing-analytics",
-    short: "A promo steals sales from substitutes and lifts complements; net incrementality nets both against the discount given away.",
-    definition: "Cannibalization is the volume a promoted item takes from substitutes (sister sizes, flavors, the store brand) that would have sold anyway, and halo is the extra volume it drives in complements bought in the same basket or trip. A promotion's true effect is the change in total category margin against a no-promo baseline, which also has to charge the discount given on units that would have sold at full price. Reporting only the promoted SKU's lift over its baseline routinely turns margin-destroying promotions into apparent wins.",
-    voiceLineage: {
-      primaryVoice: "Byron Sharp · Retail Analytics",
-      voiceId: "sharp-binet",
-      traditionNote: "Draws on retail and repeat-buying research showing that promotions mostly shift purchases among existing buyers and substitute products, so their value has to be judged at category and basket level."
-    },
-    typicalValues: [
-      "Promo P&L = Σ over affected SKUs of (actual units × promo-week margin) − Σ (baseline units × regular margin).",
-      "Define substitutes from product attributes or measured cross-price effects, and complements from basket affinity (lift > 1).",
-      "Read a post-promo window of 2–4 weeks for pantry loading, the dip after stockpiling."
-    ],
-    implementationNotes: [
-      "Forecast a no-promo baseline per SKU × store × week from history that excludes promo weeks (or with promo regressors set to zero).",
-      "Tag every SKU in the category as promoted, substitute, complement or unaffected before the promotion runs.",
-      "Compute unit and margin deltas versus baseline by role, then the net margin including the discount on baseline units.",
-      "Extend the window past the promotion to capture pantry loading and compare total category margin, not SKU units."
-    ],
-    antiPatterns: [
-      "Reporting the promoted SKU's unit lift as the promotion's result.",
-      "Ignoring the margin given away on units that would have sold at full price.",
-      "Building the baseline from weeks that include past promotions, inflating it and hiding lift.",
-      "Stopping the read on the last promo day and missing the post-promo dip."
-    ],
-    triggerPhrases: [
-      "did the promotion work",
-      "promo lift",
-      "is the discount stealing from other products",
-      "promotion ROI",
-      "halo from the deal",
-      "net impact of the sale"
-    ],
-    companionTerms: ["exogenous-regressors-arimax", "difference-in-differences"],
-    relatedTerms: ["simpsons-paradox", "fanout-join", "table-grain", "stockout-censored-demand"],
-    promptRule: "Evaluate a promotion on net category margin versus a no-promo baseline, netting cannibalization, halo and the discount on baseline units.",
-    promptAvoid: "promoted-SKU unit lift reported as promotion ROI.",
-    demoConfig: {
-      archetype: "sql-table-diff",
-      caption: "A cola 12-pack promo shows +800 units. Netting the 300 units taken from substitutes and the 120-unit halo still looks good, but charging the discount on the 1,000 baseline units turns it into −$67 of margin.",
-      leftTable: {
-        name: "promo_week_sales",
-        columns: ["sku", "role", "baseline_units", "actual_units", "week_margin", "regular_margin"],
-        rows: [
-          ["Cola 12-pack", "promoted", 1000, 1800, 1.5, 2.5],
-          ["Cola 2-liter", "cannibalized", 600, 420, 1.2, 1.2],
-          ["Store-brand cola 12-pack", "cannibalized", 500, 380, 1.6, 1.6],
-          ["Tortilla chips", "halo", 700, 790, 1.1, 1.1],
-          ["Salsa", "halo", 300, 330, 1.4, 1.4]
-        ]
-      },
-      modes: [
-        {
-          id: "promoted-only",
-          label: "Promoted SKU lift",
-          sqlSnippet: "SELECT sku, actual_units - baseline_units AS lift_units\nFROM promo_week_sales\nWHERE role = 'promoted';",
-          outputColumns: ["sku", "lift_units"],
-          outputRows: [["Cola 12-pack", 800]],
-          status: "error",
-          metricReadout: { label: "Reported promo lift", value: "+800 units", delta: "ignores substitutes, complements and discount" },
-          highlightRows: [0]
-        },
-        {
-          id: "by-role",
-          label: "Net units by role",
-          sqlSnippet: "SELECT role,\n  SUM(actual_units - baseline_units) AS delta_units,\n  SUM((actual_units - baseline_units) * week_margin) AS delta_margin\nFROM promo_week_sales\nGROUP BY role\nORDER BY role;",
-          outputColumns: ["role", "delta_units", "delta_margin"],
-          outputRows: [
-            ["cannibalized", -300, -408],
-            ["halo", 120, 141],
-            ["promoted", 800, 1200]
-          ],
-          status: "warn",
-          metricReadout: { label: "Net incremental units", value: "+620", delta: "−300 cannibalized, +120 halo" },
-          highlightRows: [0]
-        },
-        {
-          id: "net-margin",
-          label: "Net margin vs baseline",
-          sqlSnippet: "SELECT SUM(actual_units * week_margin)\n     - SUM(baseline_units * regular_margin) AS incremental_margin\nFROM promo_week_sales;",
-          outputColumns: ["incremental_margin"],
-          outputRows: [[-67]],
-          status: "ok",
-          metricReadout: { label: "Incremental gross margin", value: "−$67", delta: "discount on 1,000 baseline units costs $1,000" },
-          highlightRows: [0]
-        }
-      ]
-    }
-  },
-  {
     slug: "price-elasticity-of-demand",
     term: "Price Elasticity of Demand",
     aka: ["own-price elasticity", "PED", "demand curve slope", "price responsiveness"],
@@ -831,44 +738,23 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "contribution-margin-unit-econ",
     term: "Contribution Margin (CM1 / CM2 / CM3)",
-    aka: ["CM1", "CM2", "CM3", "contribution margin layers", "order-level unit economics"],
+    aka: ["CM1", "CM2", "CM3", "contribution margin tiers", "contribution margin layers", "order-level unit economics", "cost-to-tier mapping"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Layered order profit: CM1 after product cost, CM2 after fulfillment and payment costs, CM3 after marketing.",
-    definition: "Contribution margin layers peel variable costs off net revenue in the order they scale: CM1 subtracts landed product cost (COGS including inbound freight and duties), CM2 subtracts order-variable operating costs (pick and pack, outbound shipping, packaging, payment fees, returns handling), and CM3 subtracts marketing spent to win and retain the orders. CM3 is the profit an extra order contributes toward fixed costs, so it is the right basis for promotion, shipping-threshold and acquisition decisions. Gross margin alone hides that free shipping, discount-driven baskets and high return rates can push CM2 or CM3 to zero while CM1 still looks healthy.",
+    definition: "Contribution margin tiers peel variable costs off net revenue: CM1 subtracts landed product cost, CM2 subtracts order-variable operating costs, and CM3 subtracts the variable marketing spent to win and retain the orders. CM3 is what an extra order contributes toward fixed costs, so it is the right basis for promotion, shipping-threshold and acquisition decisions. Gross margin alone hides that free shipping, discounts and high return rates can push CM2 or CM3 to zero while CM1 still looks healthy. The tiers help only if every team draws the lines in the same place, so keep them in one governed cost-to-tier mapping.",
     voiceLineage: {
       primaryVoice: "Peter Fader · E-commerce Unit Economics",
       voiceId: "peter-fader",
       traditionNote: "Fits the customer-centric unit-economics tradition, which values orders and customers by the profit they contribute after all variable costs rather than by revenue or gross margin."
     },
-    typicalValues: [
-      "CM1 = net revenue − COGS; CM2 = CM1 − fulfillment, shipping, payment and returns costs; CM3 = CM2 − marketing.",
-      "Compute on net revenue (after discounts and returns), never gross order value.",
-      "Report CM3 per order and per new versus repeat customer; acquisition orders often run negative CM3 that repeat orders must recover."
-    ],
-    implementationNotes: [
-      "Build an order-grain fact with net revenue, landed COGS, allocated fulfillment, shipping label cost, payment fees and expected returns cost.",
-      "Allocate marketing to orders by a documented rule (incremental CAC for new customers, retention spend for repeat) and keep the rule in the metric definition.",
-      "Publish CM1, CM2 and CM3 from one governed model so finance and growth dashboards agree.",
-      "Re-run promotion and free-shipping threshold analyses on CM2 and CM3, not on revenue or CM1."
-    ],
-    antiPatterns: [
-      "Judging a promotion on gross margin while free shipping and higher returns erase CM2.",
-      "Computing margins on gross order value before discounts and returns.",
-      "Allocating fulfillment cost as a flat percent of revenue, hiding expensive small or bulky orders.",
-      "Leaving marketing out entirely and calling CM2 profit per order."
-    ],
-    triggerPhrases: [
-      "are we profitable per order",
-      "unit economics",
-      "does free shipping pay off",
-      "profit after marketing",
-      "which orders lose money",
-      "margin after fulfillment"
-    ],
+    typicalValues: ["CM1 = net revenue − landed COGS (including inbound freight and duties); CM2 = CM1 − pick and pack, packaging, shipping, payment fees and returns costs; CM3 = CM2 − variable marketing (performance media, affiliate commissions)", "Fixed costs (salaries, rent, brand media treated as fixed) sit below CM3, not inside the tiers", "Compute on net revenue (after discounts and returns), never gross order value", "Report each tier per order, as % of net revenue, and for new versus repeat customers; acquisition orders often run negative CM3 that repeat orders must recover"],
+    implementationNotes: ["Build an order-grain fact with net revenue, landed COGS, allocated fulfillment, shipping label cost, payment fees and expected returns cost.", "Assign every cost to a tier in one governed model and document edge cases such as gift wrap and shipping subsidies.", "Allocate shipping and payment fees to order lines on one stated basis, and marketing to orders by a documented rule (incremental CAC for new customers, retention spend for repeat).", "Expose CM1, CM2 and CM3 as separate metrics, retire any generic contribution margin field, and reconcile tier totals to the P&L monthly.", "Run promotion and free-shipping threshold analyses on CM2 and CM3, not on revenue or CM1."],
+    antiPatterns: ["Calling gross margin contribution margin and using it to judge promotions or payback while free shipping and returns erase CM2.", "Computing margins on gross order value before discounts and returns.", "Allocating fulfillment as a flat percent of revenue, which hides expensive small or bulky orders, or shipping per unit for some SKUs and per order for others.", "Subtracting marketing in one dashboard's contribution margin and not in another's.", "Treating CM3 as final profit while fixed costs remain."],
+    triggerPhrases: ["are we profitable per order", "unit economics", "does free shipping pay off", "profit per order after marketing", "which orders lose money", "margin after fulfillment", "CM2 vs CM3", "our margins don't match finance"],
     companionTerms: ["table-grain", "metric-registry"],
     relatedTerms: ["semantic-layer", "fanout-join", "transaction-fact-table", "simpsons-paradox"],
-    promptRule: "Report order profitability as CM1, CM2 and CM3 on net revenue with documented cost allocation rules.",
-    promptAvoid: "gross margin presented as order profit.",
+    promptRule: "Report order profitability as named CM1, CM2 and CM3 on net revenue, from one governed cost-to-tier mapping with documented allocation rules.",
+    promptAvoid: "gross margin presented as order profit, or an unlabeled contribution margin that mixes tiers",
     demoConfig: {
       archetype: "funnel-flow-sankey",
       caption: "Same $1.0M of net revenue in a month. The full-price mix keeps 18% after marketing; a promo-heavy month with free shipping still shows 48% CM1 but only 3% CM3.",
@@ -1875,44 +1761,23 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "view-through-vs-click-through",
     term: "View-Through vs. Click-Through Attribution Windows",
-    aka: ["view-through attribution", "VTA", "click-through window", "post-view conversions", "lookback window"],
+    aka: ["view-through attribution", "VTA", "attribution lookback window", "lookback window sensitivity", "click-through window", "view-through window", "post-view conversions", "1-day vs 7-day click"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Click and view windows decide which later conversions an ad claims; longer windows and view credit sweep in organic buyers.",
-    definition: "Click-through attribution credits conversions that follow an ad click within a lookback window, and view-through attribution also credits conversions by people who only saw (or were served) an impression within a shorter window. Longer windows and view-through credit sweep in conversions that would have happened anyway, especially for retargeting and broad-reach campaigns whose audiences already convert at high base rates. The window is a reporting choice, not a measure of effect, so compare credited conversions with a holdout's incremental conversions before trusting any setting.",
+    definition: "Click-through attribution credits conversions that follow an ad click within a lookback window; view-through attribution also credits people who only saw (or were served) an impression, within a shorter window. Widening a window or adding view credit sweeps in purchases that would have happened anyway, especially for retargeting and broad-reach campaigns, so ROAS rises while orders do not move. The window is a reporting choice, not a measure of effect. Choose it from the channel's realistic consideration lag, hold it constant across comparisons, and judge incrementality with a holdout.",
     voiceLineage: {
       primaryVoice: "Les Binet · Paid Media",
       voiceId: "sharp-binet",
       traditionNote: "Reflects the marketing-effectiveness position that impressions can influence buyers without clicks, held against the measurement caution that served impressions correlate with the propensity to buy anyway."
     },
-    typicalValues: [
-      "A common platform default pairs a 7-day click window with a 1-day view window; some platforms offer 28-day click and 7-day view settings.",
-      "View credit should require a viewable impression (display: 50% of pixels in view for 1 second; video: 2 seconds) and exclude users who also clicked.",
-      "Calibrate each window: holdout-measured incremental conversions ÷ credited conversions gives its correction factor."
-    ],
-    implementationNotes: [
-      "Store impressions and clicks with timestamps, viewability and user keys so windows can be recomputed instead of trusting platform totals.",
-      "Report credited conversions under several click and view windows side by side.",
-      "Run a holdout or ghost-ads test to get incremental conversions and derive the credited-to-incremental ratio for each window.",
-      "Standardize one window per channel family in reporting and document it in the metric definition."
-    ],
-    antiPatterns: [
-      "Comparing channels whose platforms report under different windows.",
-      "Counting view-through conversions from non-viewable or below-the-fold impressions.",
-      "Extending windows until a campaign hits its ROAS target.",
-      "Summing click and view conversions across platforms that each claim the same order."
-    ],
-    triggerPhrases: [
-      "view through conversions",
-      "should we count views",
-      "attribution lookback",
-      "post view credit",
-      "why is display ROAS so high",
-      "click vs view attribution"
-    ],
+    typicalValues: ["A common platform default is 7-day click plus 1-day view; settings run from 1-day click to 28-day click and 7-day view on some platforms", "View credit should require a viewable impression (display: 50% of pixels in view for 1 second; video: 2 seconds) and exclude users who also clicked", "Correction factor per window = holdout-measured incremental conversions ÷ credited conversions", "Size a window from how the conversion gap between a holdout's exposed and control arms builds up by days elapsed, not from all buyers' time to purchase"],
+    implementationNotes: ["Store impressions and clicks with timestamps, viewability and user keys so windows can be recomputed instead of trusting platform totals.", "Report the same campaigns and dates under at least two windows, such as 1-day click and the platform default; treat conversions that appear only in the longer one as unproven.", "Plot cumulative attributed conversions by days since touch to see how much credit arrives late.", "Run a holdout or ghost-ads test and derive the correction factor for each window.", "Fix one window per channel type, document it in the metric definition and label it on every ROAS figure; compare channels on one shared setting."],
+    antiPatterns: ["Comparing channels under different windows, such as 28-day view against 1-day click, or letting each platform's default stand in a cross-channel dashboard.", "Lengthening a window until a campaign hits its ROAS target, or reporting the jump as optimization.", "Counting view-through conversions from non-viewable or below-the-fold impressions.", "Assuming conversions credited late in the window are as incremental as next-day ones.", "Summing click and view conversions across platforms that each claim the same order."],
+    triggerPhrases: ["which attribution window should we use", "view through conversions", "should we count views", "1-day click vs 7-day click", "ROAS jumped after changing attribution settings", "why is display ROAS so high", "retargeting ROAS too good to be true", "attribution lookback"],
     companionTerms: ["funnel-conversion-window", "asof-join"],
-    relatedTerms: ["confounding-backdoor-criterion", "survivorship-bias", "twymans-law", "selection-bias-truncation", "post-purchase-survey-triangulation"],
-    promptRule: "Report conversions under explicit click and view windows and calibrate each window against holdout-measured incremental conversions.",
-    promptAvoid: "long view-through windows treated as ad effect.",
+    relatedTerms: ["confounding-backdoor-criterion", "twymans-law", "selection-bias-truncation", "post-purchase-survey-triangulation", "retargeting-organic-capture-trap"],
+    promptRule: "Fix and label one click and view window per channel type, report results under several windows, and calibrate each against holdout-measured incremental conversions.",
+    promptAvoid: "ROAS gains created by longer windows, and view-through credit treated as ad effect.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
       caption: "500,000 reached users, 10,000 converters, and a holdout showing 1,100 incremental conversions. A 1-day click window credits 900; 28-day click plus 7-day view credits 5,600, over 5× the true effect.",
@@ -2472,7 +2337,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "platform numbers don't match Shopify"
     ],
     companionTerms: ["multi-touch-attribution-mta", "mer-marketing-efficiency-ratio", "incrementality-geo-lift"],
-    relatedTerms: ["view-through-vs-click-through", "attribution-lookback-window-bias", "reconciliation-control-total", "marginal-roas-vs-blended-roas"],
+    relatedTerms: ["view-through-vs-click-through", "reconciliation-control-total", "marginal-roas-vs-blended-roas"],
     promptRule: "Reconcile summed platform-reported conversions to backend orders and allocate on de-duplicated or incremental measures.",
     promptAvoid: "adding self-reported conversions or revenue across ad platforms.",
     demoConfig: {
@@ -2624,7 +2489,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "reverse causality in marketing spend"
     ],
     companionTerms: ["marketing-mix-modeling-mmm", "confounding-backdoor-criterion", "holiday-moving-event-windows"],
-    relatedTerms: ["fourier-terms-multi-seasonality", "bad-control-post-treatment", "instrumental-variables", "mmm-lift-test-prior-calibration", "spurious-time-series-correlation"],
+    relatedTerms: ["fourier-terms-multi-seasonality", "mediator-vs-confounder", "instrumental-variables", "mmm-lift-test-prior-calibration", "spurious-time-series-correlation"],
     promptRule: "Control MMM for seasonality, holidays and a demand proxy, or use experiments, before reading channel ROI.",
     promptAvoid: "regressing sales on spend that was planned around expected demand.",
     demoConfig: {
@@ -2719,69 +2584,6 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "attribution-lookback-window-bias",
-    term: "Click/View Lookback Window Sensitivity",
-    aka: ["attribution lookback", "view-through window", "1-day click window", "attribution setting sensitivity"],
-    domain: "ecommerce-retail-marketing-analytics",
-    short: "Longer click or view windows credit more existing buyers to ads without adding a single order.",
-    definition: "Platforms credit a conversion to an ad when it happens within a lookback window after a click or view, from 1-day click up to multi-week view windows. Widening the window credits more of the purchases customers were going to make anyway, so retargeting and prospecting ROAS rise while orders do not move. Choose each window from the channel's realistic consideration lag, hold it constant across comparisons, and decide incrementality with holdouts, not with whichever window flatters the channel.",
-    voiceLineage: {
-      primaryVoice: "Les Binet · Attribution & MMM",
-      voiceId: "sharp-binet",
-      traditionNote: "Draws on the effectiveness tradition's caution that tracked attribution measures how close ads sit to sales, not causation, so its settings can manufacture apparent returns."
-    },
-    typicalValues: [
-      "Settings run from 1-day click to 7-day click plus 1-day view, with longer view windows in some tools; compare channels on one shared setting.",
-      "Sensitivity check: report ROAS at 1-day click and at the default; conversions that appear only in the longer window are unproven.",
-      "Size a window from the time-to-purchase of a holdout's incremental buyers, not of all buyers."
-    ],
-    implementationNotes: [
-      "Export platform conversions under at least two window settings for the same campaigns and dates.",
-      "Plot cumulative attributed conversions by days since touch to see how much credit arrives late.",
-      "Fix one window per channel type in the reporting layer and label it on every ROAS figure.",
-      "Run a holdout to measure how many window-credited conversions are incremental."
-    ],
-    antiPatterns: [
-      "Switching a campaign to a longer view window and reporting the ROAS jump as optimization.",
-      "Comparing a 28-day-view channel with a 1-day-click channel.",
-      "Assuming conversions credited late in the window are as incremental as next-day ones.",
-      "Letting each platform's default define the window in a cross-channel dashboard."
-    ],
-    triggerPhrases: [
-      "ROAS jumped after changing attribution settings",
-      "1-day click vs 7-day click",
-      "which attribution window should we use",
-      "view-through conversions inflate ROAS",
-      "retargeting ROAS too good to be true"
-    ],
-    companionTerms: ["view-through-vs-click-through", "retargeting-organic-capture-trap", "incrementality-geo-lift"],
-    relatedTerms: ["platform-roas-overcounting-sum", "funnel-conversion-window", "late-arriving-data", "holdout-ghost-ads"],
-    promptRule: "Fix and label one lookback window per channel type, report window sensitivity, and judge incrementality with holdouts.",
-    promptAvoid: "ROAS gains created by lengthening the attribution window.",
-    demoConfig: {
-      archetype: "curve-slider-sim",
-      caption: "Buyers who would purchase anyway, a median 5 days after their last ad touch. A 1-day window credits 5.4% of them to the ad, 7 days 63.2%, 28 days 95.8%: the same orders earn many times the credit.",
-      xLabel: "Lookback window (days since last ad touch)",
-      yLabel: "Exposed buyers credited to ads (%)",
-      xRange: [0, 30],
-      yRange: [0, 100],
-      formulaId: "lateness-cdf",
-      sliders: [
-        { id: "watermark", label: "Lookback window", min: 1, max: 30, step: 1, defaultValue: 7, unit: "days" },
-        { id: "medianLag", label: "Median days from touch to purchase", min: 1, max: 14, step: 1, defaultValue: 5, unit: "days" }
-      ],
-      presets: [
-        { label: "1-day click", values: { watermark: 1 } },
-        { label: "7-day click", values: { watermark: 7 } },
-        { label: "28-day view", values: { watermark: 28 } }
-      ],
-      readouts: [
-        { id: "completeness", label: "Exposed buyers credited", unit: "%" },
-        { id: "droppedPct", label: "Not credited", unit: "%" }
-      ]
-    }
-  },
-  {
     slug: "retargeting-organic-capture-trap",
     term: "Retargeting High-Intent Organic Capture Trap",
     aka: ["retargeting incrementality", "cart abandoner retargeting bias", "remarketing capture", "intent capture"],
@@ -2818,7 +2620,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "should we cut retargeting"
     ],
     companionTerms: ["holdout-ghost-ads", "incrementality-geo-lift", "do-calculus-intervention"],
-    relatedTerms: ["attribution-lookback-window-bias", "paid-search-brand-cannibalization", "selection-bias-truncation", "intention-to-treat-vs-per-protocol"],
+    relatedTerms: ["view-through-vs-click-through", "paid-search-brand-cannibalization", "selection-bias-truncation", "intention-to-treat-vs-per-protocol"],
     promptRule: "Measure retargeting with a randomized holdout of the same audience and allocate on incremental ROAS.",
     promptAvoid: "platform ROAS for audiences already likely to buy.",
     demoConfig: {
@@ -2926,7 +2728,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "brand campaign payback"
     ],
     companionTerms: ["adstock-diminishing-returns", "brand-vs-performance-split", "marketing-mix-modeling-mmm"],
-    relatedTerms: ["share-of-voice-esov", "paid-search-brand-cannibalization", "attribution-lookback-window-bias", "holdback-long-term-validation"],
+    relatedTerms: ["share-of-voice-esov", "paid-search-brand-cannibalization", "view-through-vs-click-through", "holdback-long-term-validation"],
     promptRule: "Measure brand media with channel-specific long adstock and holdouts that cover the carryover horizon, and report carryover-inclusive ROAS.",
     promptAvoid: "judging upper-funnel spend on short click-window ROAS.",
     demoConfig: {
@@ -2954,44 +2756,24 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "promo-baseline-vs-incremental-lift",
-    term: "Promo Decomposition: Baseline, Incremental, Pull-Forward & Halo",
-    aka: ["promo lift decomposition", "promotional baseline", "post-promo dip", "net promo lift"],
+    term: "Promo Decomposition: Baseline, Lift, Pull-Forward, Cannibalization & Halo",
+    aka: ["promo lift decomposition", "net promo lift", "promo cannibalization", "promo halo effect", "promotional baseline", "post-promo dip", "pantry loading", "net promo incrementality"],
     domain: "ecommerce-retail-marketing-analytics",
-    short: "Splitting promo sales into baseline, true lift, pull-forward and halo instead of all-on-sale.",
-    definition: "Sales during a promotion include baseline units that would have sold at full price, incremental units the discount created, units pulled forward from later weeks, and units shifted from sibling products (cannibalization) or added to them (halo). Gross lift is sales above the modeled baseline. Net lift subtracts the post-promo dip and cannibalized sibling sales, then adds halo sales. Promo profit compares actual contribution with expected contribution without the promotion across affected products and weeks.",
+    short: "Split promo sales into baseline, true lift, pull-forward, cannibalization and halo, then judge the promo on net margin.",
+    definition: "Sales during a promotion mix baseline units that would have sold at full price, incremental units the discount created, and units pulled forward from later weeks. The promotion also takes volume from substitutes (cannibalization) and adds volume in complements bought in the same basket or trip (halo). Gross lift is sales above the modeled baseline; net lift subtracts the post-promo dip and cannibalized sales, then adds halo sales. Promo profit compares actual margin with expected no-promo margin across all affected products and weeks, which also charges the discount given on baseline units.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Pricing & Promotions",
       voiceId: "peter-fader",
       traditionNote: "Reflects the customer-centric view that a promotion is worth only the genuinely new purchasing it creates, not the discounts handed to customers who would have bought anyway."
     },
-    typicalValues: [
-      "Baseline: a forecast from non-promo weeks with seasonality, trend and price, never just the prior week.",
-      "Post-promo dip window: measure 2–6 weeks after the event for stockpilable goods.",
-      "Promo profit = Σ (actual contribution − no-promo contribution) across affected SKUs and weeks, including the post-promo window."
-    ],
-    implementationNotes: [
-      "Fit a weekly SKU-store baseline model that excludes promo weeks and includes seasonality, price and distribution.",
-      "Measure the post-promo dip against baseline for the following weeks and subtract it from lift.",
-      "Estimate cannibalization and halo on sibling SKUs and adjacent categories over the same window.",
-      "Report gross lift, net lift and promo profit side by side for every event."
-    ],
-    antiPatterns: [
-      "Calling every unit sold on promotion promo lift.",
-      "Using the week before the promo as baseline when sales already dipped in anticipation.",
-      "Ignoring the post-promo dip, so stockpiling looks like growth.",
-      "Reporting revenue lift without the margin given away on baseline units."
-    ],
-    triggerPhrases: [
-      "did the promotion work",
-      "promo lift analysis",
-      "how much of the sale was incremental",
-      "sales dropped after the promotion",
-      "promo ROI"
-    ],
-    companionTerms: ["halo-effect-cannibalization", "promotional-pantry-loading", "exogenous-regressors-arimax"],
+    typicalValues: ["Promo profit = Σ (actual units × actual margin) − Σ (baseline units × regular margin), across affected SKUs and weeks including the post-promo window", "Baseline: a forecast from non-promo weeks with seasonality, trend and price, never just the prior week", "Post-promo dip window: 2–6 weeks after the event for stockpilable goods", "Example: +800 promoted units, −300 from substitutes and +120 halo still lost $67, because a $1 discount on 1,000 baseline units cost $1,000"],
+    implementationNotes: ["Fit a weekly SKU-store baseline that excludes promo weeks (or sets promo regressors to zero) and includes seasonality, price and distribution.", "Before the promotion, tag every SKU in the category as promoted, substitute, complement or unaffected, using product attributes or cross-price effects for substitutes and basket affinity (lift > 1) for complements.", "Compute unit and margin deltas versus baseline by role over the same window, including adjacent categories where complements sit.", "Measure the post-promo dip against baseline in the following weeks and subtract it from lift.", "Report gross lift, net lift and promo profit side by side for every event."],
+    antiPatterns: ["Calling every unit sold on promotion, or the promoted SKU's lift alone, the promotion's result.", "Using the week before the promo as baseline when sales already dipped in anticipation.", "Building the baseline from weeks that include past promotions, which inflates it and hides lift.", "Stopping the read on the last promo day, so stockpiling looks like growth.", "Reporting revenue lift without the margin given away on baseline units."],
+    triggerPhrases: ["did the promotion work", "promo lift analysis", "how much of the sale was incremental", "sales dropped after the promotion", "is the discount stealing from other products", "halo from the deal", "promo ROI"],
+    companionTerms: ["promotional-pantry-loading", "exogenous-regressors-arimax", "difference-in-differences"],
     relatedTerms: ["markdown-cadence-price-anchoring", "contribution-margin-unit-econ", "sku-cannibalization-cross-effect", "price-elasticity-of-demand"],
-    promptRule: "Decompose promo sales into modeled baseline, incremental, pull-forward and halo or cannibalization, and report promo profit.",
-    promptAvoid: "counting all discounted units as promo lift.",
+    promptRule: "Model a no-promo baseline, net out pull-forward and cannibalization, add halo, charge the discount on baseline units, and report net margin across all affected products and weeks.",
+    promptAvoid: "promoted-SKU unit lift or total units on sale reported as the promotion's result",
     demoConfig: {
       archetype: "funnel-flow-sankey",
       caption: "10,000 units sold on promotion. A last-week comparison reports 7,000 units of lift; against a modeled baseline, minus an 1,800-unit post-promo dip and net cannibalization, true incremental units are 3,400.",
@@ -3056,7 +2838,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "customers trading down",
       "cross elasticity between products"
     ],
-    companionTerms: ["price-elasticity-of-demand", "halo-effect-cannibalization", "dynamic-pricing-demand-censorship"],
+    companionTerms: ["price-elasticity-of-demand", "promo-baseline-vs-incremental-lift", "price-endogeneity-elasticity"],
     relatedTerms: ["sku-cannibalization-cross-effect", "double-jeopardy-law", "sku-rationalization-long-tail", "market-basket-affinity-lift"],
     promptRule: "Price tiers on the own- and cross-elasticity matrix and net volume diverted between tiers against volume lost to the brand.",
     promptAvoid: "single-SKU elasticity that treats all lost units as lost to the brand.",
@@ -3157,7 +2939,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "shipping cost eating margin"
     ],
     companionTerms: ["average-order-value-vs-units", "contribution-margin-unit-econ", "cart-abandonment-checkout-funnel"],
-    relatedTerms: ["mean-vs-median-skewed", "bundle-attach-rate-margin-check", "cm1-cm2-cm3-contribution-tiers", "return-rate-net-demand"],
+    relatedTerms: ["mean-vs-median-skewed", "bundle-attach-rate-margin-check", "return-rate-net-demand"],
     promptRule: "Test free-shipping thresholds on conversion and contribution per session after shipping and returns, not on AOV.",
     promptAvoid: "picking the threshold that maximizes AOV.",
     demoConfig: {
@@ -3211,7 +2993,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "should we bundle these products"
     ],
     companionTerms: ["market-basket-affinity-lift", "contribution-margin-unit-econ", "promo-baseline-vs-incremental-lift"],
-    relatedTerms: ["average-order-value-vs-units", "halo-effect-cannibalization", "free-shipping-threshold-aov-bimodal", "multi-product-cross-sell-lift"],
+    relatedTerms: ["average-order-value-vs-units", "free-shipping-threshold-aov-bimodal", "multi-product-cross-sell-lift"],
     promptRule: "Judge bundles on contribution per randomized visitor versus control, net of discounts and other variable costs.",
     promptAvoid: "gross AOV, contribution per order or bundle unit counts alone as proof a bundle works.",
     demoConfig: {
@@ -3321,12 +3103,12 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "dynamic-pricing-demand-censorship",
-    term: "Price-Test Interference & Historical Price Variance",
-    aka: ["price endogeneity", "observational elasticity bias", "clearance price confounding", "price test leakage"],
+    slug: "price-endogeneity-elasticity",
+    term: "Price Endogeneity in Elasticity Estimates",
+    aka: ["price-test interference", "historical price variance", "observational elasticity bias", "clearance price confounding", "price test leakage"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "History-based elasticity fails when prices rarely moved or only fell in weak-demand weeks.",
-    definition: "Elasticity estimated from historical sales needs price variation unrelated to demand, yet most retail price changes are clearance markdowns timed to weak demand or promotions timed to peaks. Regressing units on price then mixes the price effect with the demand state that triggered the change, and SKUs whose price barely moved give estimates dominated by noise. Credible elasticity comes from randomized or staggered price tests by region, store or time block, from instruments such as cost shocks, or from models that control the demand state, and tests must stop customers from seeing or switching to the other arm's price.",
+    definition: "Elasticity estimated from historical sales needs price variation unrelated to demand, yet most retail price changes are clearance markdowns timed to weak demand or promotions timed to peaks. Price is then endogenous: regressing units on it mixes the price effect with the demand state that triggered the change, and SKUs whose price barely moved give estimates dominated by noise. Credible elasticity comes from randomized or staggered price tests by region, store or time block, from instruments such as cost shocks, or from models that control the demand state, and tests must stop customers from seeing or switching to the other arm's price.",
     voiceLineage: {
       primaryVoice: "Judea Pearl · Pricing & Promotions",
       voiceId: "kohavi-pearl",
@@ -3883,8 +3665,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "free returns profitability",
       "returned items written off"
     ],
-    companionTerms: ["return-rate-net-demand", "cm1-cm2-cm3-contribution-tiers", "return-bracketing-sizing-abuse"],
-    relatedTerms: ["contribution-margin-unit-econ", "gross-to-net-revenue-waterfall", "landed-cost-cogs-allocation", "gmroi-inventory-productivity"],
+    companionTerms: ["return-rate-net-demand", "contribution-margin-unit-econ", "return-bracketing-sizing-abuse"],
+    relatedTerms: ["gross-to-net-revenue-waterfall", "landed-cost-cogs-allocation", "gmroi-inventory-productivity"],
     promptRule: "Cost returns with shipping, handling, refurbishment and the disposition mix, and fold net recovery into SKU margin.",
     promptAvoid: "assuming returned units are fully restocked at no cost.",
     demoConfig: {
@@ -3912,84 +3694,6 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
             { label: "After receiving, inspection and refurbishment", count: 39600, pctOfStart: 66 }
           ],
           headlineMetric: { label: "Net recovery", value: "66.0% of refunded value" }
-        }
-      ]
-    }
-  },
-  {
-    slug: "cm1-cm2-cm3-contribution-tiers",
-    term: "Contribution Margin Tiers (CM1 / CM2 / CM3)",
-    aka: ["contribution tier mixing", "CM tier definitions", "governed contribution tiers", "cost-to-tier mapping"],
-    domain: "ecommerce-retail-marketing-analytics",
-    short: "One governed cost-to-tier map for CM1, CM2 and CM3, so no query mixes contribution tiers.",
-    definition: "CM1, CM2 and CM3 help only if every team draws the tier lines in the same place: CM1 after landed COGS, CM2 after order-variable operating costs (pick-pack, shipping, payment fees, returns processing), CM3 after variable marketing such as performance media and affiliate commissions. In practice dashboards label different subtotals as contribution margin, skip a cost block, or allocate shipping per unit in one model and per order in another, so payback, LTV to CAC and channel decisions quietly disagree. The tiers belong in one governed cost-to-tier mapping in the metric layer, with every query naming the tier it reports and tier totals reconciled to the P&L.",
-    voiceLineage: {
-      primaryVoice: "Peter Fader · Unit Economics & Marketplaces",
-      voiceId: "peter-fader",
-      traditionNote: "Rooted in the customer-centric view that profitability has to be measured after every cost a customer or order causes, not at gross margin."
-    },
-    typicalValues: [
-      "CM1 = net revenue − landed COGS; CM2 = CM1 − fulfillment, shipping, payment fees and returns cost; CM3 = CM2 − variable marketing.",
-      "Report each tier per order and as % of net revenue; CM3 per order feeds payback and LTV to CAC.",
-      "Fixed costs (salaries, rent, brand media treated as fixed) sit below CM3, not inside the tiers."
-    ],
-    implementationNotes: [
-      "Define the cost-to-tier mapping in one governed model and document edge cases (gift wrap, shipping subsidies).",
-      "Allocate order-level costs such as shipping and payment fees to order lines on a stated basis.",
-      "Expose CM1, CM2 and CM3 as separate metrics and retire any generic contribution margin field.",
-      "Reconcile tier totals to the P&L monthly."
-    ],
-    antiPatterns: [
-      "Calling gross margin contribution margin and using it for payback.",
-      "Subtracting marketing in one dashboard's contribution and not in another's.",
-      "Allocating shipping per unit for some SKUs and per order for others.",
-      "Treating CM3 as profit while fixed costs remain."
-    ],
-    triggerPhrases: [
-      "contribution margin definition",
-      "CM2 vs CM3",
-      "unit economics after shipping",
-      "profit per order after marketing",
-      "our margins don't match finance"
-    ],
-    companionTerms: ["contribution-margin-unit-econ", "landed-cost-cogs-allocation", "metric-registry"],
-    relatedTerms: ["first-order-profitability-vs-payback", "gross-to-net-revenue-waterfall", "reverse-logistics-net-recovery", "gross-margin-adjusted-clv", "header-line-allocation-grain"],
-    promptRule: "Report contribution as named CM1, CM2 and CM3 tiers from one governed cost-to-tier mapping.",
-    promptAvoid: "an unlabeled contribution margin that mixes tiers.",
-    demoConfig: {
-      archetype: "funnel-flow-sankey",
-      caption: "One $80 order. Governed tiers give CM1 $44, CM2 $26 and CM3 $12. A growth dashboard that subtracts marketing but skips fulfillment reports $30 of contribution, finance reports $26: three numbers under one label.",
-      modes: [
-        {
-          id: "standard",
-          label: "Standard order",
-          steps: [
-            { label: "Net revenue per order ($)", count: 80, pctOfStart: 100 },
-            { label: "CM1 after landed COGS", count: 44, pctOfStart: 55, dropoffNote: "landed COGS $36" },
-            { label: "CM2 after fulfillment, shipping, payment and returns", count: 26, pctOfStart: 32.5, dropoffNote: "pick-pack $4, shipping $8, payment $2.40, returns $3.60" },
-            { label: "CM3 after variable marketing", count: 12, pctOfStart: 15, dropoffNote: "performance media and affiliates $14" }
-          ],
-          headlineMetric: { label: "CM3 per order", value: "$12.00 (15.0%)" }
-        },
-        {
-          id: "growth-dashboard",
-          label: "Growth dashboard",
-          steps: [
-            { label: "Net revenue per order ($)", count: 80, pctOfStart: 100 },
-            { label: "After landed COGS (CM1)", count: 44, pctOfStart: 55 },
-            { label: "After variable marketing, fulfillment skipped", count: 30, pctOfStart: 37.5, dropoffNote: "$18 of fulfillment, payment and returns never subtracted" }
-          ],
-          headlineMetric: { label: "Reported contribution", value: "$30.00 (matches no tier)" }
-        },
-        {
-          id: "finance-pack",
-          label: "Finance pack",
-          steps: [
-            { label: "Net revenue per order ($)", count: 80, pctOfStart: 100 },
-            { label: "After landed COGS (CM1)", count: 44, pctOfStart: 55 },
-            { label: "After fulfillment, shipping, payment and returns (CM2)", count: 26, pctOfStart: 32.5, dropoffNote: "marketing excluded, so this is CM2 labeled as contribution" }
-          ],
-          headlineMetric: { label: "Reported contribution", value: "$26.00 (CM2)" }
         }
       ]
     }
@@ -4030,8 +3734,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "landed cost per unit",
       "our gross margin is overstated"
     ],
-    companionTerms: ["cm1-cm2-cm3-contribution-tiers", "gmroi-inventory-productivity", "header-line-allocation-grain"],
-    relatedTerms: ["contribution-margin-unit-econ", "bridge-table-weighting-factor", "fx-currency-conversion-grain", "inventory-turnover-vs-dio"],
+    companionTerms: ["contribution-margin-unit-econ", "gmroi-inventory-productivity", "header-line-allocation-grain"],
+    relatedTerms: ["bridge-table-many-to-many", "fx-currency-conversion-grain", "inventory-turnover-vs-dio"],
     promptRule: "Compute COGS at landed cost, allocating freight by cube or weight and duty by customs value, plus shrink.",
     promptAvoid: "gross margin from invoice cost or per-unit freight averages.",
     demoConfig: {
@@ -4114,7 +3818,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "commission revenue"
     ],
     companionTerms: ["gross-to-net-revenue-waterfall", "metric-registry", "marketplace-supply-demand-liquidity"],
-    relatedTerms: ["cm1-cm2-cm3-contribution-tiers", "derived-vs-ratio-metric-order", "channel-mix-shift-aov-illusion", "contribution-margin-unit-econ"],
+    relatedTerms: ["contribution-margin-unit-econ", "avg-of-averages-simpson-sql", "channel-mix-shift-aov-illusion"],
     promptRule: "Report marketplace revenue as GMV × take rate and compute growth, margins and multiples on net revenue.",
     promptAvoid: "GMV presented or valued as company revenue.",
     demoConfig: {
@@ -4180,7 +3884,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "we lose money on the first order",
       "acceptable payback for new customers"
     ],
-    companionTerms: ["ltv-to-cac-ratio-payback", "cm1-cm2-cm3-contribution-tiers", "cac-blended-vs-paid-incremental"],
+    companionTerms: ["ltv-to-cac-ratio-payback", "contribution-margin-unit-econ", "cac-blended-vs-paid-incremental"],
     relatedTerms: ["bg-nbd-buy-til-you-die", "cohort-quality-degradation", "repeat-purchase-rate-interpurchase", "discount-hunter-adverse-selection"],
     promptRule: "Set acquisition limits from first-order CM3 or a cohort payback window on cumulative contribution against fully loaded CAC.",
     promptAvoid: "payback measured on revenue or blended CAC.",
@@ -4245,7 +3949,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "is it mix or rate"
     ],
     companionTerms: ["simpsons-paradox", "average-order-value-vs-units", "avg-of-averages-simpson-sql"],
-    relatedTerms: ["yule-simpson-aggregation-check", "ecological-fallacy", "gmv-vs-net-revenue-take-rate", "cohort-vs-calendar-aggregation"],
+    relatedTerms: ["ecological-fallacy", "gmv-vs-net-revenue-take-rate", "cohort-vs-calendar-aggregation"],
     promptRule: "Decompose blended AOV, margin or conversion changes into rate and mix effects by segment before diagnosing them.",
     promptAvoid: "explaining blended metric moves without a mix decomposition.",
     demoConfig: {

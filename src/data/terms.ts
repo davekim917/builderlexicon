@@ -1,3 +1,4 @@
+import { SLUG_ALIASES } from './slugAliases';
 import type { DomainSlug, LexiconTerm, VoiceId } from './types';
 import { DATA_ENGINEERING_TERMS } from './domains/data-engineering';
 import { DATA_MODELING_ARCHITECTURE_TERMS } from './domains/data-modeling-architecture';
@@ -64,24 +65,6 @@ export const TERMS: readonly LexiconTerm[] = Object.values(TERMS_BY_DOMAIN).flat
 const bySlug = new Map(TERMS.map((t) => [t.slug, t]));
 const indexBySlug = new Map(TERMS.map((t, i) => [t.slug, i]));
 
-/**
- * Alternate slugs accepted anywhere a slug is accepted (API, MCP get_term, /terms/:slug 301).
- * Canonical slugs come from the product spec.
- */
-export const SLUG_ALIASES: Readonly<Record<string, string>> = {
-  'data-leakage-lookahead-bias': 'data-leakage',
-  'lookahead-bias': 'data-leakage',
-  'hybrid-search': 'rag-chunking-hybrid-search',
-  'rag-hybrid-search': 'rag-chunking-hybrid-search',
-  'tool-use-guardrails': 'deterministic-guardrails',
-  'guardrails': 'deterministic-guardrails',
-  'scd2': 'scd-type-2',
-  'cdc': 'change-data-capture',
-  'ndr': 'logo-vs-net-dollar-retention',
-  'mmm': 'adstock-diminishing-returns',
-  'pass-at-k': 'eval-harness',
-};
-
 export function getTerm(slug: string): LexiconTerm | undefined {
   return bySlug.get(slug);
 }
@@ -107,4 +90,5 @@ export function termsByVoice(voiceId: VoiceId): LexiconTerm[] {
   return TERMS.filter((t) => t.voiceLineage.voiceId === voiceId);
 }
 
+export { SLUG_ALIASES };
 export { promptAvoid, promptRule } from '../lib/promptCore';

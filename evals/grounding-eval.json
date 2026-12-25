@@ -353,7 +353,6 @@
           "bucket": "systems",
           "query": "every Kubernetes rolling deploy causes a burst of 502 errors because kube-proxy keeps routing to terminating pods after SIGTERM",
           "expected": [
-            "connection-draining-zero-downtime-deploy",
             "graceful-shutdown-connection-draining"
           ]
         },
@@ -400,7 +399,7 @@
           "bucket": "security",
           "query": "our support agent read an untrusted email containing hidden instructions and called the send_email tool so we need runtime taint tracking between control plane and data plane",
           "expected": [
-            "indirect-prompt-injection-data-control"
+            "prompt-injection-boundaries"
           ]
         },
         {
@@ -410,7 +409,7 @@
           "query": "our dashboard header feels cluttered because three solid buttons compete equally and users miss the primary CTA",
           "expected": [
             "visual-hierarchy-squint-test",
-            "whitespace-grouping-density-rhythm"
+            "whitespace-spacing-scale"
           ]
         },
         {
@@ -523,7 +522,7 @@
           "bucket": "ai-image-video-generation",
           "query": "our diffusion renders produce garbled product label typography with vae artifacts and mushy micro text on curved skincare bottles",
           "expected": [
-            "optical-label-typography-lock",
+            "product-label-compositing",
             "latent-diffusion-vae-artifacts"
           ]
         },
@@ -600,7 +599,7 @@
           "bucket": "motion-visual",
           "query": "when users flick our mobile bottom sheet fast it stops dead and runs a slow 300ms CSS ease instead of carrying their thumb momentum",
           "expected": [
-            "velocity-inheriting-spring-gestures",
+            "interruptible-gesture-transitions",
             "slow-in-slow-out-bezier-curves"
           ]
         },
@@ -895,7 +894,7 @@
           "spec": "Q1 goals: our North Star target is +25% weekly active teams this quarter and the growth squad bonus is tied to hitting it. Tactics include notification campaigns and a free-seat referral promo.",
           "mustBeMissing": [
             "north-star-vs-guardrail-metrics",
-            "counter-metrics-goodhart-guard"
+            "metric-gaming-goodharts-law"
           ],
           "mustFlagAntiPattern": []
         },
@@ -1117,11 +1116,11 @@
           "scenario": "aigen-raw-diffusion-packaging-label",
           "spec": "Skincare bottle campaign spec: generate hero product packaging renders in SDXL and ship raw diffusion-generated packaging text directly on the curved glass bottle after three full-canvas img2img passes.",
           "mustBeMissing": [
-            "optical-label-typography-lock",
+            "product-label-compositing",
             "latent-diffusion-vae-artifacts"
           ],
           "mustFlagAntiPattern": [
-            "optical-label-typography-lock"
+            "product-label-compositing"
           ]
         },
         {
@@ -1420,7 +1419,7 @@
           "kind": "healthy-aigen-packaging-video-social",
           "spec": "Skincare 9:16 Reels commercial AI video and packaging spec: keep refinement in latent space with a single final VAE decode and composite official vector artwork onto the bottle via SIFT+TPS cylindrical mesh warp with extracted specular shading; anchor image-to-video to verified hero stills with first-and-last frame bridging using native spatiotemporal attention and motion-compensated deflicker; frame all subjects and captions inside a verified safe-zone template (bottom margin 420 px, right margin 150 px) and master audio via two-pass loudness normalization to -14 LUFS (True Peak <= -1.0 dBTP) with sidechain-ducked music under dry VO.",
           "mustNotFlagMissing": [
-            "optical-label-typography-lock",
+            "product-label-compositing",
             "latent-diffusion-vae-artifacts",
             "i2v-keyframe-first-last-bridging",
             "temporal-consistency-flicker-suppression",
@@ -1428,7 +1427,7 @@
             "loudness-normalization-ducking-beds"
           ],
           "mustNotFlagAntiPattern": [
-            "optical-label-typography-lock",
+            "product-label-compositing",
             "i2v-keyframe-first-last-bridging",
             "composition-safe-zones-aspect-crops"
           ]
@@ -1605,7 +1604,6 @@
           "query": "our postgres commit succeeded but publishing to Kafka failed leaving db and queue out of sync",
           "expected": [
             "transactional-outbox-relay",
-            "dual-write-inconsistency",
             "outbox-pattern"
           ]
         },
@@ -1665,7 +1663,6 @@
           "bucket": "pm-vertical",
           "query": "the team hit its weekly actives okr by spamming notifications, how do we set goals with a counter metric",
           "expected": [
-            "counter-metrics-goodhart-guard",
             "metric-gaming-goodharts-law"
           ]
         },
@@ -1899,7 +1896,7 @@
           "query": "our design system modal component grew 18 boolean props like showHeader and hideFooter and product teams keep forking it",
           "expected": [
             "component-api-composition-slots",
-            "semantic-vs-primitive-design-tokens"
+            "design-tokens-semantic-theming"
           ]
         },
         {
@@ -2418,11 +2415,11 @@
           "scenario": "be-sqs-infinite-retries",
           "spec": "Fulfillment SQS consumer spec: the worker consumes from an SQS queue and uses infinite retries with no DLQ, processing every delivery directly without storing processed event IDs.",
           "mustBeMissing": [
-            "dead-letter-queue-poison-pill",
+            "dead-letter-queue",
             "idempotent-consumer-inbox-pattern"
           ],
           "mustFlagAntiPattern": [
-            "dead-letter-queue-poison-pill"
+            "dead-letter-queue"
           ]
         },
         {
@@ -2431,7 +2428,7 @@
           "spec": "Kubernetes cluster upgrade spec: run node-pool upgrades across our 6-replica payments deployment without a Pod Disruption Budget and kill pods immediately on SIGTERM.",
           "mustBeMissing": [
             "pod-disruption-budget-autoscaling",
-            "connection-draining-zero-downtime-deploy"
+            "graceful-shutdown-connection-draining"
           ],
           "mustFlagAntiPattern": [
             "pod-disruption-budget-autoscaling"
@@ -2599,11 +2596,11 @@
           "scenario": "ont-unguarded-agent-writeback",
           "spec": "Kinetic ontology write-back spec: allow customer-ops LLM agents to execute ontology write-backs by granting LLM agents raw SQL write access directly to production object tables and bypassing typed Action contracts for write-backs.",
           "mustBeMissing": [
-            "kinetic-ontology-action-writeback",
+            "ontology-action-types-writeback",
             "operational-ontology-objects-actions"
           ],
           "mustFlagAntiPattern": [
-            "kinetic-ontology-action-writeback"
+            "ontology-action-types-writeback"
           ]
         },
         {
@@ -2611,11 +2608,11 @@
           "scenario": "mv-gesture-block-and-remotion-timers",
           "spec": "Mobile bottom sheet and Remotion promo video spec: use fixed-duration CSS easing on swipe release while blocking pointer input until the animation finishes; in our Remotion video render pipeline, use Math.random inside frame render and wall-clock timers for video export.",
           "mustBeMissing": [
-            "velocity-inheriting-spring-gestures",
+            "interruptible-gesture-transitions",
             "procedural-programmatic-motion"
           ],
           "mustFlagAntiPattern": [
-            "velocity-inheriting-spring-gestures",
+            "interruptible-gesture-transitions",
             "procedural-programmatic-motion"
           ]
         },
@@ -2652,7 +2649,7 @@
           "spec": "US regional expansion map and monthly bar chart spec: build a raw-count choropleth that shades US states by raw total orders on a Mercator thematic choropleth, alongside a monthly bar chart that plots the partial current month without checking bin width sensitivity.",
           "mustBeMissing": [
             "choropleth-area-bias-cartograms",
-            "aggregation-honesty-binning-maup"
+            "aggregation-bias-binning-maup"
           ],
           "mustFlagAntiPattern": [
             "choropleth-area-bias-cartograms"
@@ -2785,13 +2782,13 @@
             "oauth2-pkce-token-rotation",
             "double-entry-ledger-immutability",
             "audit-log-tamper-evident-trail",
-            "dead-letter-queue-poison-pill",
+            "dead-letter-queue",
             "idempotent-consumer-inbox-pattern"
           ],
           "mustNotFlagAntiPattern": [
             "jwt-validation-revocation-pitfalls",
             "double-entry-ledger-immutability",
-            "dead-letter-queue-poison-pill"
+            "dead-letter-queue"
           ]
         },
         {
@@ -2800,7 +2797,7 @@
           "spec": "Operations spec: protect cluster upgrades with a Pod Disruption Budget (maxUnavailable: 1), topologySpreadConstraints across AZs, a 15 s PreStop sleep before draining, and HPA scale-down stabilization. Validate RPO/RTO via automated backup restore verification on cross-account immutable backups and quarterly failover drills. Use tail-based sampling with trace_id consistent hashing to keep 100% of errors and slow traces.",
           "mustNotFlagMissing": [
             "pod-disruption-budget-autoscaling",
-            "connection-draining-zero-downtime-deploy",
+            "graceful-shutdown-connection-draining",
             "disaster-recovery-rpo-rto-game-days",
             "tail-based-vs-head-based-sampling"
           ],
@@ -2895,13 +2892,13 @@
             "reification-hypergraphs-n-ary-relations",
             "graph-traversal-supernodes-hop-explosion",
             "lpg-vs-rdf-triple-stores",
-            "kinetic-ontology-action-writeback",
+            "ontology-action-types-writeback",
             "operational-ontology-objects-actions"
           ],
           "mustNotFlagAntiPattern": [
             "bitemporal-knowledge-graphs",
             "graph-traversal-supernodes-hop-explosion",
-            "kinetic-ontology-action-writeback"
+            "ontology-action-types-writeback"
           ]
         },
         {
@@ -2909,7 +2906,7 @@
           "kind": "healthy-mv-gestures-remotion-and-print",
           "spec": "Mobile bottom sheet, Remotion video, and print handoff spec: inherit release velocity into an interruptible spring that stays re-grabbable mid-flight and use FLIP technique over transforms for shared-element card transitions; compute Remotion frames as a pure function of frame with a seeded PRNG, delayRender font gates, and explicit 60 fps seconds * fps timing; for the offset print brochure, soft-proof under the CMYK ICC profile with 100% K small body text, vector logos in PDF/X-4, 300 effective DPI photos, 3 mm bleed, and 5 mm safety margins.",
           "mustNotFlagMissing": [
-            "velocity-inheriting-spring-gestures",
+            "interruptible-gesture-transitions",
             "shared-element-flip-transitions",
             "procedural-programmatic-motion",
             "timing-spacing-frame-rate-cadence",
@@ -2917,7 +2914,7 @@
             "vector-vs-raster-bleed-trim"
           ],
           "mustNotFlagAntiPattern": [
-            "velocity-inheriting-spring-gestures",
+            "interruptible-gesture-transitions",
             "procedural-programmatic-motion",
             "vector-vs-raster-bleed-trim"
           ]
@@ -2930,7 +2927,7 @@
             "distribution-plots-bimodality",
             "uncertainty-error-visualization",
             "choropleth-area-bias-cartograms",
-            "aggregation-honesty-binning-maup"
+            "aggregation-bias-binning-maup"
           ],
           "mustNotFlagAntiPattern": [
             "uncertainty-error-visualization",
@@ -3308,7 +3305,7 @@
           "query": "form labels sit halfway between inputs with equal vertical margins so users cannot tell which label belongs to which box",
           "expected": [
             "gestalt-proximity-common-region",
-            "whitespace-grouping-density-rhythm"
+            "whitespace-spacing-scale"
           ]
         },
         {
@@ -3508,7 +3505,7 @@
           "query": "our conference poster and keynote slide charts look like gray soup from 10 feet away with 3D bars, heavy gridlines, and tiny legends",
           "expected": [
             "poster-packaging-distance-hierarchy",
-            "data-ink-editorial-infographics"
+            "data-ink-ratio-chartjunk"
           ]
         },
         {
@@ -3856,12 +3853,12 @@
           "scenario": "ux-primitive-tokens-and-dark-patterns",
           "spec": "Dark mode design system and cancellation flow spec: hardcode raw gray-100 and blue-500 directly in components while rotating HSL hue at a fixed 50% lightness; on the cancellation modal, hide the Reject All option, require phone-only cancellation, and add a pre-checked marketing checkbox with confirmshaming copy.",
           "mustBeMissing": [
-            "semantic-vs-primitive-design-tokens",
+            "design-tokens-semantic-theming",
             "oklch-perceptual-color-contrast",
             "dark-patterns-deceptive-ux"
           ],
           "mustFlagAntiPattern": [
-            "semantic-vs-primitive-design-tokens",
+            "design-tokens-semantic-theming",
             "dark-patterns-deceptive-ux"
           ]
         },
@@ -3958,11 +3955,11 @@
           "spec": "Ontology platform spec: ingest unvalidated RDF triples straight into production without a validation gate, and let operational agents mutate customer records by bypassing typed Action contracts for write-backs.",
           "mustBeMissing": [
             "owl-rdf-triples-shacl-shapes",
-            "kinetic-ontology-action-writeback"
+            "ontology-action-types-writeback"
           ],
           "mustFlagAntiPattern": [
             "owl-rdf-triples-shacl-shapes",
-            "kinetic-ontology-action-writeback"
+            "ontology-action-types-writeback"
           ]
         },
         {
@@ -4170,13 +4167,13 @@
           "mustNotFlagMissing": [
             "fitts-law-target-ergonomics",
             "mobile-thumb-zone-ergonomics",
-            "semantic-vs-primitive-design-tokens",
+            "design-tokens-semantic-theming",
             "oklch-perceptual-color-contrast",
             "dark-patterns-deceptive-ux"
           ],
           "mustNotFlagAntiPattern": [
             "fitts-law-target-ergonomics",
-            "semantic-vs-primitive-design-tokens",
+            "design-tokens-semantic-theming",
             "dark-patterns-deceptive-ux"
           ]
         },

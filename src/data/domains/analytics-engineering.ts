@@ -1394,44 +1394,23 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "blue-green-wap-deploy",
     term: "Write-Audit-Publish (WAP) & Blue-Green Deploys",
-    aka: ["WAP pattern", "blue-green deployment", "schema swap deploy", "audit before publish"],
+    aka: ["WAP pattern", "blue-green deployment", "atomic staging-table swap", "table swap", "write-then-swap", "SWAP WITH", "schema swap deploy", "audit before publish"],
     domain: "analytics-engineering",
-    short: "Build into a hidden copy, run tests there, and atomically swap it live only if every audit passes.",
-    definition: "Write-audit-publish builds new data somewhere consumers cannot see it, runs the tests against that copy, and only then publishes it with an atomic switch. Blue-green deploys apply the same idea to a whole schema: build the inactive schema, test it, then swap names so every consumer moves to the new version at once. If the audit fails, consumers keep reading the last good build, which is stale but correct, instead of reading data that tests later flag.",
+    short: "Build into a hidden table or schema, test it there, and swap it live atomically only if every audit passes.",
+    definition: "Write-audit-publish builds new data where consumers cannot see it, tests that copy, and only then publishes it with one atomic switch. The unit can be a single table (load a staging table, then swap it with production) or a whole schema (blue-green: build the inactive schema, then swap names). Truncating and reloading in place instead leaves a window, sometimes minutes or hours long, in which dashboards and jobs read an empty or partial table. If the audit fails, consumers keep reading the last good build, which is stale but correct.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "The pattern carries blue-green release practice from application deployment into analytics, treating a data build like a release candidate that must pass checks before traffic is switched to it."
     },
-    typicalValues: [
-      "Publish step is a metadata operation (schema or table swap, branch fast-forward), not a data copy",
-      "Audit covers key tests, row-count and reconciliation checks against the current live version",
-      "Keep the previous live version one swap away for instant rollback"
-    ],
-    implementationNotes: [
-      "Point the build target at an inactive schema (for example `analytics_blue`) and run `dbt build` there, tests included.",
-      "On success, publish with `ALTER SCHEMA analytics_blue SWAP WITH analytics` on Snowflake, or a branch fast-forward on Iceberg with WAP enabled.",
-      "Gate the swap step in the orchestrator on the build's exit code and on reconciliation checks against the live schema.",
-      "Make sure grants and views in the swapped schema do not hardcode the old schema name.",
-      "Alert on audit failure with the failing test names so the stale-but-correct state is visible, not silent."
-    ],
-    antiPatterns: [
-      "Running `dbt run` into production and `dbt test` afterwards, so bad data is live before tests fail.",
-      "Publishing by copying tables with CREATE TABLE AS, which is neither atomic nor cheap.",
-      "Swapping schemas while downstream views reference fully qualified names of the inactive schema.",
-      "Auditing only that models built, without row-level tests or reconciliation against the live version."
-    ],
-    triggerPhrases: [
-      "bad data reached the dashboard before tests failed",
-      "how to test data before it goes live",
-      "atomic swap of dbt production schema",
-      "roll back a bad dbt deploy",
-      "stop consumers seeing a half-built run"
-    ],
+    typicalValues: ["Publish is a metadata operation, not a data copy: a Snowflake table or schema `SWAP WITH`, Postgres renames inside one transaction, a view repoint, or an Iceberg branch fast-forward", "Audit covers key uniqueness, not-null, freshness, row count within a set tolerance of the previous load, and reconciliation against the live version", "Keep the previous version one swap away for a cycle, for instant rollback"],
+    implementationNotes: ["For a schema, point the build at an inactive one (for example `analytics_blue`) and run `dbt build` there, tests included; for one table, load `<table>_stg` with the same schema as production.", "Publish with `ALTER SCHEMA analytics_blue SWAP WITH analytics` or `ALTER TABLE fct_orders_stg SWAP WITH fct_orders` on Snowflake.", "Gate the swap in the orchestrator on the build's exit code and the reconciliation checks; on failure, leave production untouched and alert with the failing test names.", "Re-apply grants where needed: some swap and rename mechanisms do not carry privileges, and BI service accounts then get permission errors.", "Make sure views and grants in the swapped schema do not hardcode the old schema name."],
+    antiPatterns: ["Running `dbt run` into production and `dbt test` afterwards, so bad data is live before tests fail.", "Running `TRUNCATE fct_orders; INSERT INTO fct_orders SELECT ...` in place while people are querying the table.", "Publishing in several steps: copying tables one by one with CREATE TABLE AS, or dropping production and renaming staging outside a transaction.", "Swapping after checking only that the build finished, so an empty extract replaces a complete table.", "Swapping schemas while downstream views reference fully qualified names of the inactive schema."],
+    triggerPhrases: ["bad data reached the dashboard before tests failed", "how to test data before it goes live", "dashboard showed an empty table during reload", "full refresh without downtime", "atomic swap of dbt production schema", "swap tables in snowflake", "truncate and reload causes gaps", "roll back a bad dbt deploy"],
     companionTerms: ["unique-not-null-tests", "time-travel-snapshots", "slim-ci-state-defer"],
     relatedTerms: ["idempotency", "data-diff-pr-validation", "freshness-sla", "acid-table-formats"],
-    promptRule: "Build into an inactive schema or branch, run all tests and reconciliations there, then publish with an atomic swap only on success.",
-    promptAvoid: "building in place in production and testing after consumers can already see the data.",
+    promptRule: "Build into a staging table, inactive schema or branch, run all tests and reconciliations there, then publish with an atomic swap only if they pass.",
+    promptAvoid: "truncate-and-reload or building in place in production, testing after consumers can see the data, and unvalidated swaps.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "A source re-sends a batch of orders: building in place exposes the duplicates before tests run, while write-audit-publish keeps them in the blue schema until the audit decides.",
@@ -1673,40 +1652,19 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "dbt-mesh-public-models",
     term: "Public vs. Private Model Access (dbt Mesh)",
-    aka: ["dbt mesh", "model access modifiers", "cross-project ref", "model groups"],
+    aka: ["dbt mesh", "model access modifiers", "private / protected / public models", "cross-project ref", "dbt groups", "access: private", "public model interface"],
     domain: "analytics-engineering",
     short: "Mark which models other teams may ref (public) and which are internal (private), so refactors stay local.",
-    definition: "Model access splits a project's models into an interface and its internals: private models can be referenced only inside their group, protected models (the default) only inside the project, and public models from any group or project. Cross-project references such as `ref('finance', 'fct_revenue')` only resolve to public models, and dbt raises a parsing error for refs that cross an access boundary. Paired with contracts and versions on the public models, a team can refactor its internals freely without breaking consumers.",
+    definition: "Model access splits a project's models into an interface and its internals: private models can be referenced only inside their group, protected models (the default) only inside the same project or package, and public models from any group or project. dbt enforces this at parse time, so a ref that crosses a boundary fails before anything runs. Cross-project references such as `ref('finance', 'fct_revenue')` resolve only to public models. With contracts and versions on those public models, a team can refactor its internals freely without breaking consumers.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Access modifiers bring encapsulation from object-oriented software to analytics DAGs, giving each domain team a small published surface and freedom to change everything behind it."
     },
-    typicalValues: [
-      "Public surface kept small: contracted, versioned marts that other teams genuinely need",
-      "New intermediate models default to `access: private` with an owning `group`",
-      "Every public model has an owner, a contract and tests on its key"
-    ],
-    implementationNotes: [
-      "Define `groups:` with an owner, then set `config: {group: finance, access: private}` on internal models (access and group moved under `config` in v1.10).",
-      "Mark the interface model `config: {access: public, contract: {enforced: true}}` and version it when it must change incompatibly.",
-      "In the consuming project, declare the producer in `dependencies.yml` (dbt platform project dependencies) and use `{{ ref('finance', 'fct_revenue') }}`.",
-      "For installed packages, set `restrict-access: true` so only public models can be referenced from outside.",
-      "Remember ephemeral models cannot be public, and access controls `ref()` only, not warehouse grants."
-    ],
-    antiPatterns: [
-      "Leaving every model protected in a shared project, so other teams quietly depend on intermediate models.",
-      "Marking dozens of models public to unblock one consumer instead of designing one stable interface model.",
-      "Assuming `access: public` grants SELECT in the warehouse; grants are configured separately.",
-      "Changing columns on a public model without a contract or a new version."
-    ],
-    triggerPhrases: [
-      "another team depends on our internal dbt models",
-      "how to split a large dbt project across teams",
-      "reference a model from another dbt project",
-      "refactor broke a downstream team's model",
-      "make a dbt model private"
-    ],
+    typicalValues: ["Public surface kept small: contracted, versioned marts that other teams genuinely need", "Staging and intermediate models: `access: private` with an owning `group`", "The default is protected; set access explicitly per folder in `dbt_project.yml`", "Every public model has an owner, a contract and tests on its key"],
+    implementationNotes: ["Define `groups:` with an owner, assign every model to one, then set `config: {group: finance, access: private}` on internal models (access and group moved under `config` in v1.10).", "Mark the interface model `config: {access: public, contract: {enforced: true}}` and version it when it must change incompatibly. Ephemeral models cannot be public.", "In the consuming project, declare the producer in `dependencies.yml` (dbt platform project dependencies) and use `{{ ref('finance', 'fct_revenue') }}`.", "For installed packages, set `restrict-access: true` so only public models can be referenced from outside.", "Expose only public models to AI agents and semantic layers, even when an intermediate model has the columns they want."],
+    antiPatterns: ["Leaving every model protected in a shared project, so other teams quietly depend on `int_` models and block refactors.", "Marking dozens of models public to unblock one consumer instead of designing one stable interface model.", "Assuming `access: public` grants SELECT in the warehouse; access controls `ref()` only, and grants are configured separately.", "Making a model public without an enforced contract, or changing its columns without a new version.", "Duplicating a private model in another group instead of requesting a public interface."],
+    triggerPhrases: ["another team depends on our internal dbt models", "can't refactor because downstream uses it", "how to split a large dbt project across teams", "reference a model from another dbt project", "refactor broke a downstream team's model", "make a dbt model private", "private vs public model", "prevent refs to internal models"],
     companionTerms: ["model-contracts-enforced", "data-mesh-domain-ownership", "staging-intermediate-marts"],
     relatedTerms: ["data-contract", "dbt-dag-ref-lineage", "exposure-downstream-tracking", "semantic-layer"],
     promptRule: "Expose a small set of contracted, versioned public models per team and keep everything else private to its group.",
@@ -2186,46 +2144,23 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "qualify-deduplication",
     term: "Deterministic Deduplication (ROW_NUMBER / QUALIFY)",
-    aka: ["ROW_NUMBER dedup", "QUALIFY clause", "latest record per key", "dedupe CDC rows", "row number dedup"],
+    aka: ["ROW_NUMBER dedup", "QUALIFY clause", "Postgres DISTINCT ON", "dedup tie-breaking", "nondeterministic ROW_NUMBER", "flapping dedup results", "latest record per key", "dedupe CDC rows"],
     domain: "analytics-engineering",
-    short: "Keep one row per key with ROW_NUMBER over a fully ordered window, filtered with QUALIFY or a CTE.",
-    definition: "Deduplication picks exactly one surviving row per business key, usually the latest version, by numbering the rows within each key and keeping row 1. It is deterministic only when the ORDER BY inside the window fully orders each key's rows, so ties on the main timestamp are broken by a load timestamp, log sequence or other unique column. QUALIFY filters on the window result in one statement on Snowflake, BigQuery, Databricks and DuckDB; elsewhere the same logic sits in a CTE filtered on the row number.",
+    short: "Keep one row per key with ROW_NUMBER, ending the window's ORDER BY with a unique tiebreaker so reruns match.",
+    definition: "Deduplication picks exactly one surviving row per business key, usually the latest version, by numbering the rows within each key and keeping row 1. It is deterministic only when the window's ORDER BY fully orders each key's rows. If two rows tie on every sort key, the engine may return either one, so an identical query can keep a different row on each run and break incremental diffs and snapshots. QUALIFY filters on the window result in one statement on Snowflake, BigQuery, Databricks and DuckDB; elsewhere use a CTE filtered on the row number, or DISTINCT ON in Postgres.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering treats deduplication as a declared grain rule enforced once in the staging layer, so every downstream model inherits one row per key instead of re-solving duplicates with ad hoc DISTINCT."
     },
-    typicalValues: [
-      "One `ROW_NUMBER() ... = 1` dedup per source, done once in staging",
-      "Window ORDER BY ends with a unique tiebreaker such as `_loaded_at`, a CDC log sequence number or a file row offset",
-      "Every dedup followed by a `unique` test on the key it claims to enforce"
-    ],
-    implementationNotes: [
-      "`SELECT * FROM {{ source('crm', 'customers') }} QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC, _loaded_at DESC) = 1`.",
-      "On engines without QUALIFY, compute `ROW_NUMBER() OVER (...) AS rn` in a CTE and filter `WHERE rn = 1` outside it.",
-      "Use ROW_NUMBER, not RANK or DENSE_RANK, which return several rows per key when the ORDER BY ties.",
-      "Pick the tiebreaker from the source's real ordering guarantee (CDC LSN, Kafka offset, ingestion timestamp), not from an arbitrary column.",
-      "Add a `unique` test on the partition key and compare the model's row count with `COUNT(DISTINCT customer_id)` in the source."
-    ],
-    antiPatterns: [
-      "Using `SELECT DISTINCT *` to dedupe, which keeps every version because metadata columns like `_loaded_at` differ.",
-      "Ordering only by `updated_at DESC`, so tied versions are picked arbitrarily and the surviving row changes between runs.",
-      "Filtering on `RANK() = 1`, which keeps both rows when the timestamps tie.",
-      "Ordering ascending by mistake and keeping the oldest version of every key.",
-      "Re-deduplicating in every mart instead of once in staging."
-    ],
-    triggerPhrases: [
-      "duplicate rows from cdc source",
-      "keep latest record per customer",
-      "dedup gives different results each run",
-      "select distinct not removing duplicates",
-      "how to use qualify row_number",
-      "unique test failing on staging model"
-    ],
+    typicalValues: ["One `ROW_NUMBER() ... = 1` dedup per source, done once in staging and not repeated in every mart", "`ORDER BY updated_at DESC, _loaded_at DESC, source_row_id DESC`: the final key must be unique within the partition", "Run the dedup twice and diff the outputs; any changed row signals an incomplete ordering"],
+    implementationNotes: ["`SELECT * FROM {{ source('crm', 'customers') }} QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC, _loaded_at DESC) = 1`; add a row id as the last key if `_loaded_at` can tie.", "Without QUALIFY, compute `ROW_NUMBER() OVER (...) AS rn` in a CTE and filter `WHERE rn = 1` outside it.", "Postgres `DISTINCT ON` keeps the first row per key: start ORDER BY with the DISTINCT ON keys and finish with the same unique tiebreaker.", "Pick the tiebreaker from the source's real ordering guarantee (CDC log sequence number, Kafka offset, file row number, ingestion timestamp), and treat timestamps truncated to seconds as tie-prone.", "On the deduplicated model, add a `unique` test on the key and compare its row count with `COUNT(DISTINCT customer_id)` in the source. In the source, test that key plus ordering columns are unique (`dbt_utils.unique_combination_of_columns`)."],
+    antiPatterns: ["Using `SELECT DISTINCT *` to dedupe, which keeps every version because metadata columns like `_loaded_at` differ.", "Ordering only by `updated_at DESC` when bulk updates stamp many rows with the same second, then debugging the flapping SCD2 snapshot downstream.", "Filtering on `RANK() = 1` or `DENSE_RANK() = 1`, which keeps several rows per key when the ORDER BY ties.", "Using ANY_VALUE or MAX on several columns independently, which can stitch together values from different source rows.", "Leaving out the window's ORDER BY, writing `ORDER BY 1`, or sorting ascending and keeping the oldest version of every key."],
+    triggerPhrases: ["duplicate rows from cdc source", "keep latest record per customer", "dedup gives different results each run", "select distinct not removing duplicates", "how to use qualify row_number", "distinct on postgres", "row_number tie", "snapshot keeps changing"],
     companionTerms: ["unique-not-null-tests", "staging-intermediate-marts", "window-function-framing"],
-    relatedTerms: ["change-data-capture", "upsert-merge-semantics", "surrogate-key-hashing", "exactly-once-semantics", "distinct-on-vs-row-number"],
-    promptRule: "Deduplicate once in staging with ROW_NUMBER() OVER (PARTITION BY key ORDER BY version DESC, unique tiebreaker DESC) = 1 and assert the key with a unique test.",
-    promptAvoid: "SELECT DISTINCT, RANK-based filters or window orders that can tie.",
+    relatedTerms: ["change-data-capture", "upsert-merge-semantics", "surrogate-key-hashing", "exactly-once-semantics", "dbt-snapshot-check-vs-timestamp"],
+    promptRule: "Deduplicate once in staging with ROW_NUMBER() OVER (PARTITION BY key ORDER BY version DESC, unique tiebreaker DESC) = 1, and assert the key with a unique test.",
+    promptAvoid: "SELECT DISTINCT, RANK filters, or windows ordered only by a tie-prone timestamp",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "C-2 has two versions with the same updated_at: DISTINCT keeps all five rows, ordering by updated_at alone picks C-2's status arbitrarily, and a _loaded_at tiebreaker returns one stable row per customer.",
@@ -2615,106 +2550,6 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "idempotent-snapshot-capture",
-    term: "Timestamp vs. Check-Column Snapshots",
-    aka: ["dbt snapshot strategy", "timestamp strategy", "check_cols strategy", "dbt SCD2 snapshots"],
-    domain: "analytics-engineering",
-    short: "dbt snapshots detect change via a trusted updated_at (timestamp) or by comparing tracked columns (check).",
-    definition: "A dbt snapshot writes a new row version whenever it detects that a source row changed, and its strategy decides how change is detected. The timestamp strategy trusts the source's updated_at, so it misses edits that do not bump that column and records no-op versions when the column moves without a real change. The check strategy compares the listed columns against the current snapshot row, which catches silent edits but stamps versions with the run time unless an updated_at column is also configured. Either way a snapshot sees only the state at each run, so several changes between runs collapse into one version.",
-    voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
-      voiceId: "tristan-handy-dbt",
-      traditionNote: "Snapshots carry the slowly changing dimension tradition into analytics engineering as a repeatable job, where the change-detection rule is configuration that must match how far the source's timestamps can be trusted."
-    },
-    typicalValues: [
-      "Timestamp strategy only when the source reliably bumps `updated_at` on every change to the tracked columns",
-      "Check strategy with an explicit `check_cols` list (not `all`) when timestamps are missing or untrustworthy",
-      "Snapshot at least as often as the fastest change you need to see; intermediate changes between runs are not captured"
-    ],
-    implementationNotes: [
-      "Timestamp: `config: {unique_key: customer_id, strategy: timestamp, updated_at: updated_at}` on the snapshot.",
-      "Check: `config: {unique_key: customer_id, strategy: check, check_cols: ['tier', 'status']}`, optionally with `updated_at` so versions carry the source change time when it is present.",
-      "Before choosing timestamp, diff two source extracts and confirm every change to a tracked column also changed `updated_at`; bulk fixes and backfills often skip it.",
-      "Snapshot raw sources, not transformed models, so downstream logic changes never rewrite history.",
-      "Test that each key has at most one row where `dbt_valid_to IS NULL`."
-    ],
-    antiPatterns: [
-      "Using the timestamp strategy on a source whose bulk-update scripts change values without touching `updated_at`.",
-      "Using `check_cols: all` on a wide table, so audit columns like `last_login_at` create a version on every run.",
-      "Snapshotting a mart with business logic, so a code change rewrites what history appears to say.",
-      "Treating `dbt_valid_from` from a check snapshot as the true change time when it is the run time.",
-      "Running snapshots weekly and expecting every intermediate status change to appear."
-    ],
-    triggerPhrases: [
-      "dbt snapshot missing changes",
-      "snapshot creating duplicate versions",
-      "timestamp or check snapshot strategy",
-      "updated_at not reliable for snapshots",
-      "track history of customer tier",
-      "dbt_valid_from has the wrong time"
-    ],
-    companionTerms: ["scd-type-2", "unique-not-null-tests"],
-    relatedTerms: ["change-data-capture", "time-travel-snapshots", "bi-temporal-modeling", "idempotency"],
-    promptRule: "Choose the snapshot strategy from evidence: timestamp only if updated_at moves on every tracked change, otherwise check with an explicit check_cols list.",
-    promptAvoid: "timestamp snapshots on sources with silent bulk edits or check_cols: all on wide tables.",
-    demoConfig: {
-      archetype: "sql-table-diff",
-      caption: "Between runs C-1 changes normally, C-2's tier is bulk-edited without bumping updated_at, and C-3 only bumps updated_at; the output is each strategy's snapshot table after run 2.",
-      leftTable: {
-        name: "customers at run 2 (2026-06-02 02:00)",
-        columns: ["customer_id", "tier", "updated_at"],
-        rows: [
-          ["C-1", "platinum", "2026-06-01 14:00"],
-          ["C-2", "gold", "2026-05-22 11:00"],
-          ["C-3", "bronze", "2026-06-01 16:00"]
-        ]
-      },
-      rightTable: {
-        name: "customers at run 1 (2026-06-01 02:00)",
-        columns: ["customer_id", "tier", "updated_at"],
-        rows: [
-          ["C-1", "gold", "2026-05-20 09:00"],
-          ["C-2", "silver", "2026-05-22 11:00"],
-          ["C-3", "bronze", "2026-05-25 08:00"]
-        ]
-      },
-      modes: [
-        {
-          id: "timestamp",
-          label: "strategy: timestamp",
-          sqlSnippet: "config: {unique_key: customer_id, strategy: timestamp, updated_at: updated_at}\n-- dbt_valid_from = source updated_at",
-          outputColumns: ["customer_id", "tier", "dbt_valid_from", "dbt_valid_to"],
-          outputRows: [
-            ["C-1", "gold", "2026-05-20 09:00", "2026-06-01 14:00"],
-            ["C-1", "platinum", "2026-06-01 14:00", "NULL"],
-            ["C-2", "silver", "2026-05-22 11:00", "NULL"],
-            ["C-3", "bronze", "2026-05-25 08:00", "2026-06-01 16:00"],
-            ["C-3", "bronze", "2026-06-01 16:00", "NULL"]
-          ],
-          status: "error",
-          metricReadout: { label: "Current tier wrong", value: "1 of 3 (C-2)", delta: "+1 no-op version (C-3)" },
-          highlightRows: [2, 4]
-        },
-        {
-          id: "check",
-          label: "strategy: check, check_cols: [tier]",
-          sqlSnippet: "config: {unique_key: customer_id, strategy: check, check_cols: ['tier']}\n-- dbt_valid_from = snapshot run time",
-          outputColumns: ["customer_id", "tier", "dbt_valid_from", "dbt_valid_to"],
-          outputRows: [
-            ["C-1", "gold", "2026-06-01 02:00", "2026-06-02 02:00"],
-            ["C-1", "platinum", "2026-06-02 02:00", "NULL"],
-            ["C-2", "silver", "2026-06-01 02:00", "2026-06-02 02:00"],
-            ["C-2", "gold", "2026-06-02 02:00", "NULL"],
-            ["C-3", "bronze", "2026-06-01 02:00", "NULL"]
-          ],
-          status: "ok",
-          metricReadout: { label: "Current tier wrong", value: "0 of 3", delta: "versions stamped at run time, not change time" },
-          highlightRows: [3]
-        }
-      ]
-    }
-  },
-  {
     slug: "exposure-downstream-tracking",
     term: "Downstream Exposures (BI & ML Lineage)",
     aka: ["dbt exposures", "downstream consumers", "BI lineage", "exposure owners"],
@@ -2914,44 +2749,23 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "metric-drift-bi-sprawl",
     term: "Metric Drift & Dashboard Logic Sprawl",
-    aka: ["metric drift", "dashboard sprawl", "conflicting dashboard numbers", "logic in BI tools"],
+    aka: ["metric drift", "dashboard sprawl", "conflicting dashboard numbers", "logic in BI tools", "single-source KPI definition", "KPI definition drift", "warehouse-native product analytics", "three different DAU numbers"],
     domain: "analytics-engineering",
-    short: "When each dashboard redefines a metric the numbers drift apart; one governed definition gives every tool the same answer.",
-    definition: "Metric drift happens when one business metric is computed in several places, such as BI calculated fields, a spreadsheet and a notebook, each with slightly different filters, joins or exclusions. The definitions diverge as people edit them independently, and meetings turn into reconciling numbers instead of acting on them. The fix is to define the metric once upstream, in a mart or a semantic layer, have every tool query that definition, and declare intentional variants as named filters.",
+    short: "When each tool computes a metric its own way, the numbers drift apart; define it once upstream so every tool agrees.",
+    definition: "Metric drift happens when one business metric is computed in several places, such as BI calculated fields, a spreadsheet, a notebook and a product analytics tool fed by its own SDK. Each copy applies slightly different filters, joins, identity rules or time zones, so revenue or DAU shows several values and meetings turn into reconciling numbers. The fix is to define the metric once upstream, in a mart or a semantic layer, and have every tool read that definition. Product tools can do this in warehouse-native mode or through synced metrics and cohorts, and intentional variants become named filters.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering grew out of the pain of logic trapped in BI tools, and moving metric definitions into version-controlled, tested code upstream is its central answer to conflicting numbers."
     },
-    typicalValues: [
-      "One owner and one version-controlled definition per headline metric",
-      "Variants such as shipped-only or excluding tax declared as named metrics or explicit filters, never hidden in tile logic",
-      "Golden queries or reconciliation tests comparing each major dashboard with the governed metric"
-    ],
-    implementationNotes: [
-      "Inventory every place a headline metric is calculated (BI calculated fields, sheets, notebooks) and diff their SQL side by side.",
-      "Define the metric once in the semantic layer or a mart (measure, filters, time grain) and point dashboards at it.",
-      "Strip business logic out of BI tiles, leaving only presentation formatting and declared filters.",
-      "Add a scheduled golden query that fails when a dashboard's number diverges from the governed metric."
-    ],
-    antiPatterns: [
-      "Building a new dashboard with its own `SUM(gross) - SUM(tax)` instead of querying the existing metric.",
-      "Copying a metric into a calculated field and adding an unlabeled filter for one team.",
-      "Reconciling numbers by tweaking dashboards until they match, without fixing the upstream definition.",
-      "Defining metrics only inside one BI tool's model, where spreadsheets and notebooks cannot reach them."
-    ],
-    triggerPhrases: [
-      "dashboards show different revenue numbers",
-      "which revenue number is correct",
-      "finance and marketing numbers don't match",
-      "same metric defined in many dashboards",
-      "single source of truth for metrics",
-      "business logic hidden in bi tool"
-    ],
+    typicalValues: ["One owner and one version-controlled definition per headline metric, linked from every surface", "Variants such as shipped-only or excluding tax declared as named metrics or explicit filters, never hidden in tile logic", "Product tools read warehouse-modeled events or synced metrics instead of re-deriving them from raw SDK streams", "Golden queries for each major dashboard, plus a daily reconciliation of any remaining tool-native metric with alerts on drift"],
+    implementationNotes: ["Inventory every place a headline metric is calculated (BI fields, sheets, notebooks, product tools) and diff the logic side by side.", "Define the metric once with its measure, filters, time grain and time zone; for DAU also fix the qualifying events, identity grain and bot filter.", "Point dashboards, product analytics and decks at that definition, and leave only formatting and declared filters in BI tiles.", "Version definition changes and announce them with an effective date and a restatement note.", "Add a scheduled check that fails when any tool's number diverges from the governed metric."],
+    antiPatterns: ["Building a new dashboard with its own `SUM(gross) - SUM(tax)` instead of querying the existing metric.", "Copying a metric into a calculated field and adding an unlabeled filter for one team.", "Tweaking dashboards until they match, or picking whichever number is highest, without fixing the upstream definition.", "Defining or fixing a metric only inside one BI tool, while spreadsheets, notebooks and the product tool keep the old logic.", "Changing a shared rule such as the bot filter without versioning it, so trend lines break silently."],
+    triggerPhrases: ["dashboards show different revenue numbers", "which revenue number is correct", "finance and marketing numbers don't match", "amplitude and looker show different dau", "product analytics doesn't match the warehouse", "same metric defined in many dashboards", "single source of truth for metrics", "business logic hidden in bi tool"],
     companionTerms: ["semantic-layer", "metric-registry"],
     relatedTerms: ["golden-queries", "headless-bi", "metricflow-semantic-models", "self-serve-analytics-guardrails"],
-    promptRule: "Query the governed metric definition and declare any variant as a named filter; never re-implement a headline metric inside a dashboard.",
-    promptAvoid: "dashboard-local calculated fields or silent filters on shared metrics.",
+    promptRule: "Define each headline metric once in the warehouse or semantic layer, have BI, product tools and decks query it, and declare any variant as a named filter.",
+    promptAvoid: "dashboard-local or tool-native metric formulas, silent filters and unversioned definition changes.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
       caption: "May net revenue: four tools compute it four ways and disagree by up to 250k; as one governed metric it decomposes exactly into gross, refunds and tax, and every tool queries that one definition.",
@@ -3176,44 +2990,23 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "data-diff-pr-validation",
     term: "Row-Level Data Diff in Pull Requests",
-    aka: ["data diff", "PR data diff", "prod vs dev diff", "row-level regression check"],
+    aka: ["data diff", "PR data diff", "prod vs dev diff", "row-level regression check", "row hash diff", "refactor regression test", "primary key hash comparison", "compare main vs PR rows"],
     domain: "analytics-engineering",
     short: "Compare a PR's built tables with production row by row on the primary key so reviewers see which values changed.",
-    definition: "A data diff joins the production version of a model to the version built from a pull request on its primary key and reports rows added, removed and changed, column by column. Code review shows how the SQL changed, but only the diff shows how the data changed, including side effects in models the author never touched. Row counts and totals are cheap first gates, yet they pass whenever changes cancel out, which is exactly when a row-level diff matters.",
+    definition: "A data diff joins the production version of a model to the version built from a pull request on its primary key and reports rows added, removed and changed, column by column. Code review shows how the SQL changed, but only the diff shows how the data changed, including side effects in models the author never touched. Row counts and totals are cheap first gates, yet they pass whenever changes cancel out, such as a refactor that moves values between rows or categories. Comparing a hash of each row is an alternative to comparing every column, provided NULL markers, column order and type casts are fixed.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Data diffs bring the software habit of reviewing a change's effect, not only its code, into analytics engineering, pairing each pull request with evidence of what it does to the tables people read."
     },
-    typicalValues: [
-      "Diff on the model's tested primary key; models without a unique key cannot be diffed reliably",
-      "Diff modified models and their direct children, commonly filtered to recent partitions or sampled for very large tables",
-      "Report per column: rows added, removed and changed, plus the share of rows changed"
-    ],
-    implementationNotes: [
-      "Build the PR into its own schema with `dbt build --select state:modified+ --defer --state prod-artifacts`, then diff each modified model against prod.",
-      "Diff with a FULL OUTER JOIN on the key and `IS DISTINCT FROM` per column, flagging rows where either side's key is NULL as added or removed.",
-      "Use `audit_helper.compare_relations` or a data-diff CI integration and post the summary as a PR comment.",
-      "State in the PR description which columns should change, and treat any other changed column in the diff as a blocker until explained."
-    ],
-    antiPatterns: [
-      "Approving a PR because row counts and SUM(amount) match prod while half the rows changed attribution.",
-      "Diffing with `<>`, which misses changes to or from NULL.",
-      "Diffing only the edited model and not its children, where the side effects actually land.",
-      "Diffing on a non-unique key, so the join fans out and reports phantom changes."
-    ],
-    triggerPhrases: [
-      "compare dev and prod tables",
-      "what did my pr change in the data",
-      "row counts match but numbers changed",
-      "validate a dbt model refactor",
-      "data diff in ci",
-      "regression check for sql changes"
-    ],
+    typicalValues: ["Key: the model's tested primary key; models without a unique key cannot be diffed reliably", "Scope: modified models and their direct children; for very large tables, filter to recent partitions, sample, or compare per-partition hashes and drill into mismatches", "Report: rows added, removed and changed, plus the share changed per column; a pure refactor should show 0, 0 and 0", "Row hash input: CONCAT_WS('|', COALESCE(CAST(col AS VARCHAR), '<null>') …) in a fixed column order"],
+    implementationNotes: ["Build the PR into its own schema with `dbt build --select state:modified+ --defer --state prod-artifacts`, then diff each modified model and its direct children against prod.", "Diff with a FULL OUTER JOIN on the key and `IS DISTINCT FROM` per column, flagging rows where either side's key is NULL as added or removed.", "Use `audit_helper.compare_relations`, `compare_column_values` or a data-diff CI integration, and post the summary as a PR comment.", "State in the PR description which columns should change, and treat any other changed column as a blocker until explained.", "Exclude columns that change on every build, such as loaded_at, and report them separately."],
+    antiPatterns: ["Approving a PR because row counts and SUM(amount) match prod while half the rows changed attribution.", "Diffing with `<>`, which misses changes to or from NULL, or hashing without NULL markers, so NULL and empty string look the same.", "Diffing only the edited model and not its children, where the side effects actually land.", "Diffing on a non-unique key, which fans out into phantom changes, or with no key, which cannot tell changed rows from added and removed ones.", "Diffing against a stale production build and chasing differences caused by new data."],
+    triggerPhrases: ["compare dev and prod tables", "what did my pr change in the data", "row counts match but numbers changed", "validate a dbt model refactor", "refactor changed numbers", "data diff in ci", "regression test sql model", "hash compare tables"],
     companionTerms: ["slim-ci-state-defer", "unique-not-null-tests"],
     relatedTerms: ["blue-green-wap-deploy", "sql-unit-testing", "golden-queries", "fanout-join"],
-    promptRule: "Validate every model-changing PR with a primary-key row-level diff against prod for modified models and their children, comparing columns with IS DISTINCT FROM.",
-    promptAvoid: "approving on row counts or totals alone or diffing nullable columns with <>.",
+    promptRule: "Validate every model-changing PR with a primary-key row-level diff against prod for modified models and their children, using IS DISTINCT FROM or NULL-safe hashes; a pure refactor must show 0 changes.",
+    promptAvoid: "approving on row counts or totals alone, diffing nullable columns with <> or NULL-blind hashes.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "A PR switches attribution from first to last touch: totals and per-channel sums match prod exactly, and only the row-level diff shows O-2 and O-3 swapping channels.",
@@ -3582,8 +3375,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "null rate calculation",
       "count column ignores nulls"
     ],
-    companionTerms: ["table-grain", "derived-vs-ratio-metric-order"],
-    relatedTerms: ["null-propagation-three-valued", "fanout-join", "avg-of-averages-simpson-sql", "integer-division-truncation"],
+    companionTerms: ["table-grain", "avg-of-averages-simpson-sql"],
+    relatedTerms: ["null-propagation-three-valued", "fanout-join", "integer-division-truncation"],
     promptRule: "Name the counting unit, then count numerator and denominator at that same grain (COUNT DISTINCT entity or aggregate to entity grain first).",
     promptAvoid: "Mixed-grain ratios such as COUNT(col) / COUNT(DISTINCT id).",
     demoConfig: {
@@ -3671,7 +3464,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "cast to decimal before divide"
     ],
     companionTerms: ["divide-by-zero-nullif-guard", "sql-unit-testing"],
-    relatedTerms: ["floating-point-vs-numeric-money", "count-star-vs-count-col", "derived-vs-ratio-metric-order", "dry-macros-jinja-hygiene"],
+    relatedTerms: ["floating-point-vs-numeric-money", "count-star-vs-count-col", "avg-of-averages-simpson-sql", "dry-macros-jinja-hygiene"],
     promptRule: "Cast one operand to NUMERIC/DOUBLE before every division and test ratios with fractional expected values.",
     promptAvoid: "Bare INT / INT ratios or `* 100` without a cast.",
     demoConfig: {
@@ -3917,8 +3710,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "rate shows 0 for new stores",
       "divide by zero dbt"
     ],
-    companionTerms: ["integer-division-truncation", "derived-vs-ratio-metric-order"],
-    relatedTerms: ["null-propagation-three-valued", "avg-of-averages-simpson-sql", "dry-macros-jinja-hygiene", "metric-registry"],
+    companionTerms: ["integer-division-truncation", "avg-of-averages-simpson-sql"],
+    relatedTerms: ["null-propagation-three-valued", "dry-macros-jinja-hygiene", "metric-registry"],
     promptRule: "Guard every denominator with NULLIF(den, 0) and leave undefined ratios NULL.",
     promptAvoid: "Bare division, or COALESCE-ing undefined ratios to 0.",
     demoConfig: {
@@ -4000,7 +3793,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "sql order of execution"
     ],
     companionTerms: ["qualify-deduplication", "window-function-framing"],
-    relatedTerms: ["distinct-on-vs-row-number", "conditional-aggregation-filter", "table-grain", "left-join-where-conversion"],
+    relatedTerms: ["conditional-aggregation-filter", "table-grain", "left-join-where-conversion"],
     promptRule: "Place each filter at the logical stage of its grain: WHERE for rows, HAVING for groups, QUALIFY for window results.",
     promptAvoid: "Aggregates or window functions in WHERE; row filters smuggled into HAVING.",
     demoConfig: {
@@ -4056,92 +3849,6 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "distinct-on-vs-row-number",
-    term: "Deterministic Tie-Breaking in Deduplication",
-    aka: ["dedup tie breaker", "nondeterministic row_number", "distinct on order by", "flapping dedup results"],
-    domain: "analytics-engineering",
-    short: "If the dedup ORDER BY has ties, the surviving row can change between runs; add a unique secondary sort key.",
-    definition: "ROW_NUMBER, DISTINCT ON and QUALIFY pick a survivor based on the window's ORDER BY, and when two rows tie on every sort key the engine may return either one. Distributed warehouses process partitions in varying order, so an identical query can keep a different row on each run, flipping attribute values and breaking incremental diffs and snapshots. Adding a unique tie-breaker such as a log sequence number, load timestamp or source primary key makes the result deterministic.",
-    voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
-      voiceId: "tristan-handy-dbt",
-      traditionNote: "Analytics engineering treats reproducibility as a property of the code, so the same inputs must always produce the same model output regardless of execution order."
-    },
-    typicalValues: [
-      "ORDER BY updated_at DESC, _loaded_at DESC, source_row_id DESC: the final key must be unique within the partition",
-      "Postgres DISTINCT ON keeps the first row per key under ORDER BY; ties there are just as arbitrary",
-      "Run the dedup twice and diff the outputs; any changed row signals an incomplete ordering"
-    ],
-    implementationNotes: [
-      "Append a unique column (CDC log sequence, update_id, file row number) as the last ORDER BY key in every dedup window.",
-      "In Postgres, start ORDER BY with the DISTINCT ON keys and finish with the same unique tie-breaker.",
-      "Add a test that the partition key plus ordering columns are unique (dbt_utils.unique_combination_of_columns).",
-      "Treat source timestamps truncated to seconds as tie-prone and always add a tie-breaker."
-    ],
-    antiPatterns: [
-      "Deduplicating with `ORDER BY updated_at DESC` when bulk updates stamp many rows with the same second.",
-      "Using `ORDER BY 1` or no ORDER BY inside ROW_NUMBER.",
-      "Debugging a flapping SCD2 snapshot without checking the dedup ordering upstream.",
-      "Using ANY_VALUE or MAX on several columns independently, which can stitch values from different source rows."
-    ],
-    triggerPhrases: [
-      "dedup returns different rows each run",
-      "row_number tie",
-      "nondeterministic results",
-      "latest record flips",
-      "distinct on postgres",
-      "snapshot keeps changing"
-    ],
-    companionTerms: ["qualify-deduplication", "unique-not-null-tests"],
-    relatedTerms: ["dbt-snapshot-check-vs-timestamp", "row-hash-regression-diff", "having-vs-where-aggregation", "change-data-capture"],
-    promptRule: "End every dedup window's ORDER BY with a column that is unique within the partition.",
-    promptAvoid: "ROW_NUMBER/DISTINCT ON ordered only by a tie-prone timestamp.",
-    demoConfig: {
-      archetype: "sql-table-diff",
-      caption: "Two updates to C-1 share the same updated_at second. Ordering by updated_at alone keeps whichever row the engine reads first, so two identical runs disagree.",
-      leftTable: {
-        name: "customer_updates",
-        columns: ["customer_id", "email", "updated_at", "update_id"],
-        rows: [
-          ["C-1", "ana@old.example", "2026-11-03 10:00:00", 101],
-          ["C-1", "ana@new.example", "2026-11-03 10:00:00", 102],
-          ["C-2", "ben@example.com", "2026-11-01 09:12:00", 87]
-        ]
-      },
-      modes: [
-        {
-          id: "run-1",
-          label: "ORDER BY updated_at DESC (run 1)",
-          sqlSnippet: "SELECT customer_id, email FROM customer_updates\nQUALIFY ROW_NUMBER() OVER (\n  PARTITION BY customer_id ORDER BY updated_at DESC) = 1;",
-          outputColumns: ["customer_id", "email"],
-          outputRows: [["C-1", "ana@old.example"], ["C-2", "ben@example.com"]],
-          status: "warn",
-          metricReadout: { label: "C-1 email", value: "ana@old.example", delta: "Tie broken arbitrarily" },
-          highlightRows: [0]
-        },
-        {
-          id: "run-2",
-          label: "Same query (run 2)",
-          sqlSnippet: "-- identical SQL, different partition read order\nQUALIFY ROW_NUMBER() OVER (\n  PARTITION BY customer_id ORDER BY updated_at DESC) = 1;",
-          outputColumns: ["customer_id", "email"],
-          outputRows: [["C-1", "ana@new.example"], ["C-2", "ben@example.com"]],
-          status: "error",
-          metricReadout: { label: "Rows changed between identical runs", value: "1 of 2", delta: "Snapshots and diffs flap" },
-          highlightRows: [0]
-        },
-        {
-          id: "tie-break",
-          label: "ORDER BY updated_at DESC, update_id DESC",
-          sqlSnippet: "SELECT customer_id, email FROM customer_updates\nQUALIFY ROW_NUMBER() OVER (\n  PARTITION BY customer_id ORDER BY updated_at DESC, update_id DESC) = 1;",
-          outputColumns: ["customer_id", "email"],
-          outputRows: [["C-1", "ana@new.example"], ["C-2", "ben@example.com"]],
-          status: "ok",
-          metricReadout: { label: "Rows changed between runs", value: "0", delta: "Deterministic survivor" }
-        }
-      ]
-    }
-  },
-  {
     slug: "null-safe-equality-is-distinct",
     term: "Null-Safe Equality (`IS NOT DISTINCT FROM`)",
     aka: ["IS DISTINCT FROM", "null safe comparison", "equal_null", "null-safe change detection"],
@@ -4179,7 +3886,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "null safe join"
     ],
     companionTerms: ["null-propagation-three-valued", "scd-type-2"],
-    relatedTerms: ["dbt-snapshot-check-vs-timestamp", "row-hash-regression-diff", "surrogate-key-hashing", "not-in-null-empty-set-trap"],
+    relatedTerms: ["dbt-snapshot-check-vs-timestamp", "data-diff-pr-validation", "surrogate-key-hashing", "not-in-null-empty-set-trap"],
     promptRule: "Use IS DISTINCT FROM (or a null-aware hash) for change detection and nullable join keys.",
     promptAvoid: "`<>` or COALESCE-sentinel comparisons on nullable columns.",
     demoConfig: {
@@ -4263,7 +3970,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "top n per group",
       "get most recent row per id"
     ],
-    companionTerms: ["qualify-deduplication", "distinct-on-vs-row-number"],
+    companionTerms: ["qualify-deduplication", "fanout-join"],
     relatedTerms: ["asof-join", "window-function-framing", "range-join-optimization", "cte-materialization-fence"],
     promptRule: "Express per-row lookups set-based: window + QUALIFY for latest-per-key, LEFT JOIN LATERAL for top-N or multi-column.",
     promptAvoid: "Repeated scalar correlated subqueries over large tables.",
@@ -4313,45 +4020,24 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "avg-of-averages-simpson-sql",
-    term: "Average-of-Averages Weighted Mean Trap",
-    aka: ["average of averages", "avg of daily aov", "unweighted mean of ratios", "weighted average sql"],
+    term: "Average-of-Averages Trap (Ratio Metric Aggregation Order)",
+    aka: ["average of averages", "ratio metric", "sum then divide", "avg of daily aov", "unweighted mean of ratios", "weighted average sql", "row-level ratio averaged", "derived metric expression"],
     domain: "analytics-engineering",
-    short: "AVG(daily_aov) weights a 4-order day like a 300-order day; compute SUM(revenue) / SUM(orders) from base measures.",
-    definition: "Averaging pre-computed averages gives every group equal weight regardless of its size, so a tiny day, store or segment can drag the result far from the true mean. The correct roll-up recomputes the ratio from its additive components, such as SUM(revenue) / SUM(orders), at whatever grain is requested. This is why marts should store numerators and denominators rather than only the finished ratio.",
+    short: "AVG(daily_aov) weights a 4-order day like a 300-order day; use SUM(revenue) / SUM(orders) at the query grain.",
+    definition: "Averaging pre-computed ratios, whether per row, day, store or region, gives every group equal weight regardless of its size. A tiny group can then drag the result far from the true mean, and the answer changes with the grouping. The correct roll-up sums numerator and denominator separately at whatever grain is requested and divides afterwards, such as SUM(revenue) / SUM(orders) or SUM(refunds) / SUM(order_amount). So marts should store both components, and semantic layers should define the ratio over separately aggregated inputs, never as a summable measure.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering keeps measures additive in marts and defers ratio arithmetic to query time, so any roll-up can be recomputed exactly from base components."
     },
-    typicalValues: [
-      "Rolled-up ratio = SUM(numerator) / SUM(denominator), never AVG(ratio)",
-      "Store both components (revenue, orders) alongside any pre-computed ratio column",
-      "Unweighted means of ratios are valid only when every group should count equally by design"
-    ],
-    implementationNotes: [
-      "Keep additive measures (revenue, orders, sessions) in daily or store-level marts and derive ratios at query time.",
-      "Define ratio metrics in the semantic layer as ratio type with separate numerator and denominator measures.",
-      "If an equal-weight average is intended (e.g. average store performance), name it explicitly as unweighted.",
-      "Add a reconciliation test: weighted roll-up of the ratio must equal the ratio of the totals."
-    ],
-    antiPatterns: [
-      "Reporting monthly AOV as AVG(daily_aov) from a daily summary table.",
-      "Averaging conversion rates across campaigns of wildly different traffic.",
-      "Building a mart that stores only the ratio, which makes correct roll-ups impossible.",
-      "Averaging percentiles (e.g. AVG(p95_latency)) across hours and calling it the p95."
-    ],
-    triggerPhrases: [
-      "average of averages",
-      "monthly aov from daily table",
-      "rolled up conversion rate wrong",
-      "weighted average in sql",
-      "avg of ratios",
-      "aov doesn't match finance"
-    ],
-    companionTerms: ["derived-vs-ratio-metric-order", "semi-additive-facts"],
+    typicalValues: ["Rolled-up ratio = SUM(numerator) / SUM(denominator), never AVG(ratio); an average weighted by the denominator gives the same result but needs the denominator stored", "MetricFlow ratio metric: numerator and denominator metrics, divided after aggregation at the requested grain", "Unweighted means of ratios are valid only when every group should count equally by design"],
+    implementationNotes: ["Keep additive measures (revenue, orders, refunds, sessions) in marts beside any pre-computed ratio column, and derive ratios at query time.", "Define ratios in the semantic layer as ratio type with separate numerator and denominator, never as a measure with `agg: average` over a row-level ratio.", "For derived metrics (`expr: a / b`), make sure a and b are metrics aggregated before the expression runs, not averages of ratios.", "Add a golden query that checks region-level and total-level ratios against hand-computed SUM(numerator) / SUM(denominator).", "If an equal-weight average is intended (e.g. average store performance), name it explicitly as unweighted."],
+    antiPatterns: ["Reporting monthly AOV as AVG(daily_aov) from a daily summary table.", "Defining refund_pct = refund / amount per order, then averaging or summing that column in the BI tool.", "Averaging per-region or per-campaign rates to get the company figure when group sizes differ widely.", "Building a mart that stores only the ratio, which makes correct roll-ups impossible.", "Averaging percentiles (e.g. AVG(p95_latency)) across hours and calling it the p95."],
+    triggerPhrases: ["average of averages", "monthly aov from daily table", "rolled up conversion rate wrong", "aov doesn't match finance", "ratio metric wrong at total", "average of percentages", "weighted average in sql", "define ratio in semantic layer"],
+    companionTerms: ["semi-additive-facts", "metricflow-semantic-models"],
     relatedTerms: ["simpsons-paradox", "count-star-vs-count-col", "ratio-metrics-delta-method", "divide-by-zero-nullif-guard"],
-    promptRule: "Roll up ratios as SUM(numerator) / SUM(denominator) from stored base measures.",
-    promptAvoid: "AVG() over pre-computed ratio columns.",
+    promptRule: "Store numerator and denominator as additive measures, aggregate each at the query grain, then divide: SUM(numerator) / SUM(denominator).",
+    promptAvoid: "AVG() over row-level or pre-computed ratio columns.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "A 4-order day with $100 AOV sits between two 200+ order days at $30. AVG of daily AOV says $53.33; the true 3-day AOV is $30.56.",
@@ -4773,42 +4459,21 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "dbt-snapshot-check-vs-timestamp",
     term: "Snapshot Strategy: Timestamp vs. Check Columns",
-    aka: ["snapshot timestamp strategy", "check_cols", "snapshot strategy check", "unreliable updated_at"],
+    aka: ["dbt snapshot strategy", "snapshot timestamp strategy", "check_cols", "timestamp vs. check-column snapshots", "dbt SCD2 snapshots", "unreliable updated_at"],
     domain: "analytics-engineering",
-    short: "Timestamp snapshots trust updated_at; check snapshots compare chosen columns. Wrong choice misses changes or spams versions.",
-    definition: "dbt snapshots detect changes either by `timestamp`, which opens a new version whenever the source's updated_at advances, or by `check`, which compares a list of columns between the snapshot and the source. Timestamp is cheap and precise when every change bumps updated_at, but it misses edits made by batch jobs or admin tools that skip the timestamp. Check catches those edits, yet `check_cols: all` also versions noisy fields like last_seen_at on every run, so the column list should name only business attributes.",
+    short: "dbt snapshots detect change via a trusted updated_at (timestamp) or by comparing chosen columns (check).",
+    definition: "dbt snapshots detect changes either by `timestamp`, which opens a new version whenever the source's updated_at advances, or by `check`, which compares a list of columns with the current snapshot row. Timestamp is cheap and precise when updated_at moves with every real change, but it misses edits by batch jobs or admin tools that skip the column, and it records no-op versions when the column moves alone. Check catches silent edits, but `check_cols: all` also versions noisy fields like last_seen_at on every run, and versions are stamped with the run time unless updated_at is also configured. Either way a snapshot sees only the state at each run, so several changes between runs collapse into one version.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering adapts Kimball's slowly changing dimension idea into declarative snapshots, leaving the change-detection rule as the one decision that must match source behavior."
     },
-    typicalValues: [
-      "Use timestamp only after profiling that every update path bumps updated_at",
-      "Use check with an explicit list of business columns (email, plan, address), never volatile telemetry",
-      "Versions per entity per month above ~1 usually signals noise columns in check_cols"
-    ],
-    implementationNotes: [
-      "Profile the source: compare a column hash day over day against updated_at changes to find silent edits.",
-      "Prefer `strategy: check` with explicit check_cols when updated_at is unreliable.",
-      "Exclude volatile fields (last_seen_at, sync timestamps, counters) from check_cols.",
-      "Monitor versions created per run; a spike usually means a noisy column or a type change upstream."
-    ],
-    antiPatterns: [
-      "Using the timestamp strategy on a CRM whose bulk-update tool never touches updated_at.",
-      "Setting `check_cols: all` on a table with a last_seen_at column, creating a new version for every customer daily.",
-      "Snapshotting a transformed model instead of the raw source, so logic changes look like history.",
-      "Changing check_cols on an existing snapshot without noting that history before the change used different rules."
-    ],
-    triggerPhrases: [
-      "snapshot missing changes",
-      "snapshot too many versions",
-      "timestamp or check strategy",
-      "check_cols all",
-      "updated_at not reliable",
-      "dbt snapshot strategy"
-    ],
-    companionTerms: ["scd-type-2", "idempotent-snapshot-capture"],
-    relatedTerms: ["dbt-snapshot-hard-deletes", "null-safe-equality-is-distinct", "distinct-on-vs-row-number", "change-data-capture"],
+    typicalValues: ["Use timestamp only after profiling that every update path bumps updated_at", "Use check with an explicit list of business columns (email, plan, address), never volatile fields such as last_seen_at, sync timestamps or counters", "Snapshot at least as often as the fastest change you need to see", "Versions per entity per month above ~1 usually signals noise columns in check_cols"],
+    implementationNotes: ["Before choosing timestamp, diff two source extracts or compare daily column hashes, and confirm every change to a tracked column also moved updated_at. Bulk fixes and backfills often skip it.", "Timestamp: `config: {unique_key: customer_id, strategy: timestamp, updated_at: updated_at}`.", "Check: `config: {unique_key: customer_id, strategy: check, check_cols: ['email', 'plan', 'address']}`, optionally with `updated_at` so versions carry the source change time when it is present.", "Test that each key has at most one row where `dbt_valid_to IS NULL`.", "Monitor versions created per run; a spike usually means a noisy column or a type change upstream."],
+    antiPatterns: ["Using the timestamp strategy on a CRM whose bulk-update tool never touches updated_at.", "Setting `check_cols: all` on a table with a last_seen_at column, creating a new version for every customer daily.", "Snapshotting a transformed model instead of the raw source, so logic changes look like history.", "Changing check_cols on an existing snapshot without noting that history before the change used different rules.", "Treating `dbt_valid_from` from a check snapshot as the true change time when it is the run time."],
+    triggerPhrases: ["dbt snapshot missing changes", "snapshot too many versions", "timestamp or check strategy", "check_cols all", "updated_at not reliable for snapshots", "dbt_valid_from has the wrong time", "track history of customer tier"],
+    companionTerms: ["scd-type-2", "unique-not-null-tests"],
+    relatedTerms: ["dbt-snapshot-hard-deletes", "null-safe-equality-is-distinct", "qualify-deduplication", "change-data-capture"],
     promptRule: "Use timestamp snapshots only when every update bumps updated_at; otherwise check an explicit list of business columns.",
     promptAvoid: "check_cols: all on tables with volatile columns; timestamp strategy on silent-update sources.",
     demoConfig: {
@@ -4848,7 +4513,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "check-explicit",
           label: "strategy: check, explicit columns",
-          sqlSnippet: "{{ config(unique_key='customer_id', strategy='check',\n          check_cols=['email', 'plan', 'address']) }}",
+          sqlSnippet: "{{ config(unique_key='customer_id', strategy='check',\n          check_cols=['address']) }}",
           outputColumns: ["customer_id", "new_version", "reason"],
           outputRows: [["C-1", "yes", "address"], ["C-2", "no", "no tracked change"], ["C-3", "no", "no tracked change"]],
           status: "ok",
@@ -4894,8 +4559,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "current customers count too high",
       "track deletions in scd2"
     ],
-    companionTerms: ["scd-type-2", "idempotent-snapshot-capture"],
-    relatedTerms: ["dbt-snapshot-check-vs-timestamp", "change-data-capture", "right-to-erasure-gdpr", "cdc-log-vs-query-polling"],
+    companionTerms: ["scd-type-2", "dbt-snapshot-check-vs-timestamp"],
+    relatedTerms: ["change-data-capture", "right-to-erasure-gdpr", "cdc-log-vs-query-polling"],
     promptRule: "Set hard_deletes explicitly on every snapshot (invalidate or new_record) and snapshot the full source query.",
     promptAvoid: "Default ignore on sources that hard-delete rows.",
     demoConfig: {
@@ -5467,7 +5132,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "limit without order by"
     ],
     companionTerms: ["sql-linter-formatting-contract", "having-vs-where-aggregation"],
-    relatedTerms: ["cte-materialization-fence", "distinct-on-vs-row-number", "clustering-z-ordering", "query-cost-attribution"],
+    relatedTerms: ["cte-materialization-fence", "qualify-deduplication", "clustering-z-ordering", "query-cost-attribution"],
     promptRule: "Sort only in the final SELECT (or in the same SELECT as LIMIT); keep intermediate CTEs and models unordered.",
     promptAvoid: "ORDER BY inside CTEs/views or LIMIT without ORDER BY in the same SELECT.",
     demoConfig: {
@@ -6111,87 +5776,6 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "derived-vs-ratio-metric-order",
-    term: "Ratio Metric Aggregation Order",
-    aka: ["ratio metric", "sum then divide", "row-level ratio averaged", "derived metric expression"],
-    domain: "analytics-engineering",
-    short: "Ratio metrics must aggregate numerator and denominator at the query grain first, then divide; never average row ratios.",
-    definition: "A ratio metric such as refund rate is only correct when SUM(refunds) and SUM(order_amount) are aggregated at whatever grain the user asks for and divided afterwards. Pre-computing the ratio per row or per region and then averaging it weights small orders or small regions like large ones, so the answer changes with the grouping. Semantic layers encode the right order by defining ratio and derived metrics over separately aggregated input metrics, which is why the ratio should never be stored as a summable measure.",
-    voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
-      voiceId: "tristan-handy-dbt",
-      traditionNote: "Analytics engineering defines metrics as compositions of additive measures, so the semantic layer, not each query author, decides when division happens."
-    },
-    typicalValues: [
-      "MetricFlow ratio metric: numerator and denominator metrics, divided after aggregation at the requested grain",
-      "Test: ratio at total grain = SUM(numerator) / SUM(denominator) over all rows",
-      "Never define a measure with agg: average over a row-level ratio expression"
-    ],
-    implementationNotes: [
-      "Store refunds and order_amount as separate additive measures; define refund_rate as a ratio metric.",
-      "For derived metrics (expr: a / b), make sure a and b are metrics aggregated before the expression runs.",
-      "Add a golden query comparing region-level and total-level ratios against hand-computed sums.",
-      "Block marts from exposing pre-computed ratios without their components."
-    ],
-    antiPatterns: [
-      "Defining refund_pct = refund / amount per order and averaging it in the BI tool.",
-      "Computing a ratio per region in a mart and averaging regions to get the company figure.",
-      "Using a derived metric whose inputs are themselves averages of ratios.",
-      "Summing a percentage column across rows."
-    ],
-    triggerPhrases: [
-      "ratio metric wrong at total",
-      "refund rate by region",
-      "average of percentages",
-      "define ratio in semantic layer",
-      "sum then divide",
-      "conversion rate rollup"
-    ],
-    companionTerms: ["metricflow-semantic-models", "avg-of-averages-simpson-sql"],
-    relatedTerms: ["metric-registry", "ratio-metrics-delta-method", "count-star-vs-count-col", "divide-by-zero-nullif-guard"],
-    promptRule: "Define ratios as numerator and denominator metrics aggregated at the query grain, then divided.",
-    promptAvoid: "Averaging row-level or pre-grouped ratios.",
-    demoConfig: {
-      archetype: "sql-table-diff",
-      caption: "Refund rate by region and in total. Averaging per-order ratios or per-region ratios gives different answers from the true sum-then-divide rate.",
-      leftTable: {
-        name: "orders",
-        columns: ["order_id", "region", "refund", "amount"],
-        rows: [["O-1", "EU", 10, 100], ["O-2", "EU", 0, 20], ["O-3", "US", 50, 100], ["O-4", "US", 0, 200]]
-      },
-      modes: [
-        {
-          id: "row-ratio",
-          label: "AVG(refund / amount) per row",
-          sqlSnippet: "SELECT region, AVG(refund * 1.0 / amount) AS refund_rate\nFROM orders GROUP BY ROLLUP (region);",
-          outputColumns: ["region", "refund_rate"],
-          outputRows: [["EU", "5.0%"], ["US", "25.0%"], ["(total)", "15.0%"]],
-          status: "error",
-          metricReadout: { label: "Total refund rate", value: "15.0%", delta: "Small orders over-weighted" }
-        },
-        {
-          id: "avg-of-regions",
-          label: "AVG of region-level ratios",
-          sqlSnippet: "WITH r AS (SELECT region, SUM(refund) * 1.0 / SUM(amount) AS rate FROM orders GROUP BY 1)\nSELECT AVG(rate) AS refund_rate FROM r;",
-          outputColumns: ["region", "refund_rate"],
-          outputRows: [["EU", "8.3%"], ["US", "16.7%"], ["(total)", "12.5%"]],
-          status: "warn",
-          metricReadout: { label: "Total refund rate", value: "12.5%", delta: "Regions weighted equally" },
-          highlightRows: [2]
-        },
-        {
-          id: "sum-then-divide",
-          label: "SUM(refund) / SUM(amount) at each grain",
-          sqlSnippet: "SELECT region, SUM(refund) * 1.0 / SUM(amount) AS refund_rate\nFROM orders GROUP BY ROLLUP (region);",
-          outputColumns: ["region", "refund_rate"],
-          outputRows: [["EU", "8.3%"], ["US", "16.7%"], ["(total)", "14.3%"]],
-          status: "ok",
-          metricReadout: { label: "Total refund rate", value: "14.3%", delta: "60 / 420" }
-        }
-      ]
-    }
-  },
-  {
     slug: "metric-filter-pushdown-scope",
     term: "Metric-Level vs. Query-Level Filter Scope",
     aka: ["share of total filter", "dashboard filter breaks denominator", "metric filter scope", "percent of total wrong"],
@@ -6228,7 +5812,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "metric filter vs query filter",
       "mix percentage wrong"
     ],
-    companionTerms: ["semantic-layer", "derived-vs-ratio-metric-order"],
+    companionTerms: ["semantic-layer", "avg-of-averages-simpson-sql"],
     relatedTerms: ["metric-registry", "conditional-aggregation-filter", "headless-bi", "golden-queries"],
     promptRule: "Declare each metric's filter scope; compute share and benchmark denominators from an unfiltered or explicitly scoped base.",
     promptAvoid: "Global filters that also shrink share-of-total denominators.",
@@ -6757,7 +6341,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "row count mismatch"
     ],
     companionTerms: ["singular-vs-generic-data-tests", "golden-queries"],
-    relatedTerms: ["late-arriving-incremental-drift", "floating-point-vs-numeric-money", "union-vs-union-all", "silent-data-corruption"],
+    relatedTerms: ["late-arriving-incremental-drift", "floating-point-vs-numeric-money", "union-vs-union-all", "semantic-drift-unchanged-schema"],
     promptRule: "Reconcile row counts and sums per period between the raw source and the mart within a stated tolerance, as a failing test.",
     promptAvoid: "Grand-total-only checks or reconciling against staging.",
     demoConfig: {
@@ -6801,92 +6385,6 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
           outputRows: [["2026-12-16", 1200, 1200, "0.00%"], ["2026-12-17", 1150, 1150, "0.00%"], ["2026-12-18", 1320, 1320, "0.00%"]],
           status: "ok",
           metricReadout: { label: "Check result", value: "PASS", delta: "Ties out every day" }
-        }
-      ]
-    }
-  },
-  {
-    slug: "row-hash-regression-diff",
-    term: "Row-Level Hash Regression Diff",
-    aka: ["row hash diff", "refactor regression test", "compare main vs pr rows", "primary key hash comparison"],
-    domain: "analytics-engineering",
-    short: "Hash every row by primary key on main and the PR build and compare; aggregates can match while individual rows change.",
-    definition: "A row-hash regression diff joins the production and PR versions of a model on primary key and compares a hash of all (or selected) columns, reporting rows added, removed and changed. It catches refactors that move values between rows or categories while leaving counts and sums identical, which aggregate checks miss. Hashes need explicit NULL markers and a fixed column order and type casting, so cosmetic changes do not register as differences and real ones are never hidden.",
-    voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
-      voiceId: "tristan-handy-dbt",
-      traditionNote: "Analytics engineering adapts regression testing from software, treating the previous production output as the expected result whenever a change claims to be a pure refactor."
-    },
-    typicalValues: [
-      "Pure refactor: expected diff is 0 added, 0 removed, 0 changed rows",
-      "Hash input: CONCAT_WS('|', COALESCE(CAST(col AS VARCHAR), '<null>') …) in a fixed column order",
-      "Large tables: compare per-partition hashes first, then drill into mismatched partitions"
-    ],
-    implementationNotes: [
-      "Build the PR version in a CI schema (clone or defer upstream), then diff against production on the primary key.",
-      "Use audit_helper.compare_relations / compare_column_values or a data-diff tool.",
-      "Exclude intentionally changing columns (loaded_at) and report them separately.",
-      "Post the diff summary to the PR so reviewers see changed rows before merge."
-    ],
-    antiPatterns: [
-      "Accepting a refactor because COUNT(*) and SUM(ltv) match production.",
-      "Hashing concatenated columns without NULL markers, so NULL and empty string hash the same.",
-      "Diffing without a primary key, which cannot tell changed rows from added and removed ones.",
-      "Diffing against a stale production build and chasing differences caused by new data."
-    ],
-    triggerPhrases: [
-      "refactor changed numbers",
-      "compare pr output to prod",
-      "regression test sql model",
-      "row level diff",
-      "hash compare tables",
-      "verify refactor no changes"
-    ],
-    companionTerms: ["data-diff-pr-validation", "dbt-clone-zero-copy-ci"],
-    relatedTerms: ["slim-ci-state-defer", "surrogate-key-hashing", "null-safe-equality-is-distinct", "distinct-on-vs-row-number"],
-    promptRule: "Prove refactors with a primary-key row-hash diff against production (0 added, removed or changed), not only aggregates.",
-    promptAvoid: "Aggregate-only checks or NULL-blind row hashes.",
-    demoConfig: {
-      archetype: "sql-table-diff",
-      caption: "A refactor moved a segment boundary. Counts and total LTV still match production; the row-hash diff shows C-2 changed from mid to smb.",
-      leftTable: {
-        name: "prod.dim_customers",
-        columns: ["customer_id", "segment", "ltv", "row_hash"],
-        rows: [["C-1", "smb", 1200, "4f1a…"], ["C-2", "mid", 5400, "9c07…"], ["C-3", "ent", 22000, "e2b8…"]]
-      },
-      rightTable: {
-        name: "ci_pr_481.dim_customers",
-        columns: ["customer_id", "segment", "ltv", "row_hash"],
-        rows: [["C-1", "smb", 1200, "4f1a…"], ["C-2", "smb", 5400, "71d3…"], ["C-3", "ent", 22000, "e2b8…"]]
-      },
-      modes: [
-        {
-          id: "aggregates",
-          label: "Aggregate check",
-          sqlSnippet: "SELECT COUNT(*), SUM(ltv) FROM prod.dim_customers\nUNION ALL\nSELECT COUNT(*), SUM(ltv) FROM ci_pr_481.dim_customers;",
-          outputColumns: ["relation", "rows", "sum_ltv"],
-          outputRows: [["prod", 3, 28600], ["pr", 3, 28600]],
-          status: "warn",
-          metricReadout: { label: "Verdict", value: "Looks identical", delta: "False confidence" }
-        },
-        {
-          id: "hash-diff",
-          label: "Row-hash diff on customer_id",
-          sqlSnippet: "SELECT COALESCE(p.customer_id, c.customer_id) AS customer_id,\n  CASE WHEN p.customer_id IS NULL THEN 'added' WHEN c.customer_id IS NULL THEN 'removed'\n       WHEN p.row_hash <> c.row_hash THEN 'changed' END AS diff\nFROM prod.dim_customers p FULL OUTER JOIN ci_pr_481.dim_customers c USING (customer_id)\nWHERE p.row_hash IS DISTINCT FROM c.row_hash;",
-          outputColumns: ["customer_id", "diff", "column", "prod", "pr"],
-          outputRows: [["C-2", "changed", "segment", "mid", "smb"]],
-          status: "error",
-          metricReadout: { label: "Rows changed", value: "1 of 3", delta: "Not a pure refactor" },
-          highlightRows: [0]
-        },
-        {
-          id: "fixed",
-          label: "After restoring the boundary",
-          sqlSnippet: "-- re-run the same diff after the fix",
-          outputColumns: ["added", "removed", "changed"],
-          outputRows: [[0, 0, 0]],
-          status: "ok",
-          metricReadout: { label: "Rows changed", value: "0 of 3", delta: "Refactor proven equivalent" }
         }
       ]
     }
@@ -6974,63 +6472,6 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     }
   },
   {
-    slug: "model-access-private-protected-public",
-    term: "Model Access Modifiers (Private / Protected / Public)",
-    aka: ["model access", "access: private", "dbt groups", "public model interface"],
-    domain: "analytics-engineering",
-    short: "access: private/protected/public limits who can ref a model, so internal intermediates stay free to refactor.",
-    definition: "dbt model access settings declare who may ref a model: private models only from their own group, protected models (the default) from anywhere in the same project or package, and public models from other projects as well. dbt enforces this at parse time, so a ref that crosses the boundary fails before anything runs. Marking intermediates private and only contracted marts public keeps downstream teams and AI agents from depending on internals the owning team needs to change.",
-    voiceLineage: {
-      primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
-      voiceId: "tristan-handy-dbt",
-      traditionNote: "Analytics engineering carries software encapsulation into data projects, separating a team's published interface from implementation details others must not build on."
-    },
-    typicalValues: [
-      "Staging and intermediate models: private within their owning group",
-      "Marts consumed by other projects: public, with an enforced contract and versions",
-      "Default access is protected; set it explicitly per folder in dbt_project.yml"
-    ],
-    implementationNotes: [
-      "Define groups with owners and assign every model to one.",
-      "Set access: private on intermediates and access: public only on contracted marts.",
-      "Pair public access with model contracts and versioning so the interface is explicit.",
-      "Expose only public models to AI agents and semantic layers as building blocks."
-    ],
-    antiPatterns: [
-      "Leaving everything protected so other teams ref int_ models and block refactors.",
-      "Making a model public without an enforced contract.",
-      "Pointing an AI analyst at intermediate models because they had the columns it wanted.",
-      "Duplicating a private model in another group instead of requesting a public interface."
-    ],
-    triggerPhrases: [
-      "other team depends on our intermediate model",
-      "dbt model access",
-      "private vs public model",
-      "prevent refs to internal models",
-      "dbt groups",
-      "can't refactor because downstream uses it"
-    ],
-    companionTerms: ["dbt-mesh-public-models", "model-contracts-enforced"],
-    relatedTerms: ["model-versioning-deprecation-window", "staging-intermediate-marts", "data-stewardship-ownership", "least-privilege-data-access"],
-    promptRule: "Mark intermediates private to their group and expose only contracted marts as public.",
-    promptAvoid: "Downstream refs to private or protected internals across groups or projects.",
-    demoConfig: {
-      archetype: "schema-contract-validator",
-      caption: "The finance group's models and their access levels; each change below is checked at parse time.",
-      baselineSchema: [
-        { field: "fct_revenue", type: "access: public", required: true, constraint: "group: finance, contract enforced" },
-        { field: "int_revenue_adjusted", type: "access: protected", required: true, constraint: "same project or package only" },
-        { field: "int_fx_rates_daily", type: "access: private", required: true, constraint: "group: finance only" }
-      ],
-      mutations: [
-        { id: "private-ref", label: "Marketing model refs int_fx_rates_daily", diffSummary: "ref('int_fx_rates_daily') from group: marketing", severity: "breaking", failingChecks: ["dbt parse: private model referenced from outside its group"], downstreamImpact: "Blocked at parse; marketing must use fct_revenue or request a public FX model." },
-        { id: "protected-ref", label: "Another project refs int_revenue_adjusted", diffSummary: "cross-project ref to a protected model", severity: "breaking", failingChecks: ["cross-project ref allowed only to public models"], downstreamImpact: "Blocked; protected models are not part of the project's published interface." },
-        { id: "public-ref", label: "Another project refs fct_revenue", diffSummary: "ref('finance', 'fct_revenue')", severity: "compatible", failingChecks: [], downstreamImpact: "Allowed; the contract guarantees the columns and types the consumer relies on." },
-        { id: "refactor", label: "Finance renames columns in int_fx_rates_daily", diffSummary: "rate → fx_rate", severity: "compatible", failingChecks: [], downstreamImpact: "Safe: no model outside the finance group can depend on it." }
-      ]
-    }
-  },
-  {
     slug: "model-versioning-deprecation-window",
     term: "Model Versioning & Deprecation Window",
     aka: ["model versions", "deprecation_date", "latest_version", "breaking change migration"],
@@ -7068,7 +6509,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "deprecation_date"
     ],
     companionTerms: ["model-contracts-enforced", "dbt-mesh-public-models"],
-    relatedTerms: ["model-access-private-protected-public", "breaking-vs-non-breaking-change", "semantic-versioning-datasets", "exposure-downstream-tracking"],
+    relatedTerms: ["breaking-vs-non-breaking-change", "semantic-versioning-datasets", "exposure-downstream-tracking"],
     promptRule: "Release breaking changes to public models as a new version with a deprecation_date; remove the old version only when its references reach zero.",
     promptAvoid: "In-place breaking changes or removing versions with live consumers.",
     demoConfig: {

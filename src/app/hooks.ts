@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BRAND } from '../config/brand';
+import { SLUG_ALIASES } from '../data/slugAliases';
 import { getEntry } from './catalog';
 
 const HEART_EVENT = 'builderlexicon:hearts';
@@ -12,7 +13,10 @@ function readHearts(): string[] {
     const raw = window.localStorage.getItem(BRAND.heartsStorageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string' && Boolean(getEntry(s))) : [];
+    if (!Array.isArray(parsed)) return [];
+    // A saved term may since have been merged into another or renamed.
+    const slugs = parsed.filter((s): s is string => typeof s === 'string').map((s) => SLUG_ALIASES[s] ?? s);
+    return [...new Set(slugs)].filter((s) => Boolean(getEntry(s)));
   } catch {
     return [];
   }
