@@ -122,7 +122,8 @@ check('unique slugs + 0 dead published slugs', (fail) => {
     if (seen.has(t.slug)) fail(`duplicate slug ${t.slug}`);
     seen.add(t.slug);
   }
-  if (published.length < 1295) fail(`published baseline has ${published.length} slugs (it only grows; expected at least 1295)`);
+  if (published.length < 1302) fail(`scripts/published-slugs.json has ${published.length} slugs (it only grows; expected at least 1302)`);
+  for (const s of liveSlugs) if (!published.includes(s)) fail(`${s} is live but missing from scripts/published-slugs.json, so a later rename could break its address`);
   for (const { slug, status, to } of moved) if (status !== 301 || !liveSlugs.has(to)) fail(`published slug neither live nor redirected: ${slug} (${status} → ${to})`);
   return `${TERMS.length} live, ${published.length}/${published.length} published slugs open (${moved.length} redirected)`;
 });

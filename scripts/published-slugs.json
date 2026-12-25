@@ -1293,5 +1293,12 @@
  "animation-state-machines-blend-ik",
  "procedural-generation-noise-wfc-rng",
  "audio-mixing-spatialization-voice-stealing",
- "frame-time-profiling-cpu-gpu-budgets"
+ "frame-time-profiling-cpu-gpu-budgets",
+ "forecast-error-by-horizon",
+ "product-label-compositing",
+ "whitespace-spacing-scale",
+ "validation-set-overfitting",
+ "ontology-action-types-writeback",
+ "aggregation-bias-binning-maup",
+ "price-endogeneity-elasticity"
 ]

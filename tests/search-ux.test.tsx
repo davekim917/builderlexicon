@@ -98,10 +98,10 @@ describe('App ?q= URL sync (Track 2)', () => {
 
 describe('saved terms', () => {
   it('keeps a saved term after it is merged into another entry or renamed, without listing the target twice', async () => {
-    window.localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(['dual-write-inconsistency', 'optical-label-typography-lock', 'product-label-compositing', 'not-a-term']));
+    window.localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(['dual-write-inconsistency', 'optical-label-typography-lock', 'kinetic-ontology-action-writeback', 'ontology-action-types-writeback', 'not-a-term']));
     const Saved = () => <output>{useHearts().hearts.join(' ')}</output>;
     const el = await render(<Saved />);
-    expect(el.textContent).toBe('outbox-pattern product-label-compositing');
+    expect(el.textContent).toBe('outbox-pattern product-label-compositing ontology-action-types-writeback');
     window.localStorage.removeItem(BRAND.heartsStorageKey);
   });
 });
