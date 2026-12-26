@@ -469,26 +469,26 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "delta load"
     ],
     domain: "analytics-engineering",
-    short: "Process only new or changed rows each run — with a unique_key and a lookback window.",
-    definition: "An incremental model processes only new or recently updated rows since the last run instead of rebuilding the entire table from scratch, cutting warehouse compute and latency. Correctness then depends on a lookback window for late updates and a unique_key so reruns merge instead of duplicating.",
+    short: "Process new or changed rows, or rebuild affected partitions, instead of rebuilding the whole table.",
+    definition: "An incremental model processes new or changed rows or entire affected partitions instead of rebuilding the entire table from scratch, cutting warehouse compute and latency. For upserts, test the unique_key and use a lookback for late updates. Overwrite complete partitions or append non-overlapping batches only once.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "A materialization strategy from the modular SQL tradition that trades rebuild simplicity for compute cost, and must then manage correctness explicitly."
     },
     typicalValues: [
-      "Lookback window: 2–3 days (`updated_at >= max(updated_at) - interval '3 days'`)",
-      "Always set `unique_key`",
+      "Lookback window: 2–3 days (`updated_at >= (SELECT MAX(updated_at) - INTERVAL '3 days' FROM {{ this }})`)",
+      "Set and test `unique_key` for upserts",
       "Prefer `delete+insert` / `insert_overwrite` on partitioned tables over full-table MERGE"
     ],
     implementationNotes: [
-      "Pair `is_incremental()` with a unique_key, a partition/cluster filter on the target, and a lookback window.",
+      "For upserts, pair `is_incremental()` with a unique_key and a lookback window. Any filter on the target must still cover every row the batch could match, or the merge inserts duplicates.",
       "Size the lookback from measured late-arrival lag (p99), not a guess.",
       "Schedule a periodic full refresh or backfill to correct long-tail drift."
     ],
     antiPatterns: [
       "Writing `WHERE created_at > (SELECT MAX(created_at) FROM {{ this }})` with no lookback window, dropping late updates.",
-      "Forgetting unique_key, so reruns create duplicate rows.",
+      "Replaying overlapping batches with append, so reruns create duplicate rows.",
       "Filtering on created_at when rows are updated later (status changes, refunds)."
     ],
     triggerPhrases: [
@@ -511,8 +511,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "idempotency"
     ],
     relatedTerms: ["partition-pruning", "backfill", "incremental-strategy-merge-vs-delete-insert"],
-    promptRule: "Incremental models need a unique_key, a partition filter, and a lookback window sized to p99 arrival lag.",
-    promptAvoid: "MAX(created_at) high-water marks with no lookback and no unique_key.",
+    promptRule: "For upserts, test unique_key and size the lookback to p99 arrival lag. Overwrite complete partitions or append disjoint batches once.",
+    promptAvoid: "MAX(created_at) cutoffs that miss late updates or appending the same rows twice.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "Three ways to build fct_orders: a full refresh is correct but expensive, a bare high-water mark drops late refunds, and a lookback plus unique_key gets both right.",
@@ -1007,7 +1007,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Config `{{ config(materialized='incremental', unique_key='order_id', incremental_strategy='merge') }}`.",
-      "Filter with `{% if is_incremental() %} WHERE updated_at > (SELECT DATEADD(day, -3, MAX(updated_at)) FROM {{ this }}) {% endif %}`.",
+      "Filter with `{% if is_incremental() %} WHERE (SELECT MAX(updated_at) FROM {{ this }}) IS NULL OR updated_at > (SELECT DATEADD(day, -3, MAX(updated_at)) FROM {{ this }}) {% endif %}`.",
       "On dbt 1.9+, the microbatch strategy expresses the same idea with `event_time`, `batch_size` and `lookback` configs.",
       "Measure arrival lag (`loaded_at - updated_at`) per source and revisit the window when the p99 moves.",
       "Add a `unique` test on the key so an accidental append strategy fails loudly."
@@ -1027,7 +1027,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["incremental-materialization", "late-arriving-data", "upsert-merge-semantics"],
     relatedTerms: ["idempotency", "backfill", "watermarking", "unique-not-null-tests"],
-    promptRule: "Filter incremental runs from MAX(updated_at) minus a lookback sized to arrival lag, and merge on a unique_key so the overlap updates rows instead of duplicating them.",
+    promptRule: "Load all rows if MAX(updated_at) is NULL. Otherwise subtract a lookback sized to arrival lag from that mark. Merge on a unique_key to avoid duplicates.",
     promptAvoid: "strict high-water marks or a lookback combined with append-only inserts.",
     demoConfig: {
       archetype: "sql-table-diff",
@@ -1070,7 +1070,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "lookback-append",
           label: "1-day lookback, append",
-          sqlSnippet: "WHERE updated_at > (SELECT DATEADD(day, -1, MAX(updated_at)) FROM {{ this }})  -- no unique_key: append",
+          sqlSnippet: "WHERE (SELECT MAX(updated_at) FROM {{ this }}) IS NULL OR updated_at > (SELECT DATEADD(day, -1, MAX(updated_at)) FROM {{ this }})  -- no unique_key: append",
           outputColumns: ["order_id", "status", "amount", "updated_at"],
           outputRows: [
             ["O-101", "shipped", 80, "2026-06-01 09:00"],
@@ -1081,13 +1081,13 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
             ["O-104", "placed", 120, "2026-06-03 08:15"]
           ],
           status: "error",
-          metricReadout: { label: "SUM(amount)", value: "340", delta: "+95 vs 245: overlap appended twice" },
+          metricReadout: { label: "SUM(amount)", value: "340", delta: "+95 vs 245: O-102 and O-103 now appear twice" },
           highlightRows: [1, 3, 4]
         },
         {
           id: "lookback-merge",
           label: "1-day lookback + unique_key merge",
-          sqlSnippet: "-- unique_key='order_id', incremental_strategy='merge'\nWHERE updated_at > (SELECT DATEADD(day, -1, MAX(updated_at)) FROM {{ this }})",
+          sqlSnippet: "-- unique_key='order_id', incremental_strategy='merge'\nWHERE (SELECT MAX(updated_at) FROM {{ this }}) IS NULL OR updated_at > (SELECT DATEADD(day, -1, MAX(updated_at)) FROM {{ this }})",
           outputColumns: ["order_id", "status", "amount", "updated_at"],
           outputRows: [
             ["O-101", "shipped", 80, "2026-06-01 09:00"],
@@ -2044,7 +2044,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["ROWS vs RANGE", "window frame clause", "default window frame", "running total frame"],
     domain: "analytics-engineering",
     short: "Declare the window frame explicitly; the default RANGE frame lumps tied ORDER BY values into one running total.",
-    definition: "A window function's frame decides which rows around the current row feed the aggregate. With an ORDER BY and no frame clause, most engines default to RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, which treats every row sharing the current ORDER BY value as a peer and includes all of them at once. ROWS counts physical rows instead, so it gives a true row-by-row running total, but only a unique tiebreaker in the ORDER BY makes that row order repeatable.",
+    definition: "A window function's frame decides which rows around the current row feed the aggregate. With an ORDER BY and no frame clause, most engines default to RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, which treats every row sharing the current ORDER BY value as a peer and includes all of them at once. ROWS counts physical rows instead, so it gives a true row-by-row running total, but the ORDER BY must uniquely order rows within each partition to make that order repeatable.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
@@ -2056,17 +2056,17 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "Rolling N-day metrics: `ROWS BETWEEN N-1 PRECEDING AND CURRENT ROW` is only correct on a gap-free daily grain; otherwise fill a date spine first or use a RANGE interval frame where the engine supports it"
     ],
     implementationNotes: [
-      "Always write the frame: `SUM(amount) OVER (PARTITION BY customer_id ORDER BY order_ts, order_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`.",
-      "End every window ORDER BY with a unique column (`order_id`, an event sequence) so ROWS frames, `LAG` and `ROW_NUMBER` return the same rows on every run.",
-      "For `LAST_VALUE`, write `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`: Postgres and BigQuery default to a frame that stops at the current row and its peers, while Snowflake defaults to the whole partition, so only the explicit frame is portable.",
+      "Write the running-total frame explicitly: `SUM(amount) OVER (PARTITION BY customer_id ORDER BY order_ts, order_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`.",
+      "Break ties for repeatable row positions in ROWS frames, `LAG` and `ROW_NUMBER`. Preserve meaningful ties for `RANK`, `DENSE_RANK` and RANGE frames.",
+      "For a whole-partition `LAST_VALUE`, write `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` (end at `CURRENT ROW` for a running last value): Postgres and BigQuery default to a frame that stops at the current row and its peers, while Snowflake defaults to the whole partition, so only the explicit frame is portable.",
       "Aggregate to one row per day on a date spine before computing rolling N-day windows with ROWS.",
       "Add a SQL unit test with deliberately tied timestamps and assert the expected running total on each row."
     ],
     antiPatterns: [
       "Writing `SUM(amount) OVER (ORDER BY order_day)` for a per-order running total and getting the same value on every order placed that day.",
       "Using `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` as a 7-day average on data with missing days, so the window silently spans more than a week.",
-      "Calling `LAST_VALUE` without a frame and getting the current row's value on Postgres or BigQuery, then a different answer when the model moves to Snowflake.",
-      "Ordering by a non-unique timestamp, so tied rows swap running totals between runs and data diffs flap."
+      "Calling `LAST_VALUE` without a frame and getting the last peer's value on Postgres or BigQuery, then a different answer when the model moves to Snowflake.",
+      "Ordering a ROWS running total by a non-unique timestamp alone, so tied rows can swap totals between runs."
     ],
     triggerPhrases: [
       "running total repeats for the same day",
@@ -2078,8 +2078,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["qualify-deduplication", "date-spine-gap-filling"],
     relatedTerms: ["sql-unit-testing", "sessionization", "null-propagation-three-valued", "data-diff-pr-validation"],
-    promptRule: "Write every window frame explicitly (ROWS for row-by-row totals, RANGE for peer groups) and end the window ORDER BY with a unique tiebreaker.",
-    promptAvoid: "relying on the default frame or ordering windows by non-unique timestamps.",
+    promptRule: "Write frames explicitly for aggregates and LAST_VALUE: ROWS for row-by-row totals, RANGE for peer groups. Break ties for repeatable row positions. Keep meaningful ties for RANK, DENSE_RANK and RANGE.",
+    promptAvoid: "relying on the default frame or leaving ties unresolved when row position matters.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "O-2 and O-3 share 2026-06-02: the default RANGE frame credits both with 60, ROWS without a tiebreaker can swap them, and ROWS plus order_id gives one stable total per row.",
@@ -2449,28 +2449,28 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Deterministic Surrogate Key Hashing",
     aka: ["generate_surrogate_key", "hashed surrogate key", "md5 composite key", "dbt_utils surrogate key"],
     domain: "analytics-engineering",
-    short: "Hash a delimited, NULL-safe concatenation of the grain columns so the same row always yields the same unique key.",
-    definition: "A hashed surrogate key turns a composite grain, such as store and register or order and line, into one stable column by hashing the stringified key parts. It is deterministic across runs and environments, so incremental merges, snapshots and joins can rely on it without a warehouse sequence. Two details decide whether it is actually unique: a separator between parts so 1 and 12 never collide with 11 and 2, and an explicit NULL placeholder, because concatenating a NULL makes the whole key NULL.",
+    short: "Hash an unambiguous encoding of the grain columns in a fixed order to get a stable key.",
+    definition: "A hashed surrogate key turns a composite grain, such as store and register or order and line, into one stable column by hashing the stringified key parts. With consistent casts and encoding, it is deterministic across runs and environments, so incremental merges, snapshots and joins can rely on it without a warehouse sequence. With '-' as a separator, ('a-b', 'c') and ('a', 'b-c') both become 'a-b-c'. Reject values containing the separator or equal to the NULL placeholder, or use an unambiguous encoding, such as length-prefixed parts ('3:a-b1:c') with a distinct NULL marker.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
       traditionNote: "Analytics engineering swapped warehouse sequences for content-derived hash keys so models stay rebuildable from scratch, which makes the hashing recipe itself part of each model's contract."
     },
     typicalValues: [
-      "`dbt_utils.generate_surrogate_key` casts each part to string, replaces NULL with `_dbt_utils_surrogate_key_null_`, joins parts with '-' and applies MD5",
-      "MD5 yields 32 hex characters; collisions are not a practical concern at warehouse scale once inputs are delimited",
+      "By default, `dbt_utils.generate_surrogate_key` casts each part to string, replaces NULL with `_dbt_utils_surrogate_key_null_`, joins parts with '-' and calls `dbt.hash`",
+      "MD5 yields 32 hex characters. Test the resulting keys for uniqueness even when the encoding is unambiguous",
       "Hash exactly the declared grain columns, in a fixed order"
     ],
     implementationNotes: [
-      "`{{ dbt_utils.generate_surrogate_key(['store_id', 'register_id']) }} AS register_sk` in the model that declares the grain.",
-      "Without dbt_utils: `MD5(COALESCE(CAST(store_id AS VARCHAR), '_null_') || '-' || COALESCE(CAST(register_id AS VARCHAR), '_null_'))`.",
+      "For nonnegative integer IDs, use `{{ dbt_utils.generate_surrogate_key(['store_id', 'register_id']) }} AS register_sk` in the model that declares the grain.",
+      "For the same IDs without dbt_utils: `MD5(COALESCE(CAST(store_id AS VARCHAR), '_dbt_utils_surrogate_key_null_') || '-' || COALESCE(CAST(register_id AS VARCHAR), '_dbt_utils_surrogate_key_null_'))`.",
       "Add `unique` and `not_null` tests on the hashed key and keep the natural key columns beside it for debugging.",
-      "Normalize inputs first (trim, case, fixed timestamp precision) so the same entity always hashes to the same value.",
+      "Normalize variants of the same entity first (trim, case, fixed timestamp precision), but never fold case-sensitive IDs or merge distinct keys.",
       "Never change the column list, order, casts or NULL placeholder without a planned full rebuild of every model that stores the key."
     ],
     antiPatterns: [
       "Hashing `store_id || register_id` with no separator, so (1, 12) and (11, 2) share a key.",
-      "Concatenating a nullable column without COALESCE, so every row with a NULL part gets a NULL key.",
+      "Using `||` without COALESCE in Snowflake, so every row with a NULL part gets a NULL key.",
       "Migrating from the deprecated `surrogate_key` macro without setting `surrogate_key_treat_nulls_as_empty_strings`, which rekeys every row with a NULL part.",
       "Including non-grain columns such as `updated_at`, so every new version of a row gets a new key.",
       "Using a sequence or ROW_NUMBER as the key, which renumbers rows on every full refresh."
@@ -2485,8 +2485,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["surrogate-vs-natural-key", "unique-not-null-tests"],
     relatedTerms: ["table-grain", "qualify-deduplication", "null-propagation-three-valued", "incremental-materialization"],
-    promptRule: "Build surrogate keys with dbt_utils.generate_surrogate_key over exactly the grain columns (delimited, NULL-safe, fixed order) and test them unique and not_null.",
-    promptAvoid: "undelimited concatenation, raw || on nullable columns, or sequence-based keys.",
+    promptRule: "Use dbt_utils.generate_surrogate_key on the grain columns in fixed order only if values exclude '-' and cannot equal its NULL marker. Otherwise use an unambiguous encoding. Test unique and not_null.",
+    promptAvoid: "ambiguous concatenation, raw || on nullable columns, or sequence-based keys.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "Store 1 register 12 and store 11 register 2 collide without a separator, NULL registers null the whole key, and the dbt_utils recipe yields four distinct keys (first 8 hex chars shown).",
@@ -3171,8 +3171,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "LEFT JOIN-to-INNER JOIN WHERE Trap",
     aka: ["left join filter in where", "outer join nullified", "ON vs WHERE filter", "accidental inner join"],
     domain: "analytics-engineering",
-    short: "A right-table filter in WHERE discards the NULL-extended rows, silently turning a LEFT JOIN into an INNER JOIN.",
-    definition: "A LEFT JOIN keeps every left row and fills right-table columns with NULL when nothing matches. A predicate on a right-table column placed in WHERE runs after the join, evaluates to UNKNOWN on those NULL-extended rows and throws them away, so the query now behaves like an INNER JOIN. Filters that restrict which right rows may match belong in the ON clause (or in a pre-filtered CTE); WHERE is for filtering the left side or the final result.",
+    short: "A null-rejecting WHERE filter on the right table drops unmatched rows, turning a LEFT JOIN into an INNER JOIN.",
+    definition: "A LEFT JOIN keeps every left row and fills right-table columns with NULL when nothing matches. A null-rejecting WHERE predicate on the right table evaluates to FALSE or UNKNOWN on those rows and drops them, so the query behaves like an INNER JOIN. Filters that restrict which right rows may match belong in the ON clause (or in a pre-filtered CTE); WHERE is for filtering the left side or the final result.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
@@ -3180,20 +3180,20 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Row count of a customer-grain LEFT JOIN output must equal the customer dimension row count",
-      "Right-table predicates go in ON or in a filtered CTE; `WHERE right_col IS NULL` is legal only for anti-joins",
+      "Put match conditions in ON or a filtered CTE. `WHERE right_col IS NULL` keeps unmatched rows and matches with a NULL value",
       "`WHERE r.x = 'v' OR r.key IS NULL` still drops left rows whose only matches fail the filter"
     ],
     implementationNotes: [
-      "Move conditions on the right table into the ON clause: `LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'paid'`.",
+      "Put conditions that restrict right-side matches in the ON clause: `LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'paid'`.",
       "Or pre-filter the right table in a CTE (`paid_orders`) and LEFT JOIN to that, which reads more clearly in dbt models.",
       "Wrap the aggregated right side in COALESCE(…, 0) only after deciding that no match really means zero.",
-      "Add a dbt test asserting the model's row count equals its driving dimension (e.g. `dbt_utils.equal_rowcount`)."
+      "Add dbt tests asserting the model's entity key is unique and its row count equals its driving dimension (e.g. `dbt_utils.equal_rowcount`)."
     ],
     antiPatterns: [
       "Writing `LEFT JOIN orders o ON … WHERE o.status = 'paid'` and reporting 2 of 4 customers as the full customer base.",
       "Patching with `OR o.order_id IS NULL`, which restores customers with no orders but still drops those whose orders were all refunded.",
       "Switching to INNER JOIN to make the query look intentional instead of fixing where the filter lives.",
-      "Filtering on a right-table date column in WHERE when building a date-spined or zero-filled report."
+      "Using a null-rejecting right-table date filter in WHERE when building a date-spined or zero-filled report."
     ],
     triggerPhrases: [
       "left join dropping rows",
@@ -3205,8 +3205,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["null-propagation-three-valued", "table-grain", "referential-integrity-test"],
     relatedTerms: ["fanout-join", "date-spine-gap-filling", "not-in-null-empty-set-trap", "sql-unit-testing"],
-    promptRule: "Put every right-table predicate of a LEFT JOIN in the ON clause or a pre-filtered CTE, and assert the output keeps one row per driving entity.",
-    promptAvoid: "WHERE filters on right-table columns after a LEFT JOIN.",
+    promptRule: "Put match conditions in ON or a pre-filtered CTE. Use WHERE for final filters. Test for one row per entity when that's the intended grain.",
+    promptAvoid: "Null-rejecting WHERE filters on the right table when unmatched left rows must survive.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "The report must list all 4 customers with paid revenue. Filtering o.status in WHERE drops C-3 and C-4; the OR IS NULL patch still loses C-4; the ON clause keeps everyone.",
@@ -3343,7 +3343,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "COUNT(*) vs. COUNT(column) vs. COUNT(DISTINCT)",
     aka: ["count star vs count column", "count distinct denominator", "row count vs entity count", "non-null count"],
     domain: "analytics-engineering",
-    short: "COUNT(*) counts rows, COUNT(col) counts non-NULL values, COUNT(DISTINCT col) counts entities; mixing them skews rates.",
+    short: "COUNT(*) counts rows, COUNT(col) counts non-NULL values, COUNT(DISTINCT col) counts unique values; mixing them skews rates.",
     definition: "The three COUNT forms answer different questions: COUNT(*) counts rows, COUNT(col) counts rows where col is not NULL, and COUNT(DISTINCT col) counts unique non-NULL values. A rate is only meaningful when the numerator and denominator are counted at the same grain, such as verified users over all users. Event tables with repeats make the gap large, because rows, non-NULL values and entities diverge as soon as one user produces several events.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
@@ -3351,14 +3351,14 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       traditionNote: "Grain-aware analytics engineering insists that every ratio name its counting unit, so numerators and denominators are defined at the same entity level before anyone writes SQL."
     },
     typicalValues: [
-      "Rate = COUNT(DISTINCT CASE WHEN condition THEN entity_id END) / COUNT(DISTINCT entity_id)",
-      "Null rate = 1 − COUNT(col) / COUNT(*) at the row grain",
+      "Rate = 1.0 * COUNT(DISTINCT CASE WHEN condition THEN entity_id END) / NULLIF(COUNT(DISTINCT entity_id), 0)",
+      "Null rate = 1 - 1.0 * COUNT(col) / NULLIF(COUNT(*), 0) at the row grain",
       "On event tables, rows per entity of 1.5–3× is common, so row-based rates can be off by that factor"
     ],
     implementationNotes: [
       "Name the counting unit in the metric definition (users, orders, sessions) before choosing a COUNT form.",
       "Use COUNT(DISTINCT CASE WHEN … THEN user_id END) for the numerator when the denominator is COUNT(DISTINCT user_id).",
-      "Compute null rates as COUNT(*) − COUNT(col) so the row grain is explicit.",
+      "Compute null rates as 1.0 * (COUNT(*) - COUNT(col)) / NULLIF(COUNT(*), 0).",
       "Prefer aggregating to the entity grain in a CTE first, then taking simple COUNT(*) and SUM(flag) on that one-row-per-entity table."
     ],
     antiPatterns: [
@@ -3417,7 +3417,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "entity-grain",
           label: "COUNT(DISTINCT verified user) / COUNT(DISTINCT user)",
-          sqlSnippet: "SELECT COUNT(DISTINCT CASE WHEN verified_at IS NOT NULL THEN user_id END) AS numerator,\n       COUNT(DISTINCT user_id) AS denominator,\n       numerator * 1.0 / denominator AS verification_rate\nFROM signup_events;",
+          sqlSnippet: "SELECT COUNT(DISTINCT CASE WHEN verified_at IS NOT NULL THEN user_id END) AS numerator,\n       COUNT(DISTINCT user_id) AS denominator,\n       COUNT(DISTINCT CASE WHEN verified_at IS NOT NULL THEN user_id END) * 1.0\n         / COUNT(DISTINCT user_id) AS verification_rate\nFROM signup_events;",
           outputColumns: ["numerator", "denominator", "verification_rate"],
           outputRows: [[2, 4, "50.0%"]],
           status: "ok",
@@ -3607,7 +3607,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Currency: DECIMAL(18,2) for posted amounts, DECIMAL(18,4) or wider for unit prices and FX-converted values",
-      "Never compare money with `= 0`; on legacy FLOAT columns, compare ABS(x) < 0.005",
+      "Use `= 0` for exact DECIMAL balances or integer cents. Use a documented tolerance for legacy FLOAT balances.",
       "Cast to DECIMAL as early as staging; JSON and CSV loaders often infer DOUBLE"
     ],
     implementationNotes: [
@@ -4543,7 +4543,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "Decide per snapshot whether deletions should close rows, emit a deletion record or be ignored, and record why.",
       "Snapshot the full source table each run; detecting deletes requires a complete source query, not an incremental slice.",
       "Prefer CDC soft-delete flags when available, since full-table comparison gets expensive on large sources.",
-      "Test: count of current snapshot rows equals current source row count."
+      "Match current snapshot keys to source keys for `invalidate` and `new_record`. Exclude deletion rows for `new_record`."
     ],
     antiPatterns: [
       "Leaving the default ignore and reporting deleted accounts as active in a current-customers view.",
@@ -5179,8 +5179,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Approximate vs. Exact Distinct/Quantile Functions",
     aka: ["approx_count_distinct", "hyperloglog", "approx quantiles", "exact vs approximate count"],
     domain: "analytics-engineering",
-    short: "HLL distinct counts and sketch quantiles trade ~1% error for big cost savings; financial and audited figures stay exact.",
-    definition: "Exact COUNT(DISTINCT) and exact percentiles must shuffle or sort every value, which gets expensive on billions of rows and cannot be rolled up from daily results. Approximate functions such as APPROX_COUNT_DISTINCT (HyperLogLog) and APPROX_QUANTILES or t-digest return answers within a small, documented relative error using far less memory and compute. Their sketches can also be stored per day and merged into weekly or monthly uniques, which exact distinct counts cannot do, so the choice depends on whether the number is exploratory or audited.",
+    short: "HLL counts have relative error. Quantile sketches often bound rank error. Keep financial and audited figures exact.",
+    definition: "Exact COUNT(DISTINCT) and exact percentiles can require costly shuffles or sorts on billions of rows and generally cannot be rolled up from daily results. Approximate functions such as APPROX_COUNT_DISTINCT and APPROX_QUANTILES can save memory and compute. HyperLogLog measures error relative to the count, while quantile sketches such as KLL bound rank error, which can hide large value errors. HLL sketches can also be stored per day and merged into weekly or monthly uniques, which exact distinct counts cannot do, so the choice depends on whether the number is exploratory or audited.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
@@ -5221,12 +5221,12 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       axes: ["Query cost", "Accuracy", "Mergeable roll-ups", "Auditability"],
       options: [
         { id: "exact", label: "Exact COUNT(DISTINCT) / PERCENTILE_CONT", scores: [20, 100, 10, 100], bestFor: "Billing, finance and regulated counts reconciled to source", avoidWhen: "Exploratory dashboards over billions of rows refreshed frequently" },
-        { id: "approx", label: "APPROX_COUNT_DISTINCT / APPROX_QUANTILES", scores: [90, 80, 20, 60], bestFor: "Ad-hoc and dashboard trends where ~1% error is invisible", avoidWhen: "Figures are invoiced, audited or compared to exact counts" },
+        { id: "approx", label: "APPROX_COUNT_DISTINCT / APPROX_QUANTILES", scores: [90, 80, 20, 60], bestFor: "Ad-hoc and dashboard trends where measured error is acceptable", avoidWhen: "Figures are invoiced, audited or compared to exact counts" },
         { id: "sketch", label: "Stored HLL / t-digest sketches", scores: [95, 80, 100, 45], bestFor: "Daily, weekly and monthly uniques rolled up from one daily table", avoidWhen: "Nobody owns sketch versioning or the warehouse lacks merge functions" }
       ],
       presets: [
         { id: "seats", label: "Billed seats for invoicing", recommendedOptionId: "exact", rationale: "Customers are charged on the number, so it must be exact and reconcilable." },
-        { id: "latency", label: "p95 API latency over 4B rows", recommendedOptionId: "approx", rationale: "A percent of error does not change operational decisions, and exact quantiles would sort every row." },
+        { id: "latency", label: "p95 API latency over 4B rows", recommendedOptionId: "approx", rationale: "Exact quantiles over 4B rows can need a costly sort; an approximate one is cheaper, but check that rank error near p95 is acceptable." },
         { id: "mau", label: "DAU/WAU/MAU from one daily rollup", recommendedOptionId: "sketch", rationale: "Distinct counts do not add up across days; merged sketches give every window from one table." }
       ]
     }
@@ -5400,8 +5400,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Recursive CTE Depth & Cycle Guard",
     aka: ["recursive cte infinite loop", "hierarchy traversal", "max recursion depth", "cycle detection sql"],
     domain: "analytics-engineering",
-    short: "Recursive CTEs over org charts or BOMs loop forever on a cycle unless they track the visited path and cap depth.",
-    definition: "A recursive CTE repeatedly joins its previous output back to the hierarchy table until no new rows appear, which only terminates if the data is a true tree. A single bad edge, such as a matrix-reporting row that lists a VP under one of their own reports, creates a cycle that recurses until the engine's recursion limit errors or, without a limit, runs away. Carrying a visited path (an array or delimited string) and a depth counter lets the query stop at cycles and at a sane maximum depth, and flag the offending rows instead of failing.",
+    short: "A recursive CTE can loop on a reachable cycle. Track the path to detect revisits and cap depth as a backstop.",
+    definition: "A recursive CTE follows hierarchy edges until a step returns no rows. Any finite directed acyclic graph runs out of paths, even when nodes have multiple parents. A single bad edge, such as a matrix-reporting row that lists a VP under one of their own reports, can make an unguarded UNION ALL traversal repeat until it hits a recursion limit or, without a limit, runs away. Carrying a visited path (an array or delimited string) and a depth counter lets the query stop at cycles and at a sane maximum depth, and flag the offending rows instead of failing.",
     voiceLineage: {
       primaryVoice: "Tristan Handy / dbt Labs · Analytics Engineering",
       voiceId: "tristan-handy-dbt",
@@ -5409,17 +5409,17 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Depth cap: a little above the real maximum (org charts rarely exceed 10–15 levels)",
-      "Cycle check: `NOT ARRAY_CONTAINS(child_id, path)` or `path NOT LIKE '%/' || child_id || '/%'`",
-      "Postgres 14+ offers a CYCLE clause; other engines need a manual path check"
+      "Cycle check to set is_cycle: `child_id = ANY(path)` in Postgres, or `path LIKE '%/' || child_id || '/%'` on a `/1/2/` style path",
+      "Postgres 14+ offers a CYCLE clause. Use a manual path check where CYCLE is unavailable"
     ],
     implementationNotes: [
       "Carry `path` and `depth` columns in both the anchor and recursive members.",
-      "Stop recursion when the child is already in the path or depth exceeds the cap, and emit an is_cycle flag.",
+      "Emit a revisiting row once with is_cycle = true, and recurse only from unflagged rows whose depth is below the cap.",
       "Materialize the flattened hierarchy (ancestor, descendant, depth) as a model rather than recursing in every query.",
       "Add a test that fails if any is_cycle row exists, so the bad source edge gets fixed."
     ],
     antiPatterns: [
-      "Writing a recursive CTE with no path tracking over HR data that contains a self-reporting loop.",
+      "Using unguarded UNION ALL recursion over HR data that contains a self-reporting loop.",
       "Raising the recursion limit until the query finishes instead of detecting the cycle.",
       "Recomputing the hierarchy recursively inside every dashboard query.",
       "Silently dropping cyclic rows so headcount roll-ups no longer reconcile."
@@ -5434,7 +5434,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["sql-unit-testing", "singular-vs-generic-data-tests"],
     relatedTerms: ["bridge-table-many-to-many", "graph-data-modeling", "referential-integrity-test", "table-grain"],
-    promptRule: "Track path and depth in every recursive CTE, stop on revisits or the depth cap, and flag cycles as test failures.",
+    promptRule: "For hierarchy traversals, track path and depth, stop on revisits or the depth cap, and flag cycles as test failures.",
     promptAvoid: "Unguarded recursion over source hierarchies.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
@@ -5460,7 +5460,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
             label: "CEO",
             value: "headcount ∞",
             children: [
-              { label: "VP Eng", value: "∞", badge: "cycle", children: [{ label: "Mgr A", value: "∞" }, { label: "VP Eng (again)", value: "∞" }] },
+              { label: "VP Eng", value: "∞", badge: "cycle", children: [{ label: "Mgr A", value: "∞" }, { label: "VP Eng (again, via Mgr A)", value: "∞" }] },
               { label: "VP Sales", value: "16", children: [{ label: "Mgr C", value: "15" }] }
             ]
           },
@@ -5473,7 +5473,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
             label: "CEO",
             value: "headcount 41",
             children: [
-              { label: "VP Eng", value: "24", badge: "is_cycle flagged", children: [{ label: "Mgr A", value: "12" }, { label: "Mgr B", value: "11" }] },
+              { label: "VP Eng", value: "24", badge: "revisit via Mgr A flagged", children: [{ label: "Mgr A", value: "12" }, { label: "Mgr B", value: "11" }] },
               { label: "VP Sales", value: "16", children: [{ label: "Mgr C", value: "15" }] }
             ]
           },
@@ -5497,13 +5497,13 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Model nested arrays as a child table (one row per element) keyed to the parent",
       "Snowflake: FLATTEN(input => items, OUTER => TRUE); BigQuery: LEFT JOIN UNNEST(items); Spark: explode_outer",
-      "Parent measures summed after a flatten are inflated by the average items per parent"
+      "Each parent measure contributes its value times the number of flattened rows for that parent"
     ],
     implementationNotes: [
       "Split the parent row and the flattened child rows into separate staging models.",
       "Aggregate item measures to the parent grain before joining back to parent measures.",
       "Use outer flatten variants when parents with empty or NULL arrays must be kept.",
-      "Test that parent row counts and parent-measure totals are unchanged after flattening."
+      "Check item counts against array lengths. Regroup by parent and reconcile IDs and totals against the parents the join should keep."
     ],
     antiPatterns: [
       "Flattening order line items and then summing order-level shipping_fee.",
@@ -5539,7 +5539,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
           outputColumns: ["order_id", "sku", "shipping_fee"],
           outputRows: [["O-1", "A", 10], ["O-1", "B", 10], ["O-1", "C", 10], ["O-2", "D", 5]],
           status: "error",
-          metricReadout: { label: "Shipping revenue", value: "$35", delta: "True $20: ×3 fanout, O-3 dropped" },
+          metricReadout: { label: "Shipping revenue", value: "$35", delta: "True $20: O-1 counted 3 times, O-3 dropped" },
           highlightRows: [0, 1, 2]
         },
         {

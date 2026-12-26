@@ -203,7 +203,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     aka: ["painted door test", "fake door", "smoke test", "demand test"],
     domain: "product-management",
     short: "Show an entry point for a feature that doesn't exist yet and measure who clicks, to test demand before building it.",
-    definition: "A fake-door test places a real entry point (a button, menu item or landing page) for a feature that is not built yet and measures how many exposed users try it. Clicking leads to an honest message, such as a waitlist or coming-soon note, so the test measures attempted use rather than stated interest. Its value depends on a click-through threshold set in advance and on counting only users who actually saw the door.",
+    definition: "A fake-door test places a real entry point (a button, menu item or landing page) for a feature that is not built yet and measures how many exposed users try it. Clicking leads to an honest message, such as a waitlist or coming-soon note, so the test measures attempted use rather than stated interest. Its value depends on a click-through threshold set in advance and on counting only users for whom the door was visible.",
     voiceLineage: {
       primaryVoice: "Teresa Torres · Assumption Testing",
       voiceId: "torres-singer",
@@ -215,13 +215,13 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
       "Every click gets an honest message and an opt-in waitlist",
     ],
     implementationNotes: [
-      "Define the denominator as users who actually saw the door, logged at render time.",
+      "Log exposure when the door meets a viewport visibility threshold. Count each exposed user once.",
       "Pre-register the click-through threshold and the decision each outcome triggers.",
       "Limit exposure and duration so few users hit a dead end.",
       "Interview clickers to learn what they expected to find.",
     ],
     antiPatterns: [
-      "Dividing clicks by all active users instead of users who saw the entry point.",
+      "Dividing clickers by all active users instead of users with a visible impression.",
       "Leaving the fake door live for months, eroding trust with repeated dead ends.",
       "Treating any click-through as validation because no threshold was set.",
       "Placing the door so prominently that curiosity clicks swamp genuine intent.",
@@ -229,18 +229,18 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     triggerPhrases: ["fake door", "painted door", "test demand before building", "would users want this feature", "gauge interest", "waitlist test"],
     companionTerms: ["assumption-mapping-riskiest-test", "feature-flag-exposure-logging"],
     relatedTerms: ["opportunity-solution-tree", "continuous-discovery-habits", "statistical-power-mde", "freemium-paywall-conversion"],
-    promptRule: "Measure fake-door demand as clicks over users actually exposed, against a pre-registered threshold, with limited exposure and an honest follow-up.",
+    promptRule: "Measure fake-door demand as the share of exposed users who click, against a pre-registered threshold, with limited exposure and an honest follow-up.",
     promptAvoid: "dividing clicks by all users or declaring success without a threshold.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "The same 600 clicks read as weak demand over all active users but clear the 5% bar over users who actually saw the door.",
+      caption: "The same 600 clickers read as weak demand over all active users but clear the 5% bar over users with a visible impression.",
       modes: [
         {
           id: "all-users",
           label: "Denominator: all actives",
           steps: [
             { label: "All active users", count: 50000, pctOfStart: 100 },
-            { label: "Clicked the door", count: 600, pctOfStart: 1.2, dropoffNote: "Most never saw it" },
+            { label: "Clicked the door", count: 600, pctOfStart: 1.2, dropoffNote: "Most had no visible impression" },
           ],
           headlineMetric: { label: "Click-through", value: "1.2%" },
         },
@@ -248,7 +248,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
           id: "exposed",
           label: "Denominator: exposed",
           steps: [
-            { label: "Saw the door", count: 8000, pctOfStart: 100 },
+            { label: "Door visible on screen", count: 8000, pctOfStart: 100 },
             { label: "Clicked the door", count: 600, pctOfStart: 7.5, dropoffNote: "Clears the 5% bar" },
             { label: "Joined waitlist", count: 240, pctOfStart: 3, dropoffNote: "Strong intent signal" },
           ],
@@ -698,7 +698,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     aka: ["cost of delay", "CD3", "WSJF", "cost of delay divided by duration"],
     domain: "product-management",
     short: "Rank work by cost of delay divided by duration (CD3), pricing the cost of waiting instead of trusting a static RICE score.",
-    definition: "Cost of delay is the value lost for each week an item is not delivered, combining revenue or cost impact with urgency such as a contract deadline or a closing market window. Dividing it by duration gives CD3, and sequencing the highest CD3 first minimizes the total delay cost of the queue. RICE (reach times impact times confidence, divided by effort) ranks ideas by expected value but has no notion of time sensitivity, so an urgent short item can sit behind a large high-reach one.",
+    definition: "Cost of delay is the value lost for each week an item is not delivered, combining revenue or cost impact with urgency such as a contract deadline or a closing market window. Dividing it by duration gives CD3. Highest CD3 first minimizes total delay cost when independent items are ready, share one constrained resource and have constant weekly delay costs. RICE (reach times impact times confidence, divided by effort) ranks ideas by expected value but has no notion of time sensitivity, so an urgent short item can sit behind a large high-reach one.",
     voiceLineage: {
       primaryVoice: "Lenny Rachitsky · Prioritization",
       voiceId: "rachitsky-saarinen",
@@ -711,7 +711,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Estimate weekly cost of delay for each item, including its urgency profile (deadline, decaying window).",
-      "Divide by duration and sequence by CD3, highest first.",
+      "Rank by CD3, highest first, then check deadlines and dependencies.",
       "Show the assumptions beside each number so the ranking can be challenged.",
       "Re-score when deadlines or windows change instead of keeping a stale ranking.",
     ],
@@ -724,11 +724,11 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     triggerPhrases: ["prioritize the backlog", "rice score", "cost of delay", "wsjf", "what should we build first", "sequence the roadmap"],
     companionTerms: ["outcome-vs-output-roadmap", "shape-up-appetite-betting"],
     relatedTerms: ["one-way-two-way-door-decisions", "lno-effectiveness-framework", "confusion-matrix-cost-sensitive"],
-    promptRule: "Sequence work by cost of delay divided by duration, with urgency profiles and assumptions shown, not by a static score alone.",
+    promptRule: "Start with cost of delay divided by duration, show urgency profiles and assumptions, and check the order against deadlines and dependencies.",
     promptAvoid: "RICE-only rankings that ignore time sensitivity and duration.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Sorting by RICE makes the deadline-bound SSO deal wait 19 weeks; sorting by CD3 ships it first and cuts total delay cost by 55%.",
+      caption: "At these constant weekly delay costs, sorting by RICE makes the SSO deal wait 19 weeks; sorting by CD3 ships it first and cuts total delay cost by 55%.",
       leftTable: {
         name: "backlog",
         columns: ["item", "rice", "cod_k_per_wk", "weeks"],
@@ -758,7 +758,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
         {
           id: "cd3",
           label: "ORDER BY cd3",
-          sqlSnippet: "SELECT item, cod_k_per_wk / weeks AS cd3\nFROM backlog\nORDER BY cd3 DESC;",
+          sqlSnippet: "SELECT item, 1.0 * cod_k_per_wk / weeks AS cd3\nFROM backlog\nORDER BY cd3 DESC;",
           outputColumns: ["rank", "item", "cd3"],
           outputRows: [
             [1, "SSO for enterprise deal", 22.5],
@@ -1096,7 +1096,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Every published dataset names an owner, ≥ 1 consumer and the decision it supports",
-      "Review query-log adoption quarterly; deprecate assets with no reads in 90 days",
+      "Review query logs quarterly. After 90 days without reads, check expected usage and dependencies before deprecation",
       "Track cost per active consumer alongside freshness and quality SLOs",
     ],
     implementationNotes: [
@@ -3284,11 +3284,11 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Critical tier: 0 failures allowed across the full eval set, adversarial cases included",
       "Major tier: Wilson 95% lower bound ≥ the bar (e.g., 85%), not the observed pass rate",
-      "At a 95% observed pass rate, about 125 examples are needed before the lower bound clears 90%",
+      "To clear a 90% bar at 95% observed, plan for about 140 examples: 133 of 140 gives a 95% Wilson lower bound of 90.04%",
     ],
     implementationNotes: [
       "Classify every failure mode found in error analysis as critical, major or minor before setting any threshold.",
-      "Compute pass rates per criterion and per key slice, and gate on the interval lower bound.",
+      "Block on any critical failure, and gate major criteria and their key slices on the lower bound. Use independent, representative samples to estimate production performance.",
       "Freeze the eval set and thresholds at sign-off; any change needs the product owner's approval and a version bump.",
       "Add every production incident as a new critical or major case so the bar tightens over time.",
     ],
@@ -3328,8 +3328,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
           cells: [
             [{ value: 50, display: "50 / 50", detail: "No leaks found" }, { value: 100, display: "100%", detail: "Point estimate" }, { value: 92.9, display: "92.9%", detail: "Critical tier needs zero failures" }, { value: 1, display: "pass", detail: "Zero failures" }],
             [{ value: 49, display: "49 / 50", detail: "One refund issued on the wrong account" }, { value: 98, display: "98%", detail: "Point estimate" }, { value: 89.5, display: "89.5%", detail: "Irrelevant: one critical failure blocks" }, { value: 0, display: "block", detail: "Critical tier allows zero failures", state: "warn" }],
-            [{ value: 46, display: "46 / 50", detail: "Four answers cite facts not in the docs" }, { value: 92, display: "92%", detail: "Point estimate clears 85%" }, { value: 81.2, display: "81.2%", detail: "Lower bound is below the 85% bar" }, { value: 0, display: "block", detail: "Needs fixes or more examples to prove 85%", state: "warn" }],
-            [{ value: 48, display: "48 / 50", detail: "Two answers stop short" }, { value: 96, display: "96%", detail: "Point estimate" }, { value: 86.5, display: "86.5%", detail: "Lower bound clears the 85% bar" }, { value: 1, display: "pass", detail: "Proven at this sample size" }],
+            [{ value: 46, display: "46 / 50", detail: "Four answers cite facts not in the docs" }, { value: 92, display: "92%", detail: "Point estimate clears 85%" }, { value: 81.2, display: "81.2%", detail: "Lower bound is below the 85% bar" }, { value: 0, display: "block", detail: "Needs a lower bound of at least 85%", state: "warn" }],
+            [{ value: 48, display: "48 / 50", detail: "Two answers stop short" }, { value: 96, display: "96%", detail: "Point estimate" }, { value: 86.5, display: "86.5%", detail: "Lower bound clears the 85% bar" }, { value: 1, display: "pass", detail: "Clears the 85% launch bar" }],
             [{ value: 41, display: "41 / 50", detail: "Nine answers too formal" }, { value: 82, display: "82%", detail: "Point estimate" }, { value: 69.2, display: "69.2%", detail: "Minor tier is tracked, not gating" }, { value: 1, display: "track", detail: "Logged for the next iteration", state: "pruned" }],
           ],
           summaryReadout: { label: "Launch gate", value: "Blocked: 1 critical, 1 unproven major" },

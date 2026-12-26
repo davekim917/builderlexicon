@@ -294,21 +294,21 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "log-based-cdc"
     ],
     domain: "data-engineering",
-    short: "Stream inserts, updates and deletes from the database log instead of polling updated_at.",
-    definition: "CDC streams every INSERT, UPDATE, and DELETE directly from a database's transaction log (WAL/binlog) instead of polling tables with heavy SELECT queries, capturing hard deletes in near real time. Each change carries its operation type and log position, so consumers can apply updates and deletes in order and resume exactly where they stopped.",
+    short: "Capture database changes through logs, triggers or queries. Polling updated_at alone misses hard deletes.",
+    definition: "CDC captures changes to source data through transaction logs, triggers or queries. Log-based CDC can stream inserts, updates and hard deletes from the WAL or binlog in near real time. Log-based events can carry the operation type and log position so consumers can order changes and resume from a saved position.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Event Logs",
       voiceId: "martin-kleppmann",
       traditionNote: "Comes from the distributed-systems view of the database log as the source of truth that downstream systems replay in order."
     },
     typicalValues: [
-      "Preserve `_cdc_op` (c/u/d), `_cdc_lsn`, `_cdc_ts_ms`",
-      "Deduplicate by latest LSN in staging",
+      "For log-based CDC, preserve `_cdc_op` (c/u/d), `_cdc_lsn`, `_cdc_ts_ms`",
+      "For LSN-ordered events, deduplicate by latest LSN in staging",
       "Soft-delete downstream: `is_deleted = true`"
     ],
     implementationNotes: [
-      "Land raw change events with operation, log sequence number and source timestamp.",
-      "Deduplicate to the latest LSN per primary key in the staging layer.",
+      "For log-based CDC, land raw events with operation, log position and source timestamp.",
+      "When LSNs order changes, keep the latest LSN per primary key in staging.",
       "Propagate deletes as soft-delete flags rather than dropping rows silently."
     ],
     antiPatterns: [
@@ -342,7 +342,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "updated_at polling on tables that hard-delete.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Order 1001 is hard-deleted upstream: polling never sees the delete, log-based CDC replays it, and a stalled connector shows why log retention matters.",
+      caption: "Order 1001 is hard-deleted upstream: updated_at polling misses the delete, log-based CDC replays it, and a stalled connector shows why log retention matters.",
       nodes: [
         {
           id: "db",
@@ -825,8 +825,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "arrival lag"
     ],
     domain: "data-engineering",
-    short: "Events that land hours or days after they happened — size your lookback to measured p99 lag.",
-    definition: "Late-arriving data consists of events whose real-world event_time is hours or days earlier than their ingestion_time (e.g., mobile offline syncs or delayed payment webhooks). Pipelines must track both timestamps and reprocess a lookback window sized to the observed arrival lag, or late events are silently dropped.",
+    short: "Events that land hours or days after they happened — size lookbacks to measured p99 lag and backfill events beyond them.",
+    definition: "Late-arriving data consists of events whose real-world event_time is hours or days earlier than their ingestion_time (e.g., mobile offline syncs or delayed payment webhooks). Read new arrivals by ingestion offset and update the affected event-date partitions, or reprocess an event-time lookback and backfill arrivals beyond it.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Stream Processing",
       voiceId: "martin-kleppmann",
@@ -840,10 +840,10 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Track both event_at and ingested_at on every event.",
       "Measure p95/p99 arrival lag empirically, then set the incremental lookback ≥ p99.",
-      "Reprocess the lookback window idempotently on every run."
+      "Reprocess the window idempotently and backfill arrivals beyond it."
     ],
     antiPatterns: [
-      "Filtering incremental runs on `event_at >= CURRENT_DATE - 1`, permanently dropping events that arrive 36 hours late.",
+      "Filtering incremental runs on `event_at >= CURRENT_DATE - 1`, which can permanently drop events that arrive 36 hours late.",
       "Using ingestion time as event time in reports.",
       "Choosing a lookback window by guesswork instead of measuring the p99 gap between event_time and ingestion_time."
     ],
@@ -869,11 +869,11 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "idempotency"
     ],
     relatedTerms: ["change-data-capture", "freshness-sla", "vintage-data-point-in-time-ts"],
-    promptRule: "Track event_at and ingested_at; set the incremental lookback ≥ measured p99 arrival lag.",
+    promptRule: "Track event_at and ingested_at. If you use a lookback, cover measured p99 lag and backfill events beyond it.",
     promptAvoid: "event_at >= CURRENT_DATE - 1 filters that drop late events forever.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Mobile events sync up to 4 days late; a yesterday-only filter loses 16% of them, while a lookback sized to the p99 lag captures 99.6%.",
+      caption: "A cutoff at yesterday's midnight misses 16% of mobile events. A 4-day event-time lookback covers the measured p99 lag and captures 99.6% before backfill.",
       nodes: [
         {
           id: "app",
@@ -924,11 +924,11 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
             label: "Events captured",
             value: "84%"
           },
-          explanation: "Events that sync 36 hours late fall outside yesterday's window and are never processed."
+          explanation: "At 06:00, yesterday's midnight was 30 hours ago. Events that first arrive 36 hours late miss the cutoff."
         },
         {
           id: "lookback",
-          label: "4-day lookback on ingested_at",
+          label: "4-day lookback on event_at",
           nodeStates: {
             app: "healthy",
             ingest: "healthy",
@@ -939,7 +939,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
             label: "Events captured",
             value: "99.6%"
           },
-          explanation: "Each run reprocesses the last 4 days of arrivals, a window at least as long as the measured p99 lag."
+          explanation: "Each run reprocesses the last 4 days of event time. A separate backfill handles the remaining 0.4%."
         }
       ]
     }
@@ -1211,23 +1211,23 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "write-ahead-log",
     term: "Write-Ahead Log (WAL)",
-    aka: ["WAL", "redo log", "transaction log", "binlog", "commit log"],
+    aka: ["WAL", "redo log", "transaction log", "InnoDB redo log", "commit log"],
     domain: "data-engineering",
-    short: "Databases append every change to a durable log before touching data files, enabling crash recovery, replicas and CDC.",
-    definition: "A write-ahead log records every change in an append-only, flushed log before the change is applied to the table's data pages. After a crash the database replays the log from the last checkpoint, so acknowledged commits survive even though in-memory pages were lost. The same log feeds physical replicas and log-based change data capture, which makes its retention settings a pipeline concern, not just a DBA one.",
+    short: "Databases flush log records before writing changed pages to disk, enabling crash recovery, replicas and CDC.",
+    definition: "A database flushes write-ahead log records to durable storage before writing the corresponding dirty pages to disk. After a crash the database replays the log from the last checkpoint, so commits whose log records were flushed survive even though in-memory pages were lost. In Postgres the same log feeds physical replicas and change data capture, so pipelines depend on WAL retention. MySQL uses InnoDB redo for crash recovery and a separate binlog for replication.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Distributed Systems",
       voiceId: "martin-kleppmann",
       traditionNote: "Rooted in the distributed-data-systems idea that the ordered log is the source of truth and tables, replicas and downstream streams are all derived views of it."
     },
     typicalValues: [
-      "Postgres logical CDC requires `wal_level = logical` plus a replication slot per consumer",
+      "For Postgres logical CDC, use `wal_level = logical` and a replication slot per independent consumer",
       "`synchronous_commit = off` can lose up to roughly 3 × `wal_writer_delay` of acknowledged commits on crash (about 600 ms at the default)",
-      "Cap slot retention with `max_slot_wal_keep_size` (Postgres 13+) so a stalled consumer cannot fill the disk"
+      "Cap slot retention with `max_slot_wal_keep_size` (Postgres 13+) to limit how much WAL a stalled consumer retains at checkpoints"
     ],
     implementationNotes: [
       "Monitor replication slot lag (`pg_replication_slots`, `pg_current_wal_lsn()`) and alert before retained WAL threatens disk.",
-      "Drop replication slots for retired CDC connectors; an inactive slot pins WAL forever.",
+      "Drop replication slots for retired CDC connectors; an uncapped slot can retain WAL indefinitely.",
       "Leave `fsync` on in production; turning it off risks corruption, not just lost commits.",
       "Read changes from the log (Debezium, native logical replication) instead of polling tables, so deletes and intermediate updates are captured."
     ],
@@ -1251,7 +1251,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "fsync or synchronous_commit disabled in production, and abandoned replication slots.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Commits land in the WAL before data pages; flip scenarios to see crash recovery, async-commit loss and an abandoned CDC slot.",
+      caption: "WAL records reach disk before the corresponding dirty pages; flip scenarios to see crash recovery, async-commit loss and an abandoned CDC slot.",
       nodes: [
         { id: "txn", label: "COMMIT order 1042", layer: "Client" },
         { id: "wal", label: "WAL segment (fsync)", layer: "Log" },
@@ -1285,7 +1285,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           id: "async",
           label: "synchronous_commit = off",
           nodeStates: { txn: "degraded", wal: "degraded", pages: "failed", data: "replaying", cdc: "healthy" },
-          summaryMetric: { label: "Acked commits lost", value: "those in the last ~600 ms" },
+          summaryMetric: { label: "Acked commits lost", value: "unflushed commits from up to ~600 ms" },
           explanation: "The client was told commit succeeded before the WAL tail was flushed; the crash discards that unflushed tail, though the database stays consistent."
         },
         {
@@ -1317,8 +1317,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Commit consumer offsets only after the output write succeeds (write, then commit) to rule out silent loss.",
-      "Make the sink idempotent: `MERGE INTO fct_payments t USING batch s ON t.payment_id = s.payment_id` instead of `INSERT`.",
-      "Where the engine supports it, commit output and offsets atomically (Flink checkpointed two-phase-commit sinks, Kafka transactions, or a foreachBatch write keyed by batch id).",
+      "Make the sink idempotent: `MERGE INTO fct_payments t USING batch s ON t.payment_id = s.payment_id WHEN NOT MATCHED THEN INSERT ...` instead of a plain `INSERT`.",
+      "Commit output and offsets atomically with Kafka transactions or Flink checkpointed two-phase-commit sinks. For Spark `foreachBatch`, deduplicate by batch ID to make retries idempotent.",
       "Test by killing the consumer mid-batch and asserting row counts and sums match the source exactly."
     ],
     antiPatterns: [
@@ -1337,7 +1337,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["idempotency", "upsert-merge-semantics", "outbox-pattern"],
     relatedTerms: ["dead-letter-queue", "write-ahead-log", "batch-vs-streaming", "append-only-event-log"],
-    promptRule: "Make stream sinks effectively-once: commit offsets after writing and key every write on a stable event id via MERGE or a transactional commit.",
+    promptRule: "Make stream sinks effectively-once: MERGE on a stable event id and commit offsets after the write, or commit output and offsets in one transaction.",
     promptAvoid: "pre-write offset commits and blind INSERT sinks presented as exactly-once.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
@@ -1375,7 +1375,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "Write, then commit (MERGE on payment_id)",
           nodeStates: { topic: "healthy", job: "replaying", offsets: "healthy", sink: "healthy", report: "healthy" },
           summaryMetric: { label: "Rows in fct_payments", value: "10,000 / 10,000" },
-          explanation: "The same 60 payments are redelivered, but MERGE on the stable payment_id turns them into no-op updates."
+          explanation: "The same 60 payments are redelivered, but MERGE on the stable payment_id turns them into no-ops."
         },
         {
           id: "transactional",
@@ -1392,26 +1392,26 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Event-Time Watermarking",
     aka: ["watermark", "allowed lateness", "event-time progress", "bounded out-of-orderness"],
     domain: "data-engineering",
-    short: "A stream's running estimate that no older events remain, which decides when windows close and what counts as late.",
-    definition: "A watermark is the stream processor's assertion that events with an event time older than some point are no longer expected, which lets it close windows, emit results and drop state. Set it too tight and late events are dropped or diverted; set it too loose and every result waits longer and state grows. The delay should come from the measured lateness distribution, with an explicit path for stragglers beyond it.",
+    short: "A stream's running estimate of event-time progress, used to trigger windows and identify late events.",
+    definition: "A watermark is the stream processor's assertion that events with an event time older than some point are no longer expected, which lets it close windows, emit results and drop state. A short delay puts more events behind the watermark, while a long one holds windows open. Size the delay from measured event-time disorder. In Flink, allowed lateness separately controls how long windows accept updates after the watermark passes their end.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Stream Processing",
       voiceId: "martin-kleppmann",
       traditionNote: "Comes from stream-processing work on event-time semantics, which accepts that completeness can never be proven in an unbounded stream and makes the latency versus completeness trade explicit."
     },
     typicalValues: [
-      "Set the watermark delay near the measured p95–p99 of event lateness, not a round guess",
+      "Set the watermark delay near the measured p95–p99 of event-time disorder",
       "Spark Structured Streaming: `.withWatermark(\"event_time\", \"10 minutes\")` before a windowed aggregation",
       "Flink: `WatermarkStrategy.forBoundedOutOfOrderness(Duration.ofMinutes(5))` plus allowed lateness or a late-data side output"
     ],
     implementationNotes: [
-      "Measure lateness as `processed_at - event_time` per source and chart its p50, p95 and p99 before picking a delay.",
-      "Route events behind the watermark to a side output or late table instead of discarding them silently.",
+      "Per input, chart p50, p95 and p99 of `max_event_time_seen - event_time`, including the current event in the maximum. Mark idle inputs so they don't stall progress.",
+      "Route events that arrive after their window's allowed lateness expires to a side output or late table.",
       "Emit a metric for late-dropped events per window and alert when it exceeds the agreed completeness target.",
       "For heavy-tailed sources (offline mobile sync), pair a short streaming watermark with a periodic batch restatement."
     ],
     antiPatterns: [
-      "Hardcoding a watermark of a few seconds on a source whose p99 lateness is many minutes.",
+      "Hardcoding a delay of a few seconds on a source whose p99 event-time disorder is many minutes.",
       "Windowing on processing time and calling the result event-time correct.",
       "Dropping late events with no counter, so completeness loss is invisible.",
       "Setting an enormous watermark to avoid drops, then running out of state memory."
@@ -1426,29 +1426,29 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["event-time-vs-processing-time", "late-arriving-data"],
     relatedTerms: ["batch-vs-streaming", "backpressure", "exactly-once-semantics", "freshness-sla"],
-    promptRule: "Set the watermark delay from the measured lateness distribution and send events behind it to a side output with a drop counter.",
+    promptRule: "Size the watermark delay from measured event-time disorder. Count and divert events too late for their windows.",
     promptAvoid: "guessed watermark delays and silently discarded late events.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Drag the watermark right to capture more late events at the cost of waiting longer; heavier-tailed lateness pushes the p99 delay off the chart.",
+      caption: "Increase the delay to keep more events ahead of the watermark at the cost of waiting longer. Heavy-tailed event-time disorder can push p99 off the chart.",
       xLabel: "Watermark delay (minutes)",
-      yLabel: "Events inside the watermark (%)",
+      yLabel: "Events within the delay bound (%)",
       xRange: [0, 60],
       yRange: [0, 100],
       formulaId: "lateness-cdf",
       sliders: [
-        { id: "medianLag", label: "Median lateness", min: 0.5, max: 10, step: 0.5, defaultValue: 2, unit: "min" },
-        { id: "spread", label: "Lateness spread (tail weight)", min: 0.3, max: 2, step: 0.1, defaultValue: 1 },
+        { id: "medianLag", label: "Median event-time disorder", min: 0.5, max: 10, step: 0.5, defaultValue: 2, unit: "min" },
+        { id: "spread", label: "Disorder spread (tail weight)", min: 0.3, max: 2, step: 0.1, defaultValue: 1 },
         { id: "watermark", label: "Watermark delay", min: 1, max: 60, step: 1, defaultValue: 5, unit: "min" }
       ],
       presets: [
         { label: "Server clickstream (tight)", values: { medianLag: 0.5, spread: 0.5, watermark: 2 } },
-        { label: "Watermark at measured p99", values: { medianLag: 2, spread: 1, watermark: 21 } },
+        { label: "Delay at p99 event-time disorder", values: { medianLag: 2, spread: 1, watermark: 21 } },
         { label: "Mobile offline sync (heavy tail)", values: { medianLag: 4, spread: 1.8, watermark: 10 } }
       ],
       readouts: [
-        { id: "completeness", label: "Events inside watermark", unit: "%" },
-        { id: "droppedPct", label: "Late (dropped or diverted)", unit: "%" },
+        { id: "completeness", label: "Events within the delay bound", unit: "%" },
+        { id: "droppedPct", label: "Events beyond the delay bound", unit: "%" },
         { id: "delayFor95", label: "Delay needed for 95%", unit: "min" },
         { id: "delayFor99", label: "Delay needed for 99%", unit: "min" }
       ]
@@ -1460,7 +1460,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["event_time vs processed_at", "occurrence time vs arrival time", "business time vs system time", "processing-time skew"],
     domain: "data-engineering",
     short: "When something happened versus when the pipeline saw it; grouping by the wrong one moves events between days.",
-    definition: "Event time is when an action happened at the source; processing time is when the pipeline ingested or computed it. The two diverge because of network delays, offline devices, retries and backlogs, and the gap is largest exactly at period boundaries. Business metrics should be bucketed by event time, with processing time kept to drive incremental loads and to tell how complete a period is.",
+    definition: "Event time is when an action happened at the source; processing time is when the pipeline ingested or computed it. The two diverge because of network delays, offline devices, retries and backlogs, and even a short delay can move an event across a period boundary. Business metrics should be bucketed by event time, with processing time kept to guide incremental loads and estimate how complete a period is.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Stream Processing",
       voiceId: "martin-kleppmann",
@@ -1468,12 +1468,12 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Store both `event_time` (from the source) and `processed_at` (set by the pipeline) on every event row",
-      "Bucket reported metrics by event time; filter incremental loads by processing time",
+      "Bucket metrics by event time. Overlap processing-time reads and deduplicate by event ID",
       "Treat a period as provisional until processing time passes the period end plus the measured p99 lateness"
     ],
     implementationNotes: [
       "Capture the source-side timestamp at generation and never overwrite it during ingestion.",
-      "Aggregate with `GROUP BY DATE(event_time)` and load incrementally with `WHERE processed_at > :last_run` so late rows still reach their true day.",
+      "Read from `processed_at >= :overlap_start`, far enough back to cover commit delays, and merge into the event table on `event_id`. Then group that full table by the date of `event_time` in the reporting time zone.",
       "Normalize event times to UTC at ingestion and convert to the reporting time zone only in the serving layer.",
       "Restate recent closed periods on a schedule, or flag them provisional, until lateness is covered."
     ],
@@ -1493,7 +1493,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["late-arriving-data", "watermarking"],
     relatedTerms: ["incremental-lookback-window", "bi-temporal-modeling", "batch-vs-streaming", "freshness-sla"],
-    promptRule: "Bucket metrics by source event_time, drive incremental loads by processed_at, and keep both columns on every row.",
+    promptRule: "Keep both timestamps. Bucket metrics by event_time, overlap processed_at reads to cover commit delays and deduplicate by event_id.",
     promptAvoid: "grouping business metrics by load or processing timestamps.",
     demoConfig: {
       archetype: "sql-table-diff",
@@ -2178,7 +2178,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Build a dedicated sync model (`rpt_crm_account_sync`) with one row per destination object and a stable `external_id` that matches the CRM key.",
-      "Hash each row (`MD5(TO_JSON(OBJECT_CONSTRUCT(*)))` in Snowflake, `FARM_FINGERPRINT(TO_JSON_STRING(t))` in BigQuery) and send only rows whose hash changed since the last successful sync.",
+      "Hash mapped fields in a fixed order with consistent types and null handling (`HASH(external_id, ltv)` in Snowflake, `FARM_FINGERPRINT(TO_JSON_STRING(STRUCT(external_id, ltv)))` in BigQuery). Send only rows whose hash is new or changed since the last successful sync.",
       "Upsert on the external id in the destination; never create records on every run.",
       "Gate the sync on upstream tests and freshness checks so a broken model cannot overwrite good CRM values.",
       "Log per-row API rejections to a rejects table and alert on the reject rate, not just on job success."
@@ -2917,8 +2917,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "Reads that must see a just-committed write go to the primary, or wait until the replica has replayed past that write's log position"
     ],
     implementationNotes: [
-      "Extract from a Postgres replica only with a lag check (`now() - pg_last_xact_replay_timestamp()`) and a high-water mark that trails it.",
-      "For read-your-writes in apps, pin a session to the primary briefly after it writes, or carry the commit LSN and wait for the replica to reach it.",
+      "Capture `pg_current_wal_insert_lsn()` on the primary. Start the extract once the replica's `pg_last_wal_replay_lsn()` reaches it, and overlap each window by your longest write transaction to catch late commits.",
+      "For read-your-writes in apps, pin a session to the primary after it writes until the replica catches up, or carry the commit LSN and wait for the replica to reach it.",
       "Make consumers tolerate reordering by upserting on key with a version column instead of trusting arrival order.",
       "Record each source's consistency guarantee and expected replica lag in its data contract."
     ],
@@ -2951,7 +2951,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
         { id: "eventual", label: "Eventual (async replicas, caches)", scores: [30, 95, 95, 95], bestFor: "Catalog pages, feeds and counters where staleness is harmless", avoidWhen: "Readers act on the value as if it were current" }
       ],
       presets: [
-        { id: "extract", label: "Warehouse extract from an OLTP database", recommendedOptionId: "boundedStaleness", rationale: "Read from a replica to protect the primary, but trail the high-water mark behind measured replica lag so no committed row is skipped." },
+        { id: "extract", label: "Warehouse extract from an OLTP database", recommendedOptionId: "boundedStaleness", rationale: "Read from a replica to protect the primary. Wait for it to replay through the primary's log position at the extract cutoff." },
         { id: "transfer", label: "Account balance shown after a transfer", recommendedOptionId: "strong", rationale: "A stale balance invites double-spending, so freshness outweighs read latency here." },
         { id: "profileEdit", label: "User edits a profile, then reloads", recommendedOptionId: "readYourWrites", rationale: "Only the writer needs to see the change instantly; pinning that session keeps everyone else on fast replicas." },
         { id: "catalog", label: "Product catalog page reads", recommendedOptionId: "eventual", rationale: "Seconds of staleness are invisible to shoppers, while scale-out and latency drive the experience." }
@@ -2964,14 +2964,14 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["transactional outbox", "outbox table", "outbox relay", "dual-write problem", "dual write", "write to DB and Kafka", "non-atomic publish"],
     domain: "data-engineering",
     short: "Write the business row and its event in one database transaction, then relay the event to the broker afterward.",
-    definition: "The outbox pattern avoids the dual-write problem, where one handler writes to a database and a broker with no transaction spanning both, and a crash, broker timeout or rollback between the two leaves them silently out of sync. Instead the service inserts the event into an outbox table in the same local transaction as the business change, and a relay, often log-based CDC such as Debezium, publishes outbox rows to the broker. A log-based relay publishes in commit order, but delivery is at-least-once, so consumers must still deduplicate on the event id.",
+    definition: "The outbox pattern avoids the dual-write problem, where one handler writes to a database and a broker with no transaction spanning both, and a crash, broker timeout or rollback between the two leaves them silently out of sync. Instead the service inserts the event into an outbox table in the same local transaction as the business change, and a relay, often log-based CDC such as Debezium, publishes outbox rows to the broker. With at-least-once delivery, consumers must deduplicate on the event id. For per-aggregate commit order, preserve it through relay retries, partition routing and consumer processing.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Distributed Systems",
       voiceId: "martin-kleppmann",
       traditionNote: "Follows the distributed-systems principle of deriving downstream state from one durable log instead of coordinating two writes, so the database commit is the single atomic source of truth."
     },
-    typicalValues: ["Outbox columns: `event_id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `created_at`; version the payload schema in a registry as a data contract", "Broker message key = `aggregate_id`, so all events for one entity stay ordered within a partition", "Relay or CDC lag is usually sub-second to a few seconds", "With a log-based relay, outbox rows can be deleted right after insert; with a polling relay, prune published rows on a schedule"],
-    implementationNotes: ["In one transaction: `INSERT INTO orders ...; INSERT INTO outbox (event_id, aggregate_id, event_type, payload) VALUES (...); COMMIT;`.", "Relay with log-based CDC (Debezium's outbox event router) rather than a polling query, to preserve commit order and avoid missed rows.", "The alternative to an outbox table is direct CDC from the database log: the database stays the source of truth and events are derived from it.", "Make consumers idempotent by recording processed `event_id`s or upserting by key with a version check.", "Reconcile counts or checksums between the database and downstream consumers on a schedule to detect drift."],
+    typicalValues: ["Outbox columns: `event_id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `created_at`; version the payload schema in a registry as a data contract", "Broker message key = `aggregate_id` to route one entity's events to the same partition", "Relay or CDC lag is usually sub-second to a few seconds", "With a log-based relay, outbox rows can be deleted right after insert; with a polling relay, prune published rows on a schedule"],
+    implementationNotes: ["In one transaction: `INSERT INTO orders ...; INSERT INTO outbox (event_id, aggregate_id, event_type, payload) VALUES (...); COMMIT;`.", "Use log-based CDC with Debezium's outbox event router. Publish in commit order per aggregate, with Kafka's `enable.idempotence=true` so retries cannot reorder a partition.", "The alternative to an outbox table is direct CDC from the database log: the database stays the source of truth and events are derived from it.", "Process each aggregate in order. Record `event_id` in the same transaction as the effect, or upsert by key with a version check.", "Reconcile counts or checksums between the database and downstream consumers on a schedule to detect drift."],
     antiPatterns: ["`db.commit(); kafka.send(event)` in a request handler, losing the event whenever the process dies between the calls.", "Publishing before committing, so consumers act on orders that later roll back.", "Polling the outbox with `WHERE created_at > :last`, missing rows from transactions that commit out of timestamp order.", "Wrapping both writes in try/except and logging failures with no repair path, or counting on two-phase commit with a broker that does not support it.", "Consumers that assume exactly-once delivery from the relay and double-apply redelivered events."],
     triggerPhrases: ["publish event after saving to database", "write to postgres and kafka in the same request", "kafka and postgres out of sync", "events lost when service crashes", "order saved but event never sent", "consumer saw an order that was rolled back", "dual write problem", "reliably emit domain events"],
     companionTerms: ["change-data-capture", "exactly-once-semantics", "idempotency"],
@@ -3017,7 +3017,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "Outbox + CDC relay",
           nodeStates: { svc: "healthy", orders: "healthy", outbox: "healthy", relay: "healthy", topic: "healthy", billing: "healthy" },
           summaryMetric: { label: "Orders without an event", value: "0" },
-          explanation: "The order row and its outbox row commit atomically; the relay reads them from the write-ahead log in commit order, so every committed order is published and no rolled-back one is."
+          explanation: "The order row and its outbox row commit atomically; the relay publishes committed outbox events from the write-ahead log and skips rolled-back changes."
         },
         {
           id: "relayRestart",
@@ -3153,7 +3153,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["keyset pagination", "seek pagination", "next_cursor token", "page-number pagination"],
     domain: "data-engineering",
     short: "Page live APIs by cursor or a unique (updated_at, id) keyset; OFFSET skips or repeats rows when data shifts mid-extract.",
-    definition: "Offset pagination asks for rows 1,001–2,000 of a sorted result, so any insert or delete ahead of the read position shifts every later row and the extractor silently skips or re-reads records. Cursor (keyset) pagination instead asks for rows after the last seen sort key, usually an opaque provider token or a unique (updated_at, id) pair, so concurrent writes cannot move the page boundary. For extraction from live SaaS APIs or OLTP tables, cursor pagination with a deterministic tie-breaker is the default, and offset is only safe against a frozen snapshot.",
+    definition: "Offset pagination asks for rows 1,001–2,000 of a sorted result, so any insert or delete ahead of the read position shifts every later row and the extractor silently skips or re-reads records. Cursor (keyset) pagination instead asks for rows after the last seen sort key, usually an opaque provider token or a unique (updated_at, id) pair, but changes to a sort key can move rows across the cursor, causing skips or repeats. For live SaaS APIs or OLTP tables, prefer a cursor with a deterministic tie-breaker. Use a consistent snapshot when the extract must capture every row as of one point in time.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Ingestion & Extraction",
       voiceId: "joe-reis",
@@ -3186,7 +3186,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["high-watermark-incremental", "idempotency", "exponential-backoff-jitter"],
     relatedTerms: ["checkpoint-restartability", "change-data-capture", "cdc-log-vs-query-polling", "upsert-merge-semantics"],
-    promptRule: "Paginate extracts with the provider cursor or a unique (updated_at, id) keyset, and checkpoint the cursor after each committed page.",
+    promptRule: "Use the provider cursor or a unique (updated_at, id) keyset. Checkpoint each committed page. For a complete extract, read one consistent snapshot; if none exists, reduce misses by re-reading an overlap window and deduping by primary key.",
     promptAvoid: "OFFSET or page-number loops over data that changes during the extract.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
@@ -3196,7 +3196,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
         { id: "pager", label: "paginator", layer: "Ingestion", defaultLatencyMs: 1800 },
         { id: "ckpt", label: "cursor checkpoint", layer: "Orchestration" },
         { id: "stage", label: "stg_orders", layer: "Storage" },
-        { id: "recon", label: "source vs staging row count", layer: "Quality" }
+        { id: "recon", label: "source vs staging order ID diff", layer: "Quality" }
       ],
       edges: [
         { from: "api", to: "pager" },
@@ -3221,10 +3221,10 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
         },
         {
           id: "keyset",
-          label: "keyset on (updated_at, id)",
+          label: "keyset on (updated_at, id) within one snapshot",
           nodeStates: { api: "healthy", pager: "healthy", ckpt: "healthy", stage: "healthy", recon: "healthy" },
           summaryMetric: { label: "Rows off vs source", value: "0 skipped, 0 duplicated" },
-          explanation: "Each request asks for rows after the last unique key, so writes elsewhere cannot move the boundary; new rows arrive in the next incremental run."
+          explanation: "Each request reads the same snapshot after the last unique key. The id breaks timestamp ties, and later writes cannot change the rows in that snapshot."
         }
       ]
     }
@@ -3330,22 +3330,22 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Webhook Deduplication Window",
     aka: ["webhook idempotency", "event_id dedupe", "at-least-once webhook delivery", "replayed webhook"],
     domain: "data-engineering",
-    short: "Webhook providers retry and reorder deliveries, so key each event by provider ID and drop repeats within a bounded window.",
-    definition: "Webhook providers promise at-least-once delivery: a slow response, a timeout or a provider-side retry sends the same event again, sometimes hours later and out of order. A deduplication window records each provider event ID on arrival and discards repeats seen within a retention period that covers the provider's full retry schedule. Ordering is handled separately, by comparing the event's own version or creation time before applying it, because arrival order says nothing about occurrence order.",
+    short: "Webhooks can arrive twice or out of order, so key each event by provider ID and drop repeats within a bounded window.",
+    definition: "Delivery guarantees vary by provider. Some retry after a timeout, sometimes hours later and out of order, while others leave failed deliveries for you to recover. A deduplication window records each provider event ID on arrival and discards repeats seen within a retention period that covers the provider's retries and any manual redelivery. Ordering is handled separately, by checking the object's version or fetching its current state before applying a change, because arrival order says nothing about occurrence order.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Ingestion & Extraction",
       voiceId: "martin-kleppmann",
       traditionNote: "Follows the distributed-systems view that an unreliable network forces a choice between losing messages and duplicating them, so receivers must make duplicate delivery harmless."
     },
     typicalValues: [
-      "Dedupe retention at least the provider's retry horizon (often up to 72 hours; some providers retry for days)",
-      "Unique constraint or `SET NX` on `provider_event_id`, written before any side effect runs",
+      "Document each provider's delivery guarantees and retry schedule. Retain IDs past the last possible retry or manual redelivery.",
+      "Unique constraint on `provider_event_id` in a durable inbox, written before any side effect runs",
       "Acknowledge with 2xx within a few seconds and process asynchronously to avoid timeout re-sends"
     ],
     implementationNotes: [
       "Persist the raw payload and event ID to a durable inbox table first, then return 2xx.",
-      "Enforce uniqueness with `INSERT ... ON CONFLICT (provider_event_id) DO NOTHING` or a keyed cache with a TTL.",
-      "Apply a state change only when the event's version or `created` time is newer than what is stored.",
+      "Enforce uniqueness with `INSERT ... ON CONFLICT (provider_event_id) DO NOTHING` in that inbox. With only a TTL cache, a failed inbox write can lose the event.",
+      "Apply only newer object versions. If versions are unavailable, fetch the current state from the provider.",
       "Verify the provider signature before deduping, so forged events cannot poison the dedupe table.",
       "Reconcile against the provider's events API on a schedule, since webhooks can also be dropped."
     ],
@@ -3365,7 +3365,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["idempotency", "exactly-once-semantics", "poison-pill-quarantine"],
     relatedTerms: ["dead-letter-queue", "event-time-vs-processing-time", "outbox-pattern", "upsert-merge-semantics"],
-    promptRule: "Persist webhooks to an inbox keyed by provider event ID with retention covering the full retry horizon, and apply only newer versions.",
+    promptRule: "Persist webhooks to an inbox keyed by provider event ID with retention covering all retries and redeliveries, and apply only newer versions.",
     promptAvoid: "synchronous handlers, payload-hash dedupe, short TTLs and arrival-order updates.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
@@ -3396,7 +3396,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "event_id unique, 72 h window",
           nodeStates: { provider: "replaying", recv: "healthy", inbox: "healthy", worker: "healthy", subs: "healthy" },
           summaryMetric: { label: "State changes applied", value: "1,200 for 1,200 unique events" },
-          explanation: "Retries hit the unique constraint and are acknowledged without reprocessing; version checks reject stale reorderings."
+          explanation: "Retries hit the unique constraint and are acknowledged without reprocessing, so each unique event is applied once."
         },
         {
           id: "ttl10m",
@@ -3583,15 +3583,15 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Micro-Batch vs. Continuous Streaming",
     aka: ["trigger interval", "record-at-a-time streaming", "continuous processing", "Spark trigger vs Flink"],
     domain: "data-engineering",
-    short: "Micro-batches run a small job every trigger interval (seconds of latency); continuous engines process each event on arrival.",
-    definition: "Micro-batch engines such as Spark Structured Streaming collect input for a trigger interval and then run a small batch job, so end-to-end latency is bounded below by the interval plus job overhead. Continuous, record-at-a-time engines such as Flink or Kafka Streams push each event through long-running stateful operators, reaching millisecond latency at the cost of more operational state to manage. The choice follows from the latency SLA and the team's operational depth: freshness targets measured in minutes are met by micro-batches, while fraud scoring or alerting under a second needs a continuous engine.",
+    short: "Micro-batches process events in groups at each trigger. Continuous engines process each event on arrival.",
+    definition: "With fixed triggers in Spark Structured Streaming, an event waits up to one interval if batches keep up, and processing, commits and any backlog add latency. Continuous, record-at-a-time engines such as Flink or Kafka Streams push each event through long-running stateful operators, reaching millisecond latency at the cost of more operational state to manage. Choose based on the latency SLA and the team's operational depth. Micro-batches often suit minute-level freshness, and both approaches can reach subsecond latency.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Ingestion & Extraction",
       voiceId: "martin-kleppmann",
       traditionNote: "Draws on stream-processing theory that treats batching as a latency and throughput dial rather than a separate paradigm, since both engines process unbounded input incrementally."
     },
     typicalValues: [
-      "Micro-batch triggers of 1 s–5 min; a practical end-to-end floor of around a second",
+      "Micro-batch triggers of 1 s–5 min are common. Spark can reach 100 ms with shorter triggers.",
       "Continuous engines: tens to hundreds of milliseconds p99 with tuned checkpoint intervals",
       "Most BI freshness targets of 5 minutes or more do not need continuous processing"
     ],
@@ -3618,7 +3618,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     companionTerms: ["batch-vs-streaming", "freshness-sla", "compaction-small-files"],
     relatedTerms: ["watermarking", "exactly-once-semantics", "backpressure", "stream-table-duality"],
     promptRule: "Pick micro-batch or continuous streaming from a numeric end-to-end latency SLA, and set the trigger interval explicitly.",
-    promptAvoid: "continuous engines for minute-level freshness, or sub-second promises from micro-batch triggers.",
+    promptAvoid: "continuous engines for minute-level freshness, or sub-second promises with a 30-second trigger.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
       caption: "Weigh latency against throughput, operational load and reuse of batch code to see when micro-batches, continuous operators or plain scheduled batches fit.",
@@ -3630,7 +3630,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
         { id: "scheduledBatch", label: "Scheduled batch every 30 min", scores: [10, 95, 95, 100], bestFor: "Freshness targets of half an hour or more", avoidWhen: "Late or out-of-order events need stateful handling" }
       ],
       presets: [
-        { id: "fraud", label: "Card-fraud scoring, < 500 ms p99", recommendedOptionId: "continuous", rationale: "Only record-at-a-time operators keep per-event latency under a second; a micro-batch trigger alone exceeds the budget." },
+        { id: "fraud", label: "Card-fraud scoring, < 500 ms p99", recommendedOptionId: "continuous", rationale: "The 30-second micro-batch trigger can make events wait far longer than the 500 ms budget. Continuous operators avoid that wait." },
         { id: "bi5min", label: "Ops dashboard, 5-minute freshness", recommendedOptionId: "microBatch", rationale: "A 30–60 second trigger meets the SLA with ordinary Spark skills and far less operational state." },
         { id: "hourly", label: "Finance tables, hourly freshness", recommendedOptionId: "availableNow", rationale: "An incremental trigger on a schedule processes only new data and shuts down between runs." }
       ]
@@ -4781,7 +4781,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["spot interruption", "preemptible VMs", "checkpointing long jobs", "spot reclamation"],
     domain: "data-engineering",
     short: "Spot capacity can vanish mid-job, so checkpoint state and keep writes idempotent to resume instead of recomputing hours.",
-    definition: "Spot and preemptible instances cost a fraction of on-demand capacity but can be reclaimed by the cloud provider with as little as a 30-second to 2-minute warning. A long Spark or Flink job that loses executors without checkpoints recomputes lost shuffle and state from the beginning, and a job whose sink appends output duplicates the partitions it already wrote. Running safely on spot means periodic checkpoints of stream state or batch stage outputs, on-demand drivers and coordinators, and idempotent overwrite-by-partition sinks so a restart converges to the same result.",
+    definition: "Spot and preemptible instances cost a fraction of on-demand capacity but can be reclaimed by the cloud provider with as little as a 30-second to 2-minute warning. Spark batch can recompute lost partitions and missing shuffle outputs through lineage. Stateful streams can restore a checkpoint and replay input, which can duplicate writes to a non-idempotent sink. Running safely on spot means periodic checkpoints of stream state or batch stage outputs, on-demand drivers and coordinators, and idempotent sinks (keyed MERGE, or overwrite of fully rebuilt partitions) so a restart converges to the same result.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Distributed Compute",
       voiceId: "joe-reis",
@@ -4796,13 +4796,13 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "Keep the driver, job manager and shuffle-service nodes on on-demand capacity.",
       "Checkpoint streaming state to object storage at an interval matched to how much recompute you can tolerate.",
       "Break long batch jobs into stages that persist intermediate outputs, so a restart resumes at the last completed stage.",
-      "Write sinks idempotently (overwrite the logical partition or MERGE) so a restarted task cannot duplicate output.",
+      "Write sinks idempotently (keyed MERGE, or overwrite of a fully rebuilt partition) so a restarted task cannot duplicate output.",
       "Diversify spot instance types and zones to lower the chance of losing all executors at once."
     ],
     antiPatterns: [
       "Running a 4-hour job entirely on spot, driver included, with no intermediate persistence.",
       "Checkpointing streaming state to local executor disks that disappear with the instance.",
-      "Appending output partitions, so the retried stage writes the same rows twice.",
+      "Appending output without deduplication or transactional commits, so retries can write rows twice.",
       "Requesting a single spot instance type in one zone for the whole cluster."
     ],
     triggerPhrases: [
@@ -4815,8 +4815,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["checkpoint-restartability", "idempotency", "exactly-once-semantics"],
     relatedTerms: ["compute-storage-separation", "blue-green-wap-deploy", "shuffling-network-spill", "cascade-failure-bulkhead"],
-    promptRule: "Run spot workloads with on-demand drivers, durable checkpoints and idempotent partition-overwrite sinks so preemption only costs the last interval.",
-    promptAvoid: "spot drivers, local-disk checkpoints or append-only sinks on interruptible capacity.",
+    promptRule: "Run spot workloads with on-demand drivers, durable checkpoints and idempotent sinks (keyed MERGE, or overwrite of fully rebuilt partitions) to limit rework after preemption.",
+    promptAvoid: "spot drivers, local-disk checkpoints or append sinks that duplicate rows on retry.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "A 3-hour sessionization job on spot executors loses capacity at 2 h 50 min; compare no checkpoints, 10-minute checkpoints and a restart with append writes.",
@@ -4839,21 +4839,21 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "Spot reclaim, no checkpoints",
           nodeStates: { src: "replaying", sessionize: "failed", ckpt: "skipped", agg: "skipped", sink: "skipped" },
           summaryMetric: { label: "Work recomputed", value: "2 h 50 min" },
-          explanation: "Lost executors took their shuffle and state with them, so the job restarts from the raw read and blows its SLA."
+          explanation: "This job loses all session state and has no checkpoint to restore. It replays the raw input from the start and misses its SLA."
         },
         {
           id: "checkpointed",
           label: "Checkpoint every 10 min",
           nodeStates: { src: "healthy", sessionize: "replaying", ckpt: "healthy", agg: "healthy", sink: "healthy" },
           summaryMetric: { label: "Work recomputed", value: "≤ 10 min" },
-          explanation: "Replacement executors restore state from the last checkpoint and continue; the sink overwrites each partition, so output is identical."
+          explanation: "The last completed checkpoint is at most 10 minutes old in this run. The job restores it and merges replayed rows by key."
         },
         {
           id: "appendSink",
-          label: "Checkpointed, but sink appends",
+          label: "Checkpointed, but appends aren't idempotent",
           nodeStates: { src: "healthy", sessionize: "replaying", ckpt: "healthy", agg: "healthy", sink: "failed" },
           summaryMetric: { label: "Duplicate session rows", value: "1.4M in Dec 01 partition" },
-          explanation: "The retried write stage appended rows it had already written before the reclaim; overwrite-by-partition would have made the restart safe."
+          explanation: "The retried write stage appended rows it had already written before the reclaim; a keyed MERGE or overwriting the fully rebuilt partition would have made the restart safe."
         }
       ]
     }

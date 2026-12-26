@@ -1938,7 +1938,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Resize the browser slowly from 320 px upward and add a breakpoint only when typography measure, card proportions or navigation genuinely break.",
-      "Use intrinsic grids (`grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))`) so card grids adapt cleanly to any parent width.",
+      "Use intrinsic grids (`grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))`) so columns can shrink below 280px in narrow parents.",
       "Rethink dense desktop tables for mobile intentionally — transform into stacked summary cards, prioritized columns, or horizontal scroll with a sticky first column rather than squishing 8 columns.",
       "Never hide essential actions or data solely because the viewport is narrow; reflow hierarchy instead of stripping capability."
     ],
@@ -1999,7 +1999,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
           label: "Content-first intrinsic layout",
           cells: [
             [
-              { value: 1, display: "1 col (328px)", detail: "Auto-fit min 280px stacks cleanly to 1 column." },
+              { value: 1, display: "1 col (328px)", detail: "Auto-fit uses one column with a 280px minimum here." },
               { value: 48, display: "48 ch", detail: "Comfortable mobile measure." },
               { value: 1, display: "Bottom bar + drawer", detail: "Thumb-friendly." }
             ],
@@ -2275,14 +2275,14 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
     aka: ["dark patterns", "deceptive design patterns", "roach motel", "confirmshaming", "asymmetric friction"],
     domain: "ui-ux-design",
     short: "Reject interfaces that trick or trap users via hidden fees, confirmshaming, pre-checked add-ons or asymmetric cancel flows.",
-    definition: "Deceptive design patterns (dark patterns) exploit visual hierarchy, default bias and cognitive fatigue to steer users into choices they would not knowingly make: roach motels (one-click signup, phone-call cancellation), confirmshaming ('No thanks, I hate saving money'), sneak-into-basket pre-checked add-ons, trick double-negative checkboxes, and asymmetric consent dialogs where 'Accept All' is a bold primary button while 'Reject All' is buried three clicks deep. Beyond regulatory enforcement (FTC click-to-cancel rules, GDPR/DSA consent symmetry), deceptive UX trades short-term conversion spikes for chargebacks, churn and permanent brand distrust.",
+    definition: "Deceptive design patterns (dark patterns) exploit visual hierarchy, default bias and cognitive fatigue to steer users into choices they would not knowingly make: roach motels (one-click signup, phone-call cancellation), confirmshaming ('No thanks, I hate saving money'), sneak-into-basket pre-checked add-ons, trick double-negative checkboxes, and asymmetric consent dialogs where 'Accept All' is a bold primary button while 'Reject All' is buried three clicks deep. Beyond legal risk under Section 5 of the FTC Act and ROSCA in the US, or GDPR consent rules and Digital Services Act Article 25 in the EU, deceptive UX trades short-term conversion spikes for chargebacks, churn and permanent brand distrust.",
     voiceLineage: {
       primaryVoice: "Don Norman · Design Ethics",
       voiceId: "norman-wroblewski-design",
       traditionNote: "Extends human-centered design into ethical accountability, insisting that usability craft serves user intent rather than coercing short-term metrics."
     },
     typicalValues: [
-      "Symmetry rule: canceling a subscription or rejecting cookies must take roughly the same number of clicks and visual weight as opting in.",
+      "Design guideline: give cancellation and cookie rejection roughly the same click depth and visual prominence as opting in.",
       "Zero pre-checked optional add-ons, marketing opt-ins or auto-renew surprises.",
       "Plain-language decline labels ('No thanks', 'Keep free plan') with zero guilt-tripping copy."
     ],
@@ -2312,7 +2312,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
     promptAvoid: "roach-motel cancellation mazes, confirmshaming copy, pre-checked add-ons, fake urgency timers, or double-negative opt-outs.",
     demoConfig: {
       archetype: "eval-rubric-grader",
-      caption: "Auditing a subscription cancellation and consent flow for deceptive patterns. Symmetric click paths, neutral copy and explicit opt-ins protect user trust and regulatory compliance.",
+      caption: "Auditing a subscription cancellation and consent flow for deceptive patterns. Symmetric click paths, neutral copy and explicit opt-ins help protect user trust.",
       cases: [
         {
           id: "deceptive-cancel",
@@ -2436,7 +2436,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
     aka: ["heuristic evaluation", "Nielsen's 10 heuristics", "structured design critique", "usability severity rating", "design review rubric"],
     domain: "ui-ux-design",
     short: "Ground design reviews in user goals, concrete Nielsen heuristics and severity ratings rather than subjective taste opinions.",
-    definition: "Design critique fails when it devolves into personal taste ('I don't like this blue') or silent rubber-stamping; structured critique and Jakob Nielsen's 10 usability heuristics turn review into an objective diagnostic. Evaluators walk key user flows independently — checking visibility of system status, match to real-world mental models, error prevention, consistency, recognition over recall and recovery from errors — and rate every finding from severity 0 (cosmetic) to 4 (usability catastrophe). Because a single reviewer typically spots only a fraction of issues, combining 3–5 independent evaluators before merging findings catches most severe flaws cheaply before engineering builds them.",
+    definition: "Design critique fails when it devolves into personal taste ('I don't like this blue') or silent rubber-stamping; structured critique and Jakob Nielsen's 10 usability heuristics turn review into an objective diagnostic. Evaluators walk key user flows independently — checking visibility of system status, match to real-world mental models, error prevention, consistency, recognition over recall and recovery from errors — and rate every finding from severity 0 (no usability problem) through 1 (cosmetic) to 4 (usability catastrophe). Because a single reviewer typically spots only a fraction of issues, combining 3–5 independent evaluators before merging findings catches most severe flaws cheaply before engineering builds them.",
     voiceLineage: {
       primaryVoice: "Rauno Freiberg · Design Critique",
       voiceId: "kowalski-freiberg",

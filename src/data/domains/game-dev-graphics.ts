@@ -998,7 +998,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     aka: ["frame pacing", "V-Sync input lag", "VRR G-Sync FreeSync", "triple buffering mailbox"],
     domain: "game-dev-graphics",
     short: "Deliver even frame intervals without tearing or queue bloat by pairing VRR or paced V-Sync with bounded buffering.",
-    definition: "Smooth motion depends far more on consistent frame-to-frame presentation intervals (frame pacing) than on high average FPS: alternating 10 ms and 23 ms frames averages 60 FPS yet feels visibly choppy. Traditional double-buffered V-Sync eliminates horizontal scanout tearing but halves the rate to 30 FPS the instant a frame misses 16.67 ms, while FIFO triple buffering adds a full frame of queuing input lag. Modern engines prioritize Variable Refresh Rate (VRR / G-Sync / FreeSync) where the display scans out on demand, cap swapchain frames-in-flight to 1–2, and use low-latency pacing (like Reflex/waitable swapchains) to sample player input as late as possible before GPU work starts.",
+    definition: "Smooth motion depends far more on consistent frame-to-frame presentation intervals (frame pacing) than on high average FPS: alternating 10 ms and 23 ms frames averages 60 FPS yet feels visibly choppy. Traditional double-buffered V-Sync eliminates horizontal scanout tearing but holds the previous image for another refresh when a frame misses its deadline, while FIFO triple buffering can add a full frame of queuing input lag. Modern engines prioritize Variable Refresh Rate (VRR / G-Sync / FreeSync) where the display scans out on demand, cap swapchain frames-in-flight to 1–2, and use low-latency pacing (like Reflex/waitable swapchains) to sample player input as late as possible before GPU work starts.",
     voiceLineage: {
       primaryVoice: "John Carmack · Display Latency",
       voiceId: "carmack-nystrom-gamedev",
@@ -1017,7 +1017,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     antiPatterns: [
       "Letting the CPU queue 3+ frames ahead of a 99%-saturated GPU, silently adding 50+ ms of mushy input lag.",
-      "Reporting a 60 FPS average while frame pacing alternates 8 ms, 33 ms, 8 ms, 33 ms (judder).",
+      "Reporting a 49 FPS average while frame pacing alternates 8 ms, 33 ms, 8 ms, 33 ms (judder).",
       "Running uncapped 400 FPS inside main menus with V-Sync off, causing GPU coil whine, thermal throttling, and battery drain.",
       "Locking a 30 FPS cap using naive sleep loops instead of V-Sync interval synchronization, producing persistent 16 ms / 33 ms cadence stutter.",
     ],
@@ -1032,7 +1032,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       axes: ["Low Input Latency", "Zero Screen Tearing", "Smooth Variable FPS", "Universal Monitor Support"],
       options: [
         { id: "vsync-off", label: "V-Sync Off (Immediate)", scores: [98, 10, 65, 95], bestFor: "Competitive esports monitors at 240–360 Hz where raw input latency dominates", avoidWhen: "60 Hz displays or cinematic titles where mid-screen tear lines ruin immersion" },
-        { id: "double-vsync", label: "Double-Buffered V-Sync", scores: [35, 95, 20, 98], bestFor: "Fixed-hardware titles guaranteed to stay comfortably under 16.67 ms on any display", avoidWhen: "Frame times ever cross 16.67 ms, causing abrupt 60→30 FPS drops" },
+        { id: "double-vsync", label: "Double-Buffered V-Sync", scores: [35, 95, 20, 98], bestFor: "Fixed-hardware titles that stay comfortably within the display's refresh interval", avoidWhen: "Frames consistently take 17–33 ms on a 60 Hz display, dropping output to 30 FPS" },
         { id: "mailbox", label: "Mailbox Triple Buffering", scores: [82, 98, 60, 88], bestFor: "Tear-free desktop rendering on fixed-Hz monitors without FIFO queue bloat", avoidWhen: "Battery-constrained handhelds where discarding rendered frames wastes power" },
         { id: "vrr", label: "VRR (G-Sync / FreeSync)", scores: [92, 95, 98, 50], bestFor: "Modern PC and current-gen console displays with fluctuating 70–120 FPS workloads", avoidWhen: "Target players overwhelmingly use non-VRR office monitors or legacy TVs" },
       ],
@@ -1050,7 +1050,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     aka: ["shader compilation stutter", "PSO warmup", "pipeline state cache", "shader permutation explosion"],
     domain: "game-dev-graphics",
     short: "Precompile Pipeline State Objects offline or during load screens so new materials never freeze gameplay mid-frame.",
-    definition: "Modern explicit graphics APIs (Vulkan, DirectX 12, Metal, WebGPU) combine vertex/fragment shaders, blend modes, depth-stencil rules, and vertex layouts into monolithic Pipeline State Objects (PSOs). If an engine waits until the first frame an explosion or boss appears to build that PSO, the GPU driver compiles machine code synchronously on the render thread, causing a 50–300 ms traversal stutter. Preventing shader stutter requires pruning combinatorial shader permutations, shipping collected PSO precache manifests built from QA playthroughs, warming up pipelines asynchronously on load screens, and persisting the driver binary pipeline cache across sessions.",
+    definition: "Modern explicit graphics APIs (Vulkan, DirectX 12, Metal, WebGPU) combine vertex/fragment shaders, blend modes, and vertex layouts into Pipeline State Objects (PSOs). All but Metal also include depth-stencil state. If an engine waits until the first frame an explosion or boss appears to build that PSO, the GPU driver may compile machine code synchronously on the render thread, causing a 50–300 ms traversal stutter. Preventing shader stutter requires pruning combinatorial shader permutations, shipping collected PSO precache manifests built from QA playthroughs, warming up pipelines asynchronously on load screens, and persisting the driver binary pipeline cache where supported.",
     voiceLineage: {
       primaryVoice: "John Carmack · Graphics Driver Pipelines",
       voiceId: "carmack-nystrom-gamedev",
@@ -1064,7 +1064,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     implementationNotes: [
       "Record every PSO key encountered during automated flythroughs and QA playthroughs into a shipped PSO precache library.",
       "Warm up PSOs asynchronously across background worker threads during the initial title screen or level load, keyed to GPU vendor and driver version.",
-      "Serialize and reload the graphics API binary pipeline cache (`VkPipelineCache` / `ID3D12PipelineLibrary`) so subsequent launches start near-instantly.",
+      "Save and reload `VkPipelineCache` or `ID3D12PipelineLibrary` where supported. In WebGPU, warm up pipelines with `createRenderPipelineAsync()`.",
       "Audit shader `#ifdef` feature toggles aggressively—replace rarely differing static keywords with cheap dynamic branches or uber-shader bitmasks to prevent 2^N permutation explosions.",
     ],
     antiPatterns: [
@@ -1076,7 +1076,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     triggerPhrases: ["shader compilation stutter", "pso warmup", "pipeline state object", "shader permutation explosion", "first draw hitch", "precompile shaders", "vulkan dx12 stutter"],
     companionTerms: ["graphics-pipeline-shaders-compute", "frame-pacing-vsync-vrr-latency"],
     relatedTerms: ["draw-call-batching-gpu-instancing", "webgl-webgpu-browser-context-loss", "frame-time-profiling-cpu-gpu-budgets", "forward-deferred-clustered-shading"],
-    promptRule: "Prune shader variant permutations, ship a recorded PSO precache manifest, compile pipelines asynchronously during load screens, and persist the driver binary cache keyed by driver version.",
+    promptRule: "Prune shader variant permutations, ship a recorded PSO precache manifest, compile pipelines asynchronously during load screens, and persist the driver binary cache keyed by driver version where supported.",
     promptAvoid: "compiling shaders or PSOs lazily on first draw during gameplay or shipping untested warm-cache builds.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
@@ -1104,10 +1104,10 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
         },
         {
           id: "prewarmed-cache",
-          label: "Pre-Warmed PSO Manifest + Disk Cache",
+          label: "Pre-Warmed Vulkan PSO Manifest + Disk Cache",
           nodeStates: { encounter: "healthy", lookup: "healthy", compile: "skipped", warmup: "healthy", draw: "healthy" },
           summaryMetric: { label: "Gameplay frame hitch", value: "0.0 ms (instant hit)" },
-          explanation: "All QA-captured PSO keys precompiled asynchronously at load time and persisted in the driver binary cache.",
+          explanation: "All QA-captured pipelines were compiled asynchronously at load time, and the Vulkan pipeline cache was saved to disk.",
         },
         {
           id: "fallback-async",
@@ -1281,7 +1281,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     aka: ["WebGL context loss", "WebGPU device lost", "browser 3D lifecycle", "GPU resource disposal"],
     domain: "game-dev-graphics",
     short: "Handle browser GPU context/device loss cleanly, cap devicePixelRatio, and dispose GPU resources explicitly on unmount.",
-    definition: "Browser graphics run inside a shared, sandboxed GPU process that can evict a tab's WebGL context or WebGPU device at any moment due to OS sleep, driver resets, mobile memory pressure, or exceeding the browser's 8–16 active canvas limit. Unlike garbage-collected JavaScript objects, GPU buffers, textures, pipelines, and framebuffers leak VRAM until explicitly destroyed, crashing SPAs after a few route transitions. Resilient WebGL/WebGPU apps cap `devicePixelRatio` at 2, attach `webglcontextlost`/`webglcontextrestored` (or `device.lost`) handlers backed by a declarative resource manifest for clean re-upload, and release every GPU handle deterministically on component unmount.",
+    definition: "Browser graphics run inside a shared, sandboxed GPU process that can evict a tab's WebGL context or WebGPU device at any moment due to OS sleep, driver resets, mobile memory pressure, or exceeding the browser's active WebGL context limit. Garbage collection can reclaim unreachable GPU objects, but delays can leave VRAM tied up across route transitions. Resilient WebGL/WebGPU apps cap `devicePixelRatio` at 2, attach `webglcontextlost`/`webglcontextrestored` (or `device.lost`) handlers backed by a declarative resource manifest for clean re-upload, and explicitly release supported resources and drop remaining references on unmount.",
     voiceLineage: {
       primaryVoice: "Inigo Quilez · Interactive Web Graphics",
       voiceId: "carmack-nystrom-gamedev",
@@ -1293,9 +1293,9 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       "Context-loss recovery test: `WEBGL_lose_context` extension simulated in automated E2E tests",
     ],
     implementationNotes: [
-      "Call `event.preventDefault()` in `webglcontextlost`, pause the `requestAnimationFrame` loop, and recreate shaders, buffers, and textures from an asset manifest on `webglcontextrestored` (or `await device.lost` in WebGPU).",
-      "Dispose every `WebGLBuffer`/`GPUBuffer`, texture, render target, and geometry explicitly on route unmount or canvas teardown.",
-      "Pause rendering via `document.visibilitychange` and `IntersectionObserver` when the canvas is off-screen or in a background tab to save battery and GPU thermals.",
+      "Pause rendering on loss. Call `event.preventDefault()` in `webglcontextlost` and rebuild resources on `webglcontextrestored`. After unexpected WebGPU `device.lost`, request a new adapter and device, reconfigure the canvas, and rebuild resources.",
+      "On teardown, delete owned WebGL resources, destroy WebGPU buffers and textures, and drop remaining references.",
+      "Pause rendering via the document's `visibilitychange` event and `IntersectionObserver` when the canvas is off-screen or in a background tab to save battery and GPU thermals.",
       "Feature-detect WebGPU (`navigator.gpu`) with a graceful WebGL2 or static fallback rather than assuming WebGPU availability across all browsers.",
     ],
     antiPatterns: [
@@ -1307,15 +1307,15 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     triggerPhrases: ["webgl context lost", "webgpu device lost", "browser 3d memory leak", "canvas devicepixelratio", "threejs dispose leak", "black canvas after sleep", "webgpu fallback"],
     companionTerms: ["texture-compression-bcn-astc-mipmap", "draw-call-batching-gpu-instancing"],
     relatedTerms: ["shader-compilation-stutter-pso-warmup", "object-pooling-arena-allocators", "main-thread-long-tasks-yielding", "frame-time-profiling-cpu-gpu-budgets"],
-    promptRule: "Attach WebGL `webglcontextlost`/`restored` or WebGPU `device.lost` recovery handlers, cap `devicePixelRatio` at 2, pause off-screen loops, and explicitly dispose every GPU buffer and texture on unmount.",
+    promptRule: "Handle `webglcontextlost`/`webglcontextrestored` or replace devices on unexpected `device.lost`, cap `devicePixelRatio` at 2, pause off-screen loops, and dispose of owned buffers and textures on unmount.",
     promptAvoid: "assuming browser GPU contexts are immortal, rendering at uncapped 3x+ DPR, or leaking GPU allocations across route unmounts.",
     demoConfig: {
       archetype: "schema-contract-validator",
       caption: "Validate a browser WebGL/WebGPU viewport contract against context-loss, VRAM leak, and mobile fill-rate failure modes.",
       baselineSchema: [
-        { field: "context_loss_handler", type: "handler", required: true, constraint: "preventDefault + asset manifest rebuild" },
+        { field: "context_loss_handler", type: "handler", required: true, constraint: "WebGL preventDefault or new WebGPU device + manifest rebuild" },
         { field: "dpr_cap", type: "number", required: true, constraint: "<= 2.0 via Math.min(devicePixelRatio, 2)" },
-        { field: "unmount_dispose", type: "cleanup", required: true, constraint: "destroy all GPU buffers, textures, FBOs" },
+        { field: "unmount_dispose", type: "cleanup", required: true, constraint: "delete or destroy supported resources and drop references" },
         { field: "visibility_pause", type: "boolean", required: true, constraint: "pause rAF when hidden/offscreen" },
         { field: "api_fallback", type: "enum", required: true, constraint: "WebGPU -> WebGL2 -> static fallback" },
       ],
@@ -1326,7 +1326,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
           diffSummary: "Replaces decoded RGBA8 textures with GPU-compressed KTX2 assets while keeping lifecycle hooks intact.",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "Cuts browser VRAM footprint 6x and reduces mobile context-eviction probability.",
+          downstreamImpact: "Cuts texture VRAM by a format-dependent amount and reduces mobile context-eviction probability.",
         },
         {
           id: "drop-context-loss",
@@ -1339,10 +1339,10 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
         {
           id: "leak-on-unmount",
           label: "Skip GPU buffer/texture dispose on unmount",
-          diffSummary: "Removes explicit .dispose()/.destroy() cleanup on SPA route navigation.",
+          diffSummary: "Removes explicit resource cleanup on SPA route navigation.",
           severity: "breaking",
-          failingChecks: ["unmount_dispose fails VRAM stability check after 10 route hops", "exceeds 16 active WebGL context browser limit"],
-          downstreamImpact: "Repeated SPA navigation leaks hundreds of megabytes of VRAM and kills the tab.",
+          failingChecks: ["unmount_dispose skips explicit buffer and texture cleanup", "VRAM reclamation depends on garbage collection"],
+          downstreamImpact: "Repeated SPA navigation can exhaust VRAM before garbage collection catches up.",
         },
       ],
     },
@@ -1513,7 +1513,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     term: "Entity Interpolation & Snapshot Compression",
     aka: ["entity interpolation", "snapshot compression", "delta compression netcode", "smallest-three quaternion"],
     domain: "game-dev-graphics",
-    short: "Interpolate remote actors 2 ticks in the past to absorb jitter, and bit-pack delta snapshots to cut bandwidth 10x.",
+    short: "Interpolate remote actors 2 snapshots in the past to absorb jitter, and bit-pack delta snapshots to cut bandwidth.",
     definition: "Authoritative game servers broadcast world snapshots at 20–60 Hz over lossy UDP, where naive direct rendering would make remote players stutter or teleport whenever a packet arrives 15 ms late. Entity Interpolation buffers incoming snapshots and renders remote entities slightly in the past (typically 2 snapshot intervals, or ~100 ms at 20 Hz), interpolating smoothly between two verified server poses without guessing. To fit 64–100 players inside a modest residential upload budget, Snapshot Compression stacks interest/relevancy culling, delta encoding against each client's last acknowledged baseline tick, and bit-level quantization (bounded fixed-point coordinates and smallest-three quaternion packing).",
     voiceLineage: {
       primaryVoice: "Glenn Fiedler · Game Networking",
@@ -1521,7 +1521,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       traditionNote: "A bit-conscious networking tradition that absorbs internet jitter with deliberate interpolation buffering and compresses state updates down to the exact entropy needed per field.",
     },
     typicalValues: [
-      "Remote entity interpolation buffer: 2x snapshot interval (e.g., 100 ms at 20 Hz, 50 ms at 60 Hz)",
+      "Remote entity interpolation buffer: 2x snapshot interval (e.g., 100 ms at 20 Hz, ~33.3 ms at 60 Hz)",
       "Smallest-three quaternion rotation: 29–32 bits (vs 128 bits for 4 uncompressed floats)",
       "Per-client downstream bandwidth target: 15–60 KB/s even in 64-player matches",
     ],
@@ -1540,7 +1540,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     triggerPhrases: ["entity interpolation", "snapshot compression", "delta compression netcode", "multiplayer bandwidth bloat", "remote players jittering", "bit packing netcode", "interest management culling"],
     companionTerms: ["client-side-prediction-reconciliation", "server-authority-anticheat-boundaries"],
     relatedTerms: ["lag-compensation-hitbox-rewind", "save-state-serialization-replays", "spatial-partitioning-bvh-grids", "websocket-sse-client-reconnection"],
-    promptRule: "Buffer and interpolate remote entities ~2 ticks in the past, and shrink snapshot bandwidth via relevancy culling, acked-baseline delta encoding, and bit-level quantization.",
+    promptRule: "Buffer and interpolate remote entities ~2 snapshot intervals in the past, and shrink snapshot bandwidth via relevancy culling, acked-baseline delta encoding, and bit-level quantization.",
     promptAvoid: "broadcasting uncompressed full-world JSON/float snapshots to all clients or rendering remote actors with zero interpolation buffer.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
@@ -1839,7 +1839,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     aka: ["procedural generation", "Perlin Simplex noise", "Wave Function Collapse", "seeded PRNG"],
     domain: "game-dev-graphics",
     short: "Synthesize repeatable worlds with gradient noise, Wave Function Collapse, or room grammars backed by seeded RNG.",
-    definition: "Procedural generation creates vast, replayable levels, biomes, and textures algorithmically while staying compact on disk. Different algorithms solve different spatial problems: Fractal Gradient Noise (Perlin/Simplex FBM) evaluates any world coordinate in O(1) for infinite continuous terrain and clouds; Wave Function Collapse (WFC) propagates local tile-adjacency constraints from small authored examples to synthesize coherent dungeons or towns; and BSP or graph-grammar generators enforce macro-level pacing like lock-and-key progression and guaranteed boss reachability. Every generator depends on explicit seeded, hash-based, or stream-isolated PRNGs so a single world seed reproduces identical geometry across runs and validates playability before spawning the player.",
+    definition: "Procedural generation creates vast, replayable levels, biomes, and textures algorithmically while staying compact on disk. Different algorithms solve different spatial problems: Fractal Gradient Noise (Perlin/Simplex FBM) evaluates any world coordinate in O(1) for infinite continuous terrain and clouds; Wave Function Collapse (WFC) propagates local tile-adjacency constraints from small authored examples to synthesize coherent dungeons or towns; and BSP or graph-grammar generators encode macro-level pacing like lock-and-key progression and a planned route to the boss. Every generator depends on explicit seeded, hash-based, or stream-isolated PRNGs so a single world seed reproduces identical geometry across runs; a separate check must validate playability before spawning the player.",
     voiceLineage: {
       primaryVoice: "Inigo Quilez · Procedural Worlds",
       voiceId: "carmack-nystrom-gamedev",
@@ -1852,7 +1852,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Derive per-chunk randomness from a pure coordinate hash (`hash(worldSeed, chunkX, chunkY)`) rather than a sequential global RNG so visiting chunks in different orders produces the exact same world.",
-      "Always pair Wave Function Collapse with backtracking or a fallback tile/retry budget because local constraint propagation can reach zero-entropy contradictions.",
+      "Always pair Wave Function Collapse with backtracking or a fallback tile/retry budget because constraint propagation can leave a cell with no valid options.",
       "Run an automated playability validator (reachability flood-fill from spawn to exit, jump-gap distance checks, resource density bounds) on every generated map and reject broken seeds automatically.",
       "Use domain warping (`fbm(p + fbm(p))`) and biome lookup splines over raw Perlin noise to avoid repetitive, obviously synthetic rolling hills.",
     ],
@@ -1865,7 +1865,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     triggerPhrases: ["procedural generation", "perlin simplex noise", "wave function collapse", "seeded rng", "chunk seed determinism", "unplayable procedural level", "fbm terrain noise"],
     companionTerms: ["deterministic-simulation-float-drift", "sdf-raymarching-vector-rendering"],
     relatedTerms: ["spatial-partitioning-bvh-grids", "behavior-trees-utility-ai-navmesh", "save-state-serialization-replays", "object-pooling-arena-allocators"],
-    promptRule: "Select gradient noise for O(1) infinite terrain, WFC with backtracking for tile adjacency, or room grammars for progression pacing; seed chunks via coordinate hashes and validate playability connectivity.",
+    promptRule: "Select gradient noise for O(1) infinite terrain, WFC with backtracking for tile adjacency, or room grammars for progression pacing; seed chunks via coordinate hashes and validate connectivity.",
     promptAvoid: "sharing a sequential global RNG across order-dependent chunks or shipping unvalidated procedural levels that can soft-lock players.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
@@ -1878,8 +1878,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       ],
       presets: [
         { id: "open-terrain", label: "Infinite Biome & Heightmap World", recommendedOptionId: "fbm-noise", rationale: "Pure O(1) coordinate evaluation streams seamless terrain chunks in any visit order." },
-        { id: "modular-town", label: "Modular Tile City & Ruin Solver", recommendedOptionId: "wfc", rationale: "Constraint propagation guarantees every wall, roof, and road tile connects legally from authored rules." },
-        { id: "roguelike-pacing", label: "Roguelike Dungeon (Keys & Bosses)", recommendedOptionId: "grammar-bsp", rationale: "Graph grammars enforce guaranteed spawn-to-boss paths, treasure cadence, and balanced combat rooms." },
+        { id: "modular-town", label: "Modular Tile City & Ruin Solver", recommendedOptionId: "wfc", rationale: "A completed solve guarantees every wall, roof, and road tile connects legally from authored rules." },
+        { id: "roguelike-pacing", label: "Roguelike Dungeon (Keys & Bosses)", recommendedOptionId: "grammar-bsp", rationale: "Graph grammar rules encode spawn-to-boss paths, key placement, and treasure cadence; validate reachability and combat balance." },
       ],
     },
   },

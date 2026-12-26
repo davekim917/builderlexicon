@@ -200,7 +200,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Markets: 20–50+ geos split by stratified randomization or matched pairs; test 4–8 weeks plus a cooldown window for carryover.",
       "Pre-period: 8–12+ weeks (a full year when seasonality matters); a pre-period fit R² above 0.8–0.9 is a common readiness bar.",
-      "Pre-period regression scales variance by 1 − ρ²: ρ = 0.85 keeps 28% of it, so the same lift needs about 3.6× fewer market-weeks.",
+      "Pre-period regression scales variance by 1 − ρ². At ρ = 0.85, 28% remains. Simulate power to size the geo test.",
       "Report incremental ROAS and incremental CPA with confidence intervals, not a bare point lift."
     ],
     implementationNotes: [
@@ -231,15 +231,15 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "attributed conversions presented as incremental lift.",
     demoConfig: {
       archetype: "ab-stat-calculator",
-      caption: "Read the sample as market-weeks per arm. With pre-period correlation ρ = 0.85 between test and control markets, adjustment removes 72% of the variance: 222 instead of 800. Lower ρ to mimic poorly matched markets.",
+      caption: "For independent observations, a correlation of 0.85 between pre-period and test-period sales cuts variance by 72%. The implied sample falls from 800 to 222 per arm. Size a geo test separately.",
       calculatorId: "cuped-variance",
       sliders: [
-        { id: "rho", label: "Pre-period correlation, test vs control sales (ρ)", min: 0, max: 0.95, step: 0.05, defaultValue: 0.85 },
+        { id: "rho", label: "Correlation between pre-period and test-period sales (ρ)", min: 0, max: 0.95, step: 0.05, defaultValue: 0.85 },
         { id: "mde", label: "Target detectable lift", min: 1, max: 10, step: 0.5, defaultValue: 3, unit: "%" },
-        { id: "baselineN", label: "Market-weeks per arm, unadjusted", min: 50, max: 2000, step: 50, defaultValue: 800 }
+        { id: "baselineN", label: "Independent observations per arm, unadjusted", min: 50, max: 2000, step: 50, defaultValue: 800 }
       ],
-      toggles: [{ id: "enableCuped", label: "Adjust for pre-period sales (regression or synthetic control)", defaultChecked: true }],
-      verdictLabels: { pass: "Pre-period adjustment cuts the required sample by 20% or more", fail: "No meaningful variance reduction: add markets or weeks" }
+      toggles: [{ id: "enableCuped", label: "Adjust for pre-period sales using linear regression", defaultChecked: true }],
+      verdictLabels: { pass: "Pre-period adjustment cuts the required sample by 20% or more", fail: "Less than 20% variance reduction. Check power by market and duration." }
     }
   },
   {
@@ -1884,15 +1884,15 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Cross-Channel Budget Allocation Under Saturation",
     aka: ["equimarginal allocation", "media budget optimizer", "cross-channel budget split", "mROAS equalization"],
     domain: "ecommerce-retail-marketing-analytics",
-    short: "With saturating channels, a budget earns most when the next dollar returns the same in every funded channel.",
-    definition: "Under diminishing returns, incremental revenue from a fixed budget is maximized when the marginal return of the last dollar is equal across funded channels, not when budget follows average ROAS. Each channel's response curve comes from a mix model or spend-level tests, and the optimizer moves budget from channels whose marginal ROAS is below the others toward those above it, within limits on how far spend can move from history. The output is only as good as the curves, so keep moves inside the spend range the model has seen and validate the largest shift with a test.",
+    short: "With diminishing returns, a revenue-maximizing split equalizes marginal ROAS for channels between their spend limits.",
+    definition: "Under diminishing returns, a fixed budget maximizes revenue when channels between their spend bounds have equal marginal ROAS. Channels at their minimum can have lower marginal ROAS and those at their maximum can have higher marginal ROAS. Each channel's response curve comes from a mix model or spend-level tests, and the optimizer moves budget from channels whose marginal ROAS is below the others toward those above it, within limits on how far spend can move from history. The output is only as good as the curves, so keep moves inside the spend range the model has seen and validate the largest shift with a test.",
     voiceLineage: {
       primaryVoice: "Les Binet · Marketing Mix Modeling",
       voiceId: "sharp-binet",
       traditionNote: "Applies the equimarginal principle from economics to media planning in the marketing-effectiveness tradition, where each channel's saturating response curve sets the value of its next dollar."
     },
     typicalValues: [
-      "Optimality: marginal ROAS equal across funded channels; with contribution margin m, stop adding spend where mROAS × m = 1.",
+      "For profit, compare mROAS × each channel's contribution margin. With flexible spend, stop at 1 unless a spend bound binds.",
       "Bound reallocations to roughly ±30–50% of historical channel spend, the range the curves were estimated on.",
       "Re-run allocation quarterly and after any lift test that moves a channel's curve."
     ],
@@ -1918,11 +1918,11 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["adstock-diminishing-returns", "synthetic-control"],
     relatedTerms: ["bayesian-vs-frequentist-ab", "prediction-interval", "difference-in-differences", "simpsons-paradox"],
-    promptRule: "Allocate budget by equalizing marginal ROAS across channels from response curves, within the spend bounds the models support.",
+    promptRule: "For concave revenue curves, equalize marginal ROAS across channels strictly between their spend bounds. Respect each channel's limits.",
     promptAvoid: "budget split by average ROAS.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Three channels at the same $100k of weekly spend: the next dollar returns 0.23x in paid search, 0.88x in paid social and 2.07x in CTV. Shift budget from search toward CTV until marginal ROAS converges; search's 2.04x average hides this.",
+      caption: "At the same $100k of weekly spend, the next dollar returns 0.23x in paid search, 0.88x in paid social and 2.07x in CTV. Move budget toward CTV until all three marginal returns match or a limit binds. Search's 2.04x average hides this.",
       xLabel: "Weekly channel spend ($k)",
       yLabel: "Incremental revenue ($k)",
       xRange: [0, 200],
@@ -1930,7 +1930,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       formulaId: "adstock-hill",
       sliders: [
         { id: "maxResponse", label: "Channel response ceiling", min: 100, max: 600, step: 20, defaultValue: 360, unit: "k" },
-        { id: "halfSat", label: "Half-saturation spend", min: 20, max: 160, step: 10, defaultValue: 80, unit: "k" },
+        { id: "halfSat", label: "Half-saturation spend (after adstock)", min: 20, max: 160, step: 10, defaultValue: 80, unit: "k" },
         { id: "evalSpend", label: "Weekly spend", min: 10, max: 200, step: 10, defaultValue: 100, unit: "k" }
       ],
       presets: [
@@ -2019,16 +2019,16 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     aka: ["ghost ads", "PSA holdout", "conversion lift study", "counterfactual ad exposure", "intent-to-treat ad test"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Randomized ad holdouts that compare exposed users with control users who would have been exposed, not with the unexposed.",
-    definition: "An ad holdout randomizes users into treatment, who can see the campaign, and control, who cannot, then measures the conversion difference. PSA holdouts show control users a public-service ad to learn who would have been exposed, at the cost of paying for those impressions, while ghost ads log in the ad server when a control user would have been served the ad, so exposed treatment users can be compared with their would-be-exposed control counterparts at no media cost. Both avoid comparing exposed with unexposed users, who differ because targeting picks likely buyers, and both are more precise than intent-to-treat because they drop users who would never have seen the ad.",
+    definition: "An ad holdout randomizes users into treatment, who can see the campaign, and control, who cannot, then measures the conversion difference. PSA holdouts show control users a public-service ad to learn who would have been exposed, at the cost of paying for those impressions, while ghost ads log in the ad server when a control user would have been served the ad, so exposed treatment users can be compared with their would-be-exposed control counterparts at no media cost. Exposed and unexposed users are not comparable because targeting picks likely buyers. When a design reliably identifies who would have seen the ad, it estimates the effect on exposed users and can be more precise than intent-to-treat, which measures the effect of assignment.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Ad Measurement",
       voiceId: "kohavi-pearl",
       traditionNote: "Applies randomized controlled experiment design to advertising, using logged counterfactual exposures in the control group so the comparison stays randomized while focusing on users the campaign would actually reach."
     },
     typicalValues: [
-      "With no exposure in control, effect on the exposed = intent-to-treat effect ÷ exposure rate; ghost ads estimate it directly with less noise.",
+      "If controls never see the ad and assignment acts only through exposure, effect on the exposed = intent-to-treat effect ÷ treatment exposure rate.",
       "Holdout share: commonly 5–20% of the eligible audience, sized by a power calculation on the expected lift.",
-      "Balance check: the predicted ghost-exposure rate in control should match the actual exposure rate in treatment."
+      "Balance check: compare the treatment exposure rate with the control ghost-exposure rate, each over its full arm, and user characteristics across exposed treatment and ghost-exposed control users."
     ],
     implementationNotes: [
       "Randomize users or households into treatment and control before the auction, keyed on a stable ID.",
@@ -2038,7 +2038,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     antiPatterns: [
       "Comparing exposed with unexposed users and calling the gap ad lift.",
-      "Running a PSA holdout without noting that PSA impressions win auctions differently from the real ad.",
+      "Treating PSA viewers as valid controls when the PSA wins different auctions from the campaign ad.",
       "Analyzing only users who clicked.",
       "Running a 1% holdout that is too small to detect a realistic lift."
     ],
@@ -2056,7 +2056,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "exposed vs unexposed comparisons reported as lift.",
     demoConfig: {
       archetype: "ab-stat-calculator",
-      caption: "Targeting serves the ad to people already 5 points likelier to buy, so exposed users convert 3.4 points more than unexposed ones while the ad causes 0.4. Toggle the would-be-exposed comparison to remove the 3.0-point bias.",
+      caption: "With a 5-point baseline gap and 60% targeting selectivity, exposed users convert 3.4 points more than unexposed ones while the ad causes 0.4. Toggle the would-be-exposed comparison to remove the 3.0-point bias.",
       calculatorId: "confounder-adjustment",
       sliders: [
         { id: "trueEffect", label: "True ad effect on the exposed", min: 0, max: 3, step: 0.1, defaultValue: 0.4, unit: "pp" },
@@ -2064,7 +2064,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
         { id: "confounderGap", label: "Baseline purchase-rate gap, targeted vs not", min: 0, max: 10, step: 0.5, defaultValue: 5, unit: "pp" }
       ],
       toggles: [{ id: "adjust", label: "Compare within the would-be-exposed group (ghost ads)", defaultChecked: false }],
-      verdictLabels: { pass: "Unbiased estimate of the ad effect", fail: "Exposed vs unexposed comparison is biased" }
+      verdictLabels: { pass: "Targeting bias removed in this example", fail: "Exposed vs unexposed comparison is biased" }
     }
   },
   {
@@ -2243,22 +2243,22 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Geo-Lift Calibrated Bayesian MMM Priors",
     aka: ["lift-calibrated MMM", "experiment-calibrated priors", "MMM calibration", "ROI priors from lift tests"],
     domain: "ecommerce-retail-marketing-analytics",
-    short: "Geo-lift and holdout results set as MMM priors so collinear channels stop trading credit.",
-    definition: "Observational MMM cannot separate channels whose spend always moves together, so the fit splits their joint effect almost arbitrarily and can hand brand search the credit earned by video. Calibration converts a geo-lift or holdout result into a prior on the tested channel's ROI or response curve (or a likelihood term on its contribution during the test window), so the posterior has to agree with the experiment. Untested channels still borrow from the anchored ones, which is why a few well-chosen tests move the whole decomposition.",
+    short: "Geo-lift and holdout results set as MMM priors to help separate the effects of collinear channels.",
+    definition: "Observational MMM cannot separate channels whose spend always moves together, so the fit splits their joint effect almost arbitrarily and can hand brand search the credit earned by video. Calibration converts a geo-lift or holdout result into a prior on the tested channel's ROI or response curve (or a likelihood term on its contribution during the test window), so the experiment influences the posterior alongside the observational data. Estimates for untested channels can shift too, so a few well-chosen tests can change the whole decomposition.",
     voiceLineage: {
       primaryVoice: "Les Binet · Attribution & MMM",
       voiceId: "sharp-binet",
       traditionNote: "Extends the effectiveness tradition of judging media by modeled sales contribution with the newer practice of disciplining that model with experiments instead of trusting the regression alone."
     },
     typicalValues: [
-      "Prior shape: lognormal on channel ROI centered on the lift-test estimate, with its spread set from the test's standard error rather than a guess.",
+      "Use a lognormal prior for strictly positive ROI. If negative effects are plausible, use a model and prior that allow them. Carry test uncertainty into the fit.",
       "Recalibrate when a new test's interval excludes the current posterior mean, or every 6–12 months for each major channel.",
-      "A test anchors the curve near the spend level it ran at; ROI far above the tested spend range is still prior-driven."
+      "A test informs the curve over the spend range it compared. ROI far above that range remains an extrapolation."
     ],
     implementationNotes: [
-      "Run geo-lift or holdout tests on the largest and most collinear channels first; record lift, interval, test window and spend level.",
-      "Convert each lift into ROI (incremental revenue ÷ test spend) and encode it as a channel prior or calibration input: ROI priors in Meridian, lift-test measurements in PyMC-Marketing, calibration_input in Robyn.",
-      "Refit and compare posterior contributions before and after; the tested channel should land inside the test interval.",
+      "Run geo-lift or holdout tests on the largest and most collinear channels first; record lift, uncertainty, outcome window and both spend levels.",
+      "Match the modeled spend change and outcome window to the test. Use incremental revenue ÷ incremental spend for the tested return. Encode it as a matching ROI prior or lift measurement.",
+      "Refit and compare posterior contributions before and after. Investigate conflicts between the modeled lift and the test interval.",
       "Label every MMM readout with which channels are experiment-anchored and which remain purely observational."
     ],
     antiPatterns: [
@@ -2280,7 +2280,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "uncalibrated MMM credit splits between channels that always flight together.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "One channel at $100k of weekly spend. The MMM-only fit reads 3.14x ROAS; anchoring its ceiling and half-saturation to a geo-lift result cuts that to 1.62x, and the next dollar returns 0.49x instead of 0.64x.",
+      caption: "One channel at $100k of weekly spend. The MMM-only fit reads 3.14x ROAS; the illustrative lift-calibrated fit reads 1.62x, and the next dollar returns 0.49x instead of 0.64x.",
       xLabel: "Weekly channel spend ($k)",
       yLabel: "Incremental revenue ($k)",
       xRange: [0, 200],
@@ -2305,20 +2305,20 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Platform Self-Attribution Over-Counting (>100% Sum)",
     aka: ["platform over-attribution", "summed platform conversions", "self-attributed conversions", "walled-garden attribution overlap"],
     domain: "ecommerce-retail-marketing-analytics",
-    short: "Each ad platform claims every order it touched, so summed platform claims exceed real orders.",
-    definition: "Meta, Google, TikTok and other ad platforms each attribute conversions with their own window and their own view of touchpoints, and each credits itself in full for any order its ads touched. A customer who saw a TikTok video, clicked a Meta ad and then searched on Google is counted once by each, so platform totals routinely sum to well over 100% of actual orders. Reconcile against first-party order counts and allocate budget on de-duplicated or incremental measures, never on the summed claims.",
+    short: "Ad platforms can claim the same order, so summed platform claims can exceed real orders.",
+    definition: "Meta, Google, TikTok and other ad platforms attribute conversions using their own windows, credit rules and views of touchpoints. A customer who saw a TikTok video, clicked a Meta ad and then searched on Google can be counted by all three, so platform totals can exceed 100% of actual orders. Reconcile against first-party order counts and allocate budget on de-duplicated or incremental measures, never on the summed claims.",
     voiceLineage: {
       primaryVoice: "Les Binet · Attribution & MMM",
       voiceId: "sharp-binet",
       traditionNote: "Reflects the effectiveness tradition's skepticism of tracked, self-reported credit and its insistence that total marketing claims reconcile to actual sales."
     },
     typicalValues: [
-      "Over-claim ratio = Σ platform-reported conversions ÷ backend orders for the same dates; anything above 1.0 proves overlap, and it grows with each added platform and longer view windows.",
+      "Over-claim ratio = Σ platform-reported purchases ÷ backend orders for the same dates. Above 1.0, check overlap, duplicate events, modeled conversions and reporting dates.",
       "Defaults differ (Meta 7-day click plus 1-day view, Google Ads 30-day click), so platform numbers are not on one basis.",
       "Show platform ROAS only next to an incrementality-adjusted or MMM figure, never summed across platforms."
     ],
     implementationNotes: [
-      "Pull platform-reported conversions and revenue daily and compare their sum with backend orders and net revenue for the same dates.",
+      "Align purchase definitions and conversion dates before comparing daily totals with backend orders and net revenue. Match order IDs across platforms where available.",
       "Track the over-claim ratio weekly as a standing finance check, annotated with window or platform-mix changes.",
       "Use one de-duplicated view (first-party multi-touch, MMM or holdout-based incrementality factors) for allocation.",
       "Apply lift-test incrementality factors to each platform's claims before comparing channels."
@@ -2339,17 +2339,17 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     companionTerms: ["multi-touch-attribution-mta", "mer-marketing-efficiency-ratio", "incrementality-geo-lift"],
     relatedTerms: ["view-through-vs-click-through", "reconciliation-control-total", "marginal-roas-vs-blended-roas"],
     promptRule: "Reconcile summed platform-reported conversions to backend orders and allocate on de-duplicated or incremental measures.",
-    promptAvoid: "adding self-reported conversions or revenue across ad platforms.",
+    promptAvoid: "treating summed platform conversions or revenue as real totals.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "The backend shows 1,000 orders; platforms claim 1,620. Only 940 unique orders had any paid touch, and holdouts put 310 as incremental. Longer view windows lift claims to 2,150 with no new orders.",
+      caption: "The backend shows 1,000 orders; platforms claim 1,620. Order matching finds 940 unique claimed orders, and holdouts put 310 as incremental. Longer view windows lift claims to 2,150 with no new orders.",
       modes: [
         {
           id: "default-windows",
           label: "Default windows",
           steps: [
             { label: "Platform-claimed conversions, summed", count: 1620, pctOfStart: 100, dropoffNote: "backend recorded 1,000 orders in the same week" },
-            { label: "Unique orders claimed by at least one platform", count: 940, pctOfStart: 58, dropoffNote: "680 claims were the same order counted by two or more platforms" },
+            { label: "Unique orders claimed by at least one platform", count: 940, pctOfStart: 58, dropoffNote: "order matching identifies 680 extra claims across platforms" },
             { label: "Incremental orders (holdout-based)", count: 310, pctOfStart: 19.1, dropoffNote: "the rest would have happened without the ads" }
           ],
           headlineMetric: { label: "Claims ÷ backend orders", value: "1.62x" }
@@ -2359,7 +2359,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
           label: "28-day view windows",
           steps: [
             { label: "Platform-claimed conversions, summed", count: 2150, pctOfStart: 100, dropoffNote: "same 1,000 backend orders" },
-            { label: "Unique orders claimed by at least one platform", count: 980, pctOfStart: 45.6, dropoffNote: "1,170 duplicate claims" },
+            { label: "Unique orders claimed by at least one platform", count: 980, pctOfStart: 45.6, dropoffNote: "order matching identifies 1,170 duplicate claims" },
             { label: "Incremental orders (holdout-based)", count: 310, pctOfStart: 14.4, dropoffNote: "unchanged: the window adds credit, not orders" }
           ],
           headlineMetric: { label: "Claims ÷ backend orders", value: "2.15x" }
@@ -2652,7 +2652,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Pre-period fit: aim for a correlation of 0.9 or more between treated and control (or synthetic control) sales, with low pre-period RMSPE.",
       "Pre-period length: at least 3–4 times the test length, covering a full seasonal cycle where possible.",
-      "Adjusting for pre-period sales keeps about (1 − ρ²) of the variance, so ρ = 0.9 needs roughly a fifth of the market-weeks.",
+      "Size each design with historical simulations that preserve dependence across markets and weeks, even when pre-period fit is strong.",
       "Drop markets with known shocks (store openings, regional promotions) from both arms."
     ],
     implementationNotes: [
@@ -2680,15 +2680,15 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "naive random state splits or controls chosen after the test.",
     demoConfig: {
       archetype: "ab-stat-calculator",
-      caption: "Read the sample as market-weeks per arm. Matching markets on pre-period sales at ρ = 0.9 removes 81% of the variance: 380 market-weeks instead of 2,000 from a random state split. Lower ρ to mimic a poor match.",
+      caption: "This CUPED example assumes independent observations: at ρ = 0.9 between pre-period sales and the test outcome, adjustment cuts variance by 81%, giving about 380 observations per arm instead of 2,000. Size geo tests by simulation.",
       calculatorId: "cuped-variance",
       sliders: [
-        { id: "rho", label: "Pre-period correlation, treated vs control (ρ)", min: 0, max: 0.95, step: 0.05, defaultValue: 0.9 },
+        { id: "rho", label: "Pre-period sales vs test outcome (ρ)", min: 0, max: 0.95, step: 0.05, defaultValue: 0.9 },
         { id: "mde", label: "Target detectable lift", min: 1, max: 10, step: 0.5, defaultValue: 3, unit: "%" },
-        { id: "baselineN", label: "Market-weeks per arm, random split", min: 100, max: 4000, step: 100, defaultValue: 2000 }
+        { id: "baselineN", label: "Independent observations per arm, unadjusted", min: 100, max: 4000, step: 100, defaultValue: 2000 }
       ],
-      toggles: [{ id: "enableCuped", label: "Match and adjust on pre-period sales", defaultChecked: true }],
-      verdictLabels: { pass: "Matching cuts required market-weeks by 20% or more", fail: "Little variance reduction: add markets, weeks or a better match" }
+      toggles: [{ id: "enableCuped", label: "Adjust for pre-period sales with CUPED", defaultChecked: true }],
+      verdictLabels: { pass: "CUPED cuts estimated sample size by 20% or more", fail: "Little variance reduction from this covariate" }
     }
   },
   {
@@ -3795,11 +3795,11 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Take rate = marketplace net revenue ÷ GMV, reported with its parts (commission, fees, ads, payments).",
-      "First-party sales count as revenue at full value; third-party sales contribute only the take.",
+      "Recognize gross revenue as principal and only the fee or commission as agent.",
       "Growth check: when GMV and net revenue growth diverge, the take rate or the category mix moved."
     ],
     implementationNotes: [
-      "Split order lines into first-party and third-party and model fees and commissions on each third-party line.",
+      "Flag each order line as principal if the platform controls the good or service before transfer to the customer, otherwise as agent.",
       "Compute GMV, net revenue and take rate by category and period in the metric layer.",
       "Apply revenue multiples and margin ratios to net revenue only.",
       "Separate take-rate changes from fee changes and from mix shifts between categories."
@@ -3807,7 +3807,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     antiPatterns: [
       "Applying a revenue multiple to GMV.",
       "Expressing marketing as % of GMV and comparing it with retailers' % of revenue.",
-      "Mixing first-party revenue and third-party GMV in one revenue line.",
+      "Mixing principal revenue and GMV from agency sales in one revenue line.",
       "Celebrating GMV growth while the take rate falls."
     ],
     triggerPhrases: [
@@ -3819,7 +3819,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["gross-to-net-revenue-waterfall", "metric-registry", "marketplace-supply-demand-liquidity"],
     relatedTerms: ["contribution-margin-unit-econ", "avg-of-averages-simpson-sql", "channel-mix-shift-aov-illusion"],
-    promptRule: "Report marketplace revenue as GMV × take rate and compute growth, margins and multiples on net revenue.",
+    promptRule: "Recognize fees on agency sales and gross revenue on principal sales, then compute revenue growth, margins and multiples on that revenue, never on GMV.",
     promptAvoid: "GMV presented or valued as company revenue.",
     demoConfig: {
       archetype: "funnel-flow-sankey",

@@ -7,8 +7,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     term: "Classifier-Free Guidance (CFG) & Guidance Scale Clipping",
     aka: ["CFG scale", "guidance scale", "rescaled CFG", "dynamic thresholding"],
     domain: "ai-image-video-generation",
-    short: "Control how hard diffusion follows the prompt versus the unconditional prior, clipping extremes to avoid color burn.",
-    definition: "Classifier-Free Guidance steers each denoising step away from an unconditional noise prediction toward a text- or image-conditioned prediction, scaled by the CFG factor. Raising CFG tightens prompt adherence and local contrast, but pushing it past a model's sweet spot oversaturates highlights, halos edges, and cooks skin textures into brittle artifacts. Dynamic thresholding and CFG rescaling clamp outlier latent activations back inside the natural variance envelope so high guidance stays faithful without burning pixels. Distilled and flow-matching models often fold guidance into an internal distillation parameter, where cranking traditional CFG above 1.0 degrades image quality immediately.",
+    short: "Control how hard diffusion follows the prompt versus the unconditional prior, rescaling guidance to reduce color burn.",
+    definition: "Classifier-Free Guidance steers each denoising step away from an unconditional noise prediction toward a text- or image-conditioned prediction, scaled by the CFG factor. Raising CFG tightens prompt adherence and local contrast, but pushing it past a model's sweet spot oversaturates highlights, halos edges, and cooks skin textures into brittle artifacts. Dynamic thresholding clips and rescales predicted clean images in pixel space, while CFG rescaling adjusts guided predictions using their standard deviation relative to the conditioned prediction. Guidance-distilled models such as Flux Dev take guidance as an embedded parameter, so raising true CFG above 1.0 often degrades image quality.",
     voiceLineage: {
       primaryVoice: "Stability AI · Diffusion Mechanics",
       voiceId: "ai-creative-direction",
@@ -21,8 +21,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Sweep CFG in small increments (e.g., 3.5, 5.0, 6.5, 8.0) on a fixed seed before rewriting the prompt.",
-      "Enable CFG rescale or dynamic thresholding whenever dense commercial briefs require strong prompt following.",
-      "Verify whether the checkpoint is guidance-distilled; applying external CFG on top of distilled guidance doubles contrast and ruins skin tones.",
+      "Try CFG rescaling for strong guidance in Stable Diffusion. Reserve dynamic thresholding for pixel-space models.",
+      "Verify whether the checkpoint is guidance-distilled; applying external CFG on top of distilled guidance can blow out contrast and ruin skin tones.",
       "Drop CFG slightly during late high-resolution hires-fix or refine passes to keep micro-texture organic.",
     ],
     antiPatterns: [
@@ -41,12 +41,12 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     companionTerms: ["sampler-scheduler-flow-matching", "negative-prompting-vs-natural-conditioning", "noise-schedule-denoising-strength"],
     relatedTerms: ["latent-diffusion-vae-artifacts", "color-science-luts-aces-pipeline", "batch-seed-sweeps-critic-triage", "multimodal-reference-prompt-fusion"],
-    promptRule: "Match CFG scale to the checkpoint architecture, sweep on a fixed seed, and apply CFG rescaling or dynamic thresholding instead of pushing raw guidance into highlight clipping.",
+    promptRule: "Match CFG scale to the checkpoint architecture, sweep on a fixed seed, and try CFG rescaling before stronger guidance clips highlights. Reserve dynamic thresholding for pixel-space models.",
     promptAvoid: "cranking raw CFG past the model's tonal envelope or applying legacy SDXL guidance values to distilled flow checkpoints.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Raising raw CFG sharpens prompt compliance at first, then fries highlights and skin texture; CFG rescaling keeps high guidance inside natural tonal bounds.",
-      rowLabels: ["CFG 3.5 (low)", "CFG 6.0 (studio sweet spot)", "CFG 11.0 (unclipped)", "CFG 11.0 (rescaled φ=0.7)"],
+      caption: "Raising raw CFG sharpens prompt compliance at first, then fries highlights and skin texture; CFG rescaling can reduce overexposure at high guidance.",
+      rowLabels: ["CFG 3.5 (low; embedded if distilled)", "CFG 6.0 (SDXL sweet spot)", "CFG 11.0 (unrescaled)", "CFG 11.0 (rescaled φ=0.7)"],
       colLabels: ["Prompt adherence", "Highlight integrity", "Texture naturalness", "Usable hero rate"],
       colorScale: "status",
       modes: [
@@ -57,7 +57,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
             [{ value: 55, display: "55%", detail: "Soft adherence; misses secondary prop cues", state: "warn" }, { value: 96, display: "96%", detail: "Smooth highlight roll-off" }, { value: 94, display: "94%", detail: "Natural grain and skin pores" }, { value: 40, display: "40%", detail: "Too loose for brief sign-off", state: "warn" }],
             [{ value: 88, display: "88%", detail: "Hits subject, lighting, and palette cleanly" }, { value: 92, display: "92%", detail: "No highlight clipping or haloing" }, { value: 91, display: "91%", detail: "Clean micro-contrast" }, { value: 86, display: "86%", detail: "Best commercial hit rate" }],
             [{ value: 93, display: "93%", detail: "Strict token compliance" }, { value: 28, display: "28%", detail: "Clipped speculars and magenta shadow shift", state: "warn" }, { value: 24, display: "24%", detail: "Over-sharpened crunchy skin and edge halos", state: "warn" }, { value: 18, display: "18%", detail: "Rejected at 100% crop triage", state: "warn" }],
-            [{ value: 91, display: "91%", detail: "Retains complex brief compliance" }, { value: 85, display: "85%", detail: "Variance clamped back to natural range" }, { value: 84, display: "84%", detail: "Avoids fried outlines" }, { value: 79, display: "79%", detail: "Viable for dense multi-object briefs" }],
+            [{ value: 91, display: "91%", detail: "Retains complex brief compliance" }, { value: 85, display: "85%", detail: "Rescaled prediction reduces highlight blowout" }, { value: 84, display: "84%", detail: "Avoids fried outlines" }, { value: 79, display: "79%", detail: "Viable for dense multi-object briefs" }],
           ],
           summaryReadout: { label: "Optimal studio band", value: "CFG 5.5–7.0" },
         },
@@ -67,7 +67,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           cells: [
             [{ value: 92, display: "92%", detail: "Embedded guidance 3.5 + true CFG 1.0 hits target" }, { value: 95, display: "95%", detail: "Clean photographic roll-off" }, { value: 93, display: "93%", detail: "Organic fabric and skin detail" }, { value: 90, display: "90%", detail: "Default production setting" }],
             [{ value: 78, display: "78%", detail: "External CFG 6.0 fights internal distillation", state: "warn" }, { value: 35, display: "35%", detail: "Severe contrast blowout", state: "warn" }, { value: 30, display: "30%", detail: "Plastic waxy artifacts", state: "warn" }, { value: 22, display: "22%", detail: "Immediate reject", state: "warn" }],
-            [{ value: 60, display: "60%", detail: "Latent overflow collapses composition", state: "warn" }, { value: 10, display: "10%", detail: "Neon color burn", state: "warn" }, { value: 12, display: "12%", detail: "Broken geometry and posterization", state: "warn" }, { value: 5, display: "5%", detail: "Unusable", state: "warn" }],
+            [{ value: 60, display: "60%", detail: "Excessive guidance disrupts composition", state: "warn" }, { value: 10, display: "10%", detail: "Neon color burn", state: "warn" }, { value: 12, display: "12%", detail: "Broken geometry and posterization", state: "warn" }, { value: 5, display: "5%", detail: "Unusable", state: "warn" }],
             [{ value: 84, display: "84%", detail: "Rescaling softens damage but still worse than true CFG 1.0", state: "warn" }, { value: 62, display: "62%", detail: "Partial highlight recovery", state: "warn" }, { value: 58, display: "58%", detail: "Muted micro-contrast", state: "warn" }, { value: 52, display: "52%", detail: "Never stack high external CFG on distilled flow", state: "warn" }],
           ],
           summaryReadout: { label: "Optimal distilled band", value: "True CFG 1.0 · Embed 3.0–3.5" },
@@ -81,7 +81,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     aka: ["VAE artifacts", "latent space compression", "VAE round-trip degradation", "tiled VAE"],
     domain: "ai-image-video-generation",
     short: "Denoising runs in compressed VAE latent space, where repeated encode-decode passes blur micro-text and fringe fine edges.",
-    definition: "Latent diffusion models compress high-resolution RGB images through a Variational Autoencoder (VAE) into a spatial latent grid (typically 8x downsampled across 4 to 16 channels) so denoising is fast enough to run on practical GPUs. Because that compression is lossy, high-frequency details such as fine typography, eyelash strands, jewelry facets, and subtle film grain suffer irreversible smearing or chromatic fringing on every pixel-to-latent round-trip. Older 4-channel VAEs struggle far more with tiny text and faces than modern 16-channel VAEs, and decoding large canvases without tiled VAE blending introduces visible grid seams or out-of-memory crashes. Production pipelines keep intermediate passes in latent space or composite crisp pixel overlays after the final VAE decode.",
+    definition: "Latent diffusion models compress high-resolution RGB images through a Variational Autoencoder (VAE) into a spatial latent grid (typically 8x downsampled across 4 to 16 channels) so denoising is fast enough to run on practical GPUs. Because that compression is lossy, high-frequency details such as fine typography, eyelash strands, jewelry facets, and subtle film grain can suffer irreversible smearing or chromatic fringing on each pixel-to-latent round-trip. Older 4-channel VAEs struggle far more with tiny text and faces than modern 16-channel VAEs, and large canvases can exhaust VRAM in a full-frame decode or show seams where unblended tiles meet. Production pipelines keep intermediate passes in latent space or composite crisp pixel overlays after the final VAE decode.",
     voiceLineage: {
       primaryVoice: "Stability AI · Latent Diffusion",
       voiceId: "ai-creative-direction",
@@ -94,15 +94,15 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Chain base generation and latent refinement directly in latent space before invoking a single final VAE decode.",
-      "Always pair each checkpoint with its matched fp32 or bf16 VAE weights; running fp16 VAEs on SDXL produces NaN black frames.",
+      "Pair each checkpoint with a compatible VAE. The original SDXL VAE can produce NaNs in fp16, so use fp32 or fp16-safe weights.",
       "Composite brand logos, packaging typography, and sharp UI elements in pixel space after the final decode.",
-      "Enable overlapped tiled VAE decoding for canvases above 2048 px to avoid VRAM spikes without seam banding.",
+      "Enable tiled VAE decoding for canvases above 2048 px to reduce peak VRAM use. Blend overlapping tiles to reduce seams.",
     ],
     antiPatterns: [
       "Running 4–5 sequential img2img pixel-encode-decode cycles on the same canvas, turning edges into muddy watercolor.",
       "Asking a 4-channel latent VAE to preserve 6-point packaging copy across an inpaint pass.",
-      "Mixing an SD1.5 VAE with an SDXL or Flux checkpoint, washing out saturation and crashing contrast.",
-      "Running untiled VAE decode on 4K upscales until VRAM overflows silently.",
+      "Decoding SDXL latents with an SD1.5 VAE distorts the image. Flux's 16 channels fail the four-channel shape check.",
+      "Running untiled VAE decode on 4K upscales until the GPU runs out of memory.",
     ],
     triggerPhrases: [
       "vae artifacts",
@@ -114,7 +114,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     companionTerms: ["product-label-compositing", "inpainting-mask-feathering-seams", "frame-interpolation-upscaling-guards"],
     relatedTerms: ["cfg-guidance-scale-clipping", "noise-schedule-denoising-strength", "comfyui-node-graph-serialization", "color-science-luts-aces-pipeline"],
-    promptRule: "Minimize pixel-to-latent VAE round-trips, match exact checkpoint VAE precision, and composite crisp typography in pixel space after final decode.",
+    promptRule: "Minimize pixel-to-latent VAE round-trips, use a compatible VAE at a supported precision, and composite crisp typography in pixel space after final decode.",
     promptAvoid: "chaining repeated full-canvas pixel encode-decode loops or expecting a lossy latent VAE to preserve fine packaging type.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
@@ -145,7 +145,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           label: "4x Pixel Round-Trips",
           nodeStates: { base: "healthy", refine: "degraded", vae: "degraded", pixel_loop: "failed", comp: "degraded" },
           summaryMetric: { label: "Edge sharpness (MTF50)", value: "51% · micro-text smeared" },
-          explanation: "Four full-frame VAE encode-decode loops compound quantization loss, blurring lashes, jewelry facets, and packaging copy.",
+          explanation: "Four full-frame VAE encode-decode loops compound reconstruction loss, blurring lashes, jewelry facets, and packaging copy.",
         },
         {
           id: "mismatched-vae",
@@ -499,7 +499,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     aka: ["IP-Adapter", "image prompt adapter", "style reference transfer", "FaceID / InstantID", "Redux reference"],
     domain: "ai-image-video-generation",
     short: "Inject reference image embeddings into decoupled cross-attention blocks to transfer style or identity without training.",
-    definition: "IP-Adapter (Image Prompt Adapter) encodes one or more reference images through a vision encoder such as CLIP or SigLIP and feeds those image tokens into decoupled cross-attention layers alongside the text prompt. Unlike full fine-tuning, IP-Adapter transfers palette, brushwork, lighting mood, or subject likeness at inference time in seconds. Modern block-level routing (such as Style-Only vs. Composition-Only attention blocks) lets directors transfer color and texture mood from a moodboard without copying the reference photo's exact camera layout, while FaceID and InstantID pair facial-recognition embeddings with keypoint landmarks to lock human identity.",
+    definition: "IP-Adapter (Image Prompt Adapter) encodes one or more reference images through a vision encoder such as CLIP or SigLIP and feeds those image tokens into decoupled cross-attention layers alongside the text prompt. Unlike full fine-tuning, IP-Adapter transfers palette, brushwork, lighting mood, or subject likeness at inference time in seconds. Modern block-level routing (such as Style-Only vs. Composition-Only attention blocks) lets directors transfer color and texture mood from a moodboard without copying the reference photo's exact camera layout, while FaceID and InstantID use face-recognition embeddings for identity, and InstantID adds facial landmarks for spatial control.",
     voiceLineage: {
       primaryVoice: "ControlNet · Reference Conditioning",
       voiceId: "ai-creative-direction",
@@ -964,8 +964,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     term: "Camera Optics & Lens Language (Focal Length, DoF & Shutter Angle)",
     aka: ["focal length compression", "shallow depth of field", "anamorphic bokeh", "180-degree shutter angle"],
     domain: "ai-image-video-generation",
-    short: "Specify focal length, aperture, focus plane, and shutter angle to control perspective compression, bokeh, and motion blur.",
-    definition: "A camera lens does far more than crop an image: focal length dictates perspective distortion and background compression, aperture (f-stop) governs depth of field and bokeh shape, and in video the 180-degree shutter rule sets natural motion blur per frame. Wide 24mm lenses exaggerate foreground proximity and architectural depth, 50mm mirrors human eye perspective, 85mm–135mm compresses backgrounds and flatters facial proportions without nose distortion, and 100mm macro lenses isolate fine product textures with razor-thin focus planes. Specifying exact optical parameters—rather than generic DSLR or ultra-HD filler—eliminates the uncanny flat smartphone look and prevents conflicting focus planes across storyboard cuts.",
+    short: "Specify camera distance, focal length, aperture, focus plane, and shutter angle to control perspective, bokeh, and blur.",
+    definition: "Camera position determines perspective and background compression. Focal length and sensor size set the field of view, aperture (f-stop) governs depth of field and bokeh shape, and in video the 180-degree shutter rule sets natural motion blur per frame. For the same framing on a full-frame camera, moving close with a 24mm lens exaggerates depth, 50mm gives a standard view, and stepping back with an 85mm–135mm lens compresses backgrounds and reduces facial distortion, while 100mm macro lenses isolate fine product textures with razor-thin focus planes. Specifying exact optical parameters—rather than generic DSLR or ultra-HD filler—helps avoid the uncanny flat smartphone look and conflicting focus planes across storyboard cuts.",
     voiceLineage: {
       primaryVoice: "Roger Deakins · Camera & Optics",
       voiceId: "ai-creative-direction",
@@ -973,7 +973,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     },
     typicalValues: [
       "Environmental establishing shot: 24mm–35mm at f/5.6–f/8 for deep context clarity",
-      "Editorial portrait / talent talking head: 85mm at f/2.0–f/2.8 for flattering facial geometry and creamy bokeh",
+      "Editorial portrait / talent talking head: 85mm at f/2.0–f/2.8 from farther back for flattering facial geometry and creamy bokeh",
       "Product macro insert: 90mm–100mm macro at f/4–f/5.6 (f/1.4 blurs the label edge out of focus)",
       "Natural cinema video motion blur: 24 fps at 180° shutter (1/48 s exposure)",
     ],
@@ -984,7 +984,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       "Use anamorphic lens cues (oval vertical bokeh, subtle horizontal streak) intentionally for widescreen cinema, not on vertical 9:16 social product demos.",
     ],
     antiPatterns: [
-      "Prompting 24mm close-up portraits, distorting facial proportions and enlarging the nose.",
+      "Placing the camera too close for a 24mm portrait, distorting facial proportions and enlarging the nose.",
       "Requesting f/1.4 bokeh on a multi-SKU tabletop group shot, throwing half the product lineup out of focus.",
       "Mixing fake smartphone deep-focus backgrounds with studio portrait foregrounds, creating pasted-in cutouts.",
       "Combining crisp zero-blur 1/1000 s shutter motion with 24 fps cinema pacing, producing stroboscopic stutter.",
@@ -999,11 +999,11 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     companionTerms: ["studio-lighting-ratios-motivation", "camera-motion-choreography-drift", "composition-safe-zones-aspect-crops"],
     relatedTerms: ["color-science-luts-aces-pipeline", "shot-list-storyboarding-animatics", "negative-prompting-vs-natural-conditioning", "product-label-compositing"],
-    promptRule: "Specify focal length, working f-stop, explicit focus plane, and 180-degree shutter motion blur per shot, keeping lens kits coherent across cuts.",
-    promptAvoid: "prompting ultra-shallow f/1.4 on multi-SKU packshots or wide 24mm close-ups that distort faces.",
+    promptRule: "Specify camera distance, focal length, working f-stop, explicit focus plane, and 180-degree shutter motion blur per shot, keeping lens kits coherent across cuts.",
+    promptAvoid: "prompting ultra-shallow f/1.4 on multi-SKU packshots or shooting faces from too close with a 24mm lens.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Focal length and aperture reshape perspective compression, focus depth, and subject distortion; choose optics to match the shot's storytelling job.",
+      caption: "These shots assume matched framing. Camera distance sets perspective, focal length sets framing on a given sensor, and aperture affects focus depth.",
       rowLabels: ["24mm f/5.6 (Wide)", "50mm f/2.8 (Standard)", "85mm f/2.2 (Portrait)", "100mm f/5.6 (Macro)"],
       colLabels: ["Background compression", "Subject isolation", "Facial flattery", "Multi-SKU sharpness"],
       colorScale: "sequential",
@@ -1012,9 +1012,9 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           id: "spherical",
           label: "Spherical Prime Kit",
           cells: [
-            [{ value: 25, display: "Low", detail: "Expands perceived distance; strong architectural lines" }, { value: 30, display: "Low", detail: "Environment remains crisp and legible" }, { value: 35, display: "Low", detail: "Close proximity exaggerates foreground features", state: "warn" }, { value: 92, display: "High", detail: "Deep focus holds entire tabletop sharp" }],
-            [{ value: 55, display: "Mid", detail: "Natural human-eye perspective" }, { value: 68, display: "Mid-High", detail: "Gentle separation without losing context" }, { value: 78, display: "Good", detail: "Natural documentary look" }, { value: 74, display: "Good", detail: "Holds 2–3 staggered props cleanly" }],
-            [{ value: 86, display: "High", detail: "Pulls background closer into creamy blur" }, { value: 92, display: "High", detail: "Strong subject pop against cluttered sets" }, { value: 96, display: "Best", detail: "Compresses features evenly with zero nose distortion" }, { value: 45, display: "Narrow", detail: "Rear products fall softly out of focus", state: "warn" }],
+            [{ value: 25, display: "Low", detail: "A close viewpoint exaggerates architectural depth" }, { value: 30, display: "Low", detail: "Environment remains crisp and legible" }, { value: 35, display: "Low", detail: "Close proximity exaggerates foreground features", state: "warn" }, { value: 92, display: "High", detail: "Deep focus holds entire tabletop sharp" }],
+            [{ value: 55, display: "Mid", detail: "Moderate distance gives a natural-looking perspective" }, { value: 68, display: "Mid-High", detail: "Gentle separation without losing context" }, { value: 78, display: "Good", detail: "Natural documentary look" }, { value: 74, display: "Good", detail: "Holds 2–3 staggered props cleanly" }],
+            [{ value: 86, display: "High", detail: "Stepping back makes the blurred background appear closer" }, { value: 92, display: "High", detail: "Strong subject pop against cluttered sets" }, { value: 96, display: "Best", detail: "Greater camera distance reduces nose exaggeration" }, { value: 45, display: "Narrow", detail: "Rear products fall softly out of focus", state: "warn" }],
             [{ value: 94, display: "Very High", detail: "Pure texture backdrop isolation" }, { value: 95, display: "Very High", detail: "Razor-focused micro-droplets and packaging relief" }, { value: 80, display: "Detail", detail: "Used for eye or lip beauty inserts" }, { value: 62, display: "Hero SKU", detail: "f/5.6 keeps full front label sharp across cylinder curve" }],
           ],
           summaryReadout: { label: "Commercial prime trio", value: "35mm · 85mm · 100mm Macro" },
@@ -1025,7 +1025,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           cells: [
             [{ value: 30, display: "Low-Mid", detail: "Wide horizontal field with subtle barrel edge character" }, { value: 42, display: "Mid", detail: "Oval bokeh adds cinematic separation even wide" }, { value: 48, display: "Mid", detail: "Best for full-body environmental frames", state: "warn" }, { value: 78, display: "Good", detail: "Edges soften slightly compared to spherical" }],
             [{ value: 65, display: "Mid-High", detail: "Classic widescreen narrative perspective" }, { value: 80, display: "High", detail: "Distinctive vertical oval bokeh" }, { value: 85, display: "High", detail: "Cinematic mid-shot feel" }, { value: 60, display: "Mod", detail: "Edge falloff softens corner props" }],
-            [{ value: 90, display: "High", detail: "Creamy streaky bokeh and compressed space" }, { value: 96, display: "Very High", detail: "Dramatic foreground-background separation" }, { value: 94, display: "High", detail: "Classic cinema close-up aesthetic" }, { value: 35, display: "Shallow", detail: "Single hero focus only", state: "warn" }],
+            [{ value: 90, display: "High", detail: "Creamy streaky bokeh and compression from stepping back" }, { value: 96, display: "Very High", detail: "Dramatic foreground-background separation" }, { value: 94, display: "High", detail: "Classic cinema close-up aesthetic" }, { value: 35, display: "Shallow", detail: "Single hero focus only", state: "warn" }],
             [{ value: 92, display: "High", detail: "Anamorphic diopter close-up look" }, { value: 94, display: "High", detail: "Stylized flares and edge softness" }, { value: 76, display: "Stylized", detail: "Artistic rather than clinical precision" }, { value: 40, display: "Soft Edge", detail: "Avoid when razor-sharp corner typography is required", state: "warn" }],
           ],
           summaryReadout: { label: "Best format fit", value: "2.39:1 Widescreen Cinema" },
@@ -1363,7 +1363,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     aka: ["camera blocking AI video", "dolly vs zoom", "orbit prompt drift", "motion choreography"],
     domain: "ai-image-video-generation",
     short: "Direct one clear camera move per shot—dolly, truck, crane, or gentle arc—for 3D parallax without geometry drift.",
-    definition: "Video diffusion models respond dramatically differently to different camera trajectories: a slow physical dolly-in or lateral truck creates rich 3D foreground-background parallax while keeping the hero subject in stable perspective, whereas a rapid 180-degree orbit or compound crane-plus-whip-pan forces the model to hallucinate unseen backsides and routinely collapses geometry. Using exact cinematography verbs—locked tripod, slow push-in dolly, smooth lateral truck, gentle 15-degree arc, or rising crane reveal—rather than ambiguous terms like dynamic camera movement or cinematic zoom keeps motion physically plausible and reproducible across rerolls.",
+    definition: "Video diffusion models respond dramatically differently to different camera trajectories: a slow physical dolly-in or lateral truck creates rich 3D foreground-background parallax while keeping the hero subject in view, whereas a rapid 180-degree orbit or compound crane-plus-whip-pan forces the model to hallucinate unseen backsides and routinely collapses geometry. Using exact cinematography verbs—locked tripod, slow push-in dolly, smooth lateral truck, gentle 15-degree arc, or rising crane reveal—rather than ambiguous terms like dynamic camera movement or cinematic zoom keeps motion physically plausible and reproducible across rerolls.",
     voiceLineage: {
       primaryVoice: "Roger Deakins · Camera Blocking",
       voiceId: "ai-creative-direction",
@@ -1371,11 +1371,11 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     },
     typicalValues: [
       "One primary camera move per 3–5 s shot (never chain 3 compound moves in one prompt)",
-      "Safe product arc angle: 10°–30° gentle orbit keeps front label legible and perspective intact",
+      "Safe product arc angle: 10°–30° gentle orbit keeps front label legible and geometry stable",
       "Locked tripod + internal subject/light motion: highest geometric reliability (> 90% clean geometry)",
     ],
     implementationNotes: [
-      "Distinguish physical camera translation (dolly-in, lateral truck) from focal zoom; dolly/truck creates true parallax whereas zoom flattens the scene.",
+      "Distinguish physical camera translation (dolly-in, lateral truck) from focal zoom; a dolly or truck creates parallax. A stationary zoom changes magnification and preserves perspective.",
       "Commit to one camera verb and an explicit velocity qualifier (slow, steady, subtle) in every shot spec.",
       "Use a locked tripod camera whenever packaging typography, fine hands, or lip-sync must stay razor-sharp, letting lighting sweep or subject motion carry energy.",
       "Reserve wide 90°–180° orbits for scenes backed by multi-view 3D/LoRA conditioning or matched start/end keyframes.",
@@ -1383,7 +1383,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     antiPatterns: [
       "Prompting 'fast 360-degree FPV drone orbit zooming into eye then pulling back to cityscape' in a single 5-second clip.",
       "Writing 'cinematic dynamic camera movement' and letting the model drift into seasick floating wobble.",
-      "Requesting a heavy lateral pan across a curved bottle when the back of the packaging was never defined in reference views.",
+      "Requesting a wide orbit around a curved bottle when the back of the packaging was never defined in reference views.",
       "Mixing shaky handheld jitter on a calm luxury tabletop shot where rock-steady dolly motion is expected.",
     ],
     triggerPhrases: [
@@ -1410,7 +1410,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       ],
       presets: [
         { id: "hero-packshot", label: "Hero SKU packshot with live shimmer", recommendedOptionId: "locked-tripod", rationale: "Locking the camera holds optical label alignment rock-steady while liquid shimmer or key-light sweep carries motion." },
-        { id: "emotional-push", label: "Intimate talent or product push-in", recommendedOptionId: "slow-dolly", rationale: "A steady dolly-in adds natural depth compression and focus tension without revealing unseen rear angles." },
+        { id: "emotional-push", label: "Intimate talent or product push-in", recommendedOptionId: "slow-dolly", rationale: "A steady dolly-in exaggerates depth and adds focus tension without revealing unseen rear angles." },
         { id: "foreground-reveal", label: "Parallax tabletop reveal", recommendedOptionId: "lateral-truck", rationale: "A smooth lateral truck maximizes foreground-to-background parallax while keeping the subject mostly front-facing." },
         { id: "epic-reveal", label: "Multi-view architectural hero reveal", recommendedOptionId: "wide-orbit", rationale: "When backed by matched keyframes or 3D guides, a sweeping crane-arc delivers maximum dramatic reveal." },
       ],
@@ -1691,8 +1691,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     term: "Frame Interpolation, Tiled Upscaling (ESRGAN/SUPIR) & Detail Guards",
     aka: ["tiled diffusion upscaling", "SUPIR / ESRGAN upscale", "RIFE frame interpolation", "upscale hallucination guard"],
     domain: "ai-image-video-generation",
-    short: "Upscale resolution and frame rate in low-denoise tiled passes so upscalers sharpen texture without inventing faces.",
-    definition: "Native diffusion stills (often 1024–1536 px) and AI video clips (often 720p at 16–24 fps) frequently require upscaling to 4K print or 1080p/4K 24–60 fps delivery. Deterministic pixel super-resolution models (Real-ESRGAN, 4x-UltraSharp) preserve geometry faithfully but can look waxy or over-sharpened; generative diffusion upscalers (SUPIR, Ultimate SD Upscale) add rich pores and fabric weave but hallucinate extra eyes, distorted lettering, and tile seams if denoise is too high or tile overlap is too small. Likewise, optical-flow frame interpolation (RIFE) smooths slow-motion moves cleanly at 2x but creates rubbery morphing halos across rapid motion or hard scene cuts if scene-change detection is disabled.",
+    short: "Use low-denoise tiled upscaling to limit invented detail and guard frame interpolation at scene cuts.",
+    definition: "Native diffusion stills (often 1024–1536 px) and AI video clips (often 720p at 16–24 fps) frequently require upscaling to 4K print or 1080p/4K 24–60 fps delivery. Pixel upscalers (Real-ESRGAN, 4x-UltraSharp) can produce repeatable results yet invent texture, distort lines, or look waxy or over-sharpened; generative diffusion upscalers (SUPIR, Ultimate SD Upscale) add rich pores and fabric weave but hallucinate extra eyes, distorted lettering, and tile seams if denoise is too high or tile overlap is too small. Likewise, optical-flow frame interpolation (RIFE) smooths slow-motion moves cleanly at 2x but creates rubbery morphing halos across rapid motion or hard scene cuts if scene-change detection is disabled.",
     voiceLineage: {
       primaryVoice: "ComfyUI · Upscaling & Restoration",
       voiceId: "ai-creative-direction",
@@ -1704,10 +1704,10 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       "Optical-flow interpolation (RIFE): max 2x multiplier (24 → 48 fps or 0.5x slow-mo) with scene-cut detection enabled",
     ],
     implementationNotes: [
-      "Composite optical product labels and vector logos AFTER generative upscaling—or mask them out of generative tile passes—so the upscaler cannot mutate crisp letters.",
+      "Composite optical product labels and vector logos after all upscaling, or mask them out of every upscale pass to protect crisp letters.",
       "Pass tile-local or empty neutral prompts during Ultimate SD Upscale / SUPIR; sending a full subject prompt ('woman smiling') into every 512 px background tile hallucinates mini-faces in foliage and walls.",
       "Enable scene-change detection before running RIFE frame interpolation so hard editorial cuts never blend into smeared ghost frames.",
-      "Inspect upscaled 4K masters at 100% crop across tile boundaries, skin pores, eyes, and reflections to confirm zero grid seams or plastic ringing.",
+      "Inspect both pixel and diffusion upscales at 100% crop. Check lettering, straight edges, tile seams, skin pores, eyes, and reflections against the source.",
     ],
     antiPatterns: [
       "Sending the full hero portrait prompt into every upscale tile at 0.55 denoise, spawning tiny hallucinated faces and hands in the background bokeh.",
@@ -1729,7 +1729,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "feeding full-scene subject prompts into high-denoise upscale tiles or interpolating across hard scene cuts without detection.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "Across 100 upscaled 4K studio tiles, guarded low-denoise tiled upscaling with masked typography delivers 94% clean tiles vs. 36% under naive high-denoise prompting.",
+      caption: "Across 100 upscaled 4K studio tiles, guarded low-denoise tiled upscaling with typography composited afterward delivers 94% clean tiles vs. 36% under naive high-denoise prompting.",
       modes: [
         {
           id: "naive-upscale",
@@ -1918,15 +1918,15 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     term: "Content Credentials (C2PA), Provenance & Watermarking",
     aka: ["C2PA Content Credentials", "cryptographic media provenance", "imperceptible watermark", "SynthID soft binding"],
     domain: "ai-image-video-generation",
-    short: "Sign AI assets with C2PA manifests and soft-binding watermarks so verifiable origin survives edits and re-encodes.",
-    definition: "The Coalition for Content Provenance and Authenticity (C2PA) standard embeds a cryptographically signed manifest inside image, video, and audio files recording who created the asset, which generative model produced it, and every subsequent editing or compositing step in an append-only chain of custody. Because social platforms and CMS pipelines routinely strip EXIF and XMP metadata on re-compression, resilient production pipelines pair hard C2PA cryptographic manifests with imperceptible pixel/audio watermarks (such as SynthID or perceptual soft bindings) linked to a remote manifest repository so provenance survives JPEG re-encoding, screenshots, and transcodes.",
+    short: "Sign AI assets with C2PA manifests and use soft-binding watermarks to help recover provenance after re-encoding.",
+    definition: "The Coalition for Content Provenance and Authenticity (C2PA) standard binds a cryptographically signed manifest to an image, video, or audio asset. The manifest can record the creator, generative model, and editing or compositing steps, but the history may be incomplete. Because social platforms and CMS pipelines routinely strip EXIF and XMP metadata on re-compression, resilient production pipelines pair hard C2PA cryptographic manifests with imperceptible pixel/audio watermarks (such as SynthID or perceptual soft bindings) linked to a remote manifest repository to help recover provenance after JPEG re-encoding, screenshots, and transcodes.",
     voiceLineage: {
       primaryVoice: "Stability AI · Trust & Provenance",
       voiceId: "ai-creative-direction",
       traditionNote: "An open cryptographic provenance standard combining signed edit-history manifests with imperceptible watermarks so synthetic commercial media remains auditable and compliant.",
     },
     typicalValues: [
-      "Hard binding: X.509-signed C2PA JUMBF manifest embedded in PNG/JPEG/MP4/WAV headers",
+      "Hard binding: asset hash recorded in an X.509-signed C2PA JUMBF manifest embedded in the PNG/JPEG/MP4/WAV file or stored beside it",
       "Soft binding: imperceptible pixel/audio watermark + perceptual hash referencing hosted C2PA manifest store",
       "Disclosure compliance: EU AI Act & major ad-platform synthetic-media disclosure flags checked before publish",
     ],
@@ -1956,11 +1956,11 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "stripping C2PA JUMBF headers during export optimization or shipping undisclosed synthetic talent in regulated placements.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Preserving signed C2PA ingredient chains alongside imperceptible soft-binding watermarks keeps provenance verifiable even after social re-compression.",
+      caption: "Preserving signed C2PA ingredient chains alongside imperceptible soft-binding watermarks helps recover signed manifests after social re-compression.",
       nodes: [
         { id: "gen", label: "Model Render + C2PA Sign", layer: "origin", defaultLatencyMs: 3200 },
         { id: "edit", label: "Composite + Append Assertion", layer: "edit", defaultLatencyMs: 240 },
-        { id: "wm", label: "Imperceptible Soft-Binding WM", layer: "bind", defaultLatencyMs: 110 },
+        { id: "wm", label: "Soft-Binding WM + Final Sign", layer: "bind", defaultLatencyMs: 110 },
         { id: "cdn", label: "Social Re-Encode / Strip", layer: "dist", defaultLatencyMs: 180 },
         { id: "verify", label: "Manifest Verify / Recovery", layer: "audit", defaultLatencyMs: 90 },
       ],
@@ -1975,15 +1975,15 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           id: "full-chain",
           label: "C2PA Chain + Soft-Binding Recovery",
           nodeStates: { gen: "healthy", edit: "healthy", wm: "healthy", cdn: "degraded", verify: "healthy" },
-          summaryMetric: { label: "Provenance status", value: "VERIFIED (soft-recovered)" },
-          explanation: "Even when a social platform strips MP4/JPEG headers on upload, the imperceptible watermark resolves the signed C2PA edit chain from the manifest store.",
+          summaryMetric: { label: "Provenance status", value: "SIGNED MANIFEST RECOVERED" },
+          explanation: "Even when a social platform strips MP4/JPEG headers on upload, the imperceptible watermark locates the matching signed C2PA manifest in the manifest store.",
         },
         {
           id: "header-stripped",
           label: "C2PA Header Only (No Soft Binding)",
           nodeStates: { gen: "healthy", edit: "healthy", wm: "skipped", cdn: "failed", verify: "failed" },
           summaryMetric: { label: "Provenance status", value: "LOST on social re-encode" },
-          explanation: "Platform transcoding strips JUMBF boxes; without a soft-binding watermark, all origin and edit history disappears.",
+          explanation: "Platform transcoding strips JUMBF boxes; without a soft binding, the published file loses its link to the recorded provenance.",
         },
         {
           id: "wiped-in-export",
@@ -2144,7 +2144,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     aka: ["cost per final asset", "effective yield render cost", "AI production unit economics", "render spend cap"],
     domain: "ai-image-video-generation",
     short: "Budget on Cost-Per-Final-Asset—including seed sweeps, video rerolls, upscaling, and human QA—not deceptive per-call API fees.",
-    definition: "A video API quoting $0.40 per 5-second clip looks cheap until you account for a 15% usable-shot yield (6.7 rerolls per keeper), upstream hero-still sweeps, 4K upscaling, failed lip-sync takes, and creative director triage time—turning a '$0.40 shot' into a $15–$40 finalized beat. Cost-Per-Final-Asset (CPFA) measures total compute plus human-review spend divided by approved, shipped deliverables, governed by hard per-stage spend caps. The biggest lever in studio economics is not picking a cheaper, low-yield model, but raising first-pass usable yield via locked consistency sheets, still animatics, and staged contact-sheet culling.",
+    definition: "A video API quoting $0.40 per 5-second clip looks cheap until you account for a 15% usable-shot yield (5.7 rerolls per keeper), upstream hero-still sweeps, 4K upscaling, failed lip-sync takes, and creative director triage time—turning a '$0.40 shot' into a $15–$40 finalized beat. Cost-Per-Final-Asset (CPFA) measures total compute plus human-review spend divided by approved, shipped deliverables, governed by hard per-stage spend caps. The biggest lever in studio economics is not picking a cheaper, low-yield model, but raising first-pass usable yield via locked consistency sheets, still animatics, and staged contact-sheet culling.",
     voiceLineage: {
       primaryVoice: "ComfyUI · Production Economics",
       voiceId: "ai-creative-direction",
@@ -2156,7 +2156,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       "Hard spend guardrails: cap draft exploration at <= 25% of project budget and alert at 75% spend ceiling",
     ],
     implementationNotes: [
-      "Track usable yield rate (shipped assets / total generations) per workflow and model; a 2x pricier model with 4x higher usable yield halves true CPFA.",
+      "Track usable yield rate (shipped assets / total generations) per workflow and model; a model costing twice as much with four times the yield halves generation cost per shipped asset.",
       "Set hard automated spend caps per project and per batch job so a looping retry script or runaway 64-clip video sweep cannot burn the campaign budget overnight.",
       "Front-load cheap iterations (distilled 4-step previz stills, contact-sheet sweeps, still animatics) before triggering expensive 1080p/4K video diffusion.",
       "Separate one-time reusable asset investment (consistency sheet + product LoRA) from marginal per-deliverable campaign render cost.",
@@ -2201,17 +2201,17 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
             ["anchored_i2v_staged", "$0.90", "looks pricey"],
           ],
           status: "warn",
-          metricReadout: { label: "Sticker illusion", value: "$0.35 vs $0.90", delta: "ignores 85% reroll waste" },
+          metricReadout: { label: "Sticker illusion", value: "$0.35 vs $0.90", delta: "ignores 85% rejected clips" },
           highlightRows: [0],
         },
         {
           id: "cpfa",
           label: "True Cost-Per-Final-Asset (CPFA)",
-          sqlSnippet: "SELECT pipeline,\n  ROUND(100.0 / usable_yield_pct, 1) AS avg_rerolls,\n  ROUND((unit_cost_usd * (100.0 / usable_yield_pct)) + qa_cost_per_shipped, 2) AS cpfa_usd\nFROM render_runs_10_shot_spot\nORDER BY cpfa_usd ASC;",
+          sqlSnippet: "SELECT pipeline,\n  ROUND(100.0 / usable_yield_pct - 1, 1) AS avg_rerolls,\n  ROUND((unit_cost_usd * (100.0 / usable_yield_pct)) + qa_cost_per_shipped, 2) AS cpfa_usd\nFROM render_runs_10_shot_spot\nORDER BY cpfa_usd ASC;",
           outputColumns: ["pipeline", "avg_rerolls", "cpfa_usd", "verdict"],
           outputRows: [
-            ["anchored_i2v_staged", "1.3x", "$3.00", "winner (-66% true cost)"],
-            ["unanchored_cheap_t2v", "6.7x", "$8.83", "reroll & QA sink"],
+            ["anchored_i2v_staged", "0.3", "$3.00", "winner (-66% true cost)"],
+            ["unanchored_cheap_t2v", "5.7", "$8.83", "reroll & QA sink"],
           ],
           status: "ok",
           metricReadout: { label: "True CPFA savings", value: "$3.00 vs $8.83", delta: "-66% per shipped shot" },

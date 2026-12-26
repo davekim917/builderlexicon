@@ -228,7 +228,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     aka: ["canonical URI", "entity linkage", "URI minting", "entity disambiguation"],
     domain: "ontology-knowledge-graphs",
     short: "Mint opaque immutable canonical URIs and link records via blocking and survivorship rules, not name matching.",
-    definition: "A knowledge graph only delivers cross-source insight when mentions of the same real-world entity resolve to one stable canonical URI (or persistent IRI) rather than fragmenting into duplicate nodes. Production entity resolution combines blocking keys to avoid quadratic pair comparisons, deterministic and probabilistic matching with calibrated precision/recall thresholds, and explicit merge/split audit trails (`owl:sameAs` or canonical redirect links). Canonical URIs should be opaque and immutable so renaming a company, product, or person never breaks incoming links across downstream graphs.",
+    definition: "A knowledge graph only delivers cross-source insight when mentions of the same real-world entity resolve to one stable canonical URI (or persistent IRI) rather than fragmenting into duplicate nodes. Production entity resolution combines blocking keys to reduce candidate pair counts, deterministic and probabilistic matching with calibrated precision/recall thresholds, and explicit merge/split audit trails, with confirmed matches published as `owl:sameAs` or canonical redirect links. Canonical URIs should be opaque and immutable so renaming a company, product, or person never breaks incoming links across downstream graphs.",
     voiceLineage: {
       primaryVoice: "Tim Berners-Lee · Linked Data Identity",
       voiceId: "meadows-ontology-systems",
@@ -241,7 +241,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Mint opaque, immutable canonical URIs and store mutable names, tickers, and slugs strictly as properties.",
-      "Use blocking keys (normalized domain, tax ID, phonetic + geo bucket) so pairwise scoring scales linearly with corpus size.",
+      "Use blocking keys (normalized domain, tax ID, phonetic + geo bucket) to limit comparisons. Measure candidate counts, block skew, and missed matches.",
       "Preserve source record IDs as provenance edges (`hasSourceRecord`) so false merges can be cleanly unmerged later.",
       "Enforce strict precision thresholds on auto-merge while queuing ambiguous scores for stewardship review.",
     ],
@@ -294,7 +294,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
         {
           id: "canonical-uri",
           label: "Canonical URI + Blocking",
-          sqlSnippet: "SELECT 'urn:org:' || c.src_id AS canonical_uri, c.src_id, e.erp_id,\n  CASE WHEN e.erp_id IS NOT NULL THEN 'exact_tax_id' ELSE 'distinct entity' END AS match_rule\nFROM crm_orgs c LEFT JOIN erp_vendors e\n  ON c.tax_id = e.tax_id;",
+          sqlSnippet: "-- org_source_links maps each source record to its minted URI\nSELECT l.canonical_uri, c.src_id, e.erp_id,\n  CASE WHEN e.erp_id IS NOT NULL THEN 'exact_tax_id' ELSE 'distinct entity' END AS match_rule\nFROM crm_orgs c JOIN org_source_links l ON l.src_id = c.src_id\nLEFT JOIN erp_vendors e ON c.tax_id = e.tax_id;",
           outputColumns: ["canonical_uri", "src_id", "erp_id", "match_rule"],
           outputRows: [
             ["urn:org:crm_1", "crm_1", "erp_8", "exact_tax_id"],
@@ -385,22 +385,22 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     aka: ["open world assumption", "closed world assumption", "OWA vs CWA", "negation as failure"],
     domain: "ontology-knowledge-graphs",
     short: "Separate open-world reasoning (missing means unknown) from closed-world validation and authz (missing means false).",
-    definition: "Under the Closed-World Assumption (CWA) used by relational databases, SQL, and SHACL, any statement not present in the store is treated as false, enabling strict integrity checks and negation-as-failure. Under the Open-World Assumption (OWA) used by OWL and Linked Data, an absent statement is simply unknown, because another source on the web or in the enterprise might still assert it. Mixing the two semantics accidentally causes severe bugs: OWA lets incomplete records slip past cardinality rules, while CWA prematurely asserts non-existence when integrating partial external data.",
+    definition: "Under the Closed-World Assumption (CWA), facts that cannot be derived from data taken as complete are treated as false. SQL `NOT EXISTS` and SHACL `sh:minCount` checks work this way, treating a missing row or triple as absent (negation as failure). Under the Open-World Assumption (OWA) used by OWL and Linked Data, an absent statement may still be true, because another source on the web or in the enterprise might still assert it. Mixing the two semantics accidentally causes severe bugs: OWA lets incomplete records slip past cardinality rules, while CWA prematurely asserts non-existence when integrating partial external data.",
     voiceLineage: {
       primaryVoice: "Tom Gruber · Knowledge Representation",
       voiceId: "meadows-ontology-systems",
       traditionNote: "A core epistemic boundary in knowledge representation separating open-world inference over incomplete knowledge from closed-world verification over authoritative snapshots.",
     },
     typicalValues: [
-      "Write-time ingestion & RBAC checks: 100% Closed-World (SHACL / SQL constraints)",
+      "Write-time ingestion & RBAC checks: require fields with `sh:minCount 1` or `NOT NULL` and deny missing grants",
       "Cross-source research & federated linking: Open-World (absence != negative proof)",
-      "Explicit negative assertions (`owl:disjointWith`, `status = NONE`) when absence must be proven",
+      "Explicit negative assertions (`owl:NegativePropertyAssertion`, `status = NONE`) when absence must be proven",
     ],
     implementationNotes: [
       "Explicitly declare whether each pipeline boundary operates under OWA (integration/inference) or CWA (validation/authorization).",
       "Never use OWA reasoners for mandatory field validation or fail-closed security policies; enforce those under CWA.",
       "Model explicit negative facts (for example, `hasAllergyStatus: none_known_verified`) when downstream decisions depend on confirmed absence.",
-      "Document unique-name assumptions explicitly, since OWA does not assume two distinct URIs refer to different entities without `owl:differentFrom`.",
+      "Document unique-name assumptions explicitly, since OWL lets distinct URIs name the same entity; assert `owl:differentFrom` where they must differ.",
     ],
     antiPatterns: [
       "Assuming an empty query result in a partial knowledge graph proves a risk, sanction, or contraindication does not exist.",
@@ -426,7 +426,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
           cells: [
             [{ value: 5, display: "Unknown", detail: "Owner may exist in another unmerged graph" }, { value: 3, display: "Accept write", detail: "No contradiction raised under OWL", state: "warn" }, { value: 2, display: "Contract leak", detail: "Malformed record enters store", state: "warn" }],
             [{ value: 8, display: "Unverified", detail: "Absence of link does not clear entity" }, { value: 9, display: "Flag review", detail: "Requires explicit clearance assertion", state: "active" }, { value: 9, display: "Safe abstention", detail: "Avoids false negative clearance" }],
-            [{ value: 5, display: "May be same", detail: "No unique-name assumption by default" }, { value: 7, display: "Infer owl:sameAs", detail: "InverseFunctionalProperty merges identities" }, { value: 6, display: "Needs guard", detail: "Check precision before auto-merge", state: "warn" }],
+            [{ value: 5, display: "May be same", detail: "No unique-name assumption by default" }, { value: 7, display: "Infer owl:sameAs", detail: "An `owl:hasKey` axiom on email merges identities" }, { value: 6, display: "Needs guard", detail: "Check precision before auto-merge", state: "warn" }],
             [{ value: 2, display: "Unknown", detail: "Permission not proven false" }, { value: 1, display: "Dangerous", detail: "Never use OWA for access control", state: "warn" }, { value: 1, display: "Fail-open risk", detail: "Must enforce CWA deny-by-default", state: "warn" }],
           ],
           summaryReadout: { label: "Best fit", value: "Incomplete multi-source discovery" },
@@ -435,9 +435,9 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
           id: "cwa",
           label: "Closed-World (CWA)",
           cells: [
-            [{ value: 9, display: "Missing", detail: "Authoritative payload lacks owner" }, { value: 9, display: "SHACL reject", detail: "Blocks ingest immediately", state: "active" }, { value: 9, display: "Contract intact", detail: "Zero orphan records written" }],
+            [{ value: 9, display: "Missing", detail: "Authoritative payload lacks owner" }, { value: 9, display: "SHACL violation", detail: "Block ingest on `sh:minCount 1` failure", state: "active" }, { value: 9, display: "Contract intact", detail: "Zero orphan records written" }],
             [{ value: 3, display: "Treated false", detail: "Assumes entity is clean if absent" }, { value: 2, display: "Auto-approve", detail: "Dangerous if feed is incomplete", state: "warn" }, { value: 2, display: "False clearance", detail: "Needs explicit negative verification", state: "warn" }],
-            [{ value: 8, display: "Distinct IDs", detail: "Unique-name assumption holds" }, { value: 8, display: "Count as 2", detail: "Requires explicit ER pipeline to merge" }, { value: 7, display: "Predictable", detail: "No silent merges during query" }],
+            [{ value: 8, display: "Distinct IDs", detail: "This store assumes unique names" }, { value: 8, display: "Count as 2", detail: "Requires explicit ER pipeline to merge" }, { value: 7, display: "Predictable", detail: "No silent merges during query" }],
             [{ value: 9, display: "Denied", detail: "Missing grant means no access" }, { value: 9, display: "403 Forbidden", detail: "Default-deny RBAC/ReBAC enforcement", state: "active" }, { value: 9, display: "Fail-closed", detail: "Required for production security" }],
           ],
           summaryReadout: { label: "Best fit", value: "Write validation & access control" },
@@ -542,7 +542,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     implementationNotes: [
       "Store `valid_from`/`valid_to` and `asserted_at`/`superseded_at` on reified fact nodes or temporal edge records.",
       "Never execute destructive `UPDATE` or `DELETE` on historical facts; supersede prior assertions with a timestamp and reason.",
-      "Enforce non-overlapping valid-time intervals for functional relations (e.g., one primary manager per employee at a given instant).",
+      "At each assertion time, enforce non-overlapping valid-time intervals for functional relations (e.g., one primary manager per employee at a time).",
       "Index temporal bounds so as-of subgraph queries prune superseded facts before multi-hop traversal.",
     ],
     antiPatterns: [
@@ -585,7 +585,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
         {
           id: "bitemporal-asof",
           label: "Bi-Temporal As-Of Query",
-          sqlSnippet: "-- Query with BOTH valid_at = '2025-02-15' AND asserted_at:\nSELECT edge FROM fact_assertions\nWHERE '2025-02-15' >= valid_from AND '2025-02-15' < valid_to\n  AND asserted_at <= :as_of_knowledge AND (superseded_at IS NULL OR superseded_at > :as_of_knowledge);",
+          sqlSnippet: "-- Query with BOTH valid_at = '2025-02-15' AND asserted_at:\nSELECT edge FROM fact_assertions\nWHERE '2025-02-15' >= valid_from AND (valid_to IS NULL OR '2025-02-15' < valid_to)\n  AND asserted_at <= :as_of_knowledge AND (superseded_at IS NULL OR superseded_at > :as_of_knowledge);",
           outputColumns: ["query_question", "as_of_knowledge", "returned_ceo"],
           outputRows: [
             ["Who was CEO on Feb 15 (truth today)?", "2025-03-15", "Bob"],
@@ -679,20 +679,20 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     aka: ["SKOS vocabulary", "controlled vocabulary", "synonym disambiguation", "thesaurus modeling"],
     domain: "ontology-knowledge-graphs",
     short: "Standardize concepts with SKOS preferred labels, synonyms, and scope notes so phrasing maps to one URI.",
-    definition: "A controlled vocabulary assigns each domain concept one canonical URI, one unique `skos:prefLabel` per language, any number of `skos:altLabel` synonyms and `skos:hiddenLabel` misspellings, and explicit `skos:broader`, `skos:narrower`, and `skos:related` links. Using W3C SKOS decouples how humans phrase a concept from its stable semantic identity, resolving both synonymy (multiple words for one concept) and polysemy (one word meaning different concepts in different schemes). Feeding SKOS concept schemes into query expansion, entity linking, and LLM prompts eliminates silent term drift across teams.",
+    definition: "A controlled vocabulary assigns each domain concept one canonical URI, at most one `skos:prefLabel` per language tag, any number of `skos:altLabel` synonyms and `skos:hiddenLabel` misspellings, and explicit `skos:broader`, `skos:narrower`, and `skos:related` links. Using W3C SKOS decouples how humans phrase a concept from its stable semantic identity, resolving both synonymy (multiple words for one concept) and polysemy (one word meaning different concepts in different schemes). Feeding SKOS concept schemes into query expansion, entity linking, and LLM prompts eliminates silent term drift across teams.",
     voiceLineage: {
       primaryVoice: "Tom Gruber · Terminology Governance",
       voiceId: "meadows-ontology-systems",
       traditionNote: "A pragmatic terminology standard bridging human language variation and machine-readable URIs without forcing full formal logic onto every concept.",
     },
     typicalValues: [
-      "Exactly 1 `skos:prefLabel` per concept per language (enforced by automated SKOS integrity checks)",
+      "SKOS allows at most 1 `skos:prefLabel` per concept per language tag. Local rules can require one.",
       "3–10 `skos:altLabel` / `skos:hiddenLabel` aliases per high-traffic business concept",
       "Disjoint `skos:ConceptScheme` namespaces to disambiguate polysemous labels",
     ],
     implementationNotes: [
       "Mint one concept URI per distinct meaning and attach `skos:prefLabel`, `skos:altLabel`, and `skos:definition`.",
-      "Run automated SKOS integrity checks to catch duplicate preferred labels, orphan concepts, and cyclic `skos:broader` chains.",
+      "Run SKOS integrity checks and add local checks for shared preferred labels, orphan concepts, and cyclic `skos:broader` chains.",
       "Use `skos:scopeNote` to document inclusion and exclusion boundaries for ambiguous business terms.",
       "Compile SKOS synonym tables directly into search indices, entity linkers, and semantic-layer glossaries.",
     ],
@@ -705,16 +705,16 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     triggerPhrases: ["skos controlled vocabulary", "synonym disambiguation", "preferred label alt label", "business thesaurus", "polysemy disambiguation", "canonical terminology"],
     companionTerms: ["taxonomy-folksonomy-formal-ontology", "upper-vs-domain-ontology-alignment", "canonical-uri-entity-resolution"],
     relatedTerms: ["semantic-glossary-business-term", "metric-registry", "owl-rdf-triples-shacl-shapes", "hybrid-vector-graph-subgraph-grounding"],
-    promptRule: "Model domain terminology as a SKOS ConceptScheme with unique prefLabels per language, altLabel synonyms, scope notes, and cycle-free broader/narrower links.",
+    promptRule: "Model terms in a SKOS ConceptScheme with altLabel synonyms and scope notes. Use local rules to require unique prefLabels per language and cycle-free broader/narrower links.",
     promptAvoid: "duplicating preferred labels inside one scheme or maintaining disconnected synonym lists across search and BI tools.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "SKOS integrity rules catch duplicate preferred labels, cyclic hierarchies, and ambiguous polysemes before terminology changes publish.",
+      caption: "Local validation rules require preferred labels, flag label collisions within a scheme and language, and reject hierarchy cycles.",
       baselineSchema: [
         { field: "skos:Concept URI", type: "IRI", required: true, constraint: "immutable opaque ID" },
-        { field: "skos:prefLabel", type: "rdf:langString", required: true, constraint: "unique per scheme + lang" },
+        { field: "skos:prefLabel", type: "rdf:langString", required: true, constraint: "local rule: unique per scheme + lang" },
         { field: "skos:altLabel", type: "rdf:langString[]", required: false, constraint: "disjoint from prefLabel" },
-        { field: "skos:broader", type: "IRI (skos:Concept)", required: false, constraint: "acyclic hierarchy" },
+        { field: "skos:broader", type: "IRI (skos:Concept)", required: false, constraint: "local rule: acyclic hierarchy" },
       ],
       mutations: [
         {
@@ -730,7 +730,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
           label: "Duplicate prefLabel 'Active Account'",
           diffSummary: "Assigns skos:prefLabel 'Active Account'@en to both urn:skos:billing-active and urn:skos:login-active.",
           severity: "breaking",
-          failingChecks: ["SKOS-S14: duplicate skos:prefLabel 'Active Account'@en in scheme enterprise-metrics"],
+          failingChecks: ["Local uniqueness rule: duplicate skos:prefLabel 'Active Account'@en in scheme enterprise-metrics"],
           downstreamImpact: "Blocks ambiguous label collision that would misroute automated queries and reports.",
         },
         {
@@ -738,7 +738,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
           label: "Create broader cycle A -> B -> A",
           diffSummary: "Sets urn:skos:biologics skos:broader urn:skos:therapeutics while therapeutics points back to biologics.",
           severity: "breaking",
-          failingChecks: ["SKOS-Cycle: skos:broaderTransitive contains self-cycle on urn:skos:biologics"],
+          failingChecks: ["Local cycle rule: skos:broaderTransitive contains self-cycle on urn:skos:biologics"],
           downstreamImpact: "Prevents infinite recursion in taxonomy rollups and faceted navigation expanders.",
         },
       ],
@@ -750,7 +750,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     aka: ["property graph vs RDF", "LPG vs triple store", "Neo4j vs RDF", "graph database model"],
     domain: "ontology-knowledge-graphs",
     short: "Pick LPGs for fast multi-hop traversals with edge attributes, or RDF Triple Stores for URIs, SHACL, and reasoning.",
-    definition: "Graph databases split primarily between Labeled Property Graphs (LPGs) and RDF Triple Stores. LPGs store nodes and directed edges with native key-value properties (queried via Cypher or ISO GQL), excelling at low-latency pathfinding, fraud rings, and operational traversal workloads where weights and timestamps sit directly on edges. RDF Triple Stores decompose every fact into globally addressable URI triples or quads (queried via SPARQL), excelling at cross-organization data federation, OWL inference, PROV-O provenance, and SHACL contract validation. Picking the wrong engine forces painful workarounds such as simulating edge properties via verbose reification in RDF or rebuilding schema reasoning from scratch in an LPG.",
+    definition: "Graph databases split primarily between Labeled Property Graphs (LPGs) and RDF Triple Stores. LPGs store nodes and directed edges with native key-value properties (queried via Cypher or ISO GQL), excelling at low-latency pathfinding, fraud rings, and operational traversal workloads where weights and timestamps sit directly on edges. RDF Triple Stores represent facts as triples or quads that name resources with global IRIs but give statements no automatic identifier (queried via SPARQL), excelling at cross-organization data federation, OWL inference, PROV-O provenance, and SHACL contract validation. Picking the wrong engine forces painful workarounds such as simulating edge properties via verbose reification in RDF or rebuilding schema reasoning from scratch in an LPG.",
     voiceLineage: {
       primaryVoice: "Tim Berners-Lee · Graph Data Models",
       voiceId: "meadows-ontology-systems",
@@ -860,16 +860,16 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     term: "Cypher, GQL, SPARQL & Index-Free Adjacency",
     aka: ["index-free adjacency", "ISO GQL", "Cypher vs SPARQL", "graph query execution"],
     domain: "ontology-knowledge-graphs",
-    short: "Use index-free adjacency for O(degree) Cypher/GQL hops, versus triple-index joins in SPARQL or relational SQL.",
-    definition: "Index-free adjacency means each node physically stores direct memory or disk pointers to its adjacent edges, so chasing a relationship costs O(degree of the local node) regardless of total graph size — unlike relational B-tree joins whose lookup cost scales as O(log N) per hop across the whole table. Query languages align with these storage mechanics: Cypher and the ISO GQL standard express pattern-matching traversals over labeled property graphs, while SPARQL executes declarative triple-pattern joins over SPO/POS/OSP permutation indices in RDF stores. Knowing the physical execution plan prevents writing queries that silently fall back to global label scans or Cartesian products.",
+    short: "Index-free adjacency follows stored edge pointers; other engines use indexes. Check the plan for Cypher, GQL, or SPARQL.",
+    definition: "Index-free adjacency means each node physically stores direct memory or disk pointers to its adjacent edges, so visiting all d adjacent edges takes O(d) pointer steps. A covering B-tree range scan can retrieve those edges in O(log N + d) time from N indexed edges. Cypher and ISO GQL express patterns over labeled property graphs and SPARQL over RDF graphs, while the engine chooses the storage layout and access paths. Knowing the physical execution plan prevents writing queries that silently fall back to global label scans or Cartesian products.",
     voiceLineage: {
       primaryVoice: "Palantir Ontology · Graph Query Execution",
       voiceId: "meadows-ontology-systems",
       traditionNote: "A storage-and-query execution lens explaining why pointer-chasing locality, index layout, and query language semantics determine real multi-hop graph performance.",
     },
     typicalValues: [
-      "Index-free adjacency hop cost: O(d) local pointer hops vs O(d log N) B-tree index probes",
-      "SPARQL triple stores maintain 3–6 permutation indices (SPO, POS, OSP, GSPO) for fast pattern binding",
+      "Expand d edges: O(d) local pointer steps vs O(log N + d) for a covering B-tree range scan",
+      "Some RDF stores use permutation indices such as SPO, POS, OSP, and GSPO for fast pattern binding",
       "Always verify `EXPLAIN` / `PROFILE` shows an anchored index seek on the starting node before expanding",
     ],
     implementationNotes: [
@@ -891,16 +891,16 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "starting multi-hop traversals with unindexed label scans or using pointer-chasing graphs for full-corpus OLAP aggregations.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Compare index-free adjacency native graphs, SPARQL triple-permutation stores, and relational B-tree engines across hop depth, global scans, and federated joins.",
+      caption: "Compare graph engines with index-free adjacency, RDF stores with permutation indices, and relational B-tree engines across hop depth, global scans, and federated joins.",
       axes: ["Deep local hops", "Full-graph OLAP scan", "Federated URI patterns", "Memory efficiency"],
       options: [
-        { id: "ifa-lpg", label: "Index-Free Adjacency (GQL / Cypher)", scores: [96, 35, 30, 55], bestFor: "Deep 3–5 hop neighborhood traversals from selective seed nodes", avoidWhen: "Workloads are mostly full-graph columnar aggregations" },
-        { id: "sparql-idx", label: "Triple-Permutation Store (SPARQL)", scores: [65, 50, 96, 50], bestFor: "Declarative semantic joins across Named Graphs and linked vocabularies", avoidWhen: "Ultra-low-latency weighted path traversal is the main bottleneck" },
+        { id: "ifa-lpg", label: "Property Graph with Index-Free Adjacency", scores: [96, 35, 30, 55], bestFor: "Deep 3–5 hop neighborhood traversals from selective seed nodes", avoidWhen: "Workloads are mostly full-graph columnar aggregations" },
+        { id: "sparql-idx", label: "RDF Store with Permutation Indices", scores: [65, 50, 96, 50], bestFor: "Declarative semantic joins across Named Graphs and linked vocabularies", avoidWhen: "Ultra-low-latency weighted path traversal is the main bottleneck" },
         { id: "rel-btree", label: "Relational / Columnar Engine", scores: [35, 95, 35, 90], bestFor: "Whole-dataset aggregations, reporting rollups, and shallow 1–2 hop joins", avoidWhen: "Variable-depth multi-hop graph walks dominate" },
       ],
       presets: [
-        { id: "deep-hop", label: "4-hop entity neighborhood walk", recommendedOptionId: "ifa-lpg", rationale: "O(degree) pointer chasing keeps latency flat as total graph size grows." },
-        { id: "semantic-federation", label: "Cross-graph SPARQL ontology query", recommendedOptionId: "sparql-idx", rationale: "SPO/POS/OSP/GSPO indices resolve arbitrary triple patterns across Named Graphs cleanly." },
+        { id: "deep-hop", label: "4-hop entity neighborhood walk", recommendedOptionId: "ifa-lpg", rationale: "Each expansion takes O(degree) pointer steps at the node being visited." },
+        { id: "semantic-federation", label: "Cross-graph SPARQL ontology query", recommendedOptionId: "sparql-idx", rationale: "This store uses permutation indices to look up bound terms in Named Graphs." },
         { id: "global-rollup", label: "Full-corpus revenue & node rollups", recommendedOptionId: "rel-btree", rationale: "Sequential columnar scans outperform random pointer chasing by orders of magnitude." },
       ],
     },
@@ -1220,8 +1220,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     term: "Knowledge Graph Extraction Pipelines & LLM Triple Hallucination Guards",
     aka: ["KG extraction pipeline", "LLM triple extraction", "ontology-guided extraction", "triple hallucination guard"],
     domain: "ontology-knowledge-graphs",
-    short: "Gate LLM triple extraction with an ontology allowlist, canonical URIs, verbatim span checks, and SHACL shapes.",
-    definition: "Populating a knowledge graph from unstructured documents with LLMs is fast, but unconstrained extraction silently pollutes the graph with invented predicates, duplicate entity aliases, inverted relationship directions, and hallucinated facts absent from the text. A reliable extraction pipeline enforces four deterministic gates before writing a single edge: schema-guided structured output restricted to an approved ontology allowlist, entity resolution to canonical URIs, verbatim source-span verification proving the claim appears in the chunk, and SHACL shape validation inside a staging Named Graph prior to promotion.",
+    short: "Gate LLM triple extraction with an ontology allowlist, canonical URIs, quote and entailment checks, and SHACL shapes.",
+    definition: "Populating a knowledge graph from unstructured documents with LLMs is fast, but unconstrained extraction silently pollutes the graph with invented predicates, duplicate entity aliases, inverted relationship directions, and hallucinated facts absent from the text. A reliable extraction pipeline enforces four gates before promoting any edge to production: schema-guided structured output restricted to an approved ontology allowlist, entity resolution to canonical URIs, verification that the quote matches the source and the passage entails the triple, and SHACL shape validation inside a staging Named Graph prior to promotion.",
     voiceLineage: {
       primaryVoice: "Tom Gruber · Knowledge Acquisition",
       voiceId: "meadows-ontology-systems",
@@ -1234,25 +1234,25 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Pass the exact allowed node classes, predicate definitions, and domain/range constraints via structured output JSON schema.",
-      "Require the extractor to output the exact supporting substring from the source chunk, and verify programmatically that the substring exists in the source.",
+      "Verify the exact quote against the source chunk. Separately check that it supports the triple, including direction, negation, and qualifiers.",
       "Resolve extracted entity mentions against existing canonical URIs via SKOS/embedding + blocking before minting new nodes.",
       "Stage every batch in a quarantine Named Graph, run SHACL validation and precision spot-checks, and promote atomically.",
     ],
     antiPatterns: [
       "Letting an LLM invent free-form predicates (`works_with`, `collaborated_on`, `partnered_at`), fracturing graph queries across dozens of near-synonyms.",
-      "Writing raw LLM-extracted triples directly into the production knowledge graph without SHACL or span verification.",
+      "Writing raw LLM-extracted triples directly into the production knowledge graph without SHACL, span verification, or entailment checks.",
       "Measuring extraction quality only on recall while ignoring false-positive edges that poison multi-hop traversal.",
       "Dropping confidence scores and source offsets so human stewards cannot audit or repair bad extractions.",
     ],
     triggerPhrases: ["llm knowledge graph extraction", "triple extraction pipeline", "triple hallucination guard", "ontology guided extraction", "extract triples from text", "validate llm extracted graph"],
     companionTerms: ["owl-rdf-triples-shacl-shapes", "provenance-prov-o-named-graphs", "canonical-uri-entity-resolution"],
     relatedTerms: ["structured-outputs-constrained", "hallucination-faithfulness-vs-factuality", "deterministic-guardrails", "graphrag-community-summaries-multihop"],
-    promptRule: "Gate LLM triple extraction behind a closed ontology predicate allowlist, canonical entity linking, verbatim source-span verification, and staging SHACL validation before graph commit.",
+    promptRule: "Gate LLM triple extraction behind a closed ontology predicate allowlist, canonical entity linking, verbatim span and entailment checks, and staging SHACL validation before graph commit.",
     promptAvoid: "writing raw LLM-extracted triples directly into production or letting the model invent free-form predicate types.",
     demoConfig: {
       archetype: "eval-rubric-grader",
-      caption: "Audit LLM-extracted triples against ontology allowlists, canonical URI resolution, and verbatim source-span grounding before promotion.",
-      strictModeToggleLabel: "Enforce closed predicate allowlist + verbatim span check",
+      caption: "Audit LLM-extracted triples against ontology allowlists, canonical URI resolution, verbatim source spans, and textual entailment before promotion.",
+      strictModeToggleLabel: "Enforce predicate allowlist + verbatim span and entailment checks",
       cases: [
         {
           id: "unconstrained-extract",
@@ -1267,7 +1267,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
         {
           id: "guarded-extract",
           prompt: "Text: 'In Q2, Northstar Bio partnered with Helio Labs to evaluate a Phase-1 peptide candidate.'",
-          outputExcerpt: "Extracted: (urn:org:01J8C, ont:hasResearchCollaboration, urn:org:01J9F) [span 7..49, SHACL: pass]",
+          outputExcerpt: "Extracted: (urn:org:01J8C, ont:hasResearchCollaboration, urn:org:01J9F) [span 0..87, entailment: pass, SHACL: pass]",
           rubricChecks: [
             { criterion: "Predicate exists in approved ontology allowlist", humanPass: true, judgePass: true },
             { criterion: "Claim entailed by verbatim source span", humanPass: true, judgePass: true },
@@ -1356,13 +1356,13 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     typicalValues: [
       "Stock units = count or mass (`tickets`, `USD`, `GB`); Flow units = stock per time (`tickets/day`, `USD/month`)",
       "Stock drains only when `inflow < outflow` (halving inflow while inflow > outflow still grows the stock)",
-      "Residence time (Little's Law) = `Stock / Outflow` measures how long an item waits inside the accumulation",
+      "Mean residence time in steady state (Little's Law) = `long-run average stock / long-run average outflow rate`",
     ],
     implementationNotes: [
       "Audit every core dashboard and system model to tag each metric explicitly as a Stock (snapshot level) or a Flow (rate over period).",
       "Track both inflows and outflows alongside every critical stock (e.g., new tickets opened + resolved alongside total open backlog).",
-      "Compute residence time (`Stock / Outflow`) to make invisible accumulation delays concrete before setting SLAs.",
-      "Model bathtub conservation explicitly (`Stock_t = Stock_{t-1} + Inflow_t - Outflow_t`) so missing leakage or uncounted outflows surface immediately.",
+      "Estimate mean residence time from steady-state averages for the same system before setting SLAs.",
+      "Model conservation with average rates over each step (`Stock_t = Stock_{t-1} + (Inflow_t - Outflow_t) × Δt`) to spot uncounted flows.",
     ],
     antiPatterns: [
       "Cutting an inflow rate by 30% and panicking when the accumulated stock keeps rising because inflow still exceeds outflow.",
@@ -1373,12 +1373,12 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     triggerPhrases: ["stocks and flows", "accumulation delay", "bathtub dynamics", "rate vs level", "why backlog keeps growing", "system inertia stock"],
     companionTerms: ["reinforcing-feedback-compounding-loops", "balancing-feedback-goal-seeking-oscillation", "system-delays-bullwhip-phase-lag"],
     relatedTerms: ["growth-accounting-quick-ratio", "distributed-backpressure-flow-control", "feedback-loop-observability-indicators", "inventory-turnover-vs-dio"],
-    promptRule: "Separate stocks (accumulated levels) from inflows and outflows (rates per unit time), verify conservation, and compute residence time before judging policy impact.",
+    promptRule: "Separate stocks (accumulated levels) from inflows and outflows (rates per unit time), verify conservation, and estimate mean residence time in steady state before judging policy impact.",
     promptAvoid: "expecting a stock to fall immediately when an inflow slows while still exceeding outflow.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Even after incoming bug rate is cut in half at T2, the open-bug stock keeps rising until inflow finally drops below team resolution outflow.",
-      rowLabels: ["T0 (Baseline)", "T1 (Surge)", "T2 (Cut inflow)", "T3 (Below outflow)", "T4 (Draining)"],
+      caption: "At T2, weekly bug inflow falls 42% from 120 to 70. The backlog grows if weekly outflow stays at 50 and shrinks if it rises to 90.",
+      rowLabels: ["T0 (Steady-state averages)", "T1 (Surge)", "T2 (Cut inflow)", "T3 (Below outflow)", "T4 (Draining)"],
       colLabels: ["Inflow / wk", "Outflow / wk", "Net Flow", "Open Stock"],
       colorScale: "diverging",
       modes: [
@@ -1390,7 +1390,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
             [{ value: 12, display: "+120", detail: "Release regression spike" }, { value: -5, display: "−50", detail: "Capacity fixed" }, { value: 7, display: "+70", detail: "Rapid accumulation", state: "warn" }, { value: 7, display: "170", detail: "Backlog jumps +70%", state: "warn" }],
             [{ value: 7, display: "+70", detail: "Hotfix cuts inflow 42%" }, { value: -5, display: "−50", detail: "Outflow unchanged" }, { value: 2, display: "+20", detail: "Still positive net flow!", state: "warn" }, { value: 9, display: "190", detail: "Stock STILL rises despite fix", state: "warn" }],
             [{ value: 3, display: "+30", detail: "Root cause patched" }, { value: -5, display: "−50", detail: "Steady resolution" }, { value: -2, display: "−20", detail: "Stock finally begins draining", state: "active" }, { value: 7, display: "170", detail: "Slow drain begins" }],
-            [{ value: 3, display: "+30", detail: "Low inflow sustained" }, { value: -5, display: "−50", detail: "Steady resolution" }, { value: -2, display: "−20", detail: "Continued drain", state: "active" }, { value: 5, display: "150", detail: "Still 2.5 wks above T0" }],
+            [{ value: 3, display: "+30", detail: "Low inflow sustained" }, { value: -5, display: "−50", detail: "Steady resolution" }, { value: -2, display: "−20", detail: "Continued drain", state: "active" }, { value: 5, display: "150", detail: "2.5 wks to T0 at this net drain rate" }],
           ],
           summaryReadout: { label: "Peak stock timing", value: "T2 (190) — AFTER inflow fell" },
         },
@@ -1402,7 +1402,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
             [{ value: 12, display: "+120", detail: "Release regression spike" }, { value: -5, display: "−50", detail: "Capacity fixed" }, { value: 7, display: "+70", detail: "Rapid accumulation", state: "warn" }, { value: 7, display: "170", detail: "Backlog jumps +70%" }],
             [{ value: 7, display: "+70", detail: "Hotfix cuts inflow 42%" }, { value: -9, display: "−90", detail: "Swarm triage boosts outflow" }, { value: -2, display: "−20", detail: "Immediate negative net flow", state: "active" }, { value: 5, display: "150", detail: "Stock turns down at T2" }],
             [{ value: 3, display: "+30", detail: "Root cause patched" }, { value: -8, display: "−80", detail: "Sustained drain" }, { value: -5, display: "−50", detail: "Rapid recovery", state: "active" }, { value: 2, display: "100", detail: "Restored to baseline at T3" }],
-            [{ value: 3, display: "+30", detail: "Low inflow" }, { value: -5, display: "−50", detail: "Normal staffing resumed" }, { value: -2, display: "−20", detail: "Healthy buffer" }, { value: 1, display: "80", detail: "1.6 wk residence time" }],
+            [{ value: 3, display: "+30", detail: "Low inflow" }, { value: -5, display: "−50", detail: "Normal staffing resumed" }, { value: -2, display: "−20", detail: "Healthy buffer" }, { value: 1, display: "80", detail: "1.6 wks of current outflow" }],
           ],
           summaryReadout: { label: "Baseline restored", value: "T3 (100) — net flow reversed early" },
         },
@@ -1415,7 +1415,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     aka: ["reinforcing loop", "positive feedback loop", "compounding loop", "virtuous and vicious cycles"],
     domain: "ontology-knowledge-graphs",
     short: "Map self-amplifying compounding loops (virtuous or vicious) and identify the balancing limit before it stalls.",
-    definition: "A reinforcing (positive) feedback loop amplifies whatever direction a system is already moving: more of a stock generates a larger inflow (or smaller outflow), producing exponential growth in a virtuous cycle (network effects, viral referrals, data flywheels) or runaway collapse in a vicious spiral (retry storms, churn cascades, bank runs). Because no physical or business system compounds forever, every reinforcing loop eventually collides with a balancing constraint (market saturation, capacity ceiling, latency degradation, or trust erosion). Designing systems well means deliberately engineering virtuous compounding loops while installing circuit breakers on runaway vicious loops.",
+    definition: "A reinforcing (positive) feedback loop amplifies changes that feed back through the loop: more of a stock generates a larger inflow (or smaller outflow), which can produce exponential growth in a virtuous cycle (network effects, viral referrals, data flywheels) or runaway collapse in a vicious spiral (retry storms, churn cascades, bank runs). Because no physical or business system compounds forever, every reinforcing loop eventually collides with a balancing constraint (market saturation, capacity ceiling, latency degradation, or trust erosion). Designing systems well means deliberately engineering virtuous compounding loops while installing circuit breakers on runaway vicious loops.",
     voiceLineage: {
       primaryVoice: "Donella Meadows · Feedback Structure",
       voiceId: "meadows-ontology-systems",
@@ -1428,7 +1428,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Trace the closed causal chain of every claimed flywheel and verify that output genuinely feeds back into the next cycle's input.",
-      "Measure loop gain per cycle (e.g., viral K-factor or retry amplification factor); values > 1.0 compound exponentially, values < 1.0 decay.",
+      "Measure loop gain per cycle. For `next = gain × current` with constant gain, values above 1 give exponential growth and values between 0 and 1 give decay.",
       "Pre-identify the first resource constraint or balancing loop that will cap a virtuous flywheel (latency, spam, liquidity, support capacity).",
       "Insert hard rate limits, exponential backoff with jitter, or load shedding to break vicious infrastructure feedback loops before cascade.",
     ],
@@ -1445,7 +1445,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "labeling linear funnels as flywheels or ignoring vicious self-amplifying failure loops like retry storms.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Positive feedback amplifies either direction: a data flywheel compounds smoothly until capacity limits bite, while unthrottled retries trigger a collapse spiral.",
+      caption: "A data flywheel slows at capacity while unthrottled retries trigger collapse. Figures are illustrative: gain shows loop strength, while outside inflows and capacity limits also shape each state level.",
       rowLabels: ["Cycle 1", "Cycle 2", "Cycle 3", "Cycle 4"],
       colLabels: ["Loop Gain", "State Level", "System Health"],
       colorScale: "diverging",
@@ -1457,7 +1457,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
             [{ value: -2, display: "1.4×", detail: "Timeouts trigger immediate client retries" }, { value: -2, display: "1,400 rps", detail: "DB CPU hits 78%" }, { value: -3, display: "Latency 280ms", detail: "More requests cross timeout", state: "warn" }],
             [{ value: -5, display: "2.0×", detail: "Retry rate doubles load" }, { value: -5, display: "2,800 rps", detail: "Connection pool saturates" }, { value: -6, display: "Latency 1.4s", detail: "45% timeout rate", state: "warn" }],
             [{ value: -8, display: "3.1×", detail: "All clients retrying simultaneously" }, { value: -8, display: "6,200 rps", detail: "Lock contention collapse" }, { value: -9, display: "Outage (92% 5xx)", detail: "Runaway reinforcing spiral", state: "warn" }],
-            [{ value: -10, display: "∞", detail: "No circuit breaker installed" }, { value: -10, display: "0 goodput", detail: "100% retry traffic" }, { value: -10, display: "Full brownout", detail: "Requires manual load shed", state: "warn" }],
+            [{ value: -10, display: "Unknown", detail: "No circuit breaker installed" }, { value: -10, display: "0 goodput", detail: "100% retry traffic" }, { value: -10, display: "Full brownout", detail: "Requires manual load shed", state: "warn" }],
           ],
           summaryReadout: { label: "Loop polarity", value: "Reinforcing (vicious collapse)" },
         },
@@ -1902,20 +1902,20 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     term: "Feedback-Loop Observability & Leading vs. Lagging Indicators",
     aka: ["leading vs lagging indicators", "feedback loop observability", "early warning signals", "loop health metrics"],
     domain: "ontology-knowledge-graphs",
-    short: "Pair causal leading flow and queue indicators with lagging outcome stocks so teams steer loops before damage grows.",
-    definition: "Lagging indicators measure accumulated stocks after outcomes have already materialized (quarterly churn, monthly revenue, post-incident outage minutes), making them essential for accountability but far too slow for real-time steering. Leading indicators measure inflows, queue residence times, rework rates, and saturation ratios upstream — giving operators actionable warning while a balancing correction can still converge smoothly. True feedback-loop observability links leading flow metrics, active loop delays, and lagging stock outcomes into one causal view so teams see when loop dominance is shifting before the headline KPI falls off a cliff.",
+    short: "Pair leading signals such as queue depth and inflow with lagging outcomes so teams steer loops before damage grows.",
+    definition: "Lagging indicators measure outcomes that have already materialized (quarterly churn, monthly revenue, post-incident outage minutes), making them essential for accountability but far too slow for real-time steering. Leading indicators can include upstream inflows, backlog, queue residence times, rework rates, and saturation ratios — giving operators actionable warning while a balancing correction can still converge smoothly. True feedback-loop observability links leading signals, active loop delays, and lagging outcomes into one causal view so teams see when loop dominance is shifting before the headline KPI falls off a cliff.",
     voiceLineage: {
       primaryVoice: "Peter Senge · Learning Systems",
       voiceId: "meadows-ontology-systems",
       traditionNote: "A learning-organization observability discipline pairing lagging outcome stocks with upstream leading flow signals so interventions arrive inside the system's steering window.",
     },
     typicalValues: [
-      "Pair every lagging KPI (stock) with 2–3 verified causal leading indicators (inflows, residence time, saturation)",
-      "Validate lead time empirically via cross-correlation lag (e.g., leading signal moves 14–30 days ahead of lagging stock)",
+      "Pair every lagging KPI with 2–3 verified causal leading indicators (inflows, residence time, saturation)",
+      "Validate lead time empirically via cross-correlation lag (e.g., leading signal moves 14–30 days ahead of the lagging outcome)",
       "Every leading alert maps to a named owner and an explicit balancing action, not a passive chart",
     ],
     implementationNotes: [
-      "Distinguish true leading indicators (causally upstream flows that predict stock shifts) from noisy vanity metrics that never correlate with outcomes.",
+      "Distinguish true leading indicators (upstream signals that predict later outcomes) from noisy vanity metrics that never correlate with outcomes.",
       "Instrument loop health directly: track inflow/outflow ratio, residence time, in-flight backlog, and intervention lag on every critical system.",
       "Review leading and lagging pairs together in operational cadences so teams verify whether upstream improvements actually translate downstream.",
       "Alert on leading saturation and net-flow sign flips (inflow > outflow sustained) instead of waiting for lagging SLA breaches.",
@@ -1929,16 +1929,16 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     triggerPhrases: ["leading vs lagging indicators", "feedback loop observability", "early warning system metrics", "steer before kpi drops", "loop health dashboard", "upstream flow indicator"],
     companionTerms: ["stocks-flows-accumulation-delays", "system-delays-bullwhip-phase-lag", "meadows-leverage-points-hierarchy"],
     relatedTerms: ["north-star-metric-input-tree", "multi-window-burn-rate-alerting", "red-use-golden-signals-metrics", "operational-ontology-objects-actions"],
-    promptRule: "Pair every lagging outcome stock with empirically validated leading flow, queue, and delay indicators tied to an explicit owner and balancing action.",
+    promptRule: "Pair every lagging outcome metric with empirically validated leading flow, queue, and delay indicators tied to an explicit owner and balancing action.",
     promptAvoid: "steering complex systems solely by lagging outcome reports or tracking unvalidated vanity metrics as leading indicators.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Instrumenting upstream leading flow indicators triggers a gentle balancing fix weeks before the lagging churn stock visibly deteriorates.",
+      caption: "Tracking upstream warning signals triggers a balancing fix weeks before quarterly net revenue retention visibly declines.",
       nodes: [
         { id: "inflow", label: "Leading: Onboarding Friction", layer: "1. Flow", defaultLatencyMs: 5 },
         { id: "queue", label: "Leading: Ticket Residence Time", layer: "2. Queue", defaultLatencyMs: 15 },
         { id: "act", label: "Balancing Actuator", layer: "3. Loop", defaultLatencyMs: 30 },
-        { id: "stock", label: "Lagging: Quarterly NRR Stock", layer: "4. Outcome", defaultLatencyMs: 90 },
+        { id: "stock", label: "Lagging: Quarterly NRR", layer: "4. Outcome", defaultLatencyMs: 90 },
       ],
       edges: [
         { from: "inflow", to: "queue" },

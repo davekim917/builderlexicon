@@ -30,10 +30,10 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Document grain in the first line of every model YAML (`grain: one row per order_id`).",
       "Enforce with a `unique` + `not_null` test on the surrogate key (`dbt_utils.generate_surrogate_key`).",
-      "Aggregate child tables to the parent grain before joining; never sum a parent-level measure after joining to a finer grain."
+      "Aggregate children first for parent-grain output. For child-grain output, join parent attributes without summing repeated parent measures."
     ],
     antiPatterns: [
-      "Joining two tables at different grains without aggregating the child table first.",
+      "Joining child rows without aggregating first when the result needs one row per parent.",
       "Omitting uniqueness tests on the stated primary key, so duplicate rows ship silently.",
       "Summing an order-level column (order_total) on an order_item-level table."
     ],
@@ -63,7 +63,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     relatedTerms: ["semantic-layer", "scd-type-2", "header-line-allocation-grain", "data-profiling"],
     promptRule: "One row per explicit entity; state the grain and enforce it with unique + not_null tests on the surrogate key.",
-    promptAvoid: "joining mismatched grains without pre-aggregation.",
+    promptAvoid: "joins that change the intended grain or lead to double-counting.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "The same three orders stored at three grains: row count and SUM(order_total) change even though the business reality did not.",
@@ -213,7 +213,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
         {
           id: "item-discount",
           label: "One row per item × discount",
-          sqlSnippet: "-- grain: one row per item per applied discount\nSELECT o.order_id, i.sku, d.code, o.order_total\nFROM orders o JOIN order_items i USING (order_id)\nLEFT JOIN item_discounts d USING (order_id, sku);",
+          sqlSnippet: "-- grain: one row per item per applied discount, or one row if none\nSELECT o.order_id, i.sku, d.code AS discount, o.order_total\nFROM orders o JOIN order_items i USING (order_id)\nLEFT JOIN item_discounts d USING (order_id, sku);",
           outputColumns: [
             "order_id",
             "sku",
@@ -901,8 +901,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     term: "Transaction Fact Table",
     aka: ["transaction grain fact", "atomic fact table", "event fact table", "transactional fact"],
     domain: "data-modeling-architecture",
-    short: "One immutable row per business event at the finest grain, such as each sale line, payment or refund.",
-    definition: "A transaction fact table stores one row per discrete business event at the most atomic grain the source captures, with the event date, dimension keys and measures. Rows are insert-only: a correction or refund arrives as a new event, often with a negative amount, rather than an update to the original row. Because it keeps full detail it can answer any later roll-up, but it is sparse in time, so periods without events simply have no rows.",
+    short: "One row per business event at the finest grain, such as each sale line, payment or refund.",
+    definition: "A transaction fact table stores one row per discrete business event at the most atomic grain the source captures, with the event date, dimension keys and measures. Refunds are separate events, often with negative amounts. A correction can update an erroneous row or arrive as a signed adjustment. Because it keeps full detail it can answer any later roll-up, but it is sparse in time, so periods without events simply have no rows.",
     voiceLineage: {
       primaryVoice: "Ralph Kimball · Dimensional Modeling",
       voiceId: "kimball-inmon-linstedt",
@@ -910,21 +910,21 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Grain: one row per event line (sale line, payment, refund), never per day or per customer",
-      "Insert-only; corrections land as reversing rows dated when the correction happened",
-      "Measures are fully additive across every dimension (quantity, amount)",
+      "Often append-only, with corrections recorded as reversing rows dated when the correction happened",
+      "Measures often add across dimensions (quantity, amount), but unit prices do not",
       "Usually the largest tables in the warehouse; partition or cluster by event date",
     ],
     implementationNotes: [
-      "Load by append, or by `merge` keyed on the source event id so retries stay idempotent, and never `UPDATE` historical amounts.",
+      "Deduplicate against the target table before appending, or `merge` into it, on the full event or line key so retries stay idempotent. Define how to correct errors.",
       "Model refunds, cancellations and adjustments as their own rows with a `txn_type` and signed amount, dated on the adjustment date.",
-      "Enforce a `unique` test on the source event id (`txn_id`) so replays cannot duplicate events.",
+      "Test uniqueness at the declared grain, such as `(txn_id, line_id)` for transactions with multiple lines.",
       "Partition or cluster on the event date so period queries prune.",
     ],
     antiPatterns: [
       "Running `UPDATE ... SET amount = 0` on a refunded sale, silently restating a period that was already reported.",
       "Pre-aggregating to daily totals at load, so line-level questions like basket size or discount depth become unanswerable.",
       "Overwriting a status column on the original row instead of emitting a new event for each status change.",
-      "Appending on retry without deduplicating on the event id, double-counting payments.",
+      "Appending on retry without deduplicating on the full event or line key, double-counting payments.",
     ],
     triggerPhrases: [
       "how to record refunds in the fact table",
@@ -935,8 +935,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["table-grain", "append-only-event-log", "fact-vs-dimension-table"],
     relatedTerms: ["periodic-snapshot-fact", "accumulating-snapshot-fact", "upsert-merge-semantics", "late-arriving-data"],
-    promptRule: "Store one insert-only row per business event at atomic grain and record corrections as new signed rows.",
-    promptAvoid: "updating historical amounts in place or pre-aggregating events at load time.",
+    promptRule: "Store one row per atomic event or line, enforce its full key and choose a correction policy.",
+    promptAvoid: "erasing a sale to record a refund or pre-aggregating events at load time.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "Order O-2 is refunded on Dec 3. Updating the original row rewrites Dec 1; appending a reversing event keeps Dec 1 at 160 and books the -60 on the day it happened.",
@@ -1302,8 +1302,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     term: "Conformed Dimensions",
     aka: ["conformed dimension", "shared dimension", "conformed dims", "drill-across dimension"],
     domain: "data-modeling-architecture",
-    short: "One shared dimension with the same keys and values, reused by every fact so processes can be compared.",
-    definition: "A conformed dimension is a single dimension, or a strict subset of one, shared with identical keys, column names and attribute values by every fact table that references it. Because sales, returns and inventory group by exactly the same product categories and calendar, each fact can be aggregated separately and the results merged row for row, which is called drilling across. Conformance is the integration glue of a dimensional warehouse; without it every mart becomes a silo with its own version of the truth.",
+    short: "Dimensions with matching names and values for shared attributes let you compare facts across processes.",
+    definition: "Dimensions conform when the attributes they share across fact tables have the same column names and value domains. Because sales, returns and inventory group by exactly the same product categories and calendar, each fact can be aggregated separately and the results merged row for row, which is called drilling across. Conformance is the integration glue of a dimensional warehouse; without it every mart becomes a silo with its own version of the truth.",
     voiceLineage: {
       primaryVoice: "Ralph Kimball · Dimensional Modeling",
       voiceId: "kimball-inmon-linstedt",
@@ -1311,11 +1311,11 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Date, product, customer and location are conformed in nearly every warehouse",
-      "A shrunken rollup (dim_month, dim_category) conforms only when its keys and values are an exact subset of the base dimension",
+      "A shrunken rollup (dim_month, dim_category) can have its own key if shared attributes keep the same names and value domains",
       "One owning model per conformed dimension; every mart references it rather than rebuilding it",
     ],
     implementationNotes: [
-      "Build each conformed dimension once (`dim_product`) and have every fact reference its surrogate key through `ref('dim_product')`.",
+      "Build each conformed dimension once (`dim_product`) and have facts that identify a product reference its surrogate key through `ref('dim_product')`.",
       "Drill across by aggregating each fact separately to the shared attribute, then full-outer-joining the aggregates on that attribute; never join facts row to row.",
       "Derive shrunken dimensions (`dim_category`) from the base dimension with `SELECT DISTINCT`, not from a separate source list.",
       "Test that every fact's product key resolves in the shared dimension (`relationships` to `dim_product.product_key`).",
@@ -1336,7 +1336,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["enterprise-bus-matrix", "star-schema", "surrogate-vs-natural-key"],
     relatedTerms: ["chasm-trap", "fanout-join", "semantic-layer", "entity-resolution-mdm", "role-playing-dimension"],
-    promptRule: "Build each shared dimension once with one set of keys and values, reference it from every fact, and drill across by aggregating each fact separately.",
+    promptRule: "Build each shared dimension once, match shared attribute names and values across grains, and drill across by aggregating each fact separately.",
     promptAvoid: "per-mart copies of the same dimension or fact-to-fact joins.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
@@ -1346,7 +1346,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
           id: "private-dims",
           label: "Each mart's own product table",
           root: {
-            label: "Return rate by category: sales mart ⨝ returns mart",
+            label: "Return rate by category: sales mart full outer join returns mart",
             value: "labels don't line up",
             children: [
               { label: "Outerwear", value: "sales 3,000 · returns none", badge: "unmatched: returns mart says Coats" },
@@ -2485,7 +2485,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Ingest into bronze without transformation and add ingestion columns (`_loaded_at`, `_source_file`, `_batch_id`).",
-      "In silver, deduplicate retried deliveries with `QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY _loaded_at DESC) = 1` and cast types.",
+      "In silver, deduplicate retries by stable event ID and cast types. Build current order state separately using the source's version order.",
       "Route rows that fail validation to a quarantine table instead of dropping them silently.",
       "Build gold only from silver, never from bronze, and declare each gold table's grain.",
       "Make silver and gold rebuilds idempotent so a logic fix can be replayed from bronze for any date range."
@@ -3236,13 +3236,13 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "Open table format (Iceberg, Delta Lake or Hudi) plus a shared catalog as the source of truth",
       "Routine maintenance: compaction, snapshot expiry and orphan-file cleanup on a schedule",
       "Multiple engines (Spark, Trino, Flink, warehouse external tables) against the same tables",
-      "Access control enforced in the catalog, not per engine"
+      "Access policies defined in the catalog and enforced by integrated engines"
     ],
     implementationNotes: [
       "Pick one table format and one catalog for the platform and register every table there.",
       "Schedule compaction and snapshot expiry (`CALL system.rewrite_data_files(...)`, `expire_snapshots`) per table.",
       "Partition by the main filter column and let the table format track partitions instead of directory names.",
-      "Grant access in the catalog so every engine enforces the same policies.",
+      "Grant access in the catalog, verify enforcement in each engine and block direct storage access that bypasses those grants.",
       "Layer bronze, silver and gold tables inside the lakehouse rather than copying gold into a separate warehouse."
     ],
     antiPatterns: [
@@ -4046,11 +4046,11 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "point-in-time-pit-table",
-    term: "Point-in-Time (PIT) Bridge Table",
+    term: "Point-in-Time (PIT) Table",
     aka: ["PIT table", "point-in-time table", "snapshot key table", "satellite PIT"],
     domain: "data-modeling-architecture",
-    short: "Precompute which version of each satellite was valid at each snapshot date so history queries use equi-joins, not BETWEEN.",
-    definition: "A PIT table stores, for each hub key and snapshot date, the load timestamp of the satellite row that was valid at that moment in every satellite attached to the hub. Downstream history queries then equi-join each satellite on (hash key, load timestamp) instead of running a range join with BETWEEN or a correlated MAX subquery per satellite. It turns the most expensive pattern in Data Vault and multi-SCD2 querying into cheap, predictable joins, at the cost of one more table to rebuild on each load.",
+    short: "Precompute the latest load per satellite as of each snapshot so history queries use equi-joins, not BETWEEN.",
+    definition: "A PIT table stores, for each hub key and snapshot date, each attached satellite's hash key and latest load timestamp at or before that cutoff. Business validity requires separate effective-date logic. Downstream history queries then equi-join each satellite on (hash key, load timestamp) instead of running a range join with BETWEEN or a correlated MAX subquery per satellite. It turns the most expensive pattern in Data Vault and multi-SCD2 querying into cheap, predictable joins, at the cost of one more table to rebuild on each load.",
     voiceLineage: {
       primaryVoice: "Dan Linstedt · Data Vault",
       voiceId: "kimball-inmon-linstedt",
@@ -4058,13 +4058,13 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Grain: one row per hub key per snapshot date (daily or month-end, matching reporting needs)",
-      "One load-timestamp column per satellite; point missing history at a ghost record, not NULL",
+      "One hash-key and load-timestamp pair per satellite; point missing history at the ghost record's pair, not NULL",
       "Rebuild or incrementally append after each satellite load; keep only the snapshot window marts need"
     ],
     implementationNotes: [
       "Generate the snapshot calendar (date spine) for the window your marts actually query.",
-      "For each satellite, find the latest load timestamp at or before each snapshot date and store it in the PIT row.",
-      "Join marts to satellites with equi-joins on (hub_hash_key, load_dts) from the PIT table.",
+      "For each satellite, find the latest load timestamp at or before each snapshot date and store it with that row's hash key in the PIT row.",
+      "Equi-join marts to each satellite on its own (hash key, load_dts) pair stored in the PIT table.",
       "Use a ghost record (zero key, default values) for snapshots before a satellite's first row so joins stay inner."
     ],
     antiPatterns: [
@@ -4082,11 +4082,11 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["data-vault-hub-link-sat", "date-spine-gap-filling", "asof-join"],
     relatedTerms: ["scd-type-2", "bi-temporal-modeling", "effective-date-gap-overlap", "periodic-snapshot-fact"],
-    promptRule: "Precompute a PIT table of satellite load timestamps per hub key and snapshot date, and equi-join satellites through it.",
+    promptRule: "Precompute a PIT table of satellite hash keys and load timestamps per hub key and snapshot date, and equi-join satellites through it.",
     promptAvoid: "range joins across multiple satellites for every snapshot.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Customer H1 changes city in March and tier in February. Joining the latest rows erases history; range joins are correct but expensive; a PIT table gives the same answer with equi-joins.",
+      caption: "Customer H1's city change was loaded in March and tier change in February. Joining the latest rows erases history; range joins are correct but expensive; a PIT table gives the same answer with equi-joins.",
       leftTable: {
         name: "sat_customer_address",
         columns: ["hk", "load_dts", "city"],
@@ -4110,7 +4110,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
         {
           id: "range",
           label: "Range join per satellite",
-          sqlSnippet: "SELECT s.snapshot_date, a.city, t.tier\nFROM snapshots s\nJOIN sat_customer_address a ON a.hk = s.hk\n  AND s.snapshot_date >= a.load_dts AND s.snapshot_date < a.load_end_dts\nJOIN sat_customer_tier t ON t.hk = s.hk\n  AND s.snapshot_date >= t.load_dts AND s.snapshot_date < t.load_end_dts;",
+          sqlSnippet: "-- load_end_dts: next row's load_dts, or 9999-12-31 for the latest row\nSELECT s.snapshot_date, a.city, t.tier\nFROM snapshots s\nJOIN sat_customer_address a ON a.hk = s.hk\n  AND s.snapshot_date >= a.load_dts AND s.snapshot_date < a.load_end_dts\nJOIN sat_customer_tier t ON t.hk = s.hk\n  AND s.snapshot_date >= t.load_dts AND s.snapshot_date < t.load_end_dts;",
           outputColumns: ["snapshot_date", "city", "tier"],
           outputRows: [["2026-02-01", "Austin", "Silver"], ["2026-03-01", "Austin", "Gold"], ["2026-04-01", "Denver", "Gold"]],
           status: "warn",
@@ -4119,7 +4119,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
         {
           id: "pit",
           label: "PIT table rows",
-          sqlSnippet: "-- pit_customer: one row per hk per snapshot_date\nSELECT snapshot_date, hk, address_ldts, tier_ldts\nFROM pit_customer;",
+          sqlSnippet: "-- pit_customer: one row per hk per snapshot_date\n-- no ghost rows here, so satellite keys equal hk and are omitted\nSELECT snapshot_date, hk, address_ldts, tier_ldts\nFROM pit_customer;",
           outputColumns: ["snapshot_date", "hk", "address_ldts", "tier_ldts"],
           outputRows: [["2026-02-01", "H1", "2026-01-01", "2026-01-01"], ["2026-03-01", "H1", "2026-01-01", "2026-02-10"], ["2026-04-01", "H1", "2026-03-15", "2026-02-10"]],
           status: "ok",
@@ -4586,7 +4586,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     antiPatterns: [
       "Joining comments to orders on commentable_id alone, attaching ticket comments to unrelated orders.",
-      "Filtering the type in WHERE after a LEFT JOIN, which turns it into an inner join and hides the bug.",
+      "Filtering `comments.commentable_type` in WHERE after `orders LEFT JOIN comments`, which drops orders without matching comments.",
       "Assuming ids are globally unique because they are integers from one application."
     ],
     triggerPhrases: [

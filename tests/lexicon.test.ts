@@ -1057,7 +1057,7 @@ describe('search + helpers', () => {
     expect(build.split('\n')[0]).toBe(`Use the BuilderLexicon builder lexicon (${ORIGIN} · MCP: ${ORIGIN}/mcp · Skill: ${ORIGIN}/SKILL.md).`);
     expect(build).toContain('Apply these domain standards to what we are building:');
     expect(build).toContain('- **Table Grain** (`table-grain`): ');
-    expect(build).toContain('Avoid: joining mismatched grains without pre-aggregation.');
+    expect(build).toContain('Avoid: joins that change the intended grain or lead to double-counting.');
     expect(build).toContain(`GET ${ORIGIN}/api/terms.json`);
     const review = buildPrompt(['fanout-join'], 'review', ORIGIN);
     expect(review).toMatch(/Audit the existing PR/);

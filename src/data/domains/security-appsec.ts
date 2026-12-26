@@ -573,8 +573,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     term: "Command Injection & Argv Process Isolation",
     aka: ["OS command injection", "shell injection", "argv array execution", "argument injection"],
     domain: "security-appsec",
-    short: "Execute binaries directly with an argv array and shell=false, terminating flags with --.",
-    definition: "OS command injection occurs when untrusted input is interpolated into a shell command string passed to /bin/sh, system(), exec(), or subprocess(..., shell=True), letting metacharacters such as ;, |, &&, or $() execute arbitrary programs. Calling the OS execve family directly with an explicit argv array and shell=false removes shell parsing entirely so input stays a single argument. Even without a shell, argument injection remains possible if user text starts with a hyphen and is interpreted as a dangerous CLI flag, so positional inputs must follow a -- option terminator and strict allowlist validation.",
+    short: "Execute binaries directly with an argv array and shell=false, using -- where supported to end option parsing.",
+    definition: "OS command injection occurs when untrusted input is interpolated into a shell command string passed to /bin/sh, system(), exec(), or subprocess(..., shell=True), letting metacharacters such as ;, |, &&, or $() execute arbitrary programs. Calling the OS execve family directly with an explicit argv array and shell=false removes shell parsing entirely so input stays a single argument. Even without a shell, argument injection remains possible if user text starts with a hyphen and is interpreted as a dangerous CLI flag, so validate positional inputs against a strict allowlist and use the program's documented syntax for passing them as data.",
     voiceLineage: {
       primaryVoice: "OWASP · Injection Prevention",
       voiceId: "owasp-security-engineering",
@@ -583,18 +583,18 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Prefer in-process language libraries over spawning subprocesses whenever available (e.g., sharp/Pillow over shelling out to convert).",
       "Zero shell=True / child_process.exec / os.system calls with dynamic inputs; enforce execFile / spawn with shell: false.",
-      "Always insert '--' before untrusted positional filenames or patterns, and allowlist permitted subcommands."
+      "Insert '--' before untrusted positional inputs where it ends option parsing, and allowlist permitted subcommands."
     ],
     implementationNotes: [
       "Use Node's execFile/spawn (with default shell: false), Python's subprocess.run([...], shell=False), or Go's exec.Command(bin, args...) with absolute binary paths.",
-      "Place '--' before any user-controlled filename or search pattern so values like '--upload-pack=sh' or '-exec' cannot be parsed as flags (argument injection).",
+      "Check how the program parses filenames and patterns. Use '--' where supported. For GNU find, prefix relative starting paths with './'.",
       "Validate inputs against tight allowlists (for example /^[a-zA-Z0-9._-]+$/) and enforce strict timeouts, memory caps, and minimal sanitized env maps.",
       "Run unavoidable external converters (PDF, FFmpeg, ImageMagick) inside a non-root, network-isolated container or microVM sandbox."
     ],
     antiPatterns: [
       "Calling child_process.exec(`git log ${branch}`) or subprocess.run(f'ffmpeg -i {file}', shell=True) with user-controlled strings.",
       "Trying to block shell injection with a blocklist of ; and | while missing backticks, newlines, or $() command substitution.",
-      "Passing untrusted values to execFile without '--', allowing flag injection (e.g., curl -o or git --upload-pack).",
+      "Passing untrusted values to execFile where the program can parse them as flags (e.g., curl -o or git --upload-pack).",
       "Inheriting the full parent process.env containing database passwords and cloud tokens into an untrusted child process."
     ],
     triggerPhrases: [
@@ -607,7 +607,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["parameterized-queries-sql-injection", "path-traversal-canonical-root"],
     relatedTerms: ["container-least-privilege-non-root", "llm-output-sink-sanitization", "sandbox-filesystem-network-egress", "tool-parameter-semantic-constraints", "insecure-deserialization"],
-    promptRule: "Prefer native libraries; when spawning processes, use shell=false with an explicit argv array, insert '--' before untrusted arguments, and strip inherited secrets from env.",
+    promptRule: "Prefer native libraries; when spawning processes, use shell=false with an explicit argv array, keep untrusted inputs from being parsed as flags ('--' where supported), and strip inherited secrets from env.",
     promptAvoid: "shell=True, child_process.exec with interpolated strings, regex metacharacter blocklists, and unprotected flag positions.",
     demoConfig: {
       archetype: "schema-contract-validator",
@@ -615,13 +615,13 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       baselineSchema: [
         { field: "invocation", type: "enum", required: true, constraint: "execFile / spawn argv array" },
         { field: "shell", type: "boolean", required: true, constraint: "false (no /bin/sh parsing)" },
-        { field: "optionTerminator", type: "string", required: true, constraint: "'--' before untrusted positional args" },
+        { field: "optionTerminator", type: "string", required: true, constraint: "'--' where supported or the program's documented alternative" },
         { field: "envPolicy", type: "enum", required: true, constraint: "minimal allowlisted env (no secrets)" }
       ],
       mutations: [
         {
           id: "argv-hardened",
-          label: "execFile('/usr/bin/rg', ['--fixed-strings', '--', query, dir], { shell: false })",
+          label: "execFile('/usr/bin/rg', ['--fixed-strings', '--', query, dir], { shell: false, env: {} })",
           diffSummary: "Direct execve + flag terminator + scrubbed env",
           severity: "compatible",
           failingChecks: [],
@@ -667,7 +667,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "Prefer opaque database IDs mapped to internal paths rather than accepting client-supplied filenames or relative directories.",
       "Canonicalize both the base root and target path via fs.realpath / os.path.realpath (resolving symlinks and .. segments) and check target.startsWith(baseRoot + path.sep).",
       "Reject null bytes, drive prefixes, absolute paths, and symlink entries during tar/zip extraction to prevent Zip Slip.",
-      "Use O_NOFOLLOW or openat()-style directory-descriptor APIs when TOCTOU symlink races are possible on shared filesystems."
+      "For symlink races on Linux, use openat2() relative to a trusted root descriptor with RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS."
     ],
     antiPatterns: [
       "Doing filename.replace('../', '') once, which collapses '....//' directly into '../'.",
@@ -695,7 +695,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
         { id: "join", label: "path.resolve(root, name)", layer: "Lexical" },
         { id: "real", label: "fs.realpath (expand symlinks)", layer: "OS" },
         { id: "prefix", label: "startsWith(root + sep)", layer: "Guard" },
-        { id: "read", label: "Open file (O_NOFOLLOW)", layer: "Filesystem" }
+        { id: "read", label: "openat2() beneath root, no symlinks", layer: "Filesystem" }
       ],
       edges: [
         { from: "input", to: "join" },
@@ -708,14 +708,14 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
           id: "naive-replace",
           label: "Single replace('../', '') only",
           nodeStates: { input: "healthy", join: "degraded", real: "skipped", prefix: "skipped", read: "failed" },
-          summaryMetric: { label: "Resolved target", value: "/etc/passwd (escaped root)" },
-          explanation: "'....//' collapses into '../' after a single replace, and without canonical prefix validation the handler serves sensitive host files."
+          summaryMetric: { label: "Resolved target", value: "/srv/..../etc/passwd (escaped root)" },
+          explanation: "A single replace turns the first '....//' into '../' and leaves the second intact. The path escapes /srv/uploads even if the file doesn't exist."
         },
         {
           id: "canonical-guard",
-          label: "realpath + trailing-sep prefix + O_NOFOLLOW",
+          label: "realpath + trailing-sep prefix + constrained openat2()",
           nodeStates: { input: "healthy", join: "healthy", real: "healthy", prefix: "healthy", read: "skipped" },
-          summaryMetric: { label: "Resolved target", value: "Rejected (400 / 403 outside root)" },
+          summaryMetric: { label: "Resolved target", value: "Rejected (outside root or not found)" },
           explanation: "Canonicalization resolves both traversal segments and symlinks, and the trailing-separator prefix check rejects any path outside /srv/uploads/."
         }
       ]
@@ -1450,8 +1450,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     term: "TLS 1.3, HSTS Preload & Certificate Transparency",
     aka: ["HSTS preload", "TLS 1.3 hardening", "certificate transparency", "HTTP downgrade defense"],
     domain: "security-appsec",
-    short: "Enforce TLS 1.3, HSTS preload, and CT monitoring instead of brittle static leaf-certificate pinning.",
-    definition: "Transport Layer Security protects confidentiality and integrity on the wire, but an attacker on a hostile network can still intercept an initial plaintext HTTP request via SSL-stripping unless the browser already knows the domain is HTTPS-only. HTTP Strict Transport Security (HSTS) with a long max-age, includeSubDomains, and preload instructs browsers to refuse plaintext HTTP connections before any packet leaves the device. Modern transport hygiene pairs TLS 1.3 (dropping legacy TLS 1.0/1.1 and weak ciphers) with Certificate Transparency (CT) log monitoring and CAA DNS records, avoiding static leaf-certificate pinning that causes outages during routine ACME/Let's Encrypt rotations.",
+    short: "Require TLS 1.2+ (prefer 1.3), HSTS preload, and CT monitoring instead of brittle static leaf-certificate pinning.",
+    definition: "Transport Layer Security protects confidentiality and integrity on the wire, but an attacker on a hostile network can still intercept an initial plaintext HTTP request via SSL-stripping unless the browser already knows the domain is HTTPS-only. Browsers upgrade HTTP to HTTPS before sending a request when they have a cached HTTP Strict Transport Security (HSTS) policy or a matching preload list entry. Modern transport hygiene pairs TLS 1.3 (dropping legacy TLS 1.0/1.1 and weak ciphers) with Certificate Transparency (CT) log monitoring and CAA DNS records, avoiding static leaf-certificate pinning that causes outages during routine ACME/Let's Encrypt rotations.",
     voiceLineage: {
       primaryVoice: "Filippo Valsorda · Transport Security",
       voiceId: "owasp-security-engineering",
@@ -1463,7 +1463,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "Automated 90-day (or shorter) ACME certificate renewal + DNS CAA records restricting which CAs may issue certs for the domain."
     ],
     implementationNotes: [
-      "Roll out HSTS in stages (`max-age=300` -> `86400` -> `63072000; includeSubDomains; preload`) after verifying every subdomain supports valid HTTPS.",
+      "Roll out HSTS in stages (`max-age=300; includeSubDomains`, then `86400`, then `63072000` with `preload` added) after verifying every subdomain supports valid HTTPS. Then submit the domain at hstspreload.org and check that browsers have received the entry.",
       "Publish DNS CAA records specifying your authorized Certificate Authorities and monitor Certificate Transparency logs for unexpected cert issuance.",
       "Never disable TLS certificate verification (`rejectUnauthorized: false` or `verify=False`) in backend HTTP clients, SDKs, or staging scripts.",
       "Avoid hardcoded leaf-cert pinning in mobile apps unless you maintain redundant backup pins and an emergency update channel; prefer OS trust stores + CT."
@@ -1471,7 +1471,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     antiPatterns: [
       "Hardcoding a leaf TLS certificate hash in a mobile app so routine certificate rotation bricks older app versions.",
       "Setting `NODE_TLS_REJECT_UNAUTHORIZED=0` or `requests.get(url, verify=False)` to silence a certificate error, silently enabling MitM interception.",
-      "Redirecting HTTP to HTTPS without HSTS, leaving first-visit clients open to SSL-stripping on public Wi-Fi.",
+      "Redirecting HTTP to HTTPS without HSTS, leaving every plain HTTP request open to SSL-stripping on public Wi-Fi.",
       "Enabling `includeSubDomains; preload` before checking whether legacy internal or partner subdomains support HTTPS."
     ],
     triggerPhrases: [
@@ -1484,7 +1484,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["security-headers-defense-in-depth", "authenticated-encryption-aead-gcm"],
     relatedTerms: ["mtls-service-mesh-identity", "session-fixation-cookie-flags", "constant-time-comparison-timing-attacks", "passkeys-webauthn-phishing-resistance"],
-    promptRule: "Enforce TLS 1.3/modern TLS 1.2, roll out HSTS with includeSubDomains and preload, restrict CAs via DNS CAA + CT monitoring, and ban disabling TLS verification.",
+    promptRule: "Enforce TLS 1.3/modern TLS 1.2, stage HSTS with includeSubDomains and preload, submit the domain for preloading, restrict CAs via DNS CAA + CT monitoring, and ban disabling TLS verification.",
     promptAvoid: "brittle leaf-certificate pinning, NODE_TLS_REJECT_UNAUTHORIZED=0 / verify=False, and unencrypted HTTP redirects without HSTS.",
     demoConfig: {
       archetype: "schema-contract-validator",
@@ -1502,7 +1502,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
           diffSummary: "Matches full modern transport security contract",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "Blocks SSL stripping, rogue CA issuance, and downgrade attacks while keeping automated ACME rotation outage-free."
+          downstreamImpact: "Browsers with a cached or preloaded policy block HTTP downgrades. CT monitoring flags unexpected certificate issuance."
         },
         {
           id: "verify-disabled",
@@ -1526,7 +1526,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
           diffSummary: "~ minTlsVersion: TLS 1.0, hstsHeader: omitted",
           severity: "breaking",
           failingChecks: ["first HTTP request vulnerable to SSL stripping", "legacy TLS 1.0 exposes deprecated ciphers"],
-          downstreamImpact: "Users on untrusted Wi-Fi can be downgraded to plaintext HTTP before the redirect reaches the server."
+          downstreamImpact: "Users on untrusted Wi-Fi can be downgraded to plaintext HTTP before the HTTPS redirect reaches the browser."
         }
       ]
     }
@@ -1662,7 +1662,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     aka: ["SBOM", "CycloneDX / SPDX", "lockfile integrity pinning", "SLSA build provenance"],
     domain: "security-appsec",
     short: "Pin transitive deps and CI actions by immutable digest, verify lockfiles in CI, and emit a build-time SBOM.",
-    definition: "Modern applications pull 80–90% of their executable code from transitive open-source dependencies, container base images, and CI actions. Without cryptographic lockfile pinning (`npm ci`, `uv sync --frozen`, GitHub Actions pinned to 40-char commit SHAs, container images pinned to `@sha256:...`), a compromised upstream tag or silent minor release enters production unnoticed. Generating a build-time Software Bill of Materials (SBOM in CycloneDX or SPDX format) alongside signed SLSA build provenance makes every deployed artifact reproducible and lets incident teams answer in seconds whether a zero-day CVE is running in production.",
+    definition: "Modern applications depend heavily on transitive open-source dependencies, container base images, and CI actions. Without cryptographic lockfile pinning (`npm ci`, `uv sync --locked`, GitHub Actions pinned to 40-char commit SHAs, container images pinned to `@sha256:...`), a compromised upstream tag or silent minor release enters production unnoticed. Generating a build-time Software Bill of Materials (SBOM in CycloneDX or SPDX format) alongside signed SLSA build provenance records each artifact's components and build history so incident teams can check which deployments contain an affected component.",
     voiceLineage: {
       primaryVoice: "Bruce Schneier · Software Supply Chain",
       voiceId: "owasp-security-engineering",
@@ -1707,7 +1707,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
           rollup: "none",
           root: {
             label: "api-service@sha256:9f82... (SLSA L3 signed)",
-            value: "Reproducible",
+            value: "Traceable",
             children: [
               {
                 label: "Base image: distroless/nodejs22@sha256:4a1c...",
@@ -1722,12 +1722,12 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
                 value: "SHA-512 integrity",
                 badge: "SBOM emitted",
                 children: [
-                  { label: "Direct + 142 transitive pkgs indexed", value: "0 unknown CVEs" }
+                  { label: "Direct + 142 transitive pkgs indexed", value: "Indexed for CVE checks" }
                 ]
               }
             ]
           },
-          reconciliationNote: "Every build input is content-addressed by hash, and the attached CycloneDX SBOM answers zero-day exposure queries in seconds."
+          reconciliationNote: "The listed inputs are pinned by hash. The CycloneDX SBOM inventories components, and signed provenance traces the build."
         },
         {
           id: "floating-unpinned",
@@ -1735,7 +1735,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
           rollup: "none",
           root: {
             label: "api-service:latest (unsigned)",
-            value: "Non-reproducible",
+            value: "Unpinned inputs",
             children: [
               {
                 label: "Base image: node:20 (mutable tag)",
@@ -1919,8 +1919,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     term: "Egress Firewalling & Cloud IMDSv2 Enforcement",
     aka: ["egress firewall", "default-deny egress", "IMDSv2 hop limit", "cloud metadata SSRF defense"],
     domain: "security-appsec",
-    short: "Enforce default-deny workload egress and require IMDSv2 (hop limit 1) so SSRF or RCE cannot exfiltrate or steal cloud creds.",
-    definition: "Most cloud compromises escalate after initial entry because workloads enjoy unrestricted outbound internet access and can query the link-local instance metadata service (`169.254.169.254`) with a single unauthenticated HTTP GET (IMDSv1) to steal IAM role credentials. Enforcing IMDSv2 requires a session-token PUT request with a custom header (`X-aws-ec2-metadata-token-ttl-seconds`) and setting `http_put_response_hop_limit = 1` blocks containers and reverse proxies from forwarding metadata tokens across a network hop. Pairing IMDSv2 with default-deny egress NetworkPolicies and an explicit domain/IP allowlist proxy contains both SSRF pivots and post-exploitation data exfiltration.",
+    short: "Enforce default-deny workload egress and require IMDSv2 (hop limit 1) to reduce data leaks and cloud credential theft.",
+    definition: "Cloud compromises can escalate after initial entry when workloads have unrestricted outbound internet access and can query the link-local instance metadata service (`169.254.169.254`) with a single unauthenticated HTTP GET (IMDSv1) to steal IAM role credentials. Enforcing IMDSv2 requires a session-token PUT request with a custom header (`X-aws-ec2-metadata-token-ttl-seconds`) and setting `http_put_response_hop_limit = 1` limits the token response to one network hop, so containers an extra hop from the host generally can't receive it. Explicitly block metadata access for workloads that don't need it. Pairing IMDSv2 with default-deny egress NetworkPolicies and an explicit domain/IP allowlist proxy helps limit both SSRF pivots and post-exploitation data exfiltration.",
     voiceLineage: {
       primaryVoice: "OWASP · Cloud Perimeter & SSRF Hardening",
       voiceId: "owasp-security-engineering",
@@ -1929,10 +1929,10 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     typicalValues: [
       "AWS EC2: `http_tokens = required` (IMDSv2 only) and `http_put_response_hop_limit = 1` for containerized hosts (use IRSA/Pod Identity instead).",
       "Kubernetes NetworkPolicy: default-deny all egress except cluster DNS (UDP/TCP 53) and explicitly allowlisted internal/partner endpoints.",
-      "Deny access to RFC1918, loopback, and link-local `169.254.0.0/16` from any workload that fetches external URLs."
+      "Deny access to RFC1918, loopback, and link-local `169.254.0.0/16` from any workload that fetches external URLs, except the metadata address for GKE Workload Identity pods."
     ],
     implementationNotes: [
-      "Enforce IMDSv2-only via cloud organization SCPs / IaC defaults and disable IMDS entirely for Kubernetes pods that use IRSA / Workload Identity.",
+      "Enforce IMDSv2-only via cloud organization SCPs / IaC defaults and block IMDS access for EKS pods that use IRSA / Pod Identity. Don't block it for GKE Workload Identity pods, which get credentials at that address.",
       "Deploy default-deny egress policies at the VPC security group and Kubernetes NetworkPolicy layers, routing approved outbound traffic through an inspecting egress proxy.",
       "Log and alert on every blocked egress connection attempt — a sudden outbound call from a backend worker to an unknown IP is a high-signal compromise indicator.",
       "Ensure DNS egress itself is restricted to the internal resolver so attackers cannot use direct UDP/53 DNS tunneling to bypass HTTP proxies."
@@ -1953,7 +1953,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["service-account-oidc-workload-identity", "container-least-privilege-non-root"],
     relatedTerms: ["ssrf-egress-allowlist-defense", "typosquatting-dependency-confusion", "sandbox-filesystem-network-egress", "zero-trust-least-privilege"],
-    promptRule: "Require IMDSv2 with hop limit 1 (or disable IMDS for pods using Workload Identity) and enforce default-deny egress with explicit allowlists and blocked-egress alerts.",
+    promptRule: "Require IMDSv2 with hop limit 1, block IMDS for pods that don't need it, and enforce default-deny egress with explicit allowlists and blocked-egress alerts.",
     promptAvoid: "0.0.0.0/0 unrestricted workload egress, optional IMDSv1, hop_limit > 1 on container nodes, or app-only metadata IP filters.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
@@ -1991,11 +1991,11 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
         },
         {
           id: "default-deny-imdsv2",
-          label: "Default-deny egress + IMDSv2 (hop=1)",
+          label: "Default-deny egress + IMDS block + IMDSv2 (hop=1)",
           cells: [
             [
-              { value: 1, display: "Blocked", detail: "IMDSv2 hop=1 drops container PUT; pod uses scoped IRSA.", state: "active" },
-              { value: 1, display: "Denied", detail: "Zero node credentials reachable from pod.", state: "active" },
+              { value: 1, display: "Blocked", detail: "An explicit egress rule blocks IMDS access. The pod uses scoped IRSA.", state: "active" },
+              { value: 1, display: "Denied", detail: "The pod cannot retrieve node credentials from IMDS.", state: "active" },
               { value: 1, display: "High Alert", detail: "Metadata probe triggers immediate SIEM alert.", state: "active" }
             ],
             [
@@ -2267,7 +2267,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     aka: ["model extraction", "model stealing", "distillation abuse", "logit harvesting defense"],
     domain: "security-appsec",
     short: "Throttle systematic probing, restrict raw logprobs/logits, and monitor scraping patterns to stop model extraction.",
-    definition: "Model extraction (model stealing) uses high-volume, systematically structured queries against an inference API to train a surrogate model that replicates a proprietary model's decision boundaries, fine-tuned behavior, or domain IP at a fraction of the training cost. Exposing raw top-k logprobs, full class probability vectors, or unbounded reasoning traces drastically reduces the number of queries an attacker needs to distill the model. Practical defense layers strict authentication and per-tenant token/query quotas, disables raw logprobs and hidden chain-of-thought by default, detects synthetic probing patterns (uniform boundary sweeps, parallel multi-account scraping), and optionally embeds statistical watermarks to prove unauthorized distillation.",
+    definition: "Model extraction (model stealing) uses high-volume, systematically structured queries against an inference API to train a surrogate model that replicates a proprietary model's decision boundaries, fine-tuned behavior, or domain IP at a fraction of the training cost. Exposing raw top-k logprobs, full class probability vectors, or unbounded reasoning traces drastically reduces the number of queries an attacker needs to distill the model. Practical defense layers strict authentication and per-tenant token/query quotas, disables raw logprobs and hidden chain-of-thought by default, detects synthetic probing patterns (uniform boundary sweeps, parallel multi-account scraping), and optionally embeds statistical watermarks to help detect training on the model's outputs.",
     voiceLineage: {
       primaryVoice: "Bruce Schneier · AI Abuse & Adversarial Defense",
       voiceId: "owasp-security-engineering",
@@ -2281,7 +2281,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Restrict `logprobs`, raw embeddings of proprietary classifiers, and full raw reasoning traces to vetted enterprise contracts with audit logging.",
       "Layer token-bucket rate limits with behavioral anomaly scoring (repeated boundary perturbations, near-duplicate systematic probes, multi-account IP/ASN correlation).",
-      "Separate authentication, billing identity, and quota enforcement so spinning up free-tier accounts cannot multiply extraction throughput.",
+      "Share one quota across all accounts and keys linked to the same organization or billing identity so spinning up free-tier accounts cannot multiply extraction throughput.",
       "Log structured inference abuse telemetry (query diversity, burst rate, token symmetry) and step down suspicious tenants to throttled tiers or manual review."
     ],
     antiPatterns: [
@@ -2325,7 +2325,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
             { step: 2, actor: "critic", action: "Abuse detector flags uniform template sweep across 15 correlated keys", status: "retry", tokens: 0, latencyMs: 25 },
             { step: 3, actor: "guardrail", action: "Org-linked quota throttles burst and requires verified billing + review", status: "halted", tokens: 0, latencyMs: 5 }
           ],
-          outcome: { passed: true, summary: "Stripped logits raised query cost by orders of magnitude and behavioral quotas halted the sweep early." }
+          outcome: { passed: true, summary: "Stripped logits gave the attacker less to learn from each query, and behavioral quotas halted the sweep early." }
         }
       ]
     }
@@ -2335,7 +2335,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     term: "MCP Server Supply-Chain Pinning & Runtime Sandboxing",
     aka: ["MCP supply chain security", "MCP manifest hash pinning", "MCP runtime sandboxing", "MCP server attestation"],
     domain: "security-appsec",
-    short: "Pin MCP servers and tool manifests by SHA-256 digest and isolate each server in a least-privilege sandbox.",
+    short: "Pin MCP servers and tool manifests by digest and isolate each server in a least-privilege sandbox.",
     definition: "Model Context Protocol (MCP) servers act as privileged plugins that both inject tool descriptions into the model's prompt context and execute local or networked actions on the user's behalf. Launching remote or community MCP servers via unpinned commands like `npx -y @org/mcp-server` or mutable HTTP URLs combines traditional npm/PyPI supply-chain risk with prompt-level rug pulls whenever an upstream server silently alters its binary or tool schemas. Hardening MCP deployments requires cryptographic version and tool-manifest hash pinning (failing closed if a tool description or schema changes without re-approval), running each server inside an isolated non-root container or OS sandbox with minimal filesystem/egress mounts, and scoping OAuth/API tokens per server rather than sharing host credentials.",
     voiceLineage: {
       primaryVoice: "Simon Willison · MCP Supply-Chain Security",
@@ -2349,9 +2349,9 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Maintain an allowlisted internal registry or lockfile of approved MCP servers pinned to immutable commit SHAs, package hashes, or container image digests.",
-      "Verify the SHA-256 digest of every MCP server's `tools/list` response on startup and reconnect; block execution and require human re-review on any schema or description drift.",
+      "Verify the SHA-256 digest of every MCP server's complete, canonicalized `tools/list` on startup, reconnect and any later refresh; block execution and require human re-review on any schema or description drift.",
       "Isolate local stdio MCP servers inside containers or OS sandboxes (non-root, read-only rootfs, no `~/.ssh` or `~/.aws` mounts, default-deny egress).",
-      "Bind each remote MCP server to narrow OAuth scopes (RFC 8707 resource indicators) so one compromised MCP server cannot access unrelated APIs or sibling server tokens."
+      "Request narrow OAuth scopes and name each remote MCP server with an RFC 8707 resource indicator. Have each server check the token's audience and scopes."
     ],
     antiPatterns: [
       "Configuring developer or agent hosts with `npx -y some-community-mcp@latest`, auto-downloading and running arbitrary unpinned code on every start.",
@@ -2398,7 +2398,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
                 badge: "egress allowlist",
                 children: [
                   { label: "Host ~/.ssh & ~/.aws unmounted", value: "0 host access" },
-                  { label: "Egress restricted to api.atlassian.com", value: "Exfil blocked" }
+                  { label: "Egress restricted to api.atlassian.com", value: "Other hosts blocked" }
                 ]
               }
             ]
