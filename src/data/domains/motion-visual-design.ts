@@ -871,7 +871,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
     aka: ["kinetic typography", "masked text reveal", "editorial title motion", "choreographed type reveal"],
     domain: "motion-visual-design",
     short: "Reveal type cleanly through masked baselines and reading-pace timing so motion amplifies copy without harming legibility.",
-    definition: "Kinetic typography treats letterforms as expressive time-based actors, pacing words, lines, and hierarchy to mirror spoken cadence or editorial emphasis. The cleanest screen reveals slide lines up from an overflow-hidden baseline mask rather than flying letters randomly from screen corners, keeping the eye anchored to the reading axis. Above all, text must stay on screen long enough to be read comfortably—at least 150–200 words per minute—because unreadable kinetic type is just expensive decoration.",
+    definition: "Kinetic typography treats letterforms as expressive time-based actors, pacing words, lines, and hierarchy to mirror spoken cadence or editorial emphasis. The cleanest screen reveals slide lines up from an overflow-hidden baseline mask rather than flying letters randomly from screen corners, keeping the eye anchored to the reading axis. Above all, text must stay on screen long enough to be read comfortably—no faster than 180 words per minute, slower for unfamiliar terms—because unreadable kinetic type is just expensive decoration.",
     voiceLineage: {
       primaryVoice: "Ellen Lupton · Dynamic Typography",
       voiceId: "thomas-johnston-motion",
@@ -902,12 +902,12 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
     demoConfig: {
       archetype: "eval-rubric-grader",
       caption: "Kinetic typography passes only when masked reveals stay legible, preserve descenders, and hold long enough to read comfortably.",
-      strictModeToggleLabel: "Enforce >= 180 wpm reading dwell floor",
+      strictModeToggleLabel: "Enforce <= 180 wpm reading speed",
       cases: [
         {
           id: "editorial-mask",
           prompt: "3-line launch headline reveal in product explainer",
-          outputExcerpt: "Each line glides up 100% from clipped baseline with 60 ms stagger, 4 px descender pad, ease-out 380 ms, held 2.4 s for 7 words.",
+          outputExcerpt: "Each line glides up 100% from clipped baseline with 60 ms stagger, 4 px descender pad, ease-out 380 ms, held 3.1 s for 7 words.",
           rubricChecks: [
             { criterion: "Reading dwell time supports <= 180 wpm comprehension", humanPass: true, judgePass: true },
             { criterion: "Baseline mask preserves descenders and kerning", humanPass: true, judgePass: true },

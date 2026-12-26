@@ -461,17 +461,17 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     term: "Data-Centric AI (Label Quality vs. Model Tweaks)",
     aka: ["data-centric ai", "label consistency first", "fix the data not the model", "data iteration loop"],
     domain: "machine-learning-deep-learning",
-    short: "Hold the model roughly fixed and improve the data, because inconsistent labels set an error floor no tuning can beat.",
-    definition: "Data-centric AI keeps the model architecture roughly fixed and iterates on the dataset instead: making labels consistent, tightening labeling instructions and adding examples for the slices that error analysis shows are failing. When two annotators label the same case differently, that disagreement becomes an error floor that a bigger model or a better learning rate cannot get under. The loop is error analysis, a targeted data fix, retraining the same configuration, and re-measuring on a frozen test set.",
+    short: "Hold the model roughly fixed and improve the data, because label disagreements can flag correctable mistakes.",
+    definition: "Data-centric AI keeps the model architecture roughly fixed and iterates on the dataset instead: making labels consistent, tightening labeling instructions and adding examples for the slices that error analysis shows are failing. When two annotators label the same case differently, check for mistakes or unclear instructions before treating the case as inherently ambiguous. The loop is error analysis, a targeted data fix, retraining the same configuration, and re-measuring on a frozen validation set.",
     voiceLineage: {
       primaryVoice: "Andrew Ng · Data-Centric AI",
       voiceId: "andrew-ng",
       traditionNote: "Comes from applied deep learning practice where well-tuned off-the-shelf models had largely converged, so the remaining gains came from making labels consistent and data coverage deliberate rather than from new architectures."
     },
     typicalValues: [
-      "Double-label 100–200 random items before training; Cohen's κ below about 0.6 on a class means its labeling definition is ambiguous",
+      "Double-label 100–200 random items before training; Cohen's κ below about 0.6 on a class is a reason to review its labeling definition",
       "Review the top 2–5% of training items ranked by model-label disagreement or per-example loss first",
-      "Keep the test set frozen while relabeling training data, so gains cannot come from moving the yardstick"
+      "Keep validation data fixed while relabeling training data. Save a separate test set for final evaluation"
     ],
     implementationNotes: [
       "Double-label a random sample and compute agreement per class to find the label definitions annotators read differently.",
@@ -500,14 +500,14 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     promptAvoid: "model sweeps on top of ambiguous, unaudited labels.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Validation error vs labeled examples. Doubling capacity on noisy labels moves error at 50k only from 0.307 to 0.288; relabeling to a 0.03 noise floor with the same model drops it to 0.237. Compare the presets.",
+      caption: "Validation error vs labeled examples. Doubling capacity on noisy labels moves error at 50k only from 0.307 to 0.288; lowering the simulated noise floor to 0.03 with the same model drops it to 0.237. Compare the presets.",
       xLabel: "Labeled training examples (thousands)",
       yLabel: "Error rate",
       xRange: [1, 50],
       yRange: [0, 1],
       formulaId: "learning-curve",
       sliders: [
-        { id: "noise", label: "Label-noise floor (inconsistent labels)", min: 0, max: 0.2, step: 0.01, defaultValue: 0.1 },
+        { id: "noise", label: "Assumed error floor from label noise", min: 0, max: 0.2, step: 0.01, defaultValue: 0.1 },
         { id: "capacity", label: "Model capacity (relative size)", min: 0.5, max: 3, step: 0.25, defaultValue: 1 }
       ],
       presets: [
@@ -929,14 +929,14 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     aka: ["vanishing gradient problem", "exploding gradients", "gradient flow", "saturating activations"],
     domain: "machine-learning-deep-learning",
     short: "Backpropagated gradients shrink or blow up across many layers; residual paths and careful init keep them usable.",
-    definition: "Backpropagation multiplies local derivatives layer by layer, so if each factor is below 1 the gradient reaching early layers shrinks geometrically and they stop learning, and if each is above 1 it grows until updates blow up. Saturating activations such as the logistic sigmoid make this worse because their derivative is at most 0.25 and near zero once a unit saturates. Residual connections give the gradient an identity path around each block, and variance-preserving initialization, normalization and gradient clipping keep the per-layer factor near 1.",
+    definition: "Backpropagation multiplies layer Jacobians that depend on both weights and activation derivatives. Repeated contraction can leave early layers with tiny gradients, while repeated amplification can make updates blow up. Saturating activations such as the logistic sigmoid make this worse because their derivative is at most 0.25 and near zero once a unit saturates. Residual connections give the gradient an identity path around each block, variance-preserving initialization and normalization help stabilize gradient flow, and clipping limits large gradient norms.",
     voiceLineage: {
       primaryVoice: "Andrew Ng · Deep Learning",
       voiceId: "andrew-ng",
       traditionNote: "Comes from the analysis of why deep and recurrent networks were hard to train, which led to non-saturating activations, variance-preserving initialization and identity shortcut connections."
     },
     typicalValues: [
-      "The logistic sigmoid's derivative peaks at 0.25, so ten stacked sigmoid layers scale the gradient by at most 0.25^10, about 1e-6",
+      "The logistic sigmoid's derivative peaks at 0.25, so ten sigmoid derivatives multiply to at most 0.25^10, about 1e-6, before accounting for weights",
       "He (Kaiming) initialization with variance 2 / fan_in for ReLU layers; Xavier (Glorot) with 2 / (fan_in + fan_out) for tanh",
       "Clip the global gradient norm at about 1.0 for transformers and RNNs"
     ],
@@ -945,7 +945,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "Use ReLU-family or GELU activations in hidden layers and keep sigmoid for output probabilities or gates.",
       "Add residual connections (`x + block(x)`) with pre-normalization in deep stacks.",
       "Initialize with the scheme that matches the activation, and scale residual branch outputs down in very deep models.",
-      "Treat NaN loss as a gradient explosion: lower the learning rate, clip norms and check for log of zero."
+      "For NaN loss, check for invalid operations and exploding gradients. If gradients explode, lower the learning rate and clip norms."
     ],
     antiPatterns: [
       "Stacking sigmoid hidden layers and concluding that deeper networks do not help.",
@@ -967,7 +967,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     promptAvoid: "deep stacks of saturating activations with no skip paths or clipping.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Sigmoid output vs pre-activation: the steepest slope is 0.25, so stacked layers shrink gradients, and past z ≈ 2.2 the unit is saturated. The tanh-shaped preset reaches slope 1; the bad-bias preset saturates units at z = 0.",
+      caption: "Sigmoid output vs pre-activation: the steepest slope is 0.25, so the activation alone shrinks gradients. At z ≈ 2.2 the output reaches 90% of its maximum. The tanh-shaped preset reaches slope 1; the bad-bias preset saturates units at z = 0.",
       xLabel: "Pre-activation z",
       yLabel: "Activation output",
       xRange: [-8, 8],
@@ -1240,7 +1240,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     aka: ["gradient boosting", "XGBoost", "LightGBM", "CatBoost", "boosted trees"],
     domain: "machine-learning-deep-learning",
     short: "An additive ensemble of shallow trees, each fit to the previous ensemble's errors; the default strong model for tabular data.",
-    definition: "Gradient boosting builds an ensemble one shallow tree at a time, fitting each new tree to the gradient of the loss with respect to the current predictions and adding it with a small learning rate. Predictions are a base score plus the sum of every tree's leaf value, computed in the model's raw margin space (log-odds for binary classification), and only then passed through the link function. On structured, tabular data with mixed feature types and missing values, tuned GBDTs remain the strong baseline that deep models must beat.",
+    definition: "Classical gradient boosting builds an ensemble one shallow tree at a time, fitting each new tree to the negative gradient of the loss with respect to the current predictions and adding it with a small learning rate. Second-order methods also use loss curvature. Predictions are a base score plus the sum of every tree's leaf value, computed in the model's raw margin space (log-odds for binary classification), and only then passed through the inverse link function. On structured, tabular data with mixed feature types and missing values, tuned GBDTs remain the strong baseline that deep models must beat.",
     voiceLineage: {
       primaryVoice: "Andrew Ng · Practical ML",
       voiceId: "andrew-ng",
@@ -1308,13 +1308,13 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
               { label: "Trees 301–500", value: "+0.25", badge: "fine corrections" }
             ]
           },
-          reconciliationNote: "-1.39 + 1.32 + 0.67 + 0.25 = 0.85 log-odds, and the sigmoid of 0.85 is 0.70; every addition happens in margin space before the link function."
+          reconciliationNote: "-1.39 + 1.32 + 0.67 + 0.25 = 0.85 log-odds, and the sigmoid of 0.85 is 0.70; every addition happens in margin space before the inverse link function."
         },
         {
           id: "mixed-space",
           label: "Probability base + margins (wrong)",
           root: {
-            label: "Reported P(churn) for customer 1042",
+            label: "Correct P(churn) for customer 1042; the parts below sum to 2.44",
             value: "0.70",
             children: [
               { label: "Base rate as a probability", value: "0.20", badge: "wrong space" },
@@ -2446,22 +2446,22 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     term: "SMOTE & Oversampling Calibration Distortion",
     aka: ["smote probability distortion", "oversampling miscalibration", "resampling bias", "synthetic minority oversampling"],
     domain: "machine-learning-deep-learning",
-    short: "Oversampling to 50/50 inflates predicted probabilities; use class weights or tuned thresholds.",
-    definition: "SMOTE and random oversampling change the class prior the model learns, so a fraud model trained on a 50/50 sample predicts probabilities far above the real 1–2% base rate. Ranking quality often does not improve, and on gradient-boosted trees synthetic interpolated rows can hurt it. Prefer the true distribution with class weights or a tuned decision threshold, and if resampling is kept, correct the prior or recalibrate on untouched data.",
+    short: "Oversampling and class weights can inflate minority probabilities. Tune thresholds on representative data.",
+    definition: "SMOTE and random oversampling change the class prior the model learns, so a fraud model trained on a 50/50 sample can predict probabilities far above the real 1–2% base rate. Ranking quality often does not improve, and on gradient-boosted trees synthetic interpolated rows can hurt it. Prefer a tuned decision threshold on the true distribution. After resampling or class weighting, check calibration on untouched representative data and recalibrate as needed.",
     voiceLineage: {
       primaryVoice: "Andrew Ng · Feature Engineering Traps",
       voiceId: "andrew-ng",
       traditionNote: "An ML diagnostics habit: fix the decision rule and the data distribution before manufacturing synthetic examples."
     },
     typicalValues: [
-      "Prior correction: odds × (π_true / (1 − π_true)) ÷ (π_sample / (1 − π_sample))",
-      "Compare PR-AUC and Brier score against a class-weighted baseline before keeping any resampler",
+      "Prior correction when P(X given Y) is unchanged: odds × (π_true / (1 − π_true)) ÷ (π_sample / (1 − π_sample))",
+      "Compare PR-AUC and Brier score against an unweighted true-prior baseline before keeping any resampler",
       "Resample only inside the training fold; validation and calibration splits keep the real prior"
     ],
     implementationNotes: [
-      "Start with scale_pos_weight or class_weight and tune the threshold on validation data.",
+      "Start with an unweighted model and tune the threshold on validation data; check calibration if you add class weights.",
       "If oversampling stays, put it inside an imblearn Pipeline so it runs per training fold only.",
-      "Apply prior correction or Platt/isotonic calibration on an untouched split before using probabilities.",
+      "After SMOTE, fit Platt or isotonic calibration on an untouched representative split and verify it on a separate holdout.",
       "Plot predicted-probability histograms against the true base rate after every resampling change."
     ],
     antiPatterns: [
@@ -2479,11 +2479,11 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["class-imbalance-pr-auc", "calibration-curve"],
     relatedTerms: ["confusion-matrix-cost-sensitive", "brier-score-log-loss-ece", "precision-recall-threshold"],
-    promptRule: "Prefer class weights or threshold tuning on the true prior; if resampling, do it in-fold and recalibrate probabilities.",
+    promptRule: "Prefer threshold tuning on the true prior. Resample in-fold only and check calibration on untouched data after resampling or weighting.",
     promptAvoid: "SMOTE before the split or using resampled-model probabilities as real rates.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "Holdout score histogram from a class-weighted model vs. the same model trained on SMOTE-balanced data. The default 2-bin inflation moves mean predicted risk well past the alert line.",
+      caption: "Illustrative holdout scores (about 14% positives) from a model trained on the true class prior vs. the same model trained on SMOTE-balanced data. The default 2-bin inflation moves mean predicted risk well past the alert line.",
       metricLabel: "Predicted fraud probability on the real-prior holdout",
       baselineBins: [620, 180, 80, 45, 28, 18, 12, 8, 5, 4],
       binLabels: ["0–10%", "10–20%", "20–30%", "30–40%", "40–50%", "50–60%", "60–70%", "70–80%", "80–90%", "90–100%"],
@@ -2491,7 +2491,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
         { id: "meanShift", label: "Score inflation from oversampling", min: 0, max: 4, step: 0.5, defaultValue: 2, unit: "bins" },
         { id: "spread", label: "Score spread", min: 0.6, max: 1.6, step: 0.1, defaultValue: 1.2 }
       ],
-      toggles: [{ id: "showReference", label: "Show class-weighted reference", defaultChecked: true }],
+      toggles: [{ id: "showReference", label: "Show true-prior reference", defaultChecked: true }],
       statLabel: "Mean Shift %",
       alertThreshold: 25
     }
@@ -3461,7 +3461,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     aka: ["conformal prediction sets", "prediction sets", "abstain and defer", "selective classification", "split conformal classification"],
     domain: "machine-learning-deep-learning",
     short: "Output a set of plausible labels with guaranteed coverage, and route big sets to a human.",
-    definition: "Split conformal prediction computes a nonconformity score, such as one minus the probability of the true class, on a held-out calibration set and takes its ⌈(n+1)(1−α)⌉-th smallest value as a cutoff. At prediction time every label scoring below the cutoff joins the set, which contains the true label with probability at least 1−α on average, whatever the underlying model. Large or empty sets signal uncertainty and can trigger deferral to a reviewer; the guarantee assumes calibration and test data are exchangeable, so it breaks under drift.",
+    definition: "Split conformal prediction computes a nonconformity score, such as one minus the probability of the true class, on a held-out calibration set of size n and takes the ⌈(n+1)(1−α)⌉-th smallest score as the cutoff. Use +∞ if that rank exceeds n. At prediction time every label scoring at or below the cutoff joins the set, which contains the true label with probability at least 1−α on average, whatever the underlying model. Large or empty sets signal uncertainty and can trigger deferral to a reviewer; the guarantee assumes calibration and test data are exchangeable, so it breaks under drift.",
     voiceLineage: {
       primaryVoice: "Chip Huyen · Evaluation & Calibration",
       voiceId: "huyen-husain-yan-liu",
@@ -3493,7 +3493,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["conformal-prediction-intervals", "calibration-curve", "human-in-the-loop-approval"],
     relatedTerms: ["covariate-vs-label-vs-concept-drift", "slice-based-error-evaluation", "deterministic-guardrails"],
-    promptRule: "Use split conformal prediction sets on a held-out calibration split to guarantee 1−α coverage and defer large sets to review.",
+    promptRule: "Use split conformal prediction sets on a held-out calibration split to guarantee 1−α marginal coverage and defer empty or large sets to review.",
     promptAvoid: "treating top-1 softmax probability as a coverage guarantee.",
     demoConfig: {
       archetype: "distribution-drift-lab",
@@ -4016,8 +4016,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     term: "Overfit-One-Batch Sanity Check",
     aka: ["overfit one batch", "single batch overfit test", "memorize a tiny batch", "training loop smoke test"],
     domain: "machine-learning-deep-learning",
-    short: "Before a long GPU run, prove the model can drive loss near zero on one tiny batch.",
-    definition: "A model with enough capacity should be able to memorize a handful of examples, so repeatedly training on a single small batch should push the loss close to zero within a few hundred steps. If it cannot, the problem is in the code, not the data or the scale: labels misaligned with inputs, a mask that hides every target, a detached graph, a frozen layer or a broken loss. The check costs minutes and catches bugs that would otherwise surface after hours of expensive training.",
+    short: "Before a long GPU run, check that the model can approach the minimum loss on one tiny batch.",
+    definition: "A model with enough capacity should be able to drive cross-entropy near zero on a tiny batch of distinct inputs with hard labels. Soft targets or conflicting labels on identical inputs can raise the minimum loss. If loss stalls, check the targets, model capacity, learning rate, masks, detached graphs, frozen layers and loss code. The check costs minutes and catches bugs that would otherwise surface after hours of expensive training.",
     voiceLineage: {
       primaryVoice: "Andrej Karpathy · Training Dynamics",
       voiceId: "andrej-karpathy",
@@ -4025,12 +4025,12 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "2–32 examples, augmentation and dropout off",
-      "Loss should approach zero (or the label-noise floor) within ~100–500 steps",
-      "Also confirm that shuffling labels prevents fast memorization of a larger set"
+      "Check whether loss approaches its achievable minimum within ~100–500 steps",
+      "Check label alignment separately. A model can memorize shuffled labels"
     ],
     implementationNotes: [
       "Fix one batch, disable augmentation and regularization, and train for a few hundred steps.",
-      "Assert final loss below a small threshold in a CI smoke test.",
+      "Set the CI loss threshold for the chosen batch and targets.",
       "If loss plateaus, inspect label alignment, masks, requires_grad flags and loss reduction.",
       "Visualize the exact tensors entering the loss for that batch."
     ],
@@ -4049,24 +4049,24 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["dead-neurons-initialization-scale", "baseline-heuristic-first"],
     relatedTerms: ["systematic-error-analysis", "vanishing-exploding-gradients", "bias-variance-tradeoff", "gradient-clipping-norm"],
-    promptRule: "Overfit one tiny batch to near-zero loss before any full training run; treat failure as a code bug.",
+    promptRule: "Overfit one tiny batch before any full training run. If loss stalls, check the data, capacity, optimizer and code.",
     promptAvoid: "launching long runs without a single-batch memorization check.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Loss on one fixed 16-example batch, starting near ln(10) ≈ 2.3. A working loop collapses it within ~150 steps; a masked-label bug leaves almost no learning signal and the curve barely moves.",
+      caption: "Loss on one fixed 16-example batch. In this example, a working loop starts near ln(10) ≈ 2.3 and nears zero by about step 150; a masked-label bug leaves a weak learning signal, with loss still above 1.0 at step 400.",
       xLabel: "Steps on the same batch",
       yLabel: "Training loss",
       xRange: [0, 400],
       yRange: [0, 2.5],
       formulaId: "sigmoid-response",
       sliders: [
-        { id: "steepness", label: "Learning signal (near 0 = bug)", min: -0.1, max: -0.002, step: 0.002, defaultValue: -0.05 },
+        { id: "steepness", label: "Learning signal (near 0 = weak)", min: -0.1, max: -0.002, step: 0.002, defaultValue: -0.05 },
         { id: "midpoint", label: "Step where loss halves", min: 40, max: 300, step: 10, defaultValue: 100 },
         { id: "ceiling", label: "Starting loss", min: 0.7, max: 2.4, step: 0.1, defaultValue: 2.3 }
       ],
       presets: [
         { label: "Healthy loop", values: { steepness: -0.05, midpoint: 100 } },
-        { label: "Labels masked out", values: { steepness: -0.002, midpoint: 300 } }
+        { label: "Most labels masked out, loss averaged over all 16", values: { steepness: -0.002, midpoint: 300 } }
       ],
       readouts: [
         { id: "atMid", label: "Loss at the halving step" },
@@ -4199,7 +4199,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     aka: ["label shift", "prior probability shift", "p(x) vs p(y|x) shift", "dataset shift types"],
     domain: "machine-learning-deep-learning",
     short: "Name which distribution moved, P(X), P(Y) or P(Y given X), before choosing a fix.",
-    definition: "Covariate shift means the input mix P(X) changed while the relationship P(Y given X) held, so the model is still right where it has data but may be weak in newly common regions. Label shift means the class balance P(Y) changed while P(X given Y) held, which recalibrating priors can often fix without retraining. Concept drift means P(Y given X) itself changed, so the same inputs now deserve different predictions and only fresh labels and retraining help; input monitors cannot see it.",
+    definition: "Covariate shift means the input mix P(X) changed while the relationship P(Y given X) held, so the model may be weak in newly common regions. Label shift means the class balance P(Y) changed while P(X given Y) held, which recalibrating priors can often fix without retraining. Concept drift means P(Y given X) itself changed, so the same inputs now deserve different predictions and input monitors alone can miss it. Label shift can also change P(Y given X), so check for it before retraining on fresh labels.",
     voiceLineage: {
       primaryVoice: "Chip Huyen · MLOps & Monitoring",
       voiceId: "huyen-husain-yan-liu",
@@ -4208,18 +4208,18 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Covariate shift: PSI/KS on inputs; remedy reweighting, targeted labels or retraining with recent data",
       "Label shift: watch predicted vs. observed class rates; remedy prior correction such as black-box shift estimation",
-      "Concept drift: only visible in labeled performance; remedy fresh labels and retraining"
+      "Concept drift: check labeled performance and rule out label shift; remedy retraining on fresh labels"
     ],
     implementationNotes: [
       "Monitor input distributions, prediction distributions and delayed labeled performance separately.",
       "When performance drops, check which monitors moved to classify the shift.",
       "For label shift, re-estimate class priors and adjust outputs before retraining.",
-      "Keep a labeled sample stream so concept drift is detectable at all."
+      "Keep a labeled sample stream to check directly for changes in P(Y given X)."
     ],
     antiPatterns: [
       "Retraining on a schedule without checking what shifted.",
       "Declaring the model healthy because input PSI is green while P(Y given X) changed.",
-      "Treating a seasonal change in class balance as concept drift and retraining from scratch.",
+      "Retraining from scratch for a seasonal change in class balance without checking for label shift.",
       "Monitoring only inputs when labels arrive weekly."
     ],
     triggerPhrases: [
@@ -4231,7 +4231,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["concept-drift", "psi-ks-jensen-shannon-drift", "delayed-ground-truth-monitoring"],
     relatedTerms: ["continual-learning-retrain-cadence", "calibration-curve", "distribution-anomaly-monitor", "structural-breaks-regime-shift"],
-    promptRule: "Classify drift as covariate, label or concept shift using input, prediction and labeled monitors, then apply the matching fix.",
+    promptRule: "Check for covariate shift, label shift and concept drift using input, prediction and labeled monitors, then apply the matching fix.",
     promptAvoid: "blind retraining or input-only monitors as proof of health.",
     demoConfig: {
       archetype: "distribution-drift-lab",

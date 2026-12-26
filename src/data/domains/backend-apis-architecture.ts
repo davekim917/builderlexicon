@@ -266,7 +266,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     aka: ["seek method", "opaque cursor", "after-cursor pagination", "stable sort cursor"],
     domain: "backend-apis-architecture",
     short: "Page with a WHERE on the last row's unique sort key, returned as an opaque cursor, instead of OFFSET.",
-    definition: "Keyset pagination fetches the next page with a predicate on the last row seen, such as WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 50, instead of skipping rows with OFFSET. The sort key must be unique, which usually means appending the primary key as a tiebreaker, and a composite index on the same columns lets every page start with an index seek. The API returns that position as an opaque, versioned cursor so clients cannot construct or depend on it. Pages stay stable when rows are inserted or deleted between requests and deep pages cost the same as the first, at the price of no random jumps to an arbitrary page number.",
+    definition: "Keyset pagination fetches the next page with a predicate on the last row seen, such as WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 50, instead of skipping rows with OFFSET. The sort key must be non-null and unique, which usually means appending the primary key as a tiebreaker, and a composite index on the same columns lets every page start with an index seek. The API returns that position as an opaque, versioned cursor that clients should pass back without relying on its format. Pages stay stable when rows are inserted or deleted between requests and deep pages cost the same as the first, at the price of no random jumps to an arbitrary page number.",
     voiceLineage: {
       primaryVoice: "Brandur Leach · API Pagination",
       voiceId: "leach-brooker",
@@ -275,7 +275,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Page sizes of 20–100 with a hard server-side maximum.",
       "OFFSET cost grows linearly: page 10,000 at 50 rows per page reads and discards 500,000 rows.",
-      "Cursor = base64url of a versioned payload of sort-key values, optionally HMAC-signed."
+      "Cursor = base64url of a versioned payload of sort-key values, with a verified HMAC if clients must not forge positions."
     ],
     implementationNotes: [
       "Add a composite index that matches the ORDER BY exactly, including direction and the id tiebreaker.",
@@ -1546,7 +1546,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     aka: ["saga pattern", "compensating transactions", "orchestrated saga", "choreographed saga", "process manager"],
     domain: "backend-apis-architecture",
     short: "Split a cross-service transaction into local steps with compensations, run by an orchestrator or by events.",
-    definition: "A saga replaces one distributed transaction with a sequence of local transactions, one per service, where each step has a compensating action that semantically undoes it if a later step fails. In choreography each service reacts to the previous service's event and emits its own, so no component owns the whole flow; in orchestration a single coordinator, often a durable workflow engine, tells each participant what to do and records progress. Sagas give up isolation: other requests can see intermediate states such as a reserved-but-unpaid order, so steps need pending statuses, semantic locks or commutative updates. Compensations must be idempotent and retryable, because a compensation that fails leaves the business in a state no single database can roll back.",
+    definition: "A saga replaces one distributed transaction with a sequence of local transactions, with compensating actions to undo earlier steps if the workflow fails before the pivot (the point of no return) commits. In choreography each service reacts to the previous service's event and emits its own, so no component owns the whole flow; in orchestration a single coordinator, often a durable workflow engine, tells each participant what to do and records progress. Sagas give up isolation: other requests can see intermediate states such as a reserved-but-unpaid order, so steps need pending statuses, semantic locks or commutative updates. Compensations must be idempotent and retryable, because a compensation that fails leaves the business in a state no single database can roll back.",
     voiceLineage: {
       primaryVoice: "Martin Fowler · Microservice Workflows",
       voiceId: "ousterhout-fowler",
@@ -1558,7 +1558,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "Saga state persisted per instance with a correlation id, current step and a status such as PENDING, COMPENSATING or DONE."
     ],
     implementationNotes: [
-      "Order steps so the hardest action to undo (charging a card, shipping goods) runs last, after every reversible reservation has succeeded.",
+      "Identify the pivot, the point of no return. Put reversible reservations before it and retry all remaining steps to completion once it succeeds.",
       "Give every step and compensation an idempotency key derived from the saga id and step name so retries are safe.",
       "Model intermediate states explicitly (PENDING_PAYMENT) and make readers and other writers respect them as semantic locks.",
       "Move to an orchestrator once more than a few services take part or support needs to see where each instance is stuck."
@@ -2080,8 +2080,8 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     term: "HTTP Caching, ETags & Conditional Requests",
     aka: ["ETag", "If-None-Match", "If-Match", "304 Not Modified", "Cache-Control"],
     domain: "backend-apis-architecture",
-    short: "Validators let clients revalidate cheaply with 304s and make writes conditional, so stale updates fail with 412.",
-    definition: "HTTP caching is controlled by Cache-Control, which says who may store a response and for how long, and by validators, an ETag or Last-Modified value that identifies one version of a representation. A client holding a stale copy sends If-None-Match with its ETag, and the server answers 304 Not Modified with no body when nothing changed, saving bandwidth and rendering. The same validator protects writes: a PUT or PATCH with If-Match succeeds only if the resource still has that ETag and otherwise gets 412 Precondition Failed, turning lost updates between concurrent editors into explicit conflicts. Responses that vary by user, language or encoding must say so with Vary or private, or shared caches will serve one user's data to another.",
+    short: "ETags let clients revalidate cheaply with 304s. Strong ETags also guard writes, so stale updates fail with 412.",
+    definition: "HTTP caching is controlled by Cache-Control, which says who may store a response and for how long, and by validators, an ETag or Last-Modified value that identifies one version of a representation. A client holding a stale copy sends If-None-Match with its ETag, and the server answers 304 Not Modified with no body when nothing changed, saving bandwidth and rendering. A PUT or PATCH can send the strong ETag it read in If-Match, so the write succeeds only if that version is still current and otherwise normally gets 412 Precondition Failed, turning lost updates between concurrent editors into explicit conflicts. Mark per-user responses private and use Vary for language or encoding, or shared caches may serve one user's data, or the wrong variant, to another.",
     voiceLineage: {
       primaryVoice: "Brandur Leach · HTTP Semantics",
       voiceId: "leach-brooker",
@@ -2093,10 +2093,10 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "304 responses commonly cut payload by over 90% for unchanged detail and list reads."
     ],
     implementationNotes: [
-      "Derive the ETag from a version column, or id plus updated_at, so checking it does not require rendering the full body.",
+      "Derive the ETag from a version column that changes on every edit, plus any language or encoding variant, so checking it does not require rendering the full body.",
       "Require If-Match on PUT, PATCH and DELETE for concurrently edited resources, and return 428 Precondition Required when it is missing.",
       "Mark authenticated responses private or no-store, and add Vary for every request header that changes the representation.",
-      "Return the new ETag on every successful write so the client can chain its next conditional request."
+      "Return the new strong ETag after an edit. For PUT, send no validators unless you saved the content unchanged."
     ],
     antiPatterns: [
       "Publicly cacheable authenticated responses with no private directive or Vary, leaking one user's data through a CDN.",
@@ -2114,12 +2114,12 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["optimistic-vs-pessimistic-locking", "api-versioning-backward-compatibility"],
     relatedTerms: ["client-cache-stale-while-revalidate", "cache-stampede-singleflight", "rest-graphql-rpc-tradeoffs", "keyset-cursor-pagination"],
-    promptRule: "Emit ETags from a version column, honor If-None-Match with 304, require If-Match on concurrent writes (412 on mismatch), and mark per-user responses private.",
+    promptRule: "Emit strong ETags from a version column, honor If-None-Match with 304, require If-Match on concurrent writes (412 on mismatch), and mark per-user responses private.",
     promptAvoid: "blind PUTs on shared resources, ETags computed by rendering the full body and publicly cached per-user responses.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
       caption: "One order document (40 KB) under four HTTP strategies. Switch between a polling client and two editors saving at once; illustrative numbers.",
-      rowLabels: ["No validators", "max-age=60, no validator", "ETag on reads only", "ETag + If-Match on writes"],
+      rowLabels: ["No validators", "max-age=60, no validator", "ETag on reads only", "Strong ETag + If-Match on writes"],
       colLabels: ["Requests reaching the app", "Response bytes", "Stale or lost results"],
       colorScale: "status",
       modes: [
@@ -3018,11 +3018,11 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scheduled-cron-distributed-locking",
-    term: "Distributed Cron & Exactly-One Scheduled Runs",
+    term: "Distributed Cron & One Claim per Scheduled Slot",
     aka: ["distributed cron", "scheduled job deduplication", "leader-elected scheduler", "job run ledger", "missed run catch-up"],
     domain: "backend-apis-architecture",
-    short: "Run each scheduled slot once across replicas by claiming a unique run row, and catch up slots missed in downtime.",
-    definition: "Putting a cron expression in every replica of a service runs the job once per replica, so three pods send three copies of the nightly invoice email. The usual fixes are a single leader that schedules, a lock such as a Postgres advisory lock taken before running, or a run ledger: a table with a unique constraint on job name and scheduled time, where each replica tries to insert the row for the current slot and only the one that succeeds runs the job. The ledger also records outcomes, which lets the scheduler detect slots missed while every replica was down and decide whether to catch up or skip them. Jobs should still be idempotent per slot, because a run that crashes halfway will be retried.",
+    short: "Claim each scheduled slot once across replicas with a unique run row, and catch up slots missed in downtime.",
+    definition: "Putting a cron expression in every replica of a service runs the job once per replica, so three pods send three copies of the nightly invoice email. A single leader centralizes scheduling, and a Postgres advisory lock prevents overlap, but neither remembers completed slots on its own. A run ledger unique on job name and scheduled time gives the replica that inserts the row the initial claim and records outcomes so the scheduler can catch up or skip missed slots. Make each slot's effects idempotent so retrying a partial run does not repeat them.",
     voiceLineage: {
       primaryVoice: "Brandur Leach · Scheduled Jobs",
       voiceId: "leach-brooker",
@@ -3034,7 +3034,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "Alert when a slot has no successful run within its expected duration plus a margin."
     ],
     implementationNotes: [
-      "INSERT INTO job_runs (job_name, scheduled_for) … ON CONFLICT DO NOTHING RETURNING id, and run only if a row comes back.",
+      "INSERT INTO job_runs (job_name, scheduled_for) … ON CONFLICT DO NOTHING RETURNING id, and start the first run only if a row comes back; retries claim the existing row.",
       "Use the slot time, not now(), as the job's logical date so retries and catch-ups process the right window.",
       "Record started_at, finished_at and status, and let a sweeper re-queue runs stuck in running past a timeout.",
       "Decide per job whether missed slots are caught up one by one, collapsed into one run, or skipped."
@@ -3055,11 +3055,11 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["advisory-locks-fencing-tokens", "dag-idempotent-logical-date"],
     relatedTerms: ["orchestration-dag-scheduling", "graceful-shutdown-connection-draining", "idempotency", "visibility-timeout-heartbeat-leases"],
-    promptRule: "Coordinate scheduled jobs through a run ledger unique on (job_name, scheduled_for), run only when the insert wins, use the slot as the logical date and alert on missed slots.",
+    promptRule: "Coordinate scheduled jobs through a run ledger unique on (job_name, scheduled_for), let the insert winner start the job, make retries idempotent per slot, use the slot as the logical date and alert on missed slots.",
     promptAvoid: "uncoordinated cron in every replica, TTL locks shorter than the job and windows computed from now().",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "A nightly send_invoices job on a service with three replicas. Only a run ledger gives exactly one run per slot and notices a slot that nobody ran.",
+      caption: "A nightly send_invoices job on a service with three replicas. A run ledger gives one replica the initial claim per slot and reveals slots that nobody claimed.",
       leftTable: {
         name: "replicas when the 02:00 UTC slot fires",
         columns: ["pod", "cron fires at"],
@@ -3101,7 +3101,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
         {
           id: "ledger",
           label: "Unique run row per slot",
-          sqlSnippet: "INSERT INTO job_runs (job_name, scheduled_for)\nVALUES ('send_invoices', '2026-03-02 02:00')\nON CONFLICT DO NOTHING\nRETURNING id; -- only one pod gets a row back",
+          sqlSnippet: "INSERT INTO job_runs (job_name, scheduled_for)\nVALUES ('send_invoices', '2026-03-02 02:00+00')\nON CONFLICT DO NOTHING\nRETURNING id; -- only one pod gets a row back",
           outputColumns: ["pod", "ran", "emails sent"],
           outputRows: [
             ["api-7f9", "yes", 1200],
@@ -3114,7 +3114,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
         {
           id: "catch-up",
           label: "All pods down 01:50–02:20, ledger catch-up",
-          sqlSnippet: "SELECT s.slot FROM generate_series('2026-03-01 02:00'::timestamptz, now(), interval '1 day') AS s(slot)\nLEFT JOIN job_runs r ON r.job_name = 'send_invoices' AND r.scheduled_for = s.slot\nWHERE r.id IS NULL;",
+          sqlSnippet: "SELECT s.slot FROM generate_series('2026-03-01 02:00+00'::timestamptz, now(), interval '1 day') AS s(slot)\nLEFT JOIN job_runs r ON r.job_name = 'send_invoices' AND r.scheduled_for = s.slot\nWHERE r.id IS NULL;",
           outputColumns: ["missed slot", "action"],
           outputRows: [["2026-03-02 02:00", "claimed and run at 02:21"]],
           status: "ok",
@@ -3359,7 +3359,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       traditionNote: "Reflects the Postgres-practitioner habit of reading EXPLAIN (ANALYZE, BUFFERS) output to see where I/O actually goes before reaching for caches or bigger hardware."
     },
     typicalValues: [
-      "Heap Fetches near 0 on a well-vacuumed table; thousands per query mean the visibility map is stale.",
+      "Judge Heap Fetches against rows scanned, recent writes and query time. Updates clear all-visible bits.",
       "INCLUDE payloads of one to three small columns; wide text belongs in the table.",
       "Index-only scans often cut buffer reads 5–50× on hot list endpoints."
     ],
@@ -3367,7 +3367,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "Use CREATE INDEX … (key columns) INCLUDE (payload columns) so payload affects neither sort order nor uniqueness.",
       "Check EXPLAIN (ANALYZE, BUFFERS) for Index Only Scan and its Heap Fetches count.",
       "Tune autovacuum on hot tables so the visibility map keeps up, or index-only scans quietly degrade.",
-      "Keep SELECT lists to covered columns; one uncovered column turns the plan back into an ordinary index scan."
+      "Keep SELECT lists to covered columns. One uncovered column rules out an index-only scan with that index."
     ],
     antiPatterns: [
       "SELECT * on the endpoint a covering index was built for.",
@@ -3385,7 +3385,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["composite-index-leftmost-prefix", "mvcc-bloat-autovacuum-tuning"],
     relatedTerms: ["keyset-cursor-pagination", "n-plus-one-query-problem", "result-cache-vs-disk-cache", "http-db-connection-pooling"],
-    promptRule: "Cover hot, narrow read paths with INCLUDE columns, select only covered columns, and keep vacuum current so Heap Fetches stay near zero.",
+    promptRule: "Cover hot, narrow read paths with INCLUDE columns, select only covered columns, and check recent writes and vacuum progress when Heap Fetches are costly.",
     promptAvoid: "SELECT * against covering indexes, wide INCLUDE payloads and index-only plans on tables whose vacuum lags.",
     demoConfig: {
       archetype: "sql-table-diff",
@@ -3425,7 +3425,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
           outputColumns: ["plan", "shared buffers read", "heap fetches"],
           outputRows: [["Index Only Scan using orders_tenant_created_incl", 470, 488]],
           status: "warn",
-          metricReadout: { label: "Execution time", value: "5.4 ms (heap fetches erase the gain)" },
+          metricReadout: { label: "Execution time", value: "5.4 ms (heap fetches erase most of the gain)" },
           highlightRows: [0]
         },
         {
@@ -4165,7 +4165,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Set a global body limit at the edge (proxy or gateway) and tighter per-route limits in the application.",
       "Stream multipart uploads to disk or object storage with a running byte counter that aborts with 413 past the limit.",
-      "Issue presigned upload URLs with content-length-range and content-type conditions, then verify the object after upload.",
+      "On S3, use a presigned POST policy with content-length-range and Content-Type conditions, then verify the uploaded object.",
       "Bound JSON nesting depth, array lengths and string sizes in the parser or schema validator."
     ],
     antiPatterns: [
@@ -4199,7 +4199,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       presets: [
         { id: "json-api", label: "JSON API, payloads under 1 MB", recommendedOptionId: "edge-limit", rationale: "A 1 MB cap at the gateway makes buffering safe, and full-body validation stays simple." },
         { id: "csv-import", label: "CSV import parsed row by row", recommendedOptionId: "stream", rationale: "Rows are validated as they stream in, with memory flat no matter how long the file is." },
-        { id: "video", label: "User video uploads up to 5 GB", recommendedOptionId: "presigned", rationale: "Bytes go straight to object storage; the API only issues the URL and checks the object afterwards." }
+        { id: "video", label: "User video uploads up to 5 GB", recommendedOptionId: "presigned", rationale: "Bytes go straight to object storage; the API issues the upload URL and any required form fields, then checks the object." }
       ]
     }
   },

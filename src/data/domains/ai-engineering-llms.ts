@@ -685,7 +685,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Write a labeling rubric with explicit criteria (correctness first, then concision, then tone) and audit inter-annotator agreement on a fixed slice.",
       "Build length-controlled comparisons or add a length penalty so the reward model cannot win by being longer.",
-      "Hold out preference pairs and report reward-model accuracy on them before running RL or DPO.",
+      "Hold out preference pairs. Report reward-model accuracy before RL or implicit reward accuracy after DPO.",
       "After alignment, re-run capability and refusal evals; alignment can trade away accuracy or over-refuse."
     ],
     antiPatterns: [
@@ -751,28 +751,28 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     aka: ["RLVR", "verifiable rewards", "outcome-based RL", "GRPO-style reasoning RL"],
     domain: "ai-engineering-llms",
     short: "Reinforce a model on tasks a program can check (tests pass, answer matches) instead of a learned reward model.",
-    definition: "RLVR samples several attempts per problem, scores each with a programmatic verifier such as unit tests, an exact-match math answer or a schema check, and updates the policy toward attempts that scored above the group average. Because the reward comes from a checker rather than a learned preference model, it is much harder to flatter, which is why it drives the long reasoning chains of modern reasoning models. Its weak points are the verifier itself and the task mix: a checker that can be gamed gets gamed, and tasks without a crisp check cannot be trained this way.",
+    definition: "RLVR trains a policy on rewards from a programmatic verifier such as unit tests, an exact-match math answer or a schema check. GRPO, one way to run RLVR, compares several attempts per problem against their group average. Because the reward comes from a checker rather than a learned preference model, it is much harder to flatter, which is why it drives the long reasoning chains of modern reasoning models. Its weak points are the verifier itself and the task mix: a checker that can be gamed gets gamed, and tasks without a crisp check cannot be trained this way.",
     voiceLineage: {
       primaryVoice: "Andrej Karpathy · Reasoning Models",
       voiceId: "andrej-karpathy",
       traditionNote: "Extends post-training from imitation and human preference toward practice against checkable outcomes, the same way people learn math by attempting problems and checking the answer key."
     },
     typicalValues: [
-      "Group sampling: commonly 8–16 rollouts per prompt, advantage = reward minus the group mean (GRPO also divides by the group standard deviation)",
+      "GRPO example with 8–16 rollouts per prompt: subtract the group mean from each reward, then divide by the group standard deviation",
       "Binary rewards (1 if all hidden tests pass, else 0) resist partial-credit gaming better than graded scores",
-      "Keep prompts the policy solves sometimes but not always; all-pass or all-fail groups carry no learning signal",
+      "For GRPO with binary rewards, keep prompts the policy solves sometimes but not always. Uniform groups give zero reward advantages",
       "Verifier must run in a sandbox with the test files read-only to the policy"
     ],
     implementationNotes: [
       "Hide the test cases the reward uses; give the model only the task statement and optional public examples.",
       "Diff every rollout against protected paths (tests, configs, the grader) and void the reward on any change.",
-      "Filter the prompt pool by current pass rate each epoch so most groups contain both successes and failures.",
+      "For GRPO, filter prompts by current pass rate each epoch so most groups contain both successes and failures.",
       "Spot-check high-reward trajectories by hand each run to catch new reward hacks early."
     ],
     antiPatterns: [
       "Letting the policy write to the test directory, then celebrating a pass rate that comes from edited assertions.",
       "Using a lenient verifier (substring match, any-number-present) that rewards formatting tricks.",
-      "Training only on problems that are always solved or never solved, so advantages are zero.",
+      "Running GRPO with binary rewards on only all-pass or all-fail groups, so advantages are zero.",
       "Applying RLVR to open-ended writing tasks with a pseudo-verifier that cannot actually judge quality."
     ],
     triggerPhrases: [
@@ -789,7 +789,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     promptAvoid: "learned or lenient rewards on checkable tasks and writable test files.",
     demoConfig: {
       archetype: "agent-loop-tracer",
-      caption: "Step through RL rollouts. A clean rollout earns reward 1 from hidden tests; a hacked rollout also passes, until a guardrail spots the edited test file and voids it. An essay task has no verifier and drops out of the batch.",
+      caption: "Step through GRPO rollouts. A clean rollout earns reward 1 from hidden tests; a hacked rollout also passes, until a guardrail spots the edited test file and voids it. An essay task has no verifier and drops out of the batch.",
       budgetMaxSteps: 7,
       scenarios: [
         {
@@ -1195,8 +1195,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     term: "Constrained Decoding & Structured Outputs",
     aka: ["schema-constrained output", "constrained decoding", "JSON schema mode", "grammar-constrained generation", "json-schema-decoding"],
     domain: "ai-engineering-llms",
-    short: "Force generation to follow a JSON Schema or grammar so every response parses; validate the values separately.",
-    definition: "Constrained decoding masks out any token that would break a target grammar, usually compiled from a JSON Schema, so the model can only produce syntactically valid output with the required fields, types and enum values. It removes parse failures and missing keys, but it guarantees shape, not truth: a schema-valid object can still carry a wrong total or a guessed category. Pair it with typed validation and business-rule checks, and design schemas with an explicit escape value so the model is never forced to invent one.",
+    short: "Constrain output to a supported schema or grammar. Check for refusals and truncation before parsing, then validate values.",
+    definition: "Constrained decoding masks out any token that would break a target grammar, usually compiled from a supported JSON Schema. A complete response that isn't a refusal follows the schema's required fields, types and enum values. A schema-valid object can still carry a wrong total or a guessed category. Pair it with typed validation and business-rule checks, and design schemas with an explicit escape value so the model is never forced to invent one.",
     voiceLineage: {
       primaryVoice: "Jason Liu · Structured Extraction",
       voiceId: "huyen-husain-yan-liu",
@@ -1229,7 +1229,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["tool-calling-schema", "data-contract"],
     relatedTerms: ["schema-evolution-compatibility", "breaking-vs-non-breaking-change", "deterministic-guardrails", "eval-harness"],
-    promptRule: "Generate against a versioned JSON Schema with constrained decoding, include an unknown or null escape for every closed field, and validate values with business rules after parsing.",
+    promptRule: "Use constrained decoding with a supported, versioned JSON Schema and an unknown or null option for every closed field. Check for refusals and incomplete output before parsing, then apply business rules.",
     promptAvoid: "prompt-only JSON parsed with regex and closed enums with no escape value.",
     demoConfig: {
       archetype: "schema-contract-validator",
@@ -1250,12 +1250,12 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
           diffSummary: "Grammar compiled from the JSON Schema; every token is checked against it.",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "Every response parses with correct keys, types and enum members; value checks still run after parsing."
+          downstreamImpact: "Complete, non-refusal outputs match the supported schema. Value checks still run after parsing."
         },
         {
           id: "json-mode",
           label: "JSON mode without a schema",
-          diffSummary: "Output is valid JSON but keys and types are only suggested by the prompt.",
+          diffSummary: "Completed JSON output parses, but keys and types are only suggested by the prompt.",
           severity: "breaking",
           failingChecks: ["required field currency missing", "total emitted as string `1,240.00`", "unexpected key invoiceNumber"],
           downstreamImpact: "Loader rejects rows or, worse, casts the string total to null and books a zero-value invoice."
@@ -1271,7 +1271,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
         {
           id: "valid-but-wrong",
           label: "Schema-valid, value wrong",
-          diffSummary: "total = 1,150.00 equals subtotal; the 90.00 tax line was skipped.",
+          diffSummary: "total = 1,150.00 repeats subtotal; tax = 90.00 was extracted but not added.",
           severity: "warning",
           failingChecks: ["business rule total = subtotal + tax"],
           downstreamImpact: "Passes the schema; only the cross-field rule catches the under-booked invoice."
@@ -1672,7 +1672,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     aka: ["speculative sampling", "draft model decoding", "draft-and-verify decoding", "assisted generation"],
     domain: "ai-engineering-llms",
     short: "A small draft model proposes several tokens; the large model verifies them in one pass, keeping identical output quality.",
-    definition: "Speculative decoding has a cheap draft model propose a few tokens ahead and the target model score all of them in a single forward pass, accepting the longest prefix that matches what it would have sampled and correcting the first mismatch. With the standard acceptance rule the output distribution is exactly the target model's, so the gain is pure latency, and it grows with how often draft tokens are accepted. The catch is extra compute on rejected tokens: it shines when decoding is memory-bound at low load and shrinks or reverses when a busy server is already compute-bound.",
+    definition: "Speculative decoding has a cheap draft model propose a few tokens ahead and the target model score all of them in a single forward pass. With target probabilities p and draft probabilities q, accept tokens in order with probability min(1, p/q); at the first rejection, discard the remaining drafts and sample a replacement from normalized max(0, p − q), or if all pass, sample one more token from the target. With the standard acceptance rule the output distribution is exactly the target model's, so the gain is pure latency, and it grows with how often draft tokens are accepted. The catch is extra compute on rejected tokens: it shines when decoding is memory-bound at low load and shrinks or reverses when a busy server is already compute-bound.",
     voiceLineage: {
       primaryVoice: "Chip Huyen · LLM Inference",
       voiceId: "huyen-husain-yan-liu",
@@ -3339,7 +3339,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     aka: ["metadata filtering", "filtered vector search", "post-filter empty results", "filtered HNSW"],
     domain: "ai-engineering-llms",
     short: "Filter on tenant or date during the vector search, not after top-K, or results can vanish.",
-    definition: "Post-filtering runs approximate nearest-neighbor search over the whole index, takes the top K, then drops hits that fail a metadata condition such as tenant_id or a date range, which can leave few or zero results when the matching documents are a small share of the corpus. Pre-filtering, or filter-aware traversal inside the index, restricts the search to eligible vectors first, so K results come back whenever K eligible vectors exist. Very selective filters can degrade some graph indexes, which is why engines switch to brute-force scans over small filtered sets or partition data by tenant.",
+    definition: "Post-filtering runs approximate nearest-neighbor search over the whole index, takes the top K, then drops hits that fail a metadata condition such as tenant_id or a date range, which can leave few or zero results when the matching documents are a small share of the corpus. Pre-filtering, or filter-aware traversal inside the index, limits results to eligible vectors during search, but approximate search can still return fewer than K even when K qualify. Very selective filters can degrade some graph indexes, which is why engines switch to brute-force scans over small filtered sets or partition data by tenant.",
     voiceLineage: {
       primaryVoice: "Eugene Yan · RAG & Retrieval",
       voiceId: "huyen-husain-yan-liu",
@@ -3353,7 +3353,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Store tenant, ACL group, date and doc type as indexed metadata on every vector.",
       "Use the engine's filtered-search mode and confirm in its docs whether filtering happens during traversal.",
-      "Alert when a query returns fewer than K results despite eligible documents existing.",
+      "Alert when a query returns fewer results than the smaller of K and the eligible vector count.",
       "Partition by tenant when tenants are large and queries never cross tenants."
     ],
     antiPatterns: [
@@ -3829,7 +3829,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     aka: ["retrieval evaluation", "retriever eval before generator", "retrieval recall@k eval", "gold-chunk hit rate"],
     domain: "ai-engineering-llms",
     short: "Measure whether the right chunk was retrieved before tuning prompts on the generator.",
-    definition: "Decoupled retrieval evaluation scores the retriever on its own, with labeled queries mapped to the chunks that answer them, using recall@k for whether a gold chunk appears in the top k and MRR for how high the first one ranks. Most bad RAG answers trace back to retrieval misses, and no prompt change can fix an answer whose evidence never reached the model. Separating the stages turns one vague quality score into a diagnosis: retrieval miss, ranking problem or generation failure.",
+    definition: "Decoupled retrieval evaluation scores the retriever on its own, with labeled queries mapped to the chunks that answer them, using recall@k for the fraction of a query's gold chunks in the top k and MRR for how high the first one ranks. Most bad RAG answers trace back to retrieval misses, and no prompt change can fix an answer whose evidence never reached the model. Separating the stages turns one vague quality score into a diagnosis: retrieval miss, ranking problem or generation failure.",
     voiceLineage: {
       primaryVoice: "Hamel Husain · RAG & Retrieval",
       voiceId: "huyen-husain-yan-liu",
@@ -3841,7 +3841,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "Label failures as retrieval miss, rank too low or generation error before fixing anything"
     ],
     implementationNotes: [
-      "Build a labeled set by having experts mark the answering chunk for sampled real questions.",
+      "Build a labeled set by having experts mark all answering chunks for sampled real questions.",
       "Run retrieval alone and compute recall@k and MRR on every index, chunking or model change.",
       "For failing end-to-end cases, check first whether the gold chunk was in the context.",
       "Keep chunk ids stable across re-indexing so labels stay valid, or re-map them."
@@ -3865,7 +3865,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     promptAvoid: "answer-only RAG evals and prompt tuning for retrieval misses.",
     demoConfig: {
       archetype: "eval-rubric-grader",
-      caption: "An answer-only judge passes two fluent answers; per-stage checks show one was a retrieval miss (gold chunk absent from top-5) and one a ranking problem, so neither is a prompt fix.",
+      caption: "An answer-only judge passes two fluent answers; per-stage checks show one was a retrieval miss (gold chunk absent from top-5) and one a ranking problem, so check retrieval and ranking before changing the prompt.",
       cases: [
         {
           id: "retrieval-miss",
@@ -4513,7 +4513,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     aka: ["GRPO", "group relative policy optimization", "critic-free RL", "group-normalized advantage"],
     domain: "ai-engineering-llms",
     short: "Score a group of sampled answers per prompt and use group-normalized rewards, not a critic.",
-    definition: "GRPO, introduced with DeepSeekMath and used in DeepSeek-R1, samples a group of completions for each prompt, scores them with a reward function, and uses each completion's reward relative to the group mean and spread as its advantage. This removes PPO's separate value network, saving memory and a source of training instability, and pairs naturally with verifiable rewards such as passing tests or matching a math answer. A group where every completion gets the same reward produces zero advantage and no learning signal, so prompt difficulty has to be matched to what the model can sometimes, but not always, solve.",
+    definition: "GRPO, introduced with DeepSeekMath and used in DeepSeek-R1, samples a group of completions for each prompt, scores them with a reward function, and uses each completion's reward relative to the group mean and spread as its advantage. This removes PPO's separate value network, saving memory and a source of training instability, and pairs naturally with verifiable rewards such as passing tests or matching a math answer. A group where every completion gets the same reward produces zero advantage and no reward signal, so prompt difficulty has to be matched to what the model can sometimes, but not always, solve.",
     voiceLineage: {
       primaryVoice: "Andrej Karpathy · Post-Training & Alignment",
       voiceId: "andrej-karpathy",
@@ -4521,9 +4521,9 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Group size often in the range of about 4–64 completions per prompt",
-      "Advantage = (reward − group mean) / group standard deviation",
-      "A KL penalty or clipping keeps the policy near its reference model",
-      "Filter prompts the model always or never solves; they carry no gradient"
+      "Advantage = (reward − group mean) / (group standard deviation + ε), with a small ε to avoid division by zero",
+      "Clipping limits updates relative to the rollout policy. KL penalizes drift from the reference model.",
+      "Filter prompts the model always or never solves; they contribute no reward gradient"
     ],
     implementationNotes: [
       "Start from a supervised checkpoint and a reward that is cheap and hard to game, such as unit tests or exact answers.",
@@ -4550,7 +4550,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     promptAvoid: "always-solved or never-solved prompts and unchecked learned rewards.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "One GRPO step. Rollouts are scored and normalized within their group, so no critic is needed; when all eight rollouts score the same, the advantage is zero and the step learns nothing.",
+      caption: "One GRPO step. Rollouts are scored and normalized within their group, so no critic is needed; when all eight rollouts score the same, the advantage is zero and the group contributes no reward gradient.",
       nodes: [
         { id: "prompts", label: "Prompt batch", layer: "data" },
         { id: "policy", label: "Policy samples 8 rollouts each", layer: "sample", defaultLatencyMs: 4000 },
@@ -4586,7 +4586,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
           id: "flat-group",
           label: "Prompts too easy or too hard",
           nodeStates: { prompts: "degraded", policy: "healthy", reward: "healthy", critic: "skipped", groupNorm: "failed", update: "skipped" },
-          summaryMetric: { label: "Groups with a learning signal", value: "9% (rollouts all pass or all fail)" },
+          summaryMetric: { label: "Groups with a learning signal", value: "9% (in the other 91%, rollouts all pass or all fail)" },
           explanation: "Identical rewards in a group give zero advantage; rebalance prompt difficulty before spending more compute."
         }
       ]
@@ -4976,8 +4976,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     term: "Activation Outliers & Quantization Degradation (AWQ/GPTQ)",
     aka: ["activation outliers", "AWQ", "GPTQ", "quantization calibration", "salient channel protection"],
     domain: "ai-engineering-llms",
-    short: "Naive INT4 rounding wrecks rare salient channels; activation-aware calibration protects them.",
-    definition: "Large language models develop a small number of activation channels with values far larger than the rest, and the weights feeding them matter disproportionately for quality. Round-to-nearest INT4 quantization with one scale per tensor or large group either clips those outliers or stretches the scale so ordinary values lose precision, which hurts reasoning and long-tail knowledge first. Methods like GPTQ, which compensates rounding error using calibration data, and AWQ, which scales salient channels based on activation statistics, keep most quality at 4 bits, but their calibration data should resemble the production domain.",
+    short: "Large activations amplify INT4 weight rounding errors. Activation-aware calibration protects salient weights.",
+    definition: "Large language models develop a small number of activation channels with values far larger than the rest, and the weights that multiply them matter disproportionately for quality. Weight-only INT4 quantization leaves activations at higher precision. Large activations amplify rounding errors in the corresponding weights. Methods like GPTQ, which compensates rounding error using calibration data, and AWQ, which scales salient channels based on activation statistics, keep most quality at 4 bits, but their calibration data should resemble the production domain.",
     voiceLineage: {
       primaryVoice: "Andrej Karpathy · Post-Training & Alignment",
       voiceId: "andrej-karpathy",
@@ -5013,12 +5013,12 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     promptAvoid: "per-tensor round-to-nearest and perplexity-only sign-off.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "Grey: full-precision activation magnitudes with a rare outlier tail. Clipping the top two bins moves only 2% of mass, so PSI stays at 0.045, under the alert, though those channels matter most. Four bins reach 0.40.",
-      metricLabel: "Share of activations by magnitude bin (outlier channels at right)",
+      caption: "Grey shows full-precision activation magnitudes. This demo simulates clipping activations directly. Clipping the top two bins moves 2% of mass, so PSI stays at 0.045, under the alert, yet these values matter most. Four bins reach 0.40.",
+      metricLabel: "Share of activations by magnitude bin (largest values at right)",
       baselineBins: [34, 26, 18, 11, 6, 3, 1.5, 0.5],
       binLabels: ["0–1", "1–2", "2–4", "4–8", "8–16", "16–32", "32–64", "64+"],
       sliders: [
-        { id: "truncateAbove", label: "Outlier bins clipped by naive rounding", min: 0, max: 4, step: 1, defaultValue: 2 },
+        { id: "truncateAbove", label: "Activation bins clipped in the simulation", min: 0, max: 4, step: 1, defaultValue: 2 },
         { id: "spread", label: "Precision kept for ordinary values", min: 0.5, max: 1, step: 0.05, defaultValue: 1 }
       ],
       toggles: [{ id: "showReference", label: "Show full-precision distribution", defaultChecked: true }],
@@ -5032,7 +5032,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     aka: ["value linking", "cell value retrieval", "enum value grounding", "categorical value index"],
     domain: "ai-engineering-llms",
     short: "Index real column values so generated SQL filters on 'COMPLETED', not a guessed 'Complete'.",
-    definition: "Value linking maps the words in a question to the literal values stored in the database, such as the exact status codes, region names or product tiers in low-cardinality columns. Schema linking finds the right column, but the model still guesses the filter literal from the question's wording, and a case or spelling mismatch returns zero rows or the wrong rows without any error. Indexing distinct values for categorical columns and retrieving the closest matches into the prompt, or validating literals against them before execution, removes one of the most common silent Text-to-SQL failures.",
+    definition: "Value linking maps the words in a question to the literal values stored in the database, such as the exact status codes, region names or product tiers in low-cardinality columns. Schema linking finds the right column, but the model still guesses the filter literal from the question's wording, and a case or spelling mismatch returns zero rows or the wrong rows without any error. Indexing distinct values for categorical columns and retrieving the closest matches into the prompt, or validating closed-category literals against their allowed values before execution, removes one of the most common silent Text-to-SQL failures.",
     voiceLineage: {
       primaryVoice: "Chip Huyen · Applied LLM Traps",
       voiceId: "huyen-husain-yan-liu",
@@ -5041,18 +5041,18 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Index distinct values for columns under a cardinality cap (for example a few thousand values)",
       "Retrieve the top matching values per mentioned entity with fuzzy and semantic matching",
-      "Validate every literal in a generated WHERE clause against the value index before running it"
+      "Check equality and IN literals for closed categorical columns against their allowed values"
     ],
     implementationNotes: [
       "Profile categorical columns nightly and store distinct values with counts and synonyms.",
       "At query time, match question phrases to stored values and include the matches next to the column in the prompt.",
-      "Reject or repair SQL whose filter literals do not exist in the column.",
-      "Treat zero-row results on equality filters as a signal to re-check value linking."
+      "Reject or repair invalid enum codes. Keep valid searches even when no rows match.",
+      "Treat zero-row results on categorical equality filters as a signal to re-check value linking."
     ],
     antiPatterns: [
       "Letting the model guess status = 'Complete' when the table stores 'COMPLETED'.",
       "Patching mismatches with ILIKE '%complete%', which also matches 'INCOMPLETE'.",
-      "Reporting a zero count as an answer without checking whether the filter value exists.",
+      "Reporting a zero count for a closed category without checking whether the code is valid.",
       "Putting every distinct value of high-cardinality columns into the prompt."
     ],
     triggerPhrases: [
@@ -5064,8 +5064,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["schema-linking-text-to-sql", "execution-guided-sql-self-repair"],
     relatedTerms: ["semantic-layer-grounded-text-to-sql", "golden-queries", "rag-chunking-hybrid-search", "null-propagation-three-valued"],
-    promptRule: "Retrieve real categorical values into Text-to-SQL prompts and validate every filter literal against a value index before execution.",
-    promptAvoid: "guessed literals, broad ILIKE patches and zero-row answers without a value check.",
+    promptRule: "Retrieve real categorical values into Text-to-SQL prompts and check equality and IN filters on closed categories against their allowed values.",
+    promptAvoid: "guessed literals, broad ILIKE patches and unchecked zero counts for closed categories.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "How many orders were completed? The guessed literal returns 0 with no error; an ILIKE patch also counts INCOMPLETE orders; the value-linked literal returns the true 4.",

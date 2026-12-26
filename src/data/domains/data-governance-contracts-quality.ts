@@ -16,14 +16,14 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     ],
     domain: "data-governance-contracts-quality",
     short: "A machine-enforced agreement on schema, types, nulls, enums and freshness between producer and consumers.",
-    definition: "A data contract is an explicit, machine-enforced agreement between a data producer and downstream consumers covering schema, data types, allowed nulls/enums, and freshness SLAs. It is checked in the producer’s CI, so breaking changes fail before merge instead of surfacing as broken dashboards.",
+    definition: "A data contract is an explicit, machine-enforced agreement between a data producer and downstream consumers covering schema, data types, allowed nulls/enums, and freshness SLAs. Schema changes are checked in the producer’s CI, so breaking changes fail before merge instead of surfacing as broken dashboards; freshness and live values need runtime checks.",
     voiceLineage: {
       primaryVoice: "Chad Sanderson · Data Contracts",
       voiceId: "chad-sanderson",
       traditionNote: "Central to the shift-left governance movement, which moves data quality enforcement to the producer before changes reach consumers."
     },
     typicalValues: [
-      "Additive nullable fields: backward-compatible",
+      "Adding a nullable field is usually compatible; in Avro it also needs a default to read older records",
       "Renames / type narrowing / semantic changes: new versioned field + 30–90 day deprecation",
       "Enforced in CI via dbt model contracts, Protobuf/Avro/JSON Schema"
     ],
@@ -57,11 +57,11 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "change-data-capture"
     ],
     relatedTerms: ["tool-calling-schema", "deterministic-guardrails", "software-1-2-3"],
-    promptRule: "Enforce data contracts in CI; additive nullable changes pass, renames/type changes need a versioned field and deprecation window.",
+    promptRule: "Check every contract change for compatibility in CI and block breaking ones. Require a versioned field and deprecation window for renames and breaking type changes.",
     promptAvoid: "TRY_CAST/COALESCE masking upstream breaks as zeros.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "Additive nullable columns pass CI cleanly; renaming or widening a contracted column fails before merge.",
+      caption: "Here, nullable promo_code with a default passes CI. Renaming amount_cents and changing its type fails before merge.",
       baselineSchema: [
         {
           field: "order_id",
@@ -85,8 +85,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       mutations: [
         {
           id: "add-nullable",
-          label: "Add nullable promo_code",
-          diffSummary: "+ promo_code: STRING (nullable)",
+          label: "Add nullable promo_code with a default",
+          diffSummary: "+ promo_code: STRING (nullable, default NULL)",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Zero downstream models broken."
@@ -305,14 +305,14 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     aka: ["backward-incompatible change", "non-breaking schema change", "additive schema change", "semantic breaking change"],
     domain: "data-governance-contracts-quality",
     short: "Classify each schema or meaning change by whether existing consumers keep working unchanged, and gate the ones that don't.",
-    definition: "A change is non-breaking when every existing consumer keeps producing correct results without modification, as with adding a nullable column, widening a type or adding a table. It is breaking when any consumer must change or silently gets different answers: removing, renaming or narrowing a column, changing units or grain, or changing what a field means without changing its shape. Semantic breaks are the dangerous class because type checks and schema diffs pass while the numbers move, so contracts must carry units, grain and business meaning, not only types.",
+    definition: "A change is non-breaking when every existing consumer keeps producing correct results without modification, as can happen when adding a nullable column, widening a type or adding a table. It is breaking when any consumer must change or silently gets different answers: removing, renaming or narrowing a column, changing units or grain, or changing what a field means without changing its shape. Semantic breaks are the dangerous class because type checks and schema diffs pass while the numbers move, so contracts must carry units, grain and business meaning, not only types.",
     voiceLineage: {
       primaryVoice: "Chad Sanderson · Data Contracts",
       voiceId: "chad-sanderson",
       traditionNote: "Extends API versioning discipline to data, where the consumer list is rarely fully known, so producers classify every change by its effect on existing readers and count changes in meaning as breaks even when the schema is unchanged."
     },
     typicalValues: [
-      "Non-breaking: add a nullable column or a table, widen VARCHAR(50) to VARCHAR(500) or INT to BIGINT, add an optional field with a default",
+      "Non-breaking if the format and all consumers support it: add a nullable column, table or defaulted field, widen VARCHAR(50) to VARCHAR(500) or INT to BIGINT",
       "Breaking: drop, rename or narrow a column, change type family, change units or grain, reuse a field name for a new meaning",
       "Intentional breaks ship as a new versioned column, model or topic with a 30–90 day deprecation window",
       "New enum values: safe for passthrough consumers, breaking for consumers with exhaustive CASE mappings, so announce them"
@@ -344,7 +344,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     promptAvoid: "in-place renames, narrowing or meaning changes justified by a passing type check.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "Five changes to the fct_orders contract: two additive ones pass, a rename and a silent net-to-gross switch block the PR, and a new status value warns because two consumers map statuses exhaustively.",
+      caption: "Five changes to the fct_orders contract: a new column and a wider one pass, while a rename, a silent net-to-gross switch and a new status value missing from two consumers' exhaustive mappings block the PR.",
       baselineSchema: [
         { field: "order_id", type: "STRING", required: true, constraint: "unique" },
         { field: "status", type: "STRING", required: true, constraint: "placed, shipped, returned" },
@@ -367,7 +367,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           diffSummary: "~ customer_note: VARCHAR(50) → VARCHAR(500)",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "Every existing value still fits and readers see the same type family; non-breaking for readers."
+          downstreamImpact: "All readers and destination columns in this example accept notes up to 500 characters."
         },
         {
           id: "rename",
@@ -389,7 +389,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           id: "enum-value",
           label: "Add status value on_hold",
           diffSummary: "~ status accepted values: + on_hold",
-          severity: "warning",
+          severity: "breaking",
           failingChecks: ["accepted_values: on_hold missing from 2 consumer models with exhaustive CASE mappings"],
           downstreamImpact: "Passthrough consumers are fine; the fulfilment model maps unknown statuses to NULL and silently drops held orders from its counts."
         }
@@ -402,7 +402,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     aka: ["data SLO", "data SLI", "data product service levels", "error budget for data"],
     domain: "data-governance-contracts-quality",
     short: "Measured promises a producer makes on freshness, completeness and quality, with SLIs, targets, owners and consequences.",
-    definition: "A data SLA states what a dataset's producer commits to deliver, built from service level indicators (what is measured, such as load lag or row completeness), service level objectives (the target, such as ready by 07:00 UTC on 99% of days) and the agreed response when a target is missed. The SLO is the internal engineering target and the SLA the external commitment with consequences, so the SLO should be tighter than the SLA it backs. A consumer's promise can never be stricter than the guarantees of the upstreams it depends on, so service levels have to be composed along lineage rather than set per table in isolation.",
+    definition: "A data SLA states what a dataset's producer commits to deliver, built from service level indicators (what is measured, such as load lag or row completeness), service level objectives (the target, such as ready by 07:00 UTC on 99% of days) and the agreed response when a target is missed. The SLO is the internal engineering target and the SLA the external commitment with consequences, so the SLO should be tighter than the SLA it backs. Without a fallback, a required upstream's delay causes a consumer miss once it exceeds the schedule slack; redundant sources can let it beat a single upstream's guarantee. Measure or model end-to-end attainment across the full lineage.",
     voiceLineage: {
       primaryVoice: "Chad Sanderson · Data Contracts",
       voiceId: "chad-sanderson",
@@ -412,17 +412,17 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "Freshness SLI: `now() - max(loaded_at)` measured at the consumer's need-by time; SLO such as ready by 07:00 UTC on 99% of days",
       "Error budget: 99% over a rolling 90 days allows 0.9 late days, so one miss exhausts it; 98% allows 1.8",
       "Internal SLO earlier than the external SLA (for example SLO 06:30, SLA 08:00) to leave time to respond",
-      "Composed ready time = upstream SLO + p95 transform runtime; it must land before the downstream SLO"
+      "Planning estimate = upstream deadline + p95 transform runtime. Measure the share of days ready on time."
     ],
     implementationNotes: [
       "Write each SLA as an SLI query, target, measurement window, owner and escalation path inside the data contract, not in a slide.",
       "Compute SLIs from pipeline metadata (load timestamps, row counts, test results) into an `sla_measurements` table and chart attainment against the error budget.",
-      "Check composition along lineage: upstream SLO plus p95 runtime of every step in between must land before the downstream need-by time.",
+      "Measure how often the full pipeline meets the downstream deadline, including upstream delays, transform runtimes and fallbacks.",
       "Agree response tiers up front, such as tier-1 breaches paging the producer on-call and lower tiers opening a ticket.",
       "Review attainment each quarter and either fund reliability work or relax the SLA when the budget is routinely burned."
     ],
     antiPatterns: [
-      "Promising executives an 08:00 dashboard built on a vendor feed that has no delivery guarantee.",
+      "Promising an 08:00 dashboard on a single unreliable vendor feed without a fallback or evidence of on-time delivery.",
       "Measuring freshness as job success rather than data actually loaded and tested.",
       "Setting 100% targets, which leave no error budget and get ignored after the first miss.",
       "SLAs with no owner or consequence, so a breach changes nothing.",
@@ -438,16 +438,16 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["freshness-sla", "data-contract", "column-level-lineage"],
     relatedTerms: ["data-observability-five-pillars", "data-stewardship-ownership", "shift-left-governance", "orchestration-dag-scheduling"],
-    promptRule: "Define each data SLA as an SLI, target, window, owner and response, and check that no downstream promise is stricter than its upstream guarantees plus runtime.",
-    promptAvoid: "SLAs with no measured SLI, no owner, or no upstream guarantee behind them.",
+    promptRule: "Define each data SLA as an SLI, target, window, owner and response. Measure or model end-to-end attainment, including upstream delays, runtimes and fallbacks.",
+    promptAvoid: "SLAs with no measured SLI, no owner, or no evidence the pipeline can meet them.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "fct_daily_revenue must be ready by 07:00 UTC: payments lands by 05:00 and the transform takes 75 min at p95. Try changes from either side; any that push the composed ready time past 07:00 are blocked.",
+      caption: "fct_daily_revenue is due by 07:00 UTC. This planning check adds the 05:00 payments deadline to the 75-minute p95 runtime and blocks estimates past 07:00. Measure 99% attainment separately.",
       baselineSchema: [
         { field: "freshness", type: "SLI: now() - max(loaded_at)", required: true, constraint: "ready by 07:00 UTC on 99% of days" },
         { field: "completeness", type: "SLI: rows vs payments ledger", required: true, constraint: ">= 99.5% before publish" },
         { field: "upstream raw.payments", type: "producer SLO", required: true, constraint: "landed by 05:00 UTC" },
-        { field: "transform runtime", type: "p95 duration", required: true, constraint: "75 min (composed 06:15)" },
+        { field: "transform runtime", type: "p95 duration", required: true, constraint: "75 min (estimated ready 06:15)" },
         { field: "breach response", type: "owner + severity", required: true, constraint: "payments-data on-call, sev-2" },
         { field: "error budget", type: "rolling 90 days", required: true, constraint: "0.9 late days" }
       ],
@@ -455,26 +455,26 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "add-validation",
           label: "Producer adds a validation step",
-          diffSummary: "~ transform p95: 75 → 95 min; composed ready 06:35 UTC",
+          diffSummary: "~ transform p95: 75 → 95 min; estimated ready 06:35 UTC",
           severity: "compatible",
           failingChecks: [],
-          downstreamImpact: "Still 25 minutes inside the 07:00 SLO, and the extra checks protect completeness."
+          downstreamImpact: "The estimate leaves 25 minutes before 07:00, and the extra checks protect completeness."
         },
         {
           id: "later-landing",
           label: "Payments lands at 06:00",
-          diffSummary: "~ upstream SLO: 05:00 → 06:00 UTC; composed ready 07:15 UTC",
+          diffSummary: "~ upstream SLO: 05:00 → 06:00 UTC; estimated ready 07:15 UTC",
           severity: "breaking",
-          failingChecks: ["Composed ready time 07:15 UTC is later than the 07:00 UTC SLO", "Upstream SLO changed without the consumer owner's approval"],
-          downstreamImpact: "Every day would breach. Negotiate an earlier landing, cut runtime, or move the SLO with the consumers' agreement."
+          failingChecks: ["Estimated ready time 07:15 UTC is later than the 07:00 UTC deadline", "Upstream SLO changed without the consumer owner's approval"],
+          downstreamImpact: "The estimate misses the deadline by 15 minutes. Negotiate an earlier landing, cut runtime, or move the SLO with the consumers' agreement."
         },
         {
           id: "earlier-ask",
           label: "Finance asks for 06:00 ready",
           diffSummary: "~ freshness SLO: 07:00 → 06:00 UTC",
           severity: "breaking",
-          failingChecks: ["Requested 06:00 is earlier than 05:00 landing + 75 min p95 = 06:15"],
-          downstreamImpact: "Not reachable by rescheduling. It needs an earlier upstream SLO or incremental loads through the night."
+          failingChecks: ["Requested 06:00 is earlier than the 06:15 estimate from 05:00 plus 75 min at p95"],
+          downstreamImpact: "Check actual ready times before promising 06:00. Consider an earlier upstream deadline or incremental loads overnight."
         },
         {
           id: "drop-completeness",
@@ -489,7 +489,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           label: "Raise SLO to 100% of days",
           diffSummary: "~ freshness SLO: 99% → 100% of days",
           severity: "warning",
-          failingChecks: ["Error budget becomes 0 days: the first late day breaches the SLA"],
+          failingChecks: ["Error budget becomes 0 days: the first late day misses the SLO"],
           downstreamImpact: "Sounds stronger but removes room for any incident; teams stop taking the target seriously after the first miss."
         }
       ]
@@ -2902,13 +2902,13 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Grants: SELECT only, on an allowlisted set of semantic-layer views and certified marts; no INSERT, UPDATE, DELETE, DDL, GRANT, COPY or UNLOAD",
       "Query guards at the warehouse: statement timeout, row cap per result, and a dedicated compute pool with a spend limit",
-      "Run on behalf of the user (OAuth or session role switching) so row policies and masking follow the human asking",
+      "Use delegated access so each query is limited to what both the requesting user and the agent may read",
       "Log agent id, requesting user, request id and full SQL for every query, and review denied attempts"
     ],
     implementationNotes: [
-      "Create a dedicated role such as `AGENT_READONLY` with SELECT on allowlisted schemas only, and point the agent's connection at it, never at a human or BI credential.",
+      "Create a dedicated role such as `AGENT_READONLY` with SELECT on allowlisted views and marts only, and point the agent's connection at it, never at a human or BI credential.",
       "Expose metrics through the semantic layer or approved views so the agent composes governed queries instead of free-form SQL over raw tables.",
-      "Use on-behalf-of authentication or a secondary role per user so row access and masking policies evaluate for the requesting user.",
+      "Use on-behalf-of authentication to enforce the user's row and masking policies within the agent's read-only allowlist.",
       "Block egress: disallow external stages, `COPY INTO` locations, outbound network functions and URL fetch tools for the agent's role and runtime.",
       "Tag every agent query with user and request id (query tags or comments) and alert on denied reads of restricted objects."
     ],
@@ -3556,14 +3556,14 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     aka: ["linkage attack", "quasi-identifiers", "zip birthdate gender", "singling out"],
     domain: "data-governance-contracts-quality",
     short: "Dropping names isn't enough: postcode + birth date + gender can still single people out.",
-    definition: "A quasi-identifier is a column that is harmless alone but identifying in combination, such as postcode, birth date, gender, job title or a rare purchase. An attacker re-identifies people by joining a supposedly de-identified dataset to a public or leaked one on those columns, and Latanya Sweeney's widely cited study of 1990 census data estimated that up to 87% of the US population was unique on 5-digit ZIP code, full birth date and gender, with a later re-analysis putting it nearer 63%. Removing direct identifiers therefore does not anonymize a table, and the risk must be measured as the share of records whose quasi-identifier combination is unique or rare.",
+    definition: "A quasi-identifier is a column that can help identify someone on its own or in combination with other data, such as postcode, birth date, gender, job title or a rare purchase. An attacker may re-identify people by joining a supposedly de-identified dataset to a public or leaked one on those columns, and Latanya Sweeney's widely cited study of 1990 census data estimated that up to 87% of the US population was unique on 5-digit ZIP code, full birth date and gender, with a later re-analysis putting it nearer 61%. Removing direct identifiers alone does not guarantee anonymity. Assess how rare the values are and whether someone could link them to named individuals using other data.",
     voiceLineage: {
       primaryVoice: "Joe Reis · Privacy & Compliance",
       voiceId: "joe-reis",
       traditionNote: "Frames privacy as a lifecycle undercurrent where each join and export can recombine harmless columns into an identifier."
     },
     typicalValues: [
-      "Measure equivalence classes with `COUNT(*) ... GROUP BY` the quasi-identifier set; classes of size 1 are uniquely identifiable",
+      "Measure equivalence classes with `COUNT(*) ... GROUP BY` the quasi-identifier set; classes of size 1 single out a row within the table",
       "Generalize before release: 5-digit to 3-digit postcode, birth date to year or a 5–10 year band, rare categories to 'other'",
       "Treat precise timestamps, location traces and free text as quasi-identifiers too; a few points of location history can be unique"
     ],
@@ -3590,11 +3590,11 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["k-anonymity-l-diversity", "pseudonymization-vs-anonymization", "pii-classification-tagging"],
     relatedTerms: ["differential-privacy-noise", "data-clean-room", "dynamic-data-masking", "ai-context-data-classification"],
-    promptRule: "Treat combinations of postcode, birth date, gender and similar columns as identifying, and measure equivalence-class sizes before any release.",
+    promptRule: "Check individual columns and combinations for identification risk. Measure equivalence-class sizes and assess possible linkage before release.",
     promptAvoid: "calling a table anonymous just because direct identifiers were dropped.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Illustrative share of uniquely identifiable rows in a hypothetical 2M-customer table as postcode and birth detail are generalized. Coarsening either axis collapses uniqueness; dropping gender helps less.",
+      caption: "Share of rows with unique attribute combinations in a hypothetical 2M-customer table. Risk labels reflect uniqueness within this table only. Identifying people also depends on available outside data.",
       rowLabels: ["5-digit postcode", "3-digit postcode", "State or region"],
       colLabels: ["Full birth date", "Birth year", "10-year age band"],
       colorScale: "status",
@@ -3604,19 +3604,19 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           label: "With gender",
           cells: [
             [
-              { value: 78, display: "78%", detail: "Most rows are unique: a voter-roll join re-identifies them", state: "warn" },
+              { value: 78, display: "78%", detail: "Most rows are unique here. A voter-roll match could reveal someone's identity.", state: "warn" },
               { value: 9, display: "9%", detail: "Still about 180k unique rows", state: "warn" },
               { value: 2.1, display: "2.1%", detail: "Rare in dense postcodes, common in rural ones", state: "warn" }
             ],
             [
-              { value: 31, display: "31%", detail: "Full birth date alone keeps many rows unique", state: "warn" },
+              { value: 31, display: "31%", detail: "Many rows remain unique with full birth date and a 3-digit postcode", state: "warn" },
               { value: 0.8, display: "0.8%", detail: "Residual unique rows sit in sparse areas; suppress them", state: "active" },
-              { value: 0.1, display: "0.1%", detail: "Near the usual release bar after small-cell suppression", state: "active" }
+              { value: 0.1, display: "0.1%", detail: "Check remaining unique rows against the release criteria", state: "active" }
             ],
             [
               { value: 2.5, display: "2.5%", detail: "Exact birth date is the main driver even at state level", state: "warn" },
-              { value: 0.02, display: "0.02%", detail: "Low risk for most releases", state: "active" },
-              { value: 0.01, display: "0.01%", detail: "Lowest risk, lowest analytic detail", state: "active" }
+              { value: 0.02, display: "0.02%", detail: "Few rows are unique here. Check external linkage.", state: "active" },
+              { value: 0.01, display: "0.01%", detail: "Lowest uniqueness in this grid, lowest analytic detail", state: "active" }
             ]
           ],
           summaryReadout: { label: "Worst cell", value: "78% unique (5-digit postcode × full birth date)" }

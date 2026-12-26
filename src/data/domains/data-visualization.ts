@@ -922,7 +922,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "Directional color cue: encode positive gains vs negative drops on the connecting bar, not the dots alone",
     ],
     implementationNotes: [
-      "Sort dumbbell rows by ending value or absolute delta (largest improvement to largest regression) so visual pattern drives reading order.",
+      "Sort dumbbell rows by ending value, by gap size, or by signed change to rank improvements first (reverse the sign when lower is better).",
       "Use a slopegraph when rank reversals between period 1 and period 2 are the headline story; switch to dumbbells when > 8 lines cross heavily.",
       "Color the connecting bridge segment by direction (gain vs loss) and place direct numeric labels outside the left and right dots.",
       "Reserve non-zero x-axes on dumbbells only when dots encode position cleanly without pretending to be filled zero-anchored bars.",
@@ -947,26 +947,26 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "cramming 20 paired categories into clustered bars or letting slopegraph labels collide across crowded ranks.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Compare Q1 vs Q4 retention across 5 segments: clustered bars double visual clutter, while a sorted dumbbell plot puts the largest turnaround and biggest drop right at the top and bottom.",
+      caption: "Compare Q1 vs Q4 retention across 5 segments: clustered bars double visual clutter, while a sorted dumbbell plot puts the largest turnaround and biggest drop at the top and bottom. In the sorted view, go by cell details, not row labels.",
       rowLabels: ["Enterprise", "Mid-Market", "Healthcare", "Retail", "SMB"],
       colLabels: ["Q1 %", "Q4 %", "Gap (pp)"],
       colorScale: "diverging",
       modes: [
         {
           id: "unsorted-clustered",
-          label: "Alphabetical Clustered Bars",
+          label: "Unsorted Clustered Bars",
           cells: [
             [{ value: 84, display: "84%", detail: "Q1 bar" }, { value: 91, display: "91%", detail: "Q4 bar" }, { value: 7, display: "+7 pp", detail: "Gain buried in unsorted list" }],
             [{ value: 78, display: "78%", detail: "Q1 bar" }, { value: 74, display: "74%", detail: "Q4 bar" }, { value: -4, display: "-4 pp", detail: "Drop mixed among positives", state: "warn" }],
             [{ value: 71, display: "71%", detail: "Q1 bar" }, { value: 86, display: "86%", detail: "Q4 bar" }, { value: 15, display: "+15 pp", detail: "Largest turnaround hidden in row 3" }],
             [{ value: 80, display: "80%", detail: "Q1 bar" }, { value: 81, display: "81%", detail: "Q4 bar" }, { value: 1, display: "+1 pp", detail: "Flat noise" }],
-            [{ value: 69, display: "69%", detail: "Q1 bar" }, { value: 58, display: "58%", detail: "Q4 bar" }, { value: -11, display: "-11 pp", detail: "Severe churn drop at bottom", state: "warn" }],
+            [{ value: 69, display: "69%", detail: "Q1 bar" }, { value: 58, display: "58%", detail: "Q4 bar" }, { value: -11, display: "-11 pp", detail: "Severe retention drop at bottom", state: "warn" }],
           ],
           summaryReadout: { label: "Bars drawn (ink count)", value: "10 bars, unsorted" },
         },
         {
           id: "sorted-dumbbell",
-          label: "Gap-Sorted Dumbbell View",
+          label: "Signed-Change-Sorted Dumbbell View",
           cells: [
             [{ value: 71, display: "71%", detail: "Healthcare Q1 hollow dot" }, { value: 86, display: "86%", detail: "Healthcare Q4 filled dot" }, { value: 15, display: "+15 pp", detail: "Rank #1 turnaround immediately at top" }],
             [{ value: 84, display: "84%", detail: "Enterprise Q1 hollow dot" }, { value: 91, display: "91%", detail: "Enterprise Q4 filled dot" }, { value: 7, display: "+7 pp", detail: "Rank #2 steady expansion" }],
@@ -1205,7 +1205,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
     aka: ["choropleth bias", "land doesnt vote", "population normalized map", "tile grid map", "hex cartogram"],
     domain: "data-visualization",
     short: "Normalize choropleths by population rate and use tile-grid maps or cartograms so empty land area does not dominate.",
-    definition: "A raw-count choropleth map shaded by total users, sales, or cases mostly reproduces a population density map, while geographic projection area biases visual weight toward sprawling low-population states or rural counties over dense urban metros. Honest spatial graphics always normalize choropleths into rates or densities (such as per 100,000 residents or % of eligible households) and switch to equal-area tile grid maps (hex or square state grids), Dorling cartograms, or proportional symbol overlays whenever every political or regional unit deserves equal visual weight.",
+    definition: "A raw-count choropleth map shaded by total users, sales, or cases often reflects population size, while geographic projection area biases visual weight toward sprawling low-population states or rural counties over dense urban metros. Honest spatial graphics always normalize choropleths into rates or densities (such as per 100,000 residents or % of eligible households) and use equal-sized hex or square tiles when every region deserves equal visual weight. Use Dorling cartograms or proportional symbols when area should represent a quantity.",
     voiceLineage: {
       primaryVoice: "Alberto Cairo · Cartographic Integrity",
       voiceId: "tufte-munzner-viz",
@@ -1242,7 +1242,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "shading geographic polygons with raw totals, using Mercator thematic maps, or burying dense small regions behind sprawling low-population areas.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Shading states by raw store orders highlights Texas and California simply because they are populous; normalizing per 100k residents on a tile grid exposes Rhode Island as the true penetration leader.",
+      caption: "Shading states by raw store orders highlights Texas and California simply because they are populous; normalizing per 100k residents on a tile grid exposes Rhode Island as the true per-capita order leader.",
       leftTable: {
         name: "state_orders",
         columns: ["state", "land_sq_mi", "pop_k", "orders"],
@@ -1275,8 +1275,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
           sqlSnippet: "SELECT state,\n  ROUND(orders / (pop_k / 100.0), 1) AS orders_per_100k,\n  '25.0%' AS tile_area_pct\nFROM state_orders\nORDER BY orders_per_100k DESC;",
           outputColumns: ["state", "orders_per_100k", "tile_area_pct", "reader_takeaway"],
           outputRows: [
-            ["RI", 220.1, "25.0%", "#1 penetration leader (3.7x TX)"],
-            ["WY", 89.7, "25.0%", "#2 surprise high adoption"],
+            ["RI", 220.1, "25.0%", "#1 order rate (3.7x TX)"],
+            ["WY", 89.7, "25.0%", "#2 surprisingly high order rate"],
             ["CA", 70.0, "25.0%", "#3 mid-pack rate"],
             ["TX", 60.0, "25.0%", "#4 lowest per-capita rate"],
           ],
@@ -1308,7 +1308,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "Prune low-volume branches (< 2-3% of total volume) into a single muted Other node per stage before computing layout.",
       "Account explicitly for drop-offs, churn, or unspent reserves with terminal exit nodes so every ribbon preserves exact conservation of mass.",
       "Order nodes vertically by flow magnitude and run barycenter crossing-minimization passes so thick bands travel horizontally with minimal overlap.",
-      "Highlight all connected upstream and downstream paths on hover/selection so readers can trace a single cohort cleanly end to end.",
+      "Highlight connected flows on hover or selection. Trace cohorts end to end only when the data preserves their paths.",
     ],
     antiPatterns: [
       "Feeding 40 raw URLs or 25 unpruned UTM campaigns into a Sankey diagram, producing an opaque spaghetti hairball.",
@@ -1330,7 +1330,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
     promptAvoid: "rendering unpruned 30-node flow hairballs, dropping unallocated volume silently, or using Sankeys for simple single-branch funnels.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "Consolidating long-tail paths into top-5 nodes plus Other preserves exact volume conservation and lets readers trace major flows across all four stages.",
+      caption: "Consolidating long-tail paths into top-5 nodes plus Other preserves exact volume conservation and shows the major flows between successive stages.",
       modes: [
         {
           id: "consolidated-top-n",
@@ -1339,9 +1339,9 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
             { label: "Total inbound leads", count: 50000, pctOfStart: 100 },
             { label: "Top-5 channels + Other -> MQL", count: 32000, pctOfStart: 64, dropoffNote: "18,000 explicit disqualifications" },
             { label: "SQL pipeline stages", count: 16000, pctOfStart: 32, dropoffNote: "16,000 explicit nurture/exit" },
-            { label: "Closed-won accounts", count: 8000, pctOfStart: 16, dropoffNote: "8,000 explicit closed-lost" },
+            { label: "Closed-won leads", count: 8000, pctOfStart: 16, dropoffNote: "8,000 explicit closed-lost" },
           ],
-          headlineMetric: { label: "Traceable conserved flow", value: "100% accounted" },
+          headlineMetric: { label: "Total flow accounted for", value: "100% accounted" },
         },
         {
           id: "unfiltered-hairball",
@@ -1350,9 +1350,9 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
             { label: "Total inbound leads", count: 50000, pctOfStart: 100 },
             { label: "40 UTM sources (crossed)", count: 27500, pctOfStart: 55, dropoffNote: "4,500 minor ribbons sub-pixel" },
             { label: "22 unmerged landing flows", count: 9500, pctOfStart: 19, dropoffNote: "Crossing density blocks tracing" },
-            { label: "Visible terminal paths", count: 3500, pctOfStart: 7, dropoffNote: "93% unreadable without export" },
+            { label: "Visible terminal paths", count: 3500, pctOfStart: 7, dropoffNote: "4,500 of 8,000 closed-won leads obscured" },
           ],
-          headlineMetric: { label: "Legible end-to-end ribbons", value: "7%" },
+          headlineMetric: { label: "Inbound leads visible in closed-won paths", value: "7%" },
         },
       ],
     },
@@ -1939,7 +1939,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
     antiPatterns: [
       "Mounting 40,000 reactive SVG <circle> components inside React/DOM, locking the main thread for 5+ seconds on every filter change.",
       "Dropping all keyboard navigation and screen-reader access when switching from SVG to Canvas instead of keeping an accessible summary overlay.",
-      "Streaming 1,000,000 raw time-series points to a 600 px wide line chart without lossless visual downsampling (such as M4 or LTTB).",
+      "Streaming 1,000,000 raw time-series points to a 600 px wide line chart without downsampling for the display (M4 for pixel-column extrema or LTTB for approximate shape).",
       "Forgetting devicePixelRatio scaling on Canvas 2D, leaving charts blurry on high-DPI laptops and phones.",
     ],
     triggerPhrases: [
@@ -1952,7 +1952,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
     ],
     companionTerms: ["scatterplots-overplotting-mitigation", "interactive-brushing-cross-filtering", "accessible-data-visualization-a11y"],
     relatedTerms: ["grammar-of-graphics-layers", "responsive-visualization-mobile-reflow", "layout-thrashing-reflow", "virtualized-list-windowing"],
-    promptRule: "Choose SVG for <= 3k marks, Canvas 2D + quadtree for 3k-50k marks, and WebGL or server/LTTB aggregation above 50k marks with a lightweight SVG/HTML axis and a11y overlay.",
+    promptRule: "Choose SVG for <= 3k marks, Canvas 2D + quadtree for 3k-50k marks, and WebGL or server-side aggregation above 50k marks with a lightweight SVG/HTML axis and a11y overlay.",
     promptAvoid: "rendering tens of thousands of SVG DOM nodes, shipping blurry 1x Canvas bitmaps, or losing keyboard/screen-reader accessibility on Canvas.",
     demoConfig: {
       archetype: "dag-pipeline-flow",

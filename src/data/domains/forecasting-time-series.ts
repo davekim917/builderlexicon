@@ -352,22 +352,22 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     aka: ["unit root test", "augmented Dickey-Fuller", "KPSS test", "order of integration"],
     domain: "forecasting-time-series",
     short: "A stationary series has stable mean and variance; differencing removes trends and unit roots before ARIMA.",
-    definition: "A series is stationary when its statistical properties do not depend on when you observe it, so it has no trend, no unit root and no changing variance, although aperiodic cycles are allowed. A random walk is the classic non-stationary case: shocks never fade, the ACF decays very slowly and the variance grows with time. Differencing once (y_t − y_{t−1}) removes a unit root and seasonal differencing (y_t − y_{t−m}) removes a seasonal one, while unit-root tests choose how many differences to take, with ADF assuming a unit root under its null and KPSS assuming stationarity under its null.",
+    definition: "A series is stationary when its statistical properties do not depend on when you observe it, so it has no trend, no unit root and no changing variance, although aperiodic cycles are allowed. A random walk is the classic non-stationary case: shocks never fade, the ACF decays very slowly and the variance grows with time. Differencing once (y_t − y_{t−1}) removes a unit root and seasonal differencing (y_t − y_{t−m}) removes a seasonal one, while unit-root tests help choose how many differences to take, with ADF assuming a unit root under its null and KPSS assuming stationarity under its null.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Forecasting Principles",
       voiceId: "rob-hyndman",
       traditionNote: "Rooted in the Box-Jenkins workflow, which makes a series stationary by differencing before fitting ARMA dynamics, and in unit-root testing that decides how many differences the data need."
     },
     typicalValues: [
-      "KPSS p < 0.05 rejects stationarity (difference); ADF p < 0.05 rejects a unit root (no difference needed)",
+      "KPSS p < 0.05 rejects the specified null of level (`c`) or trend (`ct`) stationarity. ADF p < 0.05 rejects a unit root",
       "feasts `unitroot_nsdiffs()` suggests one seasonal difference when seasonal strength F_S ≥ 0.64, otherwise none",
       "`unitroot_ndiffs()` or `pmdarima.arima.ndiffs(y, test='kpss')` pick d by repeated KPSS tests; d above 2 is almost never needed",
       "Over-differencing white noise gives a lag-1 ACF of −0.5 in the differenced series"
     ],
     implementationNotes: [
-      "Plot the series and its ACF first: a lag-1 ACF near 1 that decays slowly says difference, a quick drop says leave the level alone.",
-      "Run ADF (`statsmodels.tsa.stattools.adfuller`) and KPSS (`kpss`) together and read them with their opposite nulls; when they conflict, compare the differenced and undifferenced specifications in a rolling backtest.",
-      "Take the seasonal difference before the ordinary one, re-test after each step, and stop as soon as the series passes.",
+      "Plot the series and its ACF first: a lag-1 ACF near 1 and slow decay suggest checking for a unit root, a trend or a structural break.",
+      "Run ADF (`statsmodels.tsa.stattools.adfuller`) and KPSS (`kpss`) together and read them with their opposite nulls; compare differencing, detrending and modeling any breaks against the original series in a rolling backtest.",
+      "If both differences look necessary, try the seasonal one first and re-test before taking an ordinary difference.",
       "Stabilize variance with a log or Box-Cox transform before differencing, since differencing removes level changes but not variance that grows with the level.",
       "Let `ARIMA()` or `auto_arima` choose d and D on the raw series instead of differencing by hand and then letting the search difference again."
     ],
@@ -388,7 +388,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["arima-sarima", "autocorrelation-acf-pacf"],
     relatedTerms: ["box-cox-variance-stabilization", "structural-breaks-regime-shift", "time-series-decomposition", "residual-diagnostics-ljung-box"],
-    promptRule: "Test stationarity with both KPSS and ADF, read their opposite nulls correctly, choose d and D by unit-root tests and check the differenced series for over-differencing.",
+    promptRule: "Test stationarity with both KPSS and ADF, read their opposite nulls correctly, use them to guide d and seasonal strength to guide D, and check the differenced series for over-differencing.",
     promptAvoid: "reading a non-significant ADF as stationarity and stacking extra differences.",
     demoConfig: {
       archetype: "curve-slider-sim",
@@ -639,7 +639,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     aka: ["Box-Jenkins model", "ARIMA(p,d,q)", "seasonal ARIMA (P,D,Q)m", "auto.arima"],
     domain: "forecasting-time-series",
     short: "Models a differenced series with its own lags (AR) and past forecast errors (MA), plus seasonal counterparts.",
-    definition: "ARIMA(p,d,q) differences a series d times to make it stationary, then models it with p autoregressive lags and q moving-average terms on past forecast errors, and SARIMA adds seasonal terms (P,D,Q)m at multiples of the period m. The differencing order governs long-horizon behaviour: with d = 0 forecasts revert to the mean and intervals settle at a fixed width, while with d = 1 forecasts stay at the last level or follow the drift and intervals widen without bound. Orders are usually chosen by unit-root tests for d and D and by AICc for the rest, then checked with residual diagnostics and a rolling backtest.",
+    definition: "ARIMA(p,d,q) differences a series d times to make it stationary, then models it with p autoregressive lags and q moving-average terms on past forecast errors, and SARIMA adds seasonal terms (P,D,Q)m at multiples of the period m. With d = D = 0, forecasts revert to the mean and intervals settle at a fixed width. With d = 1 and D = 0, forecasts approach a level or follow the drift, and either ordinary or seasonal integration makes intervals widen without bound. Orders are usually chosen by unit-root tests for d and seasonal checks for D and by AICc for the rest, then checked with residual diagnostics and a rolling backtest.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Forecasting Principles",
       voiceId: "rob-hyndman",
@@ -652,10 +652,10 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "AR(1) shock half-life = ln 0.5 / ln φ: about 1.9 periods at φ = 0.7 and 13.5 at φ = 0.95"
     ],
     implementationNotes: [
-      "Stabilize variance first (log or Box-Cox), then let `ARIMA(y)` or `pmdarima.auto_arima(y, seasonal=True, m=12)` choose d and D by unit-root tests and the other orders by AICc.",
+      "Stabilize variance first (log or Box-Cox), then let `ARIMA(y)` or `pmdarima.auto_arima(y, seasonal=True, m=12, information_criterion='aicc')` choose d and D automatically and the other orders by AICc.",
       "Widen the search (`stepwise = FALSE` in fable, `stepwise=False` in pmdarima) for important series where compute is cheap.",
       "Check residuals with `gg_tsresiduals()` or `plot_diagnostics()` plus a Ljung-Box test before trusting the intervals.",
-      "Include a constant deliberately: with d = 1 it adds drift, and with d = 2 it implies a quadratic trend that is rarely sensible.",
+      "Include a constant deliberately: with d + D = 1 it adds drift, and with d + D = 2 it implies a quadratic trend that is rarely sensible.",
       "For long periods such as 52 weeks, replace seasonal ARIMA terms with Fourier regressors and non-seasonal ARIMA errors."
     ],
     antiPatterns: [
@@ -674,7 +674,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["stationarity-differencing", "autocorrelation-acf-pacf"],
     relatedTerms: ["residual-diagnostics-ljung-box", "exponential-smoothing-ets", "exogenous-regressors-arimax", "fourier-terms-multi-seasonality", "prediction-interval"],
-    promptRule: "Fit ARIMA with d and D from unit-root tests and other orders from AICc, compare AICc only at equal differencing, and check residuals with Ljung-Box.",
+    promptRule: "Fit ARIMA with d from unit-root tests, D from seasonal checks and other orders from AICc, compare AICc only at equal differencing, and check residuals with Ljung-Box.",
     promptAvoid: "AICc comparisons across differencing orders and direct seasonal ARIMA on 52-week periods.",
     demoConfig: {
       archetype: "curve-slider-sim",
@@ -958,14 +958,14 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     aka: ["pinball loss", "quantile loss", "newsvendor critical ratio", "critical fractile", "asymmetric forecast loss", "stockout vs overstock cost", "underforecast vs overforecast cost", "check loss"],
     domain: "forecasting-time-series",
     short: "When under- and over-forecasting cost different amounts, forecast the cost-ratio quantile and score it with pinball loss.",
-    definition: "A quantile forecast predicts the value the outcome falls below with probability τ, so a 0.9 quantile forecast should be exceeded only about 10% of the time. When under-forecasting costs c_u per unit (lost margin, lost customers) and over-forecasting costs c_o (holding, markdown, waste), the cost-minimizing forecast is the quantile τ = c_u / (c_u + c_o), the newsvendor critical ratio. Pinball loss charges τ times the shortfall and 1 − τ times the excess, and its expected value is lowest at the true τ-quantile. RMSE targets the mean and MAE the median, so neither fits a decision with unequal costs.",
+    definition: "A τ-quantile q satisfies P(Y < q) ≤ τ ≤ P(Y ≤ q), so the probability of exceeding a correct 0.9 quantile forecast is at most 10%. When under-forecasting costs c_u per unit (lost margin, lost customers) and over-forecasting costs c_o (holding, markdown, waste), the cost-minimizing forecast is the quantile τ = c_u / (c_u + c_o), the newsvendor critical ratio. Pinball loss charges τ times the shortfall and 1 − τ times the excess, and its expected value is lowest at the true τ-quantile. RMSE targets the mean and MAE the median, so neither fits a decision with unequal costs.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Probabilistic Forecasting",
       voiceId: "rob-hyndman",
       traditionNote: "Joins quantile regression, where the asymmetric check loss identifies conditional quantiles, with inventory theory, where the newsvendor critical ratio says which quantile of demand to stock."
     },
-    typicalValues: ["Critical ratio τ = c_u / (c_u + c_o): a shortage costing 4 times an excess unit gives 0.80, 9 times gives 0.90", "When waste costs more than a lost sale (c_o > c_u), τ falls below 0.5, as for many perishables", "L_τ(y, q) = τ(y − q) when y ≥ q, otherwise (1 − τ)(q − y); over a dense quantile grid, twice the average approximates CRPS", "Calibration: the share of actuals at or below the 0.9 quantile forecast should be close to 90%"],
-    implementationNotes: ["Get c_u and c_o per unit from finance, including lost future sales and markdown costs, not just purchase price.", "Compute τ per item or category and store it with the forecast configuration, instead of applying one global percentile.", "Train at τ directly, for example LightGBM with `objective='quantile', alpha=0.9` or neuralforecast with `MQLoss(level=[80, 90])`, or take the τ-quantile of a calibrated predictive distribution.", "Sort separately fitted quantiles per row, so no 0.9 forecast falls below the 0.5 forecast.", "Evaluate mean pinball loss or expected cost at τ, plus empirical coverage, on a rolling-origin backtest."],
+    typicalValues: ["Critical ratio τ = c_u / (c_u + c_o): a shortage costing 4 times an excess unit gives 0.80, 9 times gives 0.90", "When waste costs more than a lost sale (c_o > c_u), τ falls below 0.5, as for many perishables", "L_τ(y, q) = τ(y − q) when y ≥ q, otherwise (1 − τ)(q − y); over a dense quantile grid, twice the average approximates CRPS", "Calibration: allowing for sampling error, the share below P90 ≤ 90% ≤ the share at or below P90"],
+    implementationNotes: ["Get c_u and c_o per unit from finance, including lost future sales and markdown costs, not just purchase price.", "Compute τ per item or category and store it with the forecast configuration, instead of applying one global percentile.", "Train at τ directly, for example LightGBM with `objective='quantile', alpha=0.9` or neuralforecast with `QuantileLoss(q=0.9)`, or take the τ-quantile of a calibrated predictive distribution.", "Sort separately fitted quantiles per row, so no 0.9 forecast falls below the 0.5 forecast.", "Evaluate mean pinball loss or expected cost at τ, plus empirical coverage, on a rolling-origin backtest."],
     antiPatterns: ["Ordering the mean forecast when a stockout costs several times as much as an unsold unit.", "Picking the model with the lowest RMSE or MAPE, which pulls a 0.9 forecast toward the middle, then adding an arbitrary 20% buffer.", "Building upper and lower bounds as the mean plus or minus a fixed percentage instead of estimating the quantiles.", "Using one global service level for perishables and long-life goods alike.", "Flagging forecast bias as a defect when the forecast deliberately targets τ = 0.8."],
     triggerPhrases: ["how much stock should we hold", "how much should we order", "we keep running out of stock", "stockouts cost more than overstock", "forecast for a 95% service level", "underforecasting costs more than overforecasting", "train a model to predict the 90th percentile", "asymmetric forecast error"],
     companionTerms: ["prediction-interval", "crps-probabilistic-scoring"],
@@ -994,7 +994,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
         { id: "optimalForecast", label: "Loss-minimizing forecast", unit: "units" },
         { id: "lossAtForecast", label: "Expected loss at your forecast" },
         { id: "lossAtOptimal", label: "Expected loss at the optimum" },
-        { id: "serviceLevel", label: "Demand covered by your forecast", unit: "%" }
+        { id: "serviceLevel", label: "Outcomes covered by your forecast", unit: "%" }
       ]
     }
   },
@@ -1308,7 +1308,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     aka: ["recursive forecasting", "iterated multi-step forecasting", "direct multi-horizon models", "MIMO forecasting", "DirRec strategy"],
     domain: "forecasting-time-series",
     short: "Recursive feeds one-step predictions back in; direct fits a model per horizon; multi-output predicts all steps at once.",
-    definition: "A model trained to predict the next period can reach horizon h in two basic ways. The recursive (iterated) strategy trains one model on next-period targets and feeds its own predictions back in as lag features, so errors and any misspecification compound with the horizon. The direct strategy trains a separate model for each horizon on targets shifted h steps ahead, which avoids the feedback loop but multiplies training cost, leaves fewer rows at long horizons and can give jagged paths because each step is modelled independently. Multi-output (MIMO) models and hybrids such as DirRec sit between the two, predicting the whole horizon vector jointly or chaining direct models.",
+    definition: "There are two basic ways to forecast h periods ahead. The recursive (iterated) strategy trains one model on next-period targets and feeds its own predictions back in as lag features, so errors and any misspecification compound with the horizon. The direct strategy trains a separate model for each horizon on targets shifted h steps ahead, which avoids the feedback loop but multiplies training cost, leaves fewer rows at long horizons and can give jagged paths because each step is modelled independently. Multi-output (MIMO) models and hybrids such as DirRec sit between the two, predicting the whole horizon vector jointly or chaining direct models.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Forecasting Principles",
       voiceId: "rob-hyndman",
@@ -1316,19 +1316,19 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Recursive is the default in most ML forecasting libraries; mlforecast switches to direct with `fit(df, max_horizon=h)`, or `horizons=[7, 14]` for selected steps only",
-      "A direct model for horizon h may only use lags of at least h, because nothing later is known at the forecast origin",
+      "For horizon h, lags measured back from the target must be at least h. Lags measured from the forecast origin can be shorter",
       "Direct cost grows with the horizon: a 13-week horizon means 13 models, and the model for step h loses h rows of training data per series",
       "sktime: `make_reduction(regressor, strategy='recursive')`, with `'direct'`, `'multioutput'` and `'dirrec'` as the alternatives"
     ],
     implementationNotes: [
       "Backtest each strategy on rolling origins and report accuracy per horizon step, since recursive often wins the first steps and direct the later ones.",
-      "For direct models, rebuild the feature table per horizon so the target is y(t+h) and every lag is at least h; a lag-1 feature in a 4-step model is leakage.",
+      "For direct models predicting y(t+h), use only actuals available at origin t. For y(t+4), y(t−1) is available and y(t+3) is leakage.",
       "For recursive models with exogenous drivers (price, promotion, calendar), supply planned future values or forecast them; never let the loop read actuals from the test period.",
       "If planners consume the whole curve, use a multi-output model or smooth the direct-strategy path so adjacent weeks do not jump against each other."
     ],
     antiPatterns: [
       "Scoring a recursive model with true lags fed in at every test step and reporting that one-step error as 13-week accuracy.",
-      "Training a direct 8-week-ahead model with lag-1 to lag-7 features that will not exist at the forecast origin.",
+      "Training a direct 8-week-ahead model with actuals from 1 to 7 weeks before the target, all after the forecast origin.",
       "Choosing direct for a 52-step horizon on two years of history, leaving the long-horizon models with almost no training rows.",
       "Averaging error over the whole horizon and hiding that the recursive model drifts badly after week 6."
     ],
@@ -1343,7 +1343,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     companionTerms: ["lag-and-rolling-features", "walk-forward-validation"],
     relatedTerms: ["data-leakage", "global-vs-local-forecast-models", "prediction-interval", "arima-sarima"],
     promptRule: "Choose recursive, direct or multi-output by backtesting accuracy per horizon step, and build direct models only from features known h steps before the target.",
-    promptAvoid: "one-step test errors reported as multi-step accuracy and short lags inside long-horizon direct models.",
+    promptAvoid: "one-step test errors reported as multi-step accuracy and direct models that use actuals observed after the forecast origin.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
       caption: "Three multi-step strategies scored on four axes. Equal weights favor recursive; weight only long-horizon accuracy and direct leads, weight only path smoothness and multi-output leads.",
@@ -1610,22 +1610,22 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     term: "Systematic Forecast Bias & Tracking Signal",
     aka: ["tracking signal", "forecast bias", "cumulative forecast error", "mean forecast error", "running sum of errors"],
     domain: "forecasting-time-series",
-    short: "Bias is forecast error that keeps the same sign; the tracking signal, cumulative error over MAD, flags it.",
-    definition: "Forecast bias is a persistent tendency to over- or under-forecast, measured by the signed mean error, which absolute metrics such as MAE and MAPE cannot show. The tracking signal divides the running sum of errors by the mean absolute deviation, so it stays near zero for an unbiased forecast and climbs steadily when errors share a sign; crossing a control limit such as ±4 triggers a review. Bias matters more than its size suggests because it compounds through safety stock, replenishment and financial plans, and a small persistent bias is invisible on an accuracy dashboard.",
+    short: "Bias is a tendency to forecast high or low. The tracking signal divides cumulative error by MAD.",
+    definition: "Forecast bias is a persistent tendency to over- or under-forecast, measured by the signed mean error, which absolute metrics such as MAE and MAPE cannot show. The tracking signal divides cumulative error by mean absolute deviation, so persistent bias pushes it steadily away from zero until it crosses a control limit. Even with independent, identically distributed unbiased errors, its typical size grows roughly as √n, so calibrate control limits for the monitoring window. Bias matters more than its size suggests because it compounds through safety stock, replenishment and financial plans, and a small persistent bias is invisible on an accuracy dashboard.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Forecast Diagnostics",
       voiceId: "rob-hyndman",
       traditionNote: "Comes from inventory-control practice that borrowed control-chart logic to monitor forecasts, treating a run of same-signed errors as evidence that the forecasting process has drifted."
     },
     typicalValues: [
-      "Tracking signal = Σ(actual − forecast) / MAD; control limits are commonly set between ±4 and ±6",
+      "Tracking signal = Σ(actual − forecast) / MAD. Calibrate limits such as ±4 or ±6 for a defined window",
       "For unbiased normal errors, MAD ≈ 0.8σ",
       "Report signed bias, for example Σ(forecast − actual) / Σ actual, next to WAPE or MASE, with the sign convention stated",
       "A smoothed tracking signal (exponentially weighted errors over a smoothed MAD) lets old errors fade instead of accumulating forever"
     ],
     implementationNotes: [
       "Store signed error per series and period in the forecast-accuracy table, with the sign convention (actual − forecast) documented next to the column.",
-      "Track a smoothed tracking signal per SKU and alert when it stays beyond the limit for two consecutive periods, skipping the first few periods of a new series.",
+      "Track a smoothed signal per SKU and alert when its absolute value exceeds a limit calibrated for that smoothing scheme for two consecutive periods, skipping the first few periods of a new series.",
       "Break bias out by planner override, promotion flag and lead-time bucket to find where it enters the process.",
       "Fix the source (model, override habit or stockout-censored history) instead of adding a manual offset that hides the next drift."
     ],
@@ -1633,7 +1633,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "Reporting only MAPE or MAE, so a forecast that is always 8% high looks as good as one that misses both ways.",
       "Netting over- and under-forecasts across SKUs and declaring the portfolio unbiased.",
       "Letting the cumulative sum run for years, so one old disaster keeps the signal tripped.",
-      "Acting on a trip three periods into a new item, when early tracking signals swing widely by construction."
+      "Acting on a trip in a new item's first few periods, when MAD rests on only a handful of errors."
     ],
     triggerPhrases: [
       "we always over forecast",
@@ -1649,7 +1649,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     promptAvoid: "absolute-only accuracy reporting and portfolio bias that nets out opposite errors.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "A 5-unit under-forecast hidden in noise of σ 15: the expected tracking signal crosses +4 after 11 periods. Set the bias to 0 and this run still breaches at period 5, an early false alarm typical of short histories.",
+      caption: "A 5-unit under-forecast hidden in noise of σ 15: the expected tracking signal crosses +4 after 11 periods. Set the bias to 0 and this run still breaches at period 5, a false alarm that can also occur later as errors accumulate.",
       xLabel: "Period",
       yLabel: "Tracking signal (cumulative error / MAD)",
       xRange: [0, 52],
@@ -1667,7 +1667,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
         { label: "Wider limit ±6", values: { bias: 5, sigma: 15, limit: 6 } }
       ],
       readouts: [
-        { id: "periodsToTrip", label: "Expected periods to trip", unit: "periods" },
+        { id: "periodsToTrip", label: "Period when the expected signal hits the limit", unit: "periods" },
         { id: "tsAtEnd", label: "Expected signal at period 52" },
         { id: "mad", label: "MAD", unit: "units" },
         { id: "realizedTrip", label: "First breach in this run (period)" }
@@ -3415,20 +3415,20 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     ],
     domain: "forecasting-time-series",
     short: "Size safety stock on demand over a variable lead time: both demand and supplier delay vary.",
-    definition: "Demand during the replenishment lead time is a sum of daily demands over a lead time that itself varies, so its variance has two parts: L·σ_d² from demand noise and d̄²·σ_L² from lead-time noise. Treating the lead time as a fixed number of days drops the second term, which often dominates for imported or single-source items, and the resulting safety stock is too small. Estimate the lead-time distribution from purchase-order receipts and size buffers on the combined lead-time demand distribution or on simulated demand paths.",
+    definition: "Demand during replenishment is the sum of daily demands over a variable lead time. For independent, identically distributed daily demands independent of lead time, its variance is L̄·σ_d² from demand noise plus d̄²·σ_L² from lead-time noise. Treating the lead time as a fixed number of days drops the second term, which often dominates for imported or single-source items, and the resulting safety stock is too small. Estimate the lead-time distribution from purchase-order receipts and size buffers on the combined lead-time demand distribution or on simulated demand paths.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Demand & Supply Edge Cases",
       voiceId: "rob-hyndman",
       traditionNote: "Inventory-forecasting practice that treats lead time as a random variable and forecasts the full lead-time demand distribution."
     },
     typicalValues: [
-      "σ_LTD = √(L̄·σ_d² + d̄²·σ_L²) for independent demand and lead time",
+      "σ_LTD = √(L̄·σ_d² + d̄²·σ_L²) for independent, identically distributed daily demands independent of lead time",
       "d̄ = 20 a day, σ_d = 6, L̄ = 10 days, σ_L = 3 days: σ_LTD = √(360 + 3,600) ≈ 63, against 19 with a fixed lead time",
-      "Safety stock = z × σ_LTD, with z = 1.65 for a 95% cycle service level"
+      "For normal lead-time demand, safety stock = z × σ_LTD, with z ≈ 1.65 for a 95% cycle service level"
     ],
     implementationNotes: [
       "Measure lead time from PO creation to receipt per supplier and lane, and keep the full distribution, not just the mean.",
-      "Combine demand and lead-time variance analytically, or simulate demand paths over sampled lead times.",
+      "Include covariance between daily forecast errors, or simulate paths that preserve their dependence over sampled lead times.",
       "Use the forecast-error distribution, not raw demand variance, for σ_d.",
       "Recompute buffers when a supplier, lane or port changes."
     ],
@@ -3451,7 +3451,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "prediction-interval"
     ],
     relatedTerms: ["quantile-forecasting-pinball", "bullwhip-effect-amplification", "intermittent-demand-croston"],
-    promptRule: "Size safety stock on lead-time demand that combines forecast-error variance with measured lead-time variance.",
+    promptRule: "Size safety stock using measured lead-time variability and forecast errors that preserve dependence across days.",
     promptAvoid: "a fixed deterministic lead time in the safety-stock formula.",
     demoConfig: {
       archetype: "distribution-drift-lab",
@@ -3517,21 +3517,21 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "hurdle model"
     ],
     domain: "forecasting-time-series",
-    short: "Sparse SKU-store sales need Tweedie or zero-inflated losses, not MSE that ignores the zeros.",
-    definition: "Daily SKU-store sales are counts with many zeros and a long right tail, which a Gaussian or MSE-trained model treats as symmetric noise around a mean. That model spreads probability over negative and fractional values, underweights the zero mass and blurs occasional large orders, so its quantiles and intervals are badly calibrated. Count-aware objectives such as Poisson, negative binomial, Tweedie (variance power between 1 and 2) or zero-inflated and hurdle models put the right mass at zero and scale the variance with the mean.",
+    short: "For sparse sales, use count models for units and Tweedie for amounts that can be zero or continuous.",
+    definition: "Daily SKU-store unit sales often have many zeros and a long right tail. MSE targets the conditional mean, while a Gaussian forecast assigns probability to negative and fractional sales and no mass to zero. Poisson and negative binomial models describe counts, with zero-inflated or hurdle variants for extra zeros. Tweedie distributions with variance power between 1 and 2 have a mass at zero and continuous positive values.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Demand & Supply Edge Cases",
       voiceId: "rob-hyndman",
       traditionNote: "Probabilistic forecasting practice that matches the predictive distribution to the data type, using count distributions for sparse sales."
     },
     typicalValues: [
-      "LightGBM `objective='tweedie'` with `tweedie_variance_power` around 1.1–1.5 is a common start for sparse retail sales",
+      "LightGBM `objective='tweedie'` with `tweedie_variance_power` around 1.1–1.5 is a common start for sparse sales amounts",
       "Zero shares above 50% at SKU-store-day grain are common in long-tail retail",
       "Clip forecasts at 0 only as a guard, not as the fix"
     ],
     implementationNotes: [
       "Check the zero share and variance-to-mean ratio per series before choosing a loss.",
-      "Use a Tweedie or Poisson objective in gradient boosting, or a negative binomial likelihood in probabilistic models.",
+      "Use Poisson or negative binomial for unit counts, or a Tweedie objective for sales amounts with zeros and continuous positive values.",
       "When extra zeros come from availability gaps, model the zero process separately (hurdle) or mask unavailable days.",
       "Evaluate with CRPS, pinball loss or scaled errors, not RMSE alone."
     ],
@@ -3559,11 +3559,11 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "stockout-censored-demand",
       "quantile-forecasting-pinball"
     ],
-    promptRule: "Use a count-aware objective (Poisson, negative binomial, Tweedie or zero-inflated) for sparse sales and evaluate with CRPS or pinball loss.",
-    promptAvoid: "MSE or a Gaussian likelihood on zero-heavy count series.",
+    promptRule: "Use Poisson or negative binomial for counts, zero-inflated or hurdle variants for extra zeros, and Tweedie (1 < p < 2) for zeros and continuous amounts. Evaluate with CRPS or pinball loss.",
+    promptAvoid: "using MSE alone to estimate zero probabilities or fitting a Gaussian to sparse counts.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "70% of days sell zero. A forecast distribution that matches the data scores CRPS 0.513, the floor; remove its zero mass, as a Gaussian MSE model effectively does, and CRPS more than doubles to 1.205.",
+      caption: "70% of days sell zero. A forecast distribution that matches the data scores CRPS 0.513, the floor; redistribute its zero mass across the positive counts and CRPS more than doubles to 1.205.",
       metricLabel: "Daily units, one SKU in one store (forecast vs actual distribution)",
       baselineBins: [
         70,
@@ -4335,16 +4335,16 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "joint predictive distribution"
     ],
     domain: "forecasting-time-series",
-    short: "Quantiles don't add: reconcile sample paths, not P90s, so intervals stay coherent across levels.",
-    definition: "Means add up a hierarchy but quantiles do not: a region's P90 equals the sum of its stores' P90s only if store errors are perfectly correlated. Summing independently produced quantiles overstates upper quantiles and understates lower ones, so P10/P50/P90 plans disagree between store, category and region. Coherent probabilistic reconciliation draws joint sample paths for the bottom level that preserve their correlation, reconciles or sums each path, and reads every node's quantiles from the same set of paths.",
+    short: "Quantiles don't always add: reconcile sample paths, not P90s, so intervals stay coherent across levels.",
+    definition: "Means add up a hierarchy, but a region's P90 can differ from the sum of its stores' P90s. Adding store quantiles can overstate or understate the corresponding regional quantiles, so P10/P50/P90 plans can disagree between store, category and region. Coherent probabilistic reconciliation draws joint sample paths for the bottom level that preserve their correlation, reconciles or sums each path, and reads every node's quantiles from the same set of paths.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Modeling & Reconciliation",
       voiceId: "rob-hyndman",
       traditionNote: "Probabilistic hierarchical forecasting practice that reconciles full predictive distributions, typically through reconciled joint sample paths."
     },
     typicalValues: [
-      "Summed P90s equal the aggregate P90 only when the correlation is 1",
-      "Independent stores: the aggregate spread grows with √n, not n",
+      "For jointly normal demand, summed P90s overstate the aggregate P90 unless stores are perfectly correlated; sparse demand can differ",
+      "For n independent stores with equal variance, total demand's standard deviation grows with √n",
       "1,000–10,000 sample paths per series is common for stable quantile estimates"
     ],
     implementationNotes: [
@@ -4417,7 +4417,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
               }
             ]
           },
-          reconciliationNote: "Adding store P90s assumes every store hits its 90th percentile in the same week, so the total P90 of 1,256 overstates the true 1,177."
+          reconciliationNote: "With normal demand and correlation 0.3, adding store P90s gives 1,256, above the true total P90 of 1,177."
         },
         {
           id: "paths",
@@ -4663,20 +4663,20 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "detrending for tree models"
     ],
     domain: "forecasting-time-series",
-    short: "Tree models can't predict beyond the training target range; detrend or forecast differences first.",
-    definition: "Decision trees predict averages of training targets in each leaf, so a gradient-boosted model can never forecast a value above the largest (or below the smallest) target it saw. On a trending series it flat-lines near the recent level, and the error grows with every period the trend continues. Remove the trend before fitting by modeling first differences, ratios to a rolling level or residuals from a linear or ETS trend, then add it back, or use a model with a linear component such as linear trees or a hybrid.",
+    short: "Constant-leaf trees can't extend a trend past the last time split. Detrend or forecast differences first.",
+    definition: "Gradient-boosted trees sum successive corrections and can predict outside the training target range. With constant leaves and other features held fixed, forecasts flatten beyond the last time split and fall behind a continuing trend. Remove the trend before fitting by modeling first differences, ratios to a rolling level or residuals from a linear or ETS trend, then invert that step (accumulate differences, multiply ratios by the level, add the trend to residuals), or use a model with a linear component such as linear trees or a hybrid.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Modeling & Reconciliation",
       voiceId: "rob-hyndman",
       traditionNote: "Forecasting practice of handling trend explicitly, through differencing or a trend model, before applying flexible learners."
     },
     typicalValues: [
-      "Prediction range of a tree model = [min, max] of the training targets",
+      "A tree averaging targets stays within their range. Boosted trees can exceed it",
       "Target transforms: y_t − y_{t−1}, y_t / rolling_mean_28, or the residual from a trend fit",
       "LightGBM `linear_tree=True` fits linear models in leaves, which allows mild extrapolation"
     ],
     implementationNotes: [
-      "Plot GBDT forecasts against the training maximum; a ceiling at that value is the signature.",
+      "Plot GBDT forecasts against time with other features fixed. Look for a flat line past the last split.",
       "Train on differenced or level-normalized targets and invert the transform at prediction time.",
       "Compare against a drift or ETS baseline on trending series in the backtest.",
       "Do not expect a raw time-index feature to help trees extrapolate; detrend first."
@@ -4709,7 +4709,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     promptAvoid: "raw-level targets for GBDT forecasts of trending series.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "104 weeks with a 0.6-unit weekly trend, forecasting 26 weeks. Staying at the last training level, as a tree model does, gives MAE 15.8; extending the trend (drift) cuts it to 8.54. Set the trend to 0 and the flat forecast stops losing.",
+      caption: "104 weeks with a 0.6-unit weekly trend, forecasting 26 weeks. A flat forecast at the last training level gives MAE 15.8; extending the trend (drift) cuts it to 8.54. Set the trend to 0 and the flat forecast stops losing.",
       xLabel: "Week",
       yLabel: "Weekly units",
       xRange: [
@@ -4814,8 +4814,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Hourly data: periods 24 and 168, plus 8,766 for annual when several years exist",
-      "Daily data: periods 7 and 365.25",
-      "Each seasonal period needs at least two full cycles of history"
+      "Daily data in statsmodels: periods 7 and 365 (annual approximation). Keep Feb 29 so the weekly cycle stays aligned",
+      "Each seasonal period needs more than two full cycles of history"
     ],
     implementationNotes: [
       "Use statsmodels `MSTL(y, periods=[24, 168])` or feasts `STL(y ~ season(period = 24) + season(period = 168))`.",
@@ -4851,7 +4851,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     promptAvoid: "a single seasonal period or a high-order SARIMA for hourly data.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "One STL pass on two years of weekly data separates the trend and a single annual cycle (seasonal strength 0.89). MSTL repeats this pass for each period, such as 24 and 168 on hourly data, so no cycle is left in the remainder.",
+      caption: "One STL pass on two years of weekly data separates the trend and a single annual cycle (seasonal strength 0.89). MSTL repeats this pass for each period, such as 24 and 168 on hourly data, to keep those cycles out of the remainder.",
       xLabel: "Week",
       yLabel: "Units",
       xRange: [
@@ -5059,20 +5059,20 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     ],
     domain: "forecasting-time-series",
     short: "State-space models update level, trend and season with each new observation and skip gaps natively.",
-    definition: "A state-space model describes a series through hidden states, such as level, trend and seasonal terms, that evolve over time, plus an observation equation linking them to what is measured. The Kalman filter alternates a predict step, which projects the states and their uncertainty forward, with an update step that blends the prediction and the new observation using the Kalman gain, the share of total uncertainty that sits in the prediction. When an observation is missing the update is skipped and uncertainty simply grows, so gaps, irregular timing and real-time updating are handled without imputation.",
+    definition: "A state-space model describes a series through hidden states, such as level, trend and seasonal terms, that evolve over time, plus an observation equation linking them to what is measured. The Kalman filter alternates a predict step, which projects the states and their uncertainty forward, with an update step that blends the prediction and the new observation using the Kalman gain, which weights the difference between the observed and predicted measurements. When an observation is missing, the filter skips the update and propagates uncertainty through the model. For irregular intervals, use transition and process-noise matrices that reflect elapsed time.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Modeling & Reconciliation",
       voiceId: "rob-hyndman",
       traditionNote: "Forecasting practice in which ETS and ARIMA models are written in state-space form so that likelihoods, missing values and intervals follow from the Kalman filter."
     },
     typicalValues: [
-      "Kalman gain K = P / (P + R): near 1 trusts the new observation, near 0 trusts the prediction",
+      "Local level Kalman gain K = P / (P + R), with P the predicted state variance and R the observation-noise variance: near 1 trusts the new observation, near 0 trusts the prediction",
       "Local level model: y_t = ℓ_t + ε_t and ℓ_t = ℓ_{t−1} + η_t, with signal-to-noise ratio q = σ_η² / σ_ε²",
       "Every ETS model has an equivalent innovations state-space form"
     ],
     implementationNotes: [
       "Fit with statsmodels `UnobservedComponents` or `SARIMAX`, which run the Kalman filter and accept NaN for missing periods.",
-      "Leave missing observations as NaN instead of imputing; the filter widens uncertainty through the gap.",
+      "Leave missing observations as NaN instead of imputing. The filter predicts through the gap without measurement updates.",
       "Use filtered states for real-time nowcasts and smoothed states for historical analysis only.",
       "Check standardized one-step innovations for autocorrelation and outliers."
     ],
@@ -5104,11 +5104,11 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     promptAvoid: "imputing gaps before fitting, or using smoothed states as backtest features.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "One Kalman filter step for a local level model. Normal, missing and noisy observations change only the gain: the filter trusts y_t in proportion to how uncertain its own prediction is.",
+      caption: "One Kalman filter step for a local level model. The filter gives a noisier observation less weight. With no observation, it keeps the predicted state and variance.",
       nodes: [
         {
           id: "prior",
-          label: "state at t−1 (level, trend)",
+          label: "state at t−1 (level)",
           layer: "State"
         },
         {
@@ -5190,9 +5190,9 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
           },
           summaryMetric: {
             label: "Gain / posterior variance",
-            value: "K = 0, P = 4 and growing"
+            value: "Update skipped, P = 4"
           },
-          explanation: "With no observation the update is skipped: the state is the prediction and its variance carries forward, widening the next intervals instead of pretending the gap was seen."
+          explanation: "With no observation the update is skipped. The state keeps its predicted variance of 4, and the next local level prediction adds the process variance."
         },
         {
           id: "noisy",
@@ -5408,28 +5408,28 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "Box-Cox bias adjustment"
     ],
     domain: "forecasting-time-series",
-    short: "exp() of a log-scale forecast is the median, not the mean; bias-adjust before summing or planning.",
-    definition: "When a model is fitted to log or Box-Cox transformed data, back-transforming the point forecast with exp(ŷ) returns the median of the forecast distribution on the original scale, not its mean. For a log-normal forecast with log-scale variance σ², the mean is exp(ŷ + σ²/2), so the unadjusted forecast is biased low, and the gap grows with uncertainty and therefore with the horizon. Use the bias-adjusted mean when forecasts will be summed, budgeted or aggregated up a hierarchy, and the median when the decision rewards absolute error.",
+    short: "For log-normal forecasts, exp(ŷ) gives the median. Bias-adjust before summing or planning.",
+    definition: "For a symmetric forecast distribution on the transformed scale, back-transforming its mean ŷ gives the original-scale median. Use exp(ŷ) for logs and (1 + λŷ)^(1/λ) for standard Box-Cox with λ ≠ 0. For a log-normal forecast with log-scale variance σ², the mean is exp(ŷ + σ²/2), so the unadjusted forecast is biased low, and the relative gap grows with the log-scale forecast variance. Use the bias-adjusted mean when forecasts will be summed, budgeted or aggregated up a hierarchy, and the median when the decision rewards absolute error.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Modeling & Reconciliation",
       voiceId: "rob-hyndman",
       traditionNote: "Forecasting practice that distinguishes median and mean forecasts after transformation and applies a variance-based bias adjustment when means are required."
     },
     typicalValues: [
-      "Log scale: mean = exp(ŷ) × exp(σ²/2)",
+      "Log-normal forecast: mean = exp(ŷ) × exp(σ²/2)",
       "σ = 0.3 gives +4.6%, σ = 0.5 gives +13.3% and σ = 1.0 gives +64.9%",
       "Box-Cox with λ ≠ 0 has an analogous adjustment based on the forecast variance"
     ],
     implementationNotes: [
-      "Estimate σ² on the transformed scale from residuals, or from the forecast variance at each horizon.",
-      "Report exp(ŷ + σ²/2) as the mean forecast, or a smearing estimate when residuals are not normal.",
-      "Use the median exp(ŷ) for MAE-optimal point forecasts and the mean for totals, budgets and reconciliation.",
+      "Estimate the transformed-scale forecast variance σ² separately for each horizon.",
+      "For log-normal forecasts use exp(ŷ + σ²/2). Otherwise average back-transformed draws from each horizon's forecast distribution.",
+      "Use the original-scale median for MAE-optimal point forecasts and the mean for totals, budgets and reconciliation.",
       "Check whether your library's back-transformed point forecast is the median or the mean."
     ],
     antiPatterns: [
       "Summing exp(ŷ) across 5,000 SKUs and presenting the total as expected revenue.",
       "Reconciling median forecasts in a hierarchy, which does not preserve means.",
-      "Applying one constant adjustment at every horizon although σ² grows with h.",
+      "Applying one constant adjustment at every horizon when σ² varies with h.",
       "Calling a persistent negative bias a model defect when it is the median-mean gap."
     ],
     triggerPhrases: [
@@ -5450,11 +5450,11 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "forecast-bias-tracking-signal",
       "quantile-forecasting-pinball"
     ],
-    promptRule: "After log or Box-Cox modeling, report the bias-adjusted mean exp(ŷ + σ²/2) whenever forecasts are summed, budgeted or reconciled.",
+    promptRule: "After log or Box-Cox modeling, use each horizon's predictive distribution to get the original-scale mean for totals, budgets and reconciliation.",
     promptAvoid: "treating exp(ŷ) as the mean forecast.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "exp(ŷ) from a log model lands on the median, the τ = 0.5 point, covering 50% of outcomes. A log-normal mean sits higher, at the Φ(σ/2) quantile (0.60 for σ = 0.5); at τ = 0.6 the loss-minimizing forecast here is 107.6, not 100.",
+      caption: "exp(ŷ) from a log-normal forecast lands on the median (τ = 0.5). A log-normal mean sits higher, at the Φ(σ/2) quantile (0.60 for σ = 0.5). The demo uses a normal curve (median 100, sd 30), so its best forecast at τ = 0.6 is 107.6.",
       xLabel: "Forecast (units)",
       yLabel: "Expected pinball loss",
       xRange: [
@@ -5503,14 +5503,14 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
           }
         },
         {
-          label: "Mean of a log-normal, σ = 0.5 (τ ≈ 0.60)",
+          label: "Log-normal mean quantile, σ = 0.5 (τ ≈ 0.60)",
           values: {
             tau: 0.6,
             forecast: 108
           }
         },
         {
-          label: "Mean of a log-normal, σ = 1.0 (τ ≈ 0.69)",
+          label: "Log-normal mean quantile, σ = 1.0 (τ ≈ 0.69)",
           values: {
             tau: 0.69,
             forecast: 115
@@ -6040,7 +6040,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     ],
     domain: "forecasting-time-series",
     short: "Score intervals on coverage and width: an 80% band must hold ~80% of outcomes and stay narrow.",
-    definition: "A prediction interval is good when it is calibrated, so a nominal 80% interval contains about 80% of outcomes, and sharp, so it is as narrow as calibration allows. Empirical coverage checks the first property, and the Winkler (interval) score combines both: the interval width plus a penalty of 2/α times the distance by which each outcome falls outside. A PIT histogram of where outcomes land in the forecast distribution shows the failure mode: U-shaped when intervals are too narrow, hump-shaped when they are too wide, and sloped when forecasts are biased.",
+    definition: "A prediction interval is good when it is calibrated, so a nominal 80% interval contains about 80% of outcomes, and sharp, so it is as narrow as calibration allows. Empirical coverage checks the first property, and the Winkler (interval) score combines both: the interval width plus a penalty of 2/α times the distance by which each outcome falls outside. PIT histograms help diagnose miscalibration. A U-shape suggests intervals are too narrow, a hump suggests they are too wide, and a slope suggests bias.",
     voiceLineage: {
       primaryVoice: "Rob Hyndman · Monitoring & Ops",
       voiceId: "rob-hyndman",
@@ -6048,13 +6048,13 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Winkler score for a (1 − α) interval [l, u]: (u − l), plus (2/α)(l − y) if y < l or (2/α)(y − u) if y > u",
-      "Check coverage per horizon and segment; 60% actual against 80% nominal means intervals are too narrow",
-      "A flat PIT histogram indicates calibration; U-shaped means overconfident, hump-shaped means underconfident"
+      "Check coverage per horizon and segment. At 60% actual against 80% nominal, intervals may be too narrow or misplaced",
+      "A flat PIT histogram is consistent with calibration. A U-shape suggests overconfidence and a hump suggests underconfidence"
     ],
     implementationNotes: [
-      "Store interval bounds per origin, horizon and series, then compute empirical coverage per horizon.",
+      "Store bounds per origin, horizon and series. Check miss rates below and above each horizon's interval before widening it.",
       "Score with the Winkler score, or pinball loss at both bounds, so narrow-but-wrong and wide-but-safe intervals are both penalized.",
-      "Plot PIT histograms by segment to see whether misses come from narrowness or from bias.",
+      "Plot PIT histograms by segment to check spread and bias. Use randomized PITs for discrete forecasts.",
       "Recalibrate with conformal methods when coverage stays off target."
     ],
     antiPatterns: [
@@ -6076,7 +6076,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "conformal-prediction-intervals"
     ],
     relatedTerms: ["crps-probabilistic-scoring", "quantile-forecasting-pinball", "forecast-error-by-horizon", "calibration-curve"],
-    promptRule: "Evaluate prediction intervals on empirical coverage per horizon and on the Winkler score, and inspect PIT histograms for over- or under-confidence.",
+    promptRule: "Evaluate intervals by horizon using coverage, both tail miss rates and the Winkler score. Inspect PIT histograms, using randomized PITs for discrete forecasts.",
     promptAvoid: "judging intervals by width alone or on in-sample residuals.",
     demoConfig: {
       archetype: "distribution-drift-lab",

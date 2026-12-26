@@ -167,7 +167,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     ],
     domain: "agentic-systems-evals",
     short: "Typed, enum-constrained tool arguments with additionalProperties: false so models cannot invent parameters.",
-    definition: "A strict tool-calling schema constrains an LLM's function arguments with explicit JSON Schema types, enums, descriptions, and additionalProperties: false so the model cannot invent parameters or pass malformed strings. Arguments are validated before execution and errors are returned to the model in a form it can correct.",
+    definition: "A strict tool-calling schema constrains an LLM's function arguments with explicit JSON Schema types, enums, descriptions, and additionalProperties: false so the model cannot invent parameters. Before execution, validate arguments against the schema, then check domain rules such as whether the order ID exists. Return errors to the model in a form it can correct.",
     voiceLineage: {
       primaryVoice: "Jason Liu / Barry Zhang · Tool Use",
       voiceId: "huyen-husain-yan-liu",
@@ -225,7 +225,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
           field: "amount_cents",
           type: "integer",
           required: true,
-          constraint: "> 0 and <= order total"
+          constraint: "> 0; refundable balance checked before execution"
         },
         {
           field: "reason",
@@ -4245,16 +4245,16 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     term: "Parallel Subagent File/Worktree Isolation",
     aka: ["git worktree isolation", "parallel agent conflicts", "disjoint file scopes", "worktree per agent"],
     domain: "agentic-systems-evals",
-    short: "Give parallel coding agents separate worktrees or file scopes so their edits never collide.",
-    definition: "Parallel coding agents sharing one checkout overwrite each other's edits, run tests against half-finished changes and leave merge states no one intended. Isolation gives each worker its own git worktree or branch, or a disjoint set of files only it may write, and integrates through normal merges with review. Conflicts then surface as explicit merge conflicts at integration time instead of silent clobbering mid-task.",
+    short: "Give parallel coding agents separate worktrees or file scopes so they don't overwrite each other's work.",
+    definition: "Parallel coding agents sharing one checkout overwrite each other's edits, run tests against half-finished changes and leave merge states no one intended. Isolation gives each worker its own Git worktree or a disjoint set of files only it may write, and integrates through normal merges with review. Conflicts then surface as explicit merge conflicts at integration time instead of silent clobbering mid-task.",
     voiceLineage: {
       primaryVoice: "Barry Zhang · Multi-Agent & Memory",
       voiceId: "harness-engineering",
       traditionNote: "Applies branch-per-change version-control discipline and code ownership boundaries to concurrent agents, which behave like many fast developers on one repository.",
     },
     typicalValues: [
-      "One worktree or branch per parallel agent; integrate by merge or pull request",
-      "Disjoint file or module scopes when workers must share a branch",
+      "One worktree per parallel agent; integrate by merge or pull request",
+      "Disjoint file or module scopes when workers must share a checkout",
       "Each worker's tests run in its own tree before merging",
     ],
     implementationNotes: [
@@ -4264,7 +4264,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "Remove worktrees when workers finish.",
     ],
     antiPatterns: [
-      "Four agents editing the same checkout at once.",
+      "Four agents editing the same checkout at once without disjoint file scopes.",
       "Splitting work by step (one agent writes code, another writes tests) on the same files concurrently.",
       "Auto-resolving merge conflicts by keeping the last writer.",
       "Running tests in a shared tree while other agents are mid-edit.",
@@ -4279,7 +4279,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     companionTerms: ["orchestrator-workers-pattern", "subagent-context-contract-handoff"],
     relatedTerms: ["routing-and-parallelization", "subagent-isolation", "deterministic-guardrails"],
     promptRule: "Give each parallel coding agent its own worktree or disjoint file scope and integrate by tested merge.",
-    promptAvoid: "concurrent agents writing one shared checkout.",
+    promptAvoid: "concurrent agents writing overlapping files in one shared checkout.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
       caption: "Three coding agents working in parallel. Switch between isolated worktrees, a shared checkout and a merge conflict caught at integration.",
@@ -5274,7 +5274,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     aka: ["pareto frontier eval", "cost vs accuracy tradeoff", "model selection frontier", "price-performance eval"],
     domain: "agentic-systems-evals",
     short: "Plot every model and prompt candidate on cost, p95 latency and pass rate before picking one.",
-    definition: "Optimizing an eval score alone favors the largest model and the longest prompt, even when a candidate costing a fraction as much is within noise on quality. A Pareto evaluation runs each candidate configuration on the same golden set and records pass rate, cost per task and p95 latency, then keeps only candidates not beaten on all three. Quality usually saturates as spend rises, so the real decision is where on that curve the product's latency and budget constraints land.",
+    definition: "Optimizing an eval score alone favors the largest model and the longest prompt, even when a candidate costing a fraction as much is within noise on quality. A Pareto evaluation runs each candidate configuration on the same golden set and records pass rate, cost per task and p95 latency, then drops any candidate another matches or beats on all three and beats on at least one. Quality usually saturates as spend rises, so the real decision is where on that curve the product's latency and budget constraints land.",
     voiceLineage: {
       primaryVoice: "Chip Huyen · Evals & Judges",
       voiceId: "huyen-husain-yan-liu",
@@ -5919,13 +5919,13 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     aka: ["camel pattern", "agent privilege separation", "capability-based agent policy", "CaMeL capability enforcement", "llm control-flow integrity", "provenance-tracked agent", "plan-before-read agent"],
     domain: "agentic-systems-evals",
     short: "A planner fixes the plan from trusted input, a tool-less model extracts data, and policies check every tool argument.",
-    definition: "CaMeL applies operating-system-style privilege separation to agents: a privileged model turns the user's request into a program before any untrusted data is read, and a quarantined model with no tools parses untrusted content only into typed values. An interpreter runs the plan, tracks where every value came from and checks a policy on each argument before a tool executes. For example, a summary extracted from an email may fill a draft body, but an address extracted from it may not choose the recipient. Injected text can corrupt a value but cannot change which actions run, which extends the dual-LLM pattern with data-flow tracking.",
+    definition: "CaMeL applies operating-system-style privilege separation to agents: a privileged model turns the user's request into a program before any untrusted data is read, and a quarantined model with no tools parses untrusted content only into typed values. An interpreter runs the plan, tracks where every value came from and checks a policy on each argument before a tool executes. For example, a summary extracted from an email may fill a draft body, but an address extracted from it may not choose the recipient. Untrusted values can steer branches and loops already in the program, so strict mode tracks those dependencies for policy checks.",
     voiceLineage: {
       primaryVoice: "Simon Willison · Agent Security & MCP",
       voiceId: "context-security-practitioners",
       traditionNote: "Formalized in the CaMeL design (Debenedetti et al., 2025, Google DeepMind), extending Simon Willison's dual-LLM proposal with capability-based information-flow tracking from systems security.",
     },
-    typicalValues: ["Privileged model: plans the tool calls the interpreter runs, sees no raw untrusted text; untrusted data cannot add or reorder steps", "Quarantined model: no tools, returns typed values (dates, amounts, ids), never instructions", "Per-argument policy: a recipient must come from the trusted user or the org directory; untrusted values cannot set recipients, URLs or amounts without approval", "Credentials: a short-lived, single-action token per tool call"],
+    typicalValues: ["Privileged model: plans the tool calls the interpreter runs, sees no raw untrusted text; untrusted data cannot rewrite the program", "Quarantined model: no tools, returns typed values (dates, amounts, ids), never instructions", "Per-argument policy: a recipient must come from the trusted user or the org directory; untrusted values cannot set recipients, URLs or amounts without approval", "Credentials: a short-lived, single-action token per tool call"],
     implementationNotes: ["Have the privileged model emit a restricted program or plan before any tool reads external data.", "Route untrusted content only to an extractor with a strict schema (enums, booleans, bounded strings), and pass results as opaque references (`$var_1`) when strict isolation is required.", "Tag every value with its source and who may read it, and check policies in deterministic code before each tool call.", "Accept less flexibility: tasks that must react open-endedly to content need human approval.", "Keep a single-agent loop only when every input is trusted, or for low-risk work without private data or external write tools."],
     antiPatterns: ["Letting the planner read the raw email it is planning around, or giving one agent private data, web browsing and write tools together.", "Pasting the quarantined model's free-text output back into the planner, which reopens indirect prompt injection.", "Checking only the tool name ('send_email is allowed') and not where the `to` address came from, or tracking provenance without policies that act on it.", "Sharing one service-account key across all tools instead of least-privilege access per call.", "Forcing the pattern onto exploratory tasks, then bypassing it when it gets in the way."],
     triggerPhrases: ["design an injection resistant agent", "agent must read untrusted email safely", "stop untrusted data from choosing tool arguments", "separate planning from untrusted data", "privilege separation architecture for ai agents", "camel prompt injection defense", "dual llm vs camel", "quarantined llm with no tools"],
@@ -5955,7 +5955,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     aka: ["agent audit log", "agent action ledger", "tamper-evident agent log", "agent forensics"],
     domain: "agentic-systems-evals",
     short: "Log each tool call, args hash, approval and actor in an append-only, tamper-evident ledger.",
-    definition: "An agent action ledger records each tool call with the task id, the acting agent, the human principal it acted for, the tool, a hash of the arguments, the result status, and any approval decision with the approver. Entries are append-only and hash-chained or written to write-once storage, so they cannot be edited after the fact. The ledger answers the forensic questions after an incident (who authorized this, what exactly ran, what the agent saw first) and supports compliance reviews and replay.",
+    definition: "An agent action ledger records each tool call with the task id, the acting agent, the human principal it acted for, the tool, a hash of the arguments, the result status, and any approval decision with the approver. Append-only controls block ordinary edits, but admins may bypass them; write-once storage is stronger. Hash chains verified against trusted checkpoints reveal tampering. The ledger answers the forensic questions after an incident (who authorized this, what exactly ran, what the agent saw first) and supports compliance reviews and replay.",
     voiceLineage: {
       primaryVoice: "Simon Willison · Agent Security & MCP",
       voiceId: "context-security-practitioners",
@@ -5969,7 +5969,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Emit a ledger entry from the harness for every tool call, never from the agent's own narration.",
       "Hash arguments and keep full payloads in an access-controlled store keyed by that hash.",
-      "Chain entries (each includes the previous entry's hash) and verify the chain on a schedule.",
+      "Chain entries (each includes the previous entry's hash), save checkpoint hashes in separately controlled storage, and verify the chain against them on a schedule.",
       "Link entries to traces so investigators can see the context before each action.",
     ],
     antiPatterns: [
@@ -6019,7 +6019,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "chain",
           label: "Verify the chain after an edit to seq 103",
-          sqlSnippet: "SELECT seq, prev_hash AS stored_prev,\n       LAG(recomputed_hash) OVER (ORDER BY seq) AS recomputed_prev\nFROM agent_action_ledger\nQUALIFY stored_prev <> recomputed_prev",
+          sqlSnippet: "-- prev_hash is stored in each entry; recomputed_hash is rebuilt from its current fields\nSELECT seq, prev_hash AS stored_prev,\n       LAG(recomputed_hash) OVER (ORDER BY seq) AS recomputed_prev\nFROM agent_action_ledger\nQUALIFY stored_prev <> recomputed_prev",
           outputColumns: ["seq", "stored_prev", "recomputed_prev"],
           outputRows: [[104, "0f9a", "3ac7"]],
           status: "error",

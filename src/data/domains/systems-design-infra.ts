@@ -8,15 +8,15 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["service level objective", "service level indicator", "error budget policy", "burn-rate alerting", "nines of availability"],
     domain: "systems-design-infra",
     short: "Measure user-visible success as an SLI, set an SLO below 100%, and spend the gap as a budget for releases and risk.",
-    definition: "A service level indicator (SLI) is a ratio of good events to valid events measured as close to the user as possible, such as the share of HTTP requests that return a non-5xx response within 300 ms at the load balancer. A service level objective (SLO) sets a target for that ratio over a rolling window, for example 99.9% over 28 days, and the error budget is the remaining 0.1%: about 40 minutes of full outage, or 1 failed request in every 1,000. Teams alert on burn rate, the speed at which the budget is being consumed, rather than on raw error spikes, and an agreed policy slows or freezes risky releases when the budget is spent. The target sits deliberately below 100% because users stop noticing improvements past a point, while every extra nine multiplies cost and slows delivery.",
+    definition: "A service level indicator (SLI) is a ratio of good events to valid events measured as close to the user as possible, such as the share of HTTP requests that return a non-5xx response within 300 ms at the load balancer. A service level objective (SLO) sets a target for that ratio over a rolling window, for example 99.9% over 28 days, and the error budget is the remaining 0.1%: 1 failed request per 1,000, equivalent to about 40 minutes of full outage at steady traffic. Teams alert on burn rate, the speed at which the budget is being consumed, rather than on raw error spikes, and an agreed policy slows or freezes risky releases when the budget is spent. The target sits deliberately below 100% because users stop noticing improvements past a point, while every extra nine multiplies cost and slows delivery.",
     voiceLineage: {
       primaryVoice: "Google SRE · Service Level Objectives",
       voiceId: "hightower-google-sre",
       traditionNote: "Follows the site reliability practice of treating unreliability as a budget to spend deliberately on change, with product and operations agreeing on the target before an incident forces the question."
     },
     typicalValues: [
-      "99.9% (about 40 minutes per 28 days) for most user-facing APIs; 99.99% only where every dependency underneath can support it.",
-      "Fast-burn page at a 14.4× burn rate sustained for 1 hour (2% of a 30-day budget); slow-burn ticket at 6× over 6 hours (5%).",
+      "99.9% (about 40 minutes per 28 days at steady traffic) for most user-facing APIs; 99.99% only where every dependency underneath can support it.",
+      "At steady traffic, page at 14.4× burn over 1 hour (2% of a 30-day budget) or 6× over 6 hours (5%), and open a ticket at 1× over 3 days (10%).",
       "Latency SLIs written as a threshold share, such as 99% of requests under 300 ms, never as an average."
     ],
     implementationNotes: [
@@ -47,7 +47,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     promptAvoid: "100% targets, cause-based CPU/memory paging and SLOs with no budget policy behind them.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Budget math for five availability targets. The same 20-minute full outage is a rounding error at 99% and blows the budget at 99.99%; a shorter window makes each incident weigh more.",
+      caption: "Budget math for five time-based availability targets. A 20-minute full outage fits the budget at 99% and blows it at 99.99%. A shorter window makes each incident weigh more.",
       rowLabels: ["99%", "99.5%", "99.9%", "99.95%", "99.99%"],
       colLabels: ["Error budget (full-outage minutes)", "One 20-min outage uses", "Release policy afterwards"],
       colorScale: "status",
@@ -96,7 +96,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
             [
               { value: 50.4, display: "50.4 min", detail: "0.5% of 10,080 minutes." },
               { value: 39.7, display: "39.7%", detail: "Large but survivable." },
-              { value: 0.5, display: "Ship with extra review", detail: "Another incident this week would exhaust it.", state: "warn" }
+              { value: 0.5, display: "Ship with extra review", detail: "Another 20-minute outage would leave 10.4 minutes.", state: "warn" }
             ],
             [
               { value: 10.08, display: "10.1 min", detail: "0.1% of 10,080 minutes." },
@@ -318,7 +318,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Queue bound sized from the latency budget: max depth ≈ consumer throughput × acceptable queueing delay (2,000 msg/s × 5 s = 10,000).",
-      "Credit windows of tens to thousands of messages per consumer, as in HTTP/2 and gRPC flow-control windows or Reactive Streams request(n).",
+      "Reactive Streams request(n) grants credit in elements. HTTP/2 flow-control windows, including those used by gRPC, count bytes per stream and connection.",
       "Alert on consumer lag age in seconds behind, not raw message counts."
     ],
     implementationNotes: [
@@ -369,8 +369,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     term: "Consensus, Raft & Leader Election",
     aka: ["Raft consensus", "quorum replication", "leader election", "split-brain prevention"],
     domain: "systems-design-infra",
-    short: "A majority quorum agrees on one leader per term and one ordered log, so a minority failure never causes split brain.",
-    definition: "Consensus lets a group of nodes agree on a single sequence of values even when some crash or are cut off, and Raft implements it by electing one leader per numbered term that appends entries to a replicated log and commits each entry once a majority has stored it. A node that stops hearing heartbeats starts an election after a randomized timeout and wins only with a majority of votes, which guarantees at most one leader per term and that any new leader already holds every committed entry. Because both elections and commits need a majority, a cluster of 2f + 1 nodes tolerates f failures, and a partitioned minority, including a deposed old leader, can neither elect a leader nor commit writes. Systems such as etcd and Consul use this to hold locks, configuration and metadata that must never diverge.",
+    short: "A majority quorum agrees on at most one leader per term and one ordered log, so a minority failure never causes split brain.",
+    definition: "Consensus lets a group of nodes agree on a single sequence of values even when some crash or are cut off, and Raft does this by electing at most one leader per numbered term to append entries to a replicated log; an entry from the leader's current term commits, along with all earlier entries, once a majority stores it. A node that stops hearing heartbeats starts an election after a randomized timeout and wins only with a majority of votes from nodes whose logs are no more up to date than its own, ensuring at most one leader per term and preserving committed entries. Because both elections and commits need a majority, a cluster of 2f + 1 nodes tolerates f failures, and a partitioned minority, including a deposed old leader, can neither elect a leader nor commit writes. Systems such as etcd and Consul use this to hold locks, configuration and metadata that must never diverge.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Consensus",
       voiceId: "martin-kleppmann",
@@ -404,11 +404,11 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["cap-pacelc-tradeoffs", "replication-lag-read-your-writes"],
     relatedTerms: ["write-ahead-log", "idempotent-producer-fencing", "append-only-event-log", "optimistic-vs-pessimistic-locking"],
-    promptRule: "Use an existing consensus system with an odd-sized quorum spread across failure domains, and fence every leader write with its term or lease token.",
+    promptRule: "Use an existing consensus system with an odd-sized voting group spread across failure domains, and fence every leader write with its term or lease token.",
     promptAvoid: "hand-rolled leader election, TTL locks without fencing tokens and two-node heartbeat failover.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "A five-node Raft group across three zones. Writes commit on a majority, so the group survives two failures, and a partitioned old leader cannot commit anything.",
+      caption: "A five-node Raft group across three zones. A majority commits current-term entries and their predecessors, so the group survives two failures and an isolated old leader cannot commit new writes.",
       nodes: [
         { id: "client", label: "client write", layer: "Client" },
         { id: "n1", label: "n1 leader (term 7)", layer: "Zone A", defaultLatencyMs: 1 },
@@ -435,7 +435,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
           label: "All five healthy",
           nodeStates: { client: "healthy", n1: "healthy", n2: "healthy", n3: "healthy", n4: "healthy", n5: "healthy", commit: "healthy" },
           summaryMetric: { label: "Write acknowledged after", value: "3 of 5 stored (leader + 2 fastest followers)" },
-          explanation: "The leader appends the entry, replicates it, and commits as soon as a majority has it on disk; slower followers catch up without delaying the client."
+          explanation: "The leader appends the term 7 entry and commits it once a majority has it on disk. Slower followers catch up without delaying the client."
         },
         {
           id: "two-down",
@@ -449,7 +449,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
           label: "Zone A partitioned from the rest",
           nodeStates: { client: "healthy", n1: "failed", n2: "replaying", n3: "healthy", n4: "healthy", n5: "healthy", commit: "healthy" },
           summaryMetric: { label: "Leaders able to commit", value: "1 (n2, term 8); n1 commits nothing" },
-          explanation: "n1 cannot reach a majority, so its writes never commit; the four connected nodes elect n2 for term 8, and when n1 rejoins it sees the higher term and steps down."
+          explanation: "n1 cannot reach a majority, so it cannot commit new writes; the four connected nodes elect n2 for term 8, and when n1 rejoins it sees the higher term and steps down."
         },
         {
           id: "three-down",
@@ -467,7 +467,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["read-your-own-writes", "stale replica reads", "monotonic reads", "session consistency guarantees"],
     domain: "systems-design-infra",
     short: "Async replicas trail the leader, so route a user's reads to fresh-enough copies or their own write seems to vanish.",
-    definition: "With asynchronous leader-follower replication, followers apply the leader's write-ahead log anywhere from milliseconds to minutes behind, and a read served by a lagging follower returns data as it was before recent writes. The visible bug is that a user saves a change, the next page load hits a replica, and the change appears lost; a second request to a different replica can even show newer data and then older data, breaking monotonic reads. Read-your-writes consistency fixes the first problem by routing a user's reads to the leader for a short window after they write, or to any replica whose applied log position is at least the position returned by that write. Pinning each session to one replica, or carrying the highest position it has seen, fixes the second.",
+    definition: "With asynchronous leader-follower replication, followers apply the leader's write-ahead log anywhere from milliseconds to minutes behind, and a read served by a lagging follower returns data as it was before recent writes. The visible bug is that a user saves a change, the next page load hits a replica, and the change appears lost; a second request to a different replica can even show newer data and then older data, breaking monotonic reads. Read-your-writes consistency fixes the first problem by routing a user's reads to the leader or to any replica whose applied log position is at least the position returned by that write. Serving every read in a session from one replica, or carrying the highest position it has seen, fixes the second.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Replication",
       voiceId: "martin-kleppmann",
@@ -475,13 +475,13 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Normal async lag from single-digit to hundreds of milliseconds, spiking to minutes during bulk loads, long transactions or replica restarts.",
-      "Leader-pinning window of a few seconds after a write, or until the replica's replay position passes the write's commit LSN.",
+      "Pin reads to the leader until the replica's replay position reaches the write's commit LSN.",
       "Alert when replica lag exceeds the window your read routing assumes, for example 1 s."
     ],
     implementationNotes: [
-      "Return the commit position (Postgres LSN, MySQL GTID, a row version) from writes and keep it in the user's session or a cookie.",
-      "Route a read to a replica only if its replay position (pg_last_wal_replay_lsn() in Postgres) is at or past the session's position; otherwise use the leader or wait briefly.",
-      "Pin a session to one replica, or carry a high-water mark across requests, to guarantee monotonic reads behind a load balancer.",
+      "After each write commits, capture its log position (Postgres LSN or MySQL GTID) and keep it in the user's session or a cookie.",
+      "Route a read to a replica only if its replay position (pg_last_wal_replay_lsn() in Postgres) is at or past the session's position; otherwise use the leader or wait and recheck.",
+      "Carry the highest position seen, including on leader reads, to guarantee monotonic reads; pinning to one replica suffices only without leader fallback.",
       "Drop replicas from the read pool automatically when their lag exceeds a threshold instead of serving arbitrarily stale data."
     ],
     antiPatterns: [
@@ -706,7 +706,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["W3C Trace Context", "traceparent header", "trace context propagation", "span links"],
     domain: "systems-design-infra",
     short: "Carry a trace id and parent span id across every hop, including queues, so one request's path stays one trace.",
-    definition: "Distributed tracing records each unit of work as a span with a start time, duration and attributes, and stitches spans from different services into one trace by passing a trace id and parent span id with every outbound call. The W3C Trace Context standard carries this in a traceparent header, with tracestate for vendor data, and libraries such as OpenTelemetry inject it into HTTP and gRPC calls and extract it on the receiving side. Propagation breaks silently wherever context is not copied explicitly: message queues, thread pools, async callbacks, scheduled fan-outs and proxies that drop unknown headers, leaving orphaned partial traces. Asynchronous work that should not extend its parent's duration is connected with span links rather than a parent-child edge.",
+    definition: "Distributed tracing records each unit of work as a span with a start time, duration and attributes, and stitches spans from different services into one trace by passing a trace id and parent span id with every outbound call. The W3C Trace Context standard carries this in a traceparent header, with tracestate for vendor data, and libraries such as OpenTelemetry inject it into HTTP and gRPC calls and extract it on the receiving side. Propagation breaks silently wherever context is not copied explicitly: message queues, thread pools, async callbacks, scheduled fan-outs and proxies that drop unknown headers, leaving orphaned partial traces. A child span can outlive its parent without extending it, and span links can connect work with multiple causes or separate traces.",
     voiceLineage: {
       primaryVoice: "Charity Majors · Distributed Tracing",
       voiceId: "charity-majors",
@@ -719,9 +719,9 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Use OpenTelemetry auto-instrumentation for HTTP, gRPC and database clients, then add manual spans only around meaningful internal work.",
-      "Inject trace context into message headers on publish and extract it on consume; use a span link when the consumer runs long after the producer.",
+      "Inject trace context into message headers on publish and extract it on consume; use a span link when the consumer starts a separate trace.",
       "Wrap executors and async tasks with context-aware helpers so the active span crosses thread and coroutine boundaries.",
-      "Make the sampling decision once at the root and honor the sampled flag downstream, so traces are complete or absent, never fragmentary.",
+      "For head sampling, decide once at the root and honor the sampled flag downstream, so independent sampling decisions do not leave gaps in traces.",
       "Attach high-cardinality attributes (user, tenant, build) to spans so traces can be queried, not just viewed one at a time."
     ],
     antiPatterns: [
@@ -741,11 +741,11 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["high-cardinality-wide-events", "tail-latency-hedged-requests"],
     relatedTerms: ["trace-observability-spans", "structured-observability-unknown-unknowns", "service-circuit-breaker-bulkhead", "transactional-outbox-relay"],
-    promptRule: "Propagate W3C trace context through every HTTP, gRPC, queue and async boundary, decide sampling once at the root, and link async work with span links.",
+    promptRule: "Propagate W3C trace context through every HTTP, gRPC, queue and async boundary, decide sampling once per trace, and use span links for batches or related work in separate traces.",
     promptAvoid: "per-service sampling, queues or proxies that drop traceparent and per-function span spam.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "One checkout request across five services and a queue. With context propagated the slow leg is obvious; when a hop drops traceparent, the trace goes silent exactly where the time is spent.",
+      caption: "One checkout request across five services and a queue. With context propagated the slow leg is obvious; when a hop drops traceparent, the slow call still shows, but the spans that explain it sit in another trace.",
       modes: [
         {
           id: "propagated",
@@ -777,7 +777,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
             ]
           },
           rollup: "none",
-          reconciliationNote: "Every hop carries traceparent, so the card-network call shows up as 84% of checkout latency, and the email worker is linked without inflating the request's duration."
+          reconciliationNote: "Every hop carries traceparent, so the card-network call shows up as 84% of checkout latency, and the email worker's separate trace links back to the publish span."
         },
         {
           id: "dropped",
@@ -796,20 +796,20 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
                 label: "payment-svc",
                 value: "1,120 ms",
                 badge: "opaque",
-                children: [{ label: "(no child spans)", value: "proxy stripped the header" }]
+                children: [{ label: "card-network API call", value: "1,040 ms" }]
               },
               {
                 label: "orphaned traces elsewhere",
                 value: "2 unrelated roots",
                 badge: "disconnected",
                 children: [
-                  { label: "card-network client span", value: "trace 9d01…" },
+                  { label: "card-network server span", value: "trace 9d01…" },
                   { label: "email-worker", value: "trace c7e2…" }
                 ]
               }
             ]
           },
-          reconciliationNote: "payment-svc shows 1,120 ms with no explanation because its outbound spans started new traces; the answer exists, just in traces nobody can find from this request."
+          reconciliationNote: "The 1,040 ms card-network call is visible but not why it was slow, because the spans on the receiving side started new traces; the answer exists, just in traces nobody can find from this request."
         },
         {
           id: "per-service-sampling",
@@ -823,7 +823,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
               {
                 label: "payment-svc",
                 value: "1,120 ms",
-                children: [{ label: "card-network API call", value: "dropped by its own sampler" }]
+                children: [{ label: "card-network API call", value: "1,040 ms; server span dropped by its own sampler" }]
               }
             ]
           },
@@ -2258,21 +2258,21 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["cache-aside lazy loading", "write-through caching", "write-behind write-back cache", "CDC cache invalidation"],
     domain: "systems-design-infra",
     short: "Pick cache-aside, write-through, write-behind, or CDC invalidation by staleness tolerance, durability, and race risk.",
-    definition: "How writes interact with a cache determines both read freshness and failure modes. In cache-aside, the application updates the database and deletes or overwrites the cache key, keeping the cache optional but creating a race where a concurrent reader repopulates a stale value after an invalidation. Write-through writes synchronously to the cache and database together so reads stay warm and consistent at the cost of higher write latency, while write-behind acknowledges writes after updating only the cache and flushes asynchronously to storage, maximizing write throughput at the risk of data loss if a cache node crashes before flushing. For high-churn entities, streaming database change-data-capture (CDC) events to invalidate or refresh cache keys removes dual-write races from application code altogether.",
+    definition: "How writes interact with a cache determines both read freshness and failure modes. In cache-aside, the application updates the database and deletes or overwrites the cache key, keeping the cache optional but creating a race where a concurrent reader repopulates a stale value after an invalidation. Write-through updates both stores synchronously, keeping the cache warm at higher write latency but risking drift on partial failures or out-of-order writes, while write-behind acknowledges writes after updating only the cache and flushes asynchronously to storage, maximizing write throughput at the risk of data loss if a cache node crashes before flushing. For high-churn entities, streaming database change-data-capture (CDC) events to invalidate or refresh cache keys removes dual-write races from application code altogether.",
     voiceLineage: {
       primaryVoice: "Marc Brooker · Caching Topologies",
       voiceId: "leach-brooker",
       traditionNote: "Reflects production systems engineering that evaluates caching topologies by their failure modes, dual-write races, and recovery load rather than best-case hit ratios."
     },
     typicalValues: [
-      "Cache-aside invalidation race window: typically 1–50 ms between DB commit and cache delete under concurrent read/write contention.",
+      "Cache-aside stale-fill race: a reader loads the old row before commit, then fills the cache after the delete. A TTL limits how long it persists.",
       "Write-through adds 1–5 ms of synchronous cache RTT to every write; write-behind cuts write latency to sub-millisecond with a flush window of 100 ms–10 s.",
       "Short safety-net TTL (for example 5–15 minutes) even on explicitly invalidated keys so missed invalidations self-heal."
     ],
     implementationNotes: [
       "Prefer deleting the cache key over writing the new value in cache-aside so two concurrent writers cannot leave out-of-order state cached.",
       "Always pair explicit invalidation with a bounded TTL as a backstop against dropped network calls or process crashes mid-update.",
-      "Use transactional outbox or log-based CDC (Debezium -> invalidation worker) to eliminate DB-vs-cache dual-write drift on critical data.",
+      "Use transactional outbox or log-based CDC (Debezium -> invalidation worker) to avoid application dual writes and reconcile cache state with committed changes.",
       "Reserve write-behind for non-critical, reconstructible workloads like view counters or telemetry, never for financial or order state."
     ],
     antiPatterns: [
@@ -2299,14 +2299,14 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       axes: ["Write latency", "Read freshness", "Crash durability", "Cold-start safety", "Operational simplicity"],
       options: [
         { id: "cache-aside", label: "Cache-aside (DB commit + delete + TTL)", scores: [80, 70, 95, 65, 95], bestFor: "General read-heavy entities where occasional millisecond races and bounded TTLs are fine.", avoidWhen: "Concurrent updates to hot keys frequently race with cache fills." },
-        { id: "write-through", label: "Write-through (sync cache + DB)", scores: [55, 95, 95, 90, 70], bestFor: "Config, feature flags and user sessions where hot keys must stay warm and fresh immediately.", avoidWhen: "Write-heavy workloads that cannot tolerate synchronous cache latency or pollute cache with cold writes." },
+        { id: "write-through", label: "Write-through (sync cache + DB)", scores: [55, 95, 95, 90, 70], bestFor: "Config, feature flags and user sessions where warm reads matter and writes are coordinated.", avoidWhen: "Write-heavy workloads that cannot tolerate synchronous cache latency or pollute cache with cold writes." },
         { id: "write-behind", label: "Write-behind (async flush to DB)", scores: [100, 80, 25, 80, 45], bestFor: "High-volume counters, rate-limit state or metrics where coalescing writes matters and brief loss is tolerable.", avoidWhen: "Acknowledged writes must survive a cache crash without loss." },
         { id: "cdc-invalidate", label: "DB commit + CDC invalidation stream", scores: [85, 90, 100, 75, 50], bestFor: "Critical multi-service entities updated from multiple writers where dual-write races are unacceptable.", avoidWhen: "A small single-service app where CDC infrastructure adds unnecessary moving parts." }
       ],
       presets: [
         { id: "profile", label: "Standard CRUD app entity", recommendedOptionId: "cache-aside", rationale: "Keeps the cache strictly optional and simple while DB durability remains untouched." },
         { id: "counters", label: "High-rate video view counters", recommendedOptionId: "write-behind", rationale: "Coalesces thousands of increments per second in memory and flushes batches asynchronously." },
-        { id: "pricing-catalog", label: "Multi-writer catalog & entitlements", recommendedOptionId: "cdc-invalidate", rationale: "Log-based CDC captures every committed update in exact order with zero application dual-write drift." }
+        { id: "pricing-catalog", label: "Multi-writer catalog & entitlements", recommendedOptionId: "cdc-invalidate", rationale: "Log-based CDC drives invalidation from committed changes without requiring the application to write both stores." }
       ]
     }
   },
@@ -2374,7 +2374,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["WAL fsync durability", "group commit batching", "crash recovery redo log", "synchronous_commit tuning"],
     domain: "systems-design-infra",
     short: "Append mutations to a sequential log and fsync before commit ack, using group commit to amortize disk flush latency.",
-    definition: "A write-ahead log (WAL) guarantees atomicity and durability by recording every state mutation to an append-only sequential file before dirty data pages are modified on disk, so crash recovery replays committed records and discards uncommitted ones. Simply calling write() only copies bytes into the operating system page cache; true crash durability requires fsync() or fdatasync() to flush through kernel buffers and drive write caches to non-volatile media. Because each physical fsync takes hundreds of microseconds to milliseconds, flushing one transaction at a time caps single-thread commit rates, so databases use group commit to batch concurrent transaction log records into a single disk flush. Turning fsync off or disabling synchronous commit trades a narrow window of acknowledged data loss on power failure for higher throughput, a tradeoff that must be explicit per workload.",
+    definition: "A write-ahead log (WAL) guarantees atomicity and durability by recording every state mutation to an append-only sequential file before dirty data pages are modified on disk, so crash recovery replays committed records and discards uncommitted ones. Simply calling write() only copies bytes into the operating system page cache; true crash durability requires fsync() or fdatasync() to flush through kernel buffers and drive write caches to non-volatile media. Because each physical fsync takes hundreds of microseconds to milliseconds, flushing one transaction at a time caps single-thread commit rates, so databases use group commit to batch concurrent transaction log records into a single disk flush. Asynchronous commit can improve throughput at the risk of losing recent acknowledged commits, while disabling fsync risks unrecoverable database corruption after a system crash.",
     voiceLineage: {
       primaryVoice: "Brandur Leach · Storage Durability",
       voiceId: "leach-brooker",
@@ -2411,7 +2411,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     promptAvoid: "disabling fsync globally, mistaking OS page cache writes for durability and unthrottled checkpoint storms.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Tracing a commit from client to NVMe. Group commit preserves zero data loss while multiplying throughput; skipping fsync leaves acknowledged commits stranded in volatile RAM.",
+      caption: "Tracing a commit from client to NVMe. Group commit preserves zero data loss while multiplying throughput; disabling fsync risks unrecoverable corruption after a crash.",
       nodes: [
         { id: "txns", label: "concurrent commits", layer: "Clients" },
         { id: "walBuf", label: "WAL memory buffer", layer: "Database" },
@@ -2444,8 +2444,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
           id: "async-crash",
           label: "fsync=off + sudden host crash",
           nodeStates: { txns: "healthy", walBuf: "healthy", pageCache: "failed", fsync: "skipped", ckpt: "degraded" },
-          summaryMetric: { label: "Data loss on power cut", value: "last 200 ms of acknowledged commits gone" },
-          explanation: "Commits returned OK as soon as bytes hit the volatile page cache; power loss wipes buffered WAL frames and risks partial corruption."
+          summaryMetric: { label: "Risk on power cut", value: "unrecoverable database corruption" },
+          explanation: "With fsync off, data pages can reach disk before their WAL records. Power loss can leave the database beyond recovery."
         }
       ]
     }
@@ -2525,8 +2525,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     term: "Object Storage Consistency, Conditional Writes & ETags",
     aka: ["S3 conditional writes", "ETag compare-and-swap", "If-Match / If-None-Match", "strong read-after-write object storage"],
     domain: "systems-design-infra",
-    short: "Guard concurrent object-store writes with If-Match ETag or If-None-Match conditional puts so writers never clobber.",
-    definition: "Modern cloud object stores (S3, GCS, Azure Blob) now provide strong read-after-write consistency for single-object puts and deletes, yet concurrent writers targeting the same key still race under last-writer-wins semantics unless explicitly coordinated. Conditional write headers solve this without an external lock server: If-None-Match: * guarantees an atomic create-only write (succeeding for exactly one writer and returning 412 Precondition Failed to losers), while If-Match: <etag-or-generation> provides optimistic compare-and-swap on updates. Table formats like Iceberg and Delta, distributed checkpoints, and serverless leader leases increasingly rely on conditional object writes as a cheap, highly durable linearizable commit point. Even with strong single-key consistency, remember that listing prefixes is snapshot-consistent at best and multipart uploads behave differently from single PUTs.",
+    short: "Guard S3 writes with If-Match for updates or If-None-Match: * for creates. On GCS, use ifGenerationMatch.",
+    definition: "Modern cloud object stores (S3, GCS, Azure Blob) now provide strong read-after-write consistency for single-object puts and deletes, yet concurrent writers targeting the same key still race under last-writer-wins semantics unless explicitly coordinated. On S3 and Azure Blob, If-None-Match: * makes a write create-only and If-Match: <etag> provides optimistic compare-and-swap on updates, while GCS uses ifGenerationMatch with 0 for creation or the current generation for updates. Table formats like Iceberg and Delta, distributed checkpoints, and serverless leader leases increasingly rely on conditional object writes as a cheap, highly durable linearizable commit point. S3 and GCS list requests are strongly consistent, but objects can change between pages, and multipart uploads behave differently from single PUTs.",
     voiceLineage: {
       primaryVoice: "Marc Brooker · Object Storage Semantics",
       voiceId: "leach-brooker",
@@ -2538,8 +2538,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "Single-prefix throughput of 3,500 PUT/s and 5,500 GET/s per partitioned prefix on S3."
     ],
     implementationNotes: [
-      "Use If-None-Match: * when committing immutable versioned manifest files (v0042.json) so only one writer can claim the next sequence number.",
-      "Use If-Match with the exact ETag or object generation number when mutating an existing key in place, and re-read plus retry with jitter on 412.",
+      "Use If-None-Match: * on S3 or ifGenerationMatch=0 on GCS when committing immutable versioned manifest files (v0042.json) so only one writer can claim the next sequence number.",
+      "Use If-Match with the exact ETag on S3 or ifGenerationMatch with the object generation on GCS. On 412, re-read, reapply your change to the new state, and retry with jitter.",
       "Do not assume ETag is always an MD5 hash — multipart uploads and KMS-encrypted objects use composite or opaque ETags, so compare them as opaque tokens.",
       "Treat object storage as immutable-file plus pointer-swap storage; never use overwrite-in-place for large datasets that readers scan concurrently."
     ],
@@ -2559,7 +2559,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["split-brain-quorum-fencing", "write-ahead-log-durability"],
     relatedTerms: ["acid-table-formats", "optimistic-vs-pessimistic-locking", "blue-green-wap-deploy", "idempotent-producer-fencing"],
-    promptRule: "Guard concurrent object-store commits with If-None-Match: * for immutable version files or If-Match ETag CAS for updates, treating ETags as opaque tokens.",
+    promptRule: "Guard S3 commits with If-None-Match: * for immutable version files or If-Match for updates. Treat ETags as opaque tokens. On GCS, use ifGenerationMatch.",
     promptAvoid: "blind PUT read-modify-writes on shared keys, assuming ETag equals MD5 and tight ListObjects polling loops.",
     demoConfig: {
       archetype: "sql-table-diff",
@@ -2585,8 +2585,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
         },
         {
           id: "if-match",
-          label: "Conditional PUT (If-Match: e10)",
-          sqlSnippet: "PUT /manifest.json  If-Match: e10  -- worker-A -> 200 OK (e11)\nPUT /manifest.json  If-Match: e10  -- worker-B -> 412 Precondition Failed\n-- worker-B reloads e11, merges, retries If-Match: e11 -> 200 OK (e12)",
+          label: "Conditional PUT (If-Match: \"e10\")",
+          sqlSnippet: "PUT /manifest.json  If-Match: \"e10\"  -- worker-A -> 200 OK (e11)\nPUT /manifest.json  If-Match: \"e10\"  -- worker-B -> 412 Precondition Failed\n-- worker-B reloads e11, merges, retries If-Match: \"e11\" -> 200 OK (e12)",
           outputColumns: ["manifest_files", "lost_data"],
           outputRows: [["[part-101, part-102]", "none (rebase succeeded)"]],
           status: "ok",
@@ -2609,10 +2609,10 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   {
     slug: "bloom-filter-negative-lookup",
     term: "Bloom Filters & Negative-Lookup Short-Circuiting",
-    aka: ["Bloom filter", "probabilistic set membership", "SSTable negative lookup", "cuckoo filter"],
+    aka: ["Bloom filter", "probabilistic set membership", "SSTable negative lookup", "Bloom filtering"],
     domain: "systems-design-infra",
     short: "Use a compact bit array to prove a key is definitely absent before touching disk, trading a tiny false-positive rate.",
-    definition: "A Bloom filter is a compact probabilistic bit array using k independent hash functions that tests set membership with zero false negatives and a small, tunable false-positive rate. If any of a key's k bit positions is 0, the key is guaranteed not to exist, letting a storage engine or API layer skip expensive disk seeks, SSTable scans, or database lookups immediately; if all k bits are 1, the caller proceeds to verify against the authoritative store. Because standard Bloom filters require only about 10 bits per key for a 1% false-positive rate (roughly 12 MB for 10 million keys), LSM-tree databases like RocksDB and Cassandra attach one to every SSTable so point lookups for missing keys touch almost zero disk blocks. Standard Bloom filters cannot delete individual keys without false negatives, so mutable workloads use counting Bloom filters, cuckoo filters, or periodic rebuilds.",
+    definition: "A Bloom filter is a compact probabilistic bit array using k independent hash functions that tests set membership with zero false negatives and a small, tunable false-positive rate. If any of a key's k bit positions is 0, the key is guaranteed not to exist, letting a storage engine or API layer skip expensive disk seeks, SSTable scans, or database lookups immediately; if all k bits are 1, the caller proceeds to verify against the authoritative store. Because standard Bloom filters require only about 10 bits per key for a 1% false-positive rate (roughly 12 MB for 10 million keys), LSM-tree databases like RocksDB and Cassandra can attach one to each SSTable so point lookups for missing keys touch almost zero disk blocks. Standard Bloom filters cannot delete individual keys without false negatives, so mutable workloads use counting Bloom filters, cuckoo filters, or periodic rebuilds.",
     voiceLineage: {
       primaryVoice: "Martin Kleppmann · Probabilistic Indexes",
       voiceId: "martin-kleppmann",
@@ -2626,7 +2626,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Size the bit array m and hash count k = (m/n) ln 2 up front for peak expected cardinality; overfilling a Bloom filter causes false positives to spike sharply.",
       "Use Kirsch-Mitzenmacher double hashing (h1 + i*h2) from one fast 128-bit hash (xxHash or MurmurHash) instead of computing 10 separate hashes.",
-      "Switch to a cuckoo filter or Ribbon filter if you need deletions or even tighter memory overhead at low false-positive rates (< 1%).",
+      "Use a cuckoo filter for deletions, and delete only keys known to be inserted. For immutable sets, consider a Ribbon filter to save memory at low false-positive rates (< 1%).",
       "Never treat a Bloom filter hit as truth — always confirm positive matches against the authoritative store or cache."
     ],
     antiPatterns: [
@@ -2669,7 +2669,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
               { value: 55200, display: "55,200 reads/s", detail: "Over 10× fewer reads, still heavy at peak." }
             ],
             [
-              { value: 12.5, display: "12.5 MB", detail: "Sweet spot used by RocksDB defaults." },
+              { value: 12.5, display: "12.5 MB", detail: "A setting recommended by RocksDB." },
               { value: 0.82, display: "0.82%", detail: "Fewer than 1 in 100 misses touch disk per level." },
               { value: 4920, display: "4,920 reads/s", detail: "99.2% of wasted disk reads eliminated." }
             ],
@@ -2698,7 +2698,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
             [
               { value: 12.5, display: "12.5 MB", detail: "Bit array is 88% ones." },
               { value: 40.3, display: "40.3%", detail: "50× worse FPR than designed.", state: "warn" },
-              { value: 241800, display: "241,800 reads/s", detail: "Overfilling silently erased the I/O win.", state: "warn" }
+              { value: 241800, display: "241,800 reads/s", detail: "Overfilling silently cut the I/O savings from about 99% to 60%.", state: "warn" }
             ],
             [
               { value: 18.7, display: "18.7 MB", detail: "Bit array is 86% ones." },
@@ -2717,15 +2717,15 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["BGP Anycast", "Geo-DNS latency routing", "global traffic management", "regional DNS failover"],
     domain: "systems-design-infra",
     short: "Steer global traffic with Anycast and Geo-DNS, planning for sticky resolver caches, BGP convergence, and TCP stability.",
-    definition: "Global traffic steering relies on two complementary layers: Geo-DNS (or latency-based DNS) returns different regional IP addresses based on the resolver's location and health checks, while BGP Anycast advertises the same IP prefix from many edge PoPs simultaneously so internet routers send packets to the topologically closest healthy location. DNS failover is simple and cheap, but recursive resolvers and clients routinely ignore short TTLs, leaving traffic pinned to a dead region for minutes and relying on resolver IP rather than end-user location unless EDNS Client Subnet (ECS) is supported. Anycast absorbs DDoS across all PoPs and withdraws sick edge locations in seconds via BGP, yet route flaps can reset stateful TCP connections unless edge proxies terminate TCP locally and forward over private backbones. Most high-availability systems combine Anycast at the edge with health-checked regional routing behind it.",
+    definition: "Global traffic steering relies on two complementary layers: Geo-DNS (or latency-based DNS) returns different regional IP addresses based on the resolver's location and health checks, while BGP Anycast advertises the same IP prefix from many edge PoPs simultaneously so internet routers select among advertised paths according to routing policy. DNS failover is simple and cheap, but recursive resolvers and clients routinely ignore short TTLs, leaving traffic pinned to a dead region for minutes and relying on resolver IP rather than end-user location unless EDNS Client Subnet (ECS) is supported. Anycast can spread DDoS traffic across PoPs, but operators must tie route withdrawal to health checks for automatic BGP failover, and route changes can still reset TCP connections terminated at the edge. Most high-availability systems combine Anycast at the edge with health-checked regional routing behind it.",
     voiceLineage: {
       primaryVoice: "Google SRE · Global Traffic Management",
       voiceId: "hightower-google-sre",
       traditionNote: "Follows global serving practice that separates fast edge Anycast absorption from controlled L7 regional load steering so failover never depends on well-behaved DNS caches."
     },
     typicalValues: [
-      "DNS failover TTLs of 30–60 s in config often take 2–10 minutes to drain completely due to sticky ISP and JVM DNS caches.",
-      "BGP route withdrawal typically drains an Anycast PoP in 5–30 seconds.",
+      "DNS failover TTLs of 30–60 s in config often take 2–10 minutes or longer to drain because of sticky ISP and JVM DNS caches and already-open connections.",
+      "After a BGP withdrawal, traffic can shift in seconds, though some networks take longer to converge.",
       "EDNS Client Subnet (ECS) improves Geo-DNS locality accuracy, though privacy-focused resolvers may withhold it."
     ],
     implementationNotes: [
@@ -2763,8 +2763,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
         { id: "weighted-dns", label: "Active-passive DNS failover", scores: [40, 95, 50, 35, 90], bestFor: "Simple primary + DR standby setups with low steady-state complexity.", avoidWhen: "Both regions must serve live traffic simultaneously to keep caches warm." }
       ],
       presets: [
-        { id: "global-api", label: "Global low-latency SaaS API", recommendedOptionId: "anycast-edge-l7", rationale: "Anycast terminates TLS near users while the global L7 layer shifts regional pools cleanly in seconds." },
-        { id: "dns-service", label: "Stateless DNS / edge DDoS shield", recommendedOptionId: "raw-anycast", rationale: "Stateless packets spread across every PoP natively and absorb volumetric floods without state." },
+        { id: "global-api", label: "Global low-latency SaaS API", recommendedOptionId: "anycast-edge-l7", rationale: "Edge proxies terminate TLS at the PoP selected by routing, while the global L7 layer shifts traffic between regional pools." },
+        { id: "dns-service", label: "Stateless DNS / edge DDoS shield", recommendedOptionId: "raw-anycast", rationale: "Anycast can spread a flood across multiple PoPs without requiring per-connection state for stateless DNS queries." },
         { id: "lean-multi", label: "Lean multi-region startup", recommendedOptionId: "geo-dns", rationale: "Provides regional locality and basic health failover with minimal infrastructure overhead." }
       ]
     }
@@ -3019,22 +3019,22 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     term: "Cell-Based Architecture & Fault Isolation",
     aka: ["cellular architecture", "swimlane isolation", "blast-radius sharding", "cell router partitioning"],
     domain: "systems-design-infra",
-    short: "Partition a service into share-nothing cells behind a thin router, capping any bad deploy or tenant to 1/N of users.",
-    definition: "A cell-based architecture splits a large service into multiple self-contained, identically configured instances called cells, each owning its own compute, caches, queues, and database shard for a fixed subset of tenants or accounts. A thin, ultra-simple cell router sits in front and maps incoming requests deterministically by partition key (such as tenant_id) to the owning cell without cross-cell communication on the hot path. Because cells share no mutable runtime state and receive code and configuration changes sequentially (starting with a small canary cell), a poison request, runaway query, or bad deployment impacts at most 1/N of customers instead of taking down the entire fleet. Scaling out means adding another pre-tested cell of fixed maximum size rather than pushing one global database or cluster past untested limits.",
+    short: "Partition a service into share-nothing cells behind a thin router, limiting exposure when a failure stays inside one cell.",
+    definition: "A cell-based architecture splits a large service into multiple self-contained, identically configured instances called cells, each owning its own compute, caches, queues, and database shard for a fixed subset of tenants or accounts. A thin, ultra-simple cell router sits in front and maps incoming requests deterministically by partition key (such as tenant_id) to the owning cell without cross-cell communication on the hot path. Because cells share no mutable runtime state and receive code and configuration changes sequentially (starting with a small canary cell), a failure confined to one cell exposes at most the largest cell's share of customers, or 1/N when customers are evenly distributed. Scaling out means adding another pre-tested cell of fixed maximum size rather than pushing one global database or cluster past untested limits.",
     voiceLineage: {
       primaryVoice: "Marc Brooker · Cellular Architecture",
       voiceId: "leach-brooker",
       traditionNote: "Draws on hyperscale AWS architecture where bounding maximum unit size into independent cells guarantees that no single bug, tenant, or scale cliff can cause a global outage."
     },
     typicalValues: [
-      "Cell counts of 4–20 per region cap single-cell blast radius at 5–25% of regional customers.",
-      "Cell router stays strictly stateless with minimal dependencies so router availability exceeds individual cell availability by at least an order of magnitude.",
+      "With customers split evenly across 4–20 cells per region, one cell holds 5–25% of regional customers.",
+      "Cell router stays strictly stateless with minimal dependencies to keep router downtime well below that of individual cells.",
       "Wave-based deployment: 1 canary cell -> 10% of cells -> 50% -> 100%, with bake checks between waves."
     ],
     implementationNotes: [
       "Choose a clean, immutable partition key (account_id, org_id, or workspace_id) so almost all transactions stay inside one cell with zero cross-cell joins.",
       "Keep the cell router radically thin — lookup table plus routing only, no business logic, no heavy database calls, and statically stable cached routing maps.",
-      "Deploy code, schema migrations, and config changes cell-by-cell rather than globally, so a bad config fails only Cell 1.",
+      "Deploy code, schema migrations, and config changes cell-by-cell rather than globally, and halt the rollout if the canary fails.",
       "Test cell migration (moving a growing tenant from a crowded cell to a fresh cell) early while tenant datasets are still manageable."
     ],
     antiPatterns: [
@@ -3057,7 +3057,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     promptAvoid: "shared global dependencies beneath cells, fat cell routers and simultaneous all-cell deployments.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "100,000 active accounts when a bad configuration change or poison tenant hits. Cells turn a 100% fleet outage into a bounded 5% incident.",
+      caption: "100,000 active accounts when a bad configuration change or poison tenant hits. With 20 equally populated cells, halting at the first canary exposes 5% of accounts and affects 1.5% in this example.",
       modes: [
         {
           id: "single-fleet",
@@ -3100,8 +3100,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     term: "Multi-Region Topologies: Active-Active vs. Active-Passive",
     aka: ["active-active multi-region", "active-passive failover", "warm standby vs hot active", "regional data locality"],
     domain: "systems-design-infra",
-    short: "Pick active-passive for simple single-writer state or regionalized active-active for low latency and instant failover.",
-    definition: "Multi-region architectures survive full regional cloud outages and serve global users with low latency, but the write topology drives almost all complexity and cost. In active-passive, one primary region handles writes while a standby region receives asynchronous replication (cold, warm, or pilot-light); failover takes minutes and risks losing unreplicated lag (non-zero RPO), yet application semantics stay simple with a single writer. In active-active, multiple regions serve live traffic simultaneously, cutting failover time to seconds and giving users local latency, but writes must either be home-region-partitioned per user/tenant (regionalized active-active) or coordinated across continents via global consensus or conflict-resolving replication. Choosing active-active blindly doubles infrastructure spend and introduces subtle cross-region write conflicts that most products do not actually need.",
+    short: "Pick active-passive for simple single-writer state or regionalized active-active for low latency and fast failover.",
+    definition: "Multi-region architectures survive full regional cloud outages and serve global users with low latency, but the write topology drives almost all complexity and cost. In active-passive, one primary region handles writes and a standby takes over on failure, with asynchronous replication risking lost writes during failover or synchronous replication protecting acknowledged writes at the cost of extra latency and possible write stalls. In active-active, multiple regions serve live traffic simultaneously, cutting failover time to seconds and giving users local latency, but writes must either be home-region-partitioned per user/tenant (regionalized active-active) or coordinated across continents via global consensus or conflict-resolving replication. Choosing active-active blindly doubles infrastructure spend and introduces subtle cross-region write conflicts that most products do not actually need.",
     voiceLineage: {
       primaryVoice: "Google SRE · Multi-Region Reliability",
       voiceId: "hightower-google-sre",
@@ -3109,7 +3109,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Single-region multi-AZ delivers ~99.95–99.99% availability at 1× regional complexity; true regional outages happen rarely compared to bad deploys.",
-      "Active-passive warm standby: RTO 5–30 minutes, RPO seconds to minutes (async replication lag).",
+      "Active-passive warm standby with async replication: RTO 5–30 minutes, RPO seconds to minutes.",
       "Cross-continent synchronous consensus RTT: 70–180 ms per write (US-East to EU-West ~75 ms; US to APAC ~150 ms)."
     ],
     implementationNotes: [
@@ -3142,14 +3142,14 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       axes: ["Regional outage RTO", "Normal write latency", "Consistency & conflict simplicity", "Cost efficiency", "Regional outage RPO"],
       options: [
         { id: "multi-az", label: "Single-region multi-AZ", scores: [15, 95, 100, 100, 20], bestFor: "Most SaaS and e-commerce services where 99.95% SLOs do not justify multi-region complexity.", avoidWhen: "Compliance or strict 99.99%+ SLOs require surviving an entire cloud region outage." },
-        { id: "active-passive", label: "Active-passive warm standby", scores: [65, 95, 90, 75, 65], bestFor: "Systems needing regional DR survival with simple single-primary database semantics.", avoidWhen: "Failover must complete in seconds with zero lost transactions." },
+        { id: "active-passive", label: "Active-passive warm standby (async)", scores: [65, 95, 90, 75, 65], bestFor: "Systems needing regional DR survival with simple single-primary database semantics.", avoidWhen: "Failover must complete in seconds with zero lost transactions." },
         { id: "regional-active", label: "Active-active (home-region sharded)", scores: [85, 95, 80, 60, 75], bestFor: "Global multi-tenant apps where each customer's data lives in their home region with local write speed.", avoidWhen: "Users frequently mutate shared global state across continents simultaneously." },
         { id: "global-consensus", label: "Active-active global consensus", scores: [95, 35, 95, 35, 100], bestFor: "Global financial ledgers, identity directories and control planes requiring RPO=0 across regions.", avoidWhen: "Every request needs sub-20 ms writes or infrastructure budget is tight." }
       ],
       presets: [
         { id: "saas-core", label: "Standard B2B SaaS (99.9% SLO)", recommendedOptionId: "multi-az", rationale: "Single-region multi-AZ keeps latency, cost and consistency simple while handling AZ failures cleanly." },
         { id: "global-tenants", label: "Global multi-tenant app (US + EU + APAC)", recommendedOptionId: "regional-active", rationale: "Home-region sharding gives local low-latency writes and data residency without global multi-master conflicts." },
-        { id: "global-ledger", label: "Zero-data-loss global ledger / auth", recommendedOptionId: "global-consensus", rationale: "Consensus across regions enforces RPO=0 and sub-minute RTO despite higher cross-region write latency." }
+        { id: "global-ledger", label: "Zero-data-loss global ledger / auth", recommendedOptionId: "global-consensus", rationale: "Cross-region consensus can protect acknowledged writes through a regional outage at the cost of higher write latency." }
       ]
     }
   },
@@ -3242,7 +3242,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     aka: ["K8s CPU throttling", "OOMKilled exit code 137", "Guaranteed vs Burstable QoS", "CFS quota throttling"],
     domain: "systems-design-infra",
     short: "Set memory requests equal to limits for predictable OOM bounds, and avoid tight CPU limits that cause CFS stalls.",
-    definition: "In Kubernetes, resource requests control where the scheduler places a pod and its baseline CPU shares, whereas limits enforce hard runtime caps through Linux cgroups. Memory is incompressible: if a container exceeds its memory limit, the kernel OOM-killer terminates it immediately with exit code 137, and setting memory request lower than limit lets nodes overcommit memory and evict Burstable pods unpredictably under node pressure. CPU is compressible, yet setting a tight CPU limit activates Linux CFS bandwidth quotas (commonly enforced in 100 ms periods) so a bursty multi-threaded runtime like Go or Java burns its 100 ms quota in 10 ms and gets frozen for the remaining 90 ms even when the node has idle cores. Production clusters typically set memory requests equal to memory limits (sizing language heaps like GOMEMLIMIT or JVM -Xmx below the limit), while setting accurate CPU requests and omitting or generously sizing CPU limits on latency-sensitive services.",
+    definition: "In Kubernetes, resource requests control where the scheduler places a pod and its baseline CPU shares, whereas limits enforce hard runtime caps through Linux cgroups. At the memory limit, the kernel tries to reclaim memory and may kill a process if reclaim fails, while setting the memory request below the limit lets nodes overcommit memory and puts Burstable pods at risk of eviction under node pressure. CPU is compressible, yet setting a tight CPU limit activates Linux CFS bandwidth quotas (commonly enforced in 100 ms periods) so a Go or Java service running ten busy threads under a one-CPU limit burns its 100 ms quota in 10 ms and gets frozen for the remaining 90 ms even when the node has idle cores. Production clusters typically set memory requests equal to memory limits (sizing language heaps like GOMEMLIMIT or JVM -Xmx below the limit), while setting accurate CPU requests and omitting or generously sizing CPU limits on latency-sensitive services.",
     voiceLineage: {
       primaryVoice: "Kelsey Hightower · Container Resource Management",
       voiceId: "hightower-google-sre",
@@ -3257,12 +3257,12 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "Always set memory requests equal to memory limits on production services so node scheduling matches worst-case memory footprint and avoids sudden node-pressure evictions.",
       "Align application memory limits with the cgroup limit (GOMEMLIMIT in Go, -XX:MaxRAMPercentage in Java, --max-old-space-size in Node) leaving 15–25% headroom for off-heap buffers and OS page overhead.",
       "Monitor container_cpu_cfs_throttled_periods_total alongside p99 latency; removing unnecessary CPU limits while keeping accurate CPU requests often cuts p99 spikes in half.",
-      "Use Vertical Pod Autoscaler (VPA) in recommendation mode to right-size requests from real p99 usage rather than copying boilerplate manifests."
+      "Use Vertical Pod Autoscaler (VPA) in recommendation mode to right-size requests from observed usage rather than copying boilerplate manifests."
     ],
     antiPatterns: [
       "Setting tight CPU limits (for example 500m) on a 4-thread web server, causing severe 80–100 ms CFS throttling stalls on an otherwise idle node.",
       "Running pods with no requests or limits (BestEffort QoS), so the kubelet kills them first during any node memory squeeze.",
-      "Setting JVM -Xmx or Node heap equal to 100% of the container memory limit, guaranteeing OOMKill 137 as soon as native memory or TLS buffers allocate.",
+      "Setting JVM -Xmx or Node heap equal to 100% of the container memory limit, leaving no headroom at full heap usage for native memory or TLS buffers and risking an OOM kill.",
       "Raising memory limits blindly after every OOMKill without profiling for leaks or unbounded in-memory caches."
     ],
     triggerPhrases: [
@@ -3279,18 +3279,18 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     promptAvoid: "BestEffort pods with no requests, tight CFS CPU limits on multi-threaded APIs and runtime heaps sized at 100% of container memory.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "A Kubernetes container resource spec checked against cgroup and QoS reliability rules. Small manifest mistakes trigger OOMKills or hidden CFS latency stalls.",
+      caption: "A Kubernetes container resource spec checked against cgroup and QoS reliability rules. Small manifest mistakes can trigger OOMKills or hidden CFS latency stalls.",
       baselineSchema: [
         { field: "memory.request", type: "quantity", required: true, constraint: "equals memory.limit (no memory overcommit)" },
-        { field: "memory.limit", type: "quantity", required: true, constraint: ">= 1.2× runtime heap cap" },
-        { field: "cpu.request", type: "millicores", required: true, constraint: "sized to p95 sustained usage" },
+        { field: "memory.limit", type: "quantity", required: true, constraint: ">= runtime heap cap / 0.85" },
+        { field: "cpu.request", type: "millicores", required: true, constraint: "sized to p99 usage under real load" },
         { field: "cpu.limit", type: "millicores | unset", required: false, constraint: "unset or >= 4× burst to avoid CFS stalls" },
         { field: "runtime_heap_cap", type: "env (GOMEMLIMIT / -Xmx)", required: true, constraint: "75–85% of memory.limit" }
       ],
       mutations: [
         {
           id: "healthy-spec",
-          label: "Mem req=limit 2Gi, GOMEMLIMIT=1.6Gi, CPU req=1000m (no tight limit)",
+          label: "Mem req=limit 2Gi, GOMEMLIMIT=1638MiB, CPU req=1000m (no tight limit)",
           diffSummary: "mem: 2Gi/2Gi, cpu req: 1000m, heap cap: 1.6Gi",
           severity: "compatible",
           failingChecks: [],
@@ -3318,7 +3318,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
           diffSummary: "~ runtime_heap_cap = 2Gi == memory.limit (0% off-heap headroom)",
           severity: "breaking",
           failingChecks: ["no headroom for metaspace, thread stacks, or page cache"],
-          downstreamImpact: "Kernel OOM-killer terminates the pod with exit code 137 under normal load before JVM GC runs."
+          downstreamImpact: "If reclaim fails, the kernel may kill the JVM. Exit code 137 only means SIGKILL; confirm the container's last state reason is OOMKilled."
         }
       ]
     }
@@ -4097,13 +4097,13 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "Commitment discounts (Savings Plans / CUDs) save 30–55% on predictable baseline compute; Spot/Preemptible capacity saves 60–80% on stateless fault-tolerant workers."
     ],
     implementationNotes: [
-      "Deploy VPC Gateway Endpoints for S3/GCS/DynamoDB immediately so high-volume internal data traffic never transits paid NAT Gateways.",
+      "Deploy gateway VPC endpoints for S3 and DynamoDB so same-region traffic to those services bypasses paid NAT Gateways.",
       "Enable topology-aware routing (Kubernetes Topology Aware Hints, Envoy zone-aware LB, Kafka rack-aware follower fetching) so reads stay inside the local AZ during healthy operation.",
       "Enforce mandatory cost-allocation tags (service, team, env, tenant_tier) in Terraform/CI and surface unit cost per 1,000 requests alongside p99 latency on service dashboards.",
       "Right-size idle compute and fix hot-path inefficiencies (compression, caching, profiling) BEFORE locking into 1-year or 3-year Savings Plans."
     ],
     antiPatterns: [
-      "Routing petabytes of S3 or container-registry pulls through NAT Gateways instead of private VPC gateway endpoints.",
+      "Routing petabytes of same-region S3 traffic through NAT Gateways instead of gateway VPC endpoints.",
       "Letting Kafka consumers, Redis clients, and chatty gRPC services round-robin blindly across 3 AZs, paying cross-AZ transfer on 67% of every byte moved.",
       "Measuring FinOps only by total cloud spend, which unfairly penalizes growing products while hiding a 2× unit-cost regression during a flat quarter.",
       "Buying 3-year reserved instances for over-provisioned clusters before right-sizing requests, fixing memory leaks, or removing zombie storage volumes."
@@ -4122,13 +4122,13 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
     promptAvoid: "routing S3 through NAT Gateways, blind cross-AZ round-robin chatter and buying long commitments on un-right-sized fleets.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "Infrastructure spend breakdown for a 50M-request/day platform before and after architectural FinOps fixes. Cutting NAT/cross-AZ waste and right-sizing drops unit cost by 46%.",
+      caption: "Daily infrastructure spend for a 50M-request/day platform before and after architectural FinOps fixes. Cutting NAT/cross-AZ waste and right-sizing drops unit cost by 46%.",
       modes: [
         {
           id: "unoptimized",
           label: "Before FinOps architecture pass ($100k / 50M daily reqs)",
           root: {
-            label: "Total platform spend ($2.00 per 1M reqs)",
+            label: "Total platform spend ($2,000 per 1M reqs)",
             value: "$100,000",
             children: [
               {
@@ -4157,7 +4157,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
           id: "optimized",
           label: "After VPC endpoints, AZ routing, tail sampling & right-sizing",
           root: {
-            label: "Total platform spend ($1.08 per 1M reqs)",
+            label: "Total platform spend ($1,080 per 1M reqs)",
             value: "$54,000",
             children: [
               { label: "Right-sized compute + Savings Plan + Spot", value: "$26,000", badge: "ok" },

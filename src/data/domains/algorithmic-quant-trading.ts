@@ -7,8 +7,8 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     term: "Limit Order Book & Bid-Ask Spread",
     aka: ["order book depth", "L2 market depth", "quoted vs effective spread", "microprice"],
     domain: "algorithmic-quant-trading",
-    short: "Crossing the spread pays the ask-minus-bid toll immediately; real liquidity lives in depth and microprice, not top-of-book.",
-    definition: "A central limit order book matches resting limit orders by price-time priority, with the bid-ask spread separating the highest buyer from the lowest seller. Crossing the spread with a market order pays half the spread immediately, and large orders walk deeper price levels so the effective spread exceeds the quoted top-of-book spread. Size imbalance at the best bid and ask shifts the volume-weighted microprice away from the midpoint and predicts short-horizon price moves.",
+    short: "Crossing at the best quote costs half the spread versus midpoint. Check depth and microprice before trading.",
+    definition: "A central limit order book matches orders by price, then allocates fills using FIFO, pro-rata or hybrid rules, with the bid-ask spread separating the highest buyer from the lowest seller. A market order filled at the best quote pays half the spread relative to midpoint. Larger orders can walk deeper levels and push the effective spread above the quoted spread. Size imbalance at the best bid and ask shifts the volume-weighted microprice away from the midpoint and predicts short-horizon price moves.",
     voiceLineage: {
       primaryVoice: "Robert Almgren · Market Microstructure",
       voiceId: "lopez-de-prado-thorp",
@@ -45,7 +45,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     promptAvoid: "assuming zero-cost fills at midpoint or closing prices.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Top-of-book looks tight in calm trading, but thin crisis depth forces a 2,000-share market buy to walk four levels and quadruple effective spread.",
+      caption: "Top-of-book looks tight in calm trading, but thin crisis depth forces a 2,000-share market buy to walk three levels and raise effective spread from 2.1 to 22.3 bps.",
       rowLabels: ["Ask L3", "Ask L2", "Best Ask", "Best Bid", "Bid L2", "Bid L3"],
       colLabels: ["Price ($)", "Shares", "Cum. Value ($k)", "Fill Impact"],
       colorScale: "diverging",
@@ -152,21 +152,21 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     term: "Maker-Taker Fees & Queue Priority",
     aka: ["price-time priority", "queue position modeling", "maker rebate vs taker fee", "inverted venue routing"],
     domain: "algorithmic-quant-trading",
-    short: "Exchange fee schedules distort queue length: high maker rebates create deep queues with high adverse selection.",
-    definition: "Most electronic exchanges allocate passive fills by price-time priority (FIFO), while charging different access fees to liquidity takers and paying rebates to makers—or inverting that structure on taker-maker venues. A larger maker rebate attracts longer resting queues, pushing late-arriving orders to the back of the line where they only get filled when informed flow wipes out the entire price level. Smart order routers balance queue position, fee-adjusted net price, and venue toxicity rather than blindly chasing the highest rebate.",
+    short: "Exchange fee schedules distort queue length: high maker rebates can lengthen queues and increase adverse selection.",
+    definition: "Most electronic exchanges allocate passive fills by price-time priority (FIFO), while charging different access fees to liquidity takers and paying rebates to makers—or inverting that structure on taker-maker venues. A larger maker rebate can attract longer queues. Orders at the back face more adverse selection because they often fill when informed flow sweeps the whole price level, though cancellations ahead and successive uninformed trades can also bring them to the front. Smart order routers balance queue position, fee-adjusted net price, and venue toxicity rather than blindly chasing the highest rebate.",
     voiceLineage: {
       primaryVoice: "Robert Almgren · Market Microstructure",
       voiceId: "lopez-de-prado-thorp",
       traditionNote: "Reflects institutional execution research showing how exchange fee tiers shape queue lengths, fill probabilities, and adverse selection across fragmented venues."
     },
     typicalValues: [
-      "US equities maker-taker cap: ~30 mils ($0.0030/share) taker fee vs ~20–29 mils maker rebate",
+      "US NMS best quotes ≥$1: 30 mils ($0.0030)/share access cap until Nov 1, 2027, then 10 mils ($0.0010). Maker rebates vary by venue and tier, roughly 16–29 mils.",
       "Inverted (taker-maker) venues: ~10–18 mils maker fee in exchange for shorter queues and faster passive fills",
       "Pro-rata futures books allocate fills by displayed share ratio rather than strict FIFO arrival time"
     ],
     implementationNotes: [
       "Track estimated queue position ahead of each resting child order using L3 order-by-order feeds or conservative L2 cancel-distribution models.",
-      "Compare venues on net realized spread (spread capture + fee/rebate − markout), not gross rebate alone.",
+      "Compare venues on net realized spread (spread capture + rebate − fee − adverse markout), not gross rebate alone.",
       "Cancel and re-route passive orders stranded at the tail of a long queue when fair value shifts or urgency rises.",
       "Distinguish FIFO equity venues from pro-rata interest-rate futures venues when designing order-sizing logic."
     ],
@@ -197,8 +197,8 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
         { id: "speedbump-mid", label: "Midpoint / Speed-Bump Venue", scores: [65, 60, 92, 55], bestFor: "Institutional block or slow alpha seeking protection from latency arbitrage", avoidWhen: "Urgent execution requiring guaranteed immediate fills" }
       ],
       presets: [
-        { id: "hft-front", label: "Front-of-queue rebate capture", recommendedOptionId: "maker-taker", rationale: "Sub-millisecond arrival secures top queue rank where rebates compound edge." },
-        { id: "passive-urgency", label: "Fast passive fill without crossing", recommendedOptionId: "inverted", rationale: "Paying a small maker fee buys front-of-line queue priority and higher benign fill rates." },
+        { id: "hft-front", label: "Front-of-queue rebate capture", recommendedOptionId: "maker-taker", rationale: "Sub-millisecond arrival can improve queue position and help capture rebates." },
+        { id: "passive-urgency", label: "Fast passive fill without crossing", recommendedOptionId: "inverted", rationale: "Paying a small maker fee can mean a shorter queue and faster passive fills." },
         { id: "institutional-block", label: "Slow-alpha anti-toxicity fill", recommendedOptionId: "speedbump-mid", rationale: "Midpoint matching with latency protection blocks stale-quote snipers." }
       ]
     }
@@ -910,12 +910,12 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       traditionNote: "Reflects institutional quant portfolio research showing how finite market liquidity, post-publication crowding, and execution lag compress live alpha below historical backtests."
     },
     typicalValues: [
-      "McLean-Pontiff empirical finding: published equity anomalies lose ~30–60% of out-of-sample return post-publication",
+      "McLean-Pontiff found published equity anomalies returned 26% less out of sample before publication and 58% less after it, versus in-sample",
       "Optimal execution horizon is typically <= 0.5× the signal's information half-life",
       "Capacity ceiling: AUM at which marginal market impact equals marginal gross alpha"
     ],
     implementationNotes: [
-      "Plot forward cumulative information coefficient (IC) at lags +1 bar through +N bars to measure exact signal half-life before picking an execution algo.",
+      "Correlate the signal with each future bar's return from +1 to +N. Fit exponential decay to these information coefficients (ICs) to estimate half-life.",
       "Monitor live-vs-backtest realization ratio and rolling short-interest or factor-crowding proxies to detect crowded unwind risk early.",
       "Compute net Sharpe across simulated AUM tiers ($1M, $10M, $100M, $500M) using square-root impact to establish a hard capital cap.",
       "Define explicit retirement criteria (e.g., CUSUM or Bayesian posterior on live Sharpe) to de-allocate decaying alphas without emotional override."
@@ -935,11 +935,11 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["deflated-sharpe-multiple-testing", "market-impact-almgren-chriss"],
     relatedTerms: ["transaction-cost-borrow-fee-modeling", "cross-sectional-momentum-mean-reversion", "concept-drift", "information-ratio-factor-neutrality"],
-    promptRule: "Measure signal half-life by lag IC, model net Sharpe across AUM tiers to set a capacity cap, and enforce live decay retirement triggers.",
+    promptRule: "Estimate signal half-life from one-bar ICs by lag, model net Sharpe across AUM tiers to set a capacity cap, and enforce live decay retirement triggers.",
     promptAvoid: "extrapolating small-capital backtests linearly to large AUM or executing fast-decaying signals on slow schedules.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "Edge leaks at every stage from raw t=0 signal to live scaled capital; crowding and slow execution can cut a 200-bps gross edge down to 20 bps.",
+      caption: "Edge leaks at every stage from raw t=0 signal to live scaled capital; crowding and slow execution can cut a 200-bps gross edge down to 16 bps.",
       modes: [
         {
           id: "crowded-overscaled",
@@ -957,7 +957,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
           label: "Capacity-capped fresh signal ($25M AUM)",
           steps: [
             { label: "Gross t=0 signal edge (bps/trade)", count: 200, pctOfStart: 100, dropoffNote: "Proprietary execution-aligned feature set" },
-            { label: "After 2-min adaptive execution lag", count: 180, pctOfStart: 90, dropoffNote: "Fast release preserves 90% of half-life" },
+            { label: "After 2-min adaptive execution lag", count: 180, pctOfStart: 90, dropoffNote: "Fast release preserves 90% of gross edge" },
             { label: "After mild live crowding discount", count: 144, pctOfStart: 72, dropoffNote: "Differentiated data reduces peer overlap" },
             { label: "After $25M market impact", count: 112, pctOfStart: 56, dropoffNote: "Stays well below ADV capacity ceiling" }
           ],
@@ -1185,8 +1185,8 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     term: "Risk Parity & Equal Risk Contribution",
     aka: ["equal risk contribution ERC", "hierarchical risk parity HRP", "risk budgeting", "all-weather risk balance"],
     domain: "algorithmic-quant-trading",
-    short: "Weight assets so each sleeve or cluster contributes equal variance instead of letting equities drive 90% of risk.",
-    definition: "A classic 60/40 equity-bond capital split looks diversified in dollars, yet because equities are roughly three to four times more volatile than Treasuries, equities drive ~90% of total portfolio variance. Risk parity—and its correlation-aware generalizations Equal Risk Contribution (ERC) and Hierarchical Risk Parity (HRP)—sets weights so each asset or hierarchical cluster contributes equally to total risk. HRP avoids unstable matrix inversions of noisy sample covariances by clustering correlated assets into a tree and recursively bisecting risk budgets.",
+    short: "Allocate by risk, not dollars: equal risk contributions (ERC) or inverse-cluster-variance splits (HRP).",
+    definition: "A classic 60/40 equity-bond capital split looks diversified in dollars, yet because equities are roughly three to four times more volatile than Treasuries, equities drive ~90% of total portfolio variance. Risk parity allocates by risk instead of dollars; its standard form, Equal Risk Contribution (ERC), sets weights so each asset contributes equally to total risk. Hierarchical Risk Parity (HRP) avoids unstable matrix inversions by clustering correlated assets into a tree and recursively splitting capital by inverse cluster variance. HRP can leave risk contributions unequal.",
     voiceLineage: {
       primaryVoice: "Marcos López de Prado · Financial ML",
       voiceId: "lopez-de-prado-thorp",
@@ -1194,11 +1194,11 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Classic 60/40 equity-bond portfolio: ~88–92% of total portfolio variance comes from equities",
-      "Naive inverse-vol weights: w_i ∝ 1 / σ_i (exact ERC only when all pairwise correlations are equal)",
+      "Naive inverse-vol weights: w_i ∝ 1 / σ_i (exact ERC when the correlation matrix has equal row sums)",
       "HRP replaces Σ⁻¹ Markowitz optimization with linkage clustering + recursive inverse-variance bisection"
     ],
     implementationNotes: [
-      "Audit true marginal risk contribution RC_i = w_i · (Σw)_i / √(wᵀΣw) rather than staring at capital weight pie charts.",
+      "Audit each asset's risk contribution RC_i = w_i · (Σw)_i / √(wᵀΣw) rather than staring at capital weight pie charts.",
       "Prefer HRP or covariance-shrunk ERC over unconstrained Markowitz mean-variance optimization when estimating covariance from short histories.",
       "Account for bond financing and leverage cost explicitly when levering low-volatility sleeves up to a target portfolio return.",
       "Stress-test risk parity against positive stock-bond correlation regimes (inflation shocks), where simultaneous bond and equity drawdowns break historical diversification."
@@ -1251,7 +1251,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
               { label: "Commodities (15% capital)", value: "25%", badge: "ok balanced" }
             ]
           },
-          reconciliationNote: "Each macro sleeve contributes an equal 25% of total portfolio variance after scaling inversely to volatility and cluster correlation.",
+          reconciliationNote: "Each macro sleeve contributes an equal 25% of total portfolio variance after solving for equal risk contributions using the covariance matrix.",
           rollup: "sum"
         }
       ]
@@ -1408,7 +1408,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     aka: ["Conditional Value at Risk", "Expected Shortfall", "tail loss quantile", "historical vs parametric VaR"],
     domain: "algorithmic-quant-trading",
     short: "VaR marks a loss quantile while ignoring tail severity; Expected Shortfall (CVaR) averages all losses beyond it.",
-    definition: "Value at Risk (VaR) at the 99% confidence level states the loss threshold exceeded on only 1% of days, yet it tells you nothing about the size of losses once that threshold breaks and is not sub-additive—meaning combining two portfolios can paradoxically raise VaR. Expected Shortfall (ES, or Conditional VaR / CVaR) remedies both flaws by measuring the average loss across the worst (1 − α)% tail, making it a coherent risk measure adopted by Basel III. Parametric Gaussian VaR severely underestimates financial tail risk because real returns exhibit volatility clustering, fat tails, and crisis correlation spikes.",
+    definition: "Value at Risk (VaR) at the 99% confidence level states the loss threshold exceeded on only 1% of days, yet it tells you nothing about the size of losses once that threshold breaks and is not sub-additive—meaning a combined portfolio's VaR can exceed the sum of the separate VaRs. Expected Shortfall (ES, or Conditional VaR / CVaR) remedies both flaws by measuring the average loss across the worst (1 − α) fraction of outcomes at confidence level α, making it a coherent risk measure adopted by Basel III. Parametric Gaussian VaR severely underestimates financial tail risk because real returns exhibit volatility clustering, fat tails, and crisis correlation spikes.",
     voiceLineage: {
       primaryVoice: "Euan Sinclair · Volatility Trading",
       voiceId: "lopez-de-prado-thorp",
@@ -1467,7 +1467,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
             [{ value: 3.8, display: "-3.8%", detail: "Full option revaluation captures gamma" }, { value: 8.9, display: "-8.9%", detail: "Nonlinear convexity priced in", state: "warn" }, { value: 16.4, display: "-16.4%", detail: "Forces wing hedges or size cut", state: "warn" }, { value: 23.0, display: "-23.0%", detail: "No hidden surprise past VaR", state: "warn" }],
             [{ value: 1.8, display: "-1.8%", detail: "Stressed correlation matrix" }, { value: 3.2, display: "-3.2%", detail: "Factor-crowding shock included" }, { value: 7.4, display: "-7.4%", detail: "Captures unwind liquidity gap", state: "active" }, { value: 11.8, display: "-11.8%", detail: "Properly capitalized risk limit", state: "active" }]
           ],
-          summaryReadout: { label: "Risk limit coverage", value: "99% ES captures 71–75% of crisis shock" }
+          summaryReadout: { label: "Risk limit coverage", value: "99% ES captures 63–75% of crisis shock" }
         }
       ]
     }
@@ -1549,15 +1549,15 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     aka: ["maintenance margin breach", "portfolio margin vs Reg T", "deleveraging spiral", "forced liquidation waterfall"],
     domain: "algorithmic-quant-trading",
     short: "Leverage turns transient mark-to-market dips into permanent wipeouts when maintenance margin forces trough liquidation.",
-    definition: "Trading on margin amplifies both returns and volatility, introducing a hard absorbing barrier: when mark-to-market losses push account equity below maintenance margin—or when a prime broker hikes margin haircuts mid-crisis—the broker issues a margin call and forcibly liquidates positions at prevailing market prices. Crucially, a strategy that recovers in a backtest without margin modeling can be permanently wiped out in live trading at the trough of a transient drawdown. Portfolio margin models dynamically expand required margin as volatility and correlations spike, triggering pro-cyclical deleveraging spirals right when liquidity vanishes.",
+    definition: "Trading on margin amplifies both returns and volatility, creating a risk of forced sales when losses or higher broker haircuts leave equity below maintenance margin. You may meet a margin call by posting collateral, but the broker can also liquidate positions without notice. Crucially, a strategy that recovers in a backtest without margin modeling can be permanently wiped out in live trading at the trough of a transient drawdown. Portfolio margin models dynamically expand required margin as volatility and correlations spike, triggering pro-cyclical deleveraging spirals right when liquidity vanishes.",
     voiceLineage: {
       primaryVoice: "Ed Thorp · Quantitative Sizing",
       voiceId: "lopez-de-prado-thorp",
       traditionNote: "Reflects Thorp's lifelong emphasis on survival under leverage—keeping ample excess liquidity buffers so transient drawdowns or broker haircut hikes never force bottom-tick liquidation."
     },
     typicalValues: [
-      "US Reg T equity margin: 50% initial (2×), 25–30% maintenance; portfolio margin: 4–6× calm, dynamically tightened in stress",
-      "At 5× leverage, a −15% asset move wipes out 75% of equity and triggers maintenance liquidation well before recovery",
+      "US equity margin: 50% initial under Reg T (2×), 25% FINRA maintenance minimum for long stocks; portfolio margin: 4–6× calm, dynamically tightened in stress",
+      "At 5× leverage, a −15% asset move wipes out 75% of equity and can trigger forced liquidation before recovery",
       "Target excess-liquidity buffer: maintain >= 40–50% free cash/collateral cushion under a 2× margin-haircut stress shock"
     ],
     implementationNotes: [
@@ -1582,31 +1582,31 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     companionTerms: ["drawdown-circuit-breaker-kill-switch", "kelly-criterion-fractional-sizing"],
     relatedTerms: ["value-at-risk-expected-shortfall", "volatility-targeting-position-scaling", "risk-parity-inverse-volatility", "realized-vs-implied-volatility-vrp"],
     promptRule: "Model maintenance margin, financing costs, and crisis haircut hikes in backtests, and trigger automated deleveraging well before broker liquidation thresholds.",
-    promptAvoid: "running near maximum portfolio-margin limits or backtesting leveraged strategies without margin-call liquidation logic.",
+    promptAvoid: "running near maximum portfolio-margin limits or backtesting leveraged strategies without modeling margin calls and forced sales.",
     demoConfig: {
       archetype: "agent-loop-tracer",
-      caption: "At 5x leverage, a temporary -12% dip plus a broker haircut hike forces liquidation at the trough; pre-emptive deleveraging preserves survival and captures the rebound.",
+      caption: "At 5x leverage, a temporary -9% dip plus a broker haircut hike leads to forced sales and 3% slippage; pre-emptive deleveraging preserves survival and captures the rebound.",
       budgetMaxSteps: 6,
       scenarios: [
         {
           id: "forced-liquidation",
-          label: "Maxed 5x margin (forced wipeout)",
+          label: "Maxed 5x margin (forced liquidation)",
           steps: [
-            { step: 1, actor: "planner", action: "Open $500k long exposure on $100k equity (5.0x lev, 85% margin used)", status: "ok", tokens: 45, latencyMs: 5 },
+            { step: 1, actor: "planner", action: "Open $500k long exposure on $100k equity (5.0x lev, 75% margin used)", status: "ok", tokens: 45, latencyMs: 5 },
             { step: 2, actor: "tool", action: "Macro shock gaps market -9%; equity drops to $55k, leverage jumps to 8.3x", status: "retry", tokens: 50, latencyMs: 15 },
             { step: 3, actor: "guardrail", action: "Prime broker raises maintenance haircut from 15% to 25% ($114k required)", status: "blocked", tokens: 55, latencyMs: 10 },
             { step: 4, actor: "tool", action: "Margin call unmet; broker sweeps $455k into thin book (-3% extra slippage)", status: "halted", tokens: 60, latencyMs: 250 }
           ],
-          outcome: { passed: false, summary: "Account locked in -58% permanent loss at the exact trough; market rebounded +10% the next week without you." }
+          outcome: { passed: false, summary: "Account locked in a 58.65% loss at the trough; market rebounded +10% the next week without you." }
         },
         {
           id: "buffered-delev",
           label: "2.5x cap + 65% utilization trim",
           steps: [
-            { step: 1, actor: "planner", action: "Open $250k exposure on $100k equity (2.5x lev, 45% excess cash cushion)", status: "ok", tokens: 45, latencyMs: 5 },
-            { step: 2, actor: "tool", action: "Macro shock gaps market -9%; equity $77.5k, utilization rises to 66%", status: "retry", tokens: 50, latencyMs: 15 },
+            { step: 1, actor: "planner", action: "Open $250k exposure on $100k equity (2.5x lev, $62.5k above 15% maintenance)", status: "ok", tokens: 45, latencyMs: 5 },
+            { step: 2, actor: "tool", action: "Macro shock gaps market -9%; equity $77.5k, utilization stress-tested at a 25% haircut hits 73%", status: "retry", tokens: 50, latencyMs: 15 },
             { step: 3, actor: "guardrail", action: "Internal margin guard trims 30% of book via adaptive limit slices", status: "ok", tokens: 55, latencyMs: 30 },
-            { step: 4, actor: "planner", action: "Survives broker 25% haircut hike with $32k free liquidity and catches rebound", status: "ok", tokens: 40, latencyMs: 10 }
+            { step: 4, actor: "planner", action: "Survives broker 25% haircut hike with $37.7k free liquidity and catches rebound", status: "ok", tokens: 40, latencyMs: 10 }
           ],
           outcome: { passed: true, summary: "Excess collateral buffer and orderly pre-emptive trimming prevented forced liquidation and preserved capital." }
         }
@@ -1619,7 +1619,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     aka: ["pairs trading", "Engle-Granger cointegration", "Johansen test", "Ornstein-Uhlenbeck half-life"],
     domain: "algorithmic-quant-trading",
     short: "Correlation tracks short-term co-movement, while cointegration yields a stationary mean-reverting spread between prices.",
-    definition: "Statistical arbitrage exploits mean-reverting price relationships across related securities, most famously pairs or baskets whose linear combination forms a stationary spread. High return correlation is neither necessary nor sufficient for pairs trading: two correlated stocks can drift apart permanently, whereas cointegrated series share a common stochastic trend so their residual spread reverts around an equilibrium with a measurable Ornstein-Uhlenbeck half-life. Live stat-arb fails most often when structural corporate shifts break cointegration, turning a mean-reversion trade into a leveraged bet on a diverging loser.",
+    definition: "Statistical arbitrage exploits mean-reverting price relationships across related securities, most famously pairs or baskets whose linear combination forms a stationary spread. High return correlation is neither necessary nor sufficient for pairs trading: two correlated stocks can drift apart permanently, whereas cointegrated series share a common stochastic trend and have a stationary residual spread. Use an Ornstein-Uhlenbeck half-life only if the model fits the spread. Live stat-arb fails most often when structural corporate shifts break cointegration, turning a mean-reversion trade into a leveraged bet on a diverging loser.",
     voiceLineage: {
       primaryVoice: "Ernest Chan · Quantitative Trading",
       voiceId: "lopez-de-prado-thorp",
@@ -1627,11 +1627,11 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Engle-Granger / ADF test on residual spread u_t = y_t − β·x_t requires stricter critical values (~−3.34 at 5% for 2 series)",
-      "Ornstein-Uhlenbeck half-life t_{1/2} = −ln(2) / λ; tradable daily pairs typically target 5–30 trading days",
+      "Ornstein-Uhlenbeck half-life t_{1/2} = −ln(2) / λ, where spread drift is λ(s − μ) and λ < 0; tradable daily pairs typically target 5–30 trading days",
       "Dynamic hedge ratio β_t estimated via rolling OLS or Kalman filter to track slow drift without overfitting"
     ],
     implementationNotes: [
-      "Test cointegration on log prices using Engle-Granger (pairs) or Johansen (baskets) strictly inside the training split, then verify out-of-sample half-life.",
+      "Test cointegration on log prices using Engle-Granger (pairs) or Johansen (baskets) strictly inside the training split, then validate the OU fit before checking its half-life out of sample.",
       "Estimate the hedge ratio β dynamically (e.g., Kalman filter) rather than freezing an in-sample OLS slope across years.",
       "Enforce a stop-loss or structural-break exit (such as z-score > 4 or failed rolling ADF test) so diverging fundamentals do not blow up the pair.",
       "Model short-leg borrow fees and two-sided transaction costs explicitly because pairs trade twice the notional per unit of spread return."
@@ -1651,11 +1651,11 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["stationarity-differencing", "cross-sectional-momentum-mean-reversion"],
     relatedTerms: ["spurious-time-series-correlation", "information-ratio-factor-neutrality", "transaction-cost-borrow-fee-modeling", "state-space-kalman-filter"],
-    promptRule: "Verify out-of-sample cointegration and Ornstein-Uhlenbeck half-life, estimate hedge ratios causally, and cap divergence with structural-break stops.",
+    promptRule: "Validate the OU fit before using its half-life. Verify cointegration and half-life out of sample, estimate hedge ratios causally, and cap divergence with structural-break stops.",
     promptAvoid: "selecting pairs by raw price correlation, fitting hedge ratios on the full sample, or averaging down indefinitely on broken pairs.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Raw price correlation passes a drifting pair that never reverts; testing ADF stationarity on the spread residual and measuring OU half-life filters out spurious pairs.",
+      caption: "Raw price correlation passes a drifting pair. Test the spread residual for stationarity and apply the OU half-life filter only where the model fits.",
       leftTable: {
         name: "candidate_pairs_train",
         columns: ["pair", "price_corr", "eg_adf_t", "adf_5pct_crit", "ou_halflife_d"],
@@ -1669,7 +1669,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
         {
           id: "corr-screen",
           label: "Correlation screen (> 0.85, spurious)",
-          sqlSnippet: "SELECT pair, price_corr, ou_halflife_d\nFROM candidate_pairs_train\nWHERE price_corr > 0.85;",
+          sqlSnippet: "-- ADF verdict and OOS P&L joined in for comparison\nSELECT pair, price_corr\nFROM candidate_pairs_train\nWHERE price_corr > 0.85;",
           outputColumns: ["pair", "price_corr", "adf_pass?", "oos_spread_pnl"],
           outputRows: [
             ["KO / PEP", 0.91, "YES", "+6.4%"],
@@ -1683,7 +1683,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
         {
           id: "coint-screen",
           label: "Engle-Granger + OU half-life filter",
-          sqlSnippet: "SELECT pair, eg_adf_t, ou_halflife_d\nFROM candidate_pairs_train\nWHERE eg_adf_t < adf_5pct_crit AND ou_halflife_d BETWEEN 3 AND 30;",
+          sqlSnippet: "-- run only on pairs with a validated OU fit; OOS P&L joined in later\nSELECT pair, eg_adf_t, ou_halflife_d AS halflife_d\nFROM candidate_pairs_train\nWHERE eg_adf_t < adf_5pct_crit AND ou_halflife_d BETWEEN 3 AND 30;",
           outputColumns: ["pair", "eg_adf_t", "halflife_d", "oos_spread_pnl"],
           outputRows: [
             ["KO / PEP", -3.82, 12.4, "+6.4%"],

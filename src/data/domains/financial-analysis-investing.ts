@@ -90,21 +90,21 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     term: "Accrual vs. Cash-Basis Accounting",
     aka: ["ASC 606 accrual accounting", "revenue recognition timing", "matching principle", "cash vs GAAP earnings"],
     domain: "financial-analysis-investing",
-    short: "Accrual recognizes revenue and expenses when earned or incurred; cash basis logs them only when money moves.",
-    definition: "Accrual accounting records revenue when performance obligations are satisfied and matches expenses to the period that generated them, regardless of when cash changes hands. Cash-basis accounting records inflows and outflows strictly on bank settlement dates, which makes cash balance obvious but distorts economic profitability whenever prepayments, receivables, or vendor invoices cross period boundaries. Practitioners analyze accrual earnings alongside operating cash flow because widening gaps between the two often signal aggressive revenue recognition or deteriorating collections.",
+    short: "Accrual records revenue when earned and expenses when incurred. Cash basis generally uses receipts and payments.",
+    definition: "Accrual accounting records revenue when performance obligations are satisfied and matches expenses to the period that generated them, regardless of when cash changes hands. Cash-basis accounting generally records income when actually or constructively received and expenses when paid. This can distort profitability when prepayments, receivables or vendor invoices cross period boundaries. Practitioners analyze accrual earnings alongside operating cash flow because widening gaps between the two often signal aggressive revenue recognition or deteriorating collections.",
     voiceLineage: {
       primaryVoice: "Warren Buffett · Owner Earnings & Accounting",
       voiceId: "damodaran-buffett",
       traditionNote: "Draws on long-term owner-earnings analysis, which treats accrual GAAP accounting as the essential starting language while auditing cash conversion to test earnings quality."
     },
     typicalValues: [
-      "GAAP/IFRS requires accrual accounting (ASC 606 for revenue) for audited financials and institutional fundraising.",
+      "US GAAP and IFRS use accrual accounting. ASC 606 and IFRS 15 cover revenue from customer contracts.",
       "Cash conversion ratio (`Operating Cash Flow / Net Income`) persistently below `0.75x` warrants an accrual-quality audit.",
-      "Sloan accruals ratio (`(Net Income - CFO - CFI) / Avg Net Operating Assets`) flags elevated earnings-reversal risk above `+10%`."
+      "Sloan's measure is `Operating Accruals / Average Total Assets`, with accruals often approximated as `Net Income - Operating Cash Flow`. Higher accruals can signal less persistent earnings."
     ],
     implementationNotes: [
       "Separate billing invoices, bank cash receipts, and ratable revenue recognition schedules into distinct ledger tables.",
-      "Match direct delivery costs and sales commissions (ASC 606 capitalized commissions) to the service period rather than the invoice date.",
+      "Match direct delivery costs and capitalized sales commissions (ASC 340-40) to the service period rather than the invoice date.",
       "Reconcile Net Income to Operating Cash Flow every month and explain any receivable or accrued-expense divergence.",
       "Store monetary columns in exact numeric minor units and preserve immutable journal entries for auditability."
     ],
@@ -143,7 +143,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
         {
           id: "cash-basis",
           label: "Cash-basis recognition (distorted)",
-          sqlSnippet: "SELECT quarter, cash_collected AS revenue,\n  cash_collected - hosting_cost AS gross_profit\nFROM contract_events;",
+          sqlSnippet: "SELECT quarter, cash_collected AS revenue,\n  cash_collected - hosting_cost AS gross_profit,\n  1.0 * (cash_collected - hosting_cost) / NULLIF(cash_collected, 0) AS gross_margin\nFROM contract_events;",
           outputColumns: ["quarter", "revenue", "gross_profit", "gross_margin"],
           outputRows: [
             ["Q1", "$120,000", "$111,000", "92.5%"],
@@ -178,22 +178,22 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     term: "Working Capital & Cash Conversion Cycle",
     aka: ["net working capital", "NWC", "cash conversion cycle", "CCC", "DSO DIO DPO"],
     domain: "financial-analysis-investing",
-    short: "Measures how many days cash stays locked in inventory and receivables before vendor payables and customer cash clear.",
-    definition: "Net Working Capital (operating current assets minus operating current liabilities, excluding cash and debt) tracks the short-term cash tied up to run day-to-day operations. The Cash Conversion Cycle expresses this velocity in days as `DIO + DSO - DPO`, measuring the gap between paying suppliers for inventory and collecting cash from customers. Businesses with negative CCC collect cash upfront and pay suppliers later, funding growth with float, whereas high positive CCC businesses can grow themselves into a liquidity crisis even while reporting GAAP profits.",
+    short: "Measures the days between paying suppliers for inventory and collecting cash from customers.",
+    definition: "Net Working Capital (operating current assets minus operating current liabilities, excluding cash and debt) tracks the short-term cash tied up to run day-to-day operations. The Cash Conversion Cycle expresses this velocity in days as `DIO + DSO - DPO`, measuring the gap between paying suppliers for inventory and collecting cash from customers. Businesses with negative CCC collect from customers before paying suppliers, funding growth with float, whereas high positive CCC businesses can grow themselves into a liquidity crisis even while reporting GAAP profits.",
     voiceLineage: {
       primaryVoice: "Michael Mauboussin · Capital Efficiency",
       voiceId: "damodaran-buffett",
       traditionNote: "Reflects capital-efficiency analysis that treats working capital intensity as a primary determinant of free cash flow conversion and ROIC."
     },
     typicalValues: [
-      "`CCC = DIO + DSO - DPO`, where `DIO = (Avg Inv / COGS) * 365`, `DSO = (Avg AR / Rev) * 365`, `DPO = (Avg AP / COGS) * 365`.",
+      "`CCC = DIO + DSO - DPO`, where `DIO = (Avg Inv / COGS) * 365`, `DSO = (Avg AR / Credit Sales) * 365`, `DPO = (Avg AP / COGS) * 365`.",
       "Prepaid SaaS & top direct retailers achieve negative CCC (`-30` to `-10` days); B2B hardware/wholesale often runs `+45` to `+110` days.",
-      "Every `+10` days of CCC on `$100M` revenue ties up roughly `$2.7M` of permanent cash."
+      "Adding `10` days of DSO on `$100M` annual credit sales ties up roughly `$2.7M` in receivables."
     ],
     implementationNotes: [
       "Exclude cash, marketable securities, and short-term debt from Net Working Capital so financing items do not pollute operating cash flow.",
       "Compute DIO and DPO against COGS (not revenue) and DSO against credit revenue to avoid denominator distortion.",
-      "Track NWC as a percentage of trailing twelve-month revenue and model seasonal peak working-capital troughs for revolver sizing.",
+      "Track NWC as a percentage of trailing twelve-month revenue and model the seasonal peak in working-capital needs for revolver sizing.",
       "Separate deferred revenue explicitly in subscription models so upfront annual billings show their working-capital float benefit."
     ],
     antiPatterns: [
@@ -212,11 +212,11 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["three-statement-financial-linkage", "ebitda-vs-free-cash-flow", "roic-vs-wacc-value-creation"],
     relatedTerms: ["inventory-turnover-vs-dio", "gmroi-inventory-productivity", "deferred-revenue-billings-arr", "accrual-vs-cash-accounting"],
-    promptRule: "Define Net Working Capital strictly on non-cash operating items, compute DIO/DPO over COGS and DSO over revenue, and stress-test cash flow for working-capital growth drag.",
+    promptRule: "Define Net Working Capital strictly on non-cash operating items, compute DIO/DPO over COGS and DSO over credit sales, and stress-test cash flow for working-capital growth drag.",
     promptAvoid: "including cash or short-term debt in NWC or forecasting rapid inventory-heavy growth with zero working-capital cash outflow.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Cash tied up per $100M of annual revenue across DSO (receivables) and DIO (inventory) profiles, switching between 30-day and 60-day supplier payables (DPO).",
+      caption: "Cash tied up across DSO and DIO profiles at 30 or 60 days DPO. This example assumes annual credit sales and COGS of $100M each and uses COGS for payables.",
       rowLabels: ["DIO 0d (Software)", "DIO 45d (DTC Retail)", "DIO 90d (Wholesale)"],
       colLabels: ["DSO 0d (Prepaid)", "DSO 30d (Net-30)", "DSO 60d (Enterprise)"],
       colorScale: "diverging",
@@ -227,12 +227,12 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
           summaryReadout: { label: "Worst-case cash lockup", value: "$32.9M (120d CCC)" },
           cells: [
             [
-              { value: -30, display: "-30d", detail: "Negative CCC: generates $8.2M working-capital float per $100M revenue.", state: "active" },
+              { value: -30, display: "-30d", detail: "Negative CCC: 30 days of payables provide $8.2M of float on $100M COGS.", state: "active" },
               { value: 0, display: "0d", detail: "Neutral working capital: receivables offset by 30-day payables." },
-              { value: 30, display: "+30d", detail: "Ties up $8.2M cash per $100M revenue as enterprise AR scales." }
+              { value: 30, display: "+30d", detail: "Enterprise AR ties up $16.4M. Supplier payables offset $8.2M." }
             ],
             [
-              { value: 15, display: "+15d", detail: "Ties up $4.1M cash; card settlement offsets part of 45d inventory." },
+              { value: 15, display: "+15d", detail: "Suppliers finance 30 of 45 inventory days, leaving $4.1M tied up." },
               { value: 45, display: "+45d", detail: "Ties up $12.3M cash; rapid growth requires revolver or equity funding." },
               { value: 75, display: "+75d", detail: "Ties up $20.5M cash; heavy working capital drag.", state: "warn" }
             ],
@@ -246,10 +246,10 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
         {
           id: "dpo-60",
           label: "Negotiated Terms: DPO 60d",
-          summaryReadout: { label: "Cash freed vs DPO 30d", value: "+$8.2M per $100M rev" },
+          summaryReadout: { label: "Cash freed vs DPO 30d", value: "+$8.2M per $100M COGS" },
           cells: [
             [
-              { value: -60, display: "-60d", detail: "Strong negative CCC: $16.4M permanent cash float.", state: "active" },
+              { value: -60, display: "-60d", detail: "Strong negative CCC: 60 days of payables provide $16.4M of float.", state: "active" },
               { value: -30, display: "-30d", detail: "Negative CCC: $8.2M float funds operations.", state: "active" },
               { value: 0, display: "0d", detail: "Neutral cycle: 60-day vendor payables match enterprise collections." }
             ],
@@ -487,14 +487,14 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     aka: ["calculated billings", "remaining performance obligations RPO", "unearned revenue", "ARR to GAAP bridge"],
     domain: "financial-analysis-investing",
     short: "Reconciles bookings, calculated billings, deferred revenue, and GAAP revenue so subscription demand never double-counts.",
-    definition: "In subscription businesses, four distinct financial measures move on different timelines: Bookings record signed contract value, Billings equal GAAP Revenue plus the change in Deferred Revenue (`Revenue + ΔDeferred Revenue`), Deferred Revenue sits as a Balance Sheet liability for cash billed ahead of service delivery, and ARR captures annualized recurring contract run-rate at a point in time. Tracking Remaining Performance Obligations (RPO) alongside calculated billings prevents misreading billing-duration shifts (like moving from annual to multi-year prepay) as genuine demand acceleration.",
+    definition: "In subscription businesses, four distinct financial measures move on different timelines: Bookings record signed contract value, Calculated Billings estimate invoicing using GAAP Revenue plus the change in Deferred Revenue (`Revenue + ΔDeferred Revenue`), Deferred Revenue sits as a Balance Sheet liability for amounts billed or collected ahead of service delivery, and ARR captures annualized recurring contract run-rate at a point in time. Tracking Remaining Performance Obligations (RPO) alongside calculated billings prevents misreading billing-duration shifts (like moving from annual to multi-year prepay) as genuine demand acceleration.",
     voiceLineage: {
       primaryVoice: "Michael Mauboussin · SaaS Financial Accounting",
       voiceId: "damodaran-buffett",
       traditionNote: "Applies institutional SaaS accounting analysis to separate cash-collection timing shifts from true recurring demand growth."
     },
     typicalValues: [
-      "`Calculated Billings = GAAP Revenue + (Ending Deferred Revenue - Beginning Deferred Revenue)`.",
+      "Simple proxy: `Calculated Billings = GAAP Revenue + (Ending Deferred Revenue - Beginning Deferred Revenue)`.",
       "`Total RPO = Deferred Revenue (billed) + Unbilled Backlog (contracted but not yet invoiced)`.",
       "Current RPO (`cRPO`, next 12 months) is the cleanest leading indicator of near-term GAAP subscription revenue."
     ],
@@ -502,7 +502,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "Maintain an explicit contract-level waterfall tying Beginning ARR + New + Expansion - Contraction - Churn = Ending ARR, reconciled to GAAP subscription revenue.",
       "Strip out one-time implementation services, hardware, and pass-through fees before quoting recurring ARR.",
       "Report cRPO and average contract billing duration alongside Calculated Billings so prepay pull-forwards are transparent.",
-      "Verify that `Beginning Deferred Revenue + Billings - Recognized Revenue = Ending Deferred Revenue` every close."
+      "Reconcile the proxy to invoices each close. Subtract increases in unbilled receivables (revenue earned but not yet invoiced) and strip out acquisition and FX effects."
     ],
     antiPatterns: [
       "Adding one-time professional services or volatile usage spikes into contracted ARR.",
@@ -520,11 +520,11 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["accrual-vs-cash-accounting", "three-statement-financial-linkage", "rule-of-40-saas-magic-number"],
     relatedTerms: ["bookings-billings-recognized-revenue", "grr-vs-nrr-decomposition", "expansion-contraction-mrr", "working-capital-cash-conversion-cycle"],
-    promptRule: "Reconcile Bookings, Calculated Billings (`Revenue + ΔDeferred Revenue`), cRPO, and ARR in one bridge and disclose billing-duration changes.",
+    promptRule: "Reconcile Bookings, the Calculated Billings proxy (`Revenue + ΔDeferred Revenue`), cRPO, and ARR in one bridge and disclose billing-duration changes.",
     promptAvoid: "mixing one-time services into ARR or treating multi-year upfront billing pull-forwards as accelerating recurring demand.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Comparing naive revenue-only reporting against a full Calculated Billings and Deferred Revenue bridge when customers shift from annual to multi-year prepay.",
+      caption: "Both queries estimate billings from revenue and deferred revenue. The second adds cRPO, which grows steadily while an assumed switch to multi-year prepay makes billings spike and fall.",
       leftTable: {
         name: "quarterly_saas_ledger",
         columns: ["quarter", "gaap_rev_m", "beg_def_rev_m", "end_def_rev_m", "c_rpo_m"],
@@ -546,12 +546,12 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Q3", "$24M", "$26M"]
           ],
           status: "warn",
-          metricReadout: { label: "Q2 → Q3 Billings Swing", value: "+50% then -28%", delta: "2-yr prepay distortion" },
+          metricReadout: { label: "Q1 → Q3 Calculated Billings Swing", value: "+50% then -28%", delta: "2-yr prepay distortion" },
           highlightRows: [1, 2]
         },
         {
           id: "full-rpo-bridge",
-          label: "Full Bridge with ΔDeferred Rev & cRPO",
+          label: "Billings Proxy with ΔDeferred Rev & cRPO",
           sqlSnippet: "SELECT quarter, gaap_rev_m,\n  end_def_rev_m - beg_def_rev_m AS delta_def_rev_m,\n  gaap_rev_m + (end_def_rev_m - beg_def_rev_m) AS billings_m,\n  c_rpo_m\nFROM quarterly_saas_ledger;",
           outputColumns: ["quarter", "gaap_rev_m", "delta_def_rev_m", "billings_m", "c_rpo_m"],
           outputRows: [
@@ -560,7 +560,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Q3", "$24M", "+$2M", "$26M", "$100M"]
           ],
           status: "ok",
-          metricReadout: { label: "cRPO Quarterly Trend", value: "$88M → $94M → $100M", delta: "Steady +6.6% QoQ" },
+          metricReadout: { label: "cRPO Quarterly Trend", value: "$88M → $94M → $100M", delta: "+6.8% then +6.4% QoQ" },
           highlightRows: [0, 1, 2]
         }
       ]
@@ -771,8 +771,8 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Inspect the Cash Flow from Investing section for capitalized internal-use software development lines before trusting peer EBITDA margins.",
-      "Compare companies with divergent capitalization policies on `EV / (EBITDA - CapEx)` or `EV / FCF` instead of raw `EV / EBITDA`.",
-      "In DCF models, if you capitalize R&D to measure true ROIC, include the R&D asset in Invested Capital and deduct R&D amortization from EBIT.",
+      "Compare companies with divergent capitalization policies on `EV / (EBITDA - CapEx)` or `EV / FCFF` (unlevered free cash flow) instead of raw `EV / EBITDA`.",
+      "In DCF models, if you capitalize R&D to measure true ROIC, include the R&D asset in Invested Capital, add current R&D expense back to EBIT, then deduct R&D amortization.",
       "Document capitalization thresholds (application-development stage vs research/maintenance) rigorously for GAAP audit compliance."
     ],
     antiPatterns: [
@@ -795,7 +795,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     promptAvoid: "comparing companies with different software capitalization rates on unadjusted EV/EBITDA.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Two identical SaaS companies spend $30M on engineering. Company B capitalizes $12M as CapEx: its EBITDA jumps +$12M, yet Free Cash Flow is identical at $20M.",
+      caption: "Two identical SaaS companies spend $30M on engineering. Company B capitalizes $12M as CapEx: its EBITDA jumps +$12M, yet EBITDA − CapEx is identical at $20M.",
       leftTable: {
         name: "peer_spend",
         columns: ["company", "rev_m", "non_rd_opex_m", "eng_spend_m", "cap_pct"],
@@ -808,7 +808,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
         {
           id: "headline-ebitda",
           label: "Headline EBITDA (misleading)",
-          sqlSnippet: "SELECT company,\n  rev_m - non_rd_opex_m - eng_spend_m * (1 - cap_pct/100.0) AS ebitda_m\nFROM peer_spend;",
+          sqlSnippet: "SELECT company,\n  rev_m - non_rd_opex_m - eng_spend_m * (1 - cap_pct/100.0) AS ebitda_m,\n  100.0 * (rev_m - non_rd_opex_m - eng_spend_m * (1 - cap_pct/100.0)) / rev_m AS ebitda_margin\nFROM peer_spend;",
           outputColumns: ["company", "ebitda_m", "ebitda_margin"],
           outputRows: [
             ["Peer A (Expense 100%)", "$20M", "20%"],
@@ -820,7 +820,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
         },
         {
           id: "cash-adjusted",
-          label: "Normalized EBITDA − CapEx (true cash)",
+          label: "Normalized EBITDA − CapEx (cash proxy)",
           sqlSnippet: "SELECT company,\n  rev_m - non_rd_opex_m - eng_spend_m * (1 - cap_pct/100.0) AS ebitda_m,\n  eng_spend_m * (cap_pct/100.0) AS capex_m,\n  rev_m - non_rd_opex_m - eng_spend_m AS cash_ebitda_less_capex_m\nFROM peer_spend;",
           outputColumns: ["company", "ebitda_m", "capex_m", "cash_ebitda_less_capex_m"],
           outputRows: [
@@ -828,7 +828,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Peer B (Capitalize 40%)", "$32M", "$12M", "$20M"]
           ],
           status: "ok",
-          metricReadout: { label: "True Pre-Tax Cash Flow", value: "$20M identical", delta: "0 distortion" },
+          metricReadout: { label: "EBITDA − CapEx", value: "$20M identical", delta: "0 distortion" },
           highlightRows: [0, 1]
         }
       ]
@@ -1084,7 +1084,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     aka: ["return on invested capital", "ROIC spread", "EVA economic value added", "reinvestment moat"],
     domain: "financial-analysis-investing",
     short: "Growth creates intrinsic value only when incremental Return on Invested Capital exceeds the Weighted Average Cost of Capital.",
-    definition: "Return on Invested Capital (`ROIC = NOPAT / Average Invested Capital`) measures how much after-tax operating profit a business generates per dollar of debt and equity invested in its operating assets. Economic value is created only when `ROIC > WACC`; when `ROIC < WACC`, growing faster actually destroys shareholder value because every reinvested dollar earns less than its opportunity cost. Distinguishing headline historical ROIC from Return on Incremental Invested Capital (ROIIC) reveals whether a mature moat still has high-return reinvestment runway or has already saturated its core market.",
+    definition: "Return on Invested Capital (`ROIC = NOPAT / Average Invested Capital`) measures how much after-tax operating profit a business generates per dollar of debt and equity invested in its operating assets. Growth creates value when the return on new investment exceeds its risk-adjusted cost of capital. Reinvesting faster below that hurdle destroys value. Distinguishing headline historical ROIC from Return on Incremental Invested Capital (ROIIC) reveals whether a mature moat still has high-return reinvestment runway or has already saturated its core market.",
     voiceLineage: {
       primaryVoice: "Michael Mauboussin · Expectations Investing & ROIC",
       secondaryVoice: "Warren Buffett · Compounding Capital",
@@ -1094,7 +1094,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "`NOPAT = EBIT * (1 - Effective Cash Tax Rate)`; `Invested Capital = Operating NWC + Net PP&E + Goodwill & Intangibles` (operating approach).",
       "Economic Value Added (`EVA`) = `(ROIC - WACC) * Invested Capital`.",
-      "High-moat compounders sustain `ROIC > 20%` (`+10%` spread over WACC) alongside meaningful reinvestment rate (`g = ROIC * Reinvestment Rate`)."
+      "High-moat compounders sustain `ROIC > 20%` (`+10%` spread over WACC) alongside meaningful reinvestment rate (`g from new investment = ROIIC * Reinvestment Rate`)."
     ],
     implementationNotes: [
       "Compute Invested Capital both ways (Operating Approach and Financing Approach: Total Debt + Equity - Excess Cash) to verify reconciliation.",
@@ -1122,8 +1122,8 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     promptAvoid: "equating top-line growth or levered ROE with value creation when incremental ROIC sits below WACC.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Implied EV / Invested Capital multiple at a 10% WACC across ROIC and growth rates. Notice how faster growth raises value when ROIC > WACC, but destroys value when ROIC < WACC.",
-      rowLabels: ["ROIC 6% (< WACC)", "ROIC 10% (= WACC)", "ROIC 25% (> WACC)"],
+      caption: "Illustrative EV / Invested Capital multiples at 10% or 8% WACC, not formula outputs. Each row assumes new capital earns the same ROIC as existing capital. Faster growth adds value above WACC and destroys it below WACC.",
+      rowLabels: ["ROIC = ROIIC = 6%", "ROIC = ROIIC = 10%", "ROIC = ROIIC = 25%"],
       colLabels: ["2% Growth", "6% Growth", "10% Growth (10y fade)"],
       colorScale: "diverging",
       modes: [
@@ -1188,7 +1188,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       traditionNote: "Follows Buffett's capital-allocation hierarchy, insisting that buybacks are value-creating only below intrinsic value and that EPS accretion is not proof of value creation."
     },
     typicalValues: [
-      "Buyback hurdle: repurchasing shares at `0.75x` intrinsic value yields an immediate `+33%` return for continuing owners; buying at `1.4x` destroys `29%` of deployed cash.",
+      "Buyback hurdle: repurchasing shares at `0.75x` intrinsic value captures `33%` of the cash spent in value for continuing owners; buying at `1.4x` destroys `29%` of deployed cash.",
       "EPS accretion trap: at `4%` after-tax cash yield, any buyback below `25x P/E` looks EPS-accretive even if intrinsic value is `15x`.",
       "Track net share count reduction (`Net Buybacks = Gross Repurchases - SBC Issuance`) rather than gross authorization headlines."
     ],
@@ -1369,29 +1369,29 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     term: "Cap Table & Post-Money SAFE Dilution Stacking",
     aka: ["post-money SAFE conversion", "SAFE stack dilution", "YC post-money SAFE", "pre-money vs post-money SAFE"],
     domain: "financial-analysis-investing",
-    short: "Post-money SAFEs lock investor ownership right before Series A, making stacked SAFEs dilute founders exclusively.",
-    definition: "A YC Post-Money SAFE fixes each SAFE holder's ownership share (`Investment / Valuation Cap`) immediately prior to the priced Series A round, including all other SAFEs in the post-money denominator. Unlike legacy pre-money SAFEs where multiple convertible notes diluted one another, stacked post-money SAFEs protect every SAFE investor from subsequent SAFE issuances and concentrate 100% of that cumulative dilution onto common founders. Founders who raise several post-money SAFEs at escalating caps without modeling conversion often discover they gave away `30%–40%` of the company before Series A dilution even begins.",
+    short: "When caps set conversion prices, post-money SAFE stakes add up and dilute founders and other existing holders.",
+    definition: "When the cap sets the conversion price, a YC Post-Money SAFE gives its holder `Investment / Valuation Cap` before the priced round and any new option pool; a lower round price can give the holder more shares. Unlike legacy pre-money SAFEs, post-money SAFEs converting at their caps do not dilute one another, so their combined stakes dilute founders and other existing holders. Founders who raise several post-money SAFEs at escalating caps can give away `30%–40%` of the company before Series A dilution even begins.",
     voiceLineage: {
       primaryVoice: "Brad Feld · Venture Deals & Cap Tables",
       voiceId: "damodaran-buffett",
       traditionNote: "Draws from founder-centric venture financing practice, insisting on exact share-level conversion math before signing convertible instruments."
     },
     typicalValues: [
-      "Single post-money SAFE ownership before Series A = `SAFE Amount / Post-Money Cap` (e.g., `$2M` on `$10M` cap = `20.0%`).",
-      "Stacked SAFEs add linearly before Series A: `$1M` on `$8M` cap (`12.5%`) + `$2M` on `$16M` cap (`12.5%`) = `25.0%` founder dilution prior to Series A.",
-      "After a `20%` Series A round + `10%` new option pool, founders who stacked `25%` in SAFEs retain only `0.75 * 0.70 = 52.5%`."
+      "Single post-money SAFE ownership when the cap governs = `SAFE Amount / Post-Money Cap` (e.g., `$2M` on `$10M` cap = `20.0%`).",
+      "When both caps govern, SAFE stakes add before Series A: `$1M` on `$8M` cap (`12.5%`) + `$2M` on `$16M` cap (`12.5%`) = `25.0%` combined SAFE ownership before Series A.",
+      "If founders own the other `75%`, a `20%` Series A and a new `10%` post-round pool leave them `0.75 * 0.70 = 52.5%`."
     ],
     implementationNotes: [
-      "Model every SAFE and convertible note in an exact share-count conversion spreadsheet showing both Cap conversion and Discount conversion (lower price wins).",
-      "Track cumulative SAFE ownership (`sum(SAFE_i / Cap_i)`) as a live cap-table metric before issuing any bridge or extension SAFE.",
+      "Model each SAFE and note on exact share counts. Compare the round price with any applicable cap or discount price; the lowest usually sets the conversion, subject to that instrument's terms.",
+      "Track `sum(SAFE_i / Cap_i)` for SAFEs assumed to convert at their post-money caps before issuing any bridge or extension SAFE.",
       "Include the Series A new option pool top-up and pro-rata rights inside the conversion model so founders see true post-Series-A ownership.",
-      "Verify MFN (Most Favored Nation) clauses on uncapped SAFEs, which automatically inherit the lowest cap or best discount granted later."
+      "Check each MFN clause's notice and election terms. Under YC's MFN, the investor can choose to amend the SAFE to match the later SAFE's terms."
     ],
     antiPatterns: [
-      "Treating a `$12M` post-money SAFE cap as if it were a `$12M` pre-money valuation, understating dilution by `15%–25%`.",
-      "Stacking 3–4 post-money SAFEs across 18 months without summing their additive ownership percentages.",
-      "Forgetting that post-money SAFE holders are NOT diluted by later SAFEs, only by the priced Series A and option pool expansion.",
-      "Ignoring liquidation preference overhang created when a low-cap SAFE converts into Series A shadow preferred shares."
+      "Treating a `$12M` post-money SAFE cap as a `$12M` pre-money valuation and understating dilution.",
+      "Stacking 3–4 post-money SAFEs across 18 months without modeling their combined ownership at conversion.",
+      "Assuming later SAFEs dilute earlier SAFEs that convert at their post-money caps, or overlooking dilution from new money and pool expansion.",
+      "Giving low-cap SAFE shares the full Series A liquidation amount per share instead of using the shadow preferred conversion price."
     ],
     triggerPhrases: [
       "post-money SAFE dilution math",
@@ -1403,17 +1403,17 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["pro-rata-rights-option-pool-shuffle", "liquidation-preference-waterfall", "four-zero-nine-a-strike-price-qsbs"],
     relatedTerms: ["enterprise-value-vs-equity-value", "vc-fund-tvpi-dpi-rvpi-moic", "venture-j-curve-power-law", "unit-economics-burn-multiple"],
-    promptRule: "Model stacked post-money SAFEs additively (`sum(Investment / Cap)`) ahead of Series A and option pool expansion on exact share counts before signing new SAFEs.",
-    promptAvoid: "estimating SAFE dilution with pre-money formulas or assuming later SAFEs dilute earlier post-money SAFE holders.",
+    promptRule: "Model each SAFE's conversion price. Sum `Investment / Cap` only for SAFEs converting at post-money caps. Apply Series A and pool dilution using exact share counts.",
+    promptAvoid: "estimating SAFE dilution with pre-money formulas or assuming later SAFEs dilute earlier SAFEs that convert at their post-money caps.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "Ownership after raising $1M on an $8M cap, $2M on a $16M cap, and a $10M Series A at $50M post-money (20%). Compare founder expectations vs exact post-money SAFE conversion.",
+      caption: "Ownership after raising $1M on an $8M cap, $2M on a $16M cap, and a $10M Series A at $50M post-money (20%). Both caps govern and the existing pool is 10% immediately before Series A.",
       modes: [
         {
           id: "post-money-stack",
           label: "Exact Post-Money SAFE Stack",
           rollup: "sum",
-          reconciliationNote: "SAFEs claim 12.5% + 12.5% = 25% pre-Series A, then scale by 0.80 at Series A (20%), leaving founders with 52% after a 10% pool.",
+          reconciliationNote: "Before Series A, SAFEs hold 25%, the existing pool holds 10% and founders hold 65%. The 20% round scales each stake by 0.80, leaving founders with 52%.",
           root: {
             label: "Post-Series A Cap Table",
             value: "100%",
@@ -1430,7 +1430,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
           id: "single-safe-baseline",
           label: "Single Clean SAFE ($1M @ $10M cap)",
           rollup: "sum",
-          reconciliationNote: "With only one 10% SAFE before the same 20% Series A and 8% pool, founders keep 64% control post-Series A.",
+          reconciliationNote: "With one SAFE converting at its cap for 10% and an existing 10% pool, founders hold 80% before the round and 64% after it.",
           root: {
             label: "Post-Series A Cap Table",
             value: "100%",
@@ -1686,8 +1686,8 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     term: "VC Fund Performance: TVPI, DPI, RVPI & MOIC",
     aka: ["distributions to paid-in DPI", "total value to paid-in TVPI", "residual value RVPI", "gross MOIC vs net TVPI"],
     domain: "financial-analysis-investing",
-    short: "Splits fund returns into realized cash returned (DPI) versus unrealized paper marks (RVPI), net of fees and carry.",
-    definition: "Private fund performance rests on the exact accounting identity `TVPI = DPI + RVPI`: Distributions to Paid-In capital (`DPI`) measures actual cash returned to Limited Partners, Residual Value to Paid-In (`RVPI`) measures remaining unrealized portfolio fair value (NAV), and Total Value to Paid-In (`TVPI`) sums both net of management fees and carried interest. Gross Multiple on Invested Capital (`Gross MOIC`) measures deal-level portfolio returns before fund expenses, fees, and carry, which routinely sit `25%–35%` higher than Net TVPI. Distinguishing cash DPI from paper RVPI is critical because late-stage private markups can evaporate in a down market while only DPI pays LP liabilities.",
+    short: "Splits fund returns into cash and in-kind distributions (DPI) versus unrealized paper marks (RVPI), net of fees and carry.",
+    definition: "Private fund performance rests on the exact accounting identity `TVPI = DPI + RVPI`: Distributions to Paid-In capital (`DPI`) measures cash and securities distributed to Limited Partners at their distribution-date value relative to paid-in capital, Residual Value to Paid-In (`RVPI`) measures remaining unrealized portfolio fair value (NAV), and Total Value to Paid-In (`TVPI`) sums both net of management fees and carried interest. Gross Multiple on Invested Capital (`Gross MOIC`) measures deal-level portfolio returns before fund expenses, fees, and carry, which routinely sit `25%–35%` higher than Net TVPI. Separate distributions from paper RVPI because private markups can evaporate. Break out cash from in-kind distributions when assessing LP liquidity.",
     voiceLineage: {
       primaryVoice: "Howard Marks · Private Markets & Realized Risk",
       secondaryVoice: "Brad Feld · Venture Fund Mechanics",
@@ -1695,9 +1695,9 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       traditionNote: "Grounds LP fund evaluation in cash realization and fee drag rather than unaudited interim paper marks."
     },
     typicalValues: [
-      "Core identity: `Net TVPI = DPI + RVPI` (all divided by LP Paid-In Capital, net of `2%` annual fees and `20%` carry).",
+      "Core identity: `Net TVPI = DPI + RVPI` (LP distributions and NAV after the fund's fees and carry, divided by LP Paid-In Capital).",
       "Fee + carry drag on a 10-year `2/20` venture fund: a `3.0x` Gross MOIC typically translates to roughly `2.2x–2.4x` Net TVPI.",
-      "Benchmark by Year 8–10 of a venture vintage: top-quartile funds deliver `>= 1.5x–2.0x` cash DPI, not merely `3.0x` paper TVPI."
+      "Benchmark by Year 8–10 of a venture vintage: compare DPI with a dated top-quartile figure for that vintage, not merely `3.0x` paper TVPI."
     ],
     implementationNotes: [
       "Always report `DPI`, `RVPI`, `Net TVPI`, `Gross MOIC`, and `% Called Capital` side by side with vintage year and quartile benchmark.",
@@ -1722,21 +1722,21 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     companionTerms: ["irr-vs-public-market-equivalent", "venture-j-curve-power-law", "carry-waterfall-hurdle-clawback"],
     relatedTerms: ["cap-table-post-money-safe-dilution", "liquidation-preference-waterfall", "pro-rata-rights-option-pool-shuffle", "right-censoring-bias"],
     promptRule: "Decompose fund performance into Net DPI, Net RVPI, and Gross MOIC by vintage year, disclosing capital recycling and ASC 820 mark freshness.",
-    promptAvoid: "comparing Gross MOIC to Net TVPI or presenting high paper RVPI as equivalent to realized cash DPI.",
+    promptAvoid: "comparing Gross MOIC to Net TVPI, counting all DPI as cash, or treating paper RVPI as distributed value.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "A $100M Year-8 fund with a 3.0x Gross MOIC ($255M gross value on $85M invested). See how fees and carry reduce it to 2.24x Net TVPI, and split TVPI into cash DPI vs paper RVPI.",
+      caption: "A $100M Year-8 fund with a 3.0x Gross MOIC ($255M gross value on $85M invested). See how fees and carry reduce it to 2.24x Net TVPI, and split TVPI into DPI and paper RVPI. All distributions in this example are cash.",
       modes: [
         {
           id: "net-tvpi-split",
           label: "Net TVPI = DPI + RVPI (Additive)",
           rollup: "sum",
-          reconciliationNote: "Cash returned (DPI 1.40x) plus remaining net NAV (RVPI 0.84x) equals 2.24x Net TVPI on $100M LP paid-in capital.",
+          reconciliationNote: "Distributions (DPI 1.40x) plus remaining net NAV (RVPI 0.84x) equals 2.24x Net TVPI on $100M LP paid-in capital.",
           root: {
             label: "Net TVPI (LP Multiple)",
             value: "2.24x",
             children: [
-              { label: "DPI (Realized Cash Returned)", value: "1.40x", badge: "Cash" },
+              { label: "DPI (Distributions to LPs)", value: "1.40x", badge: "Cash" },
               { label: "RVPI (Unrealized Net NAV)", value: "0.84x", badge: "Paper" }
             ]
           }
@@ -1765,7 +1765,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     aka: ["Kaplan-Schoar PME", "subscription credit line IRR boost", "XIRR reinvestment fallacy", "Direct Alpha PME"],
     domain: "financial-analysis-investing",
     short: "IRR can be gamed by early flips and credit lines; PME benchmarks exact cash flows against a public index.",
-    definition: "Internal Rate of Return (IRR) measures the annualized discount rate that sets the NPV of a fund's cash flows to zero, which makes it highly sensitive to timing: a quick 2-year `1.8x` flip posts a `34%` IRR while creating little total wealth, and delaying LP capital calls with a subscription credit line inflates IRR artificially without improving underlying deal economics. Kaplan-Schoar Public Market Equivalent (KS-PME) solves this by discounting every fund contribution and distribution by the realized cumulative return of a public benchmark (such as the S&P 500 or Russell 2000) over the exact same dates. A `PME > 1.0` proves the private fund beat liquid public markets net of fees; `PME < 1.0` means LPs took illiquidity risk for worse returns than an index fund.",
+    definition: "Internal Rate of Return (IRR) measures the annualized discount rate that sets the NPV of a fund's cash flows to zero, which makes it highly sensitive to timing: a quick 2-year `1.8x` flip posts a `34%` IRR while creating little total wealth, and delaying LP capital calls with a subscription credit line inflates IRR artificially without improving underlying deal economics. Kaplan-Schoar Public Market Equivalent (KS-PME) solves this by discounting every fund contribution and distribution by the realized cumulative return of a public benchmark (such as the S&P 500 or Russell 2000) over the exact same dates. On net LP cash flows and reported NAV, a `PME > 1.0` indicates the fund beat the chosen index; `PME < 1.0` means LPs took illiquidity risk for worse returns than an index fund.",
     voiceLineage: {
       primaryVoice: "Howard Marks · Risk-Adjusted Performance",
       voiceId: "damodaran-buffett",
@@ -1779,13 +1779,13 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Compute KS-PME and Direct Alpha on exact dated LP cash flows (`XIRR` dates) against a style-matched total-return index (including dividends).",
       "Require both levered (post-subscription-line) and unlevered (deal-date cash flow) IRR in every LP diligence questionnaire.",
-      "Always pair IRR with TVPI/DPI and duration — never rank managers on IRR alone because IRR implicitly assumes distributions reinvest at the same high IRR.",
+      "Always pair IRR with TVPI/DPI and duration — never rank managers on IRR alone because it tells you neither total wealth created nor what interim distributions earned after payout.",
       "Treat interim IRRs on funds younger than 4 years as statistically noisy due to early markups and small capital-call denominators."
     ],
     antiPatterns: [
       "Using a subscription credit facility to delay LP capital calls by 12 months and marketing the artificially boosted IRR as top-decile alpha.",
       "Comparing a private fund's dollar-weighted IRR directly against a public index's time-weighted CAGR without PME cash-flow matching.",
-      "Celebrating a `65%` IRR on a 9-month partial secondary sale (`1.4x` multiple) as superior to a 7-year `3.5x` compounder (`20%` IRR).",
+      "Celebrating a `57%` IRR on a 9-month partial secondary sale (`1.4x` multiple) as superior to a 7-year `3.5x` compounder (`20%` IRR).",
       "Benchmarking a high-beta growth VC fund against a price-only index (omitting reinvested dividends) to overstate PME."
     ],
     triggerPhrases: [
@@ -1911,15 +1911,15 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     aka: ["European vs American waterfall", "8% preferred return hurdle", "GP catch-up", "carry clawback escrow"],
     domain: "financial-analysis-investing",
     short: "Governs when GPs earn 20% carry, whether LPs receive capital plus an 8% hurdle first, and how overpaid carry is clawed back.",
-    definition: "A fund's distribution waterfall defines the exact order in which exit proceeds split between Limited Partners (LPs) and the General Partner (GP). In a Whole-Fund (European) waterfall, LPs receive `100%` of contributed capital across the entire fund plus any Preferred Return hurdle (typically `8%` annualized in PE/credit, often `0%` in early-stage VC) before the GP collects `20%` carried interest via a catch-up tranche. In a Deal-by-Deal (American) waterfall, the GP can collect carry on early winning exits before later losers materialize — making a GP clawback obligation and `25%–35%` carry escrow essential to prevent LPs from subsidizing overpaid carry.",
+    definition: "A fund's distribution waterfall defines the exact order in which exit proceeds split between Limited Partners (LPs) and the General Partner (GP). In a Whole-Fund (European) waterfall, LPs receive `100%` of contributed capital across the entire fund plus any Preferred Return hurdle (typically `8%` annualized in PE/credit, often `0%` in early-stage VC) before the GP collects `20%` carried interest via a catch-up tranche. In a Deal-by-Deal (American) waterfall, the GP can collect carry on early winning exits before later losers materialize — making a GP clawback obligation important and carry escrow worth negotiating to help LPs recover overpaid carry.",
     voiceLineage: {
       primaryVoice: "Howard Marks · Fund Alignment & LP Governance",
       voiceId: "damodaran-buffett",
       traditionNote: "Emphasizes incentive alignment in private fund Limited Partnership Agreements (LPAs), ensuring managers share true whole-fund outcomes with LPs."
     },
     typicalValues: [
-      "Standard 4-tier European PE waterfall: (1) Return of Capital (`100%` LP), (2) `8%` Preferred Return (`100%` LP), (3) GP Catch-Up (`80%–100%` GP until `20%` of total profit), (4) `80/20` LP/GP split.",
-      "American (deal-by-deal) waterfalls typically require `20%–35%` of GP carry held in escrow plus personal joint-and-several GP clawback guarantees.",
+      "Standard 4-tier European PE waterfall: (1) Return of Capital (`100%` LP), (2) `8%` Preferred Return (`100%` LP), (3) GP Catch-Up (`80%–100%` GP until `20%` of profit distributed so far), (4) `80/20` LP/GP split.",
+      "American waterfall clawback guarantees are typically several: each carry recipient covers only their own share. LPs can negotiate carry escrow and joint-and-several guarantees.",
       "Tax distributions allow GPs to pay cash tax on phantom allocated gains, but must reduce future carry payouts dollar-for-dollar."
     ],
     implementationNotes: [
@@ -1948,7 +1948,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     promptAvoid: "confusing catch-up hurdles with hard hurdles or accepting deal-by-deal American waterfalls without escrow and whole-fund clawbacks.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Tracing a $100M fund where Deal 1 returns $80M early and Deal 2 later loses $40M (total proceeds $110M, $10M net gain). European waterfall pays exact $2M carry; American overpays early and triggers clawback.",
+      caption: "Tracing a $100M fund where Deal 1 returns $80M early and Deal 2 later loses $30M (total proceeds $110M, $10M net gain). With the hurdle met and full catch-up, European carry is $2M. American carry triggers a clawback.",
       nodes: [
         { id: "roc", label: "Tier 1: Return of Capital", layer: "LP First" },
         { id: "hurdle", label: "Tier 2: 8% Pref Hurdle", layer: "LP Priority" },
@@ -1975,7 +1975,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
           label: "American Deal-by-Deal (Clawback Triggered)",
           nodeStates: { roc: "degraded", hurdle: "degraded", catchup: "degraded", split: "failed", clawback: "replaying" },
           summaryMetric: { label: "GP Clawback Owed to LPs", value: "$6.0M overpaid on Deal 1" },
-          explanation: "GP took $8M carry on Deal 1's early $40M profit before Deal 2 wrote off $30M; at fund wind-down LPs must claw back $6M from GP escrow."
+          explanation: "GP took $8M carry on Deal 1's early $40M profit before Deal 2 wrote off $30M; at wind-down the GP owes $6M. A 30% carry escrow covers $2.4M of that amount."
         }
       ]
     }

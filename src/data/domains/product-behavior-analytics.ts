@@ -500,14 +500,14 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "Most products run 1–2 primary loops, with the remaining channels acting as supporting funnels"
     ],
     implementationNotes: [
-      "Draw each loop as stages with a measured conversion per stage, for example new user → publishes template → indexed page → search visit → signup.",
-      "Compute loop yield as the product of stage conversions, attributing signups to the loop through referrer, landing page or invite id.",
+      "Draw each loop as stages with measured conversion rates and output counts per participant, for example new user → publishes template → indexed page → search visit → signup.",
+      "Compute loop yield by multiplying stage conversion rates and average outputs per participant, such as invites per user, attributing signups to the loop through referrer, landing page or invite id.",
       "Measure cycle time as the median days from a cohort's signup to the signups its output generates.",
       "Alert on the loop's weakest link (for example the share of new templates indexed) as a leading indicator of next cycle's signups."
     ],
     antiPatterns: [
       "Booking loop-driven signups as organic and assuming they are free and unaffected by product changes.",
-      "Raising one loop stage's conversion while lengthening cycle time, which slows compounding overall.",
+      "Raising one loop stage's conversion while lengthening cycle time, which can slow compounding overall.",
       "Assuming a loop compounds when its yield is below 1, so growth silently depends on paid input.",
       "Drawing the loop on a whiteboard without instrumenting the stage that links one cohort to the next."
     ],
@@ -521,7 +521,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["funnel-conversion-window", "network-effects-sutva"],
     relatedTerms: ["cohort-retention", "overall-evaluation-criterion", "difference-in-differences"],
-    promptRule: "Model growth as loops with measured per-stage conversion, loop yield and cycle time, and name the stage that links one cohort to the next.",
+    promptRule: "Model growth as loops with measured conversion rates, output per participant, loop yield and cycle time, and name the stage that links one cohort to the next.",
     promptAvoid: "treating loop-driven signups as free organic traffic.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
@@ -549,7 +549,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
           label: "Loop and funnel healthy",
           nodeStates: { paid_spend: "healthy", landing_visit: "healthy", signup: "healthy", first_publish: "healthy", search_index: "healthy", search_visit: "healthy", next_cohort: "healthy" },
           summaryMetric: { label: "Loop yield", value: "0.45 signups per new user" },
-          explanation: "60% of new users publish, 75% of templates get indexed and each indexed template brings 1.0 signup over the cycle: 0.6 × 0.75 × 1.0 = 0.45 next-cycle signups per signup, on top of paid volume."
+          explanation: "60% of new users publish a first template, 75% of those templates get indexed and each indexed template brings 1.0 signup over the cycle: 0.6 × 0.75 × 1.0 = 0.45 next-cycle signups per signup, on top of paid volume."
         },
         {
           id: "ads-paused",
@@ -581,7 +581,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     aka: ["DAU/MAU ratio", "stickiness ratio", "L7 and L28", "daily active users", "monthly active users"],
     domain: "product-behavior-analytics",
     short: "Active-user counts over 1-, 7- and 28/30-day windows, and their ratios, as a measure of how habitually a base returns.",
-    definition: "DAU, WAU and MAU count distinct users who performed a qualifying action in trailing 1-, 7- and 28- or 30-day windows, and DAU/MAU divided out is the average share of days a monthly active user shows up. MAU is a reach count that grows whenever acquisition outpaces churn, so it can rise for months while every cohort's engagement decays. Stickiness is therefore read from the ratio, the distribution of active days (L7 or L28) and the cohort curve, with the qualifying action defined as core value rather than any app open.",
+    definition: "DAU, WAU and MAU count distinct users who performed a qualifying action in trailing 1-, 7- and 28- or 30-day windows, and today's DAU/MAU is the share of monthly active users who showed up today. MAU is a reach count that grows whenever acquisition outpaces churn, so it can rise for months while every cohort's engagement decays. Stickiness is therefore read from the ratio, the distribution of active days (L7 or L28) and the cohort curve, with the qualifying action defined as core value rather than any app open.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Engagement",
       voiceId: "brian-balfour-reforge",
@@ -589,13 +589,13 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Use 28-day MAU (4 full weeks) so every window contains the same mix of weekdays and weekend days",
-      "DAU/MAU near 1/30 means the average monthly user shows up about once; compare against the product's natural frequency",
+      "Mean daily actives over 30 days divided by that window's MAU near 1/30 means about one active day per monthly user",
       "Qualifying action = a core value event (message sent, file edited), never app open or page view"
     ],
     implementationNotes: [
       "Build a `user_day` activity table with one row per user per active day, filtered to core value events.",
       "Compute trailing windows with a date spine: `COUNT(DISTINCT user_id)` over the last 1, 7 and 28 days for each calendar date.",
-      "Derive L28 per user as the number of active days in the trailing 28 and report DAU/MAU as average L28 divided by 28.",
+      "Count active days per monthly user as L28. Mean L28 divided by 28 equals mean DAU over those 28 days divided by that window's MAU.",
       "Split DAU/MAU by signup cohort or tenure so new-user dilution is visible separately from changes in existing users' habits."
     ],
     antiPatterns: [
@@ -1168,26 +1168,26 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     aka: ["server-side tracking", "client-side tracking", "backend event logging", "hybrid instrumentation"],
     domain: "product-behavior-analytics",
     short: "Log business-critical events at the server where they commit; use client SDK events for interface behavior.",
-    definition: "Client-side instrumentation sends events from the browser or app SDK, capturing rich interface context such as clicks, scrolls and screen views, but loses events to ad blockers, consent tools, closed tabs and flaky networks, and can be spoofed. Server-side instrumentation emits events from backend services where the business action is committed, giving complete and trustworthy counts for signups, purchases and experiment assignments while seeing little of the interface. Mature stacks log decision-critical events server-side and keep client events for UI behavior, joined on a shared user and request id.",
+    definition: "Client-side instrumentation sends events from the browser or app SDK, capturing rich interface context such as clicks, scrolls and screen views, but loses events to ad blockers, consent tools, closed tabs and flaky networks, and can be spoofed. Server-side instrumentation emits events from backend services where the business action is committed, giving more reliable counts for signups, purchases and experiment assignments while seeing little of the interface. Mature stacks log decision-critical events server-side and keep client events for UI behavior, joined on a shared user and request id.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi / Reforge · Instrumentation",
       voiceId: "kohavi-pearl",
       traditionNote: "Experimentation practice learned that metric trust depends on where an event is recorded, so outcomes that drive decisions are logged at the system of record while client telemetry is treated as lossy context."
     },
     typicalValues: [
-      "Purchases, subscriptions, signups and experiment exposures logged server-side at commit time",
+      "Purchases, subscriptions, signups and experiment assignments logged server-side at commit time",
       "Expect a gap between client and server counts of the same action from blockers, consent and dropped beacons; monitor it rather than assume zero",
       "One event_id carried end to end so client and server copies of an action deduplicate"
     ],
     implementationNotes: [
-      "Fire `order_completed` from the order service after the database commit, not from the confirmation page.",
+      "Write `order_completed` to an outbox in the order transaction, then publish it after commit.",
       "Keep client SDK events for UI interactions and send them with `navigator.sendBeacon` or batched transport to cut loss on page unload.",
       "Join client and server streams on user_id plus a shared request or session id, and deduplicate on event_id.",
       "Alert on the client-to-server ratio for an action logged in both places; a sudden drop signals SDK breakage or a blocker update."
     ],
     antiPatterns: [
       "Counting revenue from client-side purchase events, undercounting buyers whose blocker or closed tab dropped the beacon.",
-      "Logging experiment exposure on the client after render, so users who leave before the SDK loads vanish unevenly across arms.",
+      "Counting a server-side assignment as UI exposure even when the user leaves before the variant renders.",
       "Moving everything server-side and losing the interface detail needed to diagnose funnel friction.",
       "Double counting actions logged on both sides without a shared event_id."
     ],
@@ -1201,26 +1201,26 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["event-tracking-plan-governance", "sample-ratio-mismatch-srm", "exactly-once-semantics"],
     relatedTerms: ["idempotency", "data-contract", "twymans-law", "late-arriving-data", "autocapture-vs-explicit-tracking"],
-    promptRule: "Log business-critical events and experiment exposures server-side at commit time, keep client events for UI context, and deduplicate shared actions on one event_id.",
-    promptAvoid: "client-only purchase or exposure logging used for decision metrics.",
+    promptRule: "Record critical events and assignments in the server transaction, track UI exposure on the client, and deduplicate shared actions on one event_id.",
+    promptAvoid: "relying on client-only purchase counts or treating assignment as proof of UI exposure.",
     demoConfig: {
       archetype: "architecture-tradeoff-dial",
-      caption: "Weight what the data must do. Revenue and completeness favor server-side logging, interface detail favors the client SDK, and experiment exposure accuracy favors a hybrid with server-side assignment plus client context.",
-      axes: ["Completeness under blockers and network loss", "Interface interaction detail", "Ease of implementation", "Trust for revenue metrics", "Experiment exposure accuracy"],
+      caption: "Weight what the data must do. Revenue and completeness favor server-side logging, interface detail favors the client SDK, and experiment accuracy favors a hybrid with server-side assignment plus client-side exposure logging.",
+      axes: ["Completeness under blockers and network loss", "Interface interaction detail", "Ease of implementation", "Trust for revenue metrics", "Experiment assignment and exposure coverage"],
       options: [
         {
           id: "client-sdk",
           label: "Client-side SDK only",
           scores: [55, 95, 85, 40, 65],
           bestFor: "Early-stage UX analytics, click paths and onboarding friction where some loss is tolerable.",
-          avoidWhen: "Counting revenue, signups or experiment exposures that feed decisions."
+          avoidWhen: "Counting revenue, signups or experiment assignments that feed decisions."
         },
         {
           id: "server-events",
           label: "Server-side events only",
           scores: [95, 30, 55, 96, 85],
           bestFor: "Billing, subscriptions and any metric reconciled to the system of record.",
-          avoidWhen: "Diagnosing where users hesitate in the interface; the server never sees scrolls or abandoned forms."
+          avoidWhen: "Measuring actual UI exposure or diagnosing where users hesitate without client-side signals."
         },
         {
           id: "hybrid",
@@ -1231,9 +1231,9 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
         }
       ],
       presets: [
-        { id: "revenue", label: "Revenue and billing metrics", recommendedOptionId: "server-events", rationale: "Only commit-time server events reconcile to the ledger regardless of blockers or closed tabs." },
+        { id: "revenue", label: "Revenue and billing metrics", recommendedOptionId: "server-events", rationale: "Record revenue events in the order transaction and reconcile them to the ledger to catch missing or duplicate events." },
         { id: "ux-funnel", label: "UX funnel and onboarding friction", recommendedOptionId: "client-sdk", rationale: "Interface detail matters most and the server cannot see it; tolerate and monitor the loss." },
-        { id: "experiments", label: "Experiment platform", recommendedOptionId: "hybrid", rationale: "Assignment and exposure must be logged server-side to avoid uneven loss across arms, with client context for diagnosis." }
+        { id: "experiments", label: "Experiment platform", recommendedOptionId: "hybrid", rationale: "Log assignment server-side and actual UI exposure on the client. Compare the two by arm to detect uneven loss." }
       ]
     }
   },
@@ -3209,15 +3209,15 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Retroactive Identity Merge & Historical Metric Shift",
     aka: ["identity merge restatement", "unique visitors changed overnight", "historical metric shift", "retroactive merge drift", "restated uniques"],
     domain: "product-behavior-analytics",
-    short: "Merging anonymous ids into users rewrites history, so past unique counts drop after the fact.",
-    definition: "When an anonymous visitor later logs in or signs up, identity resolution maps that device id, and often other devices, to one user id and applies the mapping to past events. Every historical metric counted at the person grain is then recomputed with fewer distinct people, so yesterday's unique visitors, new users and funnel entries drop after the fact. The shift is correct, but it must be expected, versioned and explained, or it reads as data loss and breaks any report that froze the earlier number.",
+    short: "Merging anonymous ids into users rewrites history, so past unique counts can drop after the fact.",
+    definition: "When an anonymous visitor later logs in or signs up, identity resolution maps that device id, and often other devices, to one user id and applies the mapping to past events. A unique-visitor count falls only when two or more merged ids were counted separately in that period; a new-user count can also fall when a merge gives a person an earlier first-seen date. Completed funnels can rise when a merge reconnects steps. Version and explain these shifts so readers can reconcile them with earlier reports and investigate unexplained changes.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Behavioral analytics practice models identity as an evolving graph, so person-level history is restated whenever new evidence links ids together."
     },
     typicalValues: [
-      "Expect recent-day unique counts to fall for days or weeks as visitors authenticate",
+      "Recent-day unique counts can fall for days or weeks as visitors authenticate",
       "Publish person-level metrics with an as-of timestamp, or freeze them after a settling window",
       "Track the restatement size (published vs current) per day as a data-quality metric"
     ],
@@ -3228,7 +3228,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "Label dashboards that recompute history so readers know the past can move."
     ],
     antiPatterns: [
-      "Investigating yesterday's lower unique-visitor count as a pipeline failure.",
+      "Assuming yesterday's lower unique-visitor count is a pipeline failure without checking merges.",
       "Comparing a figure exported last month with today's recomputation of the same period.",
       "Writing resolved user ids into raw event rows, destroying the ability to re-resolve.",
       "Reporting new users from the anonymous grain, then from the merged grain, in one trend line."
@@ -3244,7 +3244,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     companionTerms: ["identity-stitching-anon-auth", "shared-device-identity-collision", "audit-reproducibility-snapshot"],
     relatedTerms: ["late-arriving-data", "dbt-snapshot-check-vs-timestamp", "time-travel-snapshots", "bi-temporal-modeling", "ad-blocker-itp-client-signal-loss"],
     promptRule: "Treat person-level history as restatable after identity merges: version the identity map and publish metrics with an as-of date.",
-    promptAvoid: "treating a post-merge drop in past unique counts as data loss.",
+    promptAvoid: "assuming a drop in past unique counts is data loss before checking the merge.",
     demoConfig: {
       archetype: "sql-table-diff",
       caption: "Four anonymous visitors on Mar 1. On Mar 2, a1 and a3 log in as the same person and a2 signs up. Recomputing Mar 1 now gives 3 unique people instead of the 4 published yesterday.",
@@ -3280,7 +3280,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
         {
           id: "recomputed",
           label: "Recomputed Mar 2 (after merge)",
-          sqlSnippet: "SELECT COUNT(DISTINCT COALESCE(m.user_id, e.anonymous_id)) AS unique_visitors\nFROM events_mar_01 e\nLEFT JOIN identity_map m USING (anonymous_id);",
+          sqlSnippet: "SELECT COUNT(DISTINCT COALESCE(m.user_id, e.user_id_at_capture, e.anonymous_id)) AS unique_visitors\nFROM events_mar_01 e\nLEFT JOIN identity_map m USING (anonymous_id);",
           outputColumns: ["unique_visitors"],
           outputRows: [[3]],
           status: "warn",
@@ -3550,20 +3550,20 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Payment-Gateway & Auth Self-Referral Exclusion",
     aka: ["referral exclusion list", "self-referral", "checkout.stripe.com referral", "sso redirect referral", "payment gateway referral"],
     domain: "product-behavior-analytics",
-    short: "Exclude payment and SSO domains from referrals, or they overwrite the source that won the sale.",
-    definition: "When a buyer leaves for a hosted payment page or an SSO provider and is redirected back, the return hit carries that domain as its referrer. Without a referral exclusion, analytics tools start a new session sourced to the gateway, so the purchase is credited to something like referral / checkout.stripe.com instead of the paid search or email visit that produced it. Every payment, 3-D Secure, auth and own-domain hostname belongs on the exclusion list, verified by auditing the referral report for those domains.",
+    short: "Exclude payment and SSO referrals so they don't take credit for the sale.",
+    definition: "When a buyer leaves for a hosted payment page or an SSO provider and is redirected back, the return hit can carry that domain as its referrer. In Universal Analytics, a change of source started a new session. In GA4, a gateway referral can take purchase credit without starting a new session or changing the session's source. Exclude unwanted payment and auth referrals, and use cross-domain measurement to preserve user and session IDs across your own domains.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Acquisition analytics in the growth tradition depends on preserving the true entry source through every hop of the user journey, including third-party redirects."
     },
     typicalValues: [
-      "Exclusion list: payment gateways, 3-D Secure and bank challenge pages, SSO and identity providers, own subdomains",
+      "Exclusion list: payment gateways, 3-D Secure and bank challenge pages, SSO and identity providers",
       "Healthy state: payment and auth domains carry zero conversions in the referral report",
       "Re-audit after adding any new payment method or login provider"
     ],
     implementationNotes: [
-      "Add gateway, 3-D Secure, SSO and own-domain hostnames to the tool's referral exclusion or unwanted-referral list.",
+      "Add gateway, 3-D Secure and SSO hostnames to the tool's referral exclusion or unwanted-referral list.",
       "Use return URLs without new UTM parameters so the original campaign persists.",
       "Attribute purchases from server-side order data joined to the session that started checkout, not the post-redirect hit.",
       "Monitor referral conversions by hostname and alert on any payment or auth domain."
@@ -3584,11 +3584,11 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["utm-midnight-session-split-trap", "multi-touch-attribution-mta", "client-vs-server-side-tracking"],
     relatedTerms: ["sessionization", "cart-abandonment-checkout-funnel", "omnichannel-bopis-attribution", "plg-sales-assist-attribution", "utm-parameters-campaign-tagging"],
-    promptRule: "Exclude payment, 3-D Secure, SSO and own domains from referral attribution and verify they carry zero conversions.",
+    promptRule: "Exclude payment, 3-D Secure and SSO referrals, confirm those domains get no new purchase credit, and verify user and session IDs persist across your own domains.",
     promptAvoid: "purchases credited to a payment gateway or login provider as referral.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
-      caption: "900 purchases start from paid search. Without an exclusion list, the return hit from the hosted payment page re-sources 760 of them to referral, so paid search shows 0.7% conversion instead of 4.5%.",
+      caption: "900 purchases start from paid search. In this example, without an exclusion list, the payment provider gets referral credit for 760 of them, so paid search shows 0.7% conversion instead of 4.5%.",
       modes: [
         {
           id: "no-exclusion",
@@ -3620,20 +3620,20 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     term: "Ad-Blocker & ITP Cookie Expiration Signal Loss",
     aka: ["itp cookie cap", "safari 7-day cookie", "ad blocker data loss", "returning users counted as new", "client-side signal loss"],
     domain: "product-behavior-analytics",
-    short: "Safari ITP and ad blockers turn returning visitors into new users in client-only analytics.",
-    definition: "Safari's Intelligent Tracking Prevention caps cookies written by JavaScript at seven days (24 hours after some tracker-decorated links), so a visitor who returns more than a week after their last visit gets a fresh anonymous id and is counted as a new user. Ad and tracker blockers go further and drop client-side analytics requests entirely for a share of visitors, often skewed toward technical audiences. Client-only analytics therefore inflates new users, deflates returning-visitor retention and undercounts conversions, unevenly by browser and audience.",
+    short: "Safari ITP and ad blockers can make returning visitors look new in client-only analytics.",
+    definition: "Safari's Intelligent Tracking Prevention caps cookies written by JavaScript at seven days (24 hours after some tracker-decorated links), so a visitor identified only by that cookie can get a fresh anonymous id and be counted as new when it expires. Ad and tracker blockers go further and drop client-side analytics requests entirely for a share of visitors, often skewed toward technical audiences. Client-only analytics therefore inflates new users, deflates returning-visitor retention and undercounts conversions, unevenly by browser and audience.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Instrumentation & Identity",
       voiceId: "brian-balfour-reforge",
       traditionNote: "Behavioral instrumentation practice assumes browser-side signals are lossy by design and anchors identity and key events on first-party server data."
     },
     typicalValues: [
-      "Safari ITP caps document.cookie and CNAME-cloaked subdomain server cookies at 7 days; persistent HTTP cookies require same-origin path proxying (e.g. brand.com/metrics)",
-      "Returns after a gap longer than 7 days on Safari look like new users in client-only or CNAME-cloaked tools",
+      "Safari ITP caps document.cookie and CNAME-cloaked subdomain server cookies at 7 days; a first-party server can set persistent cookies directly with `Set-Cookie` and `Max-Age` or `Expires`",
+      "Returns after a gap longer than 7 days on Safari can look like new users in client-only or CNAME-cloaked tools",
       "Quantify loss by comparing server-side orders or logins with client-tracked ones per browser"
     ],
     implementationNotes: [
-      "Set the first-party visitor id from your server via same-origin path proxying (not a CNAME-cloaked third-party subdomain, which Safari ITP still caps at 7 days), and tie it to the user id at login.",
+      "Set the first-party visitor id directly from your server with `Set-Cookie` and tie it to the user id at login. Safari still caps cookies set from a CNAME-cloaked vendor subdomain at 7 days.",
       "Send revenue, signup and login events server-side so they do not depend on the browser.",
       "Report new vs returning and retention split by browser family to expose the Safari gap.",
       "Reconcile client-tracked conversions against the order database and publish the coverage ratio."
@@ -3658,7 +3658,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "client-cookie new-user counts treated as true acquisition.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "Return gaps for Safari visitors. A 7-day cookie cap (default) erases every return after day 7, here 32% of returning visits, which reappear as new users. KS reads that misclassified share; slide to 0 for the uncapped truth.",
+      caption: "Return gaps for Safari visitors. The default model counts every return after day 7 as a new user, here 32% of returning visits. KS reads that misclassified share; slide to 0 for the uncapped truth.",
       metricLabel: "Share of returning visits",
       baselineBins: [30, 22, 16, 12, 10, 6, 4],
       binLabels: ["Same day", "1–3 d", "4–7 d", "8–14 d", "15–30 d", "31–60 d", "60+ d"],
@@ -4042,7 +4042,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       traditionNote: "Product-led growth practice judges monetization designs on outcomes per signup, since trial denominators change with who is allowed to enter the trial."
     },
     typicalValues: [
-      "Per-signup paid conversion = trial-start rate × trial-to-paid rate",
+      "By a fixed day after signup, paid share = (trial-start rate × trial-to-paid rate) + non-trial buyers per signup",
       "Reverse-trial denominators are all signups; opt-in denominators are trial starters only",
       "Track the post-downgrade free cohort's retention as a second outcome of a reverse trial"
     ],
@@ -4072,7 +4072,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "comparing raw trial-to-paid rates across trial designs.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Share still paying or on premium by week. The opt-in preset's starters settle far higher than the reverse-trial cohort, which includes every signup. Multiply the opt-in curve by its trial-start rate before calling it better.",
+      caption: "Share still paying or on premium by week. The opt-in preset's starters settle far higher than the reverse-trial cohort, which includes every signup. Compare all buyers per signup, including direct buyers, at the same time since signup.",
       xLabel: "Weeks since trial start",
       yLabel: "Still on premium or paying (% of cohort)",
       xRange: [0, 26],
@@ -4289,11 +4289,11 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "flicker-variant-reassignment-bug",
-    term: "Variant Flicker & Mid-Test Reassignment Bug",
-    aka: ["variant flicker", "mid-test reassignment", "cross-device bucketing bug", "contaminated experiment users", "multiple variant exposure"],
+    term: "Variant Jumping & Mid-Test Reassignment Bug",
+    aka: ["variant jumping", "mid-test reassignment", "cross-device bucketing bug", "contaminated experiment users", "multiple variant exposure"],
     domain: "product-behavior-analytics",
     short: "Users who see both control and treatment across devices or login contaminate the test.",
-    definition: "Variant flicker happens when one person is exposed to more than one arm of an experiment, typically because bucketing keys on a device or anonymous id that changes at login, on a second device or after cookie loss. Contaminated users dilute the measured effect and, if contamination rates differ by arm, bias it. Detect them by counting distinct variants per canonical user, report the contamination rate by arm, and fix the bucketing key rather than quietly dropping the affected users.",
+    definition: "Variant jumping happens when one person is exposed to more than one arm of an experiment, typically because bucketing keys on a device or anonymous id that changes at login, on a second device or after cookie loss. Contamination can dilute the measured effect or bias it when rates differ by arm. Detect them by counting distinct variants per canonical user, report the contamination rate by arm, and fix the bucketing key rather than quietly dropping the affected users.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Experiment Telemetry",
       voiceId: "kohavi-pearl",
@@ -4301,20 +4301,20 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Contamination rate (users with more than one variant) should be near zero",
-      "Compare contamination rates across arms; unequal rates bias the estimate",
+      "Compare contamination rates across assigned arms. Unequal rates can bias the estimate.",
       "Bucket on a stable id (logged-in user id) for experiments spanning login or devices"
     ],
     implementationNotes: [
       "Resolve exposures to the canonical user id and count distinct variants per user.",
       "Report contamination rate per arm, platform and entry point as an experiment health check.",
       "Bucket logged-in experiences on user_id and keep anonymous-to-user assignment sticky at login.",
-      "If contamination is balanced and small, analyze by first exposure (intention-to-treat); otherwise fix and restart."
+      "For intention-to-treat, analyze everyone as originally randomized, even if never exposed. Fix and restart if contamination is severe."
     ],
     antiPatterns: [
       "Assigning users to their last-seen variant, rewarding whichever arm appears after login.",
       "Dropping contaminated users without checking whether contamination differs by arm.",
       "Bucketing on device id for a test of a logged-in, multi-device workflow.",
-      "Ignoring a visible flash of the control UI before the treatment loads."
+      "Mistaking a brief flash of the original UI for a change in assignment."
     ],
     triggerPhrases: [
       "users saw both variants",
@@ -4330,7 +4330,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "silently dropping or last-variant-assigning users who saw multiple arms.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "u1 saw treatment on a phone and control on a laptop; u2 was re-bucketed at login. Last-variant counting hides them, the audit finds 2 of 6 users contaminated, and the per-arm check shows it is balanced but far too high.",
+      caption: "u1 saw treatment on a phone and control on a laptop; u2 was re-bucketed at login. Last-variant counting hides them; the audit finds 2 of 6 users contaminated, one per first-seen group. Original assignments are unavailable.",
       leftTable: {
         name: "exposures",
         columns: ["user_id", "device_id", "variant", "exposed_at"],
@@ -4349,7 +4349,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
         {
           id: "last-variant",
           label: "Last variant per user",
-          sqlSnippet: "SELECT variant, COUNT(*) AS users\nFROM exposures\nQUALIFY ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY exposed_at DESC) = 1\nGROUP BY variant;",
+          sqlSnippet: "SELECT variant, COUNT(*) AS users\nFROM (\n  SELECT variant FROM exposures\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY exposed_at DESC) = 1\n) AS last_seen\nGROUP BY variant;",
           outputColumns: ["variant", "users"],
           outputRows: [["control", 3], ["treatment", 3]],
           status: "error",
@@ -4366,12 +4366,12 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
         },
         {
           id: "by-arm",
-          label: "Contamination by first arm",
+          label: "Contamination by first exposure",
           sqlSnippet: "WITH per_user AS (\n  SELECT user_id,\n         MIN_BY(variant, exposed_at) AS first_arm,\n         COUNT(DISTINCT variant) > 1 AS contaminated\n  FROM exposures GROUP BY user_id\n)\nSELECT first_arm, COUNT(*) AS users, COUNT_IF(contaminated) AS contaminated\nFROM per_user GROUP BY first_arm;",
           outputColumns: ["first_arm", "users", "contaminated"],
           outputRows: [["control", 3, 1], ["treatment", 3, 1]],
           status: "warn",
-          metricReadout: { label: "Per-arm contamination", value: "33% vs 33%", delta: "Balanced, but fix bucketing" }
+          metricReadout: { label: "Contamination by first exposure", value: "33% vs 33%", delta: "Equal by first exposure. Fix bucketing." }
         }
       ]
     }

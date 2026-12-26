@@ -13,7 +13,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     domain: "customer-segmentation-churn-clv",
     short: "Track each signup cohort over periods to see whether retention flattens or bleeds to zero.",
-    definition: "A cohort retention curve groups users by their signup or first-purchase period and tracks what percentage return in Period 1, 2, 3… revealing whether retention flattens (product-market fit) or decays to zero. Comparing curves across cohorts shows whether product changes improved retention or whether growth is masking decay.",
+    definition: "A cohort retention curve groups users by their signup or first-purchase period and tracks what percentage return in Period 1, 2, 3… revealing whether retention flattens at a positive level or decays to zero. Comparing curves across cohorts can reveal retention gains or decay masked by growth. Acquisition mix and seasonality can also move the curves.",
     voiceLineage: {
       primaryVoice: "Peter Fader / Brian Balfour · Retention",
       voiceId: "peter-fader",
@@ -61,7 +61,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     promptAvoid: "blended active-user trends presented as retention.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "A curve that flattens to a floor signals a retained core; one that keeps decaying toward zero means every cohort eventually leaves.",
+      caption: "A curve that flattens to a floor signals a retained core; one that keeps decaying toward zero shows a shrinking share of the cohort returning.",
       xLabel: "Months since signup",
       yLabel: "% of cohort active",
       xRange: [
@@ -655,7 +655,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     aka: ["Gamma-Gamma submodel", "expected average order value model", "monetary value model", "GG spend model"],
     domain: "customer-segmentation-churn-clv",
     short: "Estimate each customer's expected order value by shrinking their observed average toward the population mean.",
-    definition: "The Gamma-Gamma model treats each order value as gamma-distributed around a customer-specific mean, which itself varies across customers by a second gamma distribution. A customer's expected spend is therefore a weighted blend of their own observed average and the population mean, with more weight on their own average as their number of orders grows. It is fitted only on repeat buyers and assumes order value is independent of purchase frequency, which must be checked before it is paired with BG/NBD.",
+    definition: "The Gamma-Gamma model treats order values as gamma-distributed with a customer-specific rate. Across customers, the rate follows a second gamma distribution and the mean order value follows an inverse-gamma distribution. A customer's expected spend is therefore a weighted blend of their own observed average and the population mean, with more weight on their own average as their number of orders grows. It is fitted only on repeat buyers and assumes order value is independent of purchase frequency, which must be checked before it is paired with BG/NBD.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Probabilistic CLV",
       voiceId: "peter-fader",
@@ -692,7 +692,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     promptAvoid: "raw per-customer averages and one-time buyers in the spend fit.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "Raw average order value of repeat buyers. Spread below 1 pulls each average toward the population mean, as Gamma-Gamma does for customers with few orders; KS at or above 0.10 means ranking on raw averages would misplace many customers.",
+      caption: "Raw average order value of repeat buyers. Spread below 1 pulls each average toward the population mean, as Gamma-Gamma does for customers with few orders; KS of 0.10 means the two cumulative curves are 10 points apart at their widest.",
       metricLabel: "Average order value per repeat customer",
       baselineBins: [180, 620, 840, 610, 380, 290, 140, 60],
       binLabels: ["0–20", "20–40", "40–60", "60–80", "80–100", "100–150", "150–250", "250+"],
@@ -841,10 +841,10 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Report the top-decile and top-20% shares of revenue and gross profit for the active base",
       "Profit-based whale curves need cost-to-serve (returns, support, discounts), not revenue alone",
-      "Expected next-period z-score of a top group = this period's z-score × the year-over-year correlation of the ranking metric"
+      "Linear forecast of a top group's mean z-score next year = this year's mean z-score × the year-over-year correlation of the ranking metric"
     ],
     implementationNotes: [
-      "Rank active customers by period gross profit, compute the running sum with `SUM(gross_profit) OVER (ORDER BY gross_profit DESC)` and plot it against customer percentile.",
+      "Rank active customers by period profit after cost-to-serve, compute the running sum with `SUM(customer_profit) OVER (ORDER BY customer_profit DESC ROWS UNBOUNDED PRECEDING)` and plot it against customer percentile.",
       "Allocate cost-to-serve (returns, support tickets, shipping subsidies, discounts) before ranking, or the curve hides loss-making customers.",
       "Measure the persistence of the ranking metric: correlation of log spend between consecutive years on customers active in both.",
       "Judge whale programs against a holdout of eligible whales, because the untreated group also falls back."
@@ -868,7 +868,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     promptAvoid: "average-customer summaries and before/after comparisons of a whale list.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Log spend this year vs next under heterogeneity plus noise. With a 0.6 year-over-year correlation, customers above z = 1.3 average 1.77 this year and 1.06 next, a 0.71 drop with no intervention at all.",
+      caption: "Assume this year's and next year's log spend are jointly normal. With a 0.6 correlation, customers above z = 1.3 average 1.77 this year and expect to average 1.06 next, a 0.71 drop with no intervention.",
       xLabel: "This year's log-spend z-score",
       yLabel: "Next year's log-spend z-score",
       xRange: [-3, 3],
@@ -884,8 +884,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       ],
       readouts: [
         { id: "groupMeanAtSelection", label: "Whales this year (mean z)" },
-        { id: "groupMeanAtRetest", label: "Same customers next year (mean z)" },
-        { id: "phantomChange", label: "Drop with no intervention (z)" }
+        { id: "groupMeanAtRetest", label: "Same customers next year (predicted mean z)" },
+        { id: "phantomChange", label: "Predicted drop with no intervention (z)" }
       ]
     }
   },
@@ -1561,7 +1561,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     aka: ["uplift modeling", "persuadables", "sleeping dogs", "treatment effect targeting", "retention-uplift-model"],
     domain: "customer-segmentation-churn-clv",
     short: "Target retention offers at customers the offer changes, not at those most likely to churn regardless.",
-    definition: "A churn propensity model ranks customers by how likely they are to leave, while an uplift model ranks them by how much a retention action changes that likelihood. The highest-propensity customers are often lost causes who leave anyway, and some low-risk customers are sleeping dogs whom contact actually prompts to cancel. Uplift is a conditional treatment effect, so it can only be learned from a randomized holdout of the retention action, using estimators such as the two-model (T-learner) approach, X-learners or causal forests.",
+    definition: "A churn propensity model ranks customers by how likely they are to leave, while an uplift model ranks them by how much a retention action changes that likelihood. The highest-propensity customers are often lost causes who leave anyway, and some low-risk customers are sleeping dogs whom contact actually prompts to cancel. Estimate uplift, a conditional treatment effect, preferably with a randomized holdout and a T-learner, X-learner or causal forest. Observational estimates need assumptions such as no unmeasured confounding and treatment overlap.",
     voiceLineage: {
       primaryVoice: "Judea Pearl / Peter Fader · Retention",
       voiceId: "kohavi-pearl",
@@ -1571,7 +1571,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "Four segments: persuadables, sure things, lost causes, sleeping dogs",
       "Randomized holdout of 10–20% of eligible customers to train and evaluate uplift",
       "Evaluate with Qini or uplift curves, not AUC on churn",
-      "Net saves = persuaded customers − sleeping dogs triggered, minus offer cost"
+      "Net saves = persuaded customers − sleeping dogs triggered. Net profit = incremental margin − offer cost"
     ],
     implementationNotes: [
       "Randomize the retention action within the eligible population and log treatment, outcome window and offer cost.",
@@ -1581,7 +1581,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     antiPatterns: [
       "Sending discounts to the top churn-propensity decile and calling the saves incremental.",
-      "Training uplift on observational data where only some customers were contacted by CSM choice.",
+      "Training uplift on CSM-selected contacts without accounting for selection or checking overlap.",
       "Evaluating an uplift model with churn AUC.",
       "Ignoring sleeping dogs, so outreach to calm customers increases churn."
     ],
@@ -1669,7 +1669,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     aka: ["segment migration", "transition matrix", "Markov chain segments", "segment flow matrix"],
     domain: "customer-segmentation-churn-clv",
     short: "Track the share of each segment that moves to every other segment between periods, and project it forward.",
-    definition: "A segment migration matrix records, for customers in each segment at one period, the share found in each segment at the next, so every row sums to 100%. Treated as a Markov chain, multiplying the matrix by itself projects movements further ahead and its stationary distribution shows where the base drifts if nothing changes. It turns static segment counts into flows, exposing whether champions are being replenished from loyal customers or slowly draining into lapsed.",
+    definition: "A segment migration matrix records, for customers in each segment at one period, the share found in each segment at the next, so every row sums to 100%. With fixed Markov transitions, powers of the matrix project a closed cohort forward. If some power has all positive entries, the mix converges to the stationary distribution. It turns static segment counts into flows, exposing whether champions are being replenished from loyal customers or slowly draining into lapsed.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Customer-Base Audit",
       voiceId: "peter-fader",
@@ -1677,13 +1677,13 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Rows = segment at T, columns = segment at T+1, each row sums to 100%",
-      "Two-period projection = P × P under the Markov (memoryless) assumption",
+      "Two-period projection = P × P with fixed, memoryless transitions",
       "Freeze segment rules for the whole comparison; changing thresholds creates fake migration",
-      "Include new and lapsed states so the chain is closed"
+      "Keep lapsed customers in the cohort and model new customer inflows separately"
     ],
     implementationNotes: [
-      "Assign segments with the same rules at each period end and join T to T+1 on `customer_id`.",
-      "Compute `COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY segment_t)` for each (segment_t, segment_t1) pair.",
+      "Assign segments with the same rules at each period end, left join T to T+1 on `customer_id`, and count inactive customers as Lapsed.",
+      "Compute `1.0 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY segment_t)` for each (segment_t, segment_t1) pair.",
       "Multiply matrices to project and compare the projection with the actual T+2 matrix to test the Markov assumption.",
       "Report flows in customer counts as well as shares so small segments are not over-read."
     ],
@@ -1691,7 +1691,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "Comparing segment sizes over time without the flows that explain them.",
       "Re-running a clustering each period, so segment labels do not mean the same thing across periods.",
       "Projecting many periods ahead without checking the memoryless assumption against actual data.",
-      "Dropping customers who become inactive, which makes rows sum to less than 100%."
+      "Dropping inactive customers, which hides lapses while the remaining shares still sum to 100%."
     ],
     triggerPhrases: [
       "how do customers move between segments",
@@ -1706,7 +1706,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     promptAvoid: "segment counts without flows and re-clustered labels across periods.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Quarter-to-quarter segment transitions (rows sum to 100%). Switch to two quarters: only 42.6% of champions are still champions, and if flows stay constant the base drifts to 53.8% lapsed.",
+      caption: "Quarter-to-quarter segment transitions (rows sum to 100%). Switch to two quarters: only 42.6% of champions are still champions, and with this fixed matrix the closed cohort approaches 53.8% lapsed.",
       rowLabels: ["From Champions", "From Loyal", "From At risk", "From Lapsed"],
       colLabels: ["To Champions", "To Loyal", "To At risk", "To Lapsed"],
       colorScale: "sequential",
@@ -1785,8 +1785,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     term: "Billing-Interval Mix Shift & Cohort Retention",
     aka: ["billing interval mix", "annual plan lock-in", "prepaid plan retention illusion", "monthly vs annual cohorts"],
     domain: "customer-segmentation-churn-clv",
-    short: "More annual plans lift in-year retention mechanically; judge cohorts by plan type and at the first renewal.",
-    definition: "Annual plans cannot churn until renewal, so a cohort with more annual subscribers shows higher retention for the first eleven months even if nobody's behavior changed. Blended cohort curves therefore improve whenever pricing, discounts or sales incentives shift the mix toward annual billing, and the real test arrives as a renewal cliff at month 12. Retention must be reported per billing interval, with annual cohorts judged on renewal rate and monthly cohorts on their monthly curve.",
+    short: "More locked-in annual plans can lift in-year retention. Compare cohorts by plan type and at first renewal.",
+    definition: "If annual contracts rule out early termination, a cohort with more of those subscribers can show higher retention for the first eleven months even if nobody's behavior changed. Pricing, discounts or sales incentives that shift the mix toward those contracts can lift blended retention until the first renewal at month 12. Retention must be reported per billing interval, with annual cohorts judged on renewal rate and monthly cohorts on their monthly curve.",
     voiceLineage: {
       primaryVoice: "Brian Balfour / Reforge · Subscription Economics",
       voiceId: "brian-balfour-reforge",
@@ -1798,10 +1798,10 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "Track the annual share of each acquisition cohort alongside its retention curve"
     ],
     implementationNotes: [
-      "Add `billing_interval` at acquisition to the cohort table and pivot retention by it.",
-      "For annual plans, measure renewal at month 12 (and the usage leading up to it) instead of monthly survival.",
+      "Record `billing_interval` and cancellation terms at acquisition. Count churn on the effective end date.",
+      "For annual plans, measure first renewal and usage leading up to it. Track early exits when the contract allows them.",
       "Decompose any blended retention change into a mix effect (annual share) and within-plan changes.",
-      "Use usage-based leading indicators for annual customers, since billing cannot reveal disengagement until renewal."
+      "Use usage-based leading indicators for annual customers, since billing alone can hide disengagement until renewal."
     ],
     antiPatterns: [
       "Crediting a retention improvement to the product when an annual-plan discount changed the billing mix.",
@@ -1818,7 +1818,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["cohort-retention", "simpsons-paradox", "logo-vs-net-dollar-retention"],
     relatedTerms: ["survivorship-bias", "metric-registry", "semi-additive-facts"],
-    promptRule: "Report retention per billing interval, judge annual plans at first renewal and separate mix effects from behavior.",
+    promptRule: "Report retention by billing interval and cancellation terms, count churn at the effective end date, judge annual plans at first renewal and separate mix effects from behavior.",
     promptAvoid: "blended in-year retention across annual and monthly plans.",
     demoConfig: {
       archetype: "curve-slider-sim",
@@ -2204,8 +2204,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     term: "Promo-Acquired Cohort Adverse Selection",
     aka: ["discount hunters", "deal-seeker cohorts", "promo adverse selection", "coupon-acquired customers"],
     domain: "customer-segmentation-churn-clv",
-    short: "Deep acquisition discounts attract price-driven customers who churn faster, so cheap CAC can buy low-value cohorts.",
-    definition: "Adverse selection in acquisition happens when an offer disproportionately attracts customers whose value is lower than the average customer's, as deep first-order discounts do with deal seekers who rarely pay full price again. The promotion lowers apparent CAC and lifts first-order volume while the resulting cohort retains and spends less, so value per acquired customer can fall even as acquisition metrics improve. Judging a promotion requires the promo cohort's own retention and margin curve, ideally against a randomized no-discount arm.",
+    short: "Deep acquisition discounts can attract price-driven customers who churn faster, so cheap CAC can buy low-value cohorts.",
+    definition: "Adverse selection in acquisition happens when an offer disproportionately attracts customers whose value is lower than the average customer's, as deep first-order discounts do with deal seekers who rarely pay full price again. The promotion lowers apparent CAC and lifts first-order volume while the resulting cohort retains and spends less, so value per acquired customer can fall even as acquisition metrics improve. Track the promo cohort's own retention and margin curve. Estimate the promotion's total effect by comparing margin per visitor across randomized offers.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Customer Centricity",
       voiceId: "peter-fader",
@@ -2214,12 +2214,12 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Compare promo vs full-price cohorts at the same tenure on retention, orders and margin per acquired customer",
       "Track the share of later orders placed with a discount for each cohort",
-      "Judge promotions on value per acquired customer net of discount cost, not on CAC alone"
+      "Track value per acquired customer net of discount cost and compare experimental arms on net margin per eligible visitor"
     ],
     implementationNotes: [
       "Flag acquisition offer and discount depth on each customer's first order.",
       "Build retention and cumulative margin curves per offer type and compare at months 3, 6 and 12.",
-      "Randomize discount depth for new visitors where possible to separate selection from the offer's effect on behavior.",
+      "Randomize discount depth for new visitors where possible and compare net margin per assigned visitor, including nonbuyers.",
       "Feed promo-cohort curves, not blended averages, into CLV and payback calculations."
     ],
     antiPatterns: [
@@ -2237,11 +2237,11 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["cohort-retention", "survivorship-bias"],
     relatedTerms: ["simpsons-paradox", "logo-vs-net-dollar-retention", "selection-bias-truncation", "rfm-segmentation"],
-    promptRule: "Evaluate acquisition promotions on the promo cohort's own retention and margin per acquired customer, ideally against a randomized no-discount arm.",
+    promptRule: "Track retention and margin per buyer by offer. Test the promotion against no discount on net margin per randomized visitor.",
     promptAvoid: "CAC and first-order volume used as proof a promotion worked.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Survival of a full-price cohort against a 50%-off-first-order cohort. The promo cohort keeps 37.7% at month 12 vs 71% for full price, and its loyal core is far smaller, so cheaper acquisition buys less future value.",
+      caption: "Survival of a full-price cohort against a 50%-off-first-order cohort. The promo cohort keeps 37.7% at month 12 vs 71% for full price, with a far smaller loyal core. The curves cannot show if the offer changed who bought or how they behaved.",
       xLabel: "Months since first order",
       yLabel: "% of cohort still buying",
       xRange: [0, 24],
@@ -2421,21 +2421,21 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     term: "Bookings vs. Billings vs. Recognized Revenue (ASC 606)",
     aka: ["bookings vs billings", "revenue recognition", "deferred revenue", "ratable revenue", "ASC 606"],
     domain: "customer-segmentation-churn-clv",
-    short: "Bookings are signed value, billings are invoices, revenue is earned ratably; never mix them.",
-    definition: "Bookings record the contract value a customer commits to at signing, billings record what has been invoiced, and recognized revenue records what has been earned as the service is delivered, which for a subscription is ratable over the term under ASC 606 and IFRS 15. An annual contract paid upfront creates one large billing in month one, deferred revenue on the balance sheet, and twelve equal monthly revenue slices. Unit-economics SQL that mixes these measures inflates early-month ARPA, LTV and margin, so every metric must name which of the three it uses.",
+    short: "Bookings are signed value, billings are invoices, revenue reflects goods or services delivered; never mix them.",
+    definition: "Bookings record the contract value a customer commits to at signing, and billings record what has been invoiced. Under ASC 606 and IFRS 15, recognize revenue when or as each performance obligation is satisfied. For a service delivered evenly over the year, an annual contract billed and paid upfront creates one large billing in month one, deferred revenue on the balance sheet, and twelve equal monthly revenue slices. Unit-economics SQL that mixes these measures inflates early-month ARPA, LTV and margin, so every metric must name which of the three it uses.",
     voiceLineage: {
       primaryVoice: "Peter Fader · SaaS & Billing Mechanics",
       voiceId: "peter-fader",
       traditionNote: "Pairs customer valuation, which needs the margin a customer actually generates each period, with accrual accounting, which separates when value is promised, invoiced and earned."
     },
     typicalValues: [
-      "12-month 120,000 contract billed upfront: billings 120,000 in month 1, revenue 10,000 a month for 12 months",
-      "Deferred revenue = cumulative billings − cumulative recognized revenue",
+      "12-month 120,000 contract for evenly delivered service billed upfront: billings 120,000 in month 1, revenue 10,000 a month for 12 months",
+      "For prepaid contracts, deferred revenue = cumulative billings − cumulative recognized revenue",
       "LTV, ARPA and gross margin use recognized revenue; cash payback uses collections"
     ],
     implementationNotes: [
       "Model contracts, invoices and revenue schedules as separate facts keyed by contract_id.",
-      "Generate the revenue schedule from service start and end dates, not invoice dates.",
+      "Build the revenue schedule from how each obligation is satisfied over time, not from invoice dates; for even delivery, spread it from service start to service end.",
       "Label each metric's source measure in the metric registry.",
       "Reconcile for prepaid contracts: bookings ≥ billings to date ≥ recognized revenue to date, with deferred revenue as the gap."
     ],
@@ -2459,7 +2459,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     promptAvoid: "invoice or booking amounts treated as earned monthly revenue.",
     demoConfig: {
       archetype: "sql-table-diff",
-      caption: "Three contracts, three measures over Feb–Apr: bookings 182,000, billings 139,000 and recognized revenue 49,000. Feeding billings into unit-economics SQL overstates early revenue 2.8×.",
+      caption: "Three contracts for evenly delivered services, three measures over Feb–Apr: bookings 182,000, billings 139,000 and recognized revenue 49,000. Feeding billings into unit-economics SQL overstates early revenue 2.8×.",
       leftTable: {
         name: "contracts",
         columns: ["contract", "service_start", "term", "contract_value", "billing"],
@@ -2491,7 +2491,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
         {
           id: "revenue",
           label: "Recognized revenue",
-          sqlSnippet: "SELECT month, SUM(recognized_amount) AS revenue\nFROM revenue_schedule  -- ratable over service dates\nGROUP BY month;",
+          sqlSnippet: "SELECT month, SUM(recognized_amount) AS revenue\nFROM revenue_schedule  -- even delivery in this example\nGROUP BY month;",
           outputColumns: ["month", "amount"],
           outputRows: [["2026-02", 15000], ["2026-03", 17000], ["2026-04", 17000]],
           status: "ok",
@@ -2515,21 +2515,21 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     term: "Net Negative Churn Dynamics",
     aka: ["net negative churn", "negative churn", "negative net revenue churn", "expansion-led growth"],
     domain: "customer-segmentation-churn-clv",
-    short: "When retained accounts expand faster than churn removes revenue, each cohort grows over time.",
-    definition: "Net negative churn occurs when expansion revenue from retained customers exceeds the revenue lost to churned and contracted customers, so a cohort's revenue grows even as its customer count falls. With constant monthly logo churn c and expansion e among survivors, cohort revenue scales as ((1 − c)(1 + e)) raised to the month, which compounds upward whenever (1 − c)(1 + e) exceeds 1. Because the effect compounds, small changes in the expansion rate move long-run ARR more than the same change in acquisition, but it also concentrates risk in the accounts that expand.",
+    short: "When expansion exceeds losses from churn and contraction, a cohort's revenue grows.",
+    definition: "Net negative churn occurs when expansion revenue from retained customers exceeds the revenue lost to churned and contracted customers, so a cohort's revenue grows even as its customer count falls. Assume equal revenue per account and no contraction. With constant monthly logo churn c and expansion e on surviving MRR, cohort revenue scales as ((1 − c)(1 + e)) raised to the month. Because expansion compounds, small changes in its rate can move long-run ARR substantially; if a few accounts drive the expansion, that growth is less reliable.",
     voiceLineage: {
       primaryVoice: "Peter Fader · SaaS & Billing Mechanics",
       voiceId: "peter-fader",
       traditionNote: "Reflects the customer-centric view that value grows by deepening relationships with retained customers, modeled as survival compounding with spend growth among survivors."
     },
     typicalValues: [
-      "Condition: (1 − churn) × (1 + expansion) > 1 per period",
-      "1.5% monthly logo churn with 2% expansion among survivors: cohort revenue 105.8% at month 12 while 83.4% of logos remain",
+      "Condition: expansion MRR > churn MRR + contraction MRR per period",
+      "With equal account revenue and no contraction, 1.5% monthly logo churn and 2% expansion leave 105.8% of revenue and 83.4% of logos at month 12",
       "Confirm the expansion comes from many accounts, not a few, before forecasting on it"
     ],
     implementationNotes: [
       "Measure expansion as a rate on surviving accounts' MRR, separately from logo churn.",
-      "Project cohort revenue as logo survival × compounding expansion and compare with actual cohort curves.",
+      "Subtract churned and contracted MRR, add expansion MRR and compare with actual cohort curves.",
       "Segment expansion sources (seats, usage, upsell, price) to test whether the rate persists.",
       "Report net negative churn alongside GRR so the leak stays visible."
     ],
@@ -2549,11 +2549,11 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["grr-vs-nrr-decomposition", "expansion-contraction-mrr", "logo-vs-net-dollar-retention"],
     relatedTerms: ["cohort-retention", "customer-heterogeneity-whale", "multi-product-cross-sell-lift"],
-    promptRule: "Model cohort revenue as logo survival times compounding expansion among survivors, and report GRR beside it.",
+    promptRule: "Model cohort revenue from MRR lost to churn and contraction and gained from expansion. Report GRR alongside it.",
     promptAvoid: "net negative churn claimed from a few accounts' expansion.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Logo retention (solid) vs net revenue retention (dashed) for one cohort. At 1.5% monthly churn and 2% expansion, 83.4% of logos remain at month 12 but revenue is 106%; at 3% churn and 1% expansion it is 78.2%.",
+      caption: "Logo (solid) vs net revenue retention (dashed), assuming equal account revenue and no contraction. At 1.5% monthly churn and 2% expansion, 83.4% of logos remain at month 12 but revenue is 106%; at 3% churn and 1% expansion it is 78.2%.",
       xLabel: "Months since cohort start",
       yLabel: "% of starting logos or revenue",
       xRange: [0, 24],
@@ -3157,7 +3157,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     aka: ["Lorenz curve", "Gini coefficient", "80/20 rule", "revenue concentration", "top 20% share"],
     domain: "customer-segmentation-churn-clv",
     short: "Rank customers by margin and measure what share the top 1%, 5% and 20% contribute.",
-    definition: "A concentration curve ranks customers from highest to lowest margin and plots cumulative share of margin against cumulative share of customers, so the top-20% point answers the 80/20 question directly. The Gini coefficient is twice the area between the curve and the equality diagonal, from 0 when every customer contributes equally to near 1 when a few customers supply almost everything. Reading the 1%, 5% and 20% points sizes VIP service tiers and concentration risk, and computing it on margin rather than revenue avoids crediting customers who buy a lot but cost more to serve.",
+    definition: "A concentration curve ranks customers from highest to lowest margin and plots cumulative share of margin against cumulative share of customers, so the top-20% point answers the 80/20 question directly. For positive total margin, compute Gini from the ascending Lorenz curve. Gini runs from 0 (equal margins) to near 1 (a few customers supply almost all), but losses can push it above 1, so it no longer measures concentration on a 0–1 scale. Reading the 1%, 5% and 20% points sizes VIP service tiers and concentration risk, and computing it on margin rather than revenue avoids crediting customers who buy a lot but cost more to serve.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Segmentation Pitfalls",
       voiceId: "peter-fader",
@@ -3165,14 +3165,14 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Read the top 1%, 5%, 10% and 20% shares, not one 80/20 headline",
-      "Gini = 1 − 2 × area under the ascending Lorenz curve (trapezoid rule on percentiles)",
+      "Gini = 1 − 2 × area under the ascending Lorenz curve (trapezoid rule on customer ranks)",
       "Compute on gross margin after returns; revenue concentration usually differs",
       "Use a 12-month window so one-off large orders do not dominate the top"
     ],
     implementationNotes: [
-      "Aggregate 12-month gross margin per customer, keeping zero-margin and negative-margin customers.",
-      "Rank with `NTILE(100) OVER (ORDER BY margin DESC)` and cumulative-sum margin by percentile.",
-      "Compute Gini with the trapezoid rule on the cumulative shares.",
+      "Aggregate 12-month gross margin per customer, keeping zeros and losses. If total margin is zero, shares and Gini are undefined.",
+      "Rank with `ROW_NUMBER() OVER (ORDER BY margin DESC)` and plot cumulative margin share against rank / customer count.",
+      "Re-rank customers by margin ascending for Gini. Apply the trapezoid rule to cumulative shares starting at (0, 0).",
       "Track the top-5% share and Gini over time and by acquisition cohort."
     ],
     antiPatterns: [
@@ -3191,11 +3191,11 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["customer-heterogeneity-whale", "customer-base-audit"],
     relatedTerms: ["rfm-segmentation", "mean-vs-median-skewed", "customer-equity-portfolio-valuation", "behavioral-vs-demographic-segmentation"],
-    promptRule: "Measure margin concentration at the top 1%, 5%, 10% and 20% of customers plus a Gini, keeping negative-margin customers.",
+    promptRule: "Keep losses. For positive total margin, report top 1%, 5%, 10% and 20% shares and compute Gini from ascending margins.",
     promptAvoid: "an assumed 80/20 split or revenue-only concentration.",
     demoConfig: {
       archetype: "curve-slider-sim",
-      caption: "Stylized lognormal concentration curve; the marker is the top-X% cut. The concentrated base gets 84.2% of margin from its top 20% and needs 43.2% of customers for 95%; the flatter base gets 39.0% from its top 20%.",
+      caption: "Stylized lognormal approximation, not a ranked curve; the marker is the top-X% cut. The concentrated base gets 84.2% of margin from its top 20% and needs 43.2% of customers for 95%. The flatter preset understates its top-20% share.",
       xLabel: "Top % of customers by margin",
       yLabel: "% of total margin",
       xRange: [0, 100],
@@ -3504,8 +3504,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     term: "Save-Offer Discount Cannibalization",
     aka: ["save offer cannibalization", "cancel-flow discount", "retention offer deadweight", "save offer incrementality"],
     domain: "customer-segmentation-churn-clv",
-    short: "Many who take a cancel-flow discount would have stayed anyway; measure saves with a holdout.",
-    definition: "A save offer in the cancellation flow is accepted mostly by customers who were least committed to leaving, so comparing retention of accepters with decliners mistakes selection for effect. The true save rate is the retention difference between customers randomized to see the offer and those randomized not to, and every accepter beyond that difference is a full-price customer converted to a discounted one. Net value is incremental saves times residual margin, minus the discount given to all accepters for its duration.",
+    short: "Some who take a cancel-flow discount would have stayed anyway. Measure saves with a holdout.",
+    definition: "Customers who accept a save offer may already be more inclined to stay, so comparing retention of accepters with decliners can mistake selection for effect. The retention difference between randomized offer and no-offer arms estimates net incremental saves per customer. Accepters who would have stayed at full price now pay less, which is the cannibalization, but the test cannot identify them individually. Estimate net value by comparing realized margin after discounts per randomized customer across arms.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Churn Intervention",
       voiceId: "peter-fader",
@@ -3513,13 +3513,13 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Incremental save rate = retention in the offer arm − retention in the no-offer arm, measured at 90+ days",
-      "Cannibalized share = 1 − incremental saves ÷ accepters",
-      "Net value = incremental saves × residual margin − discount × accepters × discount months"
+      "Cannibalized share cannot be inferred from acceptance and retention rates alone",
+      "Net value per customer = mean realized margin in the offer arm − mean realized margin in the holdout"
     ],
     implementationNotes: [
       "Randomize offer exposure in the cancel flow, keeping a no-offer arm of 10–20%.",
       "Track retention past the discount's end, since many saves leave when full price returns.",
-      "Compute net margin impact, including the discount paid to accepters who would have stayed.",
+      "Compare realized margin per randomized customer, including all discounts actually paid.",
       "Test smaller or non-price offers such as pause or downgrade against the discount."
     ],
     antiPatterns: [
@@ -3538,18 +3538,18 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["churn-propensity-vs-uplift", "discount-hunter-adverse-selection"],
     relatedTerms: ["sleeping-dog-negative-uplift", "uplift-qini-auuc-evaluation", "grace-period-pending-cancel-state", "counterfactual-potential-outcomes"],
-    promptRule: "Measure save offers against a randomized no-offer arm past the discount period and net out discounts given to accepters who would have stayed.",
+    promptRule: "Compare retention and realized margin after discounts per randomized customer across arms past the discount period.",
     promptAvoid: "accepted offers counted as saves.",
     demoConfig: {
       archetype: "ab-stat-calculator",
-      caption: "Accepters retain 30 pp better than decliners, but 24 pp of that is stay intent they had before the offer. The randomized comparison shows 6 pp, so 80% of the apparent saves would have stayed anyway.",
+      caption: "Accepters retain 30 pp better than decliners. The model attributes 24 pp, or 80% of that gap, to prior stay intent. The remaining 6 pp is the offer's modeled effect on accepters.",
       calculatorId: "confounder-adjustment",
       sliders: [
         { id: "trueEffect", label: "Retention effect of the offer itself", min: 0, max: 15, step: 0.5, defaultValue: 6, unit: "pp" },
         { id: "confounding", label: "Retention gain per point of stay intent", min: 0, max: 1, step: 0.1, defaultValue: 0.8, unit: "pp" },
         { id: "confounderGap", label: "Stay-intent gap, accepters vs decliners", min: 0, max: 40, step: 1, defaultValue: 30 }
       ],
-      toggles: [{ id: "adjust", label: "Compare randomized offer vs no-offer arms", defaultChecked: false }],
+      toggles: [{ id: "adjust", label: "Remove the stay-intent difference", defaultChecked: false }],
       verdictLabels: { pass: "Saves measured as incremental", fail: "Selection counted as saves" }
     }
   },
@@ -3558,8 +3558,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     term: "Churn Lead-Time Horizon vs. Intervention Window",
     aka: ["churn prediction horizon", "churn lead time", "intervention window", "actionable churn label"],
     domain: "customer-segmentation-churn-clv",
-    short: "Predict churn early enough for someone to act; a 2-day warning is accurate and useless.",
-    definition: "A churn model's label horizon fixes how much warning it gives: a model trained to predict cancellation in the next two days can score very well, because the customer is already on the cancel page, but leaves no time for a CSM call, success plan or lifecycle sequence. The horizon should come from the intervention's lead time, for example 30 to 60 days before renewal when a success play needs a month, with features snapshotted at the prediction date so nothing from inside the window leaks in. Accuracy falls as the horizon lengthens, so the model is judged on the saves it enables within the window, not on AUC alone.",
+    short: "Predict churn early enough to act. Two days’ warning is too late for a 30-day success play.",
+    definition: "A churn model's label window sets which cancellations count, but gives no minimum warning on its own. A model predicting cancellation in the next 30 days can flag someone already on the cancel page who leaves tomorrow. Leave a gap for the intervention before the label window starts, or score accounts 30 to 60 days before renewal when a success play needs a month, using only features available at scoring. Accuracy can fall as the horizon lengthens, so the model is judged on the saves it enables within the window, not on AUC alone.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Churn Intervention",
       voiceId: "peter-fader",
@@ -3571,9 +3571,9 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "Report precision at the CSM team's capacity, at the chosen horizon"
     ],
     implementationNotes: [
-      "Map each intervention to the time it needs to work and set the label window from it.",
+      "Map each intervention to the time it needs and reserve that gap before the outcome window.",
       "Build point-in-time feature snapshots at each prediction date.",
-      "Train separate horizons for different interventions instead of one short-horizon model.",
+      "Train at separate lead times for interventions that need different amounts of warning.",
       "Evaluate on saves achieved in pilot interventions, not only offline AUC."
     ],
     antiPatterns: [
@@ -3592,11 +3592,11 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["churn-propensity-vs-uplift", "data-leakage", "customer-health-score"],
     relatedTerms: ["grace-period-pending-cancel-state", "renewal-cohort-vs-calendar-churn", "precision-recall-threshold", "uplift-qini-auuc-evaluation"],
-    promptRule: "Set the churn label horizon from the intervention's lead time and build features as of the prediction date.",
+    promptRule: "Score far enough before renewal or the start of the churn window for the intervention to work. Use only features available at scoring.",
     promptAvoid: "short-horizon churn labels chosen for AUC.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "Same accounts, three label designs. Only the 45-day horizon with point-in-time features leaves the success play time to run before the renewal decision.",
+      caption: "Same accounts, three scoring designs. Only scoring 45 days before renewal with point-in-time features gives the team a usable score in time for the success play.",
       nodes: [
         { id: "snap", label: "Feature snapshot", layer: "Data" },
         { id: "score", label: "Churn score", layer: "Model" },
@@ -3613,21 +3613,21 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       scenarios: [
         {
           id: "twoday",
-          label: "2-day horizon (cancel-page features)",
+          label: "2 days before renewal (cancel-page features)",
           nodeStates: { snap: "degraded", score: "healthy", queue: "healthy", play: "skipped", renew: "failed" },
           summaryMetric: { label: "Actionable lead time", value: "2 days" },
           explanation: "The score flags accounts already in the cancel flow; offline AUC is high but the 30-day success play never gets to run."
         },
         {
           id: "fortyfive",
-          label: "45-day horizon, point-in-time features",
+          label: "45 days before renewal, point-in-time features",
           nodeStates: { snap: "healthy", score: "healthy", queue: "healthy", play: "healthy", renew: "healthy" },
           summaryMetric: { label: "Actionable lead time", value: "45 days" },
           explanation: "Lower AUC than the 2-day model, but flagged accounts reach CSMs early enough for the success play to finish before renewal."
         },
         {
           id: "leaky",
-          label: "45-day label, features computed at renewal",
+          label: "Score due 45 days before renewal, features computed at renewal",
           nodeStates: { snap: "failed", score: "degraded", queue: "healthy", play: "degraded", renew: "degraded" },
           summaryMetric: { label: "Live precision", value: "Far below the inflated offline score" },
           explanation: "Features built after the prediction date contain in-window signals, so offline evaluation overstates what the live model can see."

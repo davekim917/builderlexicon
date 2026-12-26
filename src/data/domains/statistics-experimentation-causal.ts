@@ -26,7 +26,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Query from the starting denominator table (all signups, all accounts created).",
-      "Use LEFT JOIN to activity tables and treat missing activity as zero.",
+      "LEFT JOIN to activity tables. Count missing rows as zero only when tracking is complete.",
       "Keep churned and deleted entities in analytics models with status flags."
     ],
     antiPatterns: [
@@ -708,7 +708,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     aka: ["novelty effect", "primacy effect", "change aversion", "learning effect", "newness bump"],
     domain: "statistics-experimentation-causal",
     short: "Users react to change itself: early lifts fade (novelty) or early dips recover (primacy), so short tests misjudge.",
-    definition: "A novelty effect is an early treatment lift driven by curiosity about something new that decays as users get used to it; a primacy effect is the reverse, where experienced users resist a change at first and the treatment improves as they learn it. Either way the effect measured in the first days differs from the steady state, and a short test reports a cumulative average weighted toward those days. Plotting the treatment effect by days since first exposure, and comparing new with returning users, separates a transient reaction from a durable one.",
+    definition: "A novelty effect is an early treatment lift driven by curiosity about something new that decays as users get used to it; a primacy effect is the reverse, where experienced users resist a change at first and the treatment improves as they learn it. Either way the effect measured in the first days differs from the steady state, and a short test reports a cumulative average weighted toward those days. Plotting the treatment effect by days since first exposure, and comparing new with returning users, helps distinguish a transient reaction from a durable one.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Experimentation",
       voiceId: "kohavi-pearl",
@@ -717,7 +717,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     typicalValues: [
       "At least two full weeks for changes users notice, longer while the effect by days since exposure is still trending",
       "Analyze by days since first exposure, not calendar date, so new entrants do not mask the decay",
-      "Newly acquired users have no old habit to break or novelty to feel, so their effect approximates the long-run one",
+      "New users can still experience novelty and learning. Their response need not predict returning users’ long-run response",
       "Long-term holdouts (a few percent of users kept on control for months) confirm durable effects of major launches"
     ],
     implementationNotes: [
@@ -1030,22 +1030,22 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     term: "A/A Testing & Randomization Audit",
     aka: ["A/A test", "null experiment", "p-value uniformity check", "randomization audit", "experiment platform calibration"],
     domain: "statistics-experimentation-causal",
-    short: "Test identical arms: p-values should be uniform with about 5% below 0.05, or the randomizer, logs or variance are broken.",
-    definition: "An A/A test splits users into two arms that receive the same experience, so any significant difference is a false positive by construction. Run many of them, or replay many random splits of historical data, and each metric's p-values should be uniformly distributed between 0 and 1, with about 5% below 0.05. A pile-up near zero means variance is underestimated or the arms differ systematically (bad hashing, bot filtering in one arm, a unit-of-analysis error), while a pile-up near one means variance is overestimated and real effects will be missed.",
+    short: "Test identical arms. Compare each metric's p-values and false positive rate with what its test predicts under the null.",
+    definition: "An A/A test splits users into two arms that receive the same experience, so any significant difference is a false positive by construction. Run many of them, or replay random splits of historical data, and compare each metric's p-values with their expected null distribution. Exactly calibrated continuous tests give uniform p-values, while discrete or conservative tests can give fewer small p-values. More small p-values than expected can signal underestimated variance or systematic differences between arms (bad hashing, uneven bot filtering, a unit-of-analysis error), while too many large ones can signal overestimated variance.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Experimentation",
       voiceId: "kohavi-pearl",
       traditionNote: "Comes from the experimentation-platform habit of testing the testing system itself, using the distribution of p-values under a known null as the calibration check for randomization, logging and variance formulas."
     },
     typicalValues: [
-      "A correct setup flags about 5% of A/A tests at α = 0.05, and the p-value histogram is flat across ten bins",
-      "Test uniformity with Kolmogorov-Smirnov; for 1,000 p-values the 5% critical distance is about 1.36 / √1000 ≈ 0.043",
+      "With uniform null p-values, about 5% of A/A tests flag at α = 0.05 and the ten-bin histogram is roughly flat",
+      "For 1,000 independent p-values with a uniform null, the 5% Kolmogorov-Smirnov critical distance is about 1.36 / √1000 ≈ 0.043",
       "Replay offline A/A splits for every new metric, and run a live A/A whenever the assignment or logging path changes",
       "An A/A that shows SRM points at assignment or logging, not at the metric"
     ],
     implementationNotes: [
-      "Replay many random user splits (for example 1,000 seeds of `hash(user_id || seed) % 2`) over a recent window and compute each metric's p-value with the production analysis code.",
-      "Plot the p-value histogram per metric and run `scipy.stats.kstest(pvals, 'uniform')`; flag metrics whose distribution is not flat.",
+      "Replay many random user splits (for example 1,000 seeds of `abs(hash(user_id || '-' || seed)) % 2`) over a recent window and compute each metric's p-value with the production analysis code.",
+      "Plot each histogram against its expected null distribution. Use `scipy.stats.kstest(pvals, 'uniform')` only for independent p-values expected to be uniform.",
       "For flagged metrics, compare the variance formula with the randomization unit; ratio metrics randomized by user need the delta method or user-level aggregation.",
       "Run a live A/A through the real assignment and logging path before trusting a new platform, SDK or app release."
     ],
@@ -1053,7 +1053,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "Running one A/A test, seeing p > 0.05 and declaring the platform validated.",
       "Ignoring an A/A that comes back significant because the arms are identical anyway.",
       "Validating metrics with a simulation that bypasses the production assignment and logging code.",
-      "Treating the expected 5% of significant A/A results as a bug."
+      "Treating the test's expected false positive rate as a bug."
     ],
     triggerPhrases: [
       "how do we know our experiment platform works",
@@ -1065,11 +1065,11 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["sample-ratio-mismatch-srm", "ratio-metrics-delta-method", "twymans-law"],
     relatedTerms: ["peeking-problem-p-hacking", "multiple-testing-fdr-bonferroni", "data-observability-five-pillars", "golden-dataset-certification"],
-    promptRule: "Validate every experiment metric with many A/A splits through the production pipeline and require a uniform p-value distribution.",
+    promptRule: "Validate every experiment metric with many A/A splits through the production pipeline and check p-values against the test's null distribution.",
     promptAvoid: "single A/A runs as validation and simulations that bypass production code.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "A healthy platform's A/A p-values are flat (KS 0). Understate variance (slider at −1) and small p-values pile up, KS 0.122; overstate it and they pile near 1. KS above 0.043 fails uniformity for 1,000 runs.",
+      caption: "This example uses a uniform null reference (KS 0). Understate variance (slider at −1) and small p-values pile up, KS 0.122; overstate it and they pile near 1. For 1,000 independent runs, the usual 5% KS cutoff for uniformity is 0.043.",
       metricLabel: "p-values from 1,000 A/A splits",
       baselineBins: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
       binLabels: ["0–0.1", "0.1–0.2", "0.2–0.3", "0.3–0.4", "0.4–0.5", "0.5–0.6", "0.6–0.7", "0.7–0.8", "0.8–0.9", "0.9–1.0"],
@@ -1357,7 +1357,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     aka: ["confounder", "backdoor adjustment", "omitted variable bias", "common-cause bias", "adjustment set"],
     domain: "statistics-experimentation-causal",
     short: "A common cause of treatment and outcome fakes or hides an effect until every backdoor path into the treatment is blocked.",
-    definition: "A confounder is a common cause of the treatment and the outcome, so it opens a backdoor path that carries association with no causal content. The backdoor criterion says a set of variables identifies the effect if it blocks every path that enters the treatment through an incoming arrow and contains no descendant of the treatment. Adjusting for that set by stratification, regression or weighting recovers the causal effect, but only if every confounder on those paths is actually measured.",
+    definition: "A confounder is a common cause of the treatment and the outcome, so it opens a backdoor path that carries association with no causal content. The backdoor criterion says a set of variables identifies the effect if it blocks every path that enters the treatment through an incoming arrow and contains no descendant of the treatment. Adjusting for a measured set that meets the criterion by stratification, regression or weighting can recover the causal effect even when some common causes are unmeasured.",
     voiceLineage: {
       primaryVoice: "Judea Pearl · Causal Inference",
       voiceId: "kohavi-pearl",
@@ -1366,13 +1366,13 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     typicalValues: [
       "A valid adjustment set blocks every backdoor path and includes no descendant of the treatment",
       "After weighting or matching, an absolute standardized mean difference below 0.1 per confounder is the usual balance bar",
-      "An unmeasured confounder cannot be adjusted away: report an E-value or switch to a design-based method"
+      "If no measured set meets the backdoor criterion, switch to a design-based method; an E-value only shows sensitivity to unmeasured confounding"
     ],
     implementationNotes: [
       "List every path from treatment to outcome on the DAG and mark the ones that start with an arrow into the treatment.",
       "Pick the minimal set that blocks them (dagitty `adjustmentSets()` or DoWhy `identify_effect()`).",
       "Estimate with only that set, for example `smf.ols('converted ~ exposed + prior_sessions + tenure_band', df).fit()`.",
-      "Check overlap: every confounder stratum needs both exposed and unexposed units.",
+      "Check overlap: each stratum of the adjustment set needs both exposed and unexposed units.",
       "Report the naive and adjusted estimates side by side so readers see how far confounding moved the number."
     ],
     antiPatterns: [
@@ -2123,7 +2123,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     aka: ["trimmed mean", "winsorized mean", "skewed metric", "outlier-robust average", "heavy-tailed revenue"],
     domain: "statistics-experimentation-causal",
     short: "On skewed metrics a few large values drag the mean; medians and capped means describe the typical unit more stably.",
-    definition: "Revenue, order value, session length and latency are right-skewed, so the mean is pulled by a small tail of very large values while the median barely moves. In experiments that tail also inflates variance, so a handful of big spenders can create or erase a significant mean difference. Capping (winsorizing) or trimming at a pre-chosen percentile trades a small, known bias for much lower variance, while quantile treatment effects answer a different question than the mean and need their own inference.",
+    definition: "Revenue, order value, session length and latency are right-skewed, so the mean is pulled by a small tail of very large values while the median barely moves. In experiments that tail also inflates variance, so a handful of big spenders can create or erase a significant mean difference. Capping (winsorizing) or trimming at a pre-chosen percentile can reduce variance but changes the target and can substantially bias the raw mean effect estimate, while quantile treatment effects answer a different question than the mean and need their own inference.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Statistics",
       voiceId: "kohavi-pearl",
@@ -2135,8 +2135,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "Quantile treatment effects need bootstrap or other quantile-specific inference, not a t-test on means"
     ],
     implementationNotes: [
-      "Compute the cap on pooled data, for example `APPROX_QUANTILES(revenue, 1000)[OFFSET(999)]` in BigQuery for the 99.9th percentile.",
-      "Winsorize with `LEAST(revenue, cap)` rather than deleting rows, so every user stays in the denominator.",
+      "Compute the cap on pooled data, for example `APPROX_QUANTILES(COALESCE(revenue, 0), 1000)[OFFSET(999)]` in BigQuery for the 99.9th percentile.",
+      "Winsorize with `LEAST(COALESCE(revenue, 0), cap)` rather than deleting rows, so every user stays in the denominator.",
       "Pre-register which estimator (raw mean, capped mean or median) is the decision metric.",
       "Compare capped and uncapped estimates and report both, so a tail-driven effect is visible rather than hidden."
     ],
@@ -2157,10 +2157,10 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     companionTerms: ["twymans-law", "cuped-variance-reduction", "statistical-power-mde"],
     relatedTerms: ["ratio-metrics-delta-method", "box-cox-variance-stabilization", "selection-bias-truncation", "overall-evaluation-criterion"],
     promptRule: "Report the median and a pre-registered capped mean beside the raw mean for skewed metrics, with the cap fixed before the readout.",
-    promptAvoid: "raw means on heavy-tailed metrics and caps chosen after seeing results.",
+    promptAvoid: "raw means reported alone on heavy-tailed metrics and caps chosen after seeing results.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "Inflate the top-spend tail to 1.0 and the mean shifts 11.1% (21.1% at 2.0), yet the $0 and $1–10 bars that hold the median barely move. Push right skew to 2 and the bulk moves too: a real shift, not a few big spenders.",
+      caption: "Inflate the top-spend tail to 1.0 and the mean shifts 72.0% (136.3% at 2.0), yet the $0 and $1–10 bars that hold the median barely move. Push right skew to 2 and the bulk moves too: a real shift, not a few big spenders.",
       metricLabel: "Revenue per user",
       baselineBins: [40, 22, 14, 10, 7, 4, 2, 1],
       binLabels: ["$0", "$1–10", "$10–25", "$25–50", "$50–100", "$100–250", "$250–500", "$500+"],
@@ -2231,7 +2231,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     aka: ["triggered analysis", "trigger condition", "effect dilution", "diluted lift", "over-tracking"],
     domain: "statistics-experimentation-causal",
     short: "Analyze only users who reached the changed surface, then dilute the lift back to everyone.",
-    definition: "Most experiments randomize every visitor, but a change to checkout or a settings page can only affect the minority who reach it, so including everyone else adds pure noise and dilutes the measured lift toward zero. Triggered analysis restricts both arms to users who would have seen the difference, using counterfactual logging in control so the trigger condition is identical in each arm. The triggered effect is then diluted back to the whole population by the triggered share of the overall metric, so the site-wide impact is not overstated.",
+    definition: "Most experiments randomize every visitor, but a change to checkout or a settings page can only affect the minority who reach it, so including everyone else can add noise and dilute the measured lift toward zero. Triggered analysis restricts both arms to users who would have seen the difference, using counterfactual logging in control so the trigger condition is identical in each arm. For additive per-user outcomes with no effect outside the trigger, scale absolute changes by the triggered user share and relative lifts by the triggered share of baseline outcomes.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Experiment Design",
       voiceId: "kohavi-pearl",
@@ -2239,7 +2239,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "If 10% of randomized users trigger (p = 0.10), an all-user readout needs roughly 10× (1/p) the runtime when non-triggered users carry comparable background variance — and closer to 1× when non-triggered users are identically zero with low baseline mean",
-      "Site-wide effect ≈ triggered effect × the triggered users' share of the overall metric",
+      "Site-wide relative lift ≈ triggered relative lift × the triggered share of baseline outcome totals",
       "Run a separate SRM check on the triggered population; trigger bugs often show up only there"
     ],
     implementationNotes: [
@@ -2268,11 +2268,11 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     promptAvoid: "all-visitor readouts for small-surface changes and triggers defined on post-exposure behavior.",
     demoConfig: {
       archetype: "ab-stat-calculator",
-      caption: "Default is the diluted readout: a +10% checkout lift is +1% across all 20,000 daily users and needs about 150 days. Set the lift to 10% and traffic to 2,000 (the 10% who trigger) and it reads in about 16 days.",
+      caption: "With 5% baseline conversion in both groups, the 10% who trigger account for 10% of conversions. A +10% lift there gives +1% overall, about 150 days at 20,000 users per arm daily. Set lift to 10% and traffic to 2,000 for about 16 days.",
       calculatorId: "sample-size-power",
       sliders: [
         { id: "mde", label: "Relative lift in the analyzed population", min: 0.5, max: 15, step: 0.5, defaultValue: 1, unit: "%" },
-        { id: "dailyTraffic", label: "Users entering the analysis each day", min: 1000, max: 40000, step: 1000, defaultValue: 20000 },
+        { id: "dailyTraffic", label: "Users entering each arm per day", min: 1000, max: 40000, step: 1000, defaultValue: 20000 },
         { id: "baselineRate", label: "Baseline conversion", min: 1, max: 10, step: 0.5, defaultValue: 5, unit: "%" }
       ],
       verdictLabels: { pass: "Readable within the 28-day budget", fail: "Diluted: runtime blows the 28-day budget" }
@@ -2297,7 +2297,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Join outcomes to the assignment table, not to the exposure or email-open table.",
-      "Keep every assigned user in the denominator and treat missing outcomes as zero activity, not as exclusions.",
+      "Keep every user in their assigned arm. Count confirmed inactivity as zero. Prespecify how to analyze unobserved outcomes.",
       "Run an SRM check on the analyzed population to catch filters that dropped users unevenly.",
       "If the complier effect matters, estimate it with assignment as the instrument (Wald or 2SLS) and label it LATE."
     ],
@@ -2490,22 +2490,22 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     term: "Stratified Randomization & Blocking",
     aka: ["stratified randomization", "blocking", "block randomization", "pre-stratification", "matched-pair randomization"],
     domain: "statistics-experimentation-causal",
-    short: "Randomize within strata such as whale accounts so arms start balanced and variance drops.",
-    definition: "Simple randomization balances covariates only on average, so with a few hundred B2B accounts or a handful of whales one arm can start with far more revenue than the other purely by chance. Stratified randomization sorts units into blocks on pre-period variables such as tier, region or prior spend and randomizes within each block, which guarantees balance on those variables. The analysis should include the strata as covariates or use a stratified estimator, removing the between-stratum variance and narrowing the confidence interval.",
+    short: "Randomize within strata such as whale accounts to balance counts and reduce variance when strata predict outcomes.",
+    definition: "Simple randomization balances covariates only on average, so with a few hundred B2B accounts or a handful of whales one arm can start with far more revenue than the other purely by chance. Stratified randomization sorts units into blocks on pre-period variables such as tier, region or prior spend and randomizes within each block, which helps balance stratum counts but can leave prior spend uneven within tiers. Weight within-stratum differences by stratum size and account for the strata in the standard error.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Experiment Design",
       voiceId: "kohavi-pearl",
       traditionNote: "A classic design-of-experiments principle, blocking on known sources of variation and randomizing the rest, applied to online and B2B tests where a few large units dominate the metric."
     },
     typicalValues: [
-      "Stratify on 2–4 strong pre-period predictors; more strata than units per stratum defeats the purpose",
-      "Give the largest accounts their own stratum, or pair-match them, so each arm gets exactly half",
+      "Stratify on 2–4 strong pre-period predictors; leave room for both arms in each stratum",
+      "Give the largest accounts their own stratum, or pair-match them, so each arm gets about half",
       "Variance reduction is roughly the share of outcome variance the strata explain"
     ],
     implementationNotes: [
       "Build strata from pre-period data only, for example `NTILE(4) OVER (ORDER BY prior_90d_revenue)` crossed with region, before launch.",
-      "Randomize within each stratum with a seeded shuffle so arms are exactly balanced per block.",
-      "Analyze with stratum fixed effects or a post-stratified estimator; a plain difference in means discards the gain.",
+      "Randomize within each stratum with a seeded shuffle to split each block as evenly as possible.",
+      "With equal treatment fractions across strata, the plain difference in means equals the stratified estimate. Use stratified standard errors.",
       "Check balance on pre-period metrics after assignment and report it with the results."
     ],
     antiPatterns: [
@@ -2527,7 +2527,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     promptAvoid: "coin-flip assignment of a few heavy-tailed units and strata built from post-launch data.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "Treatment's pre-period ARR mix against control's. An unlucky coin flip that drops extra whale accounts into treatment shifts its baseline before launch; stratifying on ARR tier pins this slider at 0.",
+      caption: "Treatment's pre-period ARR mix against control's. An unlucky coin flip that drops extra whale accounts into treatment shifts its baseline before launch; balancing counts within ARR tiers limits this shift.",
       metricLabel: "Pre-period ARR per account",
       baselineBins: [40, 25, 15, 10, 7, 3],
       binLabels: ["<$10k", "$10–50k", "$50–100k", "$100–250k", "$250k–1M", "$1M+"],
@@ -2863,7 +2863,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     aka: ["permutation test", "randomization test", "randomization inference", "Fisher randomization test", "exact p-value"],
     domain: "statistics-experimentation-causal",
     short: "Get valid p-values with few units by reshuffling labels over the possible assignments.",
-    definition: "A randomization test computes the p-value by re-running the treatment assignment many times, or exhaustively, under the null of no effect for any unit, and asking how often a reshuffled difference is as extreme as the observed one. Because the reference distribution comes from the actual assignment mechanism rather than from asymptotic normality, the p-value is exact even with 12 geo markets or 20 stores. It also respects the design: stratified, paired or clustered assignments are permuted within their strata, pairs or clusters.",
+    definition: "A randomization test computes the p-value by re-running the treatment assignment many times, or exhaustively, under the null of no effect for any unit, and asking how often a reshuffled difference is as extreme as the observed one. Because the reference distribution comes from the actual assignment mechanism rather than from asymptotic normality, full enumeration gives an exact p-value even with 12 geo markets or 20 stores. It also respects the design: permute within strata or pairs, or move whole clusters when clusters were randomized.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Inference & Uncertainty",
       voiceId: "kohavi-pearl",
@@ -2877,7 +2877,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Compute the observed statistic, then recompute it for every assignment (or 10,000 random ones) that the original design could have produced.",
       "Permute within strata or pairs when assignment was stratified, and permute whole clusters when it was clustered.",
-      "Use p = (reshuffled statistics at least as extreme + 1) ÷ (reshuffles + 1).",
+      "For all equally likely assignments including the observed one, use p = count at least as extreme ÷ total. For random reshuffles, add 1 to both counts.",
       "Invert the test over a grid of constant effects to get a confidence interval."
     ],
     antiPatterns: [
@@ -2899,12 +2899,12 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     promptAvoid: "asymptotic z-tests on a handful of markets or stores.",
     demoConfig: {
       archetype: "distribution-drift-lab",
-      caption: "Grey is the z-approximation; colored is the exact null over all 924 ways to treat 6 of 12 markets, which is wider (a t with 10 df puts the 5% cutoff at 2.23, not 1.96). Spread 1.15 already fails the KS check.",
+      caption: "Grey is the z-approximation; colored is that curve widened by the slider to illustrate a small-sample null. For 6 of 12 markets, compute the exact null from all 924 assignments. Spread 1.15 already fails the KS check.",
       metricLabel: "Null distribution of treated − control (SE units)",
       baselineBins: [0.2, 6, 61, 242, 383, 242, 61, 6, 0.2],
       binLabels: ["≤ −3.5", "−3.5 to −2.5", "−2.5 to −1.5", "−1.5 to −0.5", "−0.5 to 0.5", "0.5 to 1.5", "1.5 to 2.5", "2.5 to 3.5", "≥ 3.5"],
       sliders: [
-        { id: "spread", label: "Exact-null spread relative to the z-approximation", min: 1, max: 1.6, step: 0.05, defaultValue: 1.15 }
+        { id: "spread", label: "Illustrative null spread relative to the z-approximation", min: 1, max: 1.6, step: 0.05, defaultValue: 1.15 }
       ],
       toggles: [{ id: "showReference", label: "Show the z-approximation", defaultChecked: true }],
       statLabel: "KS",
@@ -2916,8 +2916,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     term: "Statistical vs. Practical Significance",
     aka: ["practical significance", "effect size", "minimum worthwhile effect", "significant but negligible", "clinical significance"],
     domain: "statistics-experimentation-causal",
-    short: "A tiny p-value says the effect is probably not zero, not that it is big enough to matter.",
-    definition: "A p-value measures how surprising the data would be if there were no effect, and with tens of millions of users even a commercially negligible +0.02 pp lift clears any significance threshold. Practical significance asks whether the estimated effect, and especially its plausible range, clears a threshold that justifies the cost of shipping and maintaining the change. Decisions should compare the confidence interval to a pre-declared minimum worthwhile effect, so a significant but negligible result is not shipped and a non-significant but promising one is not declared dead.",
+    short: "A tiny p-value says the data are hard to reconcile with no effect, not that the effect is big enough to matter.",
+    definition: "A p-value measures how surprising the data would be if there were no effect, and with tens of millions of users even a commercially negligible +0.02 pp lift can reach statistical significance. Practical significance asks whether the estimated effect, and especially its plausible range, clears a threshold that justifies the cost of shipping and maintaining the change. Decisions should compare the confidence interval to a pre-declared minimum worthwhile effect, so a significant but negligible result is not shipped and a non-significant but promising one is not declared dead.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Inference & Uncertainty",
       voiceId: "kohavi-pearl",
@@ -3083,8 +3083,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     term: "CUPAC (ML-Predicted Pre-Experiment Covariate)",
     aka: ["CUPAC", "ML-based variance reduction", "control using predictions as covariates", "prediction-adjusted CUPED", "machine-learning covariate adjustment"],
     domain: "statistics-experimentation-causal",
-    short: "CUPED with an ML prediction as the covariate: more variance explained, same unbiased estimator.",
-    definition: "CUPAC replaces CUPED's single pre-period covariate with the prediction of a machine-learning model trained on many pre-experiment features, such as past visits, tenure, device and prior spend. Because variance reduction scales with the squared correlation between covariate and outcome, a prediction correlating 0.8 with the outcome removes 64% of the variance, against 36% for a raw pre-period metric correlating 0.6. The estimator stays unbiased as long as every feature is measured before assignment and the model is trained on data that excludes the experiment period.",
+    short: "CUPED with an ML prediction as the covariate. A stronger correlation with the outcome cuts more variance.",
+    definition: "CUPAC replaces CUPED's single pre-period covariate with the prediction of a machine-learning model trained on many pre-experiment features, such as past visits, tenure, device and prior spend. Because variance reduction scales with the squared correlation between covariate and outcome, a prediction correlating 0.8 with the outcome removes 64% of the variance, against 36% for a raw pre-period metric correlating 0.6. With the model and features fixed before assignment, a fixed θ gives an unbiased estimate. Estimating θ from the experiment can introduce small-sample bias.",
     voiceLineage: {
       primaryVoice: "Ron Kohavi · Inference & Uncertainty",
       voiceId: "kohavi-pearl",
@@ -3093,7 +3093,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Variance kept = 1 − ρ², so moving from ρ = 0.6 to ρ = 0.8 cuts the variance kept from 64% to 36%",
       "Train on a pre-period window that ends before the experiment starts",
-      "Features must be pre-assignment only; any post-exposure feature biases the effect estimate"
+      "Features must be pre-assignment only; features affected by treatment can bias the effect estimate"
     ],
     implementationNotes: [
       "Train a model, for example gradient-boosted trees, to predict the outcome metric from pre-period features on historical users.",
@@ -3104,7 +3104,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     antiPatterns: [
       "Including features logged after assignment, such as sessions during the test, in the prediction model.",
       "Training the model on the experiment period itself.",
-      "Fitting θ separately per arm, which reintroduces bias."
+      "Centering predictions at each arm's own mean, which cancels the adjustment."
     ],
     triggerPhrases: [
       "cupac",
@@ -3403,8 +3403,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     term: "Heterogeneous Treatment Effect (CATE / Uplift)",
     aka: ["heterogeneous effects", "causal targeting", "conditional average treatment effect", "segment-level effects", "treatment effect heterogeneity"],
     domain: "statistics-experimentation-causal",
-    short: "The average effect hides who is helped and who is harmed; target persuadables, not sure things.",
-    definition: "The average treatment effect blends users who respond strongly, users who would convert anyway, users who never will, and users the treatment actively pushes away. The conditional average treatment effect (CATE) estimates the effect as a function of user features, and uplift models rank users by predicted incremental response rather than by predicted outcome. Targeting on CATE treats only the persuadables, which raises total incremental impact and avoids the sleeping dogs, but segment-level effects need honest validation because searching many segments manufactures false heterogeneity.",
+    short: "The average effect can hide gains and losses across groups. Target by predicted uplift.",
+    definition: "The average treatment effect blends users who respond strongly, users who would convert anyway, users who never will, and users the treatment actively pushes away. The conditional average treatment effect (CATE) is the average effect among users with the same features, and uplift models rank users by predicted incremental response rather than by predicted outcome. Targeting positive CATE can still reach users who would convert anyway or be harmed. Validate segment effects on held-out data because searching many segments can produce spurious differences.",
     voiceLineage: {
       primaryVoice: "Judea Pearl · Causal Inference",
       voiceId: "kohavi-pearl",
@@ -3422,7 +3422,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "Deploy targeting with a random control slice so the true incremental effect stays measurable."
     ],
     antiPatterns: [
-      "Targeting the users with the highest predicted conversion, who are mostly sure things.",
+      "Targeting users with the highest predicted conversion without checking their predicted uplift.",
       "Slicing an experiment into 40 segments and announcing the best one as a discovery.",
       "Shipping to everyone because the ATE is positive while one segment is harmed."
     ],
@@ -3440,7 +3440,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     promptAvoid: "targeting by predicted outcome or mining many segments for post-hoc heterogeneity.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "Incremental conversions from a retention offer across 100,000 users. The +1.2 pp average hides +12 pp persuadables and −6 pp sleeping dogs; uplift targeting earns more by treating 15% of users, while a response model earns nothing.",
+      caption: "Retention offer for 100,000 users. Labels and badges describe segment averages. Individual responses can differ. The +1.2 pp average hides segment effects of +12 pp and −6 pp. Targeting the top 15% by uplift beats full rollout.",
       modes: [
         {
           id: "full",
@@ -3455,11 +3455,11 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
               { label: "Sleeping dogs (10,000 · −6 pp)", value: "-600", badge: "harmed" }
             ]
           },
-          reconciliationNote: "ATE = +1.2 pp: 1,800 conversions gained minus 600 lost, and 85% of treated users add nothing or cost a conversion."
+          reconciliationNote: "ATE = +1.2 pp: 1,800 net conversions gained in one segment and 600 lost in another. Segments with zero or negative lift cover 85% of users."
         },
         {
           id: "uplift",
-          label: "Target persuadables (uplift model)",
+          label: "Target positive lift (uplift model)",
           root: {
             label: "Incremental conversions, 15,000 treated",
             value: "1,800",
@@ -3485,7 +3485,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
               { label: "Sleeping dogs", value: "0", badge: "not treated" }
             ]
           },
-          reconciliationNote: "A response model picks users who buy anyway: high observed conversion, zero incremental conversions."
+          reconciliationNote: "The response model picks a segment with high observed conversion and zero net incremental conversions."
         }
       ]
     }
@@ -3701,7 +3701,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     aka: ["e-value", "rosenbaum bounds", "sensitivity analysis", "unmeasured confounding", "breakdown point"],
     domain: "statistics-experimentation-causal",
     short: "Ask how strong a hidden confounder must be to erase the effect, and report that breakdown point.",
-    definition: "Every observational estimate assumes no unmeasured confounding, and sensitivity analysis replaces that untestable assumption with a quantified question: how strong would a hidden confounder have to be to explain the result away? The E-value gives the minimum risk-ratio association a confounder would need with both treatment and outcome, Rosenbaum bounds give the hidden-bias factor Γ at which a matched study loses significance, and DiD versions bound how large a parallel-trends violation the estimate survives. A finding whose breakdown point is smaller than the confounding plausibly left in the data should not drive a decision.",
+    definition: "Many observational analyses assume no unmeasured confounding. Sensitivity analysis asks a concrete question: how strong would a hidden confounder have to be to explain the result away? The E-value gives the minimum risk-ratio association a confounder would need with both treatment and outcome, Rosenbaum bounds give the hidden-bias factor Γ at which a matched study loses significance, and DiD versions bound how large a parallel-trends violation the estimate survives. A finding whose breakdown point is smaller than the confounding plausibly left in the data should not drive a decision.",
     voiceLineage: {
       primaryVoice: "Judea Pearl · Causal Inference",
       voiceId: "kohavi-pearl",
@@ -3713,7 +3713,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "Report the E-value for the confidence bound closest to 1, not only for the point estimate"
     ],
     implementationNotes: [
-      "Compute E-values for the point estimate and the interval bound nearest the null (R `EValue`; `sensemakr` for regressions).",
+      "Compute E-values for the point estimate and the interval bound nearest the null (R `EValue`); if the interval includes the null, its E-value is 1. For linear regressions, `sensemakr` computes robustness values.",
       "Benchmark against the strongest measured confounder by comparing its strength to the E-value.",
       "For matched designs, report the Rosenbaum Γ at which significance is lost.",
       "For DiD, report how large a per-period trend violation the conclusion tolerates (honest DiD)."

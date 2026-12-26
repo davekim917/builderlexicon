@@ -103,7 +103,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Collect field data with a RUM library (for example the web-vitals package) tagged by route, device class and connection.",
-      "For LCP, make the hero image or text discoverable in the initial HTML, preload it and mark it fetchpriority=high.",
+      "For LCP, put hero text in the initial HTML and optimize its CSS and fonts. Give the hero image fetchpriority=high and preload it if discovered late.",
       "For INP, break up long tasks, yield to the main thread in input handlers and defer non-urgent work until after the next paint.",
       "For CLS, reserve space with width/height or aspect-ratio on media, ads and late-loading embeds."
     ],
@@ -127,7 +127,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "optimizing a lab Lighthouse score as if it were user experience.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "Same four pages, two lenses. Lighthouse on a desktop passes everything; p75 mobile field data fails three pages, each on a different vital.",
+      caption: "Same four pages, two lenses. All four pass the desktop lab checks. At mobile p75, Product misses LCP and CLS, while Search and Checkout miss INP.",
       rowLabels: ["Home", "Product page", "Search results", "Checkout"],
       colLabels: ["LCP", "INP", "CLS"],
       colorScale: "status",
@@ -142,7 +142,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
               { value: 0.02, display: "0.02", detail: "Stable during the load window." }
             ],
             [
-              { value: 1.4, display: "1.4 s", detail: "Hero image cached by the test machine's fast network." },
+              { value: 1.4, display: "1.4 s", detail: "Hero image downloads quickly on the test machine's fast network." },
               { value: 90, display: "TBT 90 ms", detail: "Proxy only; no clicks happen in the lab run." },
               { value: 0.03, display: "0.03", detail: "Reviews widget loads after the lab run stops measuring." }
             ],
@@ -157,7 +157,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
               { value: 0, display: "0.00", detail: "Stable." }
             ]
           ],
-          summaryReadout: { label: "Pages passing all vitals (lab)", value: "4 of 4" }
+          summaryReadout: { label: "Pages passing all lab checks", value: "4 of 4" }
         },
         {
           id: "field",
@@ -195,7 +195,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["optimistic update", "optimistic mutation", "useOptimistic", "latency compensation"],
     domain: "frontend-ui-engineering",
     short: "Show a mutation's expected result immediately, then confirm or roll back when the server responds.",
-    definition: "An optimistic update applies the expected result of a user action to the UI before the server confirms it, so likes, reorders and edits feel instant regardless of network latency. It requires a snapshot of the prior state, a rollback path that restores it and explains the failure, and reconciliation with the authoritative server response once it arrives. It suits actions that almost always succeed and are cheap to undo; payments, irreversible deletes and actions the server often rejects are poor fits.",
+    definition: "An optimistic update applies the expected result of a user action to the UI before the server confirms it, so likes, reorders and edits feel instant regardless of network latency. It needs a way to undo the failed change, explain the failure and reconcile with the server response. A snapshot or a separate optimistic layer can support rollback. It suits actions that almost always succeed and are cheap to undo; payments, irreversible deletes and actions the server often rejects are poor fits.",
     voiceLineage: {
       primaryVoice: "Emil Kowalski · Perceived Performance",
       voiceId: "kowalski-freiberg",
@@ -204,11 +204,11 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Visual feedback within about 100 ms of input; slower responses read as lag.",
       "Reserve for actions with a very high server success rate (roughly 99%+) that are cheap to reverse.",
-      "Send an idempotency key with the mutation so automatic retries cannot apply it twice."
+      "Reuse one idempotency key across retries of a mutation and have the server enforce it, so it applies only once."
     ],
     implementationNotes: [
-      "Snapshot the affected cache entries, apply the optimistic value, and keep the snapshot until the mutation settles.",
-      "On error, restore the snapshot and show an inline, recoverable message next to the control.",
+      "For isolated writes, snapshot the affected cache entries before updating them. For overlapping writes, keep pending changes separate.",
+      "On error, undo only the failed change and show an inline, recoverable message next to the control.",
       "On success, replace optimistic data with the server response or invalidate the query to refetch.",
       "Cancel in-flight refetches for the same key before the optimistic write so a stale response cannot overwrite it."
     ],
@@ -228,11 +228,11 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["client-cache-stale-while-revalidate", "ui-state-machines"],
     relatedTerms: ["core-web-vitals-lcp-inp-cls", "streaming-sse-perceived-latency", "optimistic-vs-pessimistic-locking"],
-    promptRule: "Apply optimistic updates with a state snapshot, rollback plus inline error on failure, and server reconciliation.",
+    promptRule: "Show the expected result immediately, then reconcile with the server. On failure, roll back only that change and show an inline error.",
     promptAvoid: "optimistic writes without rollback, or for irreversible actions.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "A Like button over a 600 ms network. Optimism buys a next-frame response, but only a snapshot and rollback keep the UI honest when the server rejects.",
+      caption: "A Like button over a 600 ms network. Optimism buys a next-frame response, and rollback restores the correct count when the server rejects.",
       nodes: [
         { id: "tap", label: "tap Like", layer: "Input" },
         { id: "cache", label: "optimistic cache write", layer: "Client" },
@@ -252,7 +252,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           id: "pessimistic",
           label: "Wait for the server",
           nodeStates: { tap: "healthy", cache: "skipped", api: "healthy", settle: "healthy", ui: "degraded" },
-          summaryMetric: { label: "Time to visible feedback", value: "600 ms (spinner)" },
+          summaryMetric: { label: "Time to visible feedback", value: "600 ms (count updates)" },
           explanation: "Nothing changes until the server responds, so every tap feels like 600 ms of lag."
         },
         {
@@ -267,7 +267,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "Optimistic, 409 with no rollback",
           nodeStates: { tap: "healthy", cache: "healthy", api: "failed", settle: "skipped", ui: "failed" },
           summaryMetric: { label: "UI vs server", value: "UI shows 43, server has 42" },
-          explanation: "The request failed but nothing restored the snapshot, so the UI is wrong until the next full reload."
+          explanation: "The request failed but nothing undid the optimistic change, so the UI is wrong until the next full reload."
         },
         {
           id: "rollback",
@@ -709,7 +709,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["code splitting", "tree shaking", "dynamic import", "dead code elimination", "bundle splitting"],
     domain: "frontend-ui-engineering",
     short: "Ship only the JavaScript a route needs: split by route or interaction and let the bundler drop unused exports.",
-    definition: "Code splitting breaks an application bundle into chunks loaded on demand, usually per route and per heavy interaction, via dynamic import() so the first visit downloads, parses and executes only what that screen needs. Tree shaking is the bundler's removal of exports that nothing imports, which works reliably only with static ES module imports from packages that declare themselves free of side effects. Together they cut JavaScript cost, which on mid-range phones is dominated by parse and execution time rather than download size.",
+    definition: "Code splitting breaks an application bundle into chunks loaded on demand, usually per route and per heavy interaction, via dynamic import() so the first visit downloads, parses and executes only what that screen needs. Tree shaking removes unused code that the bundler can safely drop. Static ES module imports help identify unused exports, and sideEffects metadata helps the bundler skip whole modules. Together they cut JavaScript cost, which on mid-range phones is dominated by parse and execution time rather than download size.",
     voiceLineage: {
       primaryVoice: "Addy Osmani · JavaScript Cost",
       voiceId: "addy-osmani",
@@ -717,12 +717,12 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "An initial-JS budget per route, often around 100–200 KB compressed for mobile-first pages, enforced in CI.",
-      "`sideEffects: false` (or a list of side-effectful files) in package.json so unused modules can be dropped.",
+      "In `package.json`, set `\"sideEffects\": false` only for side-effect-free packages. Otherwise list files with side effects, including CSS and initialization code.",
       "Split points at every route plus heavy widgets (editors, charts, maps) loaded on interaction or visibility."
     ],
     implementationNotes: [
       "Lazy-load route components and heavy, below-the-fold or interaction-only widgets with dynamic import().",
-      "Import named exports from ESM packages; avoid barrel files and namespace imports that defeat tree shaking.",
+      "Import named exports from ESM packages. Check whether barrel files or namespace imports keep unused code in the bundle.",
       "Run a bundle analyzer in CI and fail builds that exceed the route budget.",
       "Prefetch the next likely chunk on hover or idle so splitting does not add a waterfall on navigation."
     ],
@@ -730,7 +730,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "Importing an entire utility or icon library for one function or icon.",
       "Splitting into hundreds of tiny chunks that create request waterfalls.",
       "Lazy-loading above-the-fold content, delaying the main paint.",
-      "Depending on CommonJS-only builds so the bundler cannot shake anything."
+      "Depending on CommonJS-only builds that limit the bundler's ability to remove unused code."
     ],
     triggerPhrases: [
       "bundle is too big",
@@ -2119,15 +2119,15 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["AbortController", "stale request race", "out-of-order responses", "fetch cancellation", "request sequencing"],
     domain: "frontend-ui-engineering",
     short: "Cancel or discard superseded async requests so a slow earlier response never overwrites a newer user query.",
-    definition: "Network responses do not always arrive in the order requests were sent: when a user types into a search box or switches filter tabs quickly, an earlier slow request for an old query can resolve after a faster newer request and overwrite fresh UI with stale results. Passing an AbortController signal into fetch and aborting it in the effect cleanup (or tracking a monotonic request sequence counter) guarantees that superseded requests neither mutate state nor waste bandwidth and server work. Cancellation must treat AbortError as an expected control-flow outcome rather than flashing an error banner to the user.",
+    definition: "Network responses do not always arrive in the order requests were sent: when a user types into a search box or switches filter tabs quickly, an earlier slow request for an old query can resolve after a faster newer request and overwrite fresh UI with stale results. Aborting an in-flight fetch can save bandwidth, but the server may keep working. Check a request sequence counter or cleanup flag before updating state to discard stale results. Cancellation must treat AbortError as an expected control-flow outcome rather than flashing an error banner to the user.",
     voiceLineage: {
       primaryVoice: "Dan Abramov · Async UI State",
       voiceId: "abramov-comeau",
       traditionNote: "Draws directly from the effect-cleanup mental model where every async subscription or fetch paired with state must tear down or ignore stale completions when inputs change."
     },
     typicalValues: [
-      "Always pair AbortController.abort() with a cleanup guard so both network work and late state commits stop.",
-      "Check err.name === 'AbortError' (or signal.aborted) before setting error state.",
+      "Pair AbortController.abort() with a cleanup guard to cancel pending fetches and block stale state commits.",
+      "Check err.name === 'AbortError' before setting error state; a timeout raises TimeoutError and should still show.",
       "Combine with AbortSignal.timeout(ms) and AbortSignal.any() to bound both user cancellation and network hangs."
     ],
     implementationNotes: [
@@ -2152,11 +2152,11 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["debouncing-throttling-input-scheduling", "ui-state-machines"],
     relatedTerms: ["client-cache-stale-while-revalidate", "derived-state-vs-effect-sync", "url-as-source-of-truth-state"],
-    promptRule: "Pass an AbortController signal into every cancellable fetch, abort superseded requests on cleanup, and ignore AbortError in error UI.",
+    promptRule: "Pass an AbortController signal to fetch, abort superseded requests on cleanup, guard state updates and ignore AbortError in error UI.",
     promptAvoid: "unconditional setState after await fetch or relying solely on debounce to prevent out-of-order responses.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "User switches filter from All (slow, 700 ms) to Active (fast, 120 ms). Without AbortController, the slow All response lands last and corrupts the Active view.",
+      caption: "User switches filter from All (slow, 700 ms) to Active (fast, 120 ms). Without cancellation or a state guard, the slow All response lands last and corrupts the Active view.",
       nodes: [
         { id: "req1", label: "GET ?status=all", layer: "Request 1", defaultLatencyMs: 700 },
         { id: "req2", label: "GET ?status=active", layer: "Request 2", defaultLatencyMs: 120 },
@@ -2171,7 +2171,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       scenarios: [
         {
           id: "racy",
-          label: "No cancellation (last arrival wins)",
+          label: "No cancellation or guard (last arrival wins)",
           nodeStates: { req1: "degraded", req2: "healthy", guard: "skipped", state: "failed" },
           summaryMetric: { label: "Rendered rows under Active tab", value: "stale All rows (overwritten at 700 ms)" },
           explanation: "Active renders correctly at 120 ms, then the slow All response finishes at 700 ms and silently replaces the table."
@@ -2524,8 +2524,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "WebSocket & SSE Client Reconnection",
     aka: ["WebSocket reconnect", "SSE Last-Event-ID", "realtime client recovery", "heartbeat ping-pong", "thundering herd reconnect"],
     domain: "frontend-ui-engineering",
-    short: "Reconnect dropped streams with jittered backoff, heartbeats and cursor replay so no events vanish or storm servers.",
-    definition: "Long-lived browser connections over WebSockets or Server-Sent Events drop routinely on laptop sleep, mobile handoffs, proxy idle timeouts and deploys, and silent half-open TCP sockets often never fire an immediate close event. A resilient client pairs application-level heartbeats with capped exponential backoff plus full jitter—so thousands of clients dropped by one server restart do not hammer the backend simultaneously—and replays missed events via SSE Last-Event-ID or a WebSocket sequence cursor. When the gap is too old to replay or the page resumes from background sleep, the client must fall back to a full snapshot resync instead of silently leaving UI state drifted.",
+    short: "Reconnect dropped streams with jittered backoff, heartbeats and cursor replay, plus a snapshot when the gap is too old.",
+    definition: "Long-lived browser connections over WebSockets or Server-Sent Events drop routinely on laptop sleep, mobile handoffs, proxy idle timeouts and deploys, and silent half-open TCP sockets often never fire an immediate close event. A resilient client pairs application-level heartbeats with capped exponential backoff plus full jitter—so thousands of clients dropped by one server restart do not hammer the backend simultaneously—and requests server replay via SSE Last-Event-ID or a WebSocket sequence cursor. When the gap is too old to replay or the page resumes from background sleep, the client must fall back to a full snapshot resync instead of silently leaving UI state drifted.",
     voiceLineage: {
       primaryVoice: "Google SRE · Client Resilience",
       voiceId: "hightower-google-sre",
@@ -2537,7 +2537,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "Pause or cleanly close sockets on pagehide/offline and trigger an immediate jittered reconnect on online/pageshow."
     ],
     implementationNotes: [
-      "Prefer Server-Sent Events (SSE) for unidirectional server-to-client streams because HTTP/2 multiplexing and Last-Event-ID replay come built in.",
+      "Prefer SSE for one-way streams, served over HTTP/2. Set `id:` on each event so EventSource sends Last-Event-ID on reconnect; a newly created EventSource needs the cursor in its URL. The server must retain and replay missed events.",
       "Track the last processed event sequence number and pass it on reconnect; if the server reports a cursor gap, refetch the full state snapshot.",
       "Detect zombie connections with application heartbeats because navigator.onLine and TCP close events miss silent carrier drops.",
       "Surface subtle connection states (live, reconnecting, offline) so users know whether displayed data is real time."
@@ -2562,7 +2562,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "fixed-interval reconnect loops, trusting navigator.onLine alone, and reconnecting without catching up missed state.",
     demoConfig: {
       archetype: "dag-pipeline-flow",
-      caption: "A live order board after a 15-second deploy restart. Fixed retries storm the server and drop missed events; jittered backoff with Last-Event-ID replay recovers seamlessly.",
+      caption: "A live order board after a 15-second deploy restart. Fixed retries storm the server and drop missed events; jittered backoff with server replay from Last-Event-ID recovers seamlessly.",
       nodes: [
         { id: "drop", label: "socket drop / zombie", layer: "Network" },
         { id: "detect", label: "heartbeat timeout", layer: "Client", defaultLatencyMs: 5000 },
@@ -2589,13 +2589,13 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "Heartbeat + jittered backoff + cursor replay",
           nodeStates: { drop: "degraded", detect: "healthy", backoff: "healthy", replay: "replaying", ui: "healthy" },
           summaryMetric: { label: "Recovery result", value: "spread over 1–8 s · 0 missed events" },
-          explanation: "Heartbeat detects the dead link, jitter spreads reconnect load, and Last-Event-ID replays all 14 missed updates in order."
+          explanation: "Heartbeat detects the dead link, jitter spreads reconnect load, and the server uses Last-Event-ID to replay all 14 missed updates in order."
         },
         {
           id: "gap-fallback",
           label: "Long offline gap (> replay buffer)",
           nodeStates: { drop: "degraded", detect: "healthy", backoff: "healthy", replay: "degraded", ui: "healthy" },
-          summaryMetric: { label: "Recovery result", value: "410 cursor expired → full snapshot resync" },
+          summaryMetric: { label: "Recovery result", value: "Cursor-expired event → full snapshot resync" },
           explanation: "The server signals the cursor fell off the replay window, so the client cleanly replaces state from a fresh GET snapshot."
         }
       ]
@@ -2810,13 +2810,13 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Native `<dialog>.showModal()` renders in the top layer and marks the rest of the document inert automatically.",
-      "Move initial focus inside the dialog on open (first interactive control or the dialog container with tabindex=-1) and restore it to the trigger on close.",
+      "Move initial focus inside the dialog on open (first interactive control or, for long content, a heading with `tabindex=\"-1\"`) and restore it to the trigger on close.",
       "Always pair `inert` (not just `aria-hidden=\"true\"`) on background roots when building custom modals so Tab cannot reach hidden links."
     ],
     implementationNotes: [
       "Prefer `<dialog>` with `showModal()` (or a battle-tested primitive like Radix/React Aria) over hand-rolled div overlays.",
       "Ensure the dialog carries an accessible name via `aria-labelledby` pointing to its heading, plus `aria-describedby` for brief warning copy.",
-      "Test destructive confirmation dialogs carefully: focus the safe cancel button or dialog container rather than pre-focusing Delete.",
+      "Test destructive confirmation dialogs carefully: focus the safe cancel button or a heading with `tabindex=\"-1\"` rather than pre-focusing Delete.",
       "If the trigger element disappears after the modal action (such as deleting a row), explicitly move focus to the next row or parent container."
     ],
     antiPatterns: [
@@ -2835,11 +2835,11 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["aria-landmarks-keyboard-roving", "reduced-motion-accessible-focus"],
     relatedTerms: ["stacking-context-css-containment", "screen-reader-accessible-names", "aria-live-polite-vs-assertive"],
-    promptRule: "Use `<dialog>.showModal()` or `inert` on background roots to trap keyboard and assistive focus inside modals, and restore focus to the trigger on close.",
+    promptRule: "Use `<dialog>.showModal()`, or `inert` background roots plus explicit focus trapping, to keep keyboard and assistive focus inside modals, and restore focus to the trigger on close.",
     promptAvoid: "div overlays without focus containment, aria-hidden without inert, or dropping focus to body on close.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "Modal dialog accessibility contract. Omitting inert or focus restoration breaks keyboard containment; opening with showModal() and labelling the heading passes every check.",
+      caption: "Modal dialog accessibility contract. Omitting inert breaks keyboard containment, and skipping focus restoration loses the user's place; opening with showModal() and naming the dialog from its heading passes every check.",
       baselineSchema: [
         { field: "background isolation", type: "showModal() or inert", required: true, constraint: "background controls unreachable via Tab or screen reader" },
         { field: "accessible name", type: "aria-labelledby", required: true, constraint: "points to visible dialog heading" },
@@ -2869,7 +2869,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           diffSummary: "+ autoFocus on <button>Delete workspace</button>",
           severity: "warning",
           failingChecks: ["safe initial focus in destructive dialogs"],
-          downstreamImpact: "An accidental Enter keypress immediately triggers permanent deletion; focus Cancel or the dialog container instead."
+          downstreamImpact: "An accidental Enter keypress immediately triggers permanent deletion; focus Cancel or a dialog heading with tabindex=\"-1\" instead."
         },
         {
           id: "native-showmodal",
@@ -3397,18 +3397,18 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       traditionNote: "Embraces intrinsic component-level CSS layout where each widget responds to its immediate box and participates in parent grid tracks instead of hardcoding viewport assumptions."
     },
     typicalValues: [
-      "Use `container-type: inline-size` (not `size`), because `size` collapses block height to 0 unless explicitly set.",
+      "Use `container-type: inline-size` (not `size`), because `size` ignores content when sizing both axes and can collapse an auto-height wrapper.",
       "Name containers (`container-name: card-slot`) so nested components query the intended ancestor rather than the nearest wrapper.",
       "Use `grid-template-rows: subgrid; grid-row: span 3;` on cards to align titles, body copy and CTA footers across every column."
     ],
     implementationNotes: [
       "Put `container-type: inline-size` on the layout wrapper outside the component, because an element cannot query its own container size.",
-      "Use container query units (`cqi`, `cqb`) inside clamped fluid spacing or type within reusable widgets.",
+      "Use `cqi` units inside clamped fluid spacing or type within reusable widgets; `cqb` does not resolve against an `inline-size` wrapper.",
       "Apply `subgrid` on repeated card grids when variable-length headlines otherwise push action buttons out of horizontal alignment.",
-      "Remember that `container-type: inline-size` creates a layout containment boundary and stacking context, so keep overlays portaled or in the top layer."
+      "`container-type: inline-size` adds style and inline-size containment and an independent formatting context. Do not rely on it to create a stacking context."
     ],
     antiPatterns: [
-      "Setting `container-type: size` on a normal flow wrapper, collapsing its height to zero and hiding its children.",
+      "Setting `container-type: size` on a normal flow wrapper, letting its height collapse to zero while its children overflow.",
       "Duplicating `CardDesktop`, `CardSidebar` and `CardCompact` variants controlled by brittle viewport breakpoints or ResizeObserver hooks.",
       "Forcing `height: 360px` or `min-height` magic numbers on card titles to fake cross-card alignment instead of using `subgrid`.",
       "Querying `@container` on the exact same element that declares `container-type`, which never matches itself."
@@ -3431,7 +3431,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       axes: ["Portable across layout slots", "Zero JS / first-paint stability", "Cross-card row alignment", "Numeric JS / canvas control", "Authoring simplicity"],
       options: [
         { id: "viewport-mq", label: "Viewport @media queries", scores: [25, 100, 35, 10, 95], bestFor: "Top-level page shell layout (header, sidebar rail, main columns).", avoidWhen: "A reusable widget appears in both wide and narrow slots on the same viewport." },
-        { id: "resize-obs", label: "JS ResizeObserver + class toggle", scores: [85, 25, 30, 98, 40], bestFor: "Canvas or WebGL widgets that genuinely need numeric pixel dimensions in JS.", avoidWhen: "Standard HTML/CSS cards where JS measurement runs after paint and flashes." },
+        { id: "resize-obs", label: "JS ResizeObserver + class toggle", scores: [85, 25, 30, 98, 40], bestFor: "Canvas or WebGL widgets that genuinely need numeric pixel dimensions in JS.", avoidWhen: "Standard HTML/CSS cards whose layout can adapt without JS measurement." },
         { id: "container-subgrid", label: "@container + CSS subgrid", scores: [98, 100, 95, 15, 80], bestFor: "Design-system cards, widgets and multi-column grids with variable content lengths.", avoidWhen: "Legacy environments that cannot rely on modern baseline browsers." },
         { id: "prop-variants", label: "Manual compact/wide props", scores: [60, 100, 40, 30, 75], bestFor: "Explicit semantic variants that differ in content, not just available width.", avoidWhen: "Every parent layout has to guess and pass breakpoint flags manually." }
       ],
@@ -3448,7 +3448,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     aka: ["CSS cascade layers", "@layer", "CSS specificity wars", "selector specificity", "unlayered overrides"],
     domain: "frontend-ui-engineering",
     short: "Order resets, vendor CSS, components and utilities with @layer so architecture—not specificity—decides overrides.",
-    definition: "CSS Cascade Layers (`@layer`) introduce an explicit architectural priority tier that takes precedence over selector specificity: any rule in a higher-priority layer beats a higher-specificity selector in a lower layer without needing `!important`. Declaring the layer order once at the top of the stylesheet (`@layer reset, base, components, utilities;`) lets third-party vendor styles or resets sit safely below app components while single-class utilities reliably override multi-class component selectors. Two subtleties trip teams up: unlayered styles always outrank every layered style, and `!important` reverses layer order so lower layers win when marked important.",
+    definition: "CSS Cascade Layers (`@layer`) introduce an explicit architectural priority tier that takes precedence over selector specificity: among normal author rules, a higher-priority layer beats a higher-specificity selector in a lower layer without needing `!important`. Declaring the layer order once at the top of the stylesheet (`@layer reset, base, components, utilities;`) lets third-party vendor styles or resets sit safely below app components while single-class utilities reliably override multi-class component selectors. Two subtleties trip teams up: normal unlayered styles outrank normal layered styles, and `!important` reverses the whole order, so important styles in earlier layers beat those in later layers, and both beat important unlayered styles.",
     voiceLineage: {
       primaryVoice: "Josh Comeau · CSS Cascade",
       voiceId: "abramov-comeau",
@@ -3456,14 +3456,14 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Declare layer order in one first line: `@layer reset, tokens, vendor, base, components, utilities;`.",
-      "Unlayered author CSS beats every `@layer` rule regardless of specificity; keep app styles inside layers once adopted.",
+      "Normal unlayered author CSS beats normal layered author CSS regardless of specificity; keep app styles inside layers once adopted.",
       "Keep selector specificity flat (0,1,0 single class or `:where()` at 0,0,0) inside each layer."
     ],
     implementationNotes: [
       "Declare the canonical `@layer` order statement before any `@import` or rule so bundle chunk order never changes cascade precedence.",
       "Wrap third-party component library CSS inside `@import url(...) layer(vendor);` so local component rules override it cleanly without `!important`.",
       "Use `:where(...)` for low-specificity defaults inside base and component layers so sibling overrides stay simple.",
-      "Audit any unlayered global CSS files when migrating to `@layer`, because stray unlayered rules silently beat utilities."
+      "Audit any unlayered global CSS files when migrating to `@layer`, because normal unlayered rules silently beat normal layered utilities."
     ],
     antiPatterns: [
       "Chaining `.app .sidebar ul li a.active` or slapping `!important` to beat a third-party stylesheet.",
@@ -3511,7 +3511,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
             value: "padding: 8px 16px (utility ignored!)",
             children: [
               { label: "Layer 3: utilities", value: "@layer utilities { .p-0 { padding: 0 } }", badge: "loses to unlayered" },
-              { label: "Unlayered legacy.css", value: ".card-cta { padding: 8px 16px }", badge: "unlayered always beats @layer" }
+              { label: "Unlayered legacy.css", value: ".card-cta { padding: 8px 16px }", badge: "normal unlayered beats normal layered" }
             ]
           },
           reconciliationNote: "Because unlayered normal declarations sit above every named `@layer`, one unlayered stylesheet silently breaks utility overrides across the app."
@@ -3695,8 +3695,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     term: "Fluid Typography & Accessible Zoom Scaling",
     aka: ["fluid typography", "clamp() font-size", "WCAG 1.4.4 resize text", "rem + vw formula", "accessible type scale"],
     domain: "frontend-ui-engineering",
-    short: "Scale typography smoothly with clamp() while anchoring the preferred term in rem so browser 200% zoom always works.",
-    definition: "Fluid typography uses `clamp(min, preferred, max)` to interpolate heading and body sizes smoothly between mobile and desktop viewports instead of jumping abruptly at media-query breakpoints. A critical accessibility failure happens when engineers write `font-size: clamp(1rem, 4vw, 3rem)` with a pure viewport-unit (`vw`) preferred value: viewport units do not respond to browser text zoom, which can lock text at an unreadable size and violate WCAG 1.4.4 (200% resize). Mixing a `rem` base into the preferred expression (such as `clamp(1.5rem, 1rem + 2vw, 2.75rem)`) and keeping the max-to-min ratio sensible guarantees smooth scaling AND full 200% zoom compliance.",
+    short: "Scale type smoothly with clamp() and test that users can double text size without losing content or functionality.",
+    definition: "Fluid typography uses `clamp(min, preferred, max)` to interpolate heading and body sizes smoothly between mobile and desktop viewports instead of jumping abruptly at media-query breakpoints. With `font-size: clamp(1rem, 4vw, 3rem)`, the narrowing CSS viewport can cancel out page zoom while `4vw` controls the size. Mixing in `rem`, as in `clamp(1.5rem, 1rem + 2vw, 2.75rem)`, helps text grow, but `vw` can still offset part of the zoom. For WCAG 1.4.4, verify that text can double without loss of content or functionality.",
     voiceLineage: {
       primaryVoice: "Josh Comeau · CSS Typography",
       voiceId: "abramov-comeau",
@@ -3704,17 +3704,17 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Always include a `rem` component in the middle argument: `clamp(1.25rem, 1rem + 1.5vw, 2.25rem)`.",
-      "Keep `max <= 2.5 * min` so text still doubles cleanly when users zoom to 200%.",
+      "Check actual text enlargement. Even `max <= 2.5 * min` can fall short at 200% zoom.",
       "Constrain body line length to `55ch–70ch` with unitless line-height (`1.5–1.6` for body, `1.1–1.25` for display)."
     ],
     implementationNotes: [
       "Never set `html { font-size: 10px }` in px; keep root font-size relative (`100%`) so users who raise OS/browser default font sizes get scaled text everywhere.",
-      "Test every fluid heading at 100%, 200% and 400% browser zoom on a 1280 px viewport to verify text scales without clipping or overlapping.",
-      "Use unitless `line-height` values rather than fixed px heights so zoomed text never collides vertically.",
+      "Test every fluid heading at 100%, 200% and 400% browser zoom on a 1280 px viewport to check actual enlargement, clipping, overlap and usability.",
+      "Use unitless `line-height` values rather than fixed px heights so line spacing scales with the font.",
       "Prefer `ch` or `rem` for max-width on reading columns so line length scales proportionally with font size."
     ],
     antiPatterns: [
-      "Writing `font-size: clamp(1rem, 5vw, 3rem)` with a pure `vw` middle term, breaking browser zoom.",
+      "Writing `font-size: clamp(1rem, 5vw, 3rem)` with a pure `vw` middle term that can cancel out page zoom.",
       "Setting `font-size: 62.5%` or `10px` on `html` and forgetting how third-party widgets or fixed px fallbacks interact with user font preferences.",
       "Fixing `line-height: 24px` or `height: 44px; overflow: hidden` on cards, clipping text when zoomed to 200%.",
       "Scaling body copy below `1rem` (16 px) on mobile or letting display headings grow so wide they wrap one word per line."
@@ -3729,14 +3729,14 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["intrinsic-sizing-min-max-clamp", "font-loading-display-swap-fallback"],
     relatedTerms: ["css-container-queries-subgrid", "high-contrast-forced-colors-mode", "design-tokens-semantic-theming"],
-    promptRule: "Write fluid `clamp()` font sizes with a `rem` + `vw` preferred value, unitless line-heights, and relative root sizing so 200% zoom always scales cleanly.",
+    promptRule: "Use `rem` + `vw` in `clamp()`, unitless line-heights and relative root sizing. Verify text can double without loss of content or functionality.",
     promptAvoid: "pure-`vw` font sizes, fixed-pixel root font overrides, and fixed-height containers that clip zoomed text.",
     demoConfig: {
       archetype: "schema-contract-validator",
-      caption: "Accessible fluid typography contract tested at 200% browser zoom. Pure `vw` font sizes and fixed `px` line-heights fail WCAG 1.4.4; a `rem + vw` clamp with unitless line-height passes.",
+      caption: "Check fluid typography for zoom risks. Test whether text can reach twice its original size without clipping, overlap or loss of functionality.",
       baselineSchema: [
         { field: "root font-size", type: "100% (browser default)", required: true, constraint: "honors user OS/browser base font preference" },
-        { field: "fluid clamp() preferred", type: "rem + vw/cqi hybrid", required: true, constraint: "scales monotonically up to ≥ 200% zoom" },
+        { field: "fluid clamp() preferred", type: "rem + vw/cqi hybrid", required: true, constraint: "verify actual text enlargement to 200%" },
         { field: "line-height", type: "unitless ratio", required: true, constraint: "1.45–1.65 body; never fixed px" },
         { field: "text containers", type: "min-height (no fixed height)", required: true, constraint: "grows vertically without clipping zoomed copy" }
       ],
@@ -3746,7 +3746,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "Use pure vw in clamp() preferred value",
           diffSummary: "- font-size: clamp(1.5rem, 1rem + 2vw, 3rem)\n+ font-size: clamp(1.5rem, 4vw, 3rem)",
           severity: "breaking",
-          failingChecks: ["WCAG 1.4.4 200% browser zoom scaling"],
+          failingChecks: ["text doubles at 200% browser zoom in this test"],
           downstreamImpact: "Zooming to 200% on a 1280 px desktop fails to double text size because `vw` shrinks proportionally as CSS viewport pixels halve."
         },
         {
@@ -3755,7 +3755,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           diffSummary: "+ height: 48px; line-height: 20px; overflow: hidden;",
           severity: "breaking",
           failingChecks: ["unitless line-height", "no vertical clipping at 200% zoom"],
-          downstreamImpact: "At 200% text zoom, lines collide on top of each other and half the headline is sliced off."
+          downstreamImpact: "At 200% text zoom, lines can overlap and the fixed-height box can clip the headline."
         },
         {
           id: "root-px",
@@ -3769,9 +3769,9 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           id: "rem-plus-vw",
           label: "Anchor preferred value in rem + cqi with unitless line-height",
           diffSummary: "+ font-size: clamp(1.5rem, 1.1rem + 1.8cqi, 2.75rem); line-height: 1.2;",
-          severity: "compatible",
+          severity: "warning",
           failingChecks: [],
-          downstreamImpact: "Interpolates smoothly across container widths and passes WCAG 200% zoom with zero overlap."
+          downstreamImpact: "Interpolates smoothly, but in a full-width 1280 px container 200% zoom enlarges text only about 1.4×. Test that higher zoom can double it without overlap or lost content."
         }
       ]
     }
