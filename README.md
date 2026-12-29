@@ -114,7 +114,7 @@ Nothing else is stored: no IP address, User-Agent, client-supplied name, request
 
 Rows count messages received, including tool calls rejected for bad arguments. Requests refused before their messages are read (invalid JSON, unsupported protocol version) are not counted, nor are messages past the 250th in one batch. If the binding is missing or a write fails, the MCP request still succeeds and goes uncounted.
 
-Weekly tool calls per tool and client (weeks start Monday, UTC; the current week is partial):
+Weekly tool calls per tool and client (weeks run Sunday to Saturday, UTC; the current week is partial):
 
 ```sql
 SELECT
