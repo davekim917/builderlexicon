@@ -98,6 +98,52 @@ Links are built from the request origin, except that `*.workers.dev` previews li
 - `src/components/demos/`: `DemoRenderer` + 14 archetypes (`archetypes/`) over pure engines (`engines/`); `fixtures.ts` holds the spec §3 sample configs
 - `src/lib/lexicon.ts` (search, reframe, sharpen, JSON-LD, SKILL.md, CLI), `src/router.ts`, `src/worker.ts`, `src/mcp/server.ts`
 
+## MCP usage counts
+
+Each JSON-RPC message sent to `/mcp` adds one row to the Workers Analytics Engine dataset `builderlexicon_mcp_usage` (`src/mcp/usage.ts`). Cloudflare keeps rows for three months.
+
+| Column | Value |
+| --- | --- |
+| `timestamp` | set by Cloudflare, UTC |
+| `index1` | client: a fixed label such as `claude-code`, `cursor` or `codex`; `other` for anything unrecognized, `unknown` when the client sent no name |
+| `blob1` | MCP method, or `other` if it is not a known one |
+| `blob2` | tool name on `tools/call` (legacy aliases count as the current tool, unrecognized names as `unknown`); empty on every other method |
+| `_sample_interval` | set by Cloudflare: how many messages the row stands for |
+
+Nothing else is stored: no IP address, User-Agent, client-supplied name, request ID, argument, prompt or result. `initialize` reads the client from `clientInfo.name`, then the User-Agent. Every other method has only the User-Agent, so a client that sends a generic one shows up by name on `initialize` and as `other` on its tool calls.
+
+Rows count messages received, including tool calls rejected for bad arguments. Requests refused before their messages are read (invalid JSON, unsupported protocol version) are not counted, nor are messages past the 250th in one batch. If the binding is missing or a write fails, the MCP request still succeeds and goes uncounted.
+
+Weekly tool calls per tool and client (weeks start Monday, UTC; the current week is partial):
+
+```sql
+SELECT
+  toStartOfWeek(timestamp) AS week,
+  blob2 AS tool,
+  index1 AS client,
+  SUM(_sample_interval) AS calls
+FROM builderlexicon_mcp_usage
+WHERE blob1 = 'tools/call'
+GROUP BY week, tool, client
+ORDER BY week DESC, calls DESC
+```
+
+- Per tool or per client only: drop the other column from `SELECT` and `GROUP BY`.
+- Daily: use `toStartOfDay(timestamp) AS day` in place of `week`.
+- All traffic, including `initialize` and `tools/list`: drop the `WHERE` line and select `blob1 AS method` in place of `tool`.
+
+To run it, ask an agent connected to the Cloudflare MCP server to call its `execute` tool with the code below. The account needs Account Analytics read access. The table does not exist until the first message is counted.
+
+```js
+async () =>
+  cloudflare.request({
+    method: 'POST',
+    path: `/accounts/${accountId}/analytics_engine/sql`,
+    headers: { 'Content-Type': 'text/plain' },
+    body: `<the SQL above>`,
+  })
+```
+
 ## Develop
 
 ```sh

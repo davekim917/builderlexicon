@@ -31,6 +31,8 @@
     { "name": "MATCH_LIMITER", "namespace_id": "4101", "simple": { "limit": 6, "period": 60 } },
     { "name": "MATCH_LIMITER_ALL", "namespace_id": "4102", "simple": { "limit": 40, "period": 60 } }
   ],
+  // Anonymous /mcp counts. Cloudflare creates the dataset on the first write. Fields and queries: README.md.
+  "analytics_engine_datasets": [{ "binding": "MCP_USAGE", "dataset": "builderlexicon_mcp_usage" }],
   "routes": [
     { "pattern": "builderlexicon.com", "custom_domain": true },
     { "pattern": "www.builderlexicon.com", "custom_domain": true },

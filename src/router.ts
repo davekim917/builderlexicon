@@ -35,6 +35,7 @@ import {
 } from './lib/lexicon';
 import { SITE_MATCH_TIMEOUT_MS, chatModelAsk, failureForLog, isAllowanceUsedUp, isHostedModel, matchRequest, matchedPrompt, type AiBinding } from './lib/siteMatcher';
 import { handleMcp } from './mcp/server';
+import type { UsageDataset } from './mcp/usage';
 import { renderPage } from './ssr/document';
 import { BUNDLE_HASH, IS_STUB } from './generated/clientBundle';
 
@@ -48,6 +49,8 @@ export interface WorkerEnv {
   /** Limits on the website box, the only route that runs a model: one per visitor, one per Cloudflare location. */
   MATCH_LIMITER?: RateLimiter;
   MATCH_LIMITER_ALL?: RateLimiter;
+  /** Anonymous /mcp usage counts. Without it, requests work and nothing is counted. */
+  MCP_USAGE?: UsageDataset;
 }
 interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
@@ -359,7 +362,7 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
   // Plain-HTTP requests to the production host still get https links and canonicals.
   const origin = host.endsWith('.workers.dev') || host === BRAND.domain ? BRAND.productionOrigin : url.origin;
 
-  if (path === '/mcp' || path === '/mcp/') return handleMcp(request, origin);
+  if (path === '/mcp' || path === '/mcp/') return handleMcp(request, origin, env?.MCP_USAGE);
 
   if (isGround) {
     const noStoreJson = (data: unknown, status = 200) =>
