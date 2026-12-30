@@ -32,6 +32,7 @@ import {
   validateConceptList,
 } from '../lib/lexicon';
 import { auditSpecOutputSchema, getTermOutputSchema, getTermsOutputSchema, groundPromptOutputSchema, listDomainsOutputSchema, searchTermsOutputSchema } from './outputSchemas';
+import { recordUsage, type UsageDataset } from './usage';
 
 export const LATEST_PROTOCOL_VERSION = '2025-11-25';
 /** Per the transport spec, a request without MCP-Protocol-Version is assumed to be 2025-03-26. */
@@ -486,6 +487,11 @@ function negotiate(requested: unknown): string {
   return typeof requested === 'string' && SUPPORTED_PROTOCOL_VERSIONS.includes(requested) ? requested : LATEST_PROTOCOL_VERSION;
 }
 
+function findTool(name: unknown): ToolDef | undefined {
+  const resolved = typeof name === 'string' ? (LEGACY_TOOL_ALIASES[name] ?? name) : name;
+  return TOOLS.find((t) => t.name === resolved);
+}
+
 function handleMessage(msg: unknown, origin: string): { response?: unknown; protocolVersion?: string } {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return { response: err(null, -32600, 'Invalid Request: expected a JSON-RPC 2.0 object') };
   const m = msg as Partial<JsonRpcRequest> & { result?: unknown; error?: unknown };
@@ -527,8 +533,7 @@ function handleMessage(msg: unknown, origin: string): { response?: unknown; prot
       return { response: ok(id, { tools: toolsListPayload() }) };
     case 'tools/call': {
       const requestedName = params.name;
-      const resolvedName = typeof requestedName === 'string' ? (LEGACY_TOOL_ALIASES[requestedName] ?? requestedName) : requestedName;
-      const tool = TOOLS.find((t) => t.name === resolvedName);
+      const tool = findTool(requestedName);
       if (typeof requestedName !== 'string' || !tool) {
         return { response: err(id, -32602, `Unknown tool: ${String(requestedName)}. Available: ${TOOLS.map((t) => t.name).join(', ')}`) };
       }
@@ -614,7 +619,7 @@ function json(body: unknown, status: number, protocolVersion: string, extra: Rec
  * agent or browser (CORS *), so every Origin is valid by design; there is no session or credential
  * a DNS-rebinding page could abuse. Revisit if auth or write tools are ever added.
  */
-export async function handleMcp(request: Request, origin: string): Promise<Response> {
+export async function handleMcp(request: Request, origin: string, usage?: UsageDataset): Promise<Response> {
   const headerVersion = request.headers.get('mcp-protocol-version');
   const requestVersion = headerVersion ?? DEFAULT_PROTOCOL_VERSION;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
@@ -654,6 +659,7 @@ export async function handleMcp(request: Request, origin: string): Promise<Respo
     if (protocolVersion) version = protocolVersion;
     if (response) responses.push(response);
   }
+  void recordUsage(usage, messages, request.headers, (name) => findTool(name)?.name);
   if (!responses.length) return new Response(null, { status: 202, headers: { ...MCP_CORS_HEADERS, 'MCP-Protocol-Version': version } });
   return json(batch ? responses : responses[0], 200, version);
 }
