@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDomain } from '../data/domains';
-import type { DomainSlug, LexiconTerm, VoiceId } from '../data/types';
+import type { DomainSlug, TermRecord, VoiceId } from '../data/types';
 import { applyDomainChange, filterQuery } from '../lib/voiceFilter';
 import { ENTRIES, MATRIX, getEntry, type CompactEntry } from './catalog';
 import { clientSearch } from './search';
@@ -24,7 +24,7 @@ export interface AppProps {
   route: Route;
   origin: string;
   /** Full records shipped with the page (/terms/:slug, ?studio=); every other term loads per slug. */
-  seed?: LexiconTerm[];
+  seed?: TermRecord[];
 }
 
 function CloseButton({ onClose }: { onClose: () => void }) {

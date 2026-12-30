@@ -73,9 +73,9 @@ The plugin (`opencode/builderlexicon/index.js`, no dependencies) registers the M
 | Route | What |
 | --- | --- |
 | `/`, `/domains/:slug`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD; `/?studio=<slug>` opens the Live Studio drawer; `/?domain=<id>&voice=<id>` (and `/domains/:slug?voice=<id>`) server-render filtered views; the grid renders 36 cards, then "Show more terms"; ⌘K quick search |
-| `/api/domains.json` | every domain with live term counts, canonical voices, its `discipline` and `spotlight` flag |
+| `/api/domains.json` | every domain with live term counts, its `discipline` and `spotlight` flag |
 | `/api/search-index.json` | packed client index (`format: 2`: `{ format, version, count, domains, voices, rows, syn }`, decoded by `unpackClientIndex` in `src/lib/search/clientIndex.ts` into `{ s, t, a, d, v, sh }` entries; gzip budget < 120 KiB); the same index the browser bundles |
-| `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?voice=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` (truncated text pages end with a `# Showing a-b of N (pass ?offset=…&limit=…)` line) |
+| `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` (truncated text pages end with a `# Showing a-b of N (pass ?offset=…&limit=…)` line) |
 | `/api/terms/:slug.json` | one full term (incl. `demoConfig`, resolved `promptRule` / `promptAvoid`); 404 includes suggestions |
 | `/api/ground.json` | `POST { "request": "...", "maxTerms": 6 }` (or `GET ?q=`) — deterministic prompt grounding + detected brief shape |
 | `/SKILL.md` (`/skill.md` → 301) | slim agent skill with the domain index and ground -> rewrite -> audit loop, no term counts (≤ 60 lines, CI-gated; CI also rejects hardcoded term counts in agent-readable text and static UI copy) |

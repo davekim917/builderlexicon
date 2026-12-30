@@ -504,5 +504,11 @@ export interface LexiconTerm {
   promptAvoid?: string;
 }
 
+/**
+ * A term as pages and APIs publish it. The practitioner tags stay internal: they fit a topic, not each
+ * term, so only the origin note goes out.
+ */
+export type TermRecord = Omit<LexiconTerm, 'voiceLineage'> & { originNote: string };
+
 /** Back-compat alias. */
 export type Term = LexiconTerm;

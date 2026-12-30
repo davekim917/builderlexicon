@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { handle } from '../src/router';
 import { CATALOG } from '../src/data/catalog';
+import { toTermRecord } from '../src/lib/lexicon';
 import { TERMS, getTerm, promptAvoid, promptRule } from '../src/data/terms';
 import { PACKED_SEARCH_INDEX } from '../src/generated/searchIndex';
 import { unpackClientIndex } from '../src/lib/search/clientIndex';
@@ -38,12 +39,13 @@ describe('HTTP routes', () => {
   // Contract change (v3 PR 3): Domains 4–6 grow to 60 / 70 / 60.
   // Contract change (v3 PR 4): Domains 7–9 grow to 75 / 80 / 80; Domains 10–12 stay at 32.
   // Contract change (PR A + PR B): product-management appended 13th; frontend, backend, systems ship at 18 terms each.
-  it('domains.json lists 25 domains with counts and canonical voices', async () => {
+  it('domains.json lists 25 domains with counts', async () => {
     const body = await (await get('/api/domains.json')).json();
     expect(body.count).toBe(25);
     expect(body.domains.map((d: { termCount: number }) => d.termCount)).toEqual([76, 65, 75, 56, 70, 55, 73, 77, 74, 56, 52, 58, 51, 52, 51, 50, 30, 29, 31, 31, 30, 30, 28, 30, 31]);
     expect(body.domains[0]).toMatchObject({ id: 'data-engineering', slug: 'data-engineering', accent: '#B45309', url: `${ORIGIN}/domains/data-engineering` });
-    expect(body.domains[2]).toMatchObject({ id: 'analytics-engineering', accent: '#1D4ED8', canonicalVoices: [{ id: 'tristan-handy-dbt' }] });
+    expect(body.domains[2]).toMatchObject({ id: 'analytics-engineering', accent: '#1D4ED8' });
+    expect(JSON.stringify(body)).not.toContain('Tristan Handy');
   });
 
   it('terms.json supports full catalog, ?domain=, ?q= and rejects bad params', async () => {
@@ -201,20 +203,17 @@ describe('HTTP routes', () => {
     expect(pre.headers.get('access-control-allow-origin')).toBe('*');
   });
 
-  it('terms.json paginates and filters by voice; rejects bad limit/offset/voice', async () => {
+  it('terms.json paginates; rejects bad limit/offset and the removed practitioner filter', async () => {
     const p1 = await (await get('/api/terms.json?limit=10&offset=0')).json();
     const p4 = await (await get('/api/terms.json?limit=10&offset=1258')).json();
     expect([p1.count, p1.total, p1.hasMore]).toEqual([10, 1261, true]);
     expect([p4.count, p4.hasMore]).toEqual([3, false]);
     expect(new Set([...p1.terms, ...p4.terms].map((t: { slug: string }) => t.slug)).size).toBe(13);
-    const v = await (await get('/api/terms.json?voice=rob-hyndman')).json();
-    // v3 PR 3: Rob Hyndman spans several domains, so the default limit of 50 truncates.
-    expect([v.terms.length, v.total, v.hasMore]).toEqual([50, 63, true]);
-    expect(v.terms.map((t: { slug: string }) => t.slug)).toEqual(expect.arrayContaining(['prediction-interval', 'walk-forward-validation']));
-    expect(v.terms[0].voiceLineage.voiceId).toBe('rob-hyndman');
-    const qv = await (await get('/api/terms.json?q=forecast&voice=kohavi-pearl')).json();
-    expect(qv.terms.every((t: { voiceLineage: { voiceId: string } }) => t.voiceLineage.voiceId === 'kohavi-pearl')).toBe(true);
-    for (const bad of ['limit=0', 'limit=201', 'limit=abc', 'offset=-1', 'voice=nobody']) expect((await get(`/api/terms.json?${bad}`)).status, bad).toBe(400);
+    // Contract change: ?voice= is refused rather than ignored, which would return the whole catalog as if filtered.
+    const removed = await get('/api/terms.json?voice=rob-hyndman');
+    expect(removed.status).toBe(400);
+    expect(await removed.json()).toMatchObject({ error: 'unsupported_filter', filter: 'voice' });
+    for (const bad of ['limit=0', 'limit=201', 'limit=abc', 'offset=-1', 'voice=']) expect((await get(`/api/terms.json?${bad}`)).status, bad).toBe(400);
   });
 
   it('/domains/:slug server-renders the domain page with a DefinedTermSet of its terms; unknown domains 404', async () => {
@@ -247,9 +246,10 @@ describe('HTTP routes', () => {
     expect(locs).toContain(`${ORIGIN}/terms/fanout-join`);
   });
 
-  it('term pages render the voice lineage and the archetype demo inside the instrument well', async () => {
+  it('term pages render the origin note, no practitioner tag, and the archetype demo inside the instrument well', async () => {
     const html = await (await get('/terms/scd-type-2')).text();
-    expect(html).toContain('Ralph Kimball · Dimensional Modeling');
+    expect(html).toContain('Where it comes from');
+    expect(html).not.toContain('Ralph Kimball · Dimensional Modeling'); // neither on the page nor in its embedded data
     expect(html).toContain('class="instrument-well"');
     expect(html).toContain('data-archetype="sql-table-diff"');
     expect(html).toMatch(/class="well-reset[^"]*"/);
@@ -309,7 +309,7 @@ describe('HTTP routes', () => {
     const body = await (await get('/api/terms/scd-type-2.json')).json();
     const t = getTerm('scd-type-2')!;
     expect(body.demoConfig).toEqual(t.demoConfig);
-    expect(termFromApi('scd-type-2', body)).toEqual({ ...t, promptRule: promptRule(t), promptAvoid: promptAvoid(t) });
+    expect(termFromApi('scd-type-2', body)).toEqual({ ...toTermRecord(t), promptRule: promptRule(t), promptAvoid: promptAvoid(t) });
     expect(() => termFromApi('fanout-join', body)).toThrow(/malformed/);
   });
 

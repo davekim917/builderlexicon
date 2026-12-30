@@ -11,7 +11,6 @@
  */
 import { MAX_CANDIDATES } from '../config/lookup';
 import { DOMAIN_IDS } from '../data/domains';
-import { VOICE_IDS } from '../data/voices';
 import { ARCHETYPE_LABELS } from '../components/demos/labels';
 
 type Schema = Record<string, unknown>;
@@ -21,7 +20,6 @@ const int = (description?: string): Schema => ({ type: 'integer', minimum: 0, ..
 const bool = (description?: string): Schema => ({ type: 'boolean', ...(description ? { description } : {}) });
 const strArray = (description?: string): Schema => ({ type: 'array', items: { type: 'string' }, ...(description ? { description } : {}) });
 const domainId = (description?: string): Schema => ({ type: 'string', enum: [...DOMAIN_IDS], ...(description ? { description } : {}) });
-const voiceId: Schema = { type: 'string', enum: [...VOICE_IDS] };
 const archetype: Schema = { type: 'string', enum: Object.keys(ARCHETYPE_LABELS), description: 'Interactive demo archetype for the term' };
 const obj = (properties: Record<string, Schema>, required: string[], extra: Schema = {}): Schema => ({ type: 'object', properties, required, additionalProperties: false, ...extra });
 
@@ -47,14 +45,13 @@ const termSummaryProps: Record<string, Schema> = {
   term: str(),
   domain: domainId(),
   short: str('One-line plain-English summary'),
-  primaryVoice: str('Canonical practitioner voice tag'),
   archetype,
   url: str('Human-readable term page URL'),
 };
-const termSummaryRequired = ['slug', 'term', 'domain', 'short', 'primaryVoice', 'archetype', 'url'];
+const termSummaryRequired = ['slug', 'term', 'domain', 'short', 'archetype', 'url'];
 
 export const listDomainsOutputSchema = withErrors(
-  'Every lexicon domain with its live term count, canonical practitioner voices and sample term slugs, plus the catalog total.',
+  'Every lexicon domain with its live term count and sample term slugs, plus the catalog total.',
   obj(
     {
       totalTerms: int('Live terms across all domains (computed at request time)'),
@@ -66,10 +63,9 @@ export const listDomainsOutputSchema = withErrors(
             name: str(),
             description: str(),
             termCount: int('Live terms in this domain'),
-            canonicalVoices: { type: 'array', items: obj({ id: voiceId, label: str() }, ['id', 'label']) },
             sampleTerms: { ...strArray('Up to 3 sample term slugs'), maxItems: 3 },
           },
-          ['id', 'name', 'description', 'termCount', 'canonicalVoices', 'sampleTerms'],
+          ['id', 'name', 'description', 'termCount', 'sampleTerms'],
         ),
       },
     },
@@ -105,15 +101,7 @@ const getTermSuccess = obj(
     domainName: str(),
     short: str(),
     definition: str(),
-    voiceLineage: obj(
-      {
-        primaryVoice: str(),
-        secondaryVoice: str('Present when the concept bridges two traditions'),
-        voiceId,
-        traditionNote: str(),
-      },
-      ['primaryVoice', 'voiceId', 'traditionNote'],
-    ),
+    originNote: str('One sentence on the tradition the idea comes from'),
     implementationNotes: strArray(),
     typicalValues: strArray(),
     antiPatterns: strArray('Failure modes AI agents commonly produce'),
@@ -131,7 +119,7 @@ const getTermSuccess = obj(
     'domainName',
     'short',
     'definition',
-    'voiceLineage',
+    'originNote',
     'implementationNotes',
     'typicalValues',
     'antiPatterns',

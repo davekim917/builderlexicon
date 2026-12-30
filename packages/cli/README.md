@@ -30,7 +30,7 @@ The `blexi` alias is only available after installing the `builderlexicon` packag
 
 | Command | What it does |
 | --- | --- |
-| `search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]` | Search terms, ranked by relevance |
+| `search <keywords> [--domain <id>] [--limit <n>] [--offset <n>]` | Search terms, ranked by relevance |
 | `get <slug>` | Full term record: definition, typical values, implementation notes, agent anti-patterns, related terms |
 | `domains` | List domains with their ids |
 | `ground "<request>" [--concepts "<c1, c2>"] [--max <n>]` | Match a request to candidate terms, with a prompt scaffold (alias: `reframe`) |

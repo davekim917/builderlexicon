@@ -7,9 +7,8 @@
 import { BRAND, originUrls } from '../config/brand';
 import { GET_TERMS_MAX, LOOKUP_CONCEPTS, MAX_PICKS } from '../config/lookup';
 import { DOMAINS, DOMAIN_IDS, isDomainId } from '../data/domains';
-import { VOICE_IDS } from '../data/voices';
 import { TERMS, getTerm, promptAvoid, promptRule, resolveSlug, termsInDomain } from '../data/terms';
-import type { DomainSlug, LexiconTerm, VoiceId } from '../data/types';
+import type { DomainSlug, LexiconTerm } from '../data/types';
 import {
   MAX_CONCEPTS,
   MAX_CONCEPT_CHARS,
@@ -19,7 +18,6 @@ import {
   auditSpec,
   buildHardenPrompt,
   buildSynthesisPrompt,
-  canonicalVoices,
   closestSlugs,
   conceptCandidates,
   groundPrompt,
@@ -148,7 +146,6 @@ interface ToolDef {
 
 const domainEnum = { type: 'string' as const, enum: DOMAIN_IDS as readonly string[] };
 const WHEN_TO_SKIP = 'A request that looks simple still counts, because a wrong default there is easy to miss. Skip only mechanical edits and requests outside data, software, AI, product, design and finance.';
-const voiceEnum = { type: 'string' as const, enum: VOICE_IDS as readonly string[] };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 export const TOOLS: ToolDef[] = [
@@ -156,7 +153,7 @@ export const TOOLS: ToolDef[] = [
     name: 'list_domains',
     outputSchema: listDomainsOutputSchema,
     title: 'List lexicon domains',
-    description: `List every ${BRAND.name} domain with term counts, canonical practitioner voices and up to 3 sample term slugs.`,
+    description: `List every ${BRAND.name} domain with term counts and up to 3 sample term slugs.`,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => ({
       result: {
@@ -166,7 +163,6 @@ export const TOOLS: ToolDef[] = [
           name: d.name,
           description: d.description,
           termCount: termsInDomain(d.id).length,
-          canonicalVoices: canonicalVoices(d),
           sampleTerms: termsInDomain(d.id).slice(0, 3).map((t) => t.slug),
         })),
       },
@@ -183,7 +179,6 @@ export const TOOLS: ToolDef[] = [
       properties: {
         query: { type: 'string', minLength: 1, maxLength: 500, description: "Keywords, symptom, or alias to search (e.g. 'double count', 'lookahead', 'churn')" },
         domain: { ...domainEnum, description: 'Optional domain filter' },
-        voiceId: { ...voiceEnum, description: 'Optional canonical-voice filter (e.g. joe-reis, rob-hyndman)' },
         limit: { type: 'integer', minimum: 1, maximum: SEARCH_MAX_LIMIT, default: 10, description: `Page size (default 10, max ${SEARCH_MAX_LIMIT})` },
         offset: { type: 'integer', minimum: 0, maximum: 10000, default: 0, description: 'Results to skip (default 0)' },
       },
@@ -193,7 +188,7 @@ export const TOOLS: ToolDef[] = [
     run: (args, origin) => {
       const limit = (args.limit as number | undefined) ?? 10;
       const offset = (args.offset as number | undefined) ?? 0;
-      const page = searchPage(String(args.query), { domain: args.domain as DomainSlug | undefined, voiceId: args.voiceId as VoiceId | undefined, limit, offset });
+      const page = searchPage(String(args.query), { domain: args.domain as DomainSlug | undefined, limit, offset });
       return {
         result: {
           query: String(args.query),
@@ -212,7 +207,7 @@ export const TOOLS: ToolDef[] = [
     outputSchema: getTermOutputSchema,
     title: 'Get a term',
     description:
-      'Get the full record for one term: definition, voiceLineage, typical values, implementation notes, agent anti-patterns and related terms. Unknown slugs return not_found with the 3 closest suggestions.',
+      'Get the full record for one term: definition, where the idea comes from, typical values, implementation notes, agent anti-patterns and related terms. Unknown slugs return not_found with the 3 closest suggestions.',
     inputSchema: {
       type: 'object',
       properties: { slug: { type: 'string', minLength: 1, maxLength: 120, description: "Exact term slug, e.g. 'fanout-join' or 'walk-forward-validation'" } },

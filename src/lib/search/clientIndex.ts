@@ -7,7 +7,6 @@
  * from them once at load, sharing the exact same BM25F scorer (engine.ts) as MCP search_terms.
  */
 import type { DomainSlug, VoiceId } from '../../data/types';
-import { getVoice } from '../../data/voices';
 import { buildBm25, fieldText, type FieldSpec } from './bm25';
 import { hydrateIndex } from './engine';
 import { stemmedSeq } from './text';
@@ -215,7 +214,6 @@ export const CLIENT_FIELDS: readonly FieldSpec<CompactEntry>[] = [
   { name: 'term', weight: 4.0, text: (e) => fieldText.term(e.t, e.s) },
   { name: 'aka', weight: 3.0, text: (e) => fieldText.aka(e.a) },
   { name: 'short', weight: 1.5, text: (e) => e.sh },
-  { name: 'voice', weight: 1.2, text: (e) => getVoice(e.v)?.practitioners ?? '' },
 ];
 
 /** Rebuild the searchable BM25F index from the compact serialized form. */

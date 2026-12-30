@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Term } from '../../data/types';
+import type { TermRecord } from '../../data/types';
 import { formatPrompt } from '../../lib/promptCore';
 import { getEntry } from '../catalog';
 import { DemoRenderer } from '../../components/demos/DemoRenderer';
@@ -17,7 +17,7 @@ export function TermDetail({
   closeButton,
   headingId,
 }: {
-  term: Term;
+  term: TermRecord;
   origin: string;
   hearted: boolean;
   onToggleHeart: () => void;
@@ -27,7 +27,6 @@ export function TermDetail({
   closeButton?: ReactNode;
   headingId: string;
 }) {
-  const lineage = term.voiceLineage;
   const demoLabel = ARCHETYPE_LABELS[term.demoConfig.archetype];
   const HeadingTag = variant === 'page' ? 'h1' : 'h2';
   return (
@@ -106,7 +105,7 @@ export function TermDetail({
         <h3 id={`${headingId}-lin`} className="section-title">
           Where it comes from
         </h3>
-        <p className="lineage-note">{lineage.traditionNote}</p>
+        <p className="lineage-note">{term.originNote}</p>
       </section>
 
       {term.companionTerms.length > 0 && (

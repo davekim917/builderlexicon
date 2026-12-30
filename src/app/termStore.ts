@@ -5,10 +5,10 @@
  * Loads are de-duplicated and cached for the page view; failures are kept and surfaced, never swallowed.
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import type { LexiconTerm } from '../data/types';
+import type { TermRecord } from '../data/types';
 
-const cache = new Map<string, LexiconTerm>();
-const inflight = new Map<string, Promise<LexiconTerm>>();
+const cache = new Map<string, TermRecord>();
+const inflight = new Map<string, Promise<TermRecord>>();
 const errors = new Map<string, string>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -24,18 +24,18 @@ const subscribe = (l: () => void) => {
 const getVersion = () => version;
 
 /** Seed records that arrived with the page (idempotent; safe during render — data is immutable). */
-export function seedTerms(terms: readonly LexiconTerm[] | undefined) {
+export function seedTerms(terms: readonly TermRecord[] | undefined) {
   for (const t of terms ?? []) if (!cache.has(t.slug)) cache.set(t.slug, t);
 }
 
-export function cachedTerm(slug: string): LexiconTerm | undefined {
+export function cachedTerm(slug: string): TermRecord | undefined {
   return cache.get(slug);
 }
 
-/** Map the /api/terms/<slug>.json payload onto the LexiconTerm contract; throws on a malformed body. */
-export function termFromApi(slug: string, body: unknown): LexiconTerm {
-  const b = body as Partial<LexiconTerm> & { demoConfig?: LexiconTerm['demoConfig'] };
-  if (!b || b.slug !== slug || typeof b.term !== 'string' || !b.demoConfig?.archetype || !b.voiceLineage || !Array.isArray(b.antiPatterns)) {
+/** Map the /api/terms/<slug>.json payload onto the TermRecord contract; throws on a malformed body. */
+export function termFromApi(slug: string, body: unknown): TermRecord {
+  const b = body as Partial<TermRecord> & { demoConfig?: TermRecord['demoConfig'] };
+  if (!b || b.slug !== slug || typeof b.term !== 'string' || !b.demoConfig?.archetype || typeof b.originNote !== 'string' || !Array.isArray(b.antiPatterns)) {
     throw new Error(`malformed term payload for ${slug}`);
   }
   return {
@@ -45,7 +45,7 @@ export function termFromApi(slug: string, body: unknown): LexiconTerm {
     domain: b.domain!,
     short: b.short ?? '',
     definition: b.definition ?? '',
-    voiceLineage: b.voiceLineage,
+    originNote: b.originNote,
     demoConfig: b.demoConfig,
     typicalValues: b.typicalValues ?? [],
     implementationNotes: b.implementationNotes ?? [],
@@ -58,12 +58,15 @@ export function termFromApi(slug: string, body: unknown): LexiconTerm {
   };
 }
 
-export function loadTerm(slug: string): Promise<LexiconTerm> {
+/** Browsers keep term responses for up to a day; raise this when a field the parser needs changes, so an old copy is never read. */
+const RECORD_SHAPE = 2;
+
+export function loadTerm(slug: string): Promise<TermRecord> {
   const hit = cache.get(slug);
   if (hit) return Promise.resolve(hit);
   const pending = inflight.get(slug);
   if (pending) return pending;
-  const p = fetch(`/api/terms/${encodeURIComponent(slug)}.json`, { headers: { Accept: 'application/json' } })
+  const p = fetch(`/api/terms/${encodeURIComponent(slug)}.json?shape=${RECORD_SHAPE}`, { headers: { Accept: 'application/json' } })
     .then(async (res) => {
       if (!res.ok) throw new Error(`GET /api/terms/${slug}.json → ${res.status}`);
       return termFromApi(slug, await res.json());
@@ -96,7 +99,7 @@ export function prefetchTerm(slug: string) {
 
 export interface TermsState {
   /** Loaded records, in the order requested (missing ones omitted). */
-  terms: LexiconTerm[];
+  terms: TermRecord[];
   /** Slugs still loading. */
   pending: string[];
   /** Slugs that failed to load. */
@@ -118,7 +121,7 @@ export function useFullTerms(slugs: readonly string[]): TermsState {
     }
     emit();
   }, [key]);
-  const terms: LexiconTerm[] = [];
+  const terms: TermRecord[] = [];
   const pending: string[] = [];
   const failed: string[] = [];
   for (const s of slugs) {
@@ -131,7 +134,7 @@ export function useFullTerms(slugs: readonly string[]): TermsState {
 }
 
 /** One full record (or null slug → nothing). */
-export function useFullTerm(slug: string | null): { term?: LexiconTerm; loading: boolean; error?: string; retry: () => void } {
+export function useFullTerm(slug: string | null): { term?: TermRecord; loading: boolean; error?: string; retry: () => void } {
   const state = useFullTerms(slug ? [slug] : []);
   return { term: state.terms[0], loading: state.pending.length > 0, error: slug ? errors.get(slug) : undefined, retry: state.retry };
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // BuilderLexicon CLI v2.0.0 — zero dependencies, Node 18+.
 // Usage: builderlexicon <command> [args] [flags]   (or: node builderlexicon.mjs <command> ...)
-//   search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]
+//   search <keywords> [--domain <id>] [--limit <n>] [--offset <n>]
 //   get <slug>
 //   domains
 //   ground "<vague request>" [--concepts "<c1, c2>"] [--[no-]companions] [--max <n>]   (alias: reframe)
@@ -15,13 +15,13 @@ const DEFAULT_ORIGIN = 'https://builderlexicon.com';
 const PACKAGE_NAME = 'builderlexicon';
 const BAKED_VERSION = '2.0.0';
 const BOOLEAN_FLAGS = ['json', 'help', 'version', 'companions', 'no-companions'];
-const VALUE_FLAGS = ['domain', 'voice', 'limit', 'offset', 'max', 'concepts', 'origin'];
+const VALUE_FLAGS = ['domain', 'limit', 'offset', 'max', 'concepts', 'origin'];
 const NUMERIC_FLAGS = ['limit', 'offset', 'max'];
 const GLOBAL_FLAGS = ['json', 'help', 'version', 'origin'];
 // Null-prototype maps: a positional such as "constructor" or "toString" must never resolve to an inherited key.
 const SHORT_FLAGS = Object.assign(Object.create(null), { '-h': 'help', '-v': 'version' });
 const COMMAND_FLAGS = Object.assign(Object.create(null), {
-  search: ['domain', 'voice', 'limit', 'offset'],
+  search: ['domain', 'limit', 'offset'],
   get: [],
   domains: [],
   ground: ['max', 'concepts', 'companions', 'no-companions'],
@@ -104,7 +104,7 @@ function usageText() {
     'Usage: ' + PROG + ' <command> [args] [flags]',
     '',
     'Commands:',
-    '  search <keywords> [--domain <id>] [--voice <id>] [--limit <n>] [--offset <n>]   Search terms',
+    '  search <keywords> [--domain <id>] [--limit <n>] [--offset <n>]   Search terms',
     '  get <slug>                                          Full term record',
     '  domains                                             List domains',
     '  ground "<request>" [--concepts "<c1, c2>"] [--[no-]companions] [--max <n>]   Ground a vague request in precise terms (alias: reframe)',
@@ -274,7 +274,6 @@ async function main() {
     const offset = intFlag('offset') || 0;
     const qs = new URLSearchParams({ q: q, limit: String(limit === undefined ? 10 : limit), offset: String(offset) });
     if (args.domain) qs.set('domain', args.domain);
-    if (args.voice) qs.set('voice', args.voice);
     const data = await getJson('/api/terms.json?' + qs.toString());
     print({ count: data.count, total: data.total, hasMore: data.hasMore, terms: data.terms }, (d) =>
       d.terms.length
@@ -290,7 +289,7 @@ async function main() {
       [
         t.term + '  (' + t.slug + ' · ' + t.domainName + ')',
         t.aka.length ? 'Also called: ' + t.aka.join(', ') : '',
-        t.voiceLineage ? 'Lineage: ' + t.voiceLineage.primaryVoice : '',
+        t.originNote ? 'Where it comes from: ' + t.originNote : '',
         '',
         t.definition,
         '',

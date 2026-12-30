@@ -23,7 +23,6 @@ export const SERVER_FIELDS: readonly FieldSpec<LexiconTerm>[] = [
   { name: 'short', weight: 1.5, text: (t) => t.short },
   { name: 'definition', weight: 1.5, text: (t) => t.definition },
   { name: 'anti', weight: 1.5, text: (t) => t.antiPatterns.join(' ; ') },
-  { name: 'voice', weight: 1.2, text: (t) => [t.voiceLineage.primaryVoice, t.voiceLineage.secondaryVoice ?? ''].join(' ') },
 ];
 
 export interface ServerIndex extends Bm25Index {
