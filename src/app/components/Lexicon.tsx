@@ -3,7 +3,9 @@ import { domainsByDiscipline, getDomain } from '../../data/domains';
 import { getVoice } from '../../data/voices';
 import type { DomainSlug, VoiceId } from '../../data/types';
 import type { DomainChoice, VoiceChoice } from '../../lib/voiceFilter';
-import { MATRIX, type CompactEntry } from '../catalog';
+import { ARCHETYPE_LABELS } from '../../components/demos/labels';
+import { getCardCtaLabel } from '../../components/demos/cardCta';
+import { MATRIX, archetypeOf, type CompactEntry } from '../catalog';
 import { prefetchTerm } from '../termStore';
 import { DomainPill, HeartButton, Kbd, domainStyle } from './ui';
 
@@ -162,8 +164,20 @@ export function menuDomain(filter: Filter, domainPage?: DomainSlug): DomainChoic
   return filter === 'all' || filter === 'saved' ? 'all' : filter;
 }
 
-/** One line of the index, from the compact entry: identical markup on the server and in the browser. */
-export function TermRow({ entry, hearted, onToggleHeart, onOpen, showDomain }: { entry: CompactEntry; hearted: boolean; onToggleHeart: () => void; onOpen: OpenFn; showDomain: boolean }) {
+function DemoBadge({ label }: { label: string }) {
+  return (
+    <span className="demo-badge mono">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <rect x="1" y="6" width="12" height="2" rx="1" fill="currentColor" opacity=".35" />
+        <circle cx="9" cy="7" r="3" fill="var(--card)" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
+/** Card from the compact index entry — identical markup on the server and in the browser. */
+export function TermCard({ entry, hearted, onToggleHeart, onOpen }: { entry: CompactEntry; hearted: boolean; onToggleHeart: () => void; onOpen: OpenFn }) {
   const open = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
@@ -171,17 +185,39 @@ export function TermRow({ entry, hearted, onToggleHeart, onOpen, showDomain }: {
     onOpen(entry.s, e.currentTarget, e.detail === 0);
   };
   const warm = () => prefetchTerm(entry.s);
+  const archetype = archetypeOf(entry.s);
+  const cta = getCardCtaLabel(archetype);
   return (
-    <li className="term-row" style={domainStyle(entry.d)} data-slug={entry.s}>
-      <h4 className="row-title">
-        <a href={`/terms/${entry.s}`} className="row-link" data-card-link onClick={open} onPointerEnter={warm} onFocus={warm}>
+    <article className="term-card" style={domainStyle(entry.d)} data-slug={entry.s}>
+      <div className="card-top">
+        <DomainPill domain={entry.d} short />
+        <HeartButton active={hearted} onToggle={onToggleHeart} label={entry.t} />
+      </div>
+      <h3 className="card-title">
+        <a href={`/terms/${entry.s}`} className="card-title-link" onClick={open} onPointerEnter={warm} onFocus={warm}>
           {entry.t}
         </a>
-      </h4>
-      <p className="row-short">{entry.sh}</p>
-      {showDomain && <DomainPill domain={entry.d} short />}
-      <HeartButton active={hearted} onToggle={onToggleHeart} label={entry.t} />
-    </li>
+      </h3>
+      <p className="card-slug mono">{entry.s}</p>
+      <p className="card-short">{entry.sh}</p>
+      <div className="card-foot">
+        {archetype && <DemoBadge label={ARCHETYPE_LABELS[archetype]} />}
+        <a
+          href={`/terms/${entry.s}`}
+          className="card-cta press"
+          data-card-link
+          aria-label={`${cta}: ${entry.t}`}
+          onClick={open}
+          onPointerEnter={warm}
+          onFocus={warm}
+        >
+          <span className="card-cta-label">{cta}</span>
+          <svg className="card-cta-chevron" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </a>
+      </div>
+    </article>
   );
 }
 
@@ -200,10 +236,11 @@ export const letterOf = (e: CompactEntry) => {
 };
 
 /**
- * The index: terms A to Z under letter headings. The whole lexicon pages PAGE_SIZE at a time with a
- * letter bar; one topic is short enough to list in full. Search results keep their relevance order.
+ * Card grid, A to Z, PAGE_SIZE at a time. The whole lexicon also gets a letter bar; one topic is short
+ * enough without it. Search results keep their relevance order. Callers key it by the active filters,
+ * so any filter change resets it to page 1.
  */
-export function TermIndex({
+export function TermGrid({
   entries,
   hearts,
   onToggleHeart,
@@ -225,26 +262,22 @@ export function TermIndex({
   const [letter, setLetter] = useState<string | null>(null);
   const sorted = useMemo(() => (ranked ? entries : [...entries].sort(byTitle)), [entries, ranked]);
   const letters = useMemo(() => [...new Set(sorted.map(letterOf))], [sorted]);
-  if (!entries.length) return <p className="index-empty">{emptyMessage}</p>;
-  const paged = !singleDomain && sorted.length > PAGE_SIZE;
-  const list = letter && !ranked ? sorted.filter((e) => letterOf(e) === letter) : sorted;
-  const visible = paged ? list.slice(0, shown) : list;
-  const row = (e: CompactEntry) => <TermRow key={e.s} entry={e} hearted={hearts.includes(e.s)} onToggleHeart={() => onToggleHeart(e.s)} onOpen={onOpen} showDomain={!singleDomain} />;
-  const groups: Array<[string, CompactEntry[]]> = [];
-  if (!ranked) {
-    for (const e of visible) {
-      const l = letterOf(e);
-      if (groups.at(-1)?.[0] === l) groups.at(-1)![1].push(e);
-      else groups.push([l, [e]]);
-    }
+  if (!entries.length) {
+    return (
+      <div className="empty">
+        <p>{emptyMessage}</p>
+      </div>
+    );
   }
+  const list = letter ? sorted.filter((e) => letterOf(e) === letter) : sorted;
+  const visible = list.slice(0, shown);
   const jump = (l: string | null) => {
     setLetter(l);
     setShown(PAGE_SIZE);
   };
   return (
     <>
-      {paged && !ranked && (
+      {!ranked && !singleDomain && sorted.length > PAGE_SIZE && (
         <div className="letter-bar" role="group" aria-label="Terms by first letter">
           <button type="button" className="letter" aria-pressed={letter === null} onClick={() => jump(null)}>
             All
@@ -256,23 +289,21 @@ export function TermIndex({
           ))}
         </div>
       )}
-      {ranked ? (
-        <ul className="term-rows">{visible.map(row)}</ul>
-      ) : (
-        groups.map(([l, items]) => (
-          <section key={l} className="letter-group" aria-label={l === '#' ? 'Numbers' : l}>
-            <h3 className="letter-heading">{l}</h3>
-            <ul className="term-rows">{items.map(row)}</ul>
-          </section>
-        ))
-      )}
-      {paged && list.length > visible.length && (
-        <div className="show-more">
+      <div className="grid">
+        {visible.map((e) => (
+          <TermCard key={e.s} entry={e} hearted={hearts.includes(e.s)} onToggleHeart={() => onToggleHeart(e.s)} onOpen={onOpen} />
+        ))}
+      </div>
+      <div className="show-more">
+        <p className="show-more-count small muted tabular" data-testid="showing-count">
+          Showing {visible.length}
+        </p>
+        {list.length > visible.length && (
           <button type="button" className="btn btn-ghost press" onClick={() => setShown((n) => n + PAGE_SIZE)}>
-            Show more terms
+            Show more terms <span className="mono tabular">(+{Math.min(PAGE_SIZE, list.length - visible.length)})</span>
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

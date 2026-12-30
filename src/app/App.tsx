@@ -8,7 +8,7 @@ import { useHearts } from './hooks';
 import { cachedTerm, seedTerms, useFullTerm } from './termStore';
 import { Footer, Header } from './components/Chrome';
 import { Hero } from './components/Hero';
-import { SearchBar, TermIndex, TopicIndex, type Filter, type VoiceFilter } from './components/Lexicon';
+import { SearchBar, TermGrid, TopicIndex, type Filter, type VoiceFilter } from './components/Lexicon';
 import { Sheet } from './components/Sheet';
 import { TermDetail } from './components/TermDetail';
 import { HeartTray } from './components/HeartTray';
@@ -422,7 +422,7 @@ function Catalog({
                 )}
               </div>
             )}
-            <TermIndex
+            <TermGrid
               key={`${query}|${filter}|${voice}`}
               entries={visible}
               hearts={hearts}
