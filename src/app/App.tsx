@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDomain } from '../data/domains';
-import { getVoice } from '../data/voices';
 import type { DomainSlug, LexiconTerm, VoiceId } from '../data/types';
 import { applyDomainChange, applyVoicePick, filterQuery, type VoiceChoice } from '../lib/voiceFilter';
-import { BROWSE_ORDER, ENTRIES, MATRIX, getEntry, type CompactEntry } from './catalog';
+import { ENTRIES, MATRIX, getEntry, type CompactEntry } from './catalog';
 import { clientSearch } from './search';
 import { useHearts } from './hooks';
 import { cachedTerm, seedTerms, useFullTerm } from './termStore';
 import { Footer, Header } from './components/Chrome';
 import { Hero } from './components/Hero';
-import { FilterBar, TermGrid, type Filter, type VoiceFilter } from './components/Lexicon';
+import { SearchBar, TermIndex, TopicIndex, type Filter, type VoiceFilter } from './components/Lexicon';
 import { Sheet } from './components/Sheet';
 import { TermDetail } from './components/TermDetail';
 import { HeartTray } from './components/HeartTray';
@@ -109,17 +108,6 @@ function DomainHero({ domain }: { domain: DomainSlug }) {
         {d.name}
       </h1>
       <p className="hero-sub">{d.description}</p>
-      <ul className="voice-list" aria-label="Key influences and sources">
-        {d.canonicalVoices.map((id) => {
-          const v = getVoice(id)!;
-          return (
-            <li key={id}>
-              <span className="mono voice-name">{v.practitioners}</span>
-              <span className="small muted">{v.tradition}</span>
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 }
@@ -257,6 +245,16 @@ function Catalog({
     [filter, voice],
   );
 
+  /** A topic picked deep in a long list starts the new list at its top. */
+  const changeTopic = useCallback(
+    (f: Filter) => {
+      changeDomain(f);
+      const top = document.getElementById('lexicon');
+      if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView();
+    },
+    [changeDomain],
+  );
+
   const changeVoice = useCallback(
     (v: VoiceChoice, switchesDomain: boolean) => {
       if (domainPage && switchesDomain) {
@@ -362,7 +360,6 @@ function Catalog({
     const voiceId = voice !== 'all' ? voice : undefined;
     let list: readonly CompactEntry[];
     if (query.trim()) list = clientSearch(query, { domain, voiceId });
-    else if (!domain && !voiceId && filter !== 'saved') list = BROWSE_ORDER;
     else list = ENTRIES.filter((e) => (!domain || e.d === domain) && (!voiceId || e.v === voiceId));
     if (filter === 'saved') list = list.filter((e) => hearts.includes(e.s));
     return list;
@@ -376,9 +373,10 @@ function Catalog({
   const shownTerm = shownSlug ? (studioState.term ?? cachedTerm(shownSlug)) : undefined;
   const countVisible = Boolean(query.trim()) || voice !== 'all' || filter === 'saved';
   const activeFilters = Number(filter !== 'all' && !domainPage) + Number(voice !== 'all') + Number(Boolean(query.trim()));
+  const topic = filter !== 'all' && filter !== 'saved' ? getDomain(filter) : undefined;
   const emptyMessage =
     filter === 'saved' && !hearts.length
-      ? 'No saved terms yet — tap ♥ on any card to add it to your prompt.'
+      ? 'No saved terms yet — tap ♥ on any term to add it to your prompt.'
       : query.trim()
         ? `No terms match “${query}”. Try a symptom like “double count”, “late events” or “agent loops”.`
         : 'No live terms match these filters yet — more terms land in later batches.';
@@ -391,51 +389,52 @@ function Catalog({
       <Header />
       <main id="main">
         {domainPage ? <DomainHero domain={domainPage} /> : <Hero origin={origin} hearts={hearts} onOpenTerm={openStudio} />}
-        <div id="lexicon" className="lexicon-anchor" />
-        <FilterBar
-          ref={searchRef}
-          query={query}
-          onQuery={changeQuery}
-          filter={filter}
-          onFilter={changeDomain}
-          voice={voice}
-          onVoice={changeVoice}
-          savedCount={hearts.length}
-          resultCount={visible.length}
-          isMac={isMac}
-          onOpenPalette={openPalette}
-          domainPage={domainPage}
-        />
-        <div className="wrap result-bar" data-testid="result-bar">
-          {/* Live result count only once the visitor narrows the list (search, voice, Saved);
-              the unfiltered catalog/domain total is deliberately not quoted in static UI. */}
-          <p className="result-count small tabular" aria-live="polite">
-            {countVisible && (
-              <>
-                <strong>{visible.length}</strong> {visible.length === 1 ? 'term' : 'terms'}
-              </>
+        <div id="lexicon" className="browse-band">
+          <div className="wrap browse">
+          <TopicIndex filter={filter} onFilter={changeTopic} voice={voice} savedCount={hearts.length} domainPage={domainPage} />
+          <section className="browse-main" aria-label="Terms">
+            <SearchBar ref={searchRef} query={query} onQuery={changeQuery} voice={voice} onVoice={changeVoice} resultCount={visible.length} isMac={isMac} onOpenPalette={openPalette} />
+            {!domainPage && (
+              <header className="browse-head">
+                <h2>{topic ? topic.name : filter === 'saved' ? 'Saved terms' : 'All terms'}</h2>
+                {topic && <p>{topic.description}</p>}
+              </header>
             )}
-            {notice && (
-              <span className="result-notice">
-                {countVisible ? ' · ' : ''}
-                {notice}
-              </span>
+            {(countVisible || notice || activeFilters >= 2) && (
+              <div className="result-bar" data-testid="result-bar">
+                <p className="result-count small tabular" aria-live="polite">
+                  {countVisible && (
+                    <>
+                      <strong>{visible.length}</strong> {visible.length === 1 ? 'term' : 'terms'}
+                    </>
+                  )}
+                  {notice && (
+                    <span className="result-notice">
+                      {countVisible ? ' · ' : ''}
+                      {notice}
+                    </span>
+                  )}
+                </p>
+                {activeFilters >= 2 && (
+                  <button type="button" className="link-btn reset-filters press" onClick={resetFilters}>
+                    Reset filters
+                  </button>
+                )}
+              </div>
             )}
-          </p>
-          {activeFilters >= 2 && (
-            <button type="button" className="link-btn reset-filters press" onClick={resetFilters}>
-              Reset filters
-            </button>
-          )}
+            <TermIndex
+              key={`${query}|${filter}|${voice}`}
+              entries={visible}
+              hearts={hearts}
+              onToggleHeart={heartsApi.toggle}
+              onOpen={openStudio}
+              emptyMessage={emptyMessage}
+              ranked={Boolean(query.trim())}
+              singleDomain={filter !== 'all' && filter !== 'saved' && !query.trim()}
+            />
+          </section>
+          </div>
         </div>
-        <TermGrid
-          key={`${query}|${filter}|${voice}`}
-          entries={visible}
-          hearts={hearts}
-          onToggleHeart={heartsApi.toggle}
-          onOpen={openStudio}
-          emptyMessage={emptyMessage}
-        />
       </main>
       <Footer origin={origin} />
       <HeartTray hearts={hearts} origin={origin} onRemove={heartsApi.remove} onClear={heartsApi.clear} />

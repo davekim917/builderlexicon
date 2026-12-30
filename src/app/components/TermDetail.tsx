@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { getVoice } from '../../data/voices';
 import type { Term } from '../../data/types';
 import { formatPrompt } from '../../lib/promptCore';
 import { getEntry } from '../catalog';
@@ -7,19 +6,6 @@ import { DemoRenderer } from '../../components/demos/DemoRenderer';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import { Inline } from '../../components/Inline';
 import { CopyButton, DomainPill, HeartButton, domainStyle } from './ui';
-
-function lineageLabel(primaryVoice: string, secondaryVoice?: string): string {
-  if (!secondaryVoice) return primaryVoice;
-  const extractNames = (tag: string) =>
-    tag
-      .split(' · ')[0]
-      .split(' / ')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-  const primaryNames = new Set(extractNames(primaryVoice));
-  if (extractNames(secondaryVoice).some((name) => primaryNames.has(name))) return primaryVoice;
-  return `${primaryVoice} · ${secondaryVoice}`;
-}
 
 export function TermDetail({
   term,
@@ -118,15 +104,9 @@ export function TermDetail({
 
       <section className="lineage-section" aria-labelledby={`${headingId}-lin`}>
         <h3 id={`${headingId}-lin`} className="section-title">
-          Lineage &amp; sources
+          Where it comes from
         </h3>
-        <p className="lineage mono" title={getVoice(lineage.voiceId)?.practitioners}>
-          <span className="lineage-tag">Lineage</span> {lineageLabel(lineage.primaryVoice, lineage.secondaryVoice)}
-        </p>
-        <p className="lineage-note small muted">{lineage.traditionNote}</p>
-        <p className="lineage-credit small muted">
-          Cites practitioners and literature that shaped this concept; inclusion notes influence, not endorsement.
-        </p>
+        <p className="lineage-note">{lineage.traditionNote}</p>
       </section>
 
       {term.companionTerms.length > 0 && (

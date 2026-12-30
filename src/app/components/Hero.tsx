@@ -213,7 +213,6 @@ export function Hero({ origin, hearts, onOpenTerm }: { origin: string; hearts: s
             </button>
           </p>
         </div>
-        <HeroDomains />
       </div>
 
       <div className="connect-card" id="connect">

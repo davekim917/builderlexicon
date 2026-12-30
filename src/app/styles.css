@@ -93,7 +93,7 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: 140px;
+  scroll-padding-top: 76px;
 }
 body {
   margin: 0;
@@ -3367,6 +3367,258 @@ span[data-tone='ok'] {
 @media (max-width: 400px) {
   .nav-link.mono {
     display: none;
+  }
+}
+
+/* ───────── the index: topic rail + terms A to Z ───────── */
+.browse-band {
+  border-top: 1px solid var(--border);
+}
+.browse {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  padding-top: 28px;
+}
+.topic-index {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 16px 0 24px 8px;
+  margin: -16px 0 0 -8px;
+}
+.topic-toggle {
+  display: none;
+}
+.topic-group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.topic-section {
+  margin-top: 14px;
+}
+.topic-heading {
+  margin: 0 0 4px;
+  font: 700 13px/1.3 var(--sans);
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.topic-link {
+  display: block;
+  width: 100%;
+  padding: 3px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+  font: 500 13.5px/1.35 var(--sans);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.topic-link[aria-current],
+.topic-link[aria-pressed='true'] {
+  background: var(--well);
+  color: var(--ink);
+  font-weight: 700;
+}
+.browse-main > .filter-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: -12px 0 0;
+  padding: 12px 0;
+  background: var(--canvas);
+}
+.browse-head {
+  margin: 16px 0 12px;
+}
+.browse-head h2 {
+  font-size: 26px;
+}
+.browse-head p {
+  margin: 6px 0 0;
+  max-width: 65ch;
+  color: var(--ink-2);
+}
+.letter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 0 8px -8px;
+}
+.letter {
+  min-width: 30px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: 600 13.5px/1 var(--sans);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.letter[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.letter-group {
+  padding-top: 20px;
+}
+.letter-heading {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 20px;
+  line-height: 1;
+}
+.term-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.term-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr) 116px 36px;
+  gap: 4px 20px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.term-row:not(:has(.domain-pill)) {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr) 36px;
+}
+.row-title {
+  margin: 0;
+  font: 700 15px/1.4 var(--sans);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.row-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+/* The whole row opens the term; the heart sits above this layer. */
+.row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.row-short {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.term-row .heart-btn {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  margin-top: -6px;
+}
+.index-empty {
+  padding: 40px 0;
+  color: var(--ink-2);
+}
+@media (hover: hover) and (pointer: fine) {
+  .topic-link:hover,
+  .letter:hover:not([aria-pressed='true']) {
+    background: var(--well);
+    color: var(--ink);
+  }
+  .term-row:hover .row-link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+}
+@media (max-width: 960px) {
+  .browse {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 16px;
+  }
+  .topic-index {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .topic-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--card);
+    color: var(--ink);
+    font: 500 15px var(--sans);
+    text-align: left;
+    cursor: pointer;
+  }
+  .topic-list {
+    display: none;
+    padding: 14px 8px 10px;
+  }
+  .topic-index[data-open='true'] .topic-list {
+    display: block;
+  }
+  .topic-link {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .browse-main > .filter-top {
+    margin: 0;
+    padding: 8px 0;
+  }
+  .letter {
+    flex: none;
+    min-width: 40px;
+    min-height: 44px;
+  }
+  /* One swipeable row; the letter cut off at the edge shows there is more. */
+  .letter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-right: 0;
+  }
+}
+@media (max-width: 767px) {
+  .term-row,
+  .term-row:not(:has(.domain-pill)) {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 2px 8px;
+    padding: 12px 0;
+  }
+  .row-title {
+    font-size: 16px;
+  }
+  .row-short,
+  .term-row .domain-pill {
+    grid-column: 1;
+  }
+  .term-row .heart-btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: -10px;
   }
 }
 
