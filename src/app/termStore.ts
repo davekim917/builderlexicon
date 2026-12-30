@@ -58,12 +58,15 @@ export function termFromApi(slug: string, body: unknown): TermRecord {
   };
 }
 
+/** Browsers keep term responses for up to a day; raise this when a field the parser needs changes, so an old copy is never read. */
+const RECORD_SHAPE = 2;
+
 export function loadTerm(slug: string): Promise<TermRecord> {
   const hit = cache.get(slug);
   if (hit) return Promise.resolve(hit);
   const pending = inflight.get(slug);
   if (pending) return pending;
-  const p = fetch(`/api/terms/${encodeURIComponent(slug)}.json`, { headers: { Accept: 'application/json' } })
+  const p = fetch(`/api/terms/${encodeURIComponent(slug)}.json?shape=${RECORD_SHAPE}`, { headers: { Accept: 'application/json' } })
     .then(async (res) => {
       if (!res.ok) throw new Error(`GET /api/terms/${slug}.json → ${res.status}`);
       return termFromApi(slug, await res.json());
