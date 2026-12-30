@@ -4,7 +4,6 @@
  * hydration matches. Nothing here imports src/data/terms — full records load per slug (termStore).
  */
 import { CARD_ARCHETYPES, SEARCH_INDEX } from '../generated/searchIndex';
-import { DOMAIN_IDS } from '../data/domains';
 import type { DemoArchetypeId, DomainSlug } from '../data/types';
 import type { CompactEntry } from '../lib/search/clientIndex';
 import { buildVoiceMatrix } from '../lib/voiceFilter';
