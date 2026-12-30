@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDomain } from '../data/domains';
 import type { DomainSlug, LexiconTerm, VoiceId } from '../data/types';
-import { applyDomainChange, applyVoicePick, filterQuery, type VoiceChoice } from '../lib/voiceFilter';
+import { applyDomainChange, filterQuery } from '../lib/voiceFilter';
 import { ENTRIES, MATRIX, getEntry, type CompactEntry } from './catalog';
 import { clientSearch } from './search';
 import { useHearts } from './hooks';
@@ -26,8 +26,6 @@ export interface AppProps {
   /** Full records shipped with the page (/terms/:slug, ?studio=); every other term loads per slug. */
   seed?: LexiconTerm[];
 }
-
-const NOTICE_KEY = 'builderlexicon:filter-notice';
 
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
@@ -134,8 +132,6 @@ function Catalog({
   const queryHydrated = useRef(false);
   const [filter, setFilter] = useState<Filter>(domainPage ?? initialDomain ?? 'all');
   const [voice, setVoice] = useState<VoiceFilter>(initialVoice ?? 'all');
-  /** 1-line status after a filter rule changed something the user did not click directly. */
-  const [notice, setNotice] = useState<string | null>(null);
   const [studio, setStudio] = useState<string | null>(initialStudio ?? null);
   const [palette, setPalette] = useState(false);
   /** Last open/close was keyboard-initiated → the drawer skips its animation. */
@@ -218,22 +214,8 @@ function Catalog({
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
   }, [filter, voice, query, domainPage]);
 
-  // A voice picked from "Other domains" on a /domains/:slug page navigates home; show its status line here.
-  useEffect(() => {
-    try {
-      const carried = window.sessionStorage.getItem(NOTICE_KEY);
-      if (!carried) return;
-      window.sessionStorage.removeItem(NOTICE_KEY);
-      const { voice: v, notice: n } = JSON.parse(carried) as { voice: string; notice: string };
-      if (v === initialVoice && !domainPage) setNotice(n);
-    } catch (e) {
-      console.error('[builderlexicon] could not read the carried filter notice', e);
-    }
-  }, [initialVoice, domainPage]);
-
   const changeDomain = useCallback(
     (f: Filter) => {
-      setNotice(null);
       if (f === 'saved') {
         setFilter('saved');
         return;
@@ -255,38 +237,12 @@ function Catalog({
     [changeDomain],
   );
 
-  const changeVoice = useCallback(
-    (v: VoiceChoice, switchesDomain: boolean) => {
-      if (domainPage && switchesDomain) {
-        // The domain lives in the path here: "switch to all domains" means the home catalog.
-        const { notice: n } = applyVoicePick(MATRIX, { domain: domainPage, voice }, v);
-        try {
-          if (n) window.sessionStorage.setItem(NOTICE_KEY, JSON.stringify({ voice: v, notice: n }));
-        } catch (e) {
-          console.error('[builderlexicon] sessionStorage unavailable — the filter notice will not carry over', e);
-        }
-        window.location.assign(`/${filterQuery({ domain: 'all', voice: v })}`);
-        return;
-      }
-      const cur = filter === 'saved' ? 'all' : filter;
-      const next = applyVoicePick(MATRIX, { domain: cur, voice }, v);
-      setVoice(next.voice);
-      if (filter !== 'saved') setFilter(next.domain);
-      setNotice(next.notice);
-    },
-    [filter, voice, domainPage],
-  );
-
-  const changeQuery = useCallback((q: string) => {
-    setQuery(q);
-    setNotice(null);
-  }, []);
+  const clearVoice = useCallback(() => setVoice('all'), []);
 
   const resetFilters = useCallback(() => {
     setQuery('');
     setVoice('all');
     if (!domainPage) setFilter('all');
-    setNotice(null);
   }, [domainPage]);
 
   const openPalette = useCallback(() => {
@@ -393,26 +349,20 @@ function Catalog({
           <div className="wrap browse">
           <TopicIndex filter={filter} onFilter={changeTopic} voice={voice} savedCount={hearts.length} domainPage={domainPage} />
           <section className="browse-main" aria-label="Terms">
-            <SearchBar ref={searchRef} query={query} onQuery={changeQuery} voice={voice} onVoice={changeVoice} resultCount={visible.length} isMac={isMac} onOpenPalette={openPalette} />
+            <SearchBar ref={searchRef} query={query} onQuery={setQuery} voice={voice} onClearVoice={clearVoice} resultCount={visible.length} isMac={isMac} onOpenPalette={openPalette} />
             {!domainPage && (
               <header className="browse-head">
                 <h2>{topic ? topic.name : filter === 'saved' ? 'Saved terms' : 'All terms'}</h2>
                 {topic && <p>{topic.description}</p>}
               </header>
             )}
-            {(countVisible || notice || activeFilters >= 2) && (
+            {(countVisible || activeFilters >= 2) && (
               <div className="result-bar" data-testid="result-bar">
                 <p className="result-count small tabular" aria-live="polite">
                   {countVisible && (
                     <>
                       <strong>{visible.length}</strong> {visible.length === 1 ? 'term' : 'terms'}
                     </>
-                  )}
-                  {notice && (
-                    <span className="result-notice">
-                      {countVisible ? ' · ' : ''}
-                      {notice}
-                    </span>
                   )}
                 </p>
                 {activeFilters >= 2 && (

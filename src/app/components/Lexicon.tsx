@@ -2,7 +2,6 @@ import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { domainsByDiscipline, getDomain } from '../../data/domains';
 import { getVoice } from '../../data/voices';
 import type { DomainSlug, VoiceId } from '../../data/types';
-import type { DomainChoice, VoiceChoice } from '../../lib/voiceFilter';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import { getCardCtaLabel } from '../../components/demos/cardCta';
 import { MATRIX, archetypeOf, type CompactEntry } from '../catalog';
@@ -22,13 +21,13 @@ interface SearchBarProps {
   query: string;
   onQuery: (q: string) => void;
   voice: VoiceFilter;
-  onVoice: (v: VoiceChoice, switchesDomain: boolean) => void;
+  onClearVoice: () => void;
   resultCount: number;
   isMac: boolean;
   onOpenPalette: () => void;
 }
 
-export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(function SearchBar({ query, onQuery, voice, onVoice, resultCount, isMac, onOpenPalette }, ref) {
+export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(function SearchBar({ query, onQuery, voice, onClearVoice, resultCount, isMac, onOpenPalette }, ref) {
   return (
     <div className="filter-top" role="search">
       <label className="search-box">
@@ -63,7 +62,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(function S
         </span>
       </label>
       {voice !== 'all' && (
-        <button type="button" className="pill press active-source-chip" onClick={() => onVoice('all', false)} aria-label={`Clear source filter ${getVoice(voice)?.label ?? voice}`}>
+        <button type="button" className="pill press active-source-chip" onClick={onClearVoice} aria-label={`Clear source filter ${getVoice(voice)?.label ?? voice}`}>
           Source: {getVoice(voice)?.label ?? voice} ×
         </button>
       )}
@@ -157,12 +156,6 @@ export function TopicIndex({ filter, onFilter, voice, savedCount, domainPage }: 
 }
 
 type OpenFn = (slug: string, trigger: HTMLElement, viaKeyboard?: boolean) => void;
-
-/** Domain the voice menu scopes to (the Saved view uses global counts). */
-export function menuDomain(filter: Filter, domainPage?: DomainSlug): DomainChoice {
-  if (domainPage) return domainPage;
-  return filter === 'all' || filter === 'saved' ? 'all' : filter;
-}
 
 function DemoBadge({ label }: { label: string }) {
   return (
@@ -306,8 +299,4 @@ export function TermGrid({
       </div>
     </>
   );
-}
-
-export function domainName(id: DomainSlug) {
-  return getDomain(id)?.name ?? id;
 }
