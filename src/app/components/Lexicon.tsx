@@ -1,165 +1,161 @@
-import { forwardRef, useRef, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { domainsByDiscipline, getDomain } from '../../data/domains';
 import { getVoice } from '../../data/voices';
 import type { DomainSlug, VoiceId } from '../../data/types';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import { getCardCtaLabel } from '../../components/demos/cardCta';
-import type { DomainChoice, VoiceChoice } from '../../lib/voiceFilter';
 import { MATRIX, archetypeOf, type CompactEntry } from '../catalog';
 import { prefetchTerm } from '../termStore';
-import { usePillStrip } from '../pillStrip';
-import { DomainPill, HeartButton, HeartIcon, Kbd, domainStyle } from './ui';
+import { DomainPill, HeartButton, Kbd, domainStyle } from './ui';
 
 export type Filter = 'all' | 'saved' | DomainSlug;
 export type VoiceFilter = 'all' | VoiceId;
 
-/** Initial DOM budget (v3 spec §4.1: 24–36 cards) and the "Show more terms" step, SSR and client alike. */
+/** Initial DOM budget for the whole lexicon and the "Show more terms" step, SSR and client alike. */
 export const PAGE_SIZE = 36;
 
-/** Filter-bar domain pills grouped by discipline (every domain, discipline browse order). */
+/** Topics grouped by discipline (every domain, discipline browse order). */
 const DISCIPLINE_GROUPS = domainsByDiscipline();
 
-interface FilterBarProps {
+interface SearchBarProps {
   query: string;
   onQuery: (q: string) => void;
-  filter: Filter;
-  onFilter: (f: Filter) => void;
   voice: VoiceFilter;
-  /** `switchesDomain` = picked from the "Other domains" section. */
-  onVoice: (v: VoiceChoice, switchesDomain: boolean) => void;
-  savedCount: number;
+  onClearVoice: () => void;
   resultCount: number;
   isMac: boolean;
   onOpenPalette: () => void;
-  /** On /domains/:slug the domain pills navigate between domain pages instead of filtering in place. */
-  domainPage?: DomainSlug;
 }
 
-export const FilterBar = forwardRef<HTMLInputElement, FilterBarProps>(function FilterBar(
-  { query, onQuery, filter, onFilter, voice, onVoice, savedCount, resultCount, isMac, onOpenPalette, domainPage },
-  ref,
-) {
-  const urlVoice = voice !== 'all' ? `?voice=${voice}` : '';
-  const pillsRef = useRef<HTMLDivElement>(null);
-  const strip = usePillStrip(pillsRef, domainPage ?? filter);
+export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(function SearchBar({ query, onQuery, voice, onClearVoice, resultCount, isMac, onOpenPalette }, ref) {
   return (
-    <div className="filter-bar" role="search">
-      <div className="wrap filter-inner">
-        <div className="filter-top">
-          <label className="search-box">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-              <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-            <span className="sr-only">Filter terms</span>
-            <input
-              ref={ref}
-              type="search"
-              value={query}
-              placeholder="Filter terms, aliases, symptoms…"
-              onChange={(e) => onQuery(e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby="search-count"
-            />
-            <span className="search-hint">
-              {query ? (
-                <span className="mono tabular" aria-hidden="true">
-                  {resultCount}
-                </span>
-              ) : (
-                <button type="button" className="kbd-btn press" onClick={onOpenPalette} aria-label="Open quick search">
-                  <Kbd>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>
-                </button>
-              )}
+    <div className="filter-top" role="search">
+      <label className="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <span className="sr-only">Filter terms</span>
+        <input
+          ref={ref}
+          type="search"
+          value={query}
+          placeholder="Filter terms, aliases, symptoms…"
+          onChange={(e) => onQuery(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby="search-count"
+        />
+        <span className="search-hint">
+          {query ? (
+            <span className="mono tabular" aria-hidden="true">
+              {resultCount}
             </span>
-            <span id="search-count" className="sr-only" aria-live="polite">
-              {query ? `${resultCount} terms match` : ''}
-            </span>
-          </label>
-          {voice !== 'all' && (
-            <button
-              type="button"
-              className="pill press active-source-chip"
-              onClick={() => onVoice('all', false)}
-              aria-label={`Clear source filter ${getVoice(voice)?.label ?? voice}`}
-            >
-              Source: {getVoice(voice)?.label ?? voice} ×
+          ) : (
+            <button type="button" className="kbd-btn press" onClick={onOpenPalette} aria-label="Open quick search">
+              <Kbd>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>
             </button>
           )}
-        </div>
-        <div className="pills-wrap">
-          {/* Mouse affordance for the overflowing strip (CSS shows it on fine pointers only); keyboard
-              users Tab through the pills, so the buttons stay out of the tab order. */}
-          {(strip.fade === 'start' || strip.fade === 'both') && (
-            <button type="button" className="pills-nav pills-nav-prev" aria-label="Scroll domains left" tabIndex={-1} onClick={() => strip.step(-1)}>
-              <Chevron dir="left" />
-            </button>
-          )}
-          {(strip.fade === 'end' || strip.fade === 'both') && (
-            <button type="button" className="pills-nav pills-nav-next" aria-label="Scroll domains right" tabIndex={-1} onClick={() => strip.step(1)}>
-              <Chevron dir="right" />
-            </button>
-          )}
-          <div className="pills" role="toolbar" aria-label="Filter by domain" ref={pillsRef}>
-            {domainPage ? (
-              <a className="pill press" href={`/${urlVoice}`}>
-                All
-              </a>
-            ) : (
-              <button type="button" className="pill press" aria-pressed={filter === 'all'} onClick={() => onFilter('all')}>
-                All
-              </button>
-            )}
-            {DISCIPLINE_GROUPS.map((g) => (
-              <div key={g.discipline.id} role="group" aria-label={g.discipline.label} className="pill-group">
-                {g.domains.map((d, i) => {
-                  const label = (
-                    <>
-                      <span className="dot" aria-hidden="true" />
-                      {d.shortName}
-                    </>
-                  );
-                  const pill = domainPage ? (
-                    <a key={d.id} className="pill press" style={domainStyle(d.id)} href={`/domains/${d.id}${urlVoice && MATRIX.cell.get(`${d.id}|${voice}`) ? urlVoice : ''}`} aria-current={d.id === domainPage ? 'page' : undefined} title={d.name}>
-                      {label}
-                    </a>
-                  ) : (
-                    <button type="button" key={d.id} className="pill press" style={domainStyle(d.id)} aria-pressed={filter === d.id} onClick={() => onFilter(filter === d.id ? 'all' : d.id)} title={d.name}>
-                      {label}
-                    </button>
-                  );
-                  // The heading travels with its first pill so a wrapped row never strands it.
-                  return i === 0 ? (
-                    <span key={d.id} className="pill-group-head">
-                      <span className="pill-group-label" aria-hidden="true">
-                        {g.discipline.shortLabel}
-                      </span>
-                      {pill}
-                    </span>
-                  ) : (
-                    pill
-                  );
-                })}
-              </div>
-            ))}
-            <button type="button" className="pill press pill-saved" aria-pressed={filter === 'saved'} onClick={() => onFilter(filter === 'saved' ? 'all' : 'saved')}>
-              <HeartIcon filled={savedCount > 0} /> Saved <span className="tabular">({savedCount})</span>
-            </button>
-          </div>
-        </div>
-      </div>
+        </span>
+        <span id="search-count" className="sr-only" aria-live="polite">
+          {query ? `${resultCount} terms match` : ''}
+        </span>
+      </label>
+      {voice !== 'all' && (
+        <button type="button" className="pill press active-source-chip" onClick={onClearVoice} aria-label={`Clear source filter ${getVoice(voice)?.label ?? voice}`}>
+          Source: {getVoice(voice)?.label ?? voice} ×
+        </button>
+      )}
     </div>
   );
 });
 
-function Chevron({ dir }: { dir: 'left' | 'right' }) {
+interface TopicIndexProps {
+  filter: Filter;
+  onFilter: (f: Filter) => void;
+  voice: VoiceFilter;
+  savedCount: number;
+  /** On /domains/:slug the topics navigate between domain pages instead of filtering in place. */
+  domainPage?: DomainSlug;
+}
+
+/**
+ * Topics as a plain list: a rail beside the terms on wide screens, one "Topics" row that opens the
+ * same list below 960px. Every topic is a real link.
+ */
+export function TopicIndex({ filter, onFilter, voice, savedCount, domainPage }: TopicIndexProps) {
+  const [open, setOpen] = useState(false);
+  const urlVoice = voice !== 'all' ? `?voice=${voice}` : '';
+  const active = domainPage ?? filter;
+  const railRef = useRef<HTMLElement>(null);
+  // On short screens the rail scrolls by itself: bring the current topic into it without moving the page.
+  useEffect(() => {
+    const rail = railRef.current;
+    const link = rail?.querySelector<HTMLElement>('[aria-current]');
+    if (!rail || !link || rail.scrollHeight <= rail.clientHeight) return;
+    const top = link.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+    if (top < 0 || top + link.offsetHeight > rail.clientHeight) rail.scrollTop += top - rail.clientHeight / 2;
+  }, [active]);
+  const pick = (f: Filter) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (domainPage || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setOpen(false);
+    onFilter(f);
+  };
+  const current = active === 'all' ? 'All terms' : active === 'saved' ? 'Saved' : getDomain(active)!.name;
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <nav ref={railRef} className="topic-index" aria-label="Topics" data-open={open}>
+      <button type="button" className="topic-toggle press" aria-expanded={open} aria-controls="topic-list" onClick={() => setOpen((o) => !o)}>
+        <span>
+          Topic: <strong>{current}</strong>
+        </span>
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+          <path d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <div id="topic-list" className="topic-list">
+        <ul className="topic-group">
+          <li>
+            <a href={`/${urlVoice}`} className="topic-link" aria-current={active === 'all' ? 'true' : undefined} onClick={pick('all')}>
+              All terms
+            </a>
+          </li>
+          {!domainPage && (
+            <li>
+              <button type="button" className="topic-link" aria-pressed={filter === 'saved'} onClick={() => { setOpen(false); onFilter(filter === 'saved' ? 'all' : 'saved'); }}>
+                Saved <span className="tabular">({savedCount})</span>
+              </button>
+            </li>
+          )}
+        </ul>
+        {DISCIPLINE_GROUPS.map((g) => (
+          <section key={g.discipline.id} className="topic-section" aria-labelledby={`topics-${g.discipline.id}`}>
+            <h3 id={`topics-${g.discipline.id}`} className="topic-heading">
+              {g.discipline.label}
+            </h3>
+            <ul className="topic-group">
+              {g.domains.map((d) => (
+                <li key={d.id}>
+                  <a
+                    href={`/domains/${d.id}${urlVoice && MATRIX.cell.get(`${d.id}|${voice}`) ? urlVoice : ''}`}
+                    className="topic-link"
+                    aria-current={active === d.id ? (domainPage ? 'page' : 'true') : undefined}
+                    title={d.name}
+                    onClick={pick(d.id)}
+                  >
+                    {d.shortName}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </nav>
   );
 }
+
+type OpenFn = (slug: string, trigger: HTMLElement, viaKeyboard?: boolean) => void;
 
 function DemoBadge({ label }: { label: string }) {
   return (
@@ -171,14 +167,6 @@ function DemoBadge({ label }: { label: string }) {
       {label}
     </span>
   );
-}
-
-type OpenFn = (slug: string, trigger: HTMLElement, viaKeyboard?: boolean) => void;
-
-/** Domain the voice menu scopes to (the Saved view uses global counts). */
-export function menuDomain(filter: Filter, domainPage?: DomainSlug): DomainChoice {
-  if (domainPage) return domainPage;
-  return filter === 'all' || filter === 'saved' ? 'all' : filter;
 }
 
 /** Card from the compact index entry — identical markup on the server and in the browser. */
@@ -226,10 +214,24 @@ export function TermCard({ entry, hearted, onToggleHeart, onOpen }: { entry: Com
   );
 }
 
+/** Titles that start with a digit sort last ("~" is after "z"), so the index opens on A. */
+const sortKey = (e: CompactEntry) => e.t.toLowerCase().replace(/^[^a-z0-9]+/, '').replace(/^(?=\d)/, '~');
+/** Plain code-unit order: the server and every browser locale must agree or hydration breaks. */
+const byTitle = (a: CompactEntry, b: CompactEntry) => {
+  const x = sortKey(a);
+  const y = sortKey(b);
+  return x < y ? -1 : x > y ? 1 : 0;
+};
+/** Index letter of a term; titles that start with a digit are filed under "#". */
+export const letterOf = (e: CompactEntry) => {
+  const c = sortKey(e)[0] ?? '#';
+  return c >= 'a' && c <= 'z' ? c.toUpperCase() : '#';
+};
+
 /**
- * Paginated card grid: the first PAGE_SIZE cards render (server and initial client render), then
- * "Show more terms" adds PAGE_SIZE at a time. Callers key it by the active filters, so any filter
- * change resets it to page 1.
+ * Card grid, A to Z, PAGE_SIZE at a time. The whole lexicon also gets a letter bar; one topic is short
+ * enough without it. Search results keep their relevance order. Callers key it by the active filters,
+ * so any filter change resets it to page 1.
  */
 export function TermGrid({
   entries,
@@ -237,24 +239,50 @@ export function TermGrid({
   onToggleHeart,
   onOpen,
   emptyMessage,
+  ranked,
+  letterBar,
 }: {
   entries: readonly CompactEntry[];
   hearts: string[];
   onToggleHeart: (slug: string) => void;
   onOpen: OpenFn;
   emptyMessage: string;
+  /** Entries are search results: keep their order, no letters. */
+  ranked: boolean;
+  /** Only for the whole lexicon: a list that can shrink under the visitor would strand the chosen letter. */
+  letterBar: boolean;
 }) {
   const [shown, setShown] = useState(PAGE_SIZE);
+  const [letter, setLetter] = useState<string | null>(null);
+  const sorted = useMemo(() => (ranked ? entries : [...entries].sort(byTitle)), [entries, ranked]);
+  const letters = useMemo(() => [...new Set(sorted.map(letterOf))], [sorted]);
   if (!entries.length) {
     return (
-      <div className="empty wrap">
+      <div className="empty">
         <p>{emptyMessage}</p>
       </div>
     );
   }
-  const visible = entries.slice(0, shown);
+  const list = letter ? sorted.filter((e) => letterOf(e) === letter) : sorted;
+  const visible = list.slice(0, shown);
+  const jump = (l: string | null) => {
+    setLetter(l);
+    setShown(PAGE_SIZE);
+  };
   return (
-    <div className="wrap">
+    <>
+      {letterBar && (
+        <div className="letter-bar" role="group" aria-label="Terms by first letter">
+          <button type="button" className="letter" aria-pressed={letter === null} onClick={() => jump(null)}>
+            All
+          </button>
+          {letters.map((l) => (
+            <button key={l} type="button" className="letter" aria-pressed={letter === l} aria-label={l === '#' ? 'Numbers' : l} onClick={() => jump(l)}>
+              {l}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="grid">
         {visible.map((e) => (
           <TermCard key={e.s} entry={e} hearted={hearts.includes(e.s)} onToggleHeart={() => onToggleHeart(e.s)} onOpen={onOpen} />
@@ -264,16 +292,12 @@ export function TermGrid({
         <p className="show-more-count small muted tabular" data-testid="showing-count">
           Showing {visible.length}
         </p>
-        {entries.length > visible.length && (
+        {list.length > visible.length && (
           <button type="button" className="btn btn-ghost press" onClick={() => setShown((n) => n + PAGE_SIZE)}>
-            Show more terms <span className="mono tabular">(+{Math.min(PAGE_SIZE, entries.length - visible.length)})</span>
+            Show more terms <span className="mono tabular">(+{Math.min(PAGE_SIZE, list.length - visible.length)})</span>
           </button>
         )}
       </div>
-    </div>
+    </>
   );
-}
-
-export function domainName(id: DomainSlug) {
-  return getDomain(id)?.name ?? id;
 }

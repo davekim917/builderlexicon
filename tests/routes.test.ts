@@ -128,8 +128,7 @@ describe('HTTP routes', () => {
     expect(footer).not.toContain('target="_blank"');
     expect(footer).not.toContain('→');
     expect(html).not.toMatch(/see it live/i);
-    // Contract change (v3 spec §4.1): the home grid is paginated to 36 cards (PAGE_SIZE) — a round-robin
-    // cross-section, 3 per domain — instead of 6-per-domain previews (72 cards).
+    // Contract change (v3 spec §4.1): the home grid is paginated to 36 cards (PAGE_SIZE), A to Z.
     const slugs = [...html.matchAll(/class="term-card"[^>]*data-slug="([^"]+)"/g)].map((m) => m[1]);
     expect(slugs).toHaveLength(36);
     expect(html).toContain('Showing <!-- -->36');
@@ -228,7 +227,8 @@ describe('HTTP routes', () => {
     expect(set.hasDefinedTerm.map((t: { termCode: string }) => t.termCode)).toEqual(CATALOG.filter((e) => e.domain === 'analytics-engineering').map((e) => e.slug)); // v3 PR 2: all 80 catalog rows, in order
     expect(crumbs['@type']).toBe('BreadcrumbList');
     expect(html).toContain('<h1 id="domain-title">');
-    expect(html).toContain('Tristan Handy / dbt Labs');
+    // Contract change: a topic no longer credits one person for all of its terms.
+    expect(html).not.toContain('Tristan Handy');
     // 80 terms: the first page of 36 cards is server-rendered, the rest load on "Show more terms".
     expect((html.match(/class="term-card"/g) ?? []).length).toBe(36);
     expect(html).toContain('Showing <!-- -->36');

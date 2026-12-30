@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { getDomain } from '../../data/domains';
-import { getVoice } from '../../data/voices';
 import { ARCHETYPE_LABELS } from '../../components/demos/labels';
 import { wordTokens } from '../../lib/search/text';
 import { ENTRIES, archetypeOf } from '../catalog';
@@ -159,7 +158,7 @@ export function CommandPalette({ open, onClose, onPick }: { open: boolean; onClo
                 <span className="dot" aria-hidden="true" />
                 <span className="palette-term">{trimmed ? highlightMatches(r.t, trimmed) : r.t}</span>
                 <span className="palette-meta mono tiny">
-                  {getDomain(r.d)?.shortName} · {getVoice(r.v)?.label} · {ARCHETYPE_LABELS[archetypeOf(r.s)!]}
+                  {getDomain(r.d)?.shortName} · {ARCHETYPE_LABELS[archetypeOf(r.s)!]}
                 </span>
                 <span className="palette-short small muted">
                   {alias && (

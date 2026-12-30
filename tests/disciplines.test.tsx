@@ -3,8 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { handle } from '../src/router';
 import { DISCIPLINES, DOMAINS, SPOTLIGHT_DOMAINS, domainsByDiscipline, getDiscipline } from '../src/data/domains';
-import { HeroDomains } from '../src/app/components/Hero';
-import { FilterBar } from '../src/app/components/Lexicon';
+import { TopicIndex } from '../src/app/components/Lexicon';
 import { SYNTHESIS_LABELS, SYNTHESIS_MODES, buildSynthesisPrompt, detectSynthesisMode } from '../src/lib/lexicon';
 import type { DomainSlug } from '../src/data/types';
 
@@ -90,128 +89,58 @@ describe('DISCIPLINES registry', () => {
   });
 });
 
-describe('Hero domains: spotlight vs. all domains', () => {
-  const linkTexts = (sel: string) => [...document.querySelectorAll<HTMLAnchorElement>(sel)].map((a) => [a.textContent, a.getAttribute('href')]);
+describe('topic index', () => {
+  const noop = () => undefined;
+  const index = (props: Partial<Parameters<typeof TopicIndex>[0]> = {}) => <TopicIndex filter="all" onFilter={noop} voice="all" savedCount={0} {...props} />;
+  const topics = () => [...document.querySelectorAll<HTMLAnchorElement>('a.topic-link')];
 
-  it('shows spotlight domains up front and reveals specialist domains, grouped by discipline, behind the toggle', async () => {
-    await render(<HeroDomains />);
-    expect(linkTexts('ul[aria-label="Spotlight domains"] a')).toEqual(SPOTLIGHT_DOMAINS.map((d) => [d.shortName, `/domains/${d.id}`]));
-    const toggle = document.querySelector<HTMLButtonElement>('button[aria-controls="hero-domains-more"]')!;
-    const more = document.getElementById('hero-domains-more')!;
-    expect(toggle.textContent).toBe('All domains');
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(more.hidden).toBe(true);
-
-    await act(async () => toggle.click());
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(toggle.textContent).toBe('Fewer domains');
-    expect(more.hidden).toBe(false);
-    const group = more.querySelector<HTMLUListElement>('ul[aria-labelledby="hero-discipline-data-analytics"]')!;
-    expect(document.getElementById('hero-discipline-data-analytics')!.textContent).toBe('Data & Analytics');
-    expect([...group.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/domains/data-modeling-architecture',
-      '/domains/data-governance-contracts-quality',
-      '/domains/forecasting-time-series',
-      '/domains/customer-segmentation-churn-clv',
-      '/domains/ecommerce-retail-marketing-analytics',
-      '/domains/data-visualization',
-    ]);
-    const finGroup = more.querySelector<HTMLUListElement>('ul[aria-labelledby="hero-discipline-finance-quant"]')!;
-    expect(document.getElementById('hero-discipline-finance-quant')!.textContent).toBe('Finance & Quant');
-    expect([...finGroup.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/domains/financial-analysis-investing',
-      '/domains/algorithmic-quant-trading',
-    ]);
-
-    await act(async () => toggle.click());
-    expect(more.hidden).toBe(true);
-  });
-
-  it('server-renders a link to every domain on the home page, specialist ones inside the collapsed group', async () => {
+  it('server-renders a link to every domain on the home page', async () => {
     const html = await (await handle(new Request(`${ORIGIN}/`))).text();
     for (const d of DOMAINS) expect(html, d.id).toContain(`href="/domains/${d.id}"`);
-    expect(html).toMatch(/<div id="hero-domains-more" class="hero-domains-more" hidden="">/);
-  });
-});
-
-describe('FilterBar domain pills grouped by discipline', () => {
-  const noop = () => undefined;
-
-  it('renders one labelled group per discipline with live domains, every domain pill exactly once', async () => {
-    await render(<FilterBar query="" onQuery={noop} filter="all" onFilter={noop} voice="all" onVoice={noop} savedCount={0} resultCount={0} isMac={false} onOpenPalette={noop} />);
-    const groups = [...document.querySelectorAll<HTMLElement>('.pills[role="toolbar"] [role="group"]')];
-    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['AI, Agents & ML', 'Software, Systems & Security', 'Product & Design', 'Data & Analytics', 'Finance & Quant']);
-    const pills = groups.flatMap((g) => [...g.querySelectorAll<HTMLButtonElement>('button.pill')].map((b) => b.title));
-    expect(pills.sort()).toEqual(DOMAINS.map((d) => d.name).sort());
   });
 
-  it('auto-reveals active and keyboard-focused pills nested inside discipline groups in an overflowing strip', async () => {
-    const STRIP_X = 16;
-    const STRIP_W = 390;
-    const STRIP_SW = 3000;
-    const PILL_STEP = 110;
-    const PILL_W = 100;
-    const rect = (left: number, width: number): DOMRect =>
-      ({ left, width, right: left + width, top: 0, bottom: 36, height: 36, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
+  it('lists every domain exactly once under its labelled discipline', async () => {
+    await render(index());
+    const sections = [...document.querySelectorAll<HTMLElement>('.topic-section')];
+    expect(sections.map((g) => document.getElementById(g.getAttribute('aria-labelledby')!)!.textContent)).toEqual(['AI, Agents & ML', 'Software, Systems & Security', 'Product & Design', 'Data & Analytics', 'Finance & Quant']);
+    const links = sections.flatMap((g) => [...g.querySelectorAll('a')].map((a) => a.title));
+    expect(links.sort()).toEqual(DOMAINS.map((d) => d.name).sort());
+  });
 
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
-      return this.classList.contains('pills') ? STRIP_W : 0;
-    });
-    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
-      return this.classList.contains('pills') ? STRIP_SW : 0;
-    });
+  it('filters in place on a plain click, and leaves modified clicks and domain pages to the browser', async () => {
+    const onFilter = vi.fn();
+    const press = async (init: MouseEventInit = {}) => {
+      const e = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+      await act(async () => {
+        topics().find((a) => a.title === 'Forecasting & Time Series')!.dispatchEvent(e);
+      });
+      return e.defaultPrevented;
+    };
+    await render(index({ onFilter }));
+    expect(await press()).toBe(true);
+    expect(onFilter.mock.calls).toEqual([['forecasting-time-series']]);
+    expect(await press({ metaKey: true })).toBe(false);
+    await act(async () => root!.render(index({ onFilter, domainPage: 'data-engineering' })));
+    expect(await press()).toBe(false);
+    expect(onFilter).toHaveBeenCalledTimes(1);
+    expect(topics().filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.title)).toEqual(['Data Engineering']);
+  });
+
+  it('scrolls a rail taller than the screen to the current topic, and leaves a visible one alone', async () => {
+    const RAIL_H = 400;
+    const ROW = 30;
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(RAIL_H);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(ROW);
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      if (this.classList.contains('pills')) return rect(STRIP_X, STRIP_W);
-      if (this.classList.contains('pill')) {
-        const strip = this.closest<HTMLElement>('.pills');
-        if (strip) {
-          const idx = [...strip.querySelectorAll('.pill')].indexOf(this);
-          if (idx >= 0) return rect(STRIP_X + 10 + idx * PILL_STEP - strip.scrollLeft, PILL_W);
-        }
-      }
-      return rect(0, 0);
+      const i = topics().indexOf(this as HTMLAnchorElement);
+      return { top: i < 0 ? 0 : i * ROW - document.querySelector('.topic-index')!.scrollTop } as DOMRect;
     });
-
-    await render(
-      <FilterBar query="" onQuery={noop} filter="forecasting-time-series" onFilter={noop} voice="all" onVoice={noop} savedCount={0} resultCount={0} isMac={false} onOpenPalette={noop} />,
-    );
-    const strip = document.querySelector<HTMLElement>('.pills[role="toolbar"]')!;
-    const allPills = [...strip.querySelectorAll<HTMLElement>('.pill')];
-    const forecasting = strip.querySelector<HTMLElement>('.pill[aria-pressed="true"]')!;
-    expect(forecasting.parentElement).not.toBe(strip);
-    const forecastingLeft = 10 + allPills.indexOf(forecasting) * PILL_STEP;
-    expect(strip.scrollLeft).toBe(Math.round(forecastingLeft - (STRIP_W - PILL_W) / 2));
-    expect(strip.dataset.fade).toBe('both');
-
-    // A first-in-group pill sits two levels deep (.pill-group > .pill-group-head > a.pill).
-    await act(async () =>
-      root!.render(
-        <FilterBar
-          query=""
-          onQuery={noop}
-          filter="data-engineering"
-          onFilter={noop}
-          voice="all"
-          onVoice={noop}
-          savedCount={0}
-          resultCount={0}
-          isMac={false}
-          onOpenPalette={noop}
-          domainPage="data-engineering"
-        />,
-      ),
-    );
-    const domainPills = [...strip.querySelectorAll<HTMLElement>('.pill')];
-    const dataEng = strip.querySelector<HTMLElement>('a.pill[aria-current="page"]')!;
-    expect(dataEng.parentElement?.classList.contains('pill-group-head')).toBe(true);
-    const dataEngLeft = 10 + domainPills.indexOf(dataEng) * PILL_STEP;
-    expect(strip.scrollLeft).toBe(Math.round(dataEngLeft - (STRIP_W - PILL_W) / 2));
-
-    // Keyboard focus (:focus-visible) on another nested pill scrolls it clear of the edges.
-    const commerce = domainPills.find((p) => p.getAttribute('title') === 'E-commerce, Retail & Marketing Analytics')!;
-    const commerceLeft = 10 + domainPills.indexOf(commerce) * PILL_STEP;
-    await act(async () => commerce.focus());
-    expect(strip.scrollLeft).toBe(Math.min(Math.round(commerceLeft - (STRIP_W - PILL_W) / 2), STRIP_SW - STRIP_W));
+    await render(index());
+    const rail = document.querySelector<HTMLElement>('.topic-index')!;
+    expect(rail.scrollTop).toBe(0);
+    await act(async () => root!.render(index({ filter: 'algorithmic-quant-trading' })));
+    expect(rail.scrollTop).toBe(25 * ROW - RAIL_H / 2); // last of "All terms" plus 25 domains
   });
 });
 

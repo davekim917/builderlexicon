@@ -222,7 +222,7 @@ function domainHtml(origin: string, id: string, voice?: VoiceId) {
     { route: { kind: 'domain', domain: d.id, ...(voice ? { voice } : {}) }, origin },
     {
       title: `${d.name} — ${BRAND.name}`,
-      description: `${d.description} Live demos, voice lineage and agent anti-patterns for every term.`,
+      description: `${d.description} Live demos, typical values and agent anti-patterns for every term.`,
       canonical: `${u.origin}/domains/${d.id}`,
       jsonLd: [
         domainTermSetJsonLd(d, origin),

@@ -171,7 +171,7 @@ describe('/api/ground.json deterministic grounding API', () => {
   });
 });
 
-describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> Lineage & Sources', () => {
+describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> origin note', () => {
   it('defaults to Try Grounding, runs /api/ground.json on example click, opens demo on chip click, and respects modifier-click', async () => {
     vi.stubGlobal('fetch', (input: string | URL, init?: RequestInit) => {
       const url = typeof input === 'string' && input.startsWith('/') ? `${ORIGIN}${input}` : String(input);
@@ -361,12 +361,10 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
     expect(window.location.search).toBe('');
   });
 
-  it('renders Lineage & Sources as a dedicated credit section with non-endorsement copy in TermDetail', async () => {
-    const sample = TERMS.find((t) => t.slug === 'api-idempotency-keys')!;
+  it('says where a term comes from without naming a practitioner tag', async () => {
+    const sample = TERMS.find((t) => t.slug === 'null-propagation-three-valued')!;
     await render(<TermDetail term={sample} origin={ORIGIN} hearted={false} onToggleHeart={() => undefined} variant="page" headingId="td-lin" />);
-    const sec = document.querySelector('.lineage-section');
-    expect(sec).not.toBeNull();
-    expect(sec?.textContent).toContain('Lineage & sources');
-    expect(sec?.textContent).toContain('inclusion notes influence, not endorsement');
+    expect(document.querySelector('.lineage-section')?.textContent).toMatch(/^Where it comes fromRelational theory gave SQL a third truth value/);
+    expect(document.body.textContent).not.toContain('Tristan Handy');
   });
 });
