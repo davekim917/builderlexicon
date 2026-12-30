@@ -380,7 +380,7 @@ function Catalog({
               onOpen={openStudio}
               emptyMessage={emptyMessage}
               ranked={Boolean(query.trim())}
-              singleDomain={filter !== 'all' && filter !== 'saved' && !query.trim()}
+              letterBar={filter === 'all' && !query.trim()}
             />
           </section>
           </div>

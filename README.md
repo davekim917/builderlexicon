@@ -89,7 +89,7 @@ Links are built from the request origin, except that `*.workers.dev` previews li
 ## Source of truth
 
 - `src/data/types.ts` + `src/data/schema.ts`: `LexiconTerm`, `VoiceLineage`, the 14-archetype `DemoConfig` union and its Zod mirror (with engine-id refinements)
-- `src/data/domains.ts`, `src/data/voices.ts`: the discipline and domain registries (accent tokens, canonical voices, discipline, hero `spotlight` flag, rewrite `synthesisMode`) and the voice registry (primary domain + descriptor)
+- `src/data/domains.ts`, `src/data/voices.ts`: the discipline and domain registries (accent tokens, canonical voices, discipline, `spotlight` flag, rewrite `synthesisMode`) and the voice registry (primary domain + descriptor)
 - `src/data/domains/<domain>.ts`: terms per domain, aggregated by `src/data/terms.ts` (plus slug aliases)
 - `src/data/catalog.ts`: the slug plan (v2 spec §6 + v3 spec §3.3 rows, then hand-authored rows for post-v3 domains: domain, voice tag, archetype) every live term must match
 - `src/data/synonyms.ts`, `src/data/auditRules.ts`: symptom map, concept rules and anti-pattern signatures

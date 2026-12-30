@@ -312,7 +312,7 @@ shadcn/ui is not installed (the app is React 19 with hand-written CSS), so the m
 - **Search box** (≈ shadcn Command input): 46px tall, 11px radius, card fill, hairline, `--lift`. Placeholder "Filter terms, aliases, symptoms…". The ⌘K hint sits at the right on desktop; while typing it is replaced by the live match count in mono tabular figures, which is allowed because it is a live result. Under 768px the ⌘K hint is hidden.
 - **Focus:** `:focus-within` sets border `--ink-2` plus `outline: 2px solid var(--ink); outline-offset: 2px`; the inner input drops its own outline.
 - **⌘K palette** (≈ shadcn Command + Dialog): 640px max width, 14px radius, `--lift-2`, opens with no animation because it is keyboard-initiated.
-- **Topic index:** plain text links, 500 13.5px `--ink-2`, grouped under 700 13px `--ink` discipline headings, no dots and no counts. Current topic: `--well` fill, 6px radius, 700 `--ink`. 44px rows below 960px. Every topic is a real `/domains/:slug` link, so it works before JavaScript loads.
+- **Topic index:** plain text links, 500 13.5px `--ink-2`, grouped under 700 13px `--ink` discipline headings, no dots and no counts. Current topic: `--well` fill, 6px radius, 700 `--ink`. 44px rows below 960px. Every topic is a real `/domains/:slug` link.
 - **Letter bar:** 600 13.5px letters, 32px tall (44px below 960px, where it is one swipeable row). Current letter: ink fill, canvas text. Shown only for the whole lexicon.
 - **Saved:** a row in the topic index, "Saved (n)", where n is the visitor's own saved count (user state, allowed).
 - **Result bar:** shows "N terms" only after the visitor narrows the list (search or Saved). The unfiltered catalog and domain totals are not shown. "Reset filters" appears when two or more filters are active.

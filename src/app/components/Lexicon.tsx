@@ -81,7 +81,7 @@ interface TopicIndexProps {
 
 /**
  * Topics as a plain list: a rail beside the terms on wide screens, one "Topics" row that opens the
- * same list below 960px. Every topic is a real link, so the list works before JavaScript loads.
+ * same list below 960px. Every topic is a real link.
  */
 export function TopicIndex({ filter, onFilter, voice, savedCount, domainPage }: TopicIndexProps) {
   const [open, setOpen] = useState(false);
@@ -240,7 +240,7 @@ export function TermGrid({
   onOpen,
   emptyMessage,
   ranked,
-  singleDomain,
+  letterBar,
 }: {
   entries: readonly CompactEntry[];
   hearts: string[];
@@ -249,7 +249,8 @@ export function TermGrid({
   emptyMessage: string;
   /** Entries are search results: keep their order, no letters. */
   ranked: boolean;
-  singleDomain: boolean;
+  /** Only for the whole lexicon: a list that can shrink under the visitor would strand the chosen letter. */
+  letterBar: boolean;
 }) {
   const [shown, setShown] = useState(PAGE_SIZE);
   const [letter, setLetter] = useState<string | null>(null);
@@ -270,7 +271,7 @@ export function TermGrid({
   };
   return (
     <>
-      {!ranked && !singleDomain && sorted.length > PAGE_SIZE && (
+      {letterBar && (
         <div className="letter-bar" role="group" aria-label="Terms by first letter">
           <button type="button" className="letter" aria-pressed={letter === null} onClick={() => jump(null)}>
             All

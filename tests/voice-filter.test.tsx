@@ -5,6 +5,7 @@ import { DOMAIN_IDS } from '../src/data/domains';
 import { VOICE_IDS } from '../src/data/voices';
 import { TERMS } from '../src/data/terms';
 import { MATRIX } from '../src/app/catalog';
+import { BRAND } from '../src/config/brand';
 import { App } from '../src/app/App';
 import { applyDomainChange, buildVoiceMatrix, countFor, filterQuery, normalizeFilters, type DomainChoice, type VoiceChoice } from '../src/lib/voiceFilter';
 
@@ -109,6 +110,9 @@ describe('catalog integration (App home route)', () => {
   it('lists cards A to Z with digits last, and a letter shows only its terms until another topic is picked', async () => {
     await render(<App route={{ kind: 'home' }} origin="https://builderlexicon.com" />);
     expect(titles()[0]).toBe('A/A Testing & Randomization Audit');
+    expect(titles().slice(1, 4)).toEqual(['A/B Test (Randomized Controlled Experiment)', 'ABC–XYZ SKU Inventory Classification', 'Accessibility in Motion (Vestibular Triggers & Reduced-Motion)']);
+    const words = titles().map((t) => t.toLowerCase());
+    expect(words).toEqual([...words].sort());
     const letters = $$('.letter').map((b) => b.textContent);
     expect([letters[0], letters[1], letters.at(-1)]).toEqual(['All', 'A', '#']);
     await click($$('.letter').find((b) => b.textContent === 'F')!);
@@ -117,6 +121,16 @@ describe('catalog integration (App home route)', () => {
     await click(topic('Forecasting'));
     expect($('.letter-bar')).toBeNull();
     expect(titles()[0]).toMatch(/^A/);
+  });
+
+  it('offers no letter bar for saved terms, where removing a heart could strand the chosen letter', async () => {
+    window.localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(TERMS.slice(0, 40).map((t) => t.slug)));
+    onTestFinished(() => window.localStorage.removeItem(BRAND.heartsStorageKey));
+    await render(<App route={{ kind: 'home' }} origin="https://builderlexicon.com" />);
+    expect($('.letter-bar')).not.toBeNull();
+    await click(topic('Saved'));
+    expect($('[data-testid="result-bar"]')!.textContent).toContain('40 terms');
+    expect($('.letter-bar')).toBeNull();
   });
 
   it('keeps search results in relevance order, without the letter bar', async () => {

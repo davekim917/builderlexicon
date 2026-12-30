@@ -30,14 +30,3 @@ export function archetypeOf(slug: string): DemoArchetypeId | undefined {
 export function domainCount(domain: DomainSlug): number {
   return MATRIX.byDomain.get(domain) ?? 0;
 }
-
-/**
- * Unfiltered browse order: round-robin across every domain (1st term of each domain, then the
- * 2nd, …), so the first page is a cross-section of every domain rather than one domain's list.
- */
-export const BROWSE_ORDER: readonly CompactEntry[] = (() => {
-  const queues = DOMAIN_IDS.map((d) => ENTRIES.filter((e) => e.d === d));
-  const out: CompactEntry[] = [];
-  for (let i = 0; out.length < ENTRIES.length; i++) for (const q of queues) if (q[i]) out.push(q[i]);
-  return out;
-})();
