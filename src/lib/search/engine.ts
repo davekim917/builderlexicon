@@ -482,7 +482,6 @@ const FIELD_LABEL: Record<string, string> = {
   short: 'definition',
   definition: 'definition',
   anti: 'anti-pattern',
-  voice: 'voice lineage',
 };
 
 export function matchReason(hit: DocHit): string {

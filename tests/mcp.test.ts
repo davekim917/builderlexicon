@@ -66,11 +66,11 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
 
   it('tools/call: list_domains, search_terms, get_term (+ not_found suggestions)', async () => {
     const d = (await call('list_domains', {})).body.result.structuredContent;
-    // v2 contract: domains in spec order, each with canonical voices and ≤ 3 sample terms.
+    // v2 contract: domains in spec order, each with ≤ 3 sample terms.
     // Contract change (PR A + PR B): +product-management, then frontend, backend, systems (18 terms each): 16 domains, 897 terms.
     expect(d.domains).toHaveLength(25);
     expect(d.totalTerms).toBe(1261);
-    expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 76, canonicalVoices: [{ id: 'joe-reis' }, { id: 'martin-kleppmann' }] });
+    expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 76 });
     expect(d.domains[0].sampleTerms).toEqual(['idempotency', 'backfill', 'change-data-capture']);
     const s = (await call('search_terms', { query: 'double count', limit: 3 })).body.result.structuredContent;
     expect(s.count).toBe(3);
@@ -99,26 +99,26 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     expect(r.missingCriticalTerms.map((m: { slug: string }) => m.slug)).toEqual(expect.arrayContaining(['table-grain', 'fanout-join', 'idempotency', 'late-arriving-data']));
   });
 
-  it('search_terms paginates (limit/offset/totalMatches/hasMore) and filters by voiceId', async () => {
+  it('search_terms paginates (limit/offset/totalMatches/hasMore) and filters by domain', async () => {
     const page = async (args: Record<string, unknown>) => (await call('search_terms', args)).body.result.structuredContent;
     const a = await page({ query: 'data', limit: 3, offset: 0 });
     const b = await page({ query: 'data', limit: 3, offset: 3 });
     expect(a.totalMatches).toBeGreaterThan(6);
     expect([a.count, a.hasMore, b.offset]).toEqual([3, true, 3]);
     expect(a.results.map((r: { slug: string }) => r.slug)).not.toEqual(expect.arrayContaining(b.results.map((r: { slug: string }) => r.slug)));
-    expect(a.results[0]).toMatchObject({ primaryVoice: expect.any(String), archetype: expect.any(String), matchReason: expect.stringMatching(/^Matched/), url: expect.stringContaining('/terms/') });
+    expect(a.results[0]).toMatchObject({ archetype: expect.any(String), matchReason: expect.stringMatching(/^Matched/), url: expect.stringContaining('/terms/') });
     const last = await page({ query: 'data', limit: 25, offset: a.totalMatches - 1 });
     expect([last.count, last.hasMore]).toEqual([1, false]);
-    const v = await page({ query: 'agent', voiceId: 'harness-engineering' });
-    expect(v.results.length).toBeGreaterThanOrEqual(5);
-    expect(v.results.map((r: { slug: string }) => r.slug)).toContain('agent-loop-budget');
-    expect((await page({ query: 'agent', voiceId: 'harness-engineering', domain: 'data-engineering' })).totalMatches).toBe(0);
-    expect((await call('search_terms', { query: 'x', voiceId: 'nobody' })).body.result.isError).toBe(true);
+    const d = await page({ query: 'agent', domain: 'agentic-systems-evals' });
+    expect(d.results.length).toBeGreaterThanOrEqual(5);
+    expect(d.results.every((r: { domain: string }) => r.domain === 'agentic-systems-evals')).toBe(true);
+    // Contract change: the practitioner filter is gone, and a caller still sending it is told so.
+    expect((await call('search_terms', { query: 'agent', voiceId: 'harness-engineering' })).body.result.isError).toBe(true);
   });
 
-  it('get_term returns voiceLineage + demo archetype; a miss returns the top-3 suggestions', async () => {
+  it('get_term returns the origin note + demo archetype; a miss returns the top-3 suggestions', async () => {
     const t = (await call('get_term', { slug: 'context-rot' })).body.result.structuredContent;
-    expect(t.voiceLineage).toMatchObject({ voiceId: 'context-security-practitioners', primaryVoice: 'Lance Martin / Andrej Karpathy · Context Engineering' });
+    expect(t.originNote).toMatch(/^[A-Z].{20,}\.$/);
     expect(t.demo).toMatchObject({ archetype: 'token-context-meter', label: 'Context Window Meter' });
     const miss = (await call('get_term', { slug: 'semantic-layr' })).body.result.structuredContent;
     expect(miss.suggestions).toHaveLength(3);
@@ -350,8 +350,8 @@ describe('MCP tool outputSchema contract', () => {
       { query: 'chrun' },
       { query: 'idempontent' },
       { query: 'zzqxv nonsense' },
-      { query: 'agent', voiceId: 'harness-engineering' },
-      { query: 'agent', voiceId: 'harness-engineering', domain: 'data-engineering' },
+      { query: 'agent', domain: 'agentic-systems-evals' },
+      { query: 'zzqxv nonsense', domain: 'data-engineering' },
       { query: 'data', limit: 25, offset: 3 },
       { query: 'data', offset: 10000 },
     ];
@@ -415,13 +415,11 @@ describe('MCP tool outputSchema contract', () => {
     for (const f of audit.antiPatternFindings) expect(leanAudit.sharpenedChecklist, f.slug).toContain(f.fix);
   });
 
-  it('get_term structuredContent conforms for every live term, alias resolution, secondaryVoice, and not_found', async () => {
-    let secondary = 0;
+  it('get_term structuredContent conforms for every live term, alias resolution, and not_found, with no practitioner tag in any record', async () => {
     for (const term of TERMS) {
       const r = await expectConforms('get_term', { slug: term.slug });
-      if (r.structuredContent.voiceLineage.secondaryVoice) secondary++;
+      expect(JSON.stringify(r.structuredContent), term.slug).not.toContain(term.voiceLineage.primaryVoice);
     }
-    expect(secondary).toBeGreaterThan(0);
     const alias = await expectConforms('get_term', { slug: 'lookahead-bias' }, 'alias');
     expect(alias.structuredContent).toMatchObject({ slug: 'data-leakage', resolvedFrom: 'lookahead-bias' });
     const upper = await expectConforms('get_term', { slug: TERMS[0].slug.toUpperCase() }, 'case');
@@ -557,7 +555,7 @@ describe('MCP tool outputSchema contract', () => {
     expect(v('audit_spec')(badFocus)).toBe(false);
 
     const badDomainItem = structuredClone(domains);
-    badDomainItem.domains[0].canonicalVoices[0].label = null;
+    badDomainItem.domains[0].termCount = null;
     expect(v('list_domains')(badDomainItem)).toBe(false);
 
     expect(v('get_term')({ error: 'not_found', slug: 'x', message: 'm' })).toBe(false); // suggestions required on not_found

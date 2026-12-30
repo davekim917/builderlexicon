@@ -6,7 +6,6 @@
  */
 import { BRAND, originUrls } from './config/brand';
 import { DOMAINS, getDomain, isDomainId } from './data/domains';
-import { isVoiceId, VOICE_IDS } from './data/voices';
 import type { DomainSlug, VoiceId } from './data/types';
 import { buildVoiceMatrix, normalizeFilters } from './lib/voiceFilter';
 import { getPackedSearchIndex } from './generated/searchIndex';
@@ -19,6 +18,7 @@ import {
   buildSkillMd,
   closestSlugs,
   definedTermJsonLd,
+  toTermRecord,
   definedTermSetJsonLd,
   SYNTHESIS_LABELS,
   detectSynthesisMode,
@@ -179,7 +179,7 @@ function listFilters(params: URLSearchParams, fixedDomain?: DomainSlug): ListFil
 function homeHtml(origin: string, studio?: string, filters: ListFilters = {}) {
   const u = originUrls(origin);
   return renderPage(
-    { route: { kind: 'home', ...(studio ? { studio } : {}), ...filters }, origin, ...(studio ? { seed: [getTerm(studio)!] } : {}) },
+    { route: { kind: 'home', ...(studio ? { studio } : {}), ...filters }, origin, ...(studio ? { seed: [toTermRecord(getTerm(studio)!)] } : {}) },
     {
       title: `${BRAND.name} — ${BRAND.tagline}`,
       description: BRAND.description,
@@ -194,7 +194,7 @@ function termHtml(origin: string, slug: string) {
   const u = originUrls(origin);
   const domain = DOMAINS.find((d) => d.id === t.domain)!;
   return renderPage(
-    { route: { kind: 'term', slug }, origin, seed: [t] },
+    { route: { kind: 'term', slug }, origin, seed: [toTermRecord(t)] },
     {
       title: `${t.term} — ${BRAND.name}`,
       description: `${t.definition} Live demo, typical values and agent anti-patterns.`,
@@ -256,7 +256,7 @@ function sitemap(origin: string) {
 
 function llmsTxt(origin: string) {
   const u = originUrls(origin);
-  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the domain index and the ground -> rewrite -> audit loop\n- [Terms JSON](${u.termsJson}): the live catalog (?q=, ?domain=, ?voice=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): domains with canonical voices\n- [MCP](${u.mcp}): Streamable HTTP MCP server — tools (list_domains, search_terms, get_term, get_terms, ground_prompt, audit_spec) and prompts (ground-and-rewrite, audit-and-harden)\n`;
+  return `# ${BRAND.name}\n\n> ${BRAND.description}\n\n- [SKILL.md](${u.skill}): slim agent skill — when to trigger, how to connect, the domain index and the ground -> rewrite -> audit loop\n- [Terms JSON](${u.termsJson}): the live catalog (?q=, ?domain=, ?limit=, ?offset=, ?format=text)\n- [Domains JSON](${u.domainsJson}): every domain with its term count\n- [MCP](${u.mcp}): Streamable HTTP MCP server — tools (list_domains, search_terms, get_term, get_terms, ground_prompt, audit_spec) and prompts (ground-and-rewrite, audit-and-harden)\n`;
 }
 
 async function staticAssetResponse(request: Request, env: WorkerEnv | undefined, type: string, version: string | null): Promise<Response> {
@@ -502,19 +502,19 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
   if (path === '/api/terms.json' || path === '/api/terms' || path === '/api/terms/') {
     const p = url.searchParams;
     const domain = p.get('domain');
-    const voice = p.get('voice');
     const q = p.get('q') ?? '';
     const format = p.get('format');
     const limitRaw = p.get('limit');
     const offsetRaw = p.get('offset');
     if (domain && !isDomainId(domain)) return json({ error: 'invalid_domain', domain, allowed: DOMAINS.map((d) => d.id) }, 400);
-    if (voice && !isVoiceId(voice)) return json({ error: 'invalid_voice', voice, allowed: VOICE_IDS }, 400);
+    // Refused, not ignored: a caller filtering by practitioner would otherwise get the whole catalog back.
+    if (p.has('voice')) return json({ error: 'unsupported_filter', filter: 'voice', message: 'Terms are no longer tagged with a practitioner. Filter with ?domain= or search with ?q=.' }, 400);
     if (format && format !== 'text' && format !== 'json') return json({ error: 'invalid_format', format, allowed: ['json', 'text'] }, 400);
     const limit = limitRaw === null ? TERMS_PAGE_DEFAULT : Number(limitRaw);
     const offset = offsetRaw === null ? 0 : Number(offsetRaw);
     if (!Number.isInteger(limit) || limit < 1 || limit > TERMS_PAGE_MAX) return json({ error: 'invalid_limit', limit: limitRaw, allowed: `integer 1–${TERMS_PAGE_MAX}` }, 400);
     if (!Number.isInteger(offset) || offset < 0) return json({ error: 'invalid_offset', offset: offsetRaw, allowed: 'integer ≥ 0' }, 400);
-    const page = searchPage(q, { domain: domain && isDomainId(domain) ? domain : undefined, voiceId: voice && isVoiceId(voice) ? voice : undefined, limit, offset });
+    const page = searchPage(q, { domain: domain && isDomainId(domain) ? domain : undefined, limit, offset });
     const terms = page.hits.map((h) => h.term);
     if (format === 'text') {
       // termsAsText ends with '\n', so the continuation hint lands as its own final line.
@@ -530,7 +530,6 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
       hasMore: page.hasMore,
       ...(q.trim() ? { query: q } : {}),
       ...(domain ? { domain } : {}),
-      ...(voice ? { voice } : {}),
       terms: terms.map((t) => termToApi(t, origin)),
     });
   }

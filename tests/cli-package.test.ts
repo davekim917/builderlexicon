@@ -85,7 +85,8 @@ describe('npm binary: help, version, argument errors', () => {
     [['search', 'fanout', '--max', '3'], 1, 'stderr', /^error: option --max is not supported by search\n/],
     [['reframe', 'build a churn dashboard', '--domain', 'x'], 1, 'stderr', /^error: option --domain is not supported by reframe\n/],
     [['domains', '--limit', '5'], 1, 'stderr', /^error: option --limit is not supported by domains\n/],
-    [['get', 'idempotency', '--voice', 'y'], 1, 'stderr', /^error: option --voice is not supported by get\n/],
+    [['get', 'idempotency', '--limit', '3'], 1, 'stderr', /^error: option --limit is not supported by get\n/],
+    [['search', 'fanout', '--voice', 'y'], 1, 'stderr', /^error: unknown option: --voice\n/],
     [['sharpen', 'plan.md', '--offset=2'], 1, 'stderr', /^error: option --offset is not supported by sharpen\n/],
     // Numeric flags take negative numbers as values, so the integer check reports them.
     [['search', 'fanout', '--limit', '-1'], 1, 'stderr', /^error: option --limit must be a non-negative integer \(got "-1"\)\n/],

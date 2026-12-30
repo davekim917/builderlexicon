@@ -26,7 +26,7 @@ describe('build-time search index', () => {
   });
 
   it('weights fields per spec §5.2 and precomputes IDF and lengths', () => {
-    expect(Object.fromEntries(LEXICON_INDEX.fields.map((f, i) => [f, LEXICON_INDEX.weights[i]]))).toEqual({ term: 4, aka: 3, trigger: 3, short: 1.5, definition: 1.5, anti: 1.5, voice: 1.2 });
+    expect(Object.fromEntries(LEXICON_INDEX.fields.map((f, i) => [f, LEXICON_INDEX.weights[i]]))).toEqual({ term: 4, aka: 3, trigger: 3, short: 1.5, definition: 1.5, anti: 1.5 });
     expect(LEXICON_INDEX.N).toBe(TERMS.length);
     expect(LEXICON_INDEX.docLen).toHaveLength(TERMS.length);
     expect(LEXICON_INDEX.idf.fanout).toBeGreaterThan(LEXICON_INDEX.idf.data);

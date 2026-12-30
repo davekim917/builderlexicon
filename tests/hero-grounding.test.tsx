@@ -6,6 +6,7 @@ import { handle } from '../src/router';
 import { App } from '../src/app/App';
 import { Hero } from '../src/app/components/Hero';
 import { TermDetail } from '../src/app/components/TermDetail';
+import { toTermRecord } from '../src/lib/lexicon';
 import { TERMS } from '../src/data/terms';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -363,7 +364,7 @@ describe('<Hero> 5-second Try Grounding workbench, keyboard tabs & <TermDetail> 
 
   it('says where a term comes from without naming a practitioner tag', async () => {
     const sample = TERMS.find((t) => t.slug === 'null-propagation-three-valued')!;
-    await render(<TermDetail term={sample} origin={ORIGIN} hearted={false} onToggleHeart={() => undefined} variant="page" headingId="td-lin" />);
+    await render(<TermDetail term={toTermRecord(sample)} origin={ORIGIN} hearted={false} onToggleHeart={() => undefined} variant="page" headingId="td-lin" />);
     expect(document.querySelector('.lineage-section')?.textContent).toMatch(/^Where it comes fromRelational theory gave SQL a third truth value/);
     expect(document.body.textContent).not.toContain('Tristan Handy');
   });

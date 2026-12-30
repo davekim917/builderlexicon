@@ -2,9 +2,8 @@ import { CANDIDATES_PER_CONCEPT, GET_TERMS_MAX, MAX_CANDIDATES } from '../config
 import { BRAND, originUrls } from '../config/brand';
 import { DOMAINS, getDomain } from '../data/domains';
 import { TERMS, getTerm, promptAvoid, promptRule, resolveSlug, termIndex, termsInDomain } from '../data/terms';
-import { getVoice } from '../data/voices';
 import { ANTI_PATTERN_SIGNATURES, AUDIT_RULES, type Severity } from '../data/auditRules';
-import type { Domain, DomainSlug, LexiconTerm, SynthesisMode, VoiceId } from '../data/types';
+import type { Domain, DomainSlug, LexiconTerm, SynthesisMode, TermRecord } from '../data/types';
 import { ARCHETYPE_LABELS } from '../components/demos/labels';
 import { getLexiconIndex } from '../generated/lexiconIndex';
 import type { ServerIndex } from './search/compile';
@@ -234,14 +233,13 @@ export interface SearchHit {
 
 export interface SearchOpts {
   domain?: DomainSlug;
-  voiceId?: VoiceId;
   limit?: number;
   offset?: number;
 }
 
 function filterFor(opts: SearchOpts) {
-  if (!opts.domain && !opts.voiceId) return undefined;
-  return (doc: number) => (!opts.domain || TERMS[doc].domain === opts.domain) && (!opts.voiceId || TERMS[doc].voiceLineage.voiceId === opts.voiceId);
+  if (!opts.domain) return undefined;
+  return (doc: number) => TERMS[doc].domain === opts.domain;
 }
 
 /** All matches for a query, ranked (BM25F + exact/phrase boosts + symptom map), before pagination. */
@@ -252,7 +250,7 @@ export function searchAll(query: string, opts: SearchOpts = {}): SearchHit[] {
   return searchIndex(getSearchIndex(), query, { filter, names: getNames() }).map((h) => ({ term: TERMS[h.doc], score: h.score, matchReason: matchReason(h) }));
 }
 
-/** Ranked search with optional domain / voice filter and offset + limit pagination. */
+/** Ranked search with an optional domain filter and offset + limit pagination. */
 export function searchTerms(query: string, opts: SearchOpts = {}): SearchHit[] {
   const all = searchAll(query, opts);
   const offset = Math.max(0, opts.offset ?? 0);
@@ -307,10 +305,13 @@ export function termSummary(t: LexiconTerm, origin?: string) {
     term: t.term,
     domain: t.domain,
     short: t.short,
-    primaryVoice: t.voiceLineage.primaryVoice,
     archetype: t.demoConfig.archetype,
     url: termUrl(t.slug, origin),
   };
+}
+
+export function toTermRecord({ voiceLineage, ...term }: LexiconTerm): TermRecord {
+  return { ...term, originNote: voiceLineage.traditionNote };
 }
 
 export function termToApi(t: LexiconTerm, origin?: string) {
@@ -322,7 +323,7 @@ export function termToApi(t: LexiconTerm, origin?: string) {
     domainName: getDomain(t.domain)?.name ?? t.domain,
     short: t.short,
     definition: t.definition,
-    voiceLineage: t.voiceLineage,
+    originNote: t.voiceLineage.traditionNote,
     implementationNotes: t.implementationNotes,
     typicalValues: t.typicalValues,
     antiPatterns: t.antiPatterns,
@@ -344,10 +345,6 @@ export function termToFullApi(t: LexiconTerm, origin?: string) {
   return { ...termToApi(t, origin), demoConfig: t.demoConfig, promptRule: promptRule(t), promptAvoid: promptAvoid(t) };
 }
 
-export function canonicalVoices(d: Domain) {
-  return d.canonicalVoices.map((id) => ({ id, label: getVoice(id)?.label ?? id }));
-}
-
 export function domainsToApi(origin?: string) {
   const u = originUrls(origin);
   return DOMAINS.map((d) => {
@@ -362,7 +359,6 @@ export function domainsToApi(origin?: string) {
       discipline: d.discipline,
       spotlight: d.spotlight,
       termCount: terms.length,
-      canonicalVoices: canonicalVoices(d),
       sampleTerms: terms.slice(0, 3).map((t) => t.slug),
       url: `${u.origin}/domains/${d.id}`,
       json: `${u.termsJson}?domain=${d.id}`,
@@ -382,7 +378,6 @@ export interface ReframedTerm {
   slug: string;
   term: string;
   domain: DomainSlug;
-  primaryVoice: string;
   score: number;
   matched: string[];
   whyItMatters: string;
@@ -962,7 +957,7 @@ function breakoutAffirmedText(request: string): string {
   return partitionRequestPolarity(request).breakoutText;
 }
 
-/** BM25F field bitmasks (fields order: term=0, aka=1, trigger=2, short=3, definition=4, anti=5, voice=6). */
+/** BM25F field bitmasks (fields order: term=0, aka=1, trigger=2, short=3, definition=4, anti=5). */
 const BM25_IDENTITY_FIELD_MASK = (1 << 0) | (1 << 1); // term | aka
 const BM25_SIGNAL_FIELD_MASK = (1 << 2) | (1 << 3) | (1 << 5); // trigger | short | anti
 
@@ -1526,7 +1521,6 @@ export function reframeRequest(request: string, opts: ReframeOptions = {}): Refr
       slug: t.slug,
       term: t.term,
       domain: t.domain,
-      primaryVoice: t.voiceLineage.primaryVoice,
       score: round(s),
       matched,
       whyItMatters: why,
