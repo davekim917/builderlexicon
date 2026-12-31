@@ -184,6 +184,10 @@ describe('search in the header', () => {
     expect(options().at(-1)!.getAttribute('href')).toBe('/?ask=drift#ask');
     await key(field(), 'Escape');
     expect(options()).toEqual([]);
+    // Closing the list drops the choice, so Enter searches for the text again.
+    await act(async () => void field().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })));
+    expect(options().length).toBeGreaterThan(0);
+    expect(field().getAttribute('aria-activedescendant')).toBeNull();
   });
 
   it('the results page reads ?q=, keeps relevance order, and hands a miss to the plain-words box', async () => {
@@ -229,6 +233,20 @@ describe('saved terms', () => {
     expect(listed()).toHaveLength(2);
   });
 
+  it('will not copy a prompt while a saved term has failed to load, and can once it has', async () => {
+    let down = true;
+    vi.stubGlobal('fetch', async (url: string) => (down && url.includes('bloom-filter') ? new Response('', { status: 503 }) : handle(new Request(`${ORIGIN}${url}`))));
+    localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(['bloom-filter-negative-lookup']));
+    await open({ kind: 'saved' });
+    await until(() => $('.ask-err'));
+    const copy = () => $<HTMLButtonElement>('.saved-act button')!;
+    expect(copy().disabled).toBe(true);
+    down = false;
+    await click($('.ask-err button'));
+    await until(() => !copy().disabled);
+    expect($('.saved-bar pre')!.textContent).toContain('`bloom-filter-negative-lookup`');
+  });
+
   it('keeps a saved term after it is merged into another entry or renamed, without listing the target twice', async () => {
     localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(['dual-write-inconsistency', 'optical-label-typography-lock', 'kinetic-ontology-action-writeback', 'ontology-action-types-writeback', 'not-a-term']));
     const Saved = () => <output>{useHearts().join(' ')}</output>;
@@ -248,6 +266,18 @@ describe('topics', () => {
     expect($$<HTMLAnchorElement>('.topics a[title]').map((a) => a.getAttribute('href')!.replace('/domains/', '')).sort()).toEqual(DOMAINS.map((d) => d.id).sort());
     expect($$('.kin a')).toHaveLength(ENTRIES.filter((e) => e.d === 'analytics-engineering').length);
     expect($$('.topics [aria-current="page"]').map((a) => a.textContent)).toEqual(['Fanout join']);
+  });
+
+  it('gives the page back its scrolling when the window grows past the width that has a topics panel', async () => {
+    let grow = () => {};
+    const wide = { matches: false, addEventListener: (_: string, f: () => void) => void (grow = f), removeEventListener: () => {} };
+    vi.stubGlobal('matchMedia', (q: string) => (q.includes('min-width') ? wide : { matches: false }));
+    await open({ kind: 'domain', domain: 'data-engineering' });
+    await click($('.topics-open'));
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    wide.matches = true;
+    await act(async () => grow());
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   // Contract change: a topic's page is a grid of drawings and shows all of them. Lists still come 60 at a time.

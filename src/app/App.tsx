@@ -110,6 +110,8 @@ function HomePage({ origin, lead }: { origin: string; lead?: string }) {
         <Connect origin={origin} />
       </section>
       <section className="sec" id="terms" aria-labelledby="topics-title">
+        {/* Where links to the old catalog, and the structured data, point. */}
+        <span id="lexicon" />
         <header>
           <h2 id="topics-title">Browse {ENTRIES.length.toLocaleString('en-US')} terms by topic</h2>
         </header>
@@ -224,7 +226,7 @@ function SavedPage({ origin }: { origin: string }) {
                 </div>
               </fieldset>
               <div className="saved-act">
-                <CopyButton text={prompt} disabled={waiting} label={waiting ? 'Loading terms…' : 'Copy for your agent'} />
+                <CopyButton text={prompt} disabled={waiting || full.failed.length > 0} label={waiting ? 'Loading terms…' : 'Copy for your agent'} />
                 <button
                   type="button"
                   className="btn btn-line"
@@ -239,7 +241,7 @@ function SavedPage({ origin }: { origin: string }) {
               </div>
               {full.failed.length > 0 && (
                 <p className="ask-err" role="alert">
-                  {full.failed.map((s) => getEntry(s)?.t ?? s).join(', ')} did not load, so the prompt leaves {full.failed.length === 1 ? 'it' : 'them'} out.{' '}
+                  {full.failed.map((s) => getEntry(s)?.t ?? s).join(', ')} did not load, so the prompt is not complete yet.{' '}
                   <button type="button" className="text-btn" onClick={full.retry}>
                     Try again
                   </button>

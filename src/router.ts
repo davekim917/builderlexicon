@@ -460,7 +460,8 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
     const studioSlug = studio ? resolveSlug(studio) : undefined;
     if (studioSlug) return redirect(`/terms/${studioSlug}`, 302);
     const topic = url.searchParams.get('domain');
-    if (topic && isDomainId(topic)) return redirect(`/domains/${topic}`, 302);
+    // A search within one topic becomes the same search over everything.
+    if (topic && isDomainId(topic) && !url.searchParams.get('q')?.trim()) return redirect(`/domains/${topic}`, 302);
     const lead = leadAt(Date.now());
     const html = url.searchParams.get('q')?.trim()
       ? memoPage(`${origin}|search`, () => browserPageHtml(origin, 'search'))
@@ -488,6 +489,8 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
     const raw = decodeSegment(domainMatch[1]);
     const id = raw.toLowerCase();
     if (!isDomainId(id)) return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+    const q = url.searchParams.get('q')?.trim();
+    if (q) return redirect(`/?q=${encodeURIComponent(q)}`, 302);
     if (id !== raw || domainMatch[2]) return redirect(`/domains/${id}`);
     return respond(memoPage(`${origin}|domain|${id}`, () => domainHtml(origin, id)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }

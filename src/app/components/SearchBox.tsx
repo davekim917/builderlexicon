@@ -53,7 +53,7 @@ export function SearchBox({ initial = '' }: { initial?: string }) {
       action="/"
       onSubmit={(e) => {
         e.preventDefault();
-        if (active >= 0 && rows[active]) window.location.assign(rows[active]);
+        if (showing && active >= 0 && rows[active]) window.location.assign(rows[active]);
         else if (q) window.location.assign(all);
       }}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
@@ -83,6 +83,7 @@ export function SearchBox({ initial = '' }: { initial?: string }) {
             if (!showing) return input.current?.blur();
             e.preventDefault();
             setOpen(false);
+            setActive(-1);
             return;
           }
           if (!showing || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;

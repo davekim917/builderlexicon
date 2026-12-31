@@ -38,8 +38,15 @@ export function Topics({ current, siblings, slug, open, onClose }: TopicsProps &
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    // Past this width the panel is a column with no close button, so an open one would leave the page locked.
+    const wide = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 860px)') : undefined;
+    const onWide = () => wide?.matches && onClose();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    wide?.addEventListener('change', onWide);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      wide?.removeEventListener('change', onWide);
+    };
   }, [open, onClose]);
 
   return (

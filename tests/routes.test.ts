@@ -142,6 +142,11 @@ describe('HTTP routes', () => {
     const to = async (path: string) => [(await get(path)).status, (await get(path)).headers.get('location')];
     expect(await to('/?studio=scd-type-2')).toEqual([302, '/terms/scd-type-2']);
     expect(await to('/?domain=data-engineering&voice=joe-reis')).toEqual([302, '/domains/data-engineering']);
+    // Contract change: a search inside one topic searches everything. A person filter is gone with the name tags.
+    expect(await to('/?domain=data-engineering&q=late%20events')).toEqual([200, null]);
+    expect(await (await get('/?domain=data-engineering&q=late%20events')).text()).toContain('"route":{"kind":"search"}');
+    expect(await to('/domains/data-engineering?q=late%20events')).toEqual([302, '/?q=late%20events']);
+    expect(await (await get('/')).text()).toContain('id="lexicon"');
     for (const p of ['/?studio=nope', '/?domain=nope&voice=nobody', '/?voice=joe-reis']) expect(await (await get(p)).text(), p).toContain('"route":{"kind":"home","lead":');
   });
 
@@ -153,6 +158,15 @@ describe('HTTP routes', () => {
     }
     expect(drawn).toContain('<span>Database spikes when cache expires</span>');
     expect(drawn).not.toContain('"idempotency":{"art"');
+  });
+
+  it('no demo writes a thin arrow of its own, outside code', async () => {
+    const one = new Map(TERMS.map((t) => [t.demoConfig.archetype, t.slug]));
+    expect(one.size).toBe(14);
+    for (const slug of one.values()) {
+      const page = (await (await get(`/terms/${slug}`)).text()).replace(/<(script|pre|code|style)[\s\S]*?<\/\1>/g, '');
+      expect(page.match(/.{30}[←-↙⟵-⟿➔-➾].{30}/)?.[0], slug).toBeUndefined();
+    }
   });
 
   it('/letters/:letter lists only that letter A to Z, and numbers live under 0-9', async () => {
