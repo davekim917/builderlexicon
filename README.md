@@ -56,7 +56,7 @@ Updates: `codex plugin marketplace upgrade davekim917-builderlexicon` refreshes 
 agy plugin install https://github.com/davekim917/builderlexicon
 ```
 
-agy installs a copy, so re-run the command to update. It loads the MCP server from `mcp_config.json`.
+agy installs a copy, so re-run the command to update. It loads the MCP server from `mcp_config.json`, with `ground_prompt` ready to call, and `rules/AGENTS.md` in every session, so the agent looks terms up without being asked.
 
 **OpenCode v2**: add the plugin to `opencode.json(c)`. Following `#main` makes OpenCode check for updates at startup and every 24 hours.
 
