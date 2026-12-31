@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   {
     slug: "service-slo-error-budget",
-    term: "SLIs, SLOs & Error Budgets",
+    term: "SLIs, SLOs & error budgets",
     aka: ["service level objective", "service level indicator", "error budget policy", "burn-rate alerting", "nines of availability"],
     domain: "systems-design-infra",
     short: "Measure user-visible success as an SLI, set an SLO below 100%, and spend the gap as a budget for releases and risk.",
@@ -121,7 +121,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "high-cardinality-wide-events",
-    term: "High-Cardinality Wide Events",
+    term: "Wide events",
     aka: ["wide structured events", "canonical log lines", "arbitrarily wide events", "high-cardinality telemetry"],
     domain: "systems-design-infra",
     short: "Emit one wide, structured event per request per service, with high-cardinality fields like user, build and tenant.",
@@ -222,7 +222,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "service-circuit-breaker-bulkhead",
-    term: "Circuit Breakers & Bulkhead Isolation",
+    term: "Circuit breakers & bulkhead isolation",
     aka: ["service circuit breaker", "service bulkheads", "fail-fast dependency isolation", "per-dependency concurrency pools"],
     domain: "systems-design-infra",
     short: "Fail fast when a dependency is sick, and cap each dependency's share of threads so one slow call can't sink the service.",
@@ -306,7 +306,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "distributed-backpressure-flow-control",
-    term: "Distributed Backpressure & Queue Bounding",
+    term: "Backpressure in distributed systems",
     aka: ["bounded queues", "credit-based flow control", "pull-based consumption", "upstream load propagation"],
     domain: "systems-design-infra",
     short: "Bound every queue and push overload signals upstream, so a slow consumer slows producers instead of filling memory.",
@@ -366,7 +366,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "raft-consensus-leader-election",
-    term: "Consensus, Raft & Leader Election",
+    term: "Raft consensus algorithm",
     aka: ["Raft consensus", "quorum replication", "leader election", "split-brain prevention"],
     domain: "systems-design-infra",
     short: "A majority quorum agrees on at most one leader per term and one ordered log, so a minority failure never causes split brain.",
@@ -463,7 +463,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "replication-lag-read-your-writes",
-    term: "Replication Lag & Read-Your-Writes",
+    term: "Replication lag & read-your-writes",
     aka: ["read-your-own-writes", "stale replica reads", "monotonic reads", "session consistency guarantees"],
     domain: "systems-design-infra",
     short: "Async replicas trail the leader, so route a user's reads to fresh-enough copies or their own write seems to vanish.",
@@ -555,7 +555,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "consistent-hashing-ring",
-    term: "Consistent Hashing & Virtual Nodes",
+    term: "Consistent hashing & virtual nodes",
     aka: ["consistent hashing", "hash ring", "vnodes", "ring-based partitioning", "consistent hash ring"],
     domain: "systems-design-infra",
     short: "Map keys and nodes onto one hash ring so adding a node moves only about 1/N of keys, with virtual nodes to even out load.",
@@ -702,7 +702,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "distributed-tracing-context-propagation",
-    term: "Distributed Tracing & Context Propagation",
+    term: "Distributed tracing & context propagation",
     aka: ["W3C Trace Context", "traceparent header", "trace context propagation", "span links"],
     domain: "systems-design-infra",
     short: "Carry a trace id and parent span id across every hop, including queues, so one request's path stays one trace.",
@@ -834,7 +834,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "canary-blue-green-rollout",
-    term: "Canary & Blue-Green Deployments",
+    term: "Canary & blue-green deployments",
     aka: ["canary release", "progressive delivery", "staged rollout", "automated canary analysis"],
     domain: "systems-design-infra",
     short: "Ship a new version to a small traffic slice or an idle twin stack first, compare it to baseline, and roll back fast.",
@@ -925,7 +925,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "chaos-engineering-blast-radius",
-    term: "Chaos Engineering & Blast Radius Containment",
+    term: "Chaos engineering",
     aka: ["chaos experiments", "fault injection testing", "game days", "disaster recovery testing"],
     domain: "systems-design-infra",
     short: "Inject real faults in small, controlled experiments with a hypothesis and an abort switch, to find weaknesses first.",
@@ -1006,7 +1006,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cap-pacelc-tradeoffs",
-    term: "CAP & PACELC Consistency Tradeoffs",
+    term: "CAP & PACELC consistency tradeoffs",
     aka: ["CAP theorem", "PACELC theorem", "consistency-availability tradeoff", "tunable consistency"],
     domain: "systems-design-infra",
     short: "In a partition, pick consistency or availability; the rest of the time, pick latency or consistency, per operation.",
@@ -1065,7 +1065,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "zero-trust-least-privilege",
-    term: "Zero-Trust Networking & Least Privilege",
+    term: "Zero-trust networking & least privilege",
     aka: ["zero trust architecture", "BeyondCorp model", "service-to-service mTLS", "deny-by-default access"],
     domain: "systems-design-infra",
     short: "Authorize every request by verified identity, not network location, and give each workload only the access it needs.",
@@ -1161,7 +1161,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tail-latency-hedged-requests",
-    term: "Tail Latency Amplification & Hedged Requests",
+    term: "Tail latency amplification & hedged requests",
     aka: ["tail at scale", "fan-out latency amplification", "hedged requests", "backup requests"],
     domain: "systems-design-infra",
     short: "Fan-out turns rare slow calls into common slow requests; a backup request after the p95 delay cuts the tail cheaply.",
@@ -1276,8 +1276,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cache-stampede-singleflight",
-    term: "Cache Stampede & Singleflight Coalescing",
-    aka: ["cache stampede", "thundering herd on cache miss", "dogpile effect", "request coalescing", "probabilistic early expiration"],
+    term: "Cache stampede",
+    aka: ["thundering herd on cache miss", "dogpile effect", "request coalescing", "probabilistic early expiration"],
     domain: "systems-design-infra",
     short: "When a hot key expires, let one caller rebuild it while the rest wait or serve stale, instead of all hitting the database.",
     definition: "A cache stampede happens when a popular cache entry expires or is evicted and every concurrent request misses at once, each recomputing the same expensive value against the database, which can overload the database and keep the cache empty while it struggles. Singleflight, or request coalescing, lets only the first caller for a key run the recomputation while concurrent callers for that key wait on the same in-flight result, turning thousands of identical queries into one per key per process. A short distributed lease extends this across instances, and serving the stale value while one worker refreshes in the background removes the wait entirely. Jittered TTLs and probabilistic early refresh stop many keys from expiring in the same instant, such as right after a deploy or cache restart.",
@@ -1359,8 +1359,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-tenant-noisy-neighbor-isolation",
-    term: "Multi-Tenancy & Noisy-Neighbor Isolation",
-    aka: ["noisy neighbor problem", "per-tenant quotas", "tenant fairness", "shuffle sharding"],
+    term: "Noisy neighbor problem",
+    aka: ["per-tenant quotas", "tenant fairness", "shuffle sharding"],
     domain: "systems-design-infra",
     short: "Stop one tenant's spike from degrading everyone on shared infrastructure, using quotas, fair queuing and sharded cells.",
     definition: "In a multi-tenant system many customers share compute, connections, queues and storage, so one tenant's bulk import, runaway integration or heavy query can exhaust a shared resource and raise latency or error rates for every other tenant on it. Isolation combines per-tenant rate limits and concurrency quotas at the edge, fair queuing that schedules work round-robin or weighted across tenants instead of first-come-first-served, and resource partitioning such as cells or shuffle sharding that bounds how many tenants share a failure. Shuffle sharding gives each tenant a small random subset of workers, so two tenants rarely share their entire subset and a poison tenant can take down only its own combination. Per-tenant metrics are a prerequisite, since a noisy neighbor is invisible in fleet-wide averages.",
@@ -1464,7 +1464,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "structured-observability-unknown-unknowns",
-    term: "Observability vs. Monitoring: Unknown Unknowns",
+    term: "Observability vs. monitoring: unknown unknowns",
     aka: ["observability engineering", "explorable telemetry", "debugging unknown unknowns", "observability-driven development"],
     domain: "systems-design-infra",
     short: "Monitoring checks for failures you predicted; observability lets you ask new questions of production to debug the rest.",
@@ -1523,7 +1523,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "l7-load-balancing-health-checks",
-    term: "L4/L7 Load Balancing & Health Checks",
+    term: "L4/L7 load balancing & health checks",
     aka: ["layer 7 load balancing", "readiness and liveness probes", "outlier ejection", "least-request load balancing"],
     domain: "systems-design-infra",
     short: "Spread traffic by connection (L4) or by request (L7), and eject sick backends with health checks that test real readiness.",
@@ -1609,7 +1609,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "immutable-infrastructure-declarative-iac",
-    term: "Immutable Infrastructure & Declarative IaC",
+    term: "Immutable infrastructure & declarative IaC",
     aka: ["infrastructure as code", "immutable servers", "GitOps reconciliation", "golden images"],
     domain: "systems-design-infra",
     short: "Declare infrastructure in versioned code and replace servers instead of patching them, so production matches the repo.",
@@ -1727,7 +1727,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "split-brain-quorum-fencing",
-    term: "Split-Brain Prevention, Quorums & Fencing Tokens",
+    term: "Split-brain prevention",
     aka: ["split-brain mitigation", "fencing tokens", "quorum write safety", "zombie leader protection"],
     domain: "systems-design-infra",
     short: "Require a majority quorum for leadership and stamp writes with monotonic fencing tokens rejected by storage when stale.",
@@ -1810,7 +1810,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "leader-lease-clock-drift",
-    term: "Leader Leases, Clock Skew & Monotonic Time",
+    term: "Leader lease",
     aka: ["leader leases", "clock skew bounds", "monotonic clock timers", "time uncertainty intervals"],
     domain: "systems-design-infra",
     short: "Measure lease durations with monotonic clocks and bound clock drift explicitly, or an NTP jump creates overlapping leaders.",
@@ -1915,7 +1915,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vector-clocks-lamport-timestamps",
-    term: "Lamport Timestamps & Vector Clocks",
+    term: "Lamport timestamps & vector clocks",
     aka: ["Lamport logical clocks", "vector clocks", "version vectors", "causal ordering"],
     domain: "systems-design-infra",
     short: "Track causality with logical counters instead of wall clocks so concurrent conflicts are detected, not silently lost.",
@@ -2002,7 +2002,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "crdt-conflict-free-replication",
-    term: "CRDTs & Conflict-Free Replicated State",
+    term: "Conflict-free replicated data type (CRDT)",
     aka: ["conflict-free replicated data types", "state-based CRDTs", "operation-based CRDTs", "strong eventual consistency"],
     domain: "systems-design-infra",
     short: "Replicate state across offline or multi-region nodes so replicas merge concurrent updates automatically without a lock.",
@@ -2060,7 +2060,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gossip-protocol-membership",
-    term: "Gossip Protocols & Cluster Membership (SWIM)",
+    term: "Gossip protocols & cluster membership (SWIM)",
     aka: ["SWIM membership protocol", "epidemic dissemination", "decentralized failure detection", "gossip convergence"],
     domain: "systems-design-infra",
     short: "Spread membership peer-to-peer in O(log N) rounds at constant bandwidth, using indirect probes to stop false alarms.",
@@ -2165,7 +2165,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "merkle-tree-anti-entropy-sync",
-    term: "Merkle Trees & Anti-Entropy Replica Sync",
+    term: "Anti-entropy using Merkle trees",
     aka: ["Merkle hash trees", "anti-entropy repair", "logarithmic replica reconciliation", "hash-tree diffing"],
     domain: "systems-design-infra",
     short: "Compare hierarchical range hashes across replicas so divergent records are pinpointed and synced in O(log N) bandwidth.",
@@ -2254,7 +2254,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cache-invalidation-write-through-behind",
-    term: "Cache Invalidation: Write-Through, Write-Behind & Cache-Aside",
+    term: "Caching strategies",
     aka: ["cache-aside lazy loading", "write-through caching", "write-behind write-back cache", "CDC cache invalidation"],
     domain: "systems-design-infra",
     short: "Pick cache-aside, write-through, write-behind, or CDC invalidation by staleness tolerance, durability, and race risk.",
@@ -2312,7 +2312,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lsm-tree-vs-b-tree-storage",
-    term: "LSM-Trees vs. B-Trees & Write Amplification",
+    term: "LSM-trees vs. B-trees & write amplification",
     aka: ["log-structured merge-tree", "B-tree page storage", "compaction write amplification", "SSTables and memtables"],
     domain: "systems-design-infra",
     short: "B-trees update pages in place for steady reads; LSM-trees append sequentially and compact asynchronously for fast writes.",
@@ -2370,7 +2370,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "write-ahead-log-durability",
-    term: "Write-Ahead Log Durability, fsync & Group Commit",
+    term: "WAL durability",
     aka: ["WAL fsync durability", "group commit batching", "crash recovery redo log", "synchronous_commit tuning"],
     domain: "systems-design-infra",
     short: "Append mutations to a sequential log and fsync before commit ack, using group commit to amortize disk flush latency.",
@@ -2452,7 +2452,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "edge-cdn-stale-while-revalidate",
-    term: "CDN Edge Caching, Surrogate Keys & Stale-While-Revalidate",
+    term: "CDN edge caching, surrogate keys & stale-while-revalidate",
     aka: ["CDN stale-while-revalidate", "surrogate-key tag purge", "origin shield coalescing", "stale-if-error edge cache"],
     domain: "systems-design-infra",
     short: "Serve edge hits while refreshing asynchronously, collapse misses with an origin shield, and purge by surrogate key.",
@@ -2522,7 +2522,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "object-storage-eventual-consistency-etags",
-    term: "Object Storage Consistency, Conditional Writes & ETags",
+    term: "Conditional writes",
     aka: ["S3 conditional writes", "ETag compare-and-swap", "If-Match / If-None-Match", "strong read-after-write object storage"],
     domain: "systems-design-infra",
     short: "Guard S3 writes with If-Match for updates or If-None-Match: * for creates. On GCS, use ifGenerationMatch.",
@@ -2608,8 +2608,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bloom-filter-negative-lookup",
-    term: "Bloom Filters & Negative-Lookup Short-Circuiting",
-    aka: ["Bloom filter", "probabilistic set membership", "SSTable negative lookup", "Bloom filtering"],
+    term: "Bloom filter",
+    aka: ["probabilistic set membership", "SSTable negative lookup", "Bloom filtering"],
     domain: "systems-design-infra",
     short: "Use a compact bit array to prove a key is definitely absent before touching disk, trading a tiny false-positive rate.",
     definition: "A Bloom filter is a compact probabilistic bit array using k independent hash functions that tests set membership with zero false negatives and a small, tunable false-positive rate. If any of a key's k bit positions is 0, the key is guaranteed not to exist, letting a storage engine or API layer skip expensive disk seeks, SSTable scans, or database lookups immediately; if all k bits are 1, the caller proceeds to verify against the authoritative store. Because standard Bloom filters require only about 10 bits per key for a 1% false-positive rate (roughly 12 MB for 10 million keys), LSM-tree databases like RocksDB and Cassandra can attach one to each SSTable so point lookups for missing keys touch almost zero disk blocks. Standard Bloom filters cannot delete individual keys without false negatives, so mutable workloads use counting Bloom filters, cuckoo filters, or periodic rebuilds.",
@@ -2713,7 +2713,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "anycast-dns-georouting-failover",
-    term: "Anycast Routing, Geo-DNS & Multi-Region Failover",
+    term: "Global server load balancing (GSLB)",
     aka: ["BGP Anycast", "Geo-DNS latency routing", "global traffic management", "regional DNS failover"],
     domain: "systems-design-infra",
     short: "Steer global traffic with Anycast and Geo-DNS, planning for sticky resolver caches, BGP convergence, and TCP stability.",
@@ -2771,8 +2771,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tcp-head-of-line-http3-quic",
-    term: "TCP Head-of-Line Blocking, HTTP/2 & HTTP/3 (QUIC)",
-    aka: ["HTTP/3 QUIC", "TCP head-of-line blocking", "0-RTT connection migration", "multiplexed transport streams"],
+    term: "TCP head-of-line blocking",
+    aka: ["HTTP/3 QUIC", "0-RTT connection migration", "multiplexed transport streams"],
     domain: "systems-design-infra",
     short: "HTTP/2 stalls all multiplexed streams on one lost TCP packet; HTTP/3 over QUIC isolates streams over UDP seamlessly.",
     definition: "HTTP/2 multiplexes dozens of concurrent requests over a single TCP connection, solving HTTP/1.1's application-layer head-of-line blocking, yet TCP itself presents one strictly ordered byte stream to the kernel. When a single TCP packet drops on a lossy mobile or Wi-Fi network, the kernel holds back all subsequent packets until that packet is retransmitted, freezing every multiplexed HTTP/2 stream sharing the connection. HTTP/3 replaces TCP with QUIC over UDP, moving stream framing, loss recovery, and TLS 1.3 encryption into user space so a lost packet stalls only the single stream it belongs to. QUIC also cuts handshake latency to 1-RTT (and 0-RTT on resumption) and identifies connections by a Connection ID rather than the 4-tuple of IP and port, allowing mobile clients to switch seamlessly from Wi-Fi to cellular without re-handshaking.",
@@ -2866,7 +2866,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mtls-service-mesh-identity",
-    term: "mTLS Service Mesh & SPIFFE Workload Identity",
+    term: "mTLS service mesh & SPIFFE workload identity",
     aka: ["mutual TLS service mesh", "SPIFFE SVID identity", "sidecar vs ambient mesh", "east-west mTLS"],
     domain: "systems-design-infra",
     short: "Mint short-lived SPIFFE identities per workload and enforce mutual TLS plus L7 authorization automatically at the mesh proxy.",
@@ -2949,7 +2949,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "retry-storm-adaptive-concurrency",
-    term: "Retry Storms, Retry Budgets & Adaptive Concurrency",
+    term: "Retry storm",
     aka: ["metastable retry storm", "per-client retry budget", "adaptive concurrency limits", "AIMD concurrency limiting"],
     domain: "systems-design-infra",
     short: "Cap retries with a budget and throttle concurrency from latency gradients so slowdowns never trigger retry storms.",
@@ -3016,7 +3016,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cell-based-architecture-blast-radius",
-    term: "Cell-Based Architecture & Fault Isolation",
+    term: "Cell-based architecture & fault isolation",
     aka: ["cellular architecture", "swimlane isolation", "blast-radius sharding", "cell router partitioning"],
     domain: "systems-design-infra",
     short: "Partition a service into share-nothing cells behind a thin router, limiting exposure when a failure stays inside one cell.",
@@ -3097,7 +3097,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-region-active-active-vs-passive",
-    term: "Multi-Region Topologies: Active-Active vs. Active-Passive",
+    term: "Multi-region topologies: active-active vs. active-passive",
     aka: ["active-active multi-region", "active-passive failover", "warm standby vs hot active", "regional data locality"],
     domain: "systems-design-infra",
     short: "Pick active-passive for simple single-writer state or regionalized active-active for low latency and fast failover.",
@@ -3155,7 +3155,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "graceful-degradation-static-stability",
-    term: "Graceful Degradation & Static Stability",
+    term: "Graceful degradation & static stability",
     aka: ["static stability", "control-plane data-plane separation", "degraded fallback modes", "brownout load shedding"],
     domain: "systems-design-infra",
     short: "Keep the data plane serving from cached state when control planes fail, and shed optional features cleanly under load.",
@@ -3238,7 +3238,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kubernetes-requests-limits-oomkill",
-    term: "Kubernetes Requests, Limits, CPU Throttling & OOMKill",
+    term: "Kubernetes resource requests and limits",
     aka: ["K8s CPU throttling", "OOMKilled exit code 137", "Guaranteed vs Burstable QoS", "CFS quota throttling"],
     domain: "systems-design-infra",
     short: "Set memory requests equal to limits for predictable OOM bounds, and avoid tight CPU limits that cause CFS stalls.",
@@ -3325,7 +3325,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pod-disruption-budget-autoscaling",
-    term: "Pod Disruption Budgets (PDB) & Autoscaling Dynamics",
+    term: "Pod disruption budgets (PDB) & autoscaling dynamics",
     aka: ["Kubernetes PDB", "HPA stabilization window", "voluntary disruption protection", "autoscaler thrashing"],
     domain: "systems-design-infra",
     short: "Protect minimum replicas during drains with non-blocking PDBs, and damp HPA scale-down with stabilization windows.",
@@ -3420,7 +3420,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cold-start-serverless-vs-long-lived",
-    term: "Serverless Cold Starts vs. Long-Lived Compute",
+    term: "Serverless cold starts",
     aka: ["FaaS cold starts", "provisioned concurrency", "SnapStart microVM restore", "serverless vs containers"],
     domain: "systems-design-infra",
     short: "Weigh serverless idle savings and burst scale against cold-start p99 latency, DB pool churn, and steady-load cost.",
@@ -3478,7 +3478,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "blue-green-vs-rolling-update-risks",
-    term: "Blue-Green vs. Rolling Updates: Surge, Drift & Skew",
+    term: "Blue-green vs. rolling updates: surge, drift & skew",
     aka: ["rolling update maxSurge maxUnavailable", "version skew window", "blue-green cutover risks", "deployment strategy tradeoffs"],
     domain: "systems-design-infra",
     short: "Rolling updates save compute with version skew; blue-green removes skew and flips back fast at 2× peak compute cost.",
@@ -3536,7 +3536,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-window-burn-rate-alerting",
-    term: "Multi-Window, Multi-Burn-Rate SLO Alerting",
+    term: "Multi-window, multi-burn-rate SLO alerting",
     aka: ["multi-window burn-rate alerts", "fast-burn slow-burn paging", "error budget burn rate", "SLO alert precision and reset"],
     domain: "systems-design-infra",
     short: "Pair long and short burn-rate windows to page fast on outages, catch slow leaks, and clear right after recovery.",
@@ -3641,7 +3641,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "red-use-golden-signals-metrics",
-    term: "RED, USE & Four Golden Signals Telemetry",
+    term: "RED, USE & four golden signals telemetry",
     aka: ["Four Golden Signals", "RED method metrics", "USE method resources", "symptom vs resource telemetry"],
     domain: "systems-design-infra",
     short: "Monitor request-facing services with RED + Saturation (Golden Signals), and diagnose resource bottlenecks with USE.",
@@ -3732,7 +3732,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "continuous-profiling-flamegraphs",
-    term: "Continuous Profiling & Flamegraphs (eBPF)",
+    term: "Continuous profiling & flamegraphs (eBPF)",
     aka: ["eBPF continuous profiling", "CPU and heap flamegraphs", "differential flamegraphs", "always-on production profiler"],
     domain: "systems-design-infra",
     short: "Sample production stacks continuously under 1% CPU overhead and read flamegraph widths to find hot functions fast.",
@@ -3820,7 +3820,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "blameless-postmortem-five-whys-trap",
-    term: "Blameless Postmortems & Avoiding the Five-Whys Trap",
+    term: "Blameless postmortem",
     aka: ["blameless incident review", "learning review", "contributing factors vs root cause", "Five Whys fallacy"],
     domain: "systems-design-infra",
     short: "Treat outages as multi-factor system failures rather than human error, replacing linear Five Whys with mechanical guardrails.",
@@ -3906,7 +3906,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "disaster-recovery-rpo-rto-game-days",
-    term: "Disaster Recovery: RPO, RTO & Failover Game Days",
+    term: "Disaster recovery: RPO, RTO & failover game days",
     aka: ["RPO and RTO targets", "DR failover drills", "backup restore verification", "pilot light vs warm standby"],
     domain: "systems-design-infra",
     short: "Set explicit RPO and RTO targets per tier and prove backups and regional failovers actually work through regular game days.",
@@ -4011,7 +4011,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tail-based-vs-head-based-sampling",
-    term: "Tail-Based vs. Head-Based Trace Sampling",
+    term: "Tail-based vs. head-based trace sampling",
     aka: ["tail-based trace sampling", "head-based random sampling", "dynamic outcome sampling", "OpenTelemetry tail sampler"],
     domain: "systems-design-infra",
     short: "Head sampling drops rare errors at entry; tail sampling buffers traces briefly to keep 100% of errors and outliers.",
@@ -4081,8 +4081,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cloud-finops-egress-unit-economics",
-    term: "Cloud FinOps, Data Egress & Unit Economics",
-    aka: ["cloud FinOps", "cross-AZ data transfer cost", "cloud unit economics", "NAT gateway egress trap"],
+    term: "Cloud FinOps",
+    aka: ["cross-AZ data transfer cost", "cloud unit economics", "NAT gateway egress trap"],
     domain: "systems-design-infra",
     short: "Track cloud cost per business unit and cut silent bill multipliers like cross-AZ chatter, NAT gateways, and egress.",
     definition: "Cloud FinOps treats infrastructure spend as an engineering efficiency metric alongside latency and reliability, anchored on unit economics — such as cost per 1,000 API requests, cost per active tenant, or cost per TB queried — rather than raw total bills that naturally rise with business growth. Beyond obvious compute over-provisioning, the sharpest surprises on cloud invoices come from network topology and data movement: cross-AZ traffic between chatty microservices and Kafka/Redis replicas ($0.01–$0.02 per GB each way), NAT Gateway data processing fees for S3 or DynamoDB calls routed out to public endpoints, and internet egress fees ($0.08–$0.09 per GB). High-leverage FinOps pairs architectural fixes (gateway VPC endpoints, topology-aware AZ routing, CDN offload, compression, and right-sized commitments/spot pools) with mandatory resource tagging and anomaly alerts before an unoptimized deploy burns tens of thousands of dollars.",
@@ -4178,7 +4178,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "secret-rotation-short-lived-credentials",
-    term: "Secret Rotation, OIDC Federation & Short-Lived Credentials",
+    term: "Secret rotation",
     aka: ["automated secret rotation", "OIDC workload federation", "dynamic database credentials", "dual-secret zero-downtime rotation"],
     domain: "systems-design-infra",
     short: "Replace static keys with OIDC federation and short-lived leases, and auto-rotate secrets with dual active slots.",
@@ -4264,7 +4264,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "database-sharding-shard-key",
-    term: "Database Sharding & Shard Key Selection",
+    term: "Database sharding & shard key selection",
     aka: [
       "horizontal sharding",
       "horizontal partitioning",
@@ -4690,7 +4690,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shift-left",
-    term: "Shift Left",
+    term: "Shift left",
     aka: ["shift-left testing", "shifting left", "test early", "shift-left security", "early feedback"],
     domain: "systems-design-infra",
     short: "Move checks to an earlier step, close to where mistakes are made, so a problem is caught before more work is built on it.",

@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   {
     slug: "data-leakage",
-    term: "Data Leakage / Lookahead Bias",
+    term: "Data leakage / lookahead bias",
     aka: [
       "lookahead bias",
       "target leakage",
@@ -148,7 +148,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "precision-recall-threshold",
-    term: "Precision–Recall Tradeoff & Threshold Tuning",
+    term: "Precision–recall tradeoff & threshold tuning",
     aka: [
       "decision threshold",
       "classification threshold",
@@ -260,7 +260,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "calibration-curve",
-    term: "Probability Calibration (Platt / Isotonic)",
+    term: "Probability calibration (Platt / isotonic)",
     aka: ["Platt vs isotonic", "Platt scaling", "isotonic regression", "post-hoc calibration", "temperature scaling", "reliability diagram", "expected calibration error (ECE)", "Brier score"],
     domain: "machine-learning-deep-learning",
     short: "Predicted 30% should happen about 30% of the time; if not, refit scores with Platt or isotonic on held-out data.",
@@ -345,7 +345,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "concept-drift",
-    term: "Data Drift vs. Concept Drift",
+    term: "Data drift vs. concept drift",
     aka: [
       "data drift",
       "covariate shift",
@@ -458,7 +458,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-centric-ai",
-    term: "Data-Centric AI (Label Quality vs. Model Tweaks)",
+    term: "Data-centric AI (label quality vs. model tweaks)",
     aka: ["data-centric ai", "label consistency first", "fix the data not the model", "data iteration loop"],
     domain: "machine-learning-deep-learning",
     short: "Hold the model roughly fixed and improve the data, because label disagreements can flag correctable mistakes.",
@@ -524,8 +524,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bias-variance-tradeoff",
-    term: "Bias–Variance Tradeoff & Learning Curves",
-    aka: ["underfitting vs overfitting", "high bias or high variance", "train-dev error gap", "bias-variance decomposition"],
+    term: "Bias–variance tradeoff & learning curves",
+    aka: ["underfitting vs overfitting", "high bias or high variance", "train-dev error gap", "bias-variance decomposition", "overfitting"],
     domain: "machine-learning-deep-learning",
     short: "Expected error splits into bias, variance and noise; train and dev error tell you which one to attack next.",
     definition: "Expected prediction error decomposes into squared bias (the model is too simple to fit the pattern), variance (the fit changes a lot with the particular training sample) and irreducible noise. Training error that is already high signals bias, so a bigger model or better features help; a large gap between training and dev error signals variance, so more data or regularization help. Plotting both errors against training-set size, a learning curve, shows which regime you are in before you spend on data or compute.",
@@ -589,7 +589,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "systematic-error-analysis",
-    term: "Systematic Error Analysis & Slice Evaluation",
+    term: "Systematic error analysis & slice evaluation",
     aka: ["error analysis spreadsheet", "error bucketing", "misclassification review", "failure slice analysis"],
     domain: "machine-learning-deep-learning",
     short: "Hand-tag a sample of model mistakes by cause, count the buckets, and fix the biggest one instead of guessing.",
@@ -682,7 +682,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "train-val-test-split-hygiene",
-    term: "Train / Dev / Test Split & Distribution Alignment",
+    term: "Train / dev / test split & distribution alignment",
     aka: ["dev set", "holdout set design", "dev-test mismatch", "train-dev split"],
     domain: "machine-learning-deep-learning",
     short: "Dev and test sets must come from the same distribution as the data you will serve, or you tune toward the wrong target.",
@@ -738,7 +738,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "regularization-l1-l2-dropout",
-    term: "Regularization (L1 / L2 / Weight Decay / Dropout)",
+    term: "Regularization (L1 / L2 / weight decay / dropout)",
     aka: ["weight decay", "dropout", "lasso and ridge penalty", "L2 penalty"],
     domain: "machine-learning-deep-learning",
     short: "Penalties and noise that shrink a model's effective capacity, trading a little bias for a lot less variance.",
@@ -803,7 +803,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gradient-descent-lr-schedule",
-    term: "Gradient Descent, Learning Rate & Warmup Schedules",
+    term: "Gradient descent, learning rate & warmup schedules",
     aka: ["learning rate schedule", "lr warmup", "cosine decay", "step size tuning", "linear scaling rule"],
     domain: "machine-learning-deep-learning",
     short: "The learning rate sets each gradient step's size: too small never converges in budget, too large is noisy or diverges.",
@@ -867,7 +867,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "batch-norm-vs-layer-norm",
-    term: "Batch Normalization vs. Layer Normalization",
+    term: "Batch normalization vs. layer normalization",
     aka: ["batchnorm", "layernorm", "rmsnorm", "group normalization"],
     domain: "machine-learning-deep-learning",
     short: "BatchNorm normalizes each feature across the batch; LayerNorm normalizes each example across its features.",
@@ -925,7 +925,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vanishing-exploding-gradients",
-    term: "Vanishing & Exploding Gradients (Residual Connections)",
+    term: "Vanishing & exploding gradients (residual connections)",
     aka: ["vanishing gradient problem", "exploding gradients", "gradient flow", "saturating activations"],
     domain: "machine-learning-deep-learning",
     short: "Backpropagated gradients shrink or blow up across many layers; residual paths and careful init keep them usable.",
@@ -992,7 +992,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "class-imbalance-pr-auc",
-    term: "Class Imbalance (ROC-AUC vs. PR-AUC & Focal Loss)",
+    term: "Class imbalance (ROC-AUC vs. PR-AUC & focal loss)",
     aka: ["imbalanced classification", "rare positive class", "average precision", "focal loss", "imbalanced-data metrics"],
     domain: "machine-learning-deep-learning",
     short: "With rare positives ROC-AUC stays flattering while precision collapses; PR-AUC and cost-aware thresholds tell the truth.",
@@ -1039,7 +1039,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confusion-matrix-cost-sensitive",
-    term: "Cost-Sensitive Confusion Matrix & Expected Value",
+    term: "Cost-sensitive confusion matrix & expected value",
     aka: ["expected value framework", "cost matrix", "misclassification costs", "expected cost of errors", "profit curve", "expected value threshold", "cost-benefit threshold"],
     domain: "machine-learning-deep-learning",
     short: "Price each confusion-matrix cell and pick the threshold that minimizes expected cost, not the default 0.5.",
@@ -1065,7 +1065,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-store-point-in-time",
-    term: "Feature Store & Point-in-Time Correctness",
+    term: "Feature store & point-in-time correctness",
     aka: ["point-in-time feature retrieval", "as-of feature join", "offline-online feature store", "time-travel features"],
     domain: "machine-learning-deep-learning",
     short: "Training rows must use feature versions valid and available at prediction time. An as-of join must check both.",
@@ -1180,7 +1180,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "training-serving-skew",
-    term: "Training–Serving Skew",
+    term: "Training–serving skew",
     aka: ["train-serve skew", "online-offline feature mismatch", "serving skew", "feature parity bug", "feature-skew"],
     domain: "machine-learning-deep-learning",
     short: "The model sees features in production computed differently than in training, so accuracy drops with no drift in the world.",
@@ -1236,7 +1236,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gradient-boosted-trees-gbdt",
-    term: "Gradient Boosted Decision Trees (GBDT) on Tabular Data",
+    term: "Gradient boosted decision trees (GBDT) on tabular data",
     aka: ["gradient boosting", "XGBoost", "LightGBM", "CatBoost", "boosted trees"],
     domain: "machine-learning-deep-learning",
     short: "An additive ensemble of shallow trees, each fit to the previous ensemble's errors; the default strong model for tabular data.",
@@ -1330,7 +1330,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shap-feature-attribution",
-    term: "SHAP & Feature Attribution (Global vs. Local)",
+    term: "SHAP & feature attribution (global vs. local)",
     aka: ["SHAP values", "Shapley attribution", "local explanation", "TreeSHAP", "mean absolute SHAP"],
     domain: "machine-learning-deep-learning",
     short: "Splits a prediction into per-feature contributions summing to prediction minus base value; averages give global importance.",
@@ -1377,7 +1377,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hyperparameter-tuning-overfit",
-    term: "Hyperparameter Search & Validation Overfitting",
+    term: "Hyperparameter search & validation overfitting",
     aka: ["overfitting the validation set", "winner's curse in tuning", "nested cross-validation", "hyperparameter optimization"],
     domain: "machine-learning-deep-learning",
     short: "Pick the best of many configs on one validation set and its score is optimistic; the winner regresses on fresh data.",
@@ -1442,7 +1442,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "embedding-representation-learning",
-    term: "Learned Embeddings & Representation Spaces",
+    term: "Learned embeddings & representation spaces",
     aka: ["learned embeddings", "vector representations", "latent space", "representation learning", "dense vectors"],
     domain: "machine-learning-deep-learning",
     short: "Dense vectors learned so that similar items sit close together, letting models match meaning rather than exact tokens.",
@@ -1513,7 +1513,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "transfer-learning-fine-tuning",
-    term: "Transfer Learning & Freezing Layers",
+    term: "Transfer learning & freezing layers",
     aka: ["fine-tuning a pretrained model", "linear probe", "frozen backbone", "layer freezing"],
     domain: "machine-learning-deep-learning",
     short: "Reuse a pretrained network and retrain only what your data can support: a head, the top blocks, or everything.",
@@ -1571,7 +1571,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "self-supervised-pretraining",
-    term: "Self-Supervised Pretraining",
+    term: "Self-supervised pretraining",
     aka: ["self-supervised learning", "pretext task", "masked modeling", "SSL pretraining"],
     domain: "machine-learning-deep-learning",
     short: "Learn representations from unlabeled data by predicting hidden parts of it, then fine-tune on a few labels.",
@@ -1658,7 +1658,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "contrastive-learning-triplets",
-    term: "Contrastive Learning & Metric Spaces",
+    term: "Contrastive learning & metric spaces",
     aka: ["contrastive loss", "triplet loss", "InfoNCE", "hard negative mining", "metric learning"],
     domain: "machine-learning-deep-learning",
     short: "Train an encoder to pull matching pairs together and push non-matches apart, so distance means similarity.",
@@ -1729,7 +1729,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shadow-deployment-canary-ml",
-    term: "Shadow Mode & Canary ML Deployments",
+    term: "Shadow mode & canary ML deployments",
     aka: ["shadow deployment", "dark launch for models", "canary model release", "champion-challenger rollout"],
     domain: "machine-learning-deep-learning",
     short: "Run a new model on mirrored traffic without affecting users, then expose a small canary slice with automatic rollback.",
@@ -1816,7 +1816,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "online-vs-batch-inference",
-    term: "Online Real-Time vs. Batch ML Inference",
+    term: "Online real-time vs. batch ML inference",
     aka: ["batch scoring", "real-time inference", "online prediction", "precomputed predictions", "streaming inference"],
     domain: "machine-learning-deep-learning",
     short: "Precompute predictions on a schedule, or compute them at request time; freshness and request context cost latency and money.",
@@ -1873,8 +1873,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feedback-loop-selection-bias",
-    term: "Model Feedback Loops & Degenerate Retraining",
-    aka: ["degenerate feedback loop", "selective labels problem", "model-induced selection bias", "self-fulfilling predictions"],
+    term: "Degenerate feedback loop",
+    aka: ["selective labels problem", "model-induced selection bias", "self-fulfilling predictions"],
     domain: "machine-learning-deep-learning",
     short: "A model's own decisions decide which outcomes get observed, so naive retraining learns from a sample it biased itself.",
     definition: "When a model's decisions determine which examples get labeled (approved loans are the only ones that can default, shown items are the only ones that can be clicked), the next training set contains only outcomes the previous model allowed to happen. Retraining on that data reinforces the model's existing beliefs, starves the regions it declined of evidence, and can narrow recommendations or approvals over successive versions. Breaking the loop takes a small randomized exploration slice, logging the propensity of each decision, and weighting or evaluating with those propensities.",
@@ -1962,7 +1962,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "active-learning-uncertainty",
-    term: "Active Learning & Uncertainty Sampling",
+    term: "Active learning & uncertainty sampling",
     aka: ["uncertainty sampling", "query by committee", "label budget optimization", "human-in-the-loop labeling"],
     domain: "machine-learning-deep-learning",
     short: "Let the model choose which unlabeled examples to label next, spending the budget where it is least certain.",
@@ -2026,7 +2026,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "weak-supervision-programmatic",
-    term: "Weak Supervision & Programmatic Labeling",
+    term: "Weak supervision & programmatic labeling",
     aka: ["labeling functions", "programmatic labeling", "data programming", "noisy label aggregation"],
     domain: "machine-learning-deep-learning",
     short: "Write heuristic labeling functions, combine their noisy, conflicting votes with a label model, and train on the result.",
@@ -2114,8 +2114,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cross-validation-stratified-group",
-    term: "Stratified & Group K-Fold Cross-Validation",
-    aka: ["k-fold cross-validation", "GroupKFold", "StratifiedKFold", "grouped cross-validation"],
+    term: "Stratified & group k-fold cross-validation",
+    aka: ["k-fold cross-validation", "GroupKFold", "StratifiedKFold", "grouped cross-validation", "cross-validation"],
     domain: "machine-learning-deep-learning",
     short: "Split folds so class balance holds and no entity appears in both train and validation, or CV scores lie.",
     definition: "K-fold cross-validation rotates each of k folds through the validation role and averages the scores, but random row splits fail in two common ways. Stratification keeps each fold's class balance close to the overall rate, which stabilizes scores when positives are rare, and grouping keeps all rows of one entity (patient, user, store) in the same fold so the model is never validated on someone it trained on. When both matter, stratified group k-fold does both, and time-ordered data needs forward-chaining splits instead.",
@@ -2161,7 +2161,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "double-descent-overparameterization",
-    term: "Double Descent & Interpolation Regime",
+    term: "Double descent & interpolation regime",
     aka: ["double descent", "interpolation threshold", "benign overfitting", "overparameterized regime"],
     domain: "machine-learning-deep-learning",
     short: "Test error can rise near the point where a model just fits the training data, then fall again as it grows larger.",
@@ -2225,7 +2225,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-compression-distillation",
-    term: "Knowledge Distillation & Model Pruning",
+    term: "Knowledge distillation & model pruning",
     aka: ["knowledge distillation", "teacher-student training", "model pruning", "model compression"],
     domain: "machine-learning-deep-learning",
     short: "Shrink a model for serving by training a small student on a large teacher's outputs, or by removing weights.",
@@ -2283,7 +2283,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "baseline-heuristic-first",
-    term: "Simple Heuristic Baseline Before Complex ML",
+    term: "Baseline model",
     aka: ["heuristic baseline", "rules before ML", "simplest model first", "non-ML baseline"],
     domain: "machine-learning-deep-learning",
     short: "Ship a rule or simple model first to set the bar, validate the pipeline, and learn whether ML is worth it.",
@@ -2343,7 +2343,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "out-of-fold-target-encoding",
-    term: "Out-of-Fold Smoothed Target Encoding",
+    term: "Out-of-fold smoothed target encoding",
     aka: ["target encoding leakage", "mean encoding", "likelihood encoding", "oof target encoding", "m-estimate encoding"],
     domain: "machine-learning-deep-learning",
     short: "Encode categories with target means from other folds, shrunk to the prior, never the full data.",
@@ -2443,7 +2443,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "smote-calibration-distortion",
-    term: "SMOTE & Oversampling Calibration Distortion",
+    term: "SMOTE & oversampling calibration distortion",
     aka: ["smote probability distortion", "oversampling miscalibration", "resampling bias", "synthetic minority oversampling"],
     domain: "machine-learning-deep-learning",
     short: "Oversampling and class weights can inflate minority probabilities. Tune thresholds on representative data.",
@@ -2498,8 +2498,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "missingness-indicator-mnar",
-    term: "Informative Missingness Indicator (MCAR / MAR / MNAR)",
-    aka: ["missing indicator", "informative missingness", "missing not at random", "is null flag feature"],
+    term: "Informative missingness",
+    aka: ["missing indicator", "missing not at random", "is null flag feature"],
     domain: "machine-learning-deep-learning",
     short: "When missing income predicts default, add an is_missing flag instead of a bare median fill.",
     definition: "Rubin's taxonomy separates values missing completely at random (MCAR), missing at random given observed columns (MAR) and missing not at random (MNAR), where the missingness depends on the unobserved value itself. Applicants who skip the income field or have no credit file are often riskier, so the fact of missingness is signal. Median imputation alone erases it; a binary indicator next to the imputed value, or a learner that routes NaN natively, keeps it.",
@@ -2570,7 +2570,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "monotonic-feature-constraints",
-    term: "Monotonic & Interaction Constraints (GBDT)",
+    term: "Monotonic & interaction constraints (GBDT)",
     aka: ["monotone constraints", "monotonic constraint", "interaction constraints", "shape constraints"],
     domain: "machine-learning-deep-learning",
     short: "Force GBDT predictions to only rise or fall with a feature so domain rules hold at every split.",
@@ -2634,7 +2634,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "entity-id-memorization-leak",
-    term: "ID / Timestamp Memorization Leakage",
+    term: "Leakage from IDs and timestamps",
     aka: ["id leakage", "row id as feature", "timestamp memorization", "auto-increment id leak"],
     domain: "machine-learning-deep-learning",
     short: "A 0.99 AUC driven by order_id or ingestion time means the model memorized when, not why.",
@@ -2704,7 +2704,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-importance-permutation-vs-gain",
-    term: "Permutation Importance vs. Split-Gain Bias",
+    term: "Permutation importance vs. split-gain bias",
     aka: ["permutation importance", "gain importance bias", "mdi bias", "impurity importance bias"],
     domain: "machine-learning-deep-learning",
     short: "Split-gain importance over-ranks high-cardinality noise; permute columns on holdout instead.",
@@ -2758,7 +2758,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "correlated-feature-shap-dilution",
-    term: "SHAP Collinearity & Interventional vs. Path-Dependent",
+    term: "SHAP collinearity & interventional vs. path-dependent",
     aka: ["shap collinearity", "correlated feature attribution", "interventional shap", "path-dependent treeshap", "grouped shap"],
     domain: "machine-learning-deep-learning",
     short: "Correlated features split SHAP credit arbitrarily; group them and choose the right SHAP flavor.",
@@ -2844,7 +2844,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "temporal-entity-split-hygiene",
-    term: "Group + Temporal Split (Preventing Entity Overlap)",
+    term: "Group + temporal split (preventing entity overlap)",
     aka: ["entity overlap", "user leakage across folds", "group temporal split", "patient-level split"],
     domain: "machine-learning-deep-learning",
     short: "Keep each user, device or patient in one split, trained on the past, to measure new-user skill.",
@@ -2933,7 +2933,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "high-cardinality-hashing-trick",
-    term: "Feature Hashing (Hashing Trick) & Collisions",
+    term: "Feature hashing (hashing trick) & collisions",
     aka: ["hashing trick", "feature hashing", "hash collisions", "hashed features"],
     domain: "machine-learning-deep-learning",
     short: "Hash unbounded IDs into fixed buckets: bounded memory and no vocabulary, at a collision cost.",
@@ -2990,7 +2990,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "categorical-unknown-level-handling",
-    term: "Unseen Category / Cold-Start Level Handling",
+    term: "Unseen category / cold-start level handling",
     aka: ["unknown category error", "handle_unknown", "unseen categorical level", "infrequent category bucket"],
     domain: "machine-learning-deep-learning",
     short: "New SKUs, browsers or countries must map to an unknown bucket instead of crashing the scorer.",
@@ -3067,7 +3067,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "brier-score-log-loss-ece",
-    term: "Proper Scoring Rules (Log-Loss, Brier, ECE)",
+    term: "Proper scoring rules (log-loss, Brier, ECE)",
     aka: ["proper scoring rule", "log loss", "cross-entropy loss metric", "brier decomposition"],
     domain: "machine-learning-deep-learning",
     short: "When decisions use probability size, score with log-loss or Brier, not accuracy or F1 at 0.5.",
@@ -3128,7 +3128,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "slice-based-error-evaluation",
-    term: "Subgroup / Slice-Based Evaluation",
+    term: "Subgroup / slice-based evaluation",
     aka: ["slice evaluation", "subgroup evaluation", "per-segment metrics", "worst-slice performance"],
     domain: "machine-learning-deep-learning",
     short: "Report metrics per slice; a better overall model can still fail on mobile Safari or new users.",
@@ -3191,7 +3191,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "nested-cross-validation",
-    term: "Nested Cross-Validation",
+    term: "Nested cross-validation",
     aka: ["nested cv", "double cross-validation", "inner and outer cv loop"],
     domain: "machine-learning-deep-learning",
     short: "Tune in an inner CV loop and score in an outer one, so the reported number is not optimistic.",
@@ -3268,7 +3268,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ranking-metrics-ndcg-map-mrr",
-    term: "Ranking Metrics: NDCG@K, MRR & MAP",
+    term: "Ranking metrics: NDCG@K, MRR & MAP",
     aka: ["ndcg", "mean average precision", "map at k", "position-discounted metrics", "ranking evaluation metrics"],
     domain: "machine-learning-deep-learning",
     short: "Search and recs need position-weighted metrics; a hit at slot 1 beats a hit at slot 40.",
@@ -3330,7 +3330,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "offline-online-metric-disconnect",
-    term: "Offline AUC vs. Online Business Lift Disconnect",
+    term: "Offline-online gap",
     aka: ["offline online gap", "offline metric does not predict online", "proxy metric mismatch", "auc vs revenue"],
     domain: "machine-learning-deep-learning",
     short: "A +0.01 offline AUC often moves online revenue by nothing; only an online test settles it.",
@@ -3387,8 +3387,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "label-noise-confident-learning",
-    term: "Label Noise Auditing (Confident Learning)",
-    aka: ["confident learning", "label errors", "noisy labels", "cleanlab", "mislabeled examples"],
+    term: "Confident learning",
+    aka: ["label errors", "noisy labels", "cleanlab", "mislabeled examples"],
     domain: "machine-learning-deep-learning",
     short: "Find mislabeled rows with out-of-fold probabilities and fix them before trying a bigger model.",
     definition: "Confident learning estimates which examples are probably mislabeled by comparing each row's given label with out-of-fold predicted probabilities and per-class confidence thresholds, producing a joint table of given versus likely true labels. Rows where a confident model disagrees with the label go to human review, ranked by how strong the disagreement is. Audits of widely used benchmark test sets have found label errors in the low single-digit percent, enough to reorder model rankings, so cleaning the eval set often matters more than another architecture search.",
@@ -3457,7 +3457,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "conformal-classification-prediction-sets",
-    term: "Conformal Prediction Sets (Abstention / Deferral)",
+    term: "Conformal prediction sets (abstention / deferral)",
     aka: ["conformal prediction sets", "prediction sets", "abstain and defer", "selective classification", "split conformal classification"],
     domain: "machine-learning-deep-learning",
     short: "Output a set of plausible labels with guaranteed coverage, and route big sets to a human.",
@@ -3512,7 +3512,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-augmentation-invariance-check",
-    term: "Label-Preserving Augmentation Invariance",
+    term: "Label-preserving augmentation invariance",
     aka: ["label-preserving augmentation", "augmentation invariance", "destructive augmentation", "augmentation sanity check"],
     domain: "machine-learning-deep-learning",
     short: "Only augment with transforms that keep the label true; rotating a 6 makes it a 9.",
@@ -3590,7 +3590,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mixed-precision-bf16-fp16-loss-scale",
-    term: "Mixed Precision (BF16 vs. FP16 & Loss Scaling)",
+    term: "Mixed precision (BF16 vs. FP16 & loss scaling)",
     aka: ["mixed precision training", "bf16 vs fp16", "loss scaling", "automatic mixed precision", "gradscaler"],
     domain: "machine-learning-deep-learning",
     short: "Prefer BF16 where supported; FP16 needs loss scaling to avoid underflow and NaN blowups.",
@@ -3647,7 +3647,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gradient-accumulation-effective-batch",
-    term: "Gradient Accumulation & Effective Batch Size",
+    term: "Gradient accumulation & effective batch size",
     aka: ["gradient accumulation", "effective batch size", "accumulation steps", "micro-batching"],
     domain: "machine-learning-deep-learning",
     short: "Sum gradients over micro-batches to train a large batch on a small GPU; BatchNorm won't see it.",
@@ -3710,7 +3710,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gradient-clipping-norm",
-    term: "Gradient Norm Clipping",
+    term: "Gradient norm clipping",
     aka: ["gradient clipping", "clip grad norm", "max grad norm", "loss spike guard"],
     domain: "machine-learning-deep-learning",
     short: "Rescale gradients whose global norm exceeds a cap so one bad batch cannot blow up the weights.",
@@ -3772,7 +3772,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "weight-decay-adamw-decoupled",
-    term: "Decoupled Weight Decay (AdamW vs. L2 in Adam)",
+    term: "Decoupled weight decay (AdamW vs. L2 in Adam)",
     aka: ["adamw", "decoupled weight decay", "l2 vs weight decay", "adam l2 regularization"],
     domain: "machine-learning-deep-learning",
     short: "In Adam, L2 penalties get divided by adaptive moments; AdamW decays weights directly.",
@@ -3834,7 +3834,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cosine-decay-warmup-schedule",
-    term: "Linear Warmup + Cosine LR Decay",
+    term: "Linear warmup + cosine LR decay",
     aka: ["warmup cosine schedule", "linear warmup", "cosine annealing", "lr warmup steps"],
     domain: "machine-learning-deep-learning",
     short: "Ramp LR up for the first steps, then cosine-decay it to a small floor matched to total steps.",
@@ -3896,7 +3896,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "validation-set-overfitting",
-    term: "Validation Set Overfitting (Early Stopping & Checkpoint Selection)",
+    term: "Validation set overfitting (early stopping & checkpoint selection)",
     aka: ["early stopping overfit", "validation set reuse", "best checkpoint selection bias", "model selection bias"],
     domain: "machine-learning-deep-learning",
     short: "Picking the best of dozens of early-stopped runs on one validation split overfits that split.",
@@ -3959,7 +3959,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dead-neurons-initialization-scale",
-    term: "Weight Initialization & Activation Saturation",
+    term: "Weight initialization & activation saturation",
     aka: ["weight initialization", "initial loss sanity check", "dead relu", "activation saturation", "kaiming initialization"],
     domain: "machine-learning-deep-learning",
     short: "Step-0 loss should be −ln(1/C); oversized init saturates activations and wastes early training.",
@@ -4013,7 +4013,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "overfit-single-batch-sanity-check",
-    term: "Overfit-One-Batch Sanity Check",
+    term: "Overfit-one-batch sanity check",
     aka: ["overfit one batch", "single batch overfit test", "memorize a tiny batch", "training loop smoke test"],
     domain: "machine-learning-deep-learning",
     short: "Before a long GPU run, check that the model can approach the minimum loss on one tiny batch.",
@@ -4076,7 +4076,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "catastrophic-forgetting-replay",
-    term: "Catastrophic Forgetting & Data Replay Mix",
+    term: "Catastrophic forgetting & data replay mix",
     aka: ["catastrophic forgetting", "replay buffer mix", "capability regression after fine-tuning", "rehearsal data"],
     domain: "machine-learning-deep-learning",
     short: "Fine-tuning on a narrow task can erase general skills; mix in replay data and bound the drift.",
@@ -4138,7 +4138,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "activation-checkpointing-memory",
-    term: "Gradient / Activation Checkpointing",
+    term: "Gradient / activation checkpointing",
     aka: ["activation checkpointing", "gradient checkpointing", "activation recomputation", "rematerialization"],
     domain: "machine-learning-deep-learning",
     short: "Recompute activations during backward to cut activation memory for about a third more compute.",
@@ -4195,7 +4195,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "covariate-vs-label-vs-concept-drift",
-    term: "Covariate Shift vs. Label Shift vs. Concept Drift",
+    term: "Covariate shift vs. label shift vs. concept drift",
     aka: ["label shift", "prior probability shift", "p(x) vs p(y|x) shift", "dataset shift types"],
     domain: "machine-learning-deep-learning",
     short: "Name which distribution moved, P(X), P(Y) or P(Y given X), before choosing a fix.",
@@ -4252,7 +4252,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "psi-ks-jensen-shannon-drift",
-    term: "PSI, KS-Test & Jensen-Shannon Drift Detectors",
+    term: "Data drift detection",
     aka: ["psi thresholds", "ks test drift", "jensen-shannon distance", "drift detector thresholds"],
     domain: "machine-learning-deep-learning",
     short: "On big data, KS p-values always fire; alert on effect-size distances like PSI or JS instead.",
@@ -4307,8 +4307,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "delayed-ground-truth-monitoring",
-    term: "Delayed Ground-Truth Feedback Monitoring",
-    aka: ["delayed labels", "label maturity", "label latency", "proxy metrics for delayed outcomes"],
+    term: "Delayed labels",
+    aka: ["label maturity", "label latency", "proxy metrics for delayed outcomes"],
     domain: "machine-learning-deep-learning",
     short: "When fraud or churn labels land 30–90 days late, monitor proxies and only score mature cohorts.",
     definition: "Many outcomes arrive long after the prediction: chargebacks, loan defaults and churn can take weeks or months to be known, so performance measured on recent predictions looks artificially good because most positives have not arrived yet. Monitoring has to compare cohorts at equal label maturity, use a maturity curve to know when a cohort is complete enough to score, and watch early proxies such as first-payment default, disputes opened or usage drop. Labeled performance then confirms or refutes what the proxies suggested.",
@@ -4370,7 +4370,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-null-spike-fallback",
-    term: "Serving-Time Feature Null & Timeout Fallback",
+    term: "Missing features at serving time",
     aka: ["feature timeout default", "silent default zeros", "missing online features", "feature fetch fallback"],
     domain: "machine-learning-deep-learning",
     short: "When a feature lookup times out and fills zeros, the model scores garbage unless you fall back.",
@@ -4447,8 +4447,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-registry-lineage-repro",
-    term: "Model Artifact, Data Snapshot & Seed Reproducibility",
-    aka: ["model registry", "model lineage", "training reproducibility", "model versioning"],
+    term: "Model lineage",
+    aka: ["model registry", "training reproducibility", "model versioning"],
     domain: "machine-learning-deep-learning",
     short: "Tie each deployed model to its data snapshot, code SHA, lockfile and seed for instant rollback.",
     definition: "A model artifact is only reproducible and auditable if the registry records exactly what produced it: the training data snapshot or table version, the feature code commit, the dependency lockfile, hyperparameters and random seeds, plus the evaluation report it passed. With that lineage, a bad release rolls back to a known version in minutes and any prediction can be traced to the data and code behind it. Without it, retraining the same model next month is guesswork.",
@@ -4523,8 +4523,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "champion-challenger-interleaving",
-    term: "Champion-Challenger & Team-Draft Interleaving",
-    aka: ["team-draft interleaving", "interleaving experiment", "interleaved ranking test", "ranker preference test"],
+    term: "Team-draft interleaving",
+    aka: ["interleaving experiment", "interleaved ranking test", "ranker preference test"],
     domain: "machine-learning-deep-learning",
     short: "Interleave two rankers' results in one list per user to pick a winner with far less traffic.",
     definition: "Team-draft interleaving merges results from the champion and challenger rankers into a single list, alternating picks like team captains and remembering which model contributed each item. Clicks are credited to the contributing model, so every user compares both rankers directly, which removes between-user variance and lets a preference emerge with much less traffic than a split A/B test; published industry reports cite gains of one to two orders of magnitude in sensitivity. Interleaving says which ranker users prefer, not how much revenue changes, so the winner still graduates to an A/B test.",
@@ -4576,7 +4576,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "position-bias-propensity-debias",
-    term: "Position Bias & Inverse Propensity Scoring (IPS)",
+    term: "Position bias & inverse propensity scoring (IPS)",
     aka: ["position bias", "inverse propensity scoring", "unbiased learning to rank", "click propensity", "examination bias"],
     domain: "machine-learning-deep-learning",
     short: "Top slots get clicks because they are seen; reweight clicks by examination propensity first.",
@@ -4638,7 +4638,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cold-start-item-user-hybrid",
-    term: "Cold-Start Routing (Content + Collaborative Hybrid)",
+    term: "Cold-start problem",
     aka: ["cold start recommendations", "new item cold start", "new user cold start", "hybrid recommender fallback"],
     domain: "machine-learning-deep-learning",
     short: "Route new users and SKUs with no history to content features or bandits, not empty ID vectors.",
@@ -4695,7 +4695,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "batch-precompute-vs-ondemand-p99",
-    term: "p99 Tail-Latency SLA & Feature Fan-Out Budget",
+    term: "p99 tail-latency SLA & feature fan-out budget",
     aka: ["p99 latency budget", "tail latency", "feature fan-out", "real-time scoring sla"],
     domain: "machine-learning-deep-learning",
     short: "Synchronous multi-hop feature lookups blow a 100 ms p99; precompute or parallelize them.",
@@ -4760,7 +4760,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "continual-learning-retrain-cadence",
-    term: "Scheduled vs. Drift-Triggered Retraining",
+    term: "Scheduled vs. drift-triggered retraining",
     aka: ["retraining cadence", "drift-triggered retraining", "scheduled retraining", "continual training"],
     domain: "machine-learning-deep-learning",
     short: "Retrain on a schedule or a drift trigger, trading compute for freshness, behind an eval gate.",
@@ -4836,8 +4836,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "two-tower-retrieval-vs-ranker",
-    term: "Multi-Stage Retrieval → Pre-Rank → Full Ranker",
-    aka: ["two-tower retrieval", "candidate generation", "multi-stage ranking", "retrieval and ranking funnel", "pre-ranking"],
+    term: "Multi-stage ranking",
+    aka: ["two-tower retrieval", "candidate generation", "retrieval and ranking funnel", "pre-ranking"],
     domain: "machine-learning-deep-learning",
     short: "Narrow millions of items with cheap retrieval before a heavy ranker scores a few hundred.",
     definition: "Scoring an entire catalog with a feature-rich ranking model per request is far too slow, so production recommenders and search systems use a funnel. A two-tower model embeds users and items separately so approximate nearest-neighbor search retrieves a few thousand candidates in milliseconds; a light pre-ranker trims them to a few hundred; a heavy ranker with cross features orders those; and a final pass applies business rules and diversity. Each stage is evaluated by its own metric, such as recall@K for retrieval and NDCG for ranking.",
@@ -4905,8 +4905,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-rollback-kill-switch",
-    term: "Automated Model Rollback & Heuristic Kill-Switch",
-    aka: ["model kill switch", "automated rollback", "heuristic fallback", "prediction guardrail rollback"],
+    term: "Model kill switch",
+    aka: ["automated rollback", "heuristic fallback", "prediction guardrail rollback"],
     domain: "machine-learning-deep-learning",
     short: "When live guardrails breach, flip to the last good model or a rule baseline automatically.",
     definition: "A deployed model can fail suddenly from bad features, a broken artifact or a shift its training never covered, and waiting for a human to notice costs money every minute. A kill-switch watches online guardrails such as prediction distribution, positive rate, fallback rate and business metrics, and when they breach thresholds it routes traffic to the previous registered model or to a deterministic rule baseline. The switch is tested regularly, its thresholds are set from normal variation, and every trip pages someone.",
@@ -4980,7 +4980,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gpu-utilization-batching-throughput",
-    term: "Dynamic Inference Batching & GPU Utilization",
+    term: "Dynamic inference batching & GPU utilization",
     aka: ["dynamic batching", "inference batching", "gpu utilization", "max queue delay", "triton dynamic batcher"],
     domain: "machine-learning-deep-learning",
     short: "Batch-size-1 serving idles the GPU; dynamic batching trades a few ms of queueing for speed.",

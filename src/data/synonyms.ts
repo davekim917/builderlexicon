@@ -1,3 +1,5 @@
+import { FORMER_NAMES } from './formerNames';
+
 /**
  * Deterministic synonym & vague-symptom map (spec §5.2). Each entry maps everyday phrasing to
  * canonical slugs in priority order. Targets must exist in the §6 master catalog (the build
@@ -417,4 +419,17 @@ export const SYNONYMS: readonly SynonymEntry[] = [
   { phrases: ['wave function collapse', 'perlin simplex noise', 'seeded rng procgen'], slugs: ['procedural-generation-noise-wfc-rng'] },
   { phrases: ['voice stealing', 'spatial audio mixing'], slugs: ['audio-mixing-spatialization-voice-stealing'] },
   { phrases: ['cpu vs gpu bound', 'draw-call bound', 'fragment bound', 'gpu timestamps', '16.67 ms budget', 'frame-time profiling'], slugs: ['frame-time-profiling-cpu-gpu-budgets'] },
+  // Well-known words whose entry has another name.
+  { phrases: ['DAG'], slugs: ['orchestration-dag-scheduling'] },
+  { phrases: ['schema evolution'], slugs: ['schema-evolution-compatibility'] },
+  { phrases: ['probabilistic forecasting'], slugs: ['prediction-interval'] },
+  { phrases: ['forecast horizon'], slugs: ['forecast-error-by-horizon'] },
+  { phrases: ['confusion matrix'], slugs: ['confusion-matrix-cost-sensitive'] },
+  { phrases: ['tokenization'], slugs: ['bpe-tokenization'] },
+  { phrases: ['retention rate'], slugs: ['n-day-vs-unbounded-vs-bracket-retention'] },
+  { phrases: ['technical debt'], slugs: ['technical-debt-product-allocation'] },
+  { phrases: ['responsive design'], slugs: ['responsive-breakpoints-content-first'] },
+  { phrases: ['box plot'], slugs: ['distribution-plots-bimodality'] },
+  // Names entries used to have.
+  ...Object.entries(FORMER_NAMES).map(([slug, was]) => ({ phrases: [was], slugs: [slug] })),
 ];

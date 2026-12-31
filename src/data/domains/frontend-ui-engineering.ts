@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "hydration-selective-hydration",
-    term: "Hydration & Selective Hydration",
+    term: "Hydration & selective hydration",
     aka: ["hydration", "selective hydration", "progressive hydration", "hydration mismatch", "partial hydration"],
     domain: "frontend-ui-engineering",
     short: "Attaching client JS to server-rendered HTML; selective hydration makes the parts users touch interactive first.",
@@ -191,7 +191,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "optimistic-ui-updates",
-    term: "Optimistic UI Updates",
+    term: "Optimistic UI updates",
     aka: ["optimistic update", "optimistic mutation", "useOptimistic", "latency compensation"],
     domain: "frontend-ui-engineering",
     short: "Show a mutation's expected result immediately, then confirm or roll back when the server responds.",
@@ -281,7 +281,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reconciliation-virtual-dom",
-    term: "Reconciliation & Virtual DOM",
+    term: "Reconciliation & virtual DOM",
     aka: ["reconciliation", "virtual DOM", "VDOM diffing", "key prop", "React keys"],
     domain: "frontend-ui-engineering",
     short: "How a UI library diffs the new element tree against the old one to decide which DOM nodes and state to keep.",
@@ -376,7 +376,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stacking-context-css-containment",
-    term: "Stacking Context & CSS Containment",
+    term: "Stacking context & CSS containment",
     aka: ["stacking context", "z-index", "isolation: isolate", "CSS containment", "contain property"],
     domain: "frontend-ui-engineering",
     short: "z-index only competes inside its stacking context; transforms, opacity and contain create new ones that trap layers.",
@@ -473,7 +473,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "layout-thrashing-reflow",
-    term: "Layout Thrashing & Forced Reflow",
+    term: "Layout thrashing & forced reflow",
     aka: ["layout thrashing", "forced synchronous layout", "forced reflow", "read/write interleaving"],
     domain: "frontend-ui-engineering",
     short: "Interleaving DOM reads and writes forces the browser to recompute layout repeatedly inside one frame.",
@@ -555,7 +555,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spring-physics-easing-curves",
-    term: "Spring Physics & Easing Curves",
+    term: "Spring physics & easing curves",
     aka: ["easing curve", "cubic-bezier", "spring animation", "ease-out", "damping ratio"],
     domain: "frontend-ui-engineering",
     short: "Easing shapes how motion accelerates; springs derive it from stiffness and damping and can inherit velocity.",
@@ -619,7 +619,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reduced-motion-accessible-focus",
-    term: "Reduced Motion & Accessible Focus",
+    term: "Reduced motion & accessible focus",
     aka: ["prefers-reduced-motion", "focus-visible", "focus ring", "vestibular accessibility"],
     domain: "frontend-ui-engineering",
     short: "Honor the reduced-motion preference and keep a visible, high-contrast focus indicator on every interactive element.",
@@ -705,7 +705,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "code-splitting-tree-shaking",
-    term: "Code Splitting & Tree Shaking",
+    term: "Code splitting & tree shaking",
     aka: ["code splitting", "tree shaking", "dynamic import", "dead code elimination", "bundle splitting"],
     domain: "frontend-ui-engineering",
     short: "Ship only the JavaScript a route needs: split by route or interaction and let the bundler drop unused exports.",
@@ -807,7 +807,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "speculative-prefetching-preloading",
-    term: "Speculative Prefetching & Resource Hints",
+    term: "Speculative loading",
     aka: ["prefetch", "preload", "resource hints", "speculation rules", "prerender"],
     domain: "frontend-ui-engineering",
     short: "Fetch what users need next before they ask: preload critical assets, prefetch or prerender likely navigations.",
@@ -866,7 +866,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ui-state-machines",
-    term: "Finite State Machines for UI",
+    term: "Finite state machines for UI",
     aka: ["finite state machine", "statechart", "impossible states", "discriminated union state", "XState"],
     domain: "frontend-ui-engineering",
     short: "Model UI as explicit states and allowed transitions so impossible combinations like loading-and-error cannot exist.",
@@ -979,8 +979,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "design-tokens-semantic-theming",
-    term: "Design Tokens & Semantic Theming",
-    aka: ["design tokens", "semantic tokens", "semantic vs. primitive tokens", "three-tier design tokens", "design system tokens", "dark mode tokens", "theming", "CSS custom properties"],
+    term: "Design tokens",
+    aka: ["semantic tokens", "semantic vs. primitive tokens", "three-tier design tokens", "design system tokens", "dark mode tokens", "theming", "CSS custom properties"],
     domain: "frontend-ui-engineering",
     short: "Name colors, spacing and motion by purpose, so themes and dark mode remap one layer instead of every component.",
     definition: "Design tokens are named, platform-agnostic design decisions (color, spacing, type, radius, motion) stored as data and compiled to CSS custom properties or native platform values. Primitive tokens hold raw values (violet-700), semantic tokens express intent (color-text-muted, color-surface-raised), and optional component tokens override a specific widget; components otherwise consume only the semantic names. Theming, dark mode, high-contrast modes and rebrands then remap the semantic layer to different primitives without touching component code. When screens bind straight to primitives like gray-100, each new theme means hunting down hundreds of raw references, and contrast breaks.",
@@ -1051,8 +1051,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "progressive-enhancement-html-first",
-    term: "Progressive Enhancement",
-    aka: ["progressive enhancement", "HTML-first", "works without JavaScript", "resilient web design"],
+    term: "Progressive enhancement",
+    aka: ["HTML-first", "works without JavaScript", "resilient web design"],
     domain: "frontend-ui-engineering",
     short: "Build the core task on HTML that works before JavaScript loads, then layer enhancements on top.",
     definition: "Progressive enhancement starts from a baseline that works with server-rendered HTML, real links and native form submissions, then adds CSS and JavaScript as enhancements that improve the experience wherever they load and run. It protects the core task from the many ways scripts fail in the field: slow networks, blocked third parties, extension conflicts, runtime errors and the window before hydration completes. Modern frameworks support it directly through form actions that submit natively and are intercepted by JavaScript once it is available.",
@@ -1121,8 +1121,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "virtualized-list-windowing",
-    term: "Virtualized List Windowing",
-    aka: ["list virtualization", "windowing", "virtual scrolling", "react-window", "content-visibility"],
+    term: "List virtualization",
+    aka: ["windowing", "virtual scrolling", "react-window", "content-visibility"],
     domain: "frontend-ui-engineering",
     short: "Render only the rows near the viewport so a 10,000-item list costs about as much DOM as 30.",
     definition: "Windowing renders only the items inside and slightly around the visible viewport, recycling or replacing DOM nodes as the user scrolls, while spacer elements preserve the full scroll height. It keeps DOM size, memory, layout and paint cost proportional to the viewport instead of the dataset, which matters once lists reach thousands of rows. The trade-offs are real: variable-height items need measurement, browser find-in-page and screen readers only see rendered rows, and scroll restoration takes extra work.",
@@ -1179,8 +1179,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "client-cache-stale-while-revalidate",
-    term: "Client Cache & Stale-While-Revalidate",
-    aka: ["stale-while-revalidate", "SWR", "query cache", "TanStack Query", "cache invalidation"],
+    term: "Stale-while-revalidate",
+    aka: ["SWR", "query cache", "TanStack Query", "cache invalidation"],
     domain: "frontend-ui-engineering",
     short: "Serve cached data instantly, refetch in the background, and update when fresh data arrives.",
     definition: "Stale-while-revalidate is a caching strategy that returns the cached value immediately, even if it may be outdated, while a background request fetches the fresh value and updates the UI when it lands. In HTTP it is a Cache-Control directive; in client data libraries it is the default query behavior, keyed by request so components share one cache entry and duplicate requests are deduplicated. The hard part is invalidation: mutations must update or invalidate the affected keys, and staleness windows must match how quickly the underlying data actually changes.",
@@ -1260,7 +1260,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "react-server-components-boundary",
-    term: "Server vs. Client Component Boundaries",
+    term: "Server vs. client component boundaries",
     aka: ["React Server Components", "RSC", "use client", "server/client boundary", "serializable props"],
     domain: "frontend-ui-engineering",
     short: "Server Components render on the server and ship no JS; a 'use client' file marks where interactivity begins.",
@@ -1346,7 +1346,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "aria-landmarks-keyboard-roving",
-    term: "ARIA Semantics & Roving Tabindex",
+    term: "ARIA semantics & roving tabindex",
     aka: ["ARIA roles", "roving tabindex", "aria-activedescendant", "landmark regions", "keyboard navigation"],
     domain: "frontend-ui-engineering",
     short: "Native semantics first, ARIA only for gaps, and one Tab stop per composite widget with arrow-key focus inside.",
@@ -1433,7 +1433,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "interruptible-gesture-transitions",
-    term: "Interruptible Animations & Gesture Physics",
+    term: "Interruptible animations",
     aka: ["interruptible animation", "interruptible gesture-driven springs", "velocity inheritance", "velocity handoff", "gesture physics", "momentum projection", "rubber banding"],
     domain: "frontend-ui-engineering",
     short: "Motion should retarget mid-flight from its current position and velocity, so gestures never wait on animations.",
@@ -1470,7 +1470,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "streaming-ssr-suspense-boundaries",
-    term: "Streaming SSR & Suspense Boundaries",
+    term: "Streaming SSR & Suspense boundaries",
     aka: ["streaming SSR", "renderToPipeableStream", "out-of-order streaming", "HTML streaming", "Suspense SSR"],
     domain: "frontend-ui-engineering",
     short: "Flush the HTML shell immediately and stream slow subtrees out of order as their data resolves.",
@@ -1552,7 +1552,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "islands-architecture-partial-hydration",
-    term: "Islands Architecture & Partial Hydration",
+    term: "Islands architecture & partial hydration",
     aka: ["islands architecture", "partial hydration", "zero-JS by default", "Astro islands", "selective client widgets"],
     domain: "frontend-ui-engineering",
     short: "Ship static HTML for the page and hydrate only the small interactive islands that actually need client JavaScript.",
@@ -1610,7 +1610,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "compositor-only-transform-opacity",
-    term: "Compositor-Only Transform & Opacity",
+    term: "Composited animations",
     aka: ["compositor properties", "GPU-accelerated CSS", "transform and opacity", "layer promotion", "will-change"],
     domain: "frontend-ui-engineering",
     short: "Animate transform, opacity and clip-path on the compositor thread so frames stay smooth even during main-thread work.",
@@ -1731,8 +1731,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "main-thread-long-tasks-yielding",
-    term: "Main-Thread Long Tasks & Yielding",
-    aka: ["long tasks", "scheduler.yield", "main-thread yielding", "Long Animation Frames", "LoAF"],
+    term: "Long tasks",
+    aka: ["scheduler.yield", "main-thread yielding", "Long Animation Frames", "LoAF"],
     domain: "frontend-ui-engineering",
     short: "Break JavaScript tasks over 50 ms into chunks that yield so input events and paints never stall behind queued work.",
     definition: "The browser main thread executes JavaScript, handles user input and paints frames sequentially from one event loop, so any synchronous task exceeding 50 ms blocks clicks, taps and keystrokes until it finishes. Breaking heavy initialization, filtering or state updates into smaller slices and yielding via scheduler.yield() or a macrotask boundary lets the browser process pending input and paint the next frame before resuming. Unlike setTimeout(0), scheduler.yield() prioritizes continuation ahead of unrelated queued work while still allowing urgent user input to jump the line.",
@@ -1798,7 +1798,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "web-workers-off-main-thread",
-    term: "Web Workers & Off-Main-Thread Architecture",
+    term: "Web workers & off-main-thread architecture",
     aka: ["Web Workers", "off-main-thread", "OMT", "Transferable objects", "Comlink"],
     domain: "frontend-ui-engineering",
     short: "Run CPU-heavy parsing, indexing and crypto in a Web Worker so the main thread stays free for input and paint.",
@@ -1856,7 +1856,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bfcache-back-forward-cache",
-    term: "Back/Forward Cache (bfcache)",
+    term: "Back/forward cache (bfcache)",
     aka: ["bfcache", "back-forward cache", "pageshow persisted", "pagehide lifecycle", "instant back navigation"],
     domain: "frontend-ui-engineering",
     short: "Preserve the full JS heap and DOM snapshot on history navigation so Back and Forward restore pages instantaneously.",
@@ -1942,7 +1942,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "view-transitions-api-morphing",
-    term: "View Transitions API & Shared-Element Morphing",
+    term: "View Transition API",
     aka: ["View Transitions API", "document.startViewTransition", "view-transition-name", "shared-element transition", "cross-document view transitions"],
     domain: "frontend-ui-engineering",
     short: "Capture before/after compositor snapshots to morph shared elements across DOM updates or multi-page navigations.",
@@ -2024,7 +2024,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shadow-dom-style-encapsulation",
-    term: "Shadow DOM & Style Encapsulation",
+    term: "Shadow DOM & style encapsulation",
     aka: ["Shadow DOM", "Web Components encapsulation", "CSS custom properties piercing", "::part", "declarative Shadow DOM"],
     domain: "frontend-ui-engineering",
     short: "Isolate a component's internal DOM and styles behind a shadow root while exposing explicit theming hooks.",
@@ -2115,7 +2115,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "request-race-abort-controller",
-    term: "Request Race Conditions & AbortController",
+    term: "Request race conditions & AbortController",
     aka: ["AbortController", "stale request race", "out-of-order responses", "fetch cancellation", "request sequencing"],
     domain: "frontend-ui-engineering",
     short: "Cancel or discard superseded async requests so a slow earlier response never overwrites a newer user query.",
@@ -2195,7 +2195,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "normalized-client-cache",
-    term: "Normalized Client Cache",
+    term: "Normalized client cache",
     aka: ["normalized cache", "entity store", "byId lookup table", "Apollo InMemoryCache", "relational client state"],
     domain: "frontend-ui-engineering",
     short: "Store each server entity once by stable ID and let views reference IDs, so one update stays consistent everywhere.",
@@ -2273,8 +2273,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "url-as-source-of-truth-state",
-    term: "URL as Source of Truth State",
-    aka: ["URL state", "searchParams state", "deep-linkable UI", "shareable filter state", "router state"],
+    term: "URL state",
+    aka: ["searchParams state", "deep-linkable UI", "shareable filter state", "router state"],
     domain: "frontend-ui-engineering",
     short: "Keep shareable view state—filters, sort, pagination and tabs—in URL parameters instead of ephemeral memory.",
     definition: "Keeping navigation-relevant state—search queries, active filters, sort order, pagination cursors and selected tabs—in the URL makes every view bookmarkable, shareable across teammates, resilient to reloads and naturally integrated with browser Back and Forward history. Separating URL state from ephemeral local state (such as unsaved draft text, hover state or tooltip visibility) avoids both brittle reload resets and noisy history pollution. Schema-validating query parameters on read prevents broken bookmarks or malformed hand-edited links from crashing the view.",
@@ -2331,8 +2331,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "derived-state-vs-effect-sync",
-    term: "Derived State vs. Effect Synchronization",
-    aka: ["derived state", "You Might Not Need an Effect", "redundant state", "effect waterfall", "computed during render"],
+    term: "Derived state",
+    aka: ["You Might Not Need an Effect", "redundant state", "effect waterfall", "computed during render"],
     domain: "frontend-ui-engineering",
     short: "Compute values derivable from props or state directly during render instead of copying them into state via effects.",
     definition: "Whenever a value can be computed from existing props or state—such as a filtered list, full name, cart subtotal or validation summary—storing a separate copy in state and syncing it inside an effect guarantees an extra render with stale data on every change. Computing derived values directly during render (memoizing only when profiling proves an expensive computation) keeps state minimal, eliminates out-of-sync flashes and removes cascading effect chains. Effects belong strictly at the boundary with external systems such as network requests, DOM observers, timers or third-party widgets.",
@@ -2444,8 +2444,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "suspense-waterfall-elimination",
-    term: "Suspense & Request Waterfall Elimination",
-    aka: ["request waterfall", "render-as-you-fetch", "fetch-on-render", "parallel data prefetching", "route loaders"],
+    term: "Request waterfall",
+    aka: ["render-as-you-fetch", "fetch-on-render", "parallel data prefetching", "route loaders"],
     domain: "frontend-ui-engineering",
     short: "Start independent data and code fetches in parallel at the route boundary instead of chaining them component by component.",
     definition: "A frontend request waterfall happens when a parent component fetches data, mounts a child only after resolving, and the child then initiates its own fetch—turning three independent 250 ms requests into a 750 ms serial chain. The same trap occurs with sequential awaits in Server Components or nested Suspense boundaries whose child queries are only triggered when the child renders. Eliminating waterfalls means hoisting data requirements to route loaders, kicking off promises in parallel via Promise.all or preloading before rendering, and adopting render-as-you-fetch so code and data download concurrently.",
@@ -2521,7 +2521,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "websocket-sse-client-reconnection",
-    term: "WebSocket & SSE Client Reconnection",
+    term: "WebSocket & SSE client reconnection",
     aka: ["WebSocket reconnect", "SSE Last-Event-ID", "realtime client recovery", "heartbeat ping-pong", "thundering herd reconnect"],
     domain: "frontend-ui-engineering",
     short: "Reconnect dropped streams with jittered backoff, heartbeats and cursor replay, plus a snapshot when the gap is too old.",
@@ -2603,7 +2603,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "offline-first-optimistic-sync-queue",
-    term: "Offline-First & Optimistic Sync Queue",
+    term: "Offline-first sync",
     aka: ["offline-first", "mutation outbox queue", "IndexedDB sync", "local-first", "offline mutation queue"],
     domain: "frontend-ui-engineering",
     short: "Persist user mutations into a durable local queue with idempotency keys and drain them in order when connectivity returns.",
@@ -2685,7 +2685,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "debouncing-throttling-input-scheduling",
-    term: "Debouncing, Throttling & Input Scheduling",
+    term: "Debouncing and throttling",
     aka: ["debounce", "throttle", "useDeferredValue", "startTransition", "input scheduling"],
     domain: "frontend-ui-engineering",
     short: "Match rate-limiting to intent: debounce trailing queries, throttle continuous gestures, and keep typed input unblocked.",
@@ -2798,8 +2798,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "focus-trap-inert-modal-dialog",
-    term: "Focus Trap, Inert & Native Modal Dialog",
-    aka: ["focus trap", "inert attribute", "native dialog showModal", "modal focus management", "focus restoration"],
+    term: "Modal focus management",
+    aka: ["focus trap", "inert attribute", "native dialog showModal", "focus restoration"],
     domain: "frontend-ui-engineering",
     short: "Contain keyboard and screen-reader focus inside modals via showModal() or inert, and restore focus on close.",
     definition: "When a modal dialog opens, keyboard Tab navigation and screen-reader virtual cursors must be confined to the dialog while the background document becomes non-interactive, or users silently tab into hidden controls behind the backdrop. Opening a native HTML `<dialog>` via `showModal()` gives you the browser top layer, Escape dismissal, automatic inertness for background content and focus containment out of the box; custom dialogs must apply the HTML `inert` attribute to sibling roots and implement explicit focus trapping. On close, focus must always return to the triggering control (or a sensible fallback if that trigger was unmounted), and Escape should dismiss without breaking nested popovers.",
@@ -2884,7 +2884,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "aria-live-polite-vs-assertive",
-    term: "ARIA Live Regions: Polite vs. Assertive",
+    term: "ARIA live regions: polite vs. assertive",
     aka: ["aria-live", "role=status", "role=alert", "live region announcements", "screen reader toasts"],
     domain: "frontend-ui-engineering",
     short: "Announce dynamic status updates without stealing focus by mounting persistent polite or assertive live regions.",
@@ -2997,7 +2997,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ime-composition-keyboard-handling",
-    term: "IME Composition & Keyboard Event Handling",
+    term: "IME composition & keyboard event handling",
     aka: ["IME composition", "isComposing", "compositionstart compositionend", "CJK keyboard bug", "Enter key IME"],
     domain: "frontend-ui-engineering",
     short: "Guard Enter, Escape and search shortcuts against active IME composition so CJK and accent input never prematurely submits.",
@@ -3110,8 +3110,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pointer-events-touch-hit-targets",
-    term: "Pointer Events, Touch Action & Hit Targets",
-    aka: ["Pointer Events", "touch-action", "setPointerCapture", "hit target size", "hover media query"],
+    term: "Pointer events",
+    aka: ["touch-action", "setPointerCapture", "hit target size", "hover media query"],
     domain: "frontend-ui-engineering",
     short: "Unify mouse, touch and pen via Pointer Events, size touch targets generously, and never gate essential actions behind hover.",
     definition: "Pointer Events unify mouse, touch and stylus input into one model (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) with `setPointerCapture` so drags never break when a pointer leaves the element, and `touch-action` tells the browser compositor which gestures it may scroll natively without waiting on JS listeners. On touchscreens there is no reliable hover state and finger tips obscure pixels, so interactive targets need generous hit areas (at least 44x44 CSS px on touch or expanded invisible hit padding around compact icons) and hover-only actions must remain accessible via tap and keyboard. Gating hover polish behind `@media (hover: hover) and (pointer: fine)` prevents sticky phantom hover states after tapping on mobile.",
@@ -3196,8 +3196,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "screen-reader-accessible-names",
-    term: "Accessible Names & Descriptions Computation",
-    aka: ["accessible name", "AccName", "aria-label vs aria-labelledby", "aria-describedby", "visually hidden label"],
+    term: "Accessible name",
+    aka: ["AccName", "aria-label vs aria-labelledby", "aria-describedby", "visually hidden label"],
     domain: "frontend-ui-engineering",
     short: "Give every control a concise accessible name computed in priority order, separate from longer helper descriptions.",
     definition: "Assistive technologies read controls from the browser accessibility tree, where each element's Accessible Name is computed by a deterministic algorithm (AccName): `aria-labelledby` wins first, followed by `aria-label`, then native host labels (`<label for>`, `alt`, button text), and finally fallback attributes like `title`. An accessible name must be short, unique among sibling controls and match any visible text label (so voice-control users can speak what they see), while secondary hints, formatting rules or validation errors belong in `aria-describedby`. Decorative icons must be hidden with `aria-hidden=\"true\"` so icon buttons announce clean intent instead of raw SVG filenames or silence.",
@@ -3300,7 +3300,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "high-contrast-forced-colors-mode",
-    term: "Forced Colors & High-Contrast Mode",
+    term: "Forced colors & high-contrast mode",
     aka: ["forced-colors", "Windows High Contrast Mode", "WHCM", "CSS system colors", "prefers-contrast"],
     domain: "frontend-ui-engineering",
     short: "Keep borders, focus rings, SVGs and selected states visible when OS forced-colors mode strips custom backgrounds and shadows.",
@@ -3386,7 +3386,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "css-container-queries-subgrid",
-    term: "CSS Container Queries & Subgrid",
+    term: "CSS container queries & subgrid",
     aka: ["container queries", "@container", "container-type: inline-size", "CSS subgrid", "component-driven responsive layout"],
     domain: "frontend-ui-engineering",
     short: "Let components adapt to their own parent container's width via @container and align nested tracks cleanly with CSS subgrid.",
@@ -3444,7 +3444,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "css-cascade-layers-specificity",
-    term: "CSS Cascade Layers (`@layer`) & Specificity",
+    term: "CSS cascade layers (`@layer`) & specificity",
     aka: ["CSS cascade layers", "@layer", "CSS specificity wars", "selector specificity", "unlayered overrides"],
     domain: "frontend-ui-engineering",
     short: "Order resets, vendor CSS, components and utilities with @layer so architecture—not specificity—decides overrides.",
@@ -3521,7 +3521,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "intrinsic-sizing-min-max-clamp",
-    term: "Intrinsic Sizing: `min()`, `max()`, `clamp()` & `minmax()`",
+    term: "Intrinsic sizing: `min()`, `max()`, `clamp()` & `minmax()`",
     aka: ["intrinsic web design", "CSS clamp min max", "grid auto-fit minmax", "min-width: 0 flex overflow", "fit-content"],
     domain: "frontend-ui-engineering",
     short: "Size layouts from content and space via CSS math functions and intrinsic grid tracks instead of rigid pixel breakpoints.",
@@ -3634,8 +3634,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scroll-driven-overscroll-containment",
-    term: "Scroll-Driven Animations & Overscroll Containment",
-    aka: ["scroll-driven animations", "animation-timeline: scroll()", "overscroll-behavior: contain", "scroll chaining", "scroll-snap"],
+    term: "Scroll-driven animations",
+    aka: ["animation-timeline: scroll()", "overscroll-behavior: contain", "scroll chaining", "scroll-snap"],
     domain: "frontend-ui-engineering",
     short: "Bind scroll motion to compositor timelines and use overscroll-behavior: contain to stop nested scroll chaining.",
     definition: "Traditional scroll-linked effects attach JavaScript `scroll` listeners on the main thread, causing one-frame lag, jitter and dropped frames on mobile browsers because scrolling runs on the compositor thread. CSS Scroll-Driven Animations (`animation-timeline: scroll()` and `view()`) bind compositor-only keyframe animations directly to scroll progress with zero JavaScript execution per frame, eliminating jank and main-thread wakeups. Separately, `overscroll-behavior: contain` (and `scrollbar-gutter: stable`) stops scroll gestures inside modals, sidebars and chat panes from chaining into the underlying page or triggering accidental pull-to-refresh.",
@@ -3692,8 +3692,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fluid-responsive-type-scale",
-    term: "Fluid Typography & Accessible Zoom Scaling",
-    aka: ["fluid typography", "clamp() font-size", "WCAG 1.4.4 resize text", "rem + vw formula", "accessible type scale"],
+    term: "Fluid typography",
+    aka: ["clamp() font-size", "WCAG 1.4.4 resize text", "rem + vw formula", "accessible type scale"],
     domain: "frontend-ui-engineering",
     short: "Scale type smoothly with clamp() and test that users can double text size without losing content or functionality.",
     definition: "Fluid typography uses `clamp(min, preferred, max)` to interpolate heading and body sizes smoothly between mobile and desktop viewports instead of jumping abruptly at media-query breakpoints. With `font-size: clamp(1rem, 4vw, 3rem)`, the narrowing CSS viewport can cancel out page zoom while `4vw` controls the size. Mixing in `rem`, as in `clamp(1.5rem, 1rem + 2vw, 2.75rem)`, helps text grow, but `vw` can still offset part of the zoom. For WCAG 1.4.4, verify that text can double without loss of content or functionality.",
@@ -3778,7 +3778,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "layout-shift-aspect-ratio-reservation",
-    term: "Layout Shift Prevention & Aspect-Ratio Reservation",
+    term: "Cumulative layout shift (CLS)",
     aka: ["CLS prevention", "aspect-ratio reservation", "intrinsic image dimensions", "skeleton geometry matching", "layout stability"],
     domain: "frontend-ui-engineering",
     short: "Reserve exact geometry up front for images, embeds, ads and async slots so late-arriving content never pushes the page down.",
@@ -3891,7 +3891,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "module-preload-critical-rendering-path",
-    term: "Critical Rendering Path & `modulepreload`",
+    term: "Critical rendering path & `modulepreload`",
     aka: ["critical rendering path", "CRP", "modulepreload", "fetchpriority", "render-blocking resources"],
     domain: "frontend-ui-engineering",
     short: "Eliminate render-blocking discovery chains so HTML, critical CSS, LCP media and deep ES module graphs download in parallel.",
@@ -3968,7 +3968,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "font-loading-display-swap-fallback",
-    term: "Web Font Loading, `font-display` & Metric Overrides",
+    term: "Web font loading, `font-display` & metric overrides",
     aka: ["font-display swap", "FOIT vs FOUT", "size-adjust fallback font", "WOFF2 subsetting", "font layout shift"],
     domain: "frontend-ui-engineering",
     short: "Subset WOFF2 fonts, pick font-display deliberately, and metric-match fallbacks so text paints fast without shifting.",
@@ -4027,7 +4027,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "xss-csp-trusted-types-sanitization",
-    term: "XSS Defense: Strict CSP, Sanitization & Trusted Types",
+    term: "Cross-site scripting (XSS)",
     aka: ["XSS prevention", "Strict CSP", "Trusted Types", "DOMPurify sanitization", "DOM XSS sinks"],
     domain: "frontend-ui-engineering",
     short: "Eliminate XSS by avoiding unsafe DOM sinks, sanitizing rich HTML strictly, and enforcing nonce-based CSP plus Trusted Types.",
@@ -4113,8 +4113,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "error-boundaries-graceful-recovery",
-    term: "Error Boundaries & Graceful UI Recovery",
-    aka: ["Error Boundary", "fault isolation UI", "React componentDidCatch", "resetKeys recovery", "graceful degradation"],
+    term: "Error boundary",
+    aka: ["fault isolation UI", "React componentDidCatch", "resetKeys recovery", "graceful degradation"],
     domain: "frontend-ui-engineering",
     short: "Isolate widget crashes behind granular error boundaries with retry and telemetry so one fault never white-screens.",
     definition: "Without error boundaries, a single uncaught runtime exception inside a secondary widget—such as a malformed chart datum or missing optional field—unmounts the entire client component tree and leaves the user staring at a blank white screen. Placing granular error boundaries around independent regions (navigation shell, primary workspace, secondary widgets) acts as a frontend bulkhead: the crashing panel swaps to a localized fallback with a retry or reset action (`resetKeys` tied to route or selection changes) while the rest of the page stays usable. Because React error boundaries only catch render and lifecycle errors—not async promises or event handlers—complete frontend resilience pairs them with explicit async error states, chunk-load reload recovery and structured error reporting.",
@@ -4183,7 +4183,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rendering-strategies-csr-ssr-ssg-isr",
-    term: "Rendering Strategies: CSR, SSR, SSG & ISR",
+    term: "Rendering strategies: CSR, SSR, SSG & ISR",
     aka: [
       "ssr vs csr",
       "ssg vs ssr",
@@ -4313,7 +4313,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "responsive-images-srcset-sizes",
-    term: "Responsive Images (srcset & sizes)",
+    term: "Responsive images (srcset & sizes)",
     aka: ["srcset w descriptor", "img sizes attribute", "resolution switching", "retina images"],
     domain: "frontend-ui-engineering",
     short: "Offer image files at several widths and tell the browser how wide the image will be on the page.",

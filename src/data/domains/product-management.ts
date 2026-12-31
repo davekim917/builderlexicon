@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   {
     slug: "opportunity-solution-tree",
-    term: "Opportunity Solution Tree",
+    term: "Opportunity solution tree",
     aka: ["OST", "opportunity tree", "outcome opportunity solution map"],
     domain: "product-management",
     short: "Map one outcome to customer opportunities, then candidate solutions and tests, so every idea traces to evidence.",
@@ -82,7 +82,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "continuous-discovery-habits",
-    term: "Continuous Discovery (Weekly Customer Touchpoints)",
+    term: "Continuous discovery (weekly customer touchpoints)",
     aka: ["continuous discovery", "weekly customer interviews", "product trio discovery"],
     domain: "product-management",
     short: "The product trio talks to customers every week in small research activities, instead of big one-off research projects.",
@@ -133,7 +133,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "assumption-mapping-riskiest-test",
-    term: "Assumption Mapping & Riskiest-Assumption Tests",
+    term: "Assumption mapping & riskiest-assumption tests",
     aka: ["assumption mapping", "riskiest assumption test", "RAT", "leap of faith assumptions"],
     domain: "product-management",
     short: "List an idea's assumptions, plot importance against evidence, and test the important, least-proven ones first.",
@@ -199,7 +199,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fake-door-test",
-    term: "Fake-Door (Painted-Door) Demand Test",
+    term: "Fake-door (painted-door) demand test",
     aka: ["painted door test", "fake door", "smoke test", "demand test"],
     domain: "product-management",
     short: "Show an entry point for a feature that doesn't exist yet and measure who clicks, to test demand before building it.",
@@ -259,7 +259,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "jobs-to-be-done-forces",
-    term: "Jobs-to-be-Done & the Forces of Progress",
+    term: "Jobs-to-be-done & the forces of progress",
     aka: ["JTBD", "jobs to be done", "forces of progress", "switch interview"],
     domain: "product-management",
     short: "Customers hire a product to make progress in a situation; they switch when push and pull beat anxiety and habit.",
@@ -325,7 +325,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shape-up-appetite-betting",
-    term: "Shape Up: Appetite, Shaping & the Betting Table",
+    term: "Shape Up: appetite, shaping & the betting table",
     aka: ["Shape Up", "appetite", "betting table", "fixed time variable scope", "shaping and betting"],
     domain: "product-management",
     short: "Fix the time (appetite), shape work before betting on it, and let unfinished bets die at the cycle's end.",
@@ -402,7 +402,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "outcome-vs-output-roadmap",
-    term: "Outcome vs. Output Roadmap (Escaping the Build Trap)",
+    term: "Outcome vs. output roadmap (escaping the build trap)",
     aka: ["build trap", "feature factory", "outcome roadmap", "now next later roadmap"],
     domain: "product-management",
     short: "Plan and judge work by the outcomes it moves, not features shipped; tracking velocity alone is the build trap.",
@@ -475,7 +475,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sean-ellis-pmf-survey",
-    term: "Sean Ellis PMF Survey (40% Very Disappointed)",
+    term: "Sean Ellis PMF survey (40% very disappointed)",
     aka: ["PMF survey", "40% test", "very disappointed test", "product market fit survey"],
     domain: "product-management",
     short: "Ask engaged users how they'd feel if they could no longer use the product; ≥ 40% very disappointed is a common PMF bar.",
@@ -547,7 +547,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "working-backwards-pr-faq",
-    term: "Working Backwards (PR/FAQ)",
+    term: "Working backwards (PR/FAQ)",
     aka: ["PR FAQ", "working backwards doc", "press release first", "launch press release"],
     domain: "product-management",
     short: "Write the launch press release and FAQ before building, so the customer benefit and hardest questions are settled first.",
@@ -626,7 +626,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lno-effectiveness-framework",
-    term: "LNO Effectiveness Framework (Leverage, Neutral, Overhead)",
+    term: "LNO effectiveness framework (leverage, neutral, overhead)",
     aka: ["LNO framework", "leverage neutral overhead", "LNO tasks"],
     domain: "product-management",
     short: "Sort tasks into Leverage, Neutral and Overhead, then spend excellence on Leverage work and do Overhead just well enough.",
@@ -694,7 +694,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cost-of-delay-cd3",
-    term: "Cost of Delay & CD3 vs. RICE Prioritization",
+    term: "Cost of delay divided by duration (CD3)",
     aka: ["cost of delay", "CD3", "WSJF", "cost of delay divided by duration"],
     domain: "product-management",
     short: "Rank work by cost of delay divided by duration (CD3), pricing the cost of waiting instead of trusting a static RICE score.",
@@ -775,7 +775,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "one-way-two-way-door-decisions",
-    term: "One-Way vs. Two-Way Door Decisions",
+    term: "One-way vs. two-way door decisions",
     aka: ["two-way door", "one-way door", "reversible decisions", "type 1 and type 2 decisions"],
     domain: "product-management",
     short: "Match decision process to reversibility: decide two-way doors fast and locally, and slow down only for one-way doors.",
@@ -841,7 +841,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "progressive-rollout-release-rings",
-    term: "Progressive Rollout & Release Rings",
+    term: "Progressive rollout & release rings",
     aka: ["progressive delivery", "staged rollout", "release rings", "percentage rollout"],
     domain: "product-management",
     short: "Release to internal users, then widening percentage rings, promoting only while guardrails hold and flagging off otherwise.",
@@ -918,7 +918,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "eval-driven-ai-product-spec",
-    term: "Eval-Driven AI Product Spec",
+    term: "Evals as specs",
     aka: ["evals as spec", "AI PRD", "acceptance evals", "eval-first product spec"],
     domain: "product-management",
     short: "Specify an AI feature as labeled examples, binary rubric criteria and a launch pass rate, so done means a measured score.",
@@ -983,7 +983,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "product-led-vs-sales-led-motion",
-    term: "Product-Led vs. Sales-Led Go-to-Market Motion",
+    term: "Product-led vs. sales-led go-to-market motion",
     aka: ["PLG vs SLG", "product-led growth", "sales-led growth", "go-to-market motion"],
     domain: "product-management",
     short: "Pick a go-to-market motion by deal size, time to value and who buys; each motion needs a different product and funnel.",
@@ -1033,8 +1033,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "value-metric-packaging",
-    term: "Value Metric & Packaging Alignment",
-    aka: ["value metric", "charge metric", "packaging", "usage-based packaging"],
+    term: "Value metric",
+    aka: ["charge metric", "packaging", "usage-based packaging"],
     domain: "product-management",
     short: "Charge on a unit that grows with the value customers get, and package plans around it so revenue expands with usage.",
     definition: "A value metric is the unit a product charges on, such as seats, events processed, contacts or completed outcomes, and it works best when it rises with the value the customer receives. Packaging then groups features into plans along that metric so customers can start small and expand naturally. A misaligned metric creates friction: charging per seat for a tool one admin runs caps expansion, while charging for raw usage customers cannot predict makes budgets hard to approve.",
@@ -1084,7 +1084,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-product-management",
-    term: "Data Product Management (Consumer-Backed Data Roadmap)",
+    term: "Data product management (consumer-backed data roadmap)",
     aka: ["data product manager", "data asset as a product", "consumer-backed data roadmap", "data product adoption"],
     domain: "product-management",
     short: "Run datasets like products: named consumers, the decisions they back, adoption telemetry and a sunset path.",
@@ -1150,7 +1150,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kano-model-feature-categories",
-    term: "Kano Model (Basic, Performance & Delighter Features)",
+    term: "Kano model (basic, performance & delighter features)",
     aka: ["Kano model", "Kano survey", "must-be vs delighter", "feature satisfaction categories"],
     domain: "product-management",
     short: "Classify features as basic, performance or delighter by how presence and absence move satisfaction, before ranking them.",
@@ -1216,7 +1216,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "customer-interview-mom-test",
-    term: "The Mom Test (Past-Behavior Customer Interviews)",
+    term: "The Mom Test (past-behavior customer interviews)",
     aka: ["mom test", "customer interview rules", "past behavior interviewing", "problem interviews"],
     domain: "product-management",
     short: "Ask about specific past behavior and money or time already spent, never opinions or hypotheticals about your idea.",
@@ -1292,7 +1292,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prototype-vs-mvp-trap",
-    term: "Prototype vs. MVP (the Overbuilt-MVP Trap)",
+    term: "Prototype vs. MVP (the overbuilt-MVP trap)",
     aka: ["mvp trap", "overbuilt mvp", "prototype vs mvp", "minimum viable product misuse"],
     domain: "product-management",
     short: "Prototypes test one risk in days; MVPs are shippable products. Building an MVP to answer a prototype question burns months.",
@@ -1342,7 +1342,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "painted-door-concierge-mvp",
-    term: "Painted-Door, Concierge & Wizard-of-Oz MVPs",
+    term: "Painted-door, concierge & Wizard-of-Oz MVPs",
     aka: ["concierge mvp", "wizard of oz mvp", "manual-first mvp", "flintstone mvp"],
     domain: "product-management",
     short: "Painted doors test demand, concierge MVPs deliver value by hand, Wizard of Oz fakes automation: match the test to the risk.",
@@ -1415,7 +1415,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "problem-vs-solution-space",
-    term: "Problem Space vs. Solution Space",
+    term: "Problem space vs. solution space",
     aka: ["problem space", "solution space", "problem framing", "diverge on problems before solutions"],
     domain: "product-management",
     short: "Agree on the customer problem and success measure before debating solutions; mixing the two spaces locks in the first idea.",
@@ -1500,7 +1500,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "opportunity-sizing-tam-sam-som",
-    term: "Opportunity Sizing (TAM / SAM / SOM)",
+    term: "Opportunity sizing (TAM / SAM / SOM)",
     aka: ["TAM SAM SOM", "market sizing", "bottom-up sizing", "addressable market"],
     domain: "product-management",
     short: "Size a bet bottom-up (reachable accounts × adoption × contract value), narrowing TAM to SAM to SOM; 1% of TAM is fiction.",
@@ -1571,7 +1571,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "usability-vs-value-risk",
-    term: "Usability Risk vs. Value Risk",
+    term: "Usability risk vs. value risk",
     aka: ["value risk", "usability risk", "four big product risks", "can use vs will use"],
     domain: "product-management",
     short: "Completing a task in a usability test proves people can use it, not that they want it; test value risk separately.",
@@ -1640,7 +1640,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rice-ice-scoring-traps",
-    term: "RICE & ICE Scoring Traps",
+    term: "RICE and ICE",
     aka: ["RICE score pitfalls", "ICE scoring", "reach impact confidence effort", "prioritization score inflation"],
     domain: "product-management",
     short: "RICE and ICE look objective but break when reach windows differ, confidence is always 100% and impact steps get gamed.",
@@ -1733,7 +1733,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "weighted-shortest-job-first",
-    term: "Weighted Shortest Job First (WSJF)",
+    term: "Weighted shortest job first (WSJF)",
     aka: ["WSJF", "SAFe WSJF", "relative cost of delay over job size", "PI planning prioritization"],
     domain: "product-management",
     short: "Rank work by relative cost of delay (value + time criticality + risk reduction) over job size, scored column by column.",
@@ -1800,7 +1800,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "north-star-vs-guardrail-metrics",
-    term: "North Star vs. Guardrail Metrics (Metric Hierarchy)",
+    term: "North star vs. guardrail metrics (metric hierarchy)",
     aka: ["metric hierarchy", "north star and health metrics", "product guardrail metrics", "product scorecard"],
     domain: "product-management",
     short: "Pair one North Star the team pushes up with a few guardrails it must hold in a band, and agree the trade-off rule in advance.",
@@ -1883,7 +1883,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "strategy-kernel-rumelt",
-    term: "Strategy Kernel (Diagnosis, Guiding Policy, Coherent Actions)",
+    term: "Strategy kernel (diagnosis, guiding policy, coherent actions)",
     aka: ["good strategy bad strategy", "strategy kernel", "diagnosis guiding policy coherent action", "Rumelt kernel"],
     domain: "product-management",
     short: "A real strategy names the crux challenge, a guiding policy for it and coherent actions; goals and slogans are not strategy.",
@@ -1956,7 +1956,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "porter-moats-switching-costs",
-    term: "Moats & Switching Costs (Competitive Advantage)",
+    term: "Moats & switching costs (competitive advantage)",
     aka: ["economic moat", "switching costs", "defensibility", "competitive advantage", "customer lock-in"],
     domain: "product-management",
     short: "Name the durable advantage your product is building, such as switching costs or network effects, and invest in it on purpose.",
@@ -2008,7 +2008,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "build-buy-partner-matrix",
-    term: "Build vs. Buy vs. Partner Decision",
+    term: "Build vs. buy vs. partner decision",
     aka: ["build buy partner", "make or buy", "build vs buy", "vendor vs in-house"],
     domain: "product-management",
     short: "Build what differentiates, buy commodity capability, partner for reach or data; compare 3-year total cost and control.",
@@ -2060,7 +2060,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "platform-vs-feature-roadmap",
-    term: "Platform vs. Feature Roadmap Investment",
+    term: "Platform vs. features",
     aka: ["platform investment", "platform vs features", "rule of three platform", "internal platform roadmap"],
     domain: "product-management",
     short: "Fund shared platform work once repeated feature needs prove it, and judge it by how much it cuts feature cycle time.",
@@ -2139,7 +2139,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "willingness-to-pay-van-westendorp",
-    term: "Willingness to Pay (Van Westendorp Price Sensitivity)",
+    term: "Willingness to pay (Van Westendorp price sensitivity)",
     aka: ["Van Westendorp", "price sensitivity meter", "PSM survey", "willingness to pay research", "acceptable price range"],
     domain: "product-management",
     short: "Four survey questions bound the price range target buyers accept; test real prices inside it, never ship the survey number.",
@@ -2259,7 +2259,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "good-better-best-tier-fencing",
-    term: "Good-Better-Best Plans & Fencing",
+    term: "Good-better-best packaging",
     aka: ["good better best", "GBB packaging", "plan fencing", "plan fences", "three-plan lineup"],
     domain: "product-management",
     short: "Offer three plans whose fences (limits or capabilities) match distinct segment needs, so buyers sort themselves upward.",
@@ -2348,7 +2348,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "freemium-vs-reverse-trial",
-    term: "Freemium vs. Reverse Trial (Free Offer Design)",
+    term: "Freemium vs. reverse trial (free offer design)",
     aka: ["reverse trial", "free plan vs trial", "free offer design", "premium-first onboarding", "trial strategy"],
     domain: "product-management",
     short: "Choose a permanent free plan, a time-boxed trial or a reverse trial from time to value, network effects and sales motion.",
@@ -2400,7 +2400,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "usage-vs-seat-pricing",
-    term: "Usage-Based vs. Seat-Based Pricing Models",
+    term: "Usage-based vs. seat-based pricing models",
     aka: ["usage based pricing", "seat based pricing", "consumption pricing", "hybrid pricing", "committed use contract"],
     domain: "product-management",
     short: "Seats give predictable bills but cap expansion; usage tracks value but swings; hybrids add a platform fee and commits.",
@@ -2481,7 +2481,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "product-positioning-dunford",
-    term: "Product Positioning (Dunford's Components)",
+    term: "Product positioning (Dunford's components)",
     aka: ["positioning", "competitive alternatives", "market category framing", "positioning statement", "Obviously Awesome positioning"],
     domain: "product-management",
     short: "Build positioning in order: competitive alternatives, unique attributes, value, best-fit customers, then market category.",
@@ -2556,7 +2556,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ideal-customer-profile-icp",
-    term: "Ideal Customer Profile (ICP)",
+    term: "Ideal customer profile (ICP)",
     aka: ["ICP", "best-fit customer", "target account profile", "firmographic fit", "customer fit criteria"],
     domain: "product-management",
     short: "Define the accounts that activate fastest, retain longest and expand most, then aim product, sales and marketing at them.",
@@ -2632,8 +2632,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "self-serve-to-enterprise-chasm",
-    term: "Self-Serve to Enterprise Chasm",
-    aka: ["moving upmarket", "enterprise readiness", "PLG to enterprise", "upmarket motion", "enterprise gap"],
+    term: "Enterprise readiness",
+    aka: ["moving upmarket", "PLG to enterprise", "upmarket motion", "enterprise gap"],
     domain: "product-management",
     short: "Self-serve traction stalls upmarket until SSO, admin controls, security review, procurement terms and sales assist exist.",
     definition: "The self-serve to enterprise chasm is the gap a product-led company hits when large accounts adopt bottom-up but cannot buy: security review, single sign-on and user provisioning, admin roles, audit logs, data residency, invoicing and procurement terms all block a deal that usage alone has earned. Crossing it is a product program and a motion change rather than a sales hire, because the buyer shifts from the end user to IT, security and procurement, and the deal cycle stretches from days to months. The name borrows Geoffrey Moore's chasm image of a gap between early adopters and the mainstream market, applied here to the jump from individual users to the enterprise buyer.",
@@ -2715,7 +2715,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prd-one-pager-working-spec",
-    term: "PRD One-Pager (Living Working Spec)",
+    term: "PRD one-pager (living working spec)",
     aka: ["PRD", "one-pager", "product spec", "working spec", "product requirements doc"],
     domain: "product-management",
     short: "A 1–2 page spec of problem, outcome metric, non-goals and open questions that stays current as the team learns.",
@@ -2810,7 +2810,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scope-hammering-fixed-time",
-    term: "Scope Hammering (Fixed Time, Variable Scope)",
+    term: "Scope hammering (fixed time, variable scope)",
     aka: ["scope hammering", "scope cutting", "must-haves vs nice-to-haves", "scope mapping", "hill chart"],
     domain: "product-management",
     short: "Hold the ship date and cut scope mid-cycle, judging each piece against what customers have today, not the ideal.",
@@ -2892,7 +2892,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pre-mortem-risk-register",
-    term: "Pre-Mortem & Living Risk Register",
+    term: "Pre-mortem & living risk register",
     aka: ["pre-mortem", "premortem", "risk register", "prospective hindsight", "RAID log"],
     domain: "product-management",
     short: "Before kickoff, assume the launch failed and list why; turn each reason into an owned risk with a trigger and mitigation.",
@@ -2963,8 +2963,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "post-launch-retrospective-learning",
-    term: "Post-Launch Review & Retrospective Learning Loop",
-    aka: ["post-launch review", "launch retrospective", "product retro", "launch post-mortem", "learning review"],
+    term: "Post-launch review",
+    aka: ["launch retrospective", "product retro", "launch post-mortem", "learning review"],
     domain: "product-management",
     short: "30–90 days after launch, compare predicted lift to actual, find out why, and change a future decision, blamelessly.",
     definition: "A post-launch review returns to a shipped feature after a fixed window, typically 30, 60 or 90 days, and compares the metric movement predicted in the spec with what actually happened. The goal is calibration and learning, not a scorecard: the team asks why the prediction missed, which belief turned out false, and which upcoming bet should change as a result. Reviews are blameless, examine process and assumptions instead of people, and end in a small number of owned actions, so the next estimates and priorities improve instead of repeating the same misses.",
@@ -3053,7 +3053,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dependency-mapping-critical-path",
-    term: "Dependency Mapping & Critical Path",
+    term: "Dependency mapping & critical path",
     aka: ["dependency map", "critical path", "cross-team dependencies", "dependency register", "critical path method"],
     domain: "product-management",
     short: "Map which work blocks which, find the longest chain to launch and manage it; slips elsewhere only use up slack.",
@@ -3147,7 +3147,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dual-track-agile-discovery-delivery",
-    term: "Dual-Track Agile (Discovery and Delivery in Parallel)",
+    term: "Dual-track agile (discovery and delivery in parallel)",
     aka: ["dual-track agile", "dual track scrum", "discovery and delivery tracks", "continuous discovery and delivery"],
     domain: "product-management",
     short: "Run discovery and delivery as parallel tracks so only ideas that survived cheap tests enter the build backlog.",
@@ -3213,7 +3213,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "technical-debt-product-allocation",
-    term: "Technical Debt Allocation (Product Capacity for Debt)",
+    term: "Technical debt allocation (product capacity for debt)",
     aka: ["tech debt budget", "technical debt allocation", "engineering capacity split", "debt paydown", "20% rule"],
     domain: "product-management",
     short: "Treat debt as a capacity decision: budget a steady share, pay down where the roadmap goes, and rank by interest, not age.",
@@ -3270,7 +3270,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ai-eval-acceptance-criteria",
-    term: "AI Acceptance Criteria (Severity-Tiered Launch Bars)",
+    term: "AI acceptance criteria (severity-tiered launch bars)",
     aka: ["ai launch bar", "eval pass thresholds", "severity-tiered acceptance criteria", "ai definition of done"],
     domain: "product-management",
     short: "Gate an AI launch per severity tier: zero critical failures, quality bars judged on the confidence-interval lower bound.",
@@ -3339,7 +3339,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "human-in-the-loop-ux-handoff",
-    term: "Human-in-the-Loop UX (Suggest, Review, Auto-Apply)",
+    term: "Human-in-the-loop UX (suggest, review, auto-apply)",
     aka: ["human in the loop ux", "ai autonomy levels", "suggest vs auto-apply", "ai review queue design"],
     domain: "product-management",
     short: "Route AI output to auto-apply, suggest or human review by confidence and blast radius; design review so people catch errors.",
@@ -3417,7 +3417,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "graceful-degradation-ai-fallback",
-    term: "Graceful Degradation Ladder for AI Features",
+    term: "Graceful degradation ladder for AI features",
     aka: ["ai fallback ux", "degradation ladder", "non-ai fallback path", "ai failure states"],
     domain: "product-management",
     short: "Spec what users see when the model is slow, down or unsure: a ladder of lesser experiences, never a blank screen or a bluff.",
@@ -3504,8 +3504,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "latency-vs-accuracy-product-budget",
-    term: "Latency vs. Accuracy Product Budget",
-    aka: ["latency budget", "speed vs quality tradeoff", "model choice by latency budget", "ai response time budget"],
+    term: "Latency budget",
+    aka: ["speed vs quality tradeoff", "model choice by latency budget", "ai response time budget"],
     domain: "product-management",
     short: "Set a latency budget per AI surface from the interaction type, then buy the most accuracy that fits inside it.",
     definition: "A latency budget fixes how long a given AI surface may take, derived from the interaction: inline completions must feel instant, a chat answer needs a fast first token and a complete reply within seconds, and a background report can take minutes. Within that budget the team picks the model, retrieval depth and reasoning effort that maximize measured accuracy, because a more accurate answer that arrives after the user has moved on delivers less value than a good-enough one on time. The budget is written into the spec as a p95 target, measured in production, and every accuracy improvement is reviewed against it.",
@@ -3556,7 +3556,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "okrs-objectives-key-results",
-    term: "Objectives & Key Results (OKRs)",
+    term: "Objectives & key results (OKRs)",
     aka: ["OKR", "quarterly goals", "key results", "OKR vs KPI", "goal setting framework"],
     domain: "product-management",
     short: "Pair one qualitative objective with a few measurable key results that show, by a date, whether it was met.",
@@ -3685,7 +3685,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "user-stories-acceptance-criteria",
-    term: "User Stories & Acceptance Criteria",
+    term: "User stories & acceptance criteria",
     aka: [
       "user story format",
       "as a user I want so that",

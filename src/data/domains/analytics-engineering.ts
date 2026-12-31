@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "fanout-join",
-    term: "Fanout Join",
+    term: "Fanout join",
     aka: [
       "join fanout",
       "row explosion",
@@ -185,7 +185,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-layer",
-    term: "Semantic Layer",
+    term: "Semantic layer",
     aka: [
       "metrics layer",
       "headless BI",
@@ -319,7 +319,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-registry",
-    term: "Metric Registry",
+    term: "Metric registry",
     aka: [
       "metric catalog",
       "metric dictionary",
@@ -460,7 +460,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "incremental-materialization",
-    term: "Incremental Materialization",
+    term: "Incremental materialization",
     aka: [
       "incremental model",
       "is_incremental",
@@ -603,7 +603,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "golden-queries",
-    term: "Golden Queries",
+    term: "Golden queries",
     aka: [
       "golden dataset",
       "reference queries",
@@ -712,7 +712,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "staging-intermediate-marts",
-    term: "Staging / Intermediate / Marts Layering",
+    term: "Staging / intermediate / marts layering",
     aka: ["stg int fct layering", "dbt project structure", "staging layer", "marts layer"],
     domain: "analytics-engineering",
     short: "Clean each source once in staging, compose logic in intermediate models, and expose business-ready marts.",
@@ -817,7 +817,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dbt-dag-ref-lineage",
-    term: "Declarative DAG Lineage (ref & source)",
+    term: "dbt ref() and source()",
     aka: ["ref() and source()", "dbt lineage", "model dependency graph", "hardcoded table names"],
     domain: "analytics-engineering",
     short: "Reference upstream models with ref() and source() so dbt infers build order, lineage and per-environment schemas.",
@@ -900,7 +900,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "view-vs-table-vs-ephemeral",
-    term: "View vs. Table vs. Ephemeral Materializations",
+    term: "View vs. table vs. ephemeral materializations",
     aka: ["dbt materializations", "materialized view or table", "ephemeral model", "materialization strategy"],
     domain: "analytics-engineering",
     short: "Choose per model whether dbt stores a view, a physical table, or an inlined CTE, trading read speed for build cost.",
@@ -990,7 +990,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "incremental-lookback-window",
-    term: "Incremental Lookback Window",
+    term: "Incremental lookback window",
     aka: ["lookback period", "incremental reprocessing window", "high-water mark overlap", "microbatch lookback"],
     domain: "analytics-engineering",
     short: "Reprocess a trailing window on each incremental run so late or updated rows are merged instead of skipped.",
@@ -1104,7 +1104,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "unique-not-null-tests",
-    term: "Primary Key Integrity Tests (unique + not_null)",
+    term: "Primary key tests",
     aka: ["primary key test", "unique and not_null", "PK tests", "grain test"],
     domain: "analytics-engineering",
     short: "Assert every model's declared key is both unique and never NULL so grain breaks fail the build, not the dashboard.",
@@ -1199,7 +1199,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "referential-integrity-test",
-    term: "Referential Integrity (Relationships) Test",
+    term: "Referential integrity (relationships) test",
     aka: ["relationships test", "foreign key test", "orphaned rows", "orphan keys"],
     domain: "analytics-engineering",
     short: "Test that every foreign key in a fact matches a row in its dimension so inner joins cannot silently drop revenue.",
@@ -1301,7 +1301,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sql-unit-testing",
-    term: "SQL Unit Testing with Mocked Inputs",
+    term: "SQL unit testing with mocked inputs",
     aka: ["dbt unit tests", "mocked model inputs", "given expect tests", "SQL logic tests"],
     domain: "analytics-engineering",
     short: "Feed a model hand-written input rows and assert exact output rows, so logic bugs fail before touching real data.",
@@ -1393,7 +1393,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "blue-green-wap-deploy",
-    term: "Write-Audit-Publish (WAP) & Blue-Green Deploys",
+    term: "Write-audit-publish (WAP)",
     aka: ["WAP pattern", "blue-green deployment", "atomic staging-table swap", "table swap", "write-then-swap", "SWAP WITH", "schema swap deploy", "audit before publish"],
     domain: "analytics-engineering",
     short: "Build into a hidden table or schema, test it there, and swap it live atomically only if every audit passes.",
@@ -1456,8 +1456,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "slim-ci-state-defer",
-    term: "Slim CI & State-Based Deferral",
-    aka: ["slim CI", "state:modified+", "dbt defer", "state comparison CI"],
+    term: "Slim CI",
+    aka: ["state:modified+", "dbt defer", "state comparison CI"],
     domain: "analytics-engineering",
     short: "In CI, build only modified models and their children, and resolve unchanged parents to production tables.",
     definition: "Slim CI compares the PR's project against the production manifest and builds only what changed plus everything downstream of it, using the selector `state:modified+`. Deferral fills the gap: any upstream model that was not built in the CI schema resolves to its production relation instead of failing as missing. Together they keep CI fast and cheap while still testing every model a change can affect.",
@@ -1566,8 +1566,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-contracts-enforced",
-    term: "Enforced Model Contracts & Versioning",
-    aka: ["dbt model contracts", "contract enforced", "model versions", "breaking change detection"],
+    term: "dbt model contracts",
+    aka: ["contract enforced", "model versions", "breaking change detection"],
     domain: "analytics-engineering",
     short: "Pin a model's column names and types in YAML so builds fail on drift, and ship breaking changes as new versions.",
     definition: "An enforced contract declares every column's name and data type for a model, and dbt runs a preflight check so the model refuses to build if its SQL returns a different shape. Supported constraints are added to the table DDL, though most cloud warehouses enforce only not_null. When a contracted model must change incompatibly, the change ships as a new model version alongside the old one, with a deprecation date that gives consumers time to migrate.",
@@ -1651,7 +1651,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dbt-mesh-public-models",
-    term: "Public vs. Private Model Access (dbt Mesh)",
+    term: "Public vs. private model access (dbt Mesh)",
     aka: ["dbt mesh", "model access modifiers", "private / protected / public models", "cross-project ref", "dbt groups", "access: private", "public model interface"],
     domain: "analytics-engineering",
     short: "Mark which models other teams may ref (public) and which are internal (private), so refactors stay local.",
@@ -1714,7 +1714,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metricflow-semantic-models",
-    term: "Semantic Models, Entities & Measures",
+    term: "Semantic models",
     aka: ["MetricFlow semantic model", "semantic graph entities", "simple metrics", "measures and dimensions"],
     domain: "analytics-engineering",
     short: "Describe each model's entities, dimensions and aggregations so MetricFlow can generate correct joins for any metric.",
@@ -1823,7 +1823,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "chasm-trap",
-    term: "SQL Chasm Trap",
+    term: "SQL chasm trap",
     aka: ["fact-to-fact join", "multi-fact fanout", "converging many-to-one joins", "cross-fact metric inflation"],
     domain: "analytics-engineering",
     short: "Joining two fact tables through a shared dimension multiplies their rows and inflates both sets of totals.",
@@ -1929,7 +1929,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "null-propagation-three-valued",
-    term: "Three-Valued Logic & NULL Propagation",
+    term: "Three-valued logic & NULL propagation",
     aka: ["SQL NULL semantics", "SQL three-valued logic", "unknown truth value", "COALESCE trap", "UNKNOWN in WHERE"],
     domain: "analytics-engineering",
     short: "SQL comparisons with NULL return UNKNOWN, so filters silently drop rows and NOT IN can return nothing.",
@@ -2040,7 +2040,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "window-function-framing",
-    term: "Window Function Frames (ROWS vs. RANGE)",
+    term: "Window function frames (ROWS vs. RANGE)",
     aka: ["ROWS vs RANGE", "window frame clause", "default window frame", "running total frame"],
     domain: "analytics-engineering",
     short: "Declare the window frame explicitly; the default RANGE frame lumps tied ORDER BY values into one running total.",
@@ -2143,7 +2143,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "qualify-deduplication",
-    term: "Deterministic Deduplication (ROW_NUMBER / QUALIFY)",
+    term: "Deterministic deduplication (ROW_NUMBER / QUALIFY)",
     aka: ["ROW_NUMBER dedup", "QUALIFY clause", "Postgres DISTINCT ON", "dedup tie-breaking", "nondeterministic ROW_NUMBER", "flapping dedup results", "latest record per key", "dedupe CDC rows"],
     domain: "analytics-engineering",
     short: "Keep one row per key with ROW_NUMBER, ending the window's ORDER BY with a unique tiebreaker so reruns match.",
@@ -2225,8 +2225,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "date-spine-gap-filling",
-    term: "Date Spine & Zero-Fill Reporting",
-    aka: ["date spine", "calendar table", "zero-fill missing days", "dbt_utils.date_spine"],
+    term: "Date spine",
+    aka: ["calendar table", "zero-fill missing days", "dbt_utils.date_spine"],
     domain: "analytics-engineering",
     short: "Left join metrics onto a complete calendar and COALESCE to zero so empty days appear and averages stay honest.",
     definition: "Grouping facts by date only returns days that had activity, so days with no orders vanish from charts, rolling windows and averages. A date spine is a generated table with one row per period across the reporting range, and joining facts onto it with a LEFT JOIN and wrapping additive aggregates in COALESCE turns missing days into explicit zeros. The spine must be the left side of the join, and filters on the fact table belong in the join condition or a pre-filtered CTE so the empty days are not dropped again.",
@@ -2335,7 +2335,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "asof-join",
-    term: "ASOF Join (Point-in-Time Lookup)",
+    term: "ASOF join (point-in-time lookup)",
     aka: ["as-of join", "point-in-time join", "MATCH_CONDITION join", "latest value before timestamp"],
     domain: "analytics-engineering",
     short: "Match each event to the latest price or attribute version in force at its timestamp, exactly one row per event.",
@@ -2446,8 +2446,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "surrogate-key-hashing",
-    term: "Deterministic Surrogate Key Hashing",
-    aka: ["generate_surrogate_key", "hashed surrogate key", "md5 composite key", "dbt_utils surrogate key"],
+    term: "Hashed surrogate key",
+    aka: ["generate_surrogate_key", "md5 composite key", "dbt_utils surrogate key"],
     domain: "analytics-engineering",
     short: "Hash an unambiguous encoding of the grain columns in a fixed order to get a stable key.",
     definition: "A hashed surrogate key turns a composite grain, such as store and register or order and line, into one stable column by hashing the stringified key parts. With consistent casts and encoding, it is deterministic across runs and environments, so incremental merges, snapshots and joins can rely on it without a warehouse sequence. With '-' as a separator, ('a-b', 'c') and ('a', 'b-c') both become 'a-b-c'. Reject values containing the separator or equal to the NULL placeholder, or use an unambiguous encoding, such as length-prefixed parts ('3:a-b1:c') with a distinct NULL marker.",
@@ -2551,8 +2551,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "exposure-downstream-tracking",
-    term: "Downstream Exposures (BI & ML Lineage)",
-    aka: ["dbt exposures", "downstream consumers", "BI lineage", "exposure owners"],
+    term: "dbt exposures",
+    aka: ["downstream consumers", "BI lineage", "exposure owners"],
     domain: "analytics-engineering",
     short: "Declare dashboards, ML jobs and syncs as dbt exposures so lineage shows who breaks when a model changes.",
     definition: "An exposure is a YAML declaration of something outside dbt that depends on dbt models, such as a dashboard, notebook, ML pipeline or reverse ETL sync, with its owner, type, maturity and the models it reads. Exposures put downstream consumers into the DAG, so a selector like fct_orders+ lists them and CI or docs can name the people affected before a change merges. They are only as complete as the declarations, so anything querying the warehouse without one stays invisible.",
@@ -2657,8 +2657,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dry-macros-jinja-hygiene",
-    term: "DRY SQL Macros vs. Over-Abstracted Jinja",
-    aka: ["dbt macros", "Jinja abstraction", "DRY SQL", "macro sprawl"],
+    term: "dbt macros",
+    aka: ["Jinja abstraction", "DRY SQL", "macro sprawl"],
     domain: "analytics-engineering",
     short: "Extract repeated SQL into small, well-named macros, but stop before Jinja hides what the model actually runs.",
     definition: "Macros let a dbt project define a calculation once, such as a unit conversion or a fiscal-period rule, and call it from every model that needs it. The benefit holds while each macro does one obvious thing and the compiled SQL still reads like the model's intent. Past that point, macros that generate whole models from configuration, branch on many flags or nest several levels deep make every review and debugging session depend on reading compiled output instead of the source.",
@@ -2748,8 +2748,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-drift-bi-sprawl",
-    term: "Metric Drift & Dashboard Logic Sprawl",
-    aka: ["metric drift", "dashboard sprawl", "conflicting dashboard numbers", "logic in BI tools", "single-source KPI definition", "KPI definition drift", "warehouse-native product analytics", "three different DAU numbers"],
+    term: "Metric drift",
+    aka: ["dashboard sprawl", "conflicting dashboard numbers", "logic in BI tools", "single-source KPI definition", "KPI definition drift", "warehouse-native product analytics", "three different DAU numbers"],
     domain: "analytics-engineering",
     short: "When each tool computes a metric its own way, the numbers drift apart; define it once upstream so every tool agrees.",
     definition: "Metric drift happens when one business metric is computed in several places, such as BI calculated fields, a spreadsheet, a notebook and a product analytics tool fed by its own SDK. Each copy applies slightly different filters, joins, identity rules or time zones, so revenue or DAU shows several values and meetings turn into reconciling numbers. The fix is to define the metric once upstream, in a mart or a semantic layer, and have every tool read that definition. Product tools can do this in warehouse-native mode or through synced metrics and cohorts, and intentional variants become named filters.",
@@ -2824,7 +2824,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "query-cost-attribution",
-    term: "Warehouse Compute Attribution & Tagging",
+    term: "Query cost attribution",
     aka: ["query tagging", "warehouse cost attribution", "credit chargeback", "query_tag", "job labels"],
     domain: "analytics-engineering",
     short: "Tag every query with its model, team and environment so warehouse credits trace back to the workload that spent them.",
@@ -2898,7 +2898,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "headless-bi",
-    term: "Headless BI Architecture",
+    term: "Headless BI architecture",
     aka: ["headless semantic layer", "metrics API", "decoupled BI", "universal semantic layer"],
     domain: "analytics-engineering",
     short: "Define metrics once in a tool-agnostic semantic layer that BI tools, notebooks, apps and agents query by name.",
@@ -2989,7 +2989,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-diff-pr-validation",
-    term: "Row-Level Data Diff in Pull Requests",
+    term: "Row-level data diff in pull requests",
     aka: ["data diff", "PR data diff", "prod vs dev diff", "row-level regression check", "row hash diff", "refactor regression test", "primary key hash comparison", "compare main vs PR rows"],
     domain: "analytics-engineering",
     short: "Compare a PR's built tables with production row by row on the primary key so reviewers see which values changed.",
@@ -3077,7 +3077,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "self-serve-analytics-guardrails",
-    term: "Governed Self-Serve Analytics",
+    term: "Governed self-serve analytics",
     aka: ["governed self-service", "self-serve BI", "certified datasets", "democratized analytics"],
     domain: "analytics-engineering",
     short: "Let business users explore on their own, but only over certified models, governed metrics and role-based access.",
@@ -3168,7 +3168,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "left-join-where-conversion",
-    term: "LEFT JOIN-to-INNER JOIN WHERE Trap",
+    term: "LEFT JOIN-to-INNER JOIN WHERE trap",
     aka: ["left join filter in where", "outer join nullified", "ON vs WHERE filter", "accidental inner join"],
     domain: "analytics-engineering",
     short: "A null-rejecting WHERE filter on the right table drops unmatched rows, turning a LEFT JOIN into an INNER JOIN.",
@@ -3255,7 +3255,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "not-in-null-empty-set-trap",
-    term: "NOT IN with NULL Empty-Result Trap",
+    term: "NOT IN with NULL empty-result trap",
     aka: ["NOT IN returns no rows", "NOT IN null subquery", "anti-join null trap", "use NOT EXISTS"],
     domain: "analytics-engineering",
     short: "One NULL in a NOT IN subquery makes every comparison UNKNOWN, so the query returns zero rows without an error.",
@@ -3428,7 +3428,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "integer-division-truncation",
-    term: "Integer Division Truncation Trap",
+    term: "Integer division",
     aka: ["integer division returns zero", "ctr shows 0", "cast before dividing", "int divide truncation"],
     domain: "analytics-engineering",
     short: "In Postgres, SQL Server and Redshift, INT / INT truncates, so clicks / impressions returns 0 instead of 0.03.",
@@ -3509,7 +3509,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "union-vs-union-all",
-    term: "UNION vs. UNION ALL Deduplication Trap",
+    term: "UNION vs. UNION ALL",
     aka: ["union removes duplicates", "union all vs union", "stacking tables loses rows", "implicit distinct union"],
     domain: "analytics-engineering",
     short: "UNION applies an implicit DISTINCT, deleting legitimate identical rows and adding a full sort or hash step.",
@@ -3595,7 +3595,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "floating-point-vs-numeric-money",
-    term: "FLOAT vs. DECIMAL/NUMERIC for Currency",
+    term: "FLOAT vs. DECIMAL/NUMERIC for currency",
     aka: ["float rounding money", "decimal for currency", "ledger does not balance", "ieee 754 drift"],
     domain: "analytics-engineering",
     short: "Binary FLOAT cannot store 0.10 exactly, so money sums drift and balance = 0 checks fail; use fixed-precision DECIMAL.",
@@ -3675,7 +3675,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "divide-by-zero-nullif-guard",
-    term: "Divide-by-Zero NULLIF Guard",
+    term: "Safe division with NULLIF",
     aka: ["division by zero error", "nullif denominator", "safe divide", "zero denominator ratio"],
     domain: "analytics-engineering",
     short: "Write ratios as numerator / NULLIF(denominator, 0) so a zero denominator yields NULL, not a crash or a fake 0.",
@@ -3757,7 +3757,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "having-vs-where-aggregation",
-    term: "WHERE vs. HAVING vs. QUALIFY Execution Order",
+    term: "WHERE vs. HAVING vs. QUALIFY execution order",
     aka: ["sql logical order of operations", "where vs having", "filter after window function", "qualify vs having"],
     domain: "analytics-engineering",
     short: "SQL filters rows in WHERE, groups in HAVING and window results in QUALIFY; the wrong clause errors or filters too late.",
@@ -3850,7 +3850,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "null-safe-equality-is-distinct",
-    term: "Null-Safe Equality (`IS NOT DISTINCT FROM`)",
+    term: "Null-safe equality (`IS NOT DISTINCT FROM`)",
     aka: ["IS DISTINCT FROM", "null safe comparison", "equal_null", "null-safe change detection"],
     domain: "analytics-engineering",
     short: "IS [NOT] DISTINCT FROM treats NULL as a comparable value, so change detection catches NULL-to-value updates.",
@@ -3935,7 +3935,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "correlating-subquery-vs-lateral",
-    term: "Correlated Subquery vs. LATERAL Join",
+    term: "Correlated subquery vs. LATERAL join",
     aka: ["correlated subquery slow", "lateral join", "cross join lateral", "top n per group subquery"],
     domain: "analytics-engineering",
     short: "A correlated subquery re-runs per outer row; rewrite it as a window function or a LATERAL join to stay set-based.",
@@ -4020,7 +4020,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "avg-of-averages-simpson-sql",
-    term: "Average-of-Averages Trap (Ratio Metric Aggregation Order)",
+    term: "Average-of-averages trap (ratio metric aggregation order)",
     aka: ["average of averages", "ratio metric", "sum then divide", "avg of daily aov", "unweighted mean of ratios", "weighted average sql", "row-level ratio averaged", "derived metric expression"],
     domain: "analytics-engineering",
     short: "AVG(daily_aov) weights a 4-order day like a 300-order day; use SUM(revenue) / SUM(orders) at the query grain.",
@@ -4079,7 +4079,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "incremental-strategy-merge-vs-delete-insert",
-    term: "Incremental Strategy: Merge vs. Delete+Insert vs. Microbatch",
+    term: "Incremental strategy: merge vs. delete+insert vs. microbatch",
     aka: ["incremental_strategy", "merge vs delete insert", "insert_overwrite", "microbatch incremental"],
     domain: "analytics-engineering",
     short: "MERGE upserts keys anywhere in the target; delete+insert, insert_overwrite and microbatch replace bounded slices instead.",
@@ -4141,7 +4141,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "incremental-predicate-pruning",
-    term: "Incremental Predicate Pushdown",
+    term: "Incremental predicate pushdown",
     aka: ["incremental_predicates", "merge full table scan", "prune merge target", "DBT_INTERNAL_DEST filter"],
     domain: "analytics-engineering",
     short: "incremental_predicates bound the MERGE target side so updating one day doesn't scan five years of history.",
@@ -4225,7 +4225,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "on-schema-change-behavior",
-    term: "Incremental `on_schema_change` Modes",
+    term: "Incremental `on_schema_change` modes",
     aka: ["on_schema_change", "append_new_columns", "sync_all_columns", "incremental schema drift"],
     domain: "analytics-engineering",
     short: "on_schema_change decides whether new or removed columns are ignored, added, synced or fail the incremental run.",
@@ -4283,7 +4283,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "full-refresh-blast-radius",
-    term: "Full-Refresh Guard (`full_refresh: false`)",
+    term: "Full-refresh guard (`full_refresh: false`)",
     aka: ["full_refresh false", "protect incremental table", "accidental full refresh", "full refresh data loss"],
     domain: "analytics-engineering",
     short: "full_refresh: false makes a model ignore --full-refresh, protecting history the source can no longer rebuild.",
@@ -4372,7 +4372,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "late-arriving-incremental-drift",
-    term: "Incremental Model Silent Drift",
+    term: "Incremental model silent drift",
     aka: ["incremental vs full refresh mismatch", "incremental table diverges", "incremental model drift", "stale incremental rows"],
     domain: "analytics-engineering",
     short: "An incremental table slowly diverges from a full rebuild when late rows and updates fall outside its filter window.",
@@ -4458,7 +4458,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dbt-snapshot-check-vs-timestamp",
-    term: "Snapshot Strategy: Timestamp vs. Check Columns",
+    term: "Snapshot strategy: timestamp vs. check columns",
     aka: ["dbt snapshot strategy", "snapshot timestamp strategy", "check_cols", "timestamp vs. check-column snapshots", "dbt SCD2 snapshots", "unreliable updated_at"],
     domain: "analytics-engineering",
     short: "dbt snapshots detect change via a trusted updated_at (timestamp) or by comparing chosen columns (check).",
@@ -4524,7 +4524,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dbt-snapshot-hard-deletes",
-    term: "Snapshot Hard-Delete Invalidation",
+    term: "dbt snapshot hard deletes",
     aka: ["hard_deletes", "invalidate_hard_deletes", "snapshot deleted rows", "dbt_is_deleted"],
     domain: "analytics-engineering",
     short: "By default a snapshot never closes rows deleted at the source; set hard_deletes to invalidate or new_record.",
@@ -4607,7 +4607,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ephemeral-cte-explosion",
-    term: "Ephemeral Model SQL Explosion",
+    term: "Nested ephemeral models",
     aka: ["too many ephemeral models", "ephemeral chain", "compiled sql too large", "nested cte bloat"],
     domain: "analytics-engineering",
     short: "Chained ephemeral models inline into every consumer as nested CTEs, producing huge, untestable, re-executed SQL.",
@@ -4695,7 +4695,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dbt-seeds-vs-source-tables",
-    term: "Static Seeds vs. Managed Reference Tables",
+    term: "Static seeds vs. managed reference tables",
     aka: ["dbt seeds", "seed csv too large", "reference data in git", "mapping table source"],
     domain: "analytics-engineering",
     short: "Seeds suit small, code-reviewed mapping CSVs; large or frequently updated reference data belongs in a loaded source.",
@@ -4753,8 +4753,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dbt-clone-zero-copy-ci",
-    term: "Zero-Copy State Clone (`dbt clone`)",
-    aka: ["dbt clone", "zero-copy clone ci", "clone prod to ci schema", "clone from state"],
+    term: "dbt clone",
+    aka: ["zero-copy clone ci", "clone prod to ci schema", "clone from state"],
     domain: "analytics-engineering",
     short: "dbt clone copies production models into a CI or dev schema via zero-copy clones, so PRs test against real data instantly.",
     definition: "`dbt clone` reads a production manifest passed with --state and creates each selected model in the target schema as a zero-copy clone on Snowflake, BigQuery and Databricks, or as a pointer view where cloning is unsupported. A CI job can clone unchanged upstream models in seconds and then build only modified models on top, giving a self-contained schema that BI previews, data diffs and tests can query. It complements deferral: deferral reads upstream from production without materializing anything, while cloning makes the upstream objects exist in the CI schema.",
@@ -4842,7 +4842,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cte-materialization-fence",
-    term: "CTE Optimization Fence vs. Inlining",
+    term: "CTE optimization fence vs. inlining",
     aka: ["cte materialized", "cte evaluated twice", "AS MATERIALIZED", "optimization fence"],
     domain: "analytics-engineering",
     short: "Engines either inline a CTE into each reference or compute it once; each choice can double cost or block filter pushdown.",
@@ -4932,7 +4932,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sargable-query-predicates",
-    term: "SARGable Predicates (Index/Partition Friendly)",
+    term: "SARGable predicates (index/partition friendly)",
     aka: ["sargable", "function on filter column", "non-sargable where clause", "range predicate rewrite"],
     domain: "analytics-engineering",
     short: "Wrapping a filtered column in a function hides it from indexes and partition pruning; compare the bare column to a range.",
@@ -5012,7 +5012,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "range-join-optimization",
-    term: "Inequality / Range-Join Explosion",
+    term: "Range join optimization",
     aka: ["between join slow", "range join", "inequality join", "nested loop join"],
     domain: "analytics-engineering",
     short: "Joining on ts BETWEEN valid_from AND valid_to with no equality key compares every pair; bin, ASOF or add a key.",
@@ -5096,7 +5096,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "order-by-inside-subquery-waste",
-    term: "Redundant `ORDER BY` Inside Subqueries/Views",
+    term: "Redundant `ORDER BY` inside subqueries/views",
     aka: ["order by in cte", "order by in view", "sorted subquery", "unguaranteed row order"],
     domain: "analytics-engineering",
     short: "ORDER BY inside a CTE or view costs a sort but guarantees nothing about the outer query's row order.",
@@ -5176,7 +5176,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "approx-vs-exact-aggregation",
-    term: "Approximate vs. Exact Distinct/Quantile Functions",
+    term: "Approximate aggregate functions",
     aka: ["approx_count_distinct", "hyperloglog", "approx quantiles", "exact vs approximate count"],
     domain: "analytics-engineering",
     short: "HLL counts have relative error. Quantile sketches often bound rank error. Keep financial and audited figures exact.",
@@ -5315,7 +5315,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "conditional-aggregation-filter",
-    term: "Conditional Aggregation (`FILTER` / `CASE WHEN`)",
+    term: "Conditional aggregation (`FILTER` / `CASE WHEN`)",
     aka: ["conditional aggregation", "sum case when", "aggregate filter clause", "pivot with case"],
     domain: "analytics-engineering",
     short: "SUM(CASE WHEN …) or SUM(x) FILTER (WHERE …) computes several metrics in one pass instead of self-joining aggregates.",
@@ -5397,7 +5397,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "recursive-cte-cycle-guard",
-    term: "Recursive CTE Depth & Cycle Guard",
+    term: "Recursive CTE depth & cycle guard",
     aka: ["recursive cte infinite loop", "hierarchy traversal", "max recursion depth", "cycle detection sql"],
     domain: "analytics-engineering",
     short: "A recursive CTE can loop on a reachable cycle. Track the path to detect revisits and cap depth as a backstop.",
@@ -5484,7 +5484,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "json-flattening-explode-fanout",
-    term: "Array Explode / Lateral Flatten Fanout",
+    term: "Unnesting arrays",
     aka: ["lateral flatten", "unnest array", "explode nested array", "flatten line items"],
     domain: "analytics-engineering",
     short: "Flattening a line-item array repeats order-level columns per item, inflating sums, and inner flatten drops empty arrays.",
@@ -5565,7 +5565,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "select-star-schema-drift",
-    term: "`SELECT *` Downstream Fragility",
+    term: "SELECT * anti-pattern",
     aka: ["select star in production", "explicit column list", "select * breaks downstream", "wildcard select"],
     domain: "analytics-engineering",
     short: "SELECT * in marts passes every upstream column change downstream: new PII, reordered columns and wider scans.",
@@ -5623,7 +5623,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-fan-trap-protection",
-    term: "Semantic Layer Fan-Trap & Symmetric Aggregates",
+    term: "Fanout protection",
     aka: ["symmetric aggregates", "multi-fact query", "two fact tables one dimension", "measure-level aggregation"],
     domain: "analytics-engineering",
     short: "Semantic layers aggregate each fact to the query grain before joining, so revenue and tickets by region don't multiply.",
@@ -5709,7 +5709,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cumulative-metric-grain-window",
-    term: "Cumulative / Rolling Window Metric Definition",
+    term: "Cumulative metrics",
     aka: ["rolling 28 day metric", "trailing 7 days", "grain_to_date", "cumulative metric"],
     domain: "analytics-engineering",
     short: "Trailing 7d/28d and to-date metrics need a declared window, a date spine and a reset rule, not ad-hoc ROWS frames.",
@@ -5777,7 +5777,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-filter-pushdown-scope",
-    term: "Metric-Level vs. Query-Level Filter Scope",
+    term: "Metric-level vs. query-level filter scope",
     aka: ["share of total filter", "dashboard filter breaks denominator", "metric filter scope", "percent of total wrong"],
     domain: "analytics-engineering",
     short: "A dashboard-wide filter also shrinks a share-of-total denominator, so Shoes becomes 100% of Shoes revenue.",
@@ -5857,7 +5857,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "canonical-dimension-join-path",
-    term: "Unambiguous Semantic Join Graph",
+    term: "Ambiguous join paths",
     aka: ["ambiguous join path", "multiple join paths", "role-playing join", "semantic join graph"],
     domain: "analytics-engineering",
     short: "When two join paths reach the same dimension, BI tools and AI analysts may pick either; declare one path per dimension name.",
@@ -5940,7 +5940,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bi-extract-vs-live-query",
-    term: "BI Extract vs. Live Warehouse Query",
+    term: "BI extract vs. live warehouse query",
     aka: ["extract vs live connection", "import vs directquery", "dashboard caching", "bi extract refresh"],
     domain: "analytics-engineering",
     short: "Extracts are fast but go stale and need their own access rules; live queries are fresher, cost more and need viewer identity.",
@@ -5998,7 +5998,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-certification-tiers",
-    term: "Certified vs. Exploratory Metric Tiers",
+    term: "Metric certification",
     aka: ["certified metrics", "metric tiers", "governed vs ad hoc metrics", "trusted metric badge"],
     domain: "analytics-engineering",
     short: "Tier metrics as certified, governed or exploratory so people and AI agents know which definitions are authoritative.",
@@ -6089,7 +6089,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "period-over-period-calendar-parity",
-    term: "Period-over-Period (PoP) Calendar Parity",
+    term: "Period-over-period (PoP) calendar parity",
     aka: ["month over month comparison", "mom yoy calendar effects", "weekday mix adjustment", "like for like period"],
     domain: "analytics-engineering",
     short: "Raw MoM and YoY totals compare months with different lengths and weekday mixes; normalize before calling a trend.",
@@ -6169,7 +6169,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "singular-vs-generic-data-tests",
-    term: "Generic vs. Singular Business-Rule Tests",
+    term: "Generic vs. singular tests",
     aka: ["singular data test", "generic data test", "business rule test", "custom dbt test"],
     domain: "analytics-engineering",
     short: "Generic tests check column properties; singular tests assert domain invariants like net ≤ gross or ledgers netting to 0.",
@@ -6248,8 +6248,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "test-severity-warn-vs-error",
-    term: "Test Severity Stratification (Warn vs. Error)",
-    aka: ["test severity", "warn_if error_if", "alert fatigue dbt tests", "warn vs error tests"],
+    term: "Test severity",
+    aka: ["warn_if error_if", "alert fatigue dbt tests", "warn vs error tests"],
     domain: "analytics-engineering",
     short: "Reserve error for grain, key and contract breaks; warn on soft anomalies, with warn_if/error_if thresholds per test.",
     definition: "dbt tests can fail with severity error, which stops downstream models in a build, or warn, which reports without blocking. Making every test an error halts pipelines over harmless anomalies and trains people to ignore or delete tests, while making everything a warning lets duplicated keys and broken grains flow into dashboards. Stratifying severity by consequence, with warn_if and error_if thresholds on failure counts, keeps blocking reserved for data that would produce wrong numbers.",
@@ -6305,7 +6305,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reconciliation-control-total",
-    term: "Source-to-Mart Control Total Reconciliation",
+    term: "Control total reconciliation",
     aka: ["control totals", "source to target reconciliation", "row count reconciliation", "revenue tie-out"],
     domain: "analytics-engineering",
     short: "Compare row counts and sums per day between the raw source and the final mart, within tolerance, to catch dropped rows.",
@@ -6391,7 +6391,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "macro-determinism-side-effects",
-    term: "Compile-Time vs. Run-Time Macro Purity",
+    term: "Compile-time vs. run-time macro purity",
     aka: ["if execute guard", "run_query at parse", "dbt macro side effects", "introspective macro"],
     domain: "analytics-engineering",
     short: "Guard warehouse-querying macros with {% if execute %}; parse time has no results, and compiled SQL must be deterministic.",
@@ -6473,8 +6473,8 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-versioning-deprecation-window",
-    term: "Model Versioning & Deprecation Window",
-    aka: ["model versions", "deprecation_date", "latest_version", "breaking change migration"],
+    term: "Model versions",
+    aka: ["deprecation_date", "latest_version", "breaking change migration"],
     domain: "analytics-engineering",
     short: "Ship breaking schema changes as v2 alongside v1 with a deprecation_date, so consumers migrate before v1 is removed.",
     definition: "dbt model versions let a team publish a breaking change as a new version, such as fct_orders v2 with a renamed column, while v1 keeps building for existing consumers. A latest_version setting decides what an unpinned ref resolves to, and a deprecation_date on v1 makes dbt warn downstream projects that still reference it. Removing v1 only after its references reach zero turns an overnight breakage into a scheduled migration.",
@@ -6561,7 +6561,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sql-linter-formatting-contract",
-    term: "Deterministic SQL Linting (SQLFluff) Rules",
+    term: "SQL linting",
     aka: ["sqlfluff", "sql linter", "sql style guide ci", "lint agent-generated sql"],
     domain: "analytics-engineering",
     short: "A CI-enforced SQLFluff config catches ambiguous SQL (bare UNION, unqualified columns, SELECT *) and keeps diffs clean.",

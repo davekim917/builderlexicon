@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   {
     slug: "cleveland-mcgill-encoding-hierarchy",
-    term: "Cleveland-McGill Visual Encoding Hierarchy",
+    term: "Cleveland-McGill visual encoding hierarchy",
     aka: ["Cleveland-McGill scale", "perceptual encoding ranking", "visual channel accuracy"],
     domain: "data-visualization",
     short: "Rank visual channels by human perceptual accuracy so the primary metric uses position or length, not area or color.",
@@ -79,7 +79,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "pre-attentive-visual-popout",
-    term: "Pre-Attentive Attributes & Visual Pop-Out",
+    term: "Pre-attentive attributes & visual pop-out",
     aka: ["pre-attentive processing", "visual pop-out", "attentional highlight", "gray plus accent"],
     domain: "data-visualization",
     short: "Use one high-contrast pre-attentive cue like accent color against muted gray so the key data point pops out in under 250 ms.",
@@ -137,8 +137,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "data-ink-ratio-chartjunk",
-    term: "Data-Ink Ratio & Chartjunk Elimination",
-    aka: ["data-ink ratio", "chartjunk", "decluttering charts", "non-data ink", "data-ink discipline", "editorial infographics", "direct chart labeling"],
+    term: "Data-ink ratio",
+    aka: ["chartjunk", "decluttering charts", "non-data ink", "data-ink discipline", "editorial infographics", "direct chart labeling"],
     domain: "data-visualization",
     short: "Give most of a chart's ink to data by removing 3D effects, heavy grids, extra borders and decorative clutter.",
     definition: "Edward Tufte defined the data-ink ratio as the share of a graphic's ink that shows non-redundant data, as opposed to frames, heavy gridlines, gradients and other decoration. Marks that neither show data nor clarify structure compete with the signal and slow reading. Decluttering removes enclosing boxes, fades gridlines into faint guides, drops redundant labels or axes and lets white space frame the data. On slides and in editorial charts it also means labeling series directly, coloring only the focal series and stating the takeaway in the title.",
@@ -187,8 +187,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lie-factor-area-distortion",
-    term: "Lie Factor & Proportional Area Distortion",
-    aka: ["lie factor", "area scaling error", "radius vs area scaling", "graphical distortion"],
+    term: "Lie factor",
+    aka: ["area scaling error", "radius vs area scaling", "graphical distortion"],
     domain: "data-visualization",
     short: "Keep visual effect size proportional to data change (Lie Factor near 1.0) by scaling bubble and pictogram area, never radius.",
     definition: "Tufte's Lie Factor is the ratio of the size of an effect shown in a graphic to the true size of the effect in the data, with honest charts staying within 0.95 to 1.05. The most common violation scales a circle's radius or a pictogram's height linearly with a metric, which squares the rendered area so a 2x data increase (+100%) looks 4x larger (+300% area, Lie Factor = 300% / 100% = 3.0) and a 3D sphere cubes it to 8x (+700%, Lie Factor = 7.0). Always map data values to area by setting radius proportional to the square root of the value.",
@@ -272,7 +272,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "zero-baseline-truncated-axis",
-    term: "Zero-Baseline Rule (Bars vs. Line Charts)",
+    term: "Zero-baseline rule (bars vs. line charts)",
     aka: ["zero baseline rule", "truncated y-axis", "non-zero axis", "bar baseline integrity"],
     domain: "data-visualization",
     short: "Anchor magnitude bars and filled areas at zero for honest length; line and dot charts may zoom with clear range labels.",
@@ -330,7 +330,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "dual-axis-distortion-indexed-scale",
-    term: "Dual-Axis Chart Distortion & Indexed Normalization",
+    term: "Dual-axis chart",
     aka: ["dual y-axis chart", "spurious dual-axis correlation", "indexed base-100 chart", "two-axis trap"],
     domain: "data-visualization",
     short: "Avoid arbitrary dual y-axes that fake crossings; use base-100 indexing, stacked small multiples, or a scatterplot.",
@@ -418,7 +418,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "logarithmic-vs-linear-scales",
-    term: "Logarithmic vs. Linear Scales",
+    term: "Logarithmic vs. linear scales",
     aka: ["log scale", "multiplicative scale", "semi-log chart", "symlog transformation"],
     domain: "data-visualization",
     short: "Use log scales with lines or dots for multiplicative growth and multi-order spans; never draw bars or hide zeros.",
@@ -476,7 +476,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "aspect-ratio-banking-45-degrees",
-    term: "Aspect Ratio & Banking to 45 Degrees",
+    term: "Aspect ratio & banking to 45 degrees",
     aka: ["banking to 45 degrees", "chart aspect ratio", "slope perception distortion", "golden ratio chart"],
     domain: "data-visualization",
     short: "Bank line chart slopes near 45 degrees via aspect ratio so trends are neither flattened nor pinched into cliffs.",
@@ -547,7 +547,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "direct-labeling-vs-legends",
-    term: "Direct Labeling vs. Separate Legends",
+    term: "Direct labeling vs. separate legends",
     aka: ["direct labeling", "end-of-line labels", "legend eye movement", "integrated labels"],
     domain: "data-visualization",
     short: "Place series labels directly on lines or bars to eliminate eye-movement ping-pong back to a detached legend.",
@@ -622,7 +622,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "data-color-palettes-viridis",
-    term: "Color Palettes for Data (Sequential, Diverging & Viridis)",
+    term: "Color palettes for data (sequential, diverging & Viridis)",
     aka: ["viridis palette", "cividis colorblind palette", "sequential vs diverging color", "okabe-ito categorical"],
     domain: "data-visualization",
     short: "Match sequential, diverging, or categorical palettes to data semantics using Viridis, Cividis, or Okabe-Ito hues.",
@@ -680,7 +680,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "small-multiples-vs-spaghetti",
-    term: "Small Multiples (Trellis / Faceting) vs. Spaghetti Charts",
+    term: "Small multiples (trellis / faceting) vs. spaghetti charts",
     aka: ["small multiples", "trellis chart", "faceted panels", "spaghetti line chart"],
     domain: "data-visualization",
     short: "Split tangled multi-series spaghetti lines into sorted small multiples sharing locked axes and gray peer context.",
@@ -751,7 +751,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "distribution-plots-bimodality",
-    term: "Distribution Plots (Histograms, Beeswarm, Violin & Raincloud)",
+    term: "Distribution plots (histograms, beeswarm, violin & raincloud)",
     aka: ["raincloud plot", "beeswarm plot", "violin plot", "boxplot hides bimodality", "strip plot"],
     domain: "data-visualization",
     short: "Reveal raw spread and bimodality with histograms, beeswarms, violins, or rainclouds instead of bare boxplots.",
@@ -809,8 +809,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "part-to-whole-encodings",
-    term: "Part-to-Whole Encodings (Stacked Bars, Marimekko & Treemaps)",
-    aka: ["part-to-whole chart", "pie chart vs bar chart", "marimekko mosaic plot", "treemap hierarchy"],
+    term: "Part-to-whole charts",
+    aka: ["part-to-whole chart", "pie chart vs bar chart", "marimekko mosaic plot", "treemap hierarchy", "pie chart"],
     domain: "data-visualization",
     short: "Use sorted horizontal bars, 100% stacked bars, Marimekko, or treemaps for shares instead of multi-slice pies.",
     definition: "Part-to-whole encodings show how individual categories sum to 100% of a total. Pie and donut charts rely on angle and arc-length perception, which works passably only for 2 to 3 slices anchored at 12 o'clock (such as a dominant 75% share) and breaks down rapidly when comparing similar slices or more than 4 categories. Sorted horizontal bar charts with percentage labels give exact aligned-length comparison, 100% stacked bars track 2 to 3 shares over time, Marimekko (mosaic) plots show joint two-variable composition, and treemaps handle nested hierarchies of 10 to 50 items.",
@@ -906,7 +906,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "slopegraphs-dumbbell-connected-dots",
-    term: "Slopegraphs, Dumbbell Charts & Connected Dot Plots",
+    term: "Slopegraphs, dumbbell charts & connected dot plots",
     aka: ["slopegraph", "dumbbell chart", "connected dot plot", "barbell chart", "before after chart"],
     domain: "data-visualization",
     short: "Compare before/after pairs cleanly with slopegraphs for rank shifts or sorted dumbbells for gap magnitude.",
@@ -981,7 +981,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "waterfall-bridge-decomposition",
-    term: "Waterfall & Bridge Charts (Additive Decomposition)",
+    term: "Waterfall & bridge charts (additive decomposition)",
     aka: ["waterfall chart", "bridge chart", "variance bridge", "arr bridge chart"],
     domain: "data-visualization",
     short: "Decompose how signed drivers move a starting total to an ending total using floating bars anchored to zero totals.",
@@ -1060,8 +1060,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "scatterplots-overplotting-mitigation",
-    term: "Scatterplots & Overplotting Mitigation (Alpha, Hexbin & Jitter)",
-    aka: ["overplotting", "hexbin plot", "2d density contour", "alpha blending jitter"],
+    term: "Overplotting",
+    aka: ["hexbin plot", "2d density contour", "alpha blending jitter"],
     domain: "data-visualization",
     short: "Fix dense scatterplot blobs with alpha opacity, hexbins, 2D density contours, or bounded jitter on discrete axes.",
     definition: "A raw scatterplot works cleanly for hundreds of points, but once thousands of observations stack onto identical pixels, solid opaque dots merge into an undifferentiated black blob that completely hides where the density peak sits. Overplotting mitigation matches the remedy to the cause: use small hollow marks or low alpha opacity (5-20%) for medium datasets, switch to hexagonal binning (hexbins) or 2D density contours for 10k to 10M points, and add bounded jitter only when discrete or rounded coordinates stack points identically on grid lines.",
@@ -1130,7 +1130,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "uncertainty-error-visualization",
-    term: "Uncertainty Visualization (Fan Charts, HOPs & Error Bars)",
+    term: "Uncertainty visualization (fan charts, HOPs & error bars)",
     aka: ["confidence bands", "fan chart", "hypothetical outcome plots", "error bar fallacy", "uncertainty intervals"],
     domain: "data-visualization",
     short: "Show forecast and estimate uncertainty with graded fan bands or Hypothetical Outcome Plots and labeled error bars.",
@@ -1201,7 +1201,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "choropleth-area-bias-cartograms",
-    term: "Choropleth Map Area Bias (Normalization, Cartograms & Tile Grids)",
+    term: "Choropleth map area bias (normalization, cartograms & tile grids)",
     aka: ["choropleth bias", "land doesnt vote", "population normalized map", "tile grid map", "hex cartogram"],
     domain: "data-visualization",
     short: "Normalize choropleths by population rate and use tile-grid maps or cartograms so empty land area does not dominate.",
@@ -1289,7 +1289,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "sankey-alluvial-flow-diagrams",
-    term: "Sankey & Alluvial Flow Diagrams",
+    term: "Sankey & alluvial flow diagrams",
     aka: ["sankey diagram", "alluvial diagram", "flow conservation chart", "node-link flow"],
     domain: "data-visualization",
     short: "Show multi-stage flows with proportional ribbons, strict mass conservation, and top-N pruning to prevent hairballs.",
@@ -1359,7 +1359,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "bullet-graphs-sparklines-kpis",
-    term: "Bullet Graphs & Sparklines for Dense KPI Tables",
+    term: "Bullet graphs & sparklines for dense KPI tables",
     aka: ["bullet graph", "sparkline", "word-sized graphics", "stephen few bullet chart", "replace radial gauges"],
     domain: "data-visualization",
     short: "Replace radial gauges with bullet graphs and inline sparklines to pack actual, target, zone, and trend in one row.",
@@ -1432,7 +1432,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "grammar-of-graphics-layers",
-    term: "Grammar of Graphics (Data, Aesthetics, Geoms, Scales & Facets)",
+    term: "Grammar of graphics (data, aesthetics, geoms, scales & facets)",
     aka: ["grammar of graphics", "ggplot2 layers", "vega-lite encoding spec", "declarative chart grammar"],
     domain: "data-visualization",
     short: "Compose charts from orthogonal layers—data, aesthetics, stats, geoms, scales, coords, facets—not rigid templates.",
@@ -1511,7 +1511,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "action-titles-callout-hierarchy",
-    term: "Action Titles, Annotations & Callout Hierarchy",
+    term: "Chart titles and annotations",
     aka: ["action title", "insight-first chart title", "chart annotations", "callout hierarchy", "kicker subtitle footnote"],
     domain: "data-visualization",
     short: "Lead charts with a declarative action title, backed by metric/unit subtitles, surgical callouts, and source notes.",
@@ -1582,7 +1582,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "dashboard-information-hierarchy",
-    term: "Dashboard Information Hierarchy (Overview, Filter & Details)",
+    term: "Visual information-seeking mantra",
     aka: ["shneiderman visual mantra", "overview first zoom filter details", "dashboard layout hierarchy", "f-pattern dashboard"],
     domain: "data-visualization",
     short: "Layer dashboards from top KPI overview to filtered diagnostics to on-demand detail tables, not a flat chart wall.",
@@ -1683,7 +1683,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "table-design-craft-tabular-numerals",
-    term: "Table Design Craft (Tabular Numerals, Alignment & Heatmaps)",
+    term: "Data table design",
     aka: ["tabular numerals", "tnum font variant", "analytical table design", "conditional heatmap cells", "few table design"],
     domain: "data-visualization",
     short: "Build scannable tables with right-aligned tabular numerals, left-aligned text, light horizontal rules, and tints.",
@@ -1762,8 +1762,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "interactive-brushing-cross-filtering",
-    term: "Interactive Brushing, Cross-Filtering & Linked Views",
-    aka: ["brushing and linking", "cross-filtering", "coordinated multiple views", "linked highlighting"],
+    term: "Brushing and linking",
+    aka: ["cross-filtering", "coordinated multiple views", "linked highlighting"],
     domain: "data-visualization",
     short: "Link multiple views so brushing highlights or filters siblings in under 100 ms while preserving total context.",
     definition: "Brushing and linking connects two or more views of the same dataset so selecting a region, time window, or category in one chart immediately updates every sibling view. Linked highlighting (dimming unselected marks while preserving the dimmed total baseline) is usually stronger than destructive cross-filtering because readers see both the selected subset and its share of the whole simultaneously. Keep interaction latency under 100 milliseconds via client-side indexed cross-filter structures (like DuckDB-Wasm, Crossfilter, or Mosaic) or debounced queries, and always surface an explicit active-filter pill with one-click reset.",
@@ -1837,7 +1837,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "responsive-visualization-mobile-reflow",
-    term: "Responsive Visualization (Mobile Reflow & Touch Tooltips)",
+    term: "Responsive visualization (mobile reflow & touch tooltips)",
     aka: ["responsive charts", "mobile data visualization", "touch tooltips", "label collision avoidance"],
     domain: "data-visualization",
     short: "Restructure mobile charts at native pixels—transposing bars, pruning colliding labels, and docking tap readouts.",
@@ -1915,7 +1915,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "svg-canvas-webgl-rendering-thresholds",
-    term: "SVG vs. Canvas vs. WebGL Rendering Thresholds",
+    term: "SVG vs. Canvas vs. WebGL",
     aka: ["svg vs canvas vs webgl", "chart rendering performance", "large dataset visualization", "dom node bottleneck"],
     domain: "data-visualization",
     short: "Use SVG under 3k marks, Canvas 2D up to 50k, and WebGL plus spatial hit-testing beyond 50k with an SVG overlay.",
@@ -1990,7 +1990,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "aggregation-bias-binning-maup",
-    term: "Aggregation Bias in Charts (Binning & MAUP)",
+    term: "Aggregation bias in charts (binning & MAUP)",
     aka: ["aggregation honesty", "binning sensitivity", "modifiable areal unit problem", "simpson's paradox in charts"],
     domain: "data-visualization",
     short: "Test bin widths, spatial units (MAUP), incomplete periods, and subgroup mix so aggregation never inverts truth.",
@@ -2058,7 +2058,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "accessible-data-visualization-a11y",
-    term: "Accessible Data Visualization (Alt Text, Keyboard & Patterns)",
+    term: "Accessible data visualization (alt text, keyboard & patterns)",
     aka: ["accessible charts", "chart alt text formula", "dataviz a11y", "keyboard navigable chart", "pattern fill redundancy"],
     domain: "data-visualization",
     short: "Make charts accessible via 4-part alt text, WCAG contrast, non-color redundancy, keyboard navigation, and tables.",
@@ -2136,7 +2136,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "executive-deck-narrative-sequencing",
-    term: "Executive Deck & Narrative Sequencing (Setup to Decision)",
+    term: "Data storytelling for executives",
     aka: ["narrative sequencing", "data storytelling arc", "setup tension evidence decision", "pyramid principle deck", "executive chart deck"],
     domain: "data-visualization",
     short: "Sequence executive decks in a Setup -> Tension -> Evidence -> Decision arc with one chart per slide, not dumps.",

@@ -22,7 +22,7 @@ const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
  * Ranked entries for `query`; empty query → []. Names that start with the text come first, spaces and hyphens aside and
- * shortest name leading, so "fan out" and "idempot" open on Fanout Join and Idempotency.
+ * shortest name leading, so "fan out" and "idempot" open on Fanout join and Idempotency.
  */
 export function clientSearch(query: string): CompactEntry[] {
   if (!query.trim()) return [];

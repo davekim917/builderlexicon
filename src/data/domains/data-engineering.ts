@@ -284,7 +284,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "change-data-capture",
-    term: "Change Data Capture (CDC)",
+    term: "Change data capture (CDC)",
     aka: [
       "CDC",
       "log-based replication",
@@ -442,7 +442,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "freshness-sla",
-    term: "Freshness SLA & Staleness",
+    term: "Freshness SLA & staleness",
     aka: [
       "freshness check",
       "staleness",
@@ -598,7 +598,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "partition-pruning",
-    term: "Partition Pruning",
+    term: "Partition pruning",
     aka: ["partition elimination", "predicate pushdown", "non-sargable predicate", "function on partition column", "implicit cast scan", "micro-partition pruning", "block pruning"],
     domain: "data-engineering",
     short: "Filter on the bare partition or cluster column so engines skip partitions and files; never wrap it in a function or cast.",
@@ -816,7 +816,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "late-arriving-data",
-    term: "Late-Arriving Data",
+    term: "Late-arriving data",
     aka: [
       "late events",
       "out-of-order events",
@@ -946,7 +946,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-engineering-lifecycle",
-    term: "Data Engineering Lifecycle",
+    term: "Data engineering lifecycle",
     aka: ["DE lifecycle", "generation to serving", "data lifecycle stages", "ingest-store-transform-serve"],
     domain: "data-engineering",
     short: "The five stages data moves through (generation, ingestion, storage, transformation, serving), designed as one system.",
@@ -1028,7 +1028,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "de-undercurrents",
-    term: "Data Engineering Undercurrents",
+    term: "Data engineering undercurrents",
     aka: ["DE undercurrents", "cross-cutting concerns", "security, DataOps, orchestration", "data platform hygiene"],
     domain: "data-engineering",
     short: "Concerns that cut across every lifecycle stage: security, data management, DataOps, architecture, orchestration, code.",
@@ -1119,7 +1119,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "batch-vs-streaming",
-    term: "Batch vs. Stream Processing",
+    term: "Batch vs. stream processing",
     aka: ["batch or streaming", "micro-batch", "real-time vs batch", "bounded vs unbounded data"],
     domain: "data-engineering",
     short: "Process data in scheduled bounded chunks or continuously as events arrive; pick by freshness need, not hype.",
@@ -1210,7 +1210,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "write-ahead-log",
-    term: "Write-Ahead Log (WAL)",
+    term: "Write-ahead log (WAL)",
     aka: ["WAL", "redo log", "transaction log", "InnoDB redo log", "commit log"],
     domain: "data-engineering",
     short: "Databases flush log records before writing changed pages to disk, enabling crash recovery, replicas and CDC.",
@@ -1300,7 +1300,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "exactly-once-semantics",
-    term: "At-Least-Once vs. Exactly-Once Semantics",
+    term: "At-least-once vs. exactly-once semantics",
     aka: ["delivery guarantees", "exactly-once processing", "at-least-once delivery", "effectively once", "EOS"],
     domain: "data-engineering",
     short: "Whether a stream job can lose, duplicate or exactly preserve each event across crashes and retries.",
@@ -1389,7 +1389,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "watermarking",
-    term: "Event-Time Watermarking",
+    term: "Event-time watermarking",
     aka: ["watermark", "allowed lateness", "event-time progress", "bounded out-of-orderness"],
     domain: "data-engineering",
     short: "A stream's running estimate of event-time progress, used to trigger windows and identify late events.",
@@ -1456,7 +1456,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "event-time-vs-processing-time",
-    term: "Event Time vs. Processing Time",
+    term: "Event time vs. processing time",
     aka: ["event_time vs processed_at", "occurrence time vs arrival time", "business time vs system time", "processing-time skew"],
     domain: "data-engineering",
     short: "When something happened versus when the pipeline saw it; grouping by the wrong one moves events between days.",
@@ -1553,7 +1553,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dead-letter-queue",
-    term: "Dead-Letter Queue (DLQ)",
+    term: "Dead-letter queue (DLQ)",
     aka: ["DLQ", "poison message queue", "poison pill message", "maxReceiveCount", "redrive policy", "parking-lot queue", "error topic", "quarantine queue"],
     domain: "data-engineering",
     short: "A side queue for messages a consumer cannot process, so one bad record neither blocks the rest nor silently vanishes.",
@@ -1622,7 +1622,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "backpressure",
-    term: "Stream Backpressure",
+    term: "Stream backpressure",
     aka: ["back-pressure", "consumer lag", "flow control", "slow consumer"],
     domain: "data-engineering",
     short: "A slow stage signals upstream to slow down, so overload becomes bounded lag instead of crashes or dropped data.",
@@ -1691,7 +1691,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "compaction-small-files",
-    term: "Small-File Compaction",
+    term: "Small-file compaction",
     aka: ["small-files-problem", "file compaction", "OPTIMIZE", "rewrite_data_files", "bin-packing"],
     domain: "data-engineering",
     short: "Rewriting many tiny lake files into fewer large ones so queries stop paying per-file open and planning overhead.",
@@ -1819,7 +1819,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "columnar-vs-row-storage",
-    term: "Columnar vs. Row-Oriented Storage",
+    term: "Columnar vs. row-oriented storage",
     aka: ["column store vs row store", "columnar format", "Parquet vs row store", "OLAP storage layout"],
     domain: "data-engineering",
     short: "Row stores keep each record together for fast lookups and writes; column stores keep each column together for scans.",
@@ -1909,7 +1909,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "clustering-z-ordering",
-    term: "Clustering & Z-Ordering",
+    term: "Clustering & Z-ordering",
     aka: ["cluster key", "Z-order", "liquid clustering", "data skipping", "sort order"],
     domain: "data-engineering",
     short: "Co-locating rows with similar key values in the same files so min/max metadata lets queries skip most files.",
@@ -2161,7 +2161,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reverse-etl",
-    term: "Reverse ETL & Operational Analytics",
+    term: "Reverse ETL & operational analytics",
     aka: ["reverse etl", "data activation", "operational analytics", "warehouse-to-SaaS sync"],
     domain: "data-engineering",
     short: "Syncing modeled warehouse tables back into CRMs, ad platforms and apps so operational teams can act on them.",
@@ -2246,7 +2246,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "orchestration-dag-scheduling",
-    term: "DAG Orchestration & Task Dependencies",
+    term: "DAG orchestration",
     aka: ["workflow orchestration", "task dependencies", "airflow dag", "dagster assets", "pipeline scheduling"],
     domain: "data-engineering",
     short: "Declaring tasks and their upstream dependencies so a scheduler runs, retries and skips them in the right order.",
@@ -2329,7 +2329,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sensor-vs-event-driven-trigger",
-    term: "Polling Sensors vs. Event-Driven Triggers",
+    term: "Polling sensors vs. event-driven triggers",
     aka: ["airflow sensor", "deferrable operator", "event-driven pipeline", "file arrival trigger", "poke vs reschedule"],
     domain: "data-engineering",
     short: "Waiting for upstream data by repeatedly checking for it, versus starting work when the upstream emits an event.",
@@ -2388,7 +2388,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-skew-hot-partition",
-    term: "Partition Skew & Hot Keys",
+    term: "Partition skew & hot keys",
     aka: ["data skew", "hot partition", "hot key", "straggler task", "skewed join"],
     domain: "data-engineering",
     short: "One key or partition holds far more rows than the rest, so a single task or shard does most of the work.",
@@ -2446,8 +2446,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shuffling-network-spill",
-    term: "Distributed Shuffle & Disk Spill",
-    aka: ["shuffle", "spill to disk", "exchange operator", "remote spill", "wide transformation"],
+    term: "Shuffle",
+    aka: ["spill to disk", "exchange operator", "remote spill", "wide transformation"],
     domain: "data-engineering",
     short: "Repartitioning rows across the network for joins and aggregations, and spilling to disk when they outgrow memory.",
     definition: "A shuffle happens whenever a distributed engine must regroup rows by key for a join, GROUP BY, DISTINCT or window function, so every worker writes its rows into buckets that other workers read over the network. When a task's shuffle input does not fit in memory, the engine spills to local disk and, in warehouses such as Snowflake, eventually to remote storage, which can slow a query dramatically. Cutting shuffled bytes through early filters, column pruning, pre-aggregation and broadcast joins usually matters more than adding memory.",
@@ -2531,7 +2531,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "upsert-merge-semantics",
-    term: "Atomic MERGE / Upsert Semantics",
+    term: "SQL MERGE",
     aka: ["upsert", "merge into", "insert on conflict", "idempotent merge"],
     domain: "data-engineering",
     short: "One atomic statement that updates matching keys and inserts new ones, so properly guarded reloads are idempotent.",
@@ -2648,7 +2648,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "append-only-event-log",
-    term: "Immutable Append-Only Event Log",
+    term: "Immutable append-only event log",
     aka: ["event log", "event sourcing", "append-only table", "immutable ledger", "commit log"],
     domain: "data-engineering",
     short: "Record every change as a new immutable event and derive current state from the log instead of updating rows in place.",
@@ -2750,7 +2750,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "acid-table-formats",
-    term: "Open ACID Table Formats (Iceberg / Delta)",
+    term: "Open ACID table formats (Iceberg / Delta)",
     aka: ["apache iceberg", "delta lake", "apache hudi", "open table format", "lakehouse table format"],
     domain: "data-engineering",
     short: "A metadata layer over Parquet files in object storage that adds atomic commits, snapshots and schema evolution.",
@@ -2811,7 +2811,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "time-travel-snapshots",
-    term: "Table Snapshots & Time Travel",
+    term: "Table snapshots & time travel",
     aka: ["time travel", "table snapshot", "AT / BEFORE query", "versioned table", "point-in-time restore"],
     domain: "data-engineering",
     short: "Querying or restoring a table as it existed at an earlier version or timestamp, within a retention window.",
@@ -2901,7 +2901,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "read-after-write-consistency",
-    term: "Consistency Models & Eventual Consistency",
+    term: "Consistency models",
     aka: ["eventual consistency", "read-after-write", "read your writes", "strong consistency", "replica lag"],
     domain: "data-engineering",
     short: "What a read is guaranteed to see after a write: the latest value, your own writes, or eventually converging replicas.",
@@ -2960,7 +2960,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "outbox-pattern",
-    term: "Transactional Outbox Pattern",
+    term: "Transactional outbox pattern",
     aka: ["transactional outbox", "outbox table", "outbox relay", "dual-write problem", "dual write", "write to DB and Kafka", "non-atomic publish"],
     domain: "data-engineering",
     short: "Write the business row and its event in one database transaction, then relay the event to the broker afterward.",
@@ -3031,7 +3031,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cdc-log-vs-query-polling",
-    term: "Log-Based CDC vs. Query-Based Polling",
+    term: "Log-based CDC vs. query-based polling",
     aka: ["log-based cdc", "query-based cdc", "updated_at polling", "debezium vs polling", "incremental extract"],
     domain: "data-engineering",
     short: "Reading changes from the database's transaction log versus repeatedly querying tables for recently updated rows.",
@@ -3090,7 +3090,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "compute-storage-separation",
-    term: "Separation of Compute and Storage",
+    term: "Separation of compute and storage",
     aka: ["decoupled compute and storage", "elastic warehouses", "virtual warehouses", "shared-storage architecture"],
     domain: "data-engineering",
     short: "Data lives once in shared object storage while independently sized compute clusters start, scale and pause on demand.",
@@ -3149,7 +3149,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cursor-vs-offset-pagination",
-    term: "Cursor vs. Offset Pagination",
+    term: "Cursor vs. offset pagination",
     aka: ["keyset pagination", "seek pagination", "next_cursor token", "page-number pagination"],
     domain: "data-engineering",
     short: "Page live APIs by cursor or a unique (updated_at, id) keyset; OFFSET skips or repeats rows when data shifts mid-extract.",
@@ -3231,7 +3231,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "high-watermark-incremental",
-    term: "High-Watermark Incremental Load",
+    term: "High-watermark incremental load",
     aka: ["incremental extract", "watermark column", "last_modified cursor", "delta load"],
     domain: "data-engineering",
     short: "Pull only rows changed since the saved high-water mark, with a (updated_at, id) tie-breaker and an overlap window.",
@@ -3327,7 +3327,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "webhook-deduplication-window",
-    term: "Webhook Deduplication Window",
+    term: "Webhook deduplication window",
     aka: ["webhook idempotency", "event_id dedupe", "at-least-once webhook delivery", "replayed webhook"],
     domain: "data-engineering",
     short: "Webhooks can arrive twice or out of order, so key each event by provider ID and drop repeats within a bounded window.",
@@ -3410,7 +3410,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-inference-drift-trap",
-    term: "Schema Inference Drift Trap",
+    term: "Schema inference",
     aka: ["inferred schema flip", "type inference drift", "schema autodetect", "JSON type coercion"],
     domain: "data-engineering",
     short: "Auto-inferred CSV/JSON types follow each batch's sample, so a column flips INT to STRING or a field vanishes mid-pipeline.",
@@ -3497,7 +3497,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "poison-pill-quarantine",
-    term: "Poison-Pill Record Quarantine",
+    term: "Poison pill",
     aka: ["poison message", "bad record quarantine", "side output for bad rows", "skip and park"],
     domain: "data-engineering",
     short: "Route one unprocessable record to a quarantine table and keep going, instead of crashing or stalling the stream or batch.",
@@ -3580,7 +3580,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "micro-batch-vs-continuous",
-    term: "Micro-Batch vs. Continuous Streaming",
+    term: "Micro-batch vs. continuous streaming",
     aka: ["trigger interval", "record-at-a-time streaming", "continuous processing", "Spark trigger vs Flink"],
     domain: "data-engineering",
     short: "Micro-batches process events in groups at each trigger. Continuous engines process each event on arrival.",
@@ -3638,8 +3638,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "change-feed-tombstone-handling",
-    term: "CDC Tombstone & Soft-Delete Handling",
-    aka: ["delete propagation", "op=d events", "tombstone records", "hard delete capture"],
+    term: "Delete propagation",
+    aka: ["op=d events", "tombstone records", "hard delete capture"],
     domain: "data-engineering",
     short: "Apply CDC delete events and Kafka tombstones downstream, or deleted source rows live on in every warehouse table.",
     definition: "Log-based CDC tools such as Debezium emit a delete event with `op = 'd'` and the prior row image, followed by a tombstone (a null-value message for the key) so compacted topics can drop that key. Pipelines that only upsert the latest after-image ignore both, leaving deleted customers, orders or PII in the warehouse indefinitely. Correct handling either hard-deletes the target row in the MERGE or records a soft-delete flag with a deletion timestamp, and every consuming model filters soft-deleted rows.",
@@ -3735,7 +3735,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deletion-vectors-merge-on-read",
-    term: "Merge-on-Read vs. Copy-on-Write",
+    term: "Merge-on-read vs. copy-on-write",
     aka: ["copy-on-write", "merge-on-read", "deletion vectors", "position delete files", "MoR vs CoW"],
     domain: "data-engineering",
     short: "Copy-on-write rewrites whole files per update for fast reads; merge-on-read logs deletes and pays at read time.",
@@ -3792,8 +3792,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metadata-manifest-pruning",
-    term: "Manifest & Min/Max Statistics Pruning",
-    aka: ["data skipping", "file skipping", "min/max stats pruning", "zone maps", "manifest pruning"],
+    term: "Data skipping",
+    aka: ["file skipping", "min/max stats pruning", "zone maps", "manifest pruning"],
     domain: "data-engineering",
     short: "Engines skip files whose min/max column stats exclude the filter, which only works when values are clustered in files.",
     definition: "Iceberg manifests, Delta transaction logs and Parquet footers store per-file and per-row-group minimum and maximum values for each column. A query with `WHERE customer_id = 'C-4521'` can skip every file whose range excludes that value without opening it. When the column holds random UUIDs or rows land in arbitrary order, every file's range spans nearly the whole domain, nothing can be skipped and the query degrades into a full scan.",
@@ -3882,7 +3882,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vacuum-snapshot-expiration",
-    term: "Vacuum & Snapshot Expiration Retention",
+    term: "Snapshot expiration",
     aka: ["VACUUM", "expire_snapshots", "orphan file cleanup", "time-travel retention", "remove_orphan_files"],
     domain: "data-engineering",
     short: "Expire snapshots and delete unreferenced files on a window longer than any live reader, stream lag or time-travel promise.",
@@ -3966,7 +3966,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "partition-evolution-hidden",
-    term: "Hidden Partitioning & Partition Evolution",
+    term: "Hidden partitioning & partition evolution",
     aka: ["hidden partitioning", "partition transforms", "partition evolution", "days(ts) partitioning"],
     domain: "data-engineering",
     short: "Partition by a transform like days(event_ts) so plain timestamp filters prune, and change the layout without a rewrite.",
@@ -4047,7 +4047,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "over-partitioning-cardinality",
-    term: "Over-Partitioning Cardinality Trap",
+    term: "Over-partitioning",
     aka: ["too many partitions", "high-cardinality partition key", "partition explosion", "metastore overload"],
     domain: "data-engineering",
     short: "Partitioning by user_id or a raw timestamp creates millions of tiny partitions, exploding file counts and metadata time.",
@@ -4103,7 +4103,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "parquet-row-group-sizing",
-    term: "Parquet Row-Group & Dictionary Encoding",
+    term: "Parquet row-group & dictionary encoding",
     aka: ["row group size", "parquet block size", "dictionary encoding", "parquet page size"],
     domain: "data-engineering",
     short: "Row groups of ~64–128 MB (sized to reader workload) plus dictionary encoding balance pushdown, memory and scan speed.",
@@ -4161,7 +4161,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "liquid-clustering",
-    term: "Liquid Clustering",
+    term: "Liquid clustering",
     aka: ["CLUSTER BY", "incremental clustering", "clustering keys", "Hilbert clustering"],
     domain: "data-engineering",
     short: "Incremental multi-column layout that replaces static partitions plus Z-ORDER, and lets you change keys without a rewrite.",
@@ -4232,7 +4232,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "zero-copy-cloning",
-    term: "Zero-Copy Cloning",
+    term: "Zero-copy cloning",
     aka: ["zero-copy clone", "shallow clone", "CREATE TABLE ... CLONE", "metadata clone"],
     domain: "data-engineering",
     short: "Clone a table or database by copying metadata pointers, not data, for instant QA copies that only pay for what changes.",
@@ -4314,7 +4314,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "broadcast-vs-shuffle-join",
-    term: "Broadcast vs. Sort-Merge Shuffle Join",
+    term: "Broadcast vs. sort-merge shuffle join",
     aka: ["broadcast hash join", "sort-merge join", "map-side join", "BROADCAST hint"],
     domain: "data-engineering",
     short: "Ship a small dimension to every executor instead of shuffling a 500M-row fact across the network to join it.",
@@ -4401,7 +4401,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "key-salting-skew-mitigation",
-    term: "Key Salting for Join Skew",
+    term: "Key salting for join skew",
     aka: ["salted join", "salting hot keys", "skew join mitigation", "NULL key skew"],
     domain: "data-engineering",
     short: "Split a hot join key (NULL or a mega-tenant) across N salted sub-keys so one task stops processing most of the data.",
@@ -4457,7 +4457,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "adaptive-query-execution",
-    term: "Adaptive Query Execution (AQE)",
+    term: "Adaptive query execution (AQE)",
     aka: ["AQE", "runtime query re-optimization", "shuffle partition coalescing", "dynamic join switching"],
     domain: "data-engineering",
     short: "Re-plan a query between stages from real shuffle sizes: coalesce tiny partitions, switch to broadcast, split skew.",
@@ -4541,7 +4541,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "memory-spill-to-disk",
-    term: "Operator Memory Spill to Disk",
+    term: "Spill to disk",
     aka: ["disk spill", "bytes spilled to remote storage", "sort spill", "hash aggregate spill"],
     domain: "data-engineering",
     short: "When a sort, join or aggregate outgrows its memory it spills to disk and slows sharply; fix the data shape before scaling.",
@@ -4605,7 +4605,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dynamic-partition-pruning",
-    term: "Dynamic Partition Pruning (DPP)",
+    term: "Dynamic partition pruning (DPP)",
     aka: ["DPP", "runtime partition pruning", "runtime filter", "join-based pruning"],
     domain: "data-engineering",
     short: "Prune fact partitions at runtime from a filtered dimension join, so a quarter filter on dim_date skips years of history.",
@@ -4689,7 +4689,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spill-safe-deduplication",
-    term: "Spill-Safe Distributed Deduplication",
+    term: "Spill-safe distributed deduplication",
     aka: ["keyed dedupe", "ROW_NUMBER dedupe", "QUALIFY dedupe", "SELECT DISTINCT trap"],
     domain: "data-engineering",
     short: "Dedupe by business key with ROW_NUMBER() or QUALIFY, not SELECT DISTINCT * over wide rows that differ in load metadata.",
@@ -4777,7 +4777,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spot-preemption-checkpointing",
-    term: "Spot Instance Preemption & Checkpointing",
+    term: "Spot instance preemption & checkpointing",
     aka: ["spot interruption", "preemptible VMs", "checkpointing long jobs", "spot reclamation"],
     domain: "data-engineering",
     short: "Spot capacity can vanish mid-job, so checkpoint state and keep writes idempotent to resume instead of recomputing hours.",
@@ -4860,7 +4860,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "consumer-group-rebalancing",
-    term: "Consumer Group Rebalancing & Lag",
+    term: "Consumer group rebalancing",
     aka: ["consumer rebalance", "cooperative sticky assignor", "static group membership", "max.poll.interval.ms"],
     domain: "data-engineering",
     short: "Partitions move when consumers join, leave or stall; eager rebalances pause the whole group and replay uncommitted work.",
@@ -4943,7 +4943,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tumbling-hopping-session-windows",
-    term: "Tumbling, Hopping & Session Windows",
+    term: "Tumbling, hopping & session windows",
     aka: ["tumbling window", "hopping window", "sliding window", "session window", "gap timeout"],
     domain: "data-engineering",
     short: "Fixed, overlapping and inactivity-gap windows answer different questions; choose the window type that matches intent.",
@@ -5007,7 +5007,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stream-table-duality",
-    term: "Stream-Table Duality",
+    term: "Stream-table duality",
     aka: ["changelog stream", "KStream vs KTable", "upsert stream", "table as a stream of changes"],
     domain: "data-engineering",
     short: "A table is the latest value per key of a changelog stream, and a stream is a table's change history; joins must pick one.",
@@ -5065,8 +5065,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stream-stream-join-ttl",
-    term: "Stateful Stream-Stream Join State TTL",
-    aka: ["interval join", "join state retention", "state TTL", "windowed stream join"],
+    term: "Interval join",
+    aka: ["join state retention", "state TTL", "windowed stream join"],
     domain: "data-engineering",
     short: "Use an event-time interval when matches have a time limit. Expire idle state only when losing that history is acceptable.",
     definition: "A stream-to-stream join must buffer each side's events even after a first match, because more matches can still arrive, so without a time bound the state store can grow until it exhausts memory or disk. An interval join, such as clicks within 30 minutes after an impression, combined with watermarks lets the engine evict buffered events once no match can still arrive. The bound is a business trade-off, since every match whose delay exceeds it is lost, so size it from the observed delay distribution between the paired events.",
@@ -5132,7 +5132,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kafka-log-compaction",
-    term: "Log Compaction (Keyed Retention)",
+    term: "Log compaction (keyed retention)",
     aka: ["compacted topic", "cleanup.policy=compact", "latest value per key", "keyed retention"],
     domain: "data-engineering",
     short: "Compacted topics keep at least the latest record per key instead of deleting by age, so entity state can be rebuilt.",
@@ -5221,8 +5221,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "partition-key-ordering-guarantee",
-    term: "Partition-Key Ordering Guarantee",
-    aka: ["per-partition ordering", "message key ordering", "Kinesis shard ordering", "global ordering myth"],
+    term: "Per-partition ordering",
+    aka: ["message key ordering", "Kinesis shard ordering", "global ordering myth"],
     domain: "data-engineering",
     short: "Kafka and Kinesis order records only within one partition or shard, so events that must stay ordered need one key.",
     definition: "Kafka and Kinesis append each record to a single partition or shard chosen from its key, and consumers read each partition in order, but there is no ordering across partitions. Two events for the same order sent with different keys, or with no key, can be processed in either order, so `order_shipped` may be applied before `order_created`. Anything that must be processed in sequence needs the same partition key, and producers need idempotence so retries cannot reorder records within a partition.",
@@ -5305,7 +5305,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "idempotent-producer-fencing",
-    term: "Idempotent Producer & Epoch Fencing",
+    term: "Idempotent producer & epoch fencing",
     aka: ["enable.idempotence", "transactional.id fencing", "producer epoch", "zombie producer"],
     domain: "data-engineering",
     short: "Producer IDs, sequence numbers and epochs let brokers reject duplicate retries and writes from zombie producer instances.",
@@ -5387,7 +5387,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "asset-based-orchestration",
-    term: "Asset-Based vs. Task-Based Orchestration",
+    term: "Asset-based vs. task-based orchestration",
     aka: ["software-defined assets", "data-aware scheduling", "declarative orchestration", "asset freshness policies"],
     domain: "data-engineering",
     short: "Declare the tables the orchestrator must keep fresh and let it derive runs, instead of wiring imperative task DAGs.",
@@ -5469,7 +5469,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dynamic-task-mapping",
-    term: "Dynamic Task Mapping (Fan-Out)",
+    term: "Dynamic task mapping (fan-out)",
     aka: ["expand()", "fan-out tasks", "mapped tasks", "dynamic partitions"],
     domain: "data-engineering",
     short: "Create one task instance per item found at runtime (tenants, files, partitions) instead of hardcoding tasks at parse time.",
@@ -5551,7 +5551,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "concurrency-pools-rate-limits",
-    term: "Orchestration Concurrency Pools & Slots",
+    term: "Concurrency pools",
     aka: ["airflow pools", "task concurrency limits", "resource slots", "backfill throttling"],
     domain: "data-engineering",
     short: "Named slot pools cap how many tasks hit a shared resource at once, so backfills cannot saturate replicas or warehouses.",
@@ -5620,8 +5620,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dag-idempotent-logical-date",
-    term: "Logical Data Interval vs. Wall-Clock Date",
-    aka: ["logical date", "data interval", "execution date", "ds macro", "data_interval_start"],
+    term: "Data interval",
+    aka: ["logical date", "execution date", "ds macro", "data_interval_start"],
     domain: "data-engineering",
     short: "Filter by the run's logical data interval, never CURRENT_DATE or now(), so retries and backfills read the right window.",
     definition: "A logical data interval names the slice of data a run processes regardless of when it executes; in Airflow, `data_interval_start` and `data_interval_end` give its boundaries. Airflow 3 gives bare cron schedules a zero-length interval by default, so set `CronDataIntervalTimetable` when each run should cover a window. Code that uses `CURRENT_DATE()` or `datetime.now()` instead processes whatever day it is when the task runs, so a retry after midnight, a delayed run or a backfill of last March silently process the wrong window. Passing the interval into every query and overwriting that interval's output partition makes each run safe to rerun.",
@@ -5705,8 +5705,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cascade-failure-bulkhead",
-    term: "Pipeline Bulkhead Isolation",
-    aka: ["bulkhead pattern", "workload isolation", "tiered pipelines", "noisy neighbor isolation"],
+    term: "Workload isolation",
+    aka: ["bulkhead pattern", "tiered pipelines", "noisy neighbor isolation"],
     domain: "data-engineering",
     short: "Give Tier-1 pipelines their own pools, queues and compute so one runaway low-priority job cannot make them miss SLAs.",
     definition: "Borrowed from ship design, a bulkhead partitions shared resources so a failure in one compartment cannot flood the rest. In data platforms that means giving Tier-1 pipelines, such as executive reporting or customer-facing exports, their own worker queues, orchestrator pools, warehouse compute and credentials, separate from experimental, ad hoc or low-priority ingestion. Without it, a runaway backfill or a misconfigured connector consumes every shared slot or credit, and critical reports miss their SLAs even though nothing about them changed.",
@@ -5763,7 +5763,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "checkpoint-restartability",
-    term: "Stage Checkpointing & Partial Restart",
+    term: "Stage checkpointing",
     aka: ["restart from failed step", "persisted intermediate outputs", "resumable pipeline", "stage-level retry"],
     domain: "data-engineering",
     short: "Persist each stage's output so a failed load or transform reruns from that stage, not from a costly metered extract.",
@@ -5845,8 +5845,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shadow-pipeline-parallel-run",
-    term: "Shadow Pipeline Parallel Run",
-    aka: ["parallel run", "shadow mode pipeline", "dual-run migration", "row-hash diff"],
+    term: "Parallel run",
+    aka: ["shadow mode pipeline", "dual-run migration", "row-hash diff"],
     domain: "data-engineering",
     short: "Run old and new pipelines side by side on the same inputs and diff outputs by key and row hash before cutting over.",
     definition: "Migrating a pipeline to a new engine, tool or logic is risky because output differences often surface only on edge cases in production data. A shadow run executes the new pipeline in parallel with the old one on the same inputs for several cycles, writing to a separate schema, and compares outputs by primary key and row hash so every added, missing and changed row is counted and explained. Cutover happens only when the diff is empty or every remaining difference is a documented intentional fix, and the old pipeline stays available for rollback.",
@@ -5950,7 +5950,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "warehouse-autoscaling-concurrency",
-    term: "Warehouse Sizing vs. Multi-Cluster Scaling",
+    term: "Warehouse sizing vs. multi-cluster scaling",
     aka: ["scale up vs scale out", "multi-cluster warehouse", "query queuing", "warehouse T-shirt size"],
     domain: "data-engineering",
     short: "Size up a warehouse when single queries are slow or spilling; add clusters when many queries queue at the same time.",
@@ -6008,7 +6008,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "result-cache-vs-disk-cache",
-    term: "Result Cache vs. Local SSD Cache",
+    term: "Result cache vs. local SSD cache",
     aka: ["query result cache", "warehouse local cache", "cold vs warm benchmark", "USE_CACHED_RESULT"],
     domain: "data-engineering",
     short: "Repeated identical queries hit a free result cache or warm local SSD, so naive benchmarks measure caches, not queries.",
@@ -6065,8 +6065,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "clustering-depth-recluster-cost",
-    term: "Clustering Depth & Automatic Reclustering Cost",
-    aka: ["clustering depth", "automatic clustering credits", "SYSTEM$CLUSTERING_INFORMATION", "recluster churn"],
+    term: "Clustering depth",
+    aka: ["automatic clustering credits", "SYSTEM$CLUSTERING_INFORMATION", "recluster churn"],
     domain: "data-engineering",
     short: "Automatic reclustering keeps tables pruned but burns credits continuously on high-churn tables with poor cluster keys.",
     definition: "Clustering depth measures how many micro-partitions overlap for a given value of the cluster key, and a low average depth means queries filtering on that key prune well. Automatic clustering in Snowflake, or scheduled sort compaction elsewhere, rewrites data in the background to keep depth low, and every rewrite consumes compute. On tables where DML touches rows spread across the whole table, or where the key has very high cardinality, reclustering runs almost continuously and can cost more than the query savings it buys.",
@@ -6131,7 +6131,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "file-compression-splittability",
-    term: "Splittable vs. Non-Splittable Compression",
+    term: "Splittable vs. non-splittable compression",
     aka: ["splittable compression", "single gzip file bottleneck", "zstd parquet", "bzip2 splittable"],
     domain: "data-engineering",
     short: "One giant .gz file can be read by only one core; splittable formats or many right-sized files let ingestion parallelize.",
@@ -6189,7 +6189,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cold-tier-archival-lifecycle",
-    term: "Hot/Warm/Cold Storage Tiering",
+    term: "Hot/warm/cold storage tiering",
     aka: ["storage tiering", "object lifecycle policy", "archive storage class", "hot warm cold storage"],
     domain: "data-engineering",
     short: "Lifecycle rules move aging raw data from hot to infrequent-access to archive tiers so history stops paying hot-tier rates.",
@@ -6286,7 +6286,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cross-region-egress-locality",
-    term: "Compute-Storage Region Locality & Egress",
+    term: "Data egress costs",
     aka: ["data egress", "cross-region transfer", "compute-storage co-location", "inter-cloud data movement"],
     domain: "data-engineering",
     short: "Keep compute in the same region and cloud as its storage; cross-region and cross-cloud reads add egress fees and latency.",
@@ -6344,7 +6344,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "connection-pool-exhaustion-elt",
-    term: "ELT Connection Pool Exhaustion",
+    term: "Database connection exhaustion",
     aka: ["too many connections", "max_connections exhausted", "PgBouncer pooling", "source database overload"],
     domain: "data-engineering",
     short: "Parallel extract workers can exhaust a production database's max_connections; pool, cap and read from replicas instead.",
@@ -6413,7 +6413,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bulk-loading-copy",
-    term: "Bulk Loading (COPY) vs. Row-by-Row Inserts",
+    term: "Bulk loading (COPY) vs. row-by-row inserts",
     aka: ["COPY command", "bulk insert", "COPY INTO", "LOAD DATA", "slow csv import"],
     domain: "data-engineering",
     short: "Load files with COPY or a bulk API into staging, then merge; row-by-row INSERTs pay overhead on every row.",

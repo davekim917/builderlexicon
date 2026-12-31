@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   {
     slug: "data-contract",
-    term: "Data Contract",
+    term: "Data contract",
     aka: [
       "schema contract",
       "model contract",
@@ -107,7 +107,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shift-left-governance",
-    term: "Shift-Left Data Governance",
+    term: "Shift-left data governance",
     aka: ["shift-left data quality", "producer-side enforcement", "upstream data governance", "contract checks in producer CI"],
     domain: "data-governance-contracts-quality",
     short: "Run data quality and schema checks in the producer's code review and CI, before bad data ships rather than after it lands.",
@@ -194,7 +194,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-evolution-compatibility",
-    term: "Backward, Forward & Full Schema Compatibility",
+    term: "Backward, forward & full schema compatibility",
     aka: ["BACKWARD compatibility", "FORWARD compatibility", "FULL_TRANSITIVE", "schema compatibility mode", "Avro schema evolution"],
     domain: "data-governance-contracts-quality",
     short: "Registry rules for whether old and new schema versions can read each other's data, which decide who must upgrade first.",
@@ -301,7 +301,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "breaking-vs-non-breaking-change",
-    term: "Breaking vs. Non-Breaking Schema Changes",
+    term: "Breaking vs. non-breaking schema changes",
     aka: ["backward-incompatible change", "non-breaking schema change", "additive schema change", "semantic breaking change"],
     domain: "data-governance-contracts-quality",
     short: "Classify each schema or meaning change by whether existing consumers keep working unchanged, and gate the ones that don't.",
@@ -398,7 +398,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "producer-consumer-sla",
-    term: "Producer-Consumer Data SLA / SLO",
+    term: "Data SLA",
     aka: ["data SLO", "data SLI", "data product service levels", "error budget for data"],
     domain: "data-governance-contracts-quality",
     short: "Measured promises a producer makes on freshness, completeness and quality, with SLIs, targets, owners and consequences.",
@@ -497,8 +497,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-registry-enforcement",
-    term: "Schema Registry & CI Gatekeeping",
-    aka: ["schema registry", "schema compatibility gate", "Confluent Schema Registry", "schema CI check"],
+    term: "Schema registry",
+    aka: ["schema compatibility gate", "Confluent Schema Registry", "schema CI check"],
     domain: "data-governance-contracts-quality",
     short: "A central schema store plus CI checks that reject incompatible schema versions before producers can publish them.",
     definition: "A schema registry stores every version of each topic or dataset schema and checks each new version against a configured compatibility rule before accepting it. Serializers stamp every message with a schema ID, so consumers decode with the exact writer schema instead of guessing. The registry protects consumers only if registration happens through a reviewed path: compatibility tested in pull-request CI, production producers barred from auto-registering, and write access to compatibility settings limited to the platform team.",
@@ -594,8 +594,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-observability-five-pillars",
-    term: "Five Pillars of Data Observability",
-    aka: ["data observability", "five pillars of observability", "data downtime monitoring", "freshness volume schema distribution lineage"],
+    term: "Data observability",
+    aka: ["five pillars of observability", "data downtime monitoring", "freshness volume schema distribution lineage"],
     domain: "data-governance-contracts-quality",
     short: "Monitor freshness, volume, schema, distribution and lineage so incidents are caught and localized before consumers notice.",
     definition: "Data observability applies the monitoring discipline of software operations to datasets through five signals: freshness (is the data up to date), volume (did the expected number of rows arrive), schema (did the structure change), distribution (are values within their normal ranges) and lineage (what sits upstream and downstream of a problem). The first four detect that something is wrong; lineage turns an alert into a root cause and a list of affected consumers. It complements tests and contracts rather than replacing them, catching the failures nobody wrote an assertion for.",
@@ -698,8 +698,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "column-level-lineage",
-    term: "Column-Level Data Lineage",
-    aka: ["field-level lineage", "column lineage", "attribute-level lineage", "column dependency graph"],
+    term: "Column-level data lineage",
+    aka: ["field-level lineage", "column lineage", "attribute-level lineage", "column dependency graph", "data lineage"],
     domain: "data-governance-contracts-quality",
     short: "Lineage that traces each output column to the exact source columns and transformations that produce it.",
     definition: "Column-level lineage records, for every column in every model, dashboard field and feature, which upstream columns it was computed from and through which transformation. Table-level lineage says fct_daily depends on raw.orders; column-level lineage says net_revenue depends on amount_cents and discount_cents but not on coupon_code, which shrinks impact analysis from every consumer of a table to the few that read the changed field. It is extracted by parsing SQL and BI queries into column dependencies, so SELECT *, dynamic SQL and logic hidden in BI tools leave gaps that must be closed or flagged.",
@@ -790,7 +790,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "impact-analysis-blast-radius",
-    term: "Downstream Impact Analysis (Blast Radius)",
+    term: "Downstream impact analysis (blast radius)",
     aka: ["blast radius", "downstream impact analysis", "change impact report", "pre-merge impact check"],
     domain: "data-governance-contracts-quality",
     short: "Before merging a change, list every downstream model, dashboard, feature and owner it can affect, ranked by tier.",
@@ -888,8 +888,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-quality-dimensions",
-    term: "Six Dimensions of Data Quality",
-    aka: ["DAMA data quality dimensions", "DQ dimensions", "data quality scorecard", "accuracy completeness timeliness validity"],
+    term: "Six dimensions of data quality",
+    aka: ["DAMA data quality dimensions", "DQ dimensions", "data quality scorecard", "accuracy completeness timeliness validity", "data quality"],
     domain: "data-governance-contracts-quality",
     short: "Accuracy, completeness, consistency, timeliness, uniqueness and validity: six separately testable lenses on data quality.",
     definition: "The six dimensions split data quality into separately measurable properties: accuracy (values match the real world or a system of record), completeness (required rows and values are present), consistency (the same fact agrees across tables and systems), timeliness (data is available when needed), uniqueness (each entity appears once at the declared grain) and validity (values conform to type, format, range and allowed sets). Each dimension needs its own checks, and coverage is usually lopsided because validity and uniqueness are easy to assert in SQL while accuracy and consistency need a reference to compare against. Scoring each table on each dimension shows the gaps where nothing is measured, not just where checks fail.",
@@ -1058,7 +1058,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "circuit-breaker-data-pipeline",
-    term: "Data Quality Circuit Breaker (Halt / Quarantine / Warn)",
+    term: "Data quality circuit breaker (halt / quarantine / warn)",
     aka: ["data circuit breaker", "pipeline circuit breaker", "quarantine table", "publish gate", "quarantine vs halt vs warn", "contract violation handling", "contract enforcement mode", "fail open vs fail closed pipeline"],
     domain: "data-governance-contracts-quality",
     short: "Check each batch before it publishes, and halt, quarantine bad rows or warn according to the failure and dataset tier.",
@@ -1130,7 +1130,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "volume-anomaly-detection",
-    term: "Row-Volume Anomaly Detection",
+    term: "Row-volume anomaly detection",
     aka: ["row count anomaly", "volume monitor", "missing rows alert", "day-of-week baseline", "seasonal dynamic thresholds", "dynamic thresholds", "seasonality-aware alerting", "static min max bounds"],
     domain: "data-governance-contracts-quality",
     short: "Alert when a table's row count departs from its expected seasonal pattern, not from one flat global threshold.",
@@ -1177,7 +1177,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "distribution-anomaly-monitor",
-    term: "Column Distribution & Null-Rate Monitoring",
+    term: "Distribution monitoring",
     aka: ["null rate monitor", "null spike alert", "column profile drift", "column value distribution check"],
     domain: "data-governance-contracts-quality",
     short: "Track each critical column's value distribution and null rate against a baseline and alert when the shape shifts.",
@@ -1234,7 +1234,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-catalog-vs-governance",
-    term: "Active Metadata vs. Passive Data Catalog",
+    term: "Active metadata vs. passive data catalog",
     aka: ["data catalog", "active metadata", "passive data catalog", "active vs passive metadata", "metadata activation", "metadata-driven automation", "runtime metadata", "event-driven catalog"],
     domain: "data-governance-contracts-quality",
     short: "A passive catalog waits to be searched; active metadata pushes context and policy into the tools people use.",
@@ -1303,8 +1303,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pii-classification-tagging",
-    term: "PII Discovery & Sensitivity Tagging",
-    aka: ["PII discovery", "sensitive data classification", "data classification tags", "PII scanning"],
+    term: "Sensitive data classification",
+    aka: ["PII discovery", "data classification tags", "PII scanning"],
     domain: "data-governance-contracts-quality",
     short: "Find columns holding personal or sensitive data, tag them with a sensitivity class, and let the tags drive access controls.",
     definition: "PII classification scans schemas and sampled values to find columns that contain personal or sensitive data, assigns each a category such as direct identifier, quasi-identifier or sensitive attribute, and records it as a tag on the column. Tags are only useful when they drive enforcement: masking, row access, retention and deletion jobs should key off the tag so a newly tagged column is protected without new code. Discovery must be continuous and value-based, because new columns, free-text fields and rebuilt tables carry PII that name matching alone misses.",
@@ -1402,7 +1402,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dynamic-data-masking",
-    term: "Dynamic Data Masking & Tokenization",
+    term: "Dynamic data masking & tokenization",
     aka: ["masking policy", "column masking", "query-time masking", "data tokenization", "deterministic tokenization"],
     domain: "data-governance-contracts-quality",
     short: "Mask sensitive columns at query time by role, or replace values at rest with tokens, so analysis works without raw PII.",
@@ -1525,7 +1525,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "row-level-security-rls",
-    term: "Row-Level Security (RLS) Policies",
+    term: "Row-level security (RLS) policies",
     aka: ["RLS", "row-access-policy", "row security policy", "per-tenant row filtering", "tenant-row-filter"],
     domain: "data-governance-contracts-quality",
     short: "A policy attached to a table that filters which rows each user can see, enforced by the database on every query.",
@@ -1648,7 +1648,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rbac-vs-abac",
-    term: "RBAC vs. ABAC Access Control",
+    term: "RBAC vs. ABAC access control",
     aka: ["role-based vs attribute-based access", "attribute-based access control", "tag-based access policy", "role explosion"],
     domain: "data-governance-contracts-quality",
     short: "Grant access through named roles, or through policies that evaluate user, data and context attributes at query time.",
@@ -1738,7 +1738,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "least-privilege-data-access",
-    term: "Principle of Least Privilege for Data & Agents",
+    term: "Principle of least privilege for data & agents",
     aka: ["minimum necessary access", "over-privileged service account", "privilege creep", "just-in-time data access"],
     domain: "data-governance-contracts-quality",
     short: "Every person, service account and agent gets only the data access its job needs, for only as long as it needs it.",
@@ -1915,7 +1915,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "right-to-erasure-gdpr",
-    term: "Right to Erasure (GDPR / CCPA Deletion)",
+    term: "Right to erasure (GDPR / CCPA deletion)",
     aka: ["right to be forgotten", "DSAR deletion", "data subject erasure request", "consumer deletion request"],
     domain: "data-governance-contracts-quality",
     short: "Deleting one person's data everywhere it was copied, including warehouses, derived tables, snapshots and vendors.",
@@ -2044,7 +2044,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-retention-lifecycle",
-    term: "Data Retention & Archival Policies",
+    term: "Data retention & archival policies",
     aka: ["records retention schedule", "storage lifecycle tiering", "purge schedule", "hot-warm-cold archival"],
     domain: "data-governance-contracts-quality",
     short: "Rules for how long each class of data is kept, when it moves to cheaper storage and when it is deleted.",
@@ -2113,7 +2113,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-stewardship-ownership",
-    term: "Data Product Ownership & Stewardship",
+    term: "Data ownership and stewardship",
     aka: ["dataset owner", "data steward", "RACI for data", "producer-consumer ownership boundary", "data product ownership", "accountable data owner", "ownership gap"],
     domain: "data-governance-contracts-quality",
     short: "Naming who is accountable for a dataset's correctness and changes, and who governs its definitions and access.",
@@ -2230,7 +2230,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-versioning-datasets",
-    term: "Semantic Versioning for Datasets & Events",
+    term: "Semantic versioning for datasets & events",
     aka: ["dataset semver", "major/minor/patch for data", "contract version number", "versioned dataset releases"],
     domain: "data-governance-contracts-quality",
     short: "MAJOR.MINOR.PATCH version numbers on a dataset or event contract that tell consumers whether a change can break them.",
@@ -2319,8 +2319,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "event-tracking-plan-governance",
-    term: "Tracking Plan Governance & Event Validation",
-    aka: ["tracking plan", "event taxonomy", "analytics instrumentation spec", "event schema validation"],
+    term: "Tracking plan",
+    aka: ["event taxonomy", "analytics instrumentation spec", "event schema validation"],
     domain: "data-governance-contracts-quality",
     short: "A versioned spec of every analytics event and property, validated in code and at ingestion so bad events never reach reports.",
     definition: "A tracking plan is the contract for product analytics events: each event's name, trigger, required properties, types and allowed values, with an owner. Governance means the plan lives in version control, client code is generated or type-checked against it, and the collection pipeline validates every incoming event and quarantines violations instead of loading them. Without it, each platform invents its own casing and property names, and funnels silently undercount whatever one client renamed.",
@@ -2408,7 +2408,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "audit-trail-access-logging",
-    term: "Immutable Access & Query Audit Logging",
+    term: "Data access audit logs",
     aka: ["query audit trail", "data access history", "WORM audit log", "who-accessed-what log"],
     domain: "data-governance-contracts-quality",
     short: "A tamper-evident record of who queried which data, when, through which role and tool, kept outside the reach of admins.",
@@ -2499,7 +2499,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-clean-room",
-    term: "Data Clean Room",
+    term: "Data clean room",
     aka: ["clean room collaboration", "privacy-safe data collaboration", "DCR", "partner audience overlap"],
     domain: "data-governance-contracts-quality",
     short: "A controlled environment where partners join their data and get only approved aggregate results, never each other's rows.",
@@ -2596,7 +2596,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "differential-privacy-noise",
-    term: "Differential Privacy (Epsilon Budget)",
+    term: "Differential privacy (epsilon budget)",
     aka: ["differential privacy", "epsilon privacy budget", "Laplace mechanism", "noisy aggregate release"],
     domain: "data-governance-contracts-quality",
     short: "Adding calibrated noise to released statistics so no single person's presence measurably changes the output.",
@@ -2652,8 +2652,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "synthetic-test-data",
-    term: "Synthetic & Anonymized Dev/CI Data",
-    aka: ["synthetic test data", "production data in dev", "anonymized fixtures", "test data management"],
+    term: "Test data management",
+    aka: ["synthetic test data", "production data in dev", "anonymized fixtures"],
     domain: "data-governance-contracts-quality",
     short: "Realistic but non-personal data for development and CI, so tests exercise real shapes without copying customer records.",
     definition: "Development, CI and demo environments need data with production's shape, distributions and edge cases, but copying production puts personal data on laptops, logs and third-party CI runners with weaker controls. The safe options are generated synthetic data fitted to production profiles, or de-identified extracts that remove direct identifiers and coarsen quasi-identifiers such as postcode, birth date and gender combinations. Pseudonymization alone, such as hashing emails, is not anonymization: the data stays personal and linkable.",
@@ -2748,8 +2748,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "golden-dataset-certification",
-    term: "Certified Tier-1 Datasets & Trust Badges",
-    aka: ["dataset certification", "trust badge", "Tier-1 dataset", "endorsed table"],
+    term: "Dataset certification",
+    aka: ["trust badge", "Tier-1 dataset", "endorsed table"],
     domain: "data-governance-contracts-quality",
     short: "A badge for datasets that meet published ownership, test, freshness and docs criteria, revoked when they lapse.",
     definition: "Certification marks a small set of datasets as the ones to build on, based on published criteria: a named owner and on-call, contracts on inputs, tests including reconciliation, a monitored freshness SLA and complete documentation. The badge is only meaningful if it is granted by checks and reviews rather than requested, and revoked automatically when a criterion lapses. Search, BI tools and AI agents should prefer certified datasets, which is what makes the effort of meeting the criteria worthwhile.",
@@ -2888,7 +2888,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ai-data-access-governance",
-    term: "AI Agent Data Governance & Read-Only Scopes",
+    term: "AI agent data governance & read-only scopes",
     aka: ["agent read-only credentials", "LLM data access controls", "AI query allowlist", "agent service identity"],
     domain: "data-governance-contracts-quality",
     short: "Giving AI agents their own read-only, allowlisted, audited data access that inherits the user's row and column policies.",
@@ -2988,7 +2988,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "contract-ci-breaking-check",
-    term: "CI Breaking-Change Contract Gate",
+    term: "Breaking change detection",
     aka: ["breaking change detection in ci", "contract diff check", "required contract status check", "schema break gate"],
     domain: "data-governance-contracts-quality",
     short: "A required CI check that fails any PR dropping, renaming or narrowing a contracted column.",
@@ -3085,7 +3085,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "expand-and-contract-migration",
-    term: "Expand-and-Contract Schema Migration",
+    term: "Expand-and-contract schema migration",
     aka: ["parallel change", "expand contract pattern", "dual write column migration", "zero downtime column rename"],
     domain: "data-governance-contracts-quality",
     short: "Change a column safely: add the new one, dual-write, backfill, move readers, then drop the old.",
@@ -3179,7 +3179,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-drift-unchanged-schema",
-    term: "Semantic Drift Under Unchanged Schema",
+    term: "Semantic drift",
     aka: ["silent data corruption", "semantic data bug", "valid but wrong data", "upstream unit change", "meaning drift in a column", "status code reuse", "same schema different meaning"],
     domain: "data-governance-contracts-quality",
     short: "A column keeps its name and type but changes meaning, like dollars to cents, so schema checks pass.",
@@ -3218,7 +3218,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "consumer-driven-contract-testing",
-    term: "Consumer-Driven Data Contract Testing",
+    term: "Consumer-driven data contract testing",
     aka: ["consumer-driven contracts", "consumer expectations registry", "pact-style data tests", "downstream expectation tests"],
     domain: "data-governance-contracts-quality",
     short: "Consumers register the fields and invariants they rely on; producer CI runs them before merge.",
@@ -3306,7 +3306,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "unstructured-payload-contract",
-    term: "JSON/Event Envelope Contract Enforcement",
+    term: "Event schema validation",
     aka: ["event payload validation", "json schema for events", "self-describing events", "properties blob contract"],
     domain: "data-governance-contracts-quality",
     short: "Validate nested event payloads with JSON Schema or Protobuf so properties blobs stay governed.",
@@ -3397,7 +3397,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dataset-sla-vs-slo-error-budget",
-    term: "Data Freshness SLO & Error Budget",
+    term: "Data freshness SLO & error budget",
     aka: ["data error budget", "p95 arrival target", "dataset slo", "data reliability target"],
     domain: "data-governance-contracts-quality",
     short: "Trade vague 'real-time' promises for a measured arrival target, like 95% of days by 07:00.",
@@ -3466,7 +3466,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pseudonymization-vs-anonymization",
-    term: "Pseudonymization vs. True Anonymization",
+    term: "Pseudonymization vs. true anonymization",
     aka: ["pseudonymous data", "hashed pii is still pii", "de-identification vs anonymization", "gdpr recital 26"],
     domain: "data-governance-contracts-quality",
     short: "Hashed or tokenized IDs are still personal data; only unlinkable, irreversible data is anonymous.",
@@ -3552,8 +3552,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "re-identification-quasi-identifier",
-    term: "Quasi-Identifier Re-Identification Attack",
-    aka: ["linkage attack", "quasi-identifiers", "zip birthdate gender", "singling out"],
+    term: "Linkage attack",
+    aka: ["quasi-identifiers", "zip birthdate gender", "singling out"],
     domain: "data-governance-contracts-quality",
     short: "Dropping names isn't enough: postcode + birth date + gender can still single people out.",
     definition: "A quasi-identifier is a column that can help identify someone on its own or in combination with other data, such as postcode, birth date, gender, job title or a rare purchase. An attacker may re-identify people by joining a supposedly de-identified dataset to a public or leaked one on those columns, and Latanya Sweeney's widely cited study of 1990 census data estimated that up to 87% of the US population was unique on 5-digit ZIP code, full birth date and gender, with a later re-analysis putting it nearer 61%. Removing direct identifiers alone does not guarantee anonymity. Assess how rare the values are and whether someone could link them to named individuals using other data.",
@@ -3648,7 +3648,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "k-anonymity-l-diversity",
-    term: "k-Anonymity & Small-Cell Suppression",
+    term: "k-Anonymity & small-cell suppression",
     aka: ["k-anonymity", "l-diversity", "small cell suppression", "minimum cell size rule"],
     domain: "data-governance-contracts-quality",
     short: "Suppress or generalize any published group with fewer than k people so no one is singled out.",
@@ -3704,7 +3704,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "column-level-security-cls",
-    term: "Column-Level Security (CLS) & Tag-Based Masking",
+    term: "Column-level security (CLS) & tag-based masking",
     aka: ["column-level security", "tag-based masking policy", "policy tags", "classification-driven masking"],
     domain: "data-governance-contracts-quality",
     short: "Attach masking policies to PII classification tags so every tagged column is masked automatically.",
@@ -3792,7 +3792,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "format-preserving-tokenization",
-    term: "Vaulted Tokenization vs. Deterministic Hashing",
+    term: "Vaulted tokenization vs. deterministic hashing",
     aka: ["format-preserving encryption", "token vault", "keyed hmac pseudonym", "reversible tokenization"],
     domain: "data-governance-contracts-quality",
     short: "Use vaulted tokens when you must recover the original; use keyed hashes when you only need joins.",
@@ -3853,8 +3853,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "consent-purpose-limitation-tag",
-    term: "Consent & Purpose-Limitation Enforcement",
-    aka: ["purpose limitation", "per-purpose consent flags", "ai training opt-out", "purpose-based access"],
+    term: "Purpose limitation",
+    aka: ["per-purpose consent flags", "ai training opt-out", "purpose-based access"],
     domain: "data-governance-contracts-quality",
     short: "Filter rows by each person's consent (analytics, marketing, AI training) at the serving boundary.",
     definition: "Purpose limitation means data collected for one purpose may only be used for compatible purposes, so a customer who allowed analytics but declined marketing or AI training must drop out of those uses. Enforcement works when consent is stored as current, per-purpose flags joined into serving views, feature pipelines and training extracts, rather than described in a policy document that queries never read. Because consent changes over time, pipelines must use the latest state for new processing and record which consent snapshot each training dataset was built from.",
@@ -3942,7 +3942,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-residency-sovereignty-routing",
-    term: "Data Residency & Regional Sovereignty",
+    term: "Data residency and sovereignty",
     aka: ["data residency", "data sovereignty", "in-region processing", "cross-border transfer control"],
     domain: "data-governance-contracts-quality",
     short: "Keep regulated data, its copies and its LLM calls inside the required region by design.",
@@ -4002,7 +4002,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "crypto-shredding-erasure",
-    term: "Crypto-Shredding for Immutable Backups",
+    term: "Crypto-shredding for immutable backups",
     aka: ["crypto shredding", "per-subject encryption keys", "key deletion erasure", "cryptographic erasure"],
     domain: "data-governance-contracts-quality",
     short: "Per-person encryption keys: destroy the key to erase someone from immutable logs and backups.",
@@ -4089,7 +4089,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "root-cause-lineage-triage",
-    term: "Upstream Root-Cause Lineage Triage",
+    term: "Upstream root-cause lineage triage",
     aka: ["alert storm suppression", "upstream root cause analysis", "lineage-based alert grouping", "incident deduplication by lineage"],
     domain: "data-governance-contracts-quality",
     short: "Trace downstream alerts up the lineage graph to the one broken source and suppress the echoes.",
@@ -4178,7 +4178,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "null-rate-spike-detection",
-    term: "Null-Rate & Default-Value Spike Monitor",
+    term: "Null and default-value spikes",
     aka: ["sentinel value detection", "null share spike", "default value spike", "placeholder value check"],
     domain: "data-governance-contracts-quality",
     short: "Track NULL and sentinel shares (0, -1, 'N/A', 1970-01-01) per column so default-fills alert.",
@@ -4233,7 +4233,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "referential-orphan-rate",
-    term: "Referential Orphan Rate Monitoring",
+    term: "Orphan rate",
     aka: ["orphan foreign keys", "orphaned fact rows", "missing dimension members", "fk match rate"],
     domain: "data-governance-contracts-quality",
     short: "Track the share of fact rows whose foreign key has no dimension match; a rise flags broken CDC.",
@@ -4340,7 +4340,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-reconciliation-drift-alert",
-    term: "Cross-System Metric Reconciliation Alert",
+    term: "Cross-system reconciliation",
     aka: ["source of truth reconciliation", "warehouse vs billing check", "ledger tie-out", "cross-system totals check"],
     domain: "data-governance-contracts-quality",
     short: "Compare warehouse totals with billing or ERP daily and alert on persistent gaps, not only big ones.",
@@ -4407,8 +4407,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-incident-severity-runbook",
-    term: "Data Incident Severity & Comms Runbook",
-    aka: ["data incident management", "sev levels for data", "data postmortem", "data outage comms"],
+    term: "Data incident management",
+    aka: ["sev levels for data", "data postmortem", "data outage comms"],
     domain: "data-governance-contracts-quality",
     short: "SEV1–SEV3 for data issues: owners, response targets, dashboard banners and blameless reviews.",
     definition: "A data incident runbook defines severity by consumer impact rather than technical symptom: SEV1 when wrong or missing data reaches executives, regulators, customers or automated decisions; SEV2 when a tier-1 dataset is late or degraded for internal users; SEV3 for contained defects with a workaround. Each level fixes who leads, how fast the team acknowledges, where status is posted, and when a banner goes on affected dashboards so consumers stop using bad numbers before they have to ask. A blameless postmortem then records the root cause, the detection gap and the automated check that would have caught it.",
@@ -4512,7 +4512,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ai-context-data-classification",
-    term: "AI-Eligibility & RAG-Indexing Classification",
+    term: "AI data labels",
     aka: ["ai eligibility tag", "rag indexing policy", "llm data classification", "training corpus eligibility"],
     domain: "data-governance-contracts-quality",
     short: "Tag which tables and documents may enter prompts, vector indexes or fine-tuning, and which may not.",
@@ -4608,8 +4608,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-glossary-business-term",
-    term: "Governed Business Glossary Binding",
-    aka: ["business glossary", "glossary to metric binding", "governed term definitions", "kpi definition registry"],
+    term: "Business glossary",
+    aka: ["glossary to metric binding", "governed term definitions", "kpi definition registry"],
     domain: "data-governance-contracts-quality",
     short: "Bind each business term, like 'Active Customer', to one owned metric that people and agents share.",
     definition: "A governed glossary binds each business term, such as Active Customer or Net Revenue, to an owner, a plain-language definition and exactly one executable implementation, usually a metric ID in the semantic layer or a certified model. Without the binding, the glossary is prose that each analyst, dashboard and AI agent reinterprets, so three teams report three active-customer numbers and each is defensible. With it, an agent resolving 'active customers last quarter' looks up the term, retrieves the bound metric and queries it, instead of inventing a definition from column names.",
@@ -4693,7 +4693,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shadow-it-spreadsheet-sprawl",
-    term: "Shadow Spreadsheet & Ungoverned Export Control",
+    term: "Shadow spreadsheet & ungoverned export control",
     aka: ["shadow it", "spreadsheet sprawl", "ungoverned csv exports", "excel pipelines"],
     domain: "data-governance-contracts-quality",
     short: "Find and replace manual CSV and spreadsheet pipelines that bypass lineage, masking and refresh.",
@@ -4779,7 +4779,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-deprecation-sunset-protocol",
-    term: "Dataset Deprecation & Sunset Protocol",
+    term: "Dataset deprecation",
     aka: ["graceful table deprecation", "sunset protocol", "table sunset", "deprecation notice", "dataset retirement", "legacy table retirement", "consumer discovery before drop", "brownout before drop"],
     domain: "data-governance-contracts-quality",
     short: "Retire tables in stages: find consumers in query logs, announce a date, diff the replacement, brown out, then drop.",
@@ -4842,7 +4842,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "audit-reproducibility-snapshot",
-    term: "Regulatory Audit Reproducibility Snapshot",
+    term: "Reproducibility manifest",
     aka: ["reproducible reporting", "audit snapshot", "report run manifest", "point-in-time report reproduction"],
     domain: "data-governance-contracts-quality",
     short: "Pin snapshot IDs, code commit and parameters so any reported number can be rebuilt years later.",
@@ -4927,7 +4927,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-minimization",
-    term: "Data Minimization",
+    term: "Data minimization",
     aka: [
       "PII minimization",
       "collect only necessary data",
@@ -5039,7 +5039,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-profiling",
-    term: "Data Profiling",
+    term: "Data profiling",
     aka: [
       "source data profiling",
       "column profiling",

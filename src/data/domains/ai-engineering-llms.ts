@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   {
     slug: "rag-chunking-hybrid-search",
-    term: "Hybrid Search & Chunking (RAG)",
+    term: "Hybrid search & chunking (RAG)",
     aka: [
       "hybrid search",
       "RAG",
@@ -103,7 +103,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "context-rot",
-    term: "Context Rot & Compaction",
+    term: "Context rot & compaction",
     aka: [
       "context window",
       "compaction",
@@ -233,7 +233,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bpe-tokenization",
-    term: "Byte-Pair Encoding (BPE) Tokenization",
+    term: "Byte-pair encoding (BPE) tokenization",
     aka: ["byte pair encoding", "BPE", "subword tokenization", "tokenizer merges", "token count"],
     domain: "ai-engineering-llms",
     short: "LLMs read subword tokens learned by merging frequent byte pairs, so cost, limits and odd failures follow token counts.",
@@ -322,7 +322,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "transformer-self-attention",
-    term: "Transformer Self-Attention & Causal Masking",
+    term: "Transformer self-attention & causal masking",
     aka: ["scaled dot-product attention", "causal mask", "attention weights", "multi-head attention"],
     domain: "ai-engineering-llms",
     short: "Each token mixes information from other tokens by softmax-weighted relevance; a causal mask hides future positions.",
@@ -540,7 +540,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pretraining-next-token-prediction",
-    term: "Autoregressive Pretraining (Next-Token Prediction)",
+    term: "Autoregressive pretraining (next-token prediction)",
     aka: ["next-token prediction", "causal language modeling", "base model pretraining", "cross-entropy loss per token"],
     domain: "ai-engineering-llms",
     short: "A base model learns by predicting the next token across trillions of tokens; held-out loss is the honest progress metric.",
@@ -606,8 +606,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sft-instruction-tuning",
-    term: "Supervised Fine-Tuning (SFT)",
-    aka: ["SFT", "instruction tuning", "supervised fine-tune", "demonstration tuning"],
+    term: "Supervised fine-tuning (SFT)",
+    aka: ["SFT", "instruction tuning", "supervised fine-tune", "demonstration tuning", "fine-tuning"],
     domain: "ai-engineering-llms",
     short: "Train a pretrained model on prompt-response demonstrations so it adopts a format, tone and task behavior.",
     definition: "Supervised fine-tuning continues training a pretrained model on curated prompt and ideal-response pairs, with the loss usually applied only to the response tokens, so the model learns how to behave: follow instructions, keep a format, use a tone, call tools. It is strong at shaping behavior and weak at adding reliable new facts, which the model tends to absorb as style rather than knowledge. A few thousand high-quality, diverse demonstrations typically beat a much larger noisy set, and every SFT run needs a held-out eval plus a regression check on general capabilities.",
@@ -666,7 +666,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rlhf-dpo-preference-alignment",
-    term: "RLHF & DPO Preference Alignment",
+    term: "RLHF & DPO preference alignment",
     aka: ["RLHF", "DPO", "direct preference optimization", "reward model", "preference tuning"],
     domain: "ai-engineering-llms",
     short: "Tune a model toward responses people prefer, via a learned reward model plus RL (RLHF) or directly on preference pairs (DPO).",
@@ -747,7 +747,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rlvr-verifiable-rewards",
-    term: "RLVR (Reinforcement Learning with Verifiable Rewards)",
+    term: "RLVR (reinforcement learning with verifiable rewards)",
     aka: ["RLVR", "verifiable rewards", "outcome-based RL", "GRPO-style reasoning RL"],
     domain: "ai-engineering-llms",
     short: "Reinforce a model on tasks a program can check (tests pass, answer matches) instead of a learned reward model.",
@@ -889,7 +889,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "context-engineering-pillars",
-    term: "Context Engineering (Write, Select, Compress, Isolate)",
+    term: "Context engineering (write, select, compress, isolate)",
     aka: ["context engineering", "write select compress isolate", "context curation", "context assembly"],
     domain: "ai-engineering-llms",
     short: "Deliberately decide what enters the model's window each turn: write state out, select what matters, compress, isolate.",
@@ -970,7 +970,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "context-offloading-isolation",
-    term: "Context Offloading & External Scratchpads",
+    term: "Context offloading & external scratchpads",
     aka: ["context offloading", "external scratchpad", "file-based agent memory", "subagent context isolation"],
     domain: "ai-engineering-llms",
     short: "Move bulky tool results and working state into files or subagents, keeping only pointers and summaries in context.",
@@ -1057,7 +1057,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kv-cache-prompt-caching",
-    term: "KV Cache & Prefix Prompt Caching",
+    term: "KV cache & prefix prompt caching",
     aka: ["KV cache", "prefix caching", "prompt cache hit", "key-value cache", "prompt-cache-hit-rate"],
     domain: "ai-engineering-llms",
     short: "Reuse stored attention keys and values for a repeated prompt prefix so only new tokens are processed.",
@@ -1136,7 +1136,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "temperature-top-p-sampling",
-    term: "Temperature, Top-p & Decoding Sampling",
+    term: "Sampling parameters",
     aka: ["sampling temperature", "nucleus sampling", "top-p", "top-k sampling", "decoding parameters"],
     domain: "ai-engineering-llms",
     short: "Decoding settings reshape the next-token distribution: temperature sharpens or flattens it, top-p and top-k cut the tail.",
@@ -1192,7 +1192,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "structured-outputs-constrained",
-    term: "Constrained Decoding & Structured Outputs",
+    term: "Constrained decoding & structured outputs",
     aka: ["schema-constrained output", "constrained decoding", "JSON schema mode", "grammar-constrained generation", "json-schema-decoding"],
     domain: "ai-engineering-llms",
     short: "Constrain output to a supported schema or grammar. Check for refusals and truncation before parsing, then validate values.",
@@ -1289,7 +1289,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fine-tuning-vs-rag-vs-prompting",
-    term: "Prompting vs. RAG vs. Fine-Tuning Decision Matrix",
+    term: "Prompting vs. RAG vs. fine-tuning",
     aka: ["fine-tune or RAG", "RAG vs fine-tuning", "prompting vs fine-tuning", "LLM customization choice"],
     domain: "ai-engineering-llms",
     short: "Prompt for behavior you can describe, retrieve for knowledge that changes, fine-tune for consistent form at volume.",
@@ -1346,7 +1346,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reciprocal-rank-fusion-rrf",
-    term: "Reciprocal Rank Fusion (RRF)",
+    term: "Reciprocal rank fusion (RRF)",
     aka: ["rank fusion", "RRF k=60", "score-free fusion", "1/(k+rank) fusion"],
     domain: "ai-engineering-llms",
     short: "Merge ranked lists from several retrievers by summing 1/(k + rank), so no score calibration is needed.",
@@ -1408,7 +1408,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cross-encoder-reranking",
-    term: "Bi-Encoder Retrieval vs. Cross-Encoder Reranking",
+    term: "Bi-encoder retrieval vs. cross-encoder reranking",
     aka: ["cross-encoder", "bi-encoder", "second-stage reranker", "retrieve then rerank"],
     domain: "ai-engineering-llms",
     short: "Fast bi-encoders retrieve a wide candidate set; a slower cross-encoder reads query and chunk together to reorder it.",
@@ -1469,8 +1469,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "contextual-retrieval-enrichment",
-    term: "Contextual Chunk Enrichment & Late Chunking",
-    aka: ["contextual retrieval", "chunk context prepending", "late chunking", "situated chunk embeddings"],
+    term: "Contextual retrieval",
+    aka: ["chunk context prepending", "late chunking", "situated chunk embeddings"],
     domain: "ai-engineering-llms",
     short: "Give each chunk its document context (title, entity, period) before indexing so orphaned sentences become findable.",
     definition: "A chunk cut from a long document often loses the facts that make it retrievable, such as which company, product or quarter a sentence like revenue grew 3% refers to. Contextual enrichment prepends a short, document-aware description to every chunk before both BM25 indexing and embedding, generated from headings or by an LLM that sees the whole document. Late chunking reaches a similar goal inside the embedding model by encoding the full document first and pooling token embeddings per chunk afterwards, so each chunk vector carries surrounding context.",
@@ -1540,7 +1540,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-caching",
-    term: "Semantic Response Caching",
+    term: "Semantic response caching",
     aka: ["semantic cache", "embedding-based response cache", "similar-query cache", "LLM response cache"],
     domain: "ai-engineering-llms",
     short: "Serve a stored LLM answer when a new query is close enough to a past one, after checking it truly means the same thing.",
@@ -1610,7 +1610,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "quantization-fp8-int4",
-    term: "Model Quantization (FP16 / FP8 / INT4)",
+    term: "Model quantization (FP16 / FP8 / INT4)",
     aka: ["model quantization", "FP8 inference", "INT4 weights", "weight-only quantization", "GPTQ and AWQ"],
     domain: "ai-engineering-llms",
     short: "Store and compute model weights in fewer bits to cut memory and speed up inference, at some risk to quality.",
@@ -1668,7 +1668,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "speculative-decoding",
-    term: "Speculative Decoding",
+    term: "Speculative decoding",
     aka: ["speculative sampling", "draft model decoding", "draft-and-verify decoding", "assisted generation"],
     domain: "ai-engineering-llms",
     short: "A small draft model proposes several tokens; the large model verifies them in one pass, keeping identical output quality.",
@@ -1736,7 +1736,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ttft-vs-tpot-latency",
-    term: "TTFT vs. TPOT & Streaming Latency Budgets",
+    term: "TTFT and TPOT",
     aka: ["time to first token", "TTFT", "time per output token", "TPOT", "inter-token latency"],
     domain: "ai-engineering-llms",
     short: "Split LLM latency into time to first token (queue + prefill) and time per output token (decode) and budget each.",
@@ -1804,7 +1804,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lora-qlora-peft",
-    term: "LoRA & Parameter-Efficient Fine-Tuning (PEFT)",
+    term: "LoRA & parameter-efficient fine-tuning (PEFT)",
     aka: ["LoRA", "QLoRA", "PEFT", "low-rank adapters"],
     domain: "ai-engineering-llms",
     short: "Fine-tune by training small low-rank adapter matrices on a frozen base model instead of updating every weight.",
@@ -1861,7 +1861,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "chinchilla-scaling-laws",
-    term: "Compute-Optimal Scaling Laws (Chinchilla)",
+    term: "Compute-optimal scaling laws (Chinchilla)",
     aka: ["Chinchilla scaling", "compute-optimal training", "20 tokens per parameter", "Hoffmann scaling law"],
     domain: "ai-engineering-llms",
     short: "For a fixed training budget, loss is lowest when parameters and tokens grow together, about 20 tokens per parameter.",
@@ -1926,7 +1926,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "test-time-compute-scaling",
-    term: "Test-Time Compute & Reasoning Token Budgets",
+    term: "Test-time compute & reasoning token budgets",
     aka: ["test-time compute", "inference-time scaling", "reasoning effort", "thinking budget", "thinking-token budget control", "max thinking tokens", "reasoning token cap", "per-route reasoning effort"],
     domain: "ai-engineering-llms",
     short: "More reasoning tokens raise hard-task accuracy up to a ceiling; easy tasks gain little, so set effort per task class.",
@@ -1971,7 +1971,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "needle-in-haystack-lost-middle",
-    term: "Lost-in-the-Middle & Effective Context Length",
+    term: "Lost-in-the-middle & effective context length",
     aka: ["lost in the middle", "needle in a haystack test", "effective context length", "positional recall bias"],
     domain: "ai-engineering-llms",
     short: "Models recall facts at the start and end of a long prompt better than the middle; usable context is shorter than advertised.",
@@ -2060,8 +2060,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "citation-grounding-attribution",
-    term: "Source Grounding & Inline Citation Verification",
-    aka: ["inline citations", "answer attribution", "citation verification", "grounded generation"],
+    term: "Citation verification",
+    aka: ["inline citations", "answer attribution", "grounded generation"],
     domain: "ai-engineering-llms",
     short: "Every claim in a generated answer points to a retrieved passage that actually supports it, and that link is checked.",
     definition: "Grounded generation asks the model to cite the retrieved passage behind each claim, so readers and reviewers can trace any statement to its source. A citation is only useful if it is verified: the cited passage must exist in the retrieved set and must actually entail the claim, including its numbers, dates and qualifiers. Models routinely produce plausible citations attached to unsupported or distorted claims, so production systems check support per claim with string matching for quotes and numbers plus an entailment model or rubric-based judge.",
@@ -2139,7 +2139,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hallucination-faithfulness-vs-factuality",
-    term: "Faithfulness vs. Factual Recall Hallucinations",
+    term: "Hallucination",
     aka: ["faithfulness hallucination", "factuality error", "intrinsic and extrinsic hallucination", "context-unfaithful answer"],
     domain: "ai-engineering-llms",
     short: "Separate answers that contradict the provided context (unfaithful) from answers that are false about the world (non-factual).",
@@ -2218,7 +2218,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-linking-text-to-sql",
-    term: "Schema Linking for Text-to-SQL",
+    term: "Schema linking for text-to-SQL",
     aka: ["schema linking", "table and column retrieval", "NL2SQL schema selection", "text-to-SQL grounding"],
     domain: "ai-engineering-llms",
     short: "Before writing SQL, retrieve the right tables, columns and join keys for the question from a described schema.",
@@ -2280,7 +2280,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "embedding-drift-reindex",
-    term: "Embedding Model Versioning & Re-Indexing",
+    term: "Embedding model versioning & re-indexing",
     aka: ["embedding model upgrade", "vector re-indexing", "embedding version mismatch", "blue-green vector index"],
     domain: "ai-engineering-llms",
     short: "Vectors from different embedding models are not comparable; upgrades need a full re-embed, a shadow eval and a cutover.",
@@ -2367,7 +2367,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "synthetic-data-distillation",
-    term: "Synthetic Data Generation & Teacher Distillation",
+    term: "Synthetic data distillation",
     aka: ["teacher-student distillation", "LLM-generated training data", "synthetic fine-tuning data", "knowledge distillation from LLMs"],
     domain: "ai-engineering-llms",
     short: "Use a strong teacher model to generate training data for a smaller student, filtered, verified and kept out of your evals.",
@@ -2451,7 +2451,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-routing-cascading",
-    term: "LLM Model Routing & Cost Cascading",
+    term: "Model routing and cascading",
     aka: ["model routing", "LLM cascade", "small-to-large escalation", "difficulty-based routing"],
     domain: "ai-engineering-llms",
     short: "Send easy requests to a small model and escalate hard or low-confidence ones to a stronger model to cut cost.",
@@ -2510,7 +2510,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prompt-cache-prefix-stability",
-    term: "Prompt Cache Prefix Stability",
+    term: "Prompt cache prefix stability",
     aka: ["append-only context", "prefix-preserving tool append", "stable prompt prefix", "agent prefix caching", "cache-friendly prompts", "cache-busting prefix", "deterministic prompt serialization", "cache breakpoint placement"],
     domain: "ai-engineering-llms",
     short: "Keep the prompt's leading tokens byte-identical and append new turns at the end, so prefix caches keep hitting.",
@@ -2582,7 +2582,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "structured-output-reasoning-order",
-    term: "Reasoning-Before-Label JSON Field Ordering",
+    term: "Reasoning-first field ordering",
     aka: ["reasoning field first", "rationale before verdict", "chain-of-thought field ordering", "JSON key order for reasoning"],
     domain: "ai-engineering-llms",
     short: "Put the reasoning field before the label in output schemas so the model thinks, then commits.",
@@ -2658,7 +2658,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "few-shot-example-selection-drift",
-    term: "Dynamic Few-Shot Selection vs. Static Examples",
+    term: "Dynamic few-shot selection vs. static examples",
     aka: ["dynamic few-shot", "retrieved in-context examples", "kNN few-shot prompting", "example selection"],
     domain: "ai-engineering-llms",
     short: "Retrieve the verified examples most similar to each input instead of hardcoding the same few.",
@@ -2719,7 +2719,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "system-vs-user-instruction-hierarchy",
-    term: "Instruction Hierarchy (System > Developer > User > Tool)",
+    term: "Instruction hierarchy (system > developer > user > tool)",
     aka: ["instruction hierarchy", "message role precedence", "prompt privilege levels", "system prompt precedence"],
     domain: "ai-engineering-llms",
     short: "Rank instructions by source so tool output and user text can never override system policy.",
@@ -2796,7 +2796,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "context-window-budgeting",
-    term: "Token Budget Allocation & Truncation Policy",
+    term: "Token budgeting",
     aka: ["prompt token budget", "context budget allocation", "truncation policy", "output token reserve"],
     domain: "ai-engineering-llms",
     short: "Give system, retrieval, history and output explicit token ceilings, not silent truncation.",
@@ -2875,7 +2875,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "xml-markdown-delimiter-fencing",
-    term: "Semantic Delimiter & Untrusted Data Fencing",
+    term: "Prompt delimiters",
     aka: ["XML tag fencing", "data delimiters in prompts", "untrusted content wrapping", "spotlighting"],
     domain: "ai-engineering-llms",
     short: "Wrap documents, SQL results and user text in labeled tags so data never reads as instructions.",
@@ -2953,7 +2953,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prompt-versioning-regression-suite",
-    term: "Prompt Versioning & Golden Diff Testing",
+    term: "Prompt versioning and regression testing",
     aka: ["prompt regression testing", "prompt version control", "golden set diff", "prompts as code"],
     domain: "ai-engineering-llms",
     short: "Version prompts like code and diff every change against a golden eval set before deploy.",
@@ -3030,7 +3030,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "abstention-unknown-calibration",
-    term: "Explicit Abstention ('I Don't Know') Calibration",
+    term: "Abstention calibration",
     aka: ["abstention", "insufficient evidence state", "selective answering", "refuse to guess"],
     domain: "ai-engineering-llms",
     short: "Add an explicit insufficient-evidence answer and threshold so RAG abstains instead of guessing.",
@@ -3105,7 +3105,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "constrained-decoding-grammar-pitfall",
-    term: "Constrained Decoding Reasoning Degradation",
+    term: "Constrained decoding reasoning degradation",
     aka: ["format tax", "schema-induced accuracy drop", "grammar constraint degradation", "JSON mode reasoning loss"],
     domain: "ai-engineering-llms",
     short: "Answer-only grammars with no room to think can force early commitments and cut accuracy.",
@@ -3163,7 +3163,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "logprobs-confidence-calibration",
-    term: "Token Logprobs & Verbalized Confidence Trap",
+    term: "LLM confidence estimation",
     aka: ["verbalized confidence", "token logprobs", "self-reported certainty", "LLM confidence score"],
     domain: "ai-engineering-llms",
     short: "Self-rated 1–10 confidence is poorly calibrated; use logprobs or agreement across samples.",
@@ -3217,7 +3217,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "parent-document-small-to-big",
-    term: "Parent-Document (Small-to-Big) Retrieval",
+    term: "Parent-document (small-to-big) retrieval",
     aka: ["small-to-big retrieval", "parent document retriever", "child-chunk indexing", "sentence-window retrieval"],
     domain: "ai-engineering-llms",
     short: "Match on small precise chunks, then hand the model the larger parent section for context.",
@@ -3276,7 +3276,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "late-chunking-contextual-embeddings",
-    term: "Late Chunking (Full-Document Contextual Embeddings)",
+    term: "Late chunking (full-document contextual embeddings)",
     aka: ["document-aware chunk embeddings", "chunk-after-encoding", "long-context chunk pooling", "token-span pooling"],
     domain: "ai-engineering-llms",
     short: "Encode the whole document first, then pool token vectors per chunk so chunks keep context.",
@@ -3335,7 +3335,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vector-metadata-pre-vs-post-filter",
-    term: "Vector DB Pre-Filtering vs. Post-Filtering",
+    term: "Vector DB pre-filtering vs. post-filtering",
     aka: ["metadata filtering", "filtered vector search", "post-filter empty results", "filtered HNSW"],
     domain: "ai-engineering-llms",
     short: "Filter on tenant or date during the vector search, not after top-K, or results can vanish.",
@@ -3395,7 +3395,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hnsw-ef-search-recall-latency",
-    term: "ANN Index Tuning (HNSW `M` / `efSearch` vs. Exact)",
+    term: "ANN index tuning (HNSW `M` / `efSearch` vs. exact)",
     aka: ["HNSW tuning", "efSearch", "approximate nearest neighbor recall", "ANN recall-latency tradeoff"],
     domain: "ai-engineering-llms",
     short: "Tune HNSW M and efSearch for recall against latency, and use exact search on small corpora.",
@@ -3460,7 +3460,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "query-rewriting-decomposition",
-    term: "Query Rewriting, Expansion & Multi-Hop Decomposition",
+    term: "Query rewriting, expansion & multi-hop decomposition",
     aka: ["query decomposition", "query rewriting", "multi-query retrieval", "sub-question decomposition", "query expansion"],
     domain: "ai-engineering-llms",
     short: "Split multi-part questions into targeted sub-queries instead of one muddy vector lookup.",
@@ -3544,7 +3544,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hyde-hypothetical-document",
-    term: "HyDE (Hypothetical Document Embeddings)",
+    term: "HyDE (hypothetical document embeddings)",
     aka: ["HyDE", "hypothetical document embeddings", "answer-first retrieval", "generated-answer query expansion"],
     domain: "ai-engineering-llms",
     short: "Draft a hypothetical answer, embed it and search with that, minding hallucinated details.",
@@ -3603,7 +3603,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "late-interaction-colbert",
-    term: "Late Interaction Multi-Vector Retrieval (ColBERT)",
+    term: "Late interaction multi-vector retrieval (ColBERT)",
     aka: ["ColBERT", "late interaction", "multi-vector retrieval", "MaxSim scoring"],
     domain: "ai-engineering-llms",
     short: "Keep one vector per token and score by MaxSim to catch identifiers and multi-part queries.",
@@ -3662,7 +3662,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "document-parsing-layout-ocr-rag",
-    term: "Layout-Aware PDF/Table Parsing for RAG",
+    term: "Layout-aware PDF/table parsing for RAG",
     aka: ["layout-aware parsing", "PDF table extraction", "document layout analysis", "multi-column PDF parsing"],
     domain: "ai-engineering-llms",
     short: "Parse PDFs by layout so columns, tables and headers survive before anything is chunked.",
@@ -3746,7 +3746,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "chunk-boundary-semantic-overlap",
-    term: "Structure-Aware Chunking & Overlap Sizing",
+    term: "Structure-aware chunking & overlap sizing",
     aka: ["structure-aware chunking", "recursive splitting", "markdown header splitting", "chunk overlap sizing"],
     domain: "ai-engineering-llms",
     short: "Split on headings, code blocks and table edges before token counts so units stay whole.",
@@ -3825,8 +3825,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "retrieval-eval-recall-mrr-before-gen",
-    term: "Decoupled Retrieval Eval (Recall@K / MRR) vs. Generation",
-    aka: ["retrieval evaluation", "retriever eval before generator", "retrieval recall@k eval", "gold-chunk hit rate"],
+    term: "Retrieval evaluation",
+    aka: ["retriever eval before generator", "retrieval recall@k eval", "gold-chunk hit rate"],
     domain: "ai-engineering-llms",
     short: "Measure whether the right chunk was retrieved before tuning prompts on the generator.",
     definition: "Decoupled retrieval evaluation scores the retriever on its own, with labeled queries mapped to the chunks that answer them, using recall@k for the fraction of a query's gold chunks in the top k and MRR for how high the first one ranks. Most bad RAG answers trace back to retrieval misses, and no prompt change can fix an answer whose evidence never reached the model. Separating the stages turns one vague quality score into a diagnosis: retrieval miss, ranking problem or generation failure.",
@@ -3901,7 +3901,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "incremental-index-upsert-tombstone",
-    term: "Incremental Vector Index Sync & Stale-Doc Deletion",
+    term: "Incremental vector indexing",
     aka: ["incremental re-indexing", "vector index sync", "orphaned vectors", "content-hash upsert"],
     domain: "ai-engineering-llms",
     short: "Hash chunks, upsert only changes and delete orphaned vectors so RAG never cites retired docs.",
@@ -3985,7 +3985,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "matryoshka-embedding-truncation",
-    term: "Matryoshka Embeddings & Binary Quantization",
+    term: "Matryoshka embeddings & binary quantization",
     aka: ["Matryoshka representation learning", "embedding dimension truncation", "binary embeddings", "MRL embeddings"],
     domain: "ai-engineering-llms",
     short: "Truncate or binarize vectors for a cheap first pass, then rescore top hits at full precision.",
@@ -4047,7 +4047,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prefill-vs-decode-bottleneck",
-    term: "Prefill (Compute-Bound) vs. Decode (Memory-Bandwidth-Bound)",
+    term: "Prefill (compute-bound) vs. decode (memory-bandwidth-bound)",
     aka: ["prefill vs decode", "compute-bound prefill", "memory-bandwidth-bound decode", "disaggregated prefill and decode"],
     domain: "ai-engineering-llms",
     short: "Prefill is compute-bound and drives TTFT; decode is bandwidth-bound and drives TPOT.",
@@ -4105,7 +4105,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "continuous-batching-paged-attention",
-    term: "Continuous Batching & PagedAttention",
+    term: "Continuous batching & PagedAttention",
     aka: ["PagedAttention", "in-flight batching", "iteration-level scheduling", "paged KV cache"],
     domain: "ai-engineering-llms",
     short: "Swap finished requests out every decode step and page the KV cache to multiply throughput.",
@@ -4171,7 +4171,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "streaming-sse-perceived-latency",
-    term: "Token Streaming (SSE) & Perceived Latency",
+    term: "Token streaming (SSE) & perceived latency",
     aka: ["token streaming", "server-sent events", "streaming responses", "partial JSON parsing"],
     domain: "ai-engineering-llms",
     short: "Stream tokens as they arrive so users see progress, and handle mid-stream errors cleanly.",
@@ -4233,7 +4233,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "batch-api-async-discount",
-    term: "Async Batch Inference vs. Real-Time Endpoints",
+    term: "Async batch inference vs. real-time endpoints",
     aka: ["batch API", "async batch inference", "offline LLM jobs", "message batches"],
     domain: "ai-engineering-llms",
     short: "Send backfills, evals and bulk labeling to discounted async batch APIs, not real-time loops.",
@@ -4289,7 +4289,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "token-cost-asymmetry-in-out",
-    term: "Input vs. Output Token Cost Asymmetry",
+    term: "Input vs. output token pricing",
     aka: ["output token pricing", "input output cost ratio", "cached input discount", "LLM cost per call"],
     domain: "ai-engineering-llms",
     short: "Output tokens cost several times input; design verbose CoT and JSON with that ratio in mind.",
@@ -4362,8 +4362,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "provider-fallback-circuit-breaker",
-    term: "Multi-Provider LLM Failover & Rate-Limit Routing",
-    aka: ["LLM failover", "provider fallback", "circuit breaker for LLM APIs", "429 handling"],
+    term: "LLM failover",
+    aka: ["provider fallback", "circuit breaker for LLM APIs", "429 handling"],
     domain: "ai-engineering-llms",
     short: "Fail over on 429s and overloads with circuit breakers and schema-compatible fallback models.",
     definition: "LLM providers return rate-limit (429) and overload errors in bursts, and a naive retry loop multiplies traffic exactly when capacity is short. A failover layer combines jittered exponential backoff, a circuit breaker that stops sending to an unhealthy provider for a cool-down period and a fallback route to another model or provider that has been tested on the same prompts. Fallbacks are only safe when tool-call formats, structured-output support, context limits and eval quality are verified for that model, otherwise failover trades an error for a silently wrong answer.",
@@ -4446,8 +4446,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "context-length-quadratic-cost",
-    term: "Effective Context Length vs. Advertised Window",
-    aka: ["advertised context window", "long-context accuracy drop", "usable context", "context length vs accuracy"],
+    term: "Effective context length vs. advertised window",
+    aka: ["advertised context window", "long-context accuracy drop", "usable context", "context length vs accuracy", "context window"],
     domain: "ai-engineering-llms",
     short: "A 200K or 1M window is a ceiling; multi-hop accuracy usually holds over far less.",
     definition: "The advertised context window is the maximum a model accepts, not the length over which it reasons reliably, and benchmarks such as RULER have found many long-context models falling well below their short-context performance before reaching their stated limit. Simple single-needle retrieval often survives long inputs while multi-hop reasoning, aggregation and tracking several facts degrade much earlier. Long prompts also cost more, since attention compute in prefill grows faster than linearly with length and KV memory grows linearly, so the effective length for a task should be measured on that task before relying on it.",
@@ -4509,7 +4509,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "grpo-group-relative-policy",
-    term: "GRPO (Group Relative Policy Optimization)",
+    term: "GRPO (group relative policy optimization)",
     aka: ["GRPO", "group relative policy optimization", "critic-free RL", "group-normalized advantage"],
     domain: "ai-engineering-llms",
     short: "Score a group of sampled answers per prompt and use group-normalized rewards, not a critic.",
@@ -4594,7 +4594,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reward-hacking-specification-gaming",
-    term: "Reward Hacking & Goodharting in RL",
+    term: "Reward hacking & Goodharting in RL",
     aka: ["reward hacking", "specification gaming", "Goodhart's law in RL", "reward model exploitation"],
     domain: "ai-engineering-llms",
     short: "Models optimize the reward you wrote, not the goal you meant: verbosity, flattery, gamed tests.",
@@ -4669,7 +4669,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-mixture-curriculum-posttrain",
-    term: "Post-Training Data Mixture & Quality-Over-Quantity",
+    term: "Post-training data mixture & quality-over-quantity",
     aka: ["SFT data quality", "post-training data mixture", "less is more for alignment", "data curation for fine-tuning"],
     domain: "ai-engineering-llms",
     short: "A few thousand curated, deduplicated SFT examples usually beat a large noisy synthetic scrape.",
@@ -4724,7 +4724,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rejection-sampling-best-of-n",
-    term: "Best-of-N & Verifier-Guided Rejection Sampling",
+    term: "Best-of-N & verifier-guided rejection sampling",
     aka: ["best-of-N sampling", "rejection sampling", "verifier-guided sampling", "generate-then-verify"],
     domain: "ai-engineering-llms",
     short: "Sample N answers and keep the one a verifier accepts, at inference or to build clean SFT data.",
@@ -4788,7 +4788,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sycophancy-and-over-refusal",
-    term: "Sycophancy vs. False-Positive Over-Refusal",
+    term: "Sycophancy vs. false-positive over-refusal",
     aka: ["sycophancy", "over-refusal", "false refusal rate", "agreeing with false premises"],
     domain: "ai-engineering-llms",
     short: "Monitor both alignment failure edges: agreeing with false premises and refusing benign asks.",
@@ -4861,7 +4861,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-collapse-recursive-synthetic",
-    term: "Model Collapse (Recursive Synthetic Training)",
+    term: "Model collapse (recursive synthetic training)",
     aka: ["model collapse", "recursive training on synthetic data", "synthetic data degeneration", "tail loss in generated data"],
     domain: "ai-engineering-llms",
     short: "Training generation after generation on unfiltered model output erodes the data's rare tails.",
@@ -4916,7 +4916,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lora-rank-target-modules",
-    term: "LoRA Rank (`r`), Alpha & Target-Module Selection",
+    term: "LoRA rank (`r`), alpha & target-module selection",
     aka: ["LoRA rank", "LoRA alpha", "LoRA target modules", "adapter rank selection"],
     domain: "ai-engineering-llms",
     short: "Target all linear layers, not just Q and V, and size rank r and alpha to the task.",
@@ -4973,8 +4973,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "quantization-calibration-outliers",
-    term: "Activation Outliers & Quantization Degradation (AWQ/GPTQ)",
-    aka: ["activation outliers", "AWQ", "GPTQ", "quantization calibration", "salient channel protection"],
+    term: "Activation outliers",
+    aka: ["AWQ", "GPTQ", "quantization calibration", "salient channel protection"],
     domain: "ai-engineering-llms",
     short: "Large activations amplify INT4 weight rounding errors. Activation-aware calibration protects salient weights.",
     definition: "Large language models develop a small number of activation channels with values far larger than the rest, and the weights that multiply them matter disproportionately for quality. Weight-only INT4 quantization leaves activations at higher precision. Large activations amplify rounding errors in the corresponding weights. Methods like GPTQ, which compensates rounding error using calibration data, and AWQ, which scales salient channels based on activation statistics, keep most quality at 4 bits, but their calibration data should resemble the production domain.",
@@ -5028,8 +5028,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "text-to-sql-value-linking",
-    term: "Text-to-SQL Cell-Value & Enum Linking",
-    aka: ["value linking", "cell value retrieval", "enum value grounding", "categorical value index"],
+    term: "Value linking",
+    aka: ["cell value retrieval", "enum value grounding", "categorical value index"],
     domain: "ai-engineering-llms",
     short: "Index real column values so generated SQL filters on 'COMPLETED', not a guessed 'Complete'.",
     definition: "Value linking maps the words in a question to the literal values stored in the database, such as the exact status codes, region names or product tiers in low-cardinality columns. Schema linking finds the right column, but the model still guesses the filter literal from the question's wording, and a case or spelling mismatch returns zero rows or the wrong rows without any error. Indexing distinct values for categorical columns and retrieving the closest matches into the prompt, or validating closed-category literals against their allowed values before execution, removes one of the most common silent Text-to-SQL failures.",
@@ -5116,7 +5116,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "execution-guided-sql-self-repair",
-    term: "Execution-Guided SQL Validation & Self-Repair",
+    term: "Execution-guided self-correction",
     aka: ["execution-guided decoding", "SQL self-correction", "dry-run validation", "EXPLAIN before answer"],
     domain: "ai-engineering-llms",
     short: "Dry-run and sample generated SQL to catch dialect errors, empty results and join blowups first.",
@@ -5188,7 +5188,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-layer-grounded-text-to-sql",
-    term: "Semantic-Layer-Grounded Text-to-SQL",
+    term: "Text-to-semantics",
     aka: ["semantic layer for LLMs", "governed metrics for AI", "metric-grounded NL querying", "natural language BI"],
     domain: "ai-engineering-llms",
     short: "Route plain-English BI questions through governed metric definitions, not raw table SQL.",
@@ -5272,8 +5272,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tokenizer-arithmetic-character-blindness",
-    term: "BPE Tokenizer Arithmetic & Character Blindness",
-    aka: ["character counting failure", "tokenization artifacts", "digit tokenization", "token-level blindness"],
+    term: "Tokenization artifacts",
+    aka: ["character counting failure", "digit tokenization", "token-level blindness"],
     domain: "ai-engineering-llms",
     short: "LLMs see tokens, not letters or digits, so counting, spelling and arithmetic slip; use code.",
     definition: "Models read subword tokens, so a word like strawberry arrives as a few chunks rather than ten letters, and a long number may be split into irregular digit groups. Tasks that depend on characters or digit positions, such as counting letters, reversing strings, exact-length outputs and multi-digit arithmetic, are therefore error-prone even for strong models, and non-English text or code identifiers can split into many more tokens than expected. The reliable fix is to hand these operations to a code tool or deterministic function and let the model orchestrate rather than compute.",
@@ -5354,8 +5354,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multimodal-vision-token-resolution",
-    term: "Vision Token Resolution & Tiling Budget",
-    aka: ["image tiling", "vision token budget", "image detail setting", "screenshot resolution for LLMs"],
+    term: "Vision token budget",
+    aka: ["image tiling", "image detail setting", "screenshot resolution for LLMs"],
     domain: "ai-engineering-llms",
     short: "Control image resolution and tiling so dense charts and tables aren't read from a blur.",
     definition: "Vision models convert images into tokens based on resolution, often by resizing and splitting them into tiles, so a dense dashboard downscaled to a small thumbnail loses the axis labels and table digits the question depends on. Models then hallucinate plausible values from the blur rather than declining. Sending higher resolution, cropping to the relevant region or splitting large images into readable tiles fixes most of these errors, at a token cost that should be budgeted per request and checked against current provider limits.",
@@ -5435,7 +5435,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "self-consistency-majority-voting",
-    term: "Self-Consistency Majority Voting",
+    term: "Self-consistency majority voting",
     aka: ["self-consistency", "majority voting over samples", "sample-and-vote", "consensus decoding"],
     domain: "ai-engineering-llms",
     short: "Sample several reasoning paths and take the majority answer to lift math, SQL and logic.",
@@ -5488,7 +5488,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pii-redaction-llm-egress-gateway",
-    term: "LLM Egress Gateway & PII Redaction Proxy",
+    term: "LLM egress gateway & PII redaction proxy",
     aka: ["LLM gateway", "PII redaction proxy", "prompt egress filtering", "reversible tokenization for LLMs"],
     domain: "ai-engineering-llms",
     short: "Tokenize sensitive IDs before prompts leave your network; re-hydrate replies inside it.",
@@ -5573,8 +5573,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "decontamination-benchmark-leakage",
-    term: "Benchmark Contamination & Holdout Hygiene",
-    aka: ["benchmark contamination", "test set leakage", "eval decontamination", "memorized benchmarks"],
+    term: "Benchmark contamination",
+    aka: ["test set leakage", "eval decontamination", "memorized benchmarks"],
     domain: "ai-engineering-llms",
     short: "Public benchmark scores may be memorized; test on private, recent, domain-specific tasks.",
     definition: "Benchmark contamination happens when test items, or close paraphrases, appear in a model's pretraining or fine-tuning data, so scores measure memory rather than ability. Public benchmarks circulate widely on the web, and studies have found performance drops when items are rewritten or replaced with fresh ones created after a model's training cutoff. Trustworthy evaluation relies on private, timestamped holdouts drawn from your own domain, overlap checks against any training data you control and perturbation tests that change surface details while keeping the task the same.",

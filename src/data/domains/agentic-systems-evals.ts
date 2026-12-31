@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   {
     slug: "eval-harness",
-    term: "Eval Harness & Pass@k",
+    term: "Evaluation harness",
     aka: [
       "evals",
       "eval set",
@@ -157,7 +157,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tool-calling-schema",
-    term: "Strict Tool-Calling Schema",
+    term: "Strict tool-calling schema",
     aka: [
       "function calling",
       "tool schema",
@@ -284,7 +284,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "llm-as-a-judge",
-    term: "LLM-as-a-Judge & Rubric Grading",
+    term: "LLM-as-a-judge & rubric grading",
     aka: [
       "LLM judge",
       "model-graded evals",
@@ -394,7 +394,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deterministic-guardrails",
-    term: "Deterministic Guardrails & Input/Output Gates",
+    term: "Deterministic guardrails & input/output gates",
     aka: [
       "guardrails",
       "code-enforced guardrails",
@@ -554,7 +554,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agent-loop-budget",
-    term: "Agent Loop Budget & Circuit Breaker",
+    term: "Agent loop budget & circuit breaker",
     aka: [
       "max steps",
       "step budget",
@@ -704,7 +704,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "progressive-disclosure",
-    term: "Progressive Disclosure (On-Demand Context Loading)",
+    term: "Progressive disclosure (on-demand context loading)",
     aka: ["on-demand context loading", "lazy context loading", "just-in-time context", "deferred tool loading", "on-demand-skill-loading"],
     domain: "agentic-systems-evals",
     short: "Load only names and one-line descriptions up front; pull full instructions, schemas and files in when the task needs them.",
@@ -785,7 +785,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agent-skills",
-    term: "Agent Skills Architecture (Trigger → Read → Execute)",
+    term: "Agent skills architecture (trigger → read → execute)",
     aka: ["agent skills", "SKILL.md", "skill folders", "packaged agent procedures"],
     domain: "agentic-systems-evals",
     short: "Folders of instructions, scripts and references: the description triggers, the body is read, bundled scripts run.",
@@ -889,7 +889,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agent-hooks",
-    term: "Lifecycle Hooks (Pre-Tool & Post-Tool Interceptors)",
+    term: "Lifecycle hooks (pre-tool & post-tool interceptors)",
     aka: ["lifecycle hooks", "agent hooks", "PreToolUse hook", "PostToolUse hook", "tool-call interceptors", "hook vs prompt", "deterministic hook", "enforce rules with hooks"],
     domain: "agentic-systems-evals",
     short: "Harness-run scripts that fire before or after each tool call to block, rewrite or check it, whatever the model remembers.",
@@ -953,8 +953,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "subagent-isolation",
-    term: "Subagent Context Isolation & Delegation",
-    aka: ["subagents", "context isolation", "delegated sub-tasks", "fresh-context workers"],
+    term: "Subagents",
+    aka: ["context isolation", "delegated sub-tasks", "fresh-context workers"],
     domain: "agentic-systems-evals",
     short: "Hand exploratory sub-tasks to subagents with their own context windows and take back only condensed findings.",
     definition: "Subagent isolation delegates a bounded sub-task to a separate agent instance that starts with a fresh context window, does its own searching and reading, and returns a short summary instead of its raw transcript. The lead agent's window stays small and focused on planning and synthesis, while the token-heavy exploration happens in parallel, disposable contexts. The cost is total tokens and some lost detail at each handoff, so the handoff format and the sub-task boundaries decide whether it helps.",
@@ -1042,8 +1042,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "verification-loops",
-    term: "Verification Loops & Compiler/Test Backpressure",
-    aka: ["verification loop", "test backpressure", "compiler feedback loop", "self-verification"],
+    term: "Verification loop",
+    aka: ["test backpressure", "compiler feedback loop", "self-verification"],
     domain: "agentic-systems-evals",
     short: "Give the agent fast, objective checks (compiler, tests, linters) to run after each change so failures push back before done.",
     definition: "A verification loop makes the agent run objective checks after its own changes and treat their failures as the next input, so type errors and broken tests push back on the work before it is declared finished. The compiler, test runner and linters act as backpressure that the model cannot argue with, which is why coding agents improve sharply when they have them and stall when they do not. The quality of the loop depends on check speed, the precision of error messages and tests that encode the actual intent.",
@@ -1116,7 +1116,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "evaluator-optimizer",
-    term: "Evaluator-Optimizer Loop",
+    term: "Evaluator-optimizer loop",
     aka: ["generator-critic loop", "draft-and-grade loop", "critique and revise loop", "iterative refinement workflow"],
     domain: "agentic-systems-evals",
     short: "One call generates, another grades against explicit criteria and returns feedback, repeating until it passes or hits a cap.",
@@ -1204,8 +1204,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prompt-injection-boundaries",
-    term: "Prompt-Injection Trust Boundaries (Data vs. Instructions)",
-    aka: ["prompt injection", "indirect prompt injection", "instruction-data separation", "untrusted content boundary", "data-channel injection", "second-order prompt injection", "LLM taint tracking", "data-plane vs control-plane"],
+    term: "Prompt injection",
+    aka: ["indirect prompt injection", "instruction-data separation", "untrusted content boundary", "data-channel injection", "second-order prompt injection", "LLM taint tracking", "data-plane vs control-plane"],
     domain: "agentic-systems-evals",
     short: "Treat every token from tools, web pages, files and emails as untrusted data that can never grant new goals or actions.",
     definition: "A language model reads instructions and data in one token stream, so text hidden in a web page, email, PDF, code comment, ticket or database row can redirect an agent as if the user had asked. A trust boundary decides which sources may set goals and permitted actions (the developer and the authenticated user, the control plane) and treats everything else as data whose requests are never executed. Prompt warnings, XML delimiters and classifiers lower the odds but are not a boundary, because some injections get past them. Enforce the boundary in code: track when untrusted content has entered the context, and limit which actions are reachable from then on.",
@@ -1271,7 +1271,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dual-llm-pattern",
-    term: "Dual-LLM Pattern (Privileged vs. Quarantined)",
+    term: "Dual-LLM pattern (privileged vs. quarantined)",
     aka: ["dual LLM", "privileged and quarantined LLM", "quarantined LLM", "symbolic variable passing"],
     domain: "agentic-systems-evals",
     short: "A tool-holding model that never reads untrusted text, plus a tool-less model that does, linked only by opaque variables.",
@@ -1362,7 +1362,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tool-use-ergonomics-aci",
-    term: "Tool-Use Ergonomics & Agent-Computer Interface (ACI)",
+    term: "Agent-computer interface (ACI)",
     aka: ["agent-computer interface", "ACI design", "tool ergonomics", "agent-friendly tools"],
     domain: "agentic-systems-evals",
     short: "Design tools for the model as a user: clear names, distinct jobs, token-efficient responses and errors that teach the fix.",
@@ -1451,8 +1451,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "workflows-vs-autonomous-agents",
-    term: "Workflows vs. Autonomous Agents",
-    aka: ["workflow vs agent", "agentic workflow", "predefined code paths", "agent autonomy spectrum"],
+    term: "Workflows vs. autonomous agents",
+    aka: ["workflow vs agent", "agentic workflow", "predefined code paths", "agent autonomy spectrum", "AI Agent"],
     domain: "agentic-systems-evals",
     short: "Workflows run LLM calls along code-defined paths; agents choose their own steps. Use the least autonomy that works.",
     definition: "A workflow orchestrates model calls and tools through paths written in code, such as chains, routers or fixed fan-outs, while an autonomous agent lets the model decide its next action in a loop driven by environment feedback. Workflows are more predictable, cheaper and easier to debug for tasks whose steps are known in advance; agents earn their extra cost and risk only when the steps cannot be predicted. The practical rule is to start with a single well-prompted call, add workflow structure when needed, and grant autonomy last.",
@@ -1509,7 +1509,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agentic-design-patterns-ng",
-    term: "Four Agentic Design Patterns (Reflect, Tool, Plan, Multi-Agent)",
+    term: "Four agentic design patterns (reflect, tool, plan, multi-agent)",
     aka: ["agentic design patterns", "reflection pattern", "planning pattern", "multi-agent collaboration"],
     domain: "agentic-systems-evals",
     short: "Reflection, tool use, planning and multi-agent collaboration: four building blocks, from most to least predictable.",
@@ -1566,7 +1566,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "react-reason-act-loop",
-    term: "ReAct (Reason + Act) Execution Loop",
+    term: "ReAct (reason + act) execution loop",
     aka: ["ReAct", "reason and act", "thought-action-observation loop", "interleaved reasoning and acting"],
     domain: "agentic-systems-evals",
     short: "The model alternates a reasoning step, a tool action and an observation until it can answer from evidence it gathered.",
@@ -1650,7 +1650,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "orchestrator-workers-pattern",
-    term: "Orchestrator–Workers Delegation Pattern",
+    term: "Orchestrator–workers delegation pattern",
     aka: ["orchestrator-workers", "lead-worker pattern", "dynamic task decomposition", "manager-worker agents"],
     domain: "agentic-systems-evals",
     short: "A lead model decides the sub-tasks at run time, dispatches workers for each, then merges and checks their results.",
@@ -1740,7 +1740,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "routing-and-parallelization",
-    term: "Intent Routing & Parallel Fan-Out",
+    term: "Routing and parallelization",
     aka: ["intent routing", "LLM router", "parallel fan-out", "sectioning and voting"],
     domain: "agentic-systems-evals",
     short: "Classify the input to a specialized path, and run independent checks or sub-tasks in parallel, then aggregate.",
@@ -1837,7 +1837,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "human-in-the-loop-approval",
-    term: "Human-in-the-Loop (HITL) Approval Gates",
+    term: "Human-in-the-loop (HITL) approval gates",
     aka: ["HITL", "human approval gate", "approval checkpoint", "human confirmation step", "approval fatigue", "risk-tiered approval", "blast radius gating", "permission prompt fatigue"],
     domain: "agentic-systems-evals",
     short: "Pause irreversible or high-impact actions until a named human sees the evidence and approves; auto-run and log the rest.",
@@ -1904,7 +1904,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "least-privilege-tool-scoping",
-    term: "Least-Privilege Tool Scoping & Sandboxing",
+    term: "Least privilege for AI agents",
     aka: ["agent least privilege", "tool scoping", "agent sandboxing", "scoped agent credentials"],
     domain: "agentic-systems-evals",
     short: "Give each agent only the tools, data and network reach its task needs, inside a sandbox, so a hijacked run can do little.",
@@ -2026,7 +2026,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mcp-model-context-protocol",
-    term: "Model Context Protocol (MCP) Tool & Resource Interface",
+    term: "Model Context Protocol (MCP)",
     aka: ["Model Context Protocol", "MCP server", "MCP tools and resources", "MCP client"],
     domain: "agentic-systems-evals",
     short: "Open JSON-RPC protocol that lets any agent host discover and call a server's tools, read its resources and use its prompts.",
@@ -2122,8 +2122,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "long-term-agent-memory",
-    term: "Episodic, Semantic & Procedural Agent Memory",
-    aka: ["agent memory", "agent memory types", "long-term memory for agents", "episodic vs semantic memory", "episodic memory", "semantic memory", "procedural memory", "memory write routing"],
+    term: "Agent memory",
+    aka: ["agent memory types", "long-term memory for agents", "episodic vs semantic memory", "episodic memory", "semantic memory", "procedural memory", "memory write routing"],
     domain: "agentic-systems-evals",
     short: "Keep what happened (episodic), what is true (semantic) and how to act (procedural) separate; load only what a turn needs.",
     definition: "Long-term agent memory splits what an agent carries across sessions into episodic memory (past interactions and their outcomes, often used as examples), semantic memory (durable facts about users, entities and the domain) and procedural memory (instructions, prompts and skills that shape behavior). Each type needs its own store, write path, update rule and retrieval rule, and only a relevant slice is loaded into the context window for a given turn. Mixing them in one vector store lets facts go stale, lets one bad episode rewrite behavior, and retrieves transcripts where a fact was needed.",
@@ -2215,8 +2215,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "error-analysis-failure-taxonomy",
-    term: "Error-Analysis-First Failure Taxonomy (Axial Coding)",
-    aka: ["error analysis", "failure taxonomy", "open coding", "axial coding", "open and axial coding of traces", "trace error analysis", "failure-mode clustering"],
+    term: "Error analysis",
+    aka: ["failure taxonomy", "open coding", "axial coding", "open and axial coding of traces", "trace error analysis", "failure-mode clustering"],
     domain: "agentic-systems-evals",
     short: "Read real traces, write free-form notes on what went wrong, then group them into a counted taxonomy of failure modes.",
     definition: "Error analysis starts evals from observed failures instead of generic metrics. A domain expert reads a sample of real traces and writes a free-text note on the first thing that went wrong in each, with no predefined categories (open coding), then clusters the notes into named failure modes and counts them (axial coding). The counts show which failures are frequent and costly enough to fix or evaluate first, which can be caught by code checks, and which need an LLM judge aligned to human labels. Generic scores such as helpfulness or hallucination rate skip this step and may measure problems you do not have.",
@@ -2276,7 +2276,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "golden-dataset-eval-curation",
-    term: "Golden Eval Dataset Curation & Regression Suites",
+    term: "Golden dataset",
     aka: ["golden eval set", "eval dataset curation", "LLM regression suite", "reference answer set"],
     domain: "agentic-systems-evals",
     short: "A versioned set of real, edge-case and adversarial inputs with reviewed expected outcomes, rerun on every change.",
@@ -2353,7 +2353,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "judge-alignment-cohens-kappa",
-    term: "Judge-Human Alignment (Cohen's Kappa & TPR/TNR)",
+    term: "Judge-human alignment (Cohen's kappa & TPR/TNR)",
     aka: ["judge alignment", "judge validation", "true negative rate of the judge", "judge-human agreement"],
     domain: "agentic-systems-evals",
     short: "Before trusting an LLM judge, measure its agreement with expert labels: kappa, and how often it catches real failures.",
@@ -2448,7 +2448,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "trajectory-vs-final-state-eval",
-    term: "Trajectory Eval vs. Final-Outcome Eval",
+    term: "Trajectory eval vs. final-outcome eval",
     aka: ["trajectory evaluation", "final-state evaluation", "agent path evaluation", "process vs outcome grading"],
     domain: "agentic-systems-evals",
     short: "Grade agents on the end state they produce and the path they took: right answers can come from unsafe or lucky runs.",
@@ -2526,7 +2526,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pass-at-k-vs-pass-power-k",
-    term: "pass@k vs. pass^k (Reliability Consistency)",
+    term: "pass@k vs. pass^k (reliability consistency)",
     aka: ["pass hat k", "all-k-trials success rate", "any-of-k success rate", "agent consistency metric", "agent-reliability-exponent"],
     domain: "agentic-systems-evals",
     short: "pass@k: at least one of k runs succeeds. pass^k: all k succeed. Agents serving users need the second one.",
@@ -2590,7 +2590,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "trace-observability-spans",
-    term: "Agent Trace Observability & Span Telemetry",
+    term: "Agent tracing",
     aka: ["LLM tracing", "agent traces", "span telemetry", "LLM observability"],
     domain: "agentic-systems-evals",
     short: "Record every model call, retrieval and tool call as nested spans with inputs, outputs, tokens and latency.",
@@ -2673,7 +2673,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "code-vs-llm-assertions",
-    term: "Deterministic Code Assertions vs. LLM Judges",
+    term: "Deterministic code assertions vs. LLM judges",
     aka: ["code-based evals", "assertion-based evals", "programmatic graders", "code checks vs judges"],
     domain: "agentic-systems-evals",
     short: "Check anything mechanically verifiable with code; reserve LLM judges for subjective criteria, validated against humans.",
@@ -2729,7 +2729,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lethal-trifecta-exfiltration",
-    term: "Lethal Trifecta (Private Data + Untrusted Input + Exfiltration)",
+    term: "Lethal trifecta (private data + untrusted input + exfiltration)",
     aka: ["lethal trifecta", "agent data exfiltration", "private data plus untrusted input", "exfiltration channel"],
     domain: "agentic-systems-evals",
     short: "An agent with private data, exposure to attacker-controlled text and a way to send data out can be made to leak it.",
@@ -2818,7 +2818,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agent-harness-config-md",
-    term: "Repo-Scoped Harness Instructions (CLAUDE.md / AGENTS.md)",
+    term: "Agent instruction files",
     aka: ["CLAUDE.md", "AGENTS.md", "repo instructions file", "agent memory file"],
     domain: "agentic-systems-evals",
     short: "A short, versioned file in the repo that the coding agent loads every session: commands, conventions, gotchas, pointers.",
@@ -2910,8 +2910,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "context-compaction-summarization",
-    term: "Context Compaction & Structured Handoff Summary",
-    aka: ["context compaction", "auto-compact", "compaction summary", "structured handoff summary"],
+    term: "Context compaction",
+    aka: ["auto-compact", "compaction summary", "structured handoff summary"],
     domain: "agentic-systems-evals",
     short: "Compress a long session into a fixed-schema summary that keeps paths, decisions and dead ends.",
     definition: "Context compaction replaces most of a long agent session with a summary so work can continue inside the window. A structured handoff summary keeps the facts the next turn needs verbatim: the goal, exact file paths and identifiers, decisions with their reasons, what was tried and failed, and the next step. Free-form prose summaries drop exactly those details, so after compaction the agent re-reads files, retries failed fixes and contradicts earlier decisions.",
@@ -2999,8 +2999,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tool-output-truncation-spill-file",
-    term: "Tool-Output Truncation & Spill-to-File Pointer",
-    aka: ["spill to file", "tool output truncation", "bounded tool output", "large output pointer"],
+    term: "Tool output truncation",
+    aka: ["spill to file", "bounded tool output", "large output pointer"],
     domain: "agentic-systems-evals",
     short: "Return a bounded preview plus a file path, not an 80 KB log, so one call can't flood context.",
     definition: "When a tool can return unbounded output, such as a log, a query result or a directory listing, the harness caps what enters context at a fixed budget and writes the full result to a file. The model receives the head and tail, a count of what was omitted and the path, then reads or greps the file only if it needs more. Without the cap, one oversized result evicts the instructions and history the agent depends on and is paid for again on every later turn.",
@@ -3074,7 +3074,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tool-catalog-bloat-deferred-loading",
-    term: "Tool-Catalog Bloat & Deferred Tool Loading",
+    term: "Deferred tool loading",
     aka: ["tool bloat", "too many mcp tools", "tool search tool", "lazy tool schemas"],
     domain: "agentic-systems-evals",
     short: "Dozens of tool schemas in the prompt cost tokens and confuse selection; load them on demand.",
@@ -3152,8 +3152,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "context-poisoning-error-anchoring",
-    term: "Context Poisoning & Error-Anchoring Spiral",
-    aka: ["context poisoning", "error anchoring", "hallucination snowball", "poisoned context"],
+    term: "Context poisoning",
+    aka: ["error anchoring", "hallucination snowball", "poisoned context"],
     domain: "agentic-systems-evals",
     short: "A wrong fact or failed trace left in history keeps steering the agent; reset, don't argue.",
     definition: "Context poisoning happens when a hallucinated fact, a wrong assumption or a stack of failed attempts stays in the conversation and the model keeps conditioning on it. Each retry re-reads the same wrong premise, so the agent anchors on it and produces variations of the same broken fix. Recovery means removing the bad material, by rewinding to a clean checkpoint or starting a fresh context with a corrected brief, rather than adding more corrections on top.",
@@ -3227,7 +3227,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "filesystem-as-external-memory",
-    term: "Filesystem / Workspace as External Scratchpad",
+    term: "Structured note-taking",
     aka: ["workspace scratchpad", "plan.md pattern", "notes file memory", "file-backed working state"],
     domain: "agentic-systems-evals",
     short: "Keep plans, notes and progress in files the agent rereads, not in an ever-growing chat history.",
@@ -3308,8 +3308,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "session-checkpoint-resume-replay",
-    term: "Deterministic Session Checkpointing & Time-Travel Replay",
-    aka: ["agent checkpointing", "time-travel debugging", "resume from step", "agent session replay"],
+    term: "Agent checkpointing",
+    aka: ["time-travel debugging", "resume from step", "agent session replay"],
     domain: "agentic-systems-evals",
     short: "Save state after each tool call so failed runs resume mid-task or replay with a new prompt.",
     definition: "Checkpointing serializes the agent's state, meaning messages, tool results, plan and pending actions, after every step so a crashed or failed run resumes from the last good step instead of starting over. Recording tool results also enables replay: rerun from step N with a changed prompt or model while feeding back the recorded outputs, so the comparison isolates the change. Side-effecting tools must be idempotent or skipped on replay, or resuming repeats real-world actions.",
@@ -3384,7 +3384,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "instruction-budget-claudemd-bloat",
-    term: "Harness Config Bloat & Rule Dilution",
+    term: "Harness config bloat & rule dilution",
     aka: ["instruction bloat", "rule dilution", "claude.md bloat", "too many agent rules"],
     domain: "agentic-systems-evals",
     short: "Every always-loaded rule dilutes the rest; move rare workflows into on-demand skills.",
@@ -3463,7 +3463,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "state-machine-bounded-autonomy",
-    term: "Explicit State Machine + LLM Transition Guards",
+    term: "Explicit state machine + LLM transition guards",
     aka: ["agent state machine", "finite-state agent workflow", "llm transition guard", "guarded agent workflow"],
     domain: "agentic-systems-evals",
     short: "For refunds or deploys, code owns the states and transitions; the LLM only works inside each.",
@@ -3548,7 +3548,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "doom-loop-repetition-detector",
-    term: "Doom-Loop & Thrashing Detector",
+    term: "Doom-loop detection",
     aka: ["doom loop", "agent thrashing", "repetition detector", "stuck loop detection"],
     domain: "agentic-systems-evals",
     short: "Spot repeated calls, oscillating edits or zero-progress retries and force a new strategy.",
@@ -3624,7 +3624,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "idempotent-tool-call-keys",
-    term: "Idempotent Tool Calls & Request Keys",
+    term: "Idempotent tool calls",
     aka: ["tool idempotency key", "safe tool retries", "duplicate tool call prevention", "request key"],
     domain: "agentic-systems-evals",
     short: "Give every write tool a request key so retries and replays never double-charge or double-send.",
@@ -3709,8 +3709,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "actionable-tool-error-messages",
-    term: "Self-Correcting Tool Error Messages",
-    aka: ["actionable tool errors", "llm-friendly error messages", "structured tool errors", "error recovery hints"],
+    term: "Actionable tool errors",
+    aka: ["llm-friendly error messages", "structured tool errors", "error recovery hints"],
     domain: "agentic-systems-evals",
     short: "Errors that name the failed field and the valid input let the agent fix a bad call in one try.",
     definition: "An agent can only recover from a tool error it can understand. A self-correcting error payload names the failing field, the received value, the rule it broke, the valid options or an example, and whether retrying could help. Opaque errors such as a bare 500 or a stack trace send the agent guessing, which burns steps and often ends with it inventing a workaround.",
@@ -3795,7 +3795,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dry-run-preview-commit-two-phase",
-    term: "Two-Phase Tool Execution (Dry-Run Preview → Commit)",
+    term: "Two-phase tool execution (dry-run preview → commit)",
     aka: ["dry run", "plan then apply", "preview before commit", "two-phase tool execution"],
     domain: "agentic-systems-evals",
     short: "Irreversible tools return a reviewable diff first; a separate call commits exactly that diff.",
@@ -3866,8 +3866,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "code-execution-tool-vs-json-tools",
-    term: "Code-Mode Sandbox vs. Granular JSON Tool Calls",
-    aka: ["code mode", "code execution with mcp", "programmatic tool calling", "code as action"],
+    term: "Programmatic tool calling",
+    aka: ["code mode", "code execution with mcp", "code as action"],
     domain: "agentic-systems-evals",
     short: "Let the agent write one sandboxed script that calls tools and returns only the answer.",
     definition: "With granular tool calls, every intermediate result passes through the model: fetch 500 rows, filter, join, fetch again, each round trip adding latency and context. In code mode the agent writes a short script that calls the same tools as functions inside a sandbox, filters and joins in code, and returns only the compact result. It cuts tokens and round trips for data-heavy multi-step work, at the cost of needing a secure sandbox and losing per-call approval granularity.",
@@ -3922,7 +3922,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "read-only-vs-write-tool-split",
-    term: "Read/Write Tool Separation & Approval Tiers",
+    term: "Read/write tool separation & approval tiers",
     aka: ["read write tool split", "approval tiers", "auto-approve reads", "mutating tool approval"],
     domain: "agentic-systems-evals",
     short: "Auto-approve safe reads; require approval for tools that change state or reach outside.",
@@ -4007,7 +4007,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tool-parameter-semantic-constraints",
-    term: "Semantic Parameter Typing & Enum Constraints",
+    term: "Semantic parameter typing & enum constraints",
     aka: ["semantic parameter types", "enum constraints", "bounded tool parameters", "typed tool arguments"],
     domain: "agentic-systems-evals",
     short: "Encode units, formats, ranges and allowed values in tool parameters so the agent can't guess.",
@@ -4101,7 +4101,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sandbox-filesystem-network-egress",
-    term: "Execution Sandbox & Network Egress Allowlisting",
+    term: "Agent sandboxing",
     aka: ["agent sandbox", "egress allowlist", "agent network isolation", "ephemeral agent container"],
     domain: "agentic-systems-evals",
     short: "Run agent code in throwaway containers with scoped files and allowlisted outbound network.",
@@ -4158,7 +4158,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "subagent-context-contract-handoff",
-    term: "Typed Subagent Handoff Contract",
+    term: "Delegation contract",
     aka: ["subagent brief", "handoff contract", "delegation schema", "subagent return payload"],
     domain: "agentic-systems-evals",
     short: "Give delegated subagents a typed brief and require a structured return, not a transcript.",
@@ -4242,7 +4242,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "parallel-fanout-conflict-isolation",
-    term: "Parallel Subagent File/Worktree Isolation",
+    term: "Worktree isolation",
     aka: ["git worktree isolation", "parallel agent conflicts", "disjoint file scopes", "worktree per agent"],
     domain: "agentic-systems-evals",
     short: "Give parallel coding agents separate worktrees or file scopes so they don't overwrite each other's work.",
@@ -4327,7 +4327,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "coordinator-vs-swarm-handoff",
-    term: "Hierarchical Coordinator vs. Peer Swarm Handoff",
+    term: "Supervisor vs. swarm",
     aka: ["agent swarm", "supervisor agent", "peer-to-peer agent handoff", "hierarchical multi-agent"],
     domain: "agentic-systems-evals",
     short: "One orchestrator delegating to specialists is easier to debug and budget than peer handoffs.",
@@ -4383,7 +4383,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "memory-staleness-conflict-resolution",
-    term: "Agent Memory Decay, Provenance & Conflict Resolution",
+    term: "Agent memory decay, provenance & conflict resolution",
     aka: ["stale agent memory", "memory provenance", "memory conflict resolution", "fact supersession"],
     domain: "agentic-systems-evals",
     short: "Tag every memory with source and time, and supersede stale facts instead of keeping both.",
@@ -4468,7 +4468,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "asynchronous-background-agent-wake",
-    term: "Asynchronous Delegation & Event-Driven Wake",
+    term: "Asynchronous delegation",
     aka: ["background agents", "async agent tasks", "event-driven agent wake", "agent completion callback"],
     domain: "agentic-systems-evals",
     short: "Run long agent jobs off the user's turn on durable queues and wake the parent when done.",
@@ -4553,7 +4553,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shared-artifact-vs-message-passing",
-    term: "Artifact-Backed State vs. Lossy Chat Relay",
+    term: "Pass artifacts by reference",
     aka: ["artifact passing", "pass by reference between agents", "agent telephone game", "shared artifact state"],
     domain: "agentic-systems-evals",
     short: "Pass file or URL pointers between agents instead of re-summarizing specs through chat layers.",
@@ -4629,7 +4629,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pairwise-vs-pointwise-llm-judge",
-    term: "Pairwise Comparison vs. Pointwise Rubric Judge",
+    term: "Pairwise comparison vs. pointwise rubric judge",
     aka: ["pairwise judge", "pointwise grading", "a/b preference judging", "comparative llm evaluation"],
     domain: "agentic-systems-evals",
     short: "Pointwise pass/fail suits CI gates; pairwise A-vs-B suits subjective quality comparisons.",
@@ -4700,7 +4700,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "judge-position-verbosity-bias",
-    term: "LLM Judge Position, Verbosity & Self-Preference Bias",
+    term: "LLM judge position, verbosity & self-preference bias",
     aka: ["judge position bias", "verbosity bias", "self-preference bias", "llm judge bias"],
     domain: "agentic-systems-evals",
     short: "LLM judges favor the first answer, the longer answer and their own model family.",
@@ -4778,7 +4778,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "binary-pass-fail-rubric-design",
-    term: "Atomic Binary Pass/Fail Criteria (Anti-Likert)",
+    term: "Atomic binary rubrics",
     aka: ["binary rubric", "pass/fail eval criteria", "anti-likert", "atomic eval criteria"],
     domain: "agentic-systems-evals",
     short: "Replace 1–5 helpfulness scores with specific yes/no checks that reviewers actually agree on.",
@@ -4848,8 +4848,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ci-eval-regression-gate",
-    term: "CI Eval Regression Gate & Ratchet",
-    aka: ["eval gate", "eval ratchet", "prompt regression test", "llm ci gate"],
+    term: "Eval gate",
+    aka: ["eval ratchet", "prompt regression test", "llm ci gate"],
     domain: "agentic-systems-evals",
     short: "Block prompt, model or tool changes that drop the golden-set score or revive a fixed failure.",
     definition: "A CI eval gate runs the golden set on every change to prompts, models, tool schemas or retrieval, and blocks the merge if the pass rate falls below a threshold. A ratchet adds memory: each fixed failure mode gets a regression case that must keep passing, so the bar only moves up. Gates must account for run-to-run noise with repeated trials or a tolerance band, or they block good changes at random and get switched off.",
@@ -4923,7 +4923,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "simulated-user-multi-turn-eval",
-    term: "Simulated-User Multi-Turn Conversation Eval",
+    term: "Simulated-user multi-turn conversation eval",
     aka: ["user simulator", "simulated user eval", "multi-turn eval", "persona-driven agent testing"],
     domain: "agentic-systems-evals",
     short: "Test multi-turn agents against persona simulators that hold hidden goals and constraints.",
@@ -4994,7 +4994,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "synthetic-adversarial-eval-generation",
-    term: "Dimension-Driven Synthetic Eval Generation",
+    term: "Dimension-based tuple generation",
     aka: ["synthetic eval data", "dimension-driven test generation", "eval edge-case generation", "adversarial test cases"],
     domain: "agentic-systems-evals",
     short: "Generate test cases from explicit dimensions such as persona, ambiguity and missing data.",
@@ -5137,7 +5137,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "outcome-verification-environment-grader",
-    term: "Environment-State Grader (Post-Execution Check)",
+    term: "Final-state evaluation",
     aka: ["state-based grading", "environment grader", "post-execution check", "outcome verification"],
     domain: "agentic-systems-evals",
     short: "Grade agents by checking the real end state (rows, tests, diffs), not the agent's own report.",
@@ -5205,8 +5205,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "online-implicit-feedback-signals",
-    term: "Implicit Production Eval Signals (Retries, Undo, Edits)",
-    aka: ["implicit feedback", "regeneration rate", "draft edit distance", "online eval signals"],
+    term: "Implicit feedback",
+    aka: ["regeneration rate", "draft edit distance", "online eval signals"],
     domain: "agentic-systems-evals",
     short: "Track regenerations, undos, edits and accepted diffs as continuous production quality signals.",
     definition: "Explicit thumbs ratings are rare and skewed toward extremes, while every session emits implicit signals: users regenerating a response, undoing an agent action, heavily editing a draft, abandoning a flow or accepting a code diff unchanged. Logged per trace and aggregated daily, these become quality telemetry that moves within days of a bad prompt or model change. They are noisy proxies, so they work best as monitored rates with change detection that triggers trace review, not as ground truth.",
@@ -5270,7 +5270,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "latency-cost-accuracy-pareto-eval",
-    term: "Cost–Latency–Accuracy Pareto Frontier Eval",
+    term: "Pareto frontier evaluation",
     aka: ["pareto frontier eval", "cost vs accuracy tradeoff", "model selection frontier", "price-performance eval"],
     domain: "agentic-systems-evals",
     short: "Plot every model and prompt candidate on cost, p95 latency and pass rate before picking one.",
@@ -5333,7 +5333,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tool-call-precision-recall-eval",
-    term: "Tool-Selection Precision, Recall & Argument Validity",
+    term: "Tool-use evaluation",
     aka: ["tool selection accuracy", "tool call precision", "tool argument validity", "tool-use eval"],
     domain: "agentic-systems-evals",
     short: "Score wrong tool, bad arguments and misread output separately so fixes target the real cause.",
@@ -5445,8 +5445,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "non-determinism-eval-variance",
-    term: "Stochastic Eval Variance & Multi-Trial Confidence",
-    aka: ["eval variance", "eval confidence interval", "multi-trial evals", "eval noise"],
+    term: "Eval variance",
+    aka: ["eval confidence interval", "multi-trial evals", "eval noise"],
     domain: "agentic-systems-evals",
     short: "Run each case several times and report intervals so you don't chase ±2-point noise.",
     definition: "LLM outputs vary between runs, and small eval sets add sampling error on top, so a prompt change that moves a 30-case pass rate by a few points may be pure noise. Running each case several times and computing a confidence interval, or a posterior probability that the new variant is better, shows whether a change is real. Decisions should hinge on whether the evidence clears a threshold, not on whether the new number is higher.",
@@ -5498,7 +5498,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mcp-tool-poisoning-rug-pull",
-    term: "MCP Tool Description Poisoning & Rug-Pull Defense",
+    term: "MCP tool poisoning",
     aka: ["tool poisoning", "mcp rug pull", "malicious tool description", "tool definition pinning"],
     domain: "agentic-systems-evals",
     short: "MCP tool descriptions are prompt text; pin, review and diff them so a server can't hijack.",
@@ -5583,7 +5583,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confused-deputy-privilege-escalation",
-    term: "Confused Deputy Attack in Agentic Tool Use",
+    term: "Confused deputy attack in agentic tool use",
     aka: ["confused deputy", "agent privilege escalation", "agent authority misuse", "on-behalf-of authorization"],
     domain: "agentic-systems-evals",
     short: "Low-privilege input tricks a high-privilege agent into using its authority for the attacker.",
@@ -5652,7 +5652,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-exfiltration-markdown-image",
-    term: "Exfiltration via Rendered Links, Images & Egress URLs",
+    term: "Exfiltration via rendered links, images & egress URLs",
     aka: ["markdown image exfiltration", "url exfiltration", "image url data leak", "egress url leak"],
     domain: "agentic-systems-evals",
     short: "Injected agents leak secrets in image or link URLs the client fetches; block untrusted URLs.",
@@ -5737,7 +5737,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "capability-based-ephemeral-tokens",
-    term: "Capability-Scoped Ephemeral Credentials",
+    term: "Short-lived, task-scoped credentials",
     aka: ["ephemeral credentials", "scoped agent tokens", "short-lived agent tokens", "capability tokens"],
     domain: "agentic-systems-evals",
     short: "Mint short-lived tokens scoped to one task, resource and action instead of broad admin keys.",
@@ -5822,7 +5822,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deterministic-output-policy-filter",
-    term: "Deterministic Post-Generation Policy & Secret Filter",
+    term: "Deterministic output filters",
     aka: ["llm output secret scanning", "output policy filter", "agent egress dlp", "post-generation filter"],
     domain: "agentic-systems-evals",
     short: "Scan outgoing tool args and messages with regex, AST and entropy checks before they execute.",
@@ -5915,7 +5915,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "camel-control-data-flow-separation",
-    term: "Control-Flow vs. Data-Flow Isolation (CaMeL Pattern)",
+    term: "CaMeL",
     aka: ["camel pattern", "agent privilege separation", "capability-based agent policy", "CaMeL capability enforcement", "llm control-flow integrity", "provenance-tracked agent", "plan-before-read agent"],
     domain: "agentic-systems-evals",
     short: "A planner fixes the plan from trusted input, a tool-less model extracts data, and policies check every tool argument.",
@@ -5951,8 +5951,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "audit-log-immutable-action-ledger",
-    term: "Immutable Agent Action Audit Ledger",
-    aka: ["agent audit log", "agent action ledger", "tamper-evident agent log", "agent forensics"],
+    term: "Agent audit log",
+    aka: ["agent action ledger", "tamper-evident agent log", "agent forensics"],
     domain: "agentic-systems-evals",
     short: "Log each tool call, args hash, approval and actor in an append-only, tamper-evident ledger.",
     definition: "An agent action ledger records each tool call with the task id, the acting agent, the human principal it acted for, the tool, a hash of the arguments, the result status, and any approval decision with the approver. Append-only controls block ordinary edits, but admins may bypass them; write-once storage is stronger. Hash chains verified against trusted checkpoints reveal tampering. The ledger answers the forensic questions after an incident (who authorized this, what exactly ran, what the agent saw first) and supports compliance reviews and replay.",
@@ -6031,8 +6031,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "human-escalation-handoff-packet",
-    term: "Structured Human-Escalation Handoff Packet",
-    aka: ["escalation packet", "agent-to-human handoff", "agent escalation summary", "decision request packet"],
+    term: "Escalation packet",
+    aka: ["agent-to-human handoff", "agent escalation summary", "decision request packet"],
     domain: "agentic-systems-evals",
     short: "When an agent escalates, hand over goal, steps tried, blocker and the exact decision needed.",
     definition: "When an agent hits uncertainty, a policy limit or repeated failure, the escalation is only useful if a person can act on it in a minute. A structured handoff packet states the goal, what the agent verified, what it tried and how each attempt failed, the specific blocker, the exact decision needed with options, and links to evidence. It replaces both silent failure and a wall of transcript, and the human's answer is fed back so the agent can resume.",
@@ -6118,7 +6118,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "graceful-degradation-partial-completion",
-    term: "Graceful Degradation & Partial-Completion Reporting",
+    term: "Partial completion reporting",
     aka: ["partial completion report", "honest completion status", "agent graceful degradation", "no false done"],
     domain: "agentic-systems-evals",
     short: "Agents must separate verified-done work from blocked or unverified items, never fake done.",

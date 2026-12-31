@@ -184,7 +184,7 @@ describe('HTTP routes', () => {
   it('/terms/:slug renders the full term page with DefinedTerm JSON-LD, live demo and no block after the entry', async () => {
     const html = await (await get('/terms/fanout-join')).text();
     const [term] = jsonLd(html);
-    expect(term).toMatchObject({ '@type': 'DefinedTerm', name: 'Fanout Join', termCode: 'fanout-join', url: `${ORIGIN}/terms/fanout-join` });
+    expect(term).toMatchObject({ '@type': 'DefinedTerm', name: 'Fanout join', termCode: 'fanout-join', url: `${ORIGIN}/terms/fanout-join` });
     expect(term.inDefinedTermSet['@type']).toBe('DefinedTermSet');
     // Link previews need an absolute image URL; crawlers do not resolve relative ones.
     expect(html).toContain(`<meta property="og:image" content="${ORIGIN}/og.png">`);

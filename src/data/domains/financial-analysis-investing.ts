@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   {
     slug: "three-statement-financial-linkage",
-    term: "Three-Statement Financial Model Linkage",
+    term: "3-statement model",
     aka: ["integrated three-statement model", "IS-BS-CFS linkage", "balance sheet balancing", "financial statement integration"],
     domain: "financial-analysis-investing",
     short: "Net income, non-cash charges, and working capital bind the Income Statement, Cash Flow Statement, and Balance Sheet.",
@@ -87,7 +87,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "accrual-vs-cash-accounting",
-    term: "Accrual vs. Cash-Basis Accounting",
+    term: "Accrual vs. cash-basis accounting",
     aka: ["ASC 606 accrual accounting", "revenue recognition timing", "matching principle", "cash vs GAAP earnings"],
     domain: "financial-analysis-investing",
     short: "Accrual records revenue when earned and expenses when incurred. Cash basis generally uses receipts and payments.",
@@ -175,7 +175,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "working-capital-cash-conversion-cycle",
-    term: "Working Capital & Cash Conversion Cycle",
+    term: "Working capital & cash conversion cycle",
     aka: ["net working capital", "NWC", "cash conversion cycle", "CCC", "DSO DIO DPO"],
     domain: "financial-analysis-investing",
     short: "Measures the days between paying suppliers for inventory and collecting cash from customers.",
@@ -270,7 +270,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ebitda-vs-free-cash-flow",
-    term: "EBITDA vs. Free Cash Flow (FCFF & FCFE)",
+    term: "EBITDA vs. free cash flow (FCFF & FCFE)",
     aka: ["unlevered free cash flow", "FCFF vs FCFE", "owner earnings", "EBITDA cash conversion"],
     domain: "financial-analysis-investing",
     short: "EBITDA omits taxes, working capital, and CapEx; Free Cash Flow measures actual distributable cash left over.",
@@ -341,7 +341,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "adjusted-ebitda-addback-scrutiny",
-    term: "Adjusted EBITDA & Add-Back Scrutiny",
+    term: "Adjusted EBITDA",
     aka: ["pro forma EBITDA", "EBITDA add-backs", "community-adjusted EBITDA", "quality of earnings QoE"],
     domain: "financial-analysis-investing",
     short: "Auditing management EBITDA adjustments to separate genuine one-time items from recurring operating costs.",
@@ -412,7 +412,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gross-contribution-operating-margin",
-    term: "Gross, Contribution & Operating Margin Ladder",
+    term: "Gross, contribution & operating margin ladder",
     aka: ["margin waterfall", "operating leverage", "contribution margin vs gross margin", "EBIT margin ladder"],
     domain: "financial-analysis-investing",
     short: "Separates direct COGS, variable fulfillment and acquisition costs, and fixed overhead to measure true operating leverage.",
@@ -483,7 +483,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deferred-revenue-billings-arr",
-    term: "Deferred Revenue, Billings & ARR Reconciliation",
+    term: "Deferred revenue, billings & ARR reconciliation",
     aka: ["calculated billings", "remaining performance obligations RPO", "unearned revenue", "ARR to GAAP bridge"],
     domain: "financial-analysis-investing",
     short: "Reconciles bookings, calculated billings, deferred revenue, and GAAP revenue so subscription demand never double-counts.",
@@ -568,7 +568,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "unit-economics-burn-multiple",
-    term: "Burn Multiple & Capital Efficiency",
+    term: "Burn multiple & capital efficiency",
     aka: ["net burn multiple", "hype ratio", "capital efficiency ratio", "David Sacks burn multiple"],
     domain: "financial-analysis-investing",
     short: "Net Burn divided by Net New ARR measures how many dollars of cash a startup burns to generate one dollar of new ARR.",
@@ -664,7 +664,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rule-of-40-saas-magic-number",
-    term: "Rule of 40 & SaaS Magic Number",
+    term: "Rule of 40 & SaaS magic number",
     aka: ["Rule of X", "SaaS Magic Number", "growth plus FCF margin", "GTM sales efficiency"],
     domain: "financial-analysis-investing",
     short: "Balances revenue growth against Free Cash Flow margin while Magic Number tests sales-and-marketing return on spend.",
@@ -754,7 +754,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "capex-vs-opex-capitalization",
-    term: "CapEx vs. OpEx & Capitalization Distortion",
+    term: "CapEx vs. OpEx",
     aka: ["capitalized software ASC 350-40", "expense capitalization", "maintenance vs growth CapEx", "capitalizing R&D"],
     domain: "financial-analysis-investing",
     short: "Capitalizing costs shifts spend from OpEx to the Balance Sheet, inflating EBITDA today without changing Free Cash Flow.",
@@ -836,7 +836,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dcf-wacc-terminal-value-sensitivity",
-    term: "DCF, WACC & Terminal Value Sensitivity",
+    term: "Discounted cash flow (DCF)",
     aka: ["discounted cash flow model", "weighted average cost of capital", "Gordon growth terminal value", "DCF sensitivity table"],
     domain: "financial-analysis-investing",
     short: "Discounts projected Free Cash Flows and Terminal Value at WACC, exposing how small rate shifts dominate valuation.",
@@ -931,7 +931,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "enterprise-value-vs-equity-value",
-    term: "Enterprise Value vs. Equity Value Bridge",
+    term: "Enterprise value vs. equity value bridge",
     aka: ["EV bridge", "market cap vs enterprise value", "net debt adjustment", "diluted share count TSM"],
     domain: "financial-analysis-investing",
     short: "Enterprise Value prices the core operating business across all capital claims; Equity Value prices only common shareholders.",
@@ -1010,7 +1010,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "trading-comps-precedent-multiples",
-    term: "Trading Comps & Precedent Transaction Multiples",
+    term: "Trading comps & precedent transaction multiples",
     aka: ["comparable company analysis", "relative valuation multiples", "precedent M&A comps", "EV/EBITDA and EV/Revenue comps"],
     domain: "financial-analysis-investing",
     short: "Prices a business relative to public peers or M&A exits, adjusted for growth, margins, calendarization, and control premiums.",
@@ -1080,7 +1080,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "roic-vs-wacc-value-creation",
-    term: "ROIC vs. WACC & Economic Value Creation",
+    term: "ROIC vs. WACC & economic value creation",
     aka: ["return on invested capital", "ROIC spread", "EVA economic value added", "reinvestment moat"],
     domain: "financial-analysis-investing",
     short: "Growth creates intrinsic value only when incremental Return on Invested Capital exceeds the Weighted Average Cost of Capital.",
@@ -1176,7 +1176,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "capital-allocation-buybacks-dividends",
-    term: "Capital Allocation: Reinvestment, Buybacks & Dividends",
+    term: "Capital allocation: reinvestment, buybacks & dividends",
     aka: ["share repurchases vs dividends", "capital deployment hierarchy", "cannibal stocks", "accretive vs value-creating buybacks"],
     domain: "financial-analysis-investing",
     short: "Ranks how CFOs deploy Free Cash Flow across reinvestment, M&A, debt paydown, buybacks, and dividends by after-tax return.",
@@ -1280,7 +1280,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "margin-of-safety-intrinsic-value",
-    term: "Margin of Safety & Intrinsic Value Underwriting",
+    term: "Margin of safety",
     aka: ["Graham margin of safety", "intrinsic value discount", "downside-first underwriting", "asymmetric risk-reward"],
     domain: "financial-analysis-investing",
     short: "Demanding a wide discount between price paid and conservative intrinsic value to absorb forecast error and macro shocks.",
@@ -1366,7 +1366,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cap-table-post-money-safe-dilution",
-    term: "Cap Table & Post-Money SAFE Dilution Stacking",
+    term: "Cap table & post-money SAFE dilution stacking",
     aka: ["post-money SAFE conversion", "SAFE stack dilution", "YC post-money SAFE", "pre-money vs post-money SAFE"],
     domain: "financial-analysis-investing",
     short: "When caps set conversion prices, post-money SAFE stakes add up and dilute founders and other existing holders.",
@@ -1447,7 +1447,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "liquidation-preference-waterfall",
-    term: "Liquidation Preference Waterfall & Participation",
+    term: "Liquidation preference waterfall & participation",
     aka: ["1x non-participating preferred", "participating preferred double dip", "senior vs pari passu stack", "exit proceeds waterfall"],
     domain: "financial-analysis-investing",
     short: "Determines who gets paid first and how much common founders and employees actually take home at every exit price.",
@@ -1517,7 +1517,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pro-rata-rights-option-pool-shuffle",
-    term: "Option Pool Shuffle & Pro-Rata Rights",
+    term: "Option pool shuffle & pro-rata rights",
     aka: ["pre-money option pool top-up", "ESOP pool shuffle", "pro-rata follow-on rights", "super pro-rata"],
     domain: "financial-analysis-investing",
     short: "Sizing an oversized option pool inside the pre-money valuation silently cuts effective valuation and dilutes founders alone.",
@@ -1599,7 +1599,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "four-zero-nine-a-strike-price-qsbs",
-    term: "409A Valuation, Option Strike Price & QSBS (Sec. 1202)",
+    term: "409A valuation, option strike price & QSBS (Sec. 1202)",
     aka: ["IRC 409A fair market value", "83(b) election", "QSBS Section 1202", "ISO vs NSO strike price"],
     domain: "financial-analysis-investing",
     short: "Sets compliant common-stock strike prices via 409A appraisals and preserves tax-free QSBS capital-gains exclusions.",
@@ -1683,7 +1683,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vc-fund-tvpi-dpi-rvpi-moic",
-    term: "VC Fund Performance: TVPI, DPI, RVPI & MOIC",
+    term: "VC fund performance: TVPI, DPI, RVPI & MOIC",
     aka: ["distributions to paid-in DPI", "total value to paid-in TVPI", "residual value RVPI", "gross MOIC vs net TVPI"],
     domain: "financial-analysis-investing",
     short: "Splits fund returns into cash and in-kind distributions (DPI) versus unrealized paper marks (RVPI), net of fees and carry.",
@@ -1761,7 +1761,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "irr-vs-public-market-equivalent",
-    term: "IRR Distortion vs. Public Market Equivalent (PME)",
+    term: "Public market equivalent (PME)",
     aka: ["Kaplan-Schoar PME", "subscription credit line IRR boost", "XIRR reinvestment fallacy", "Direct Alpha PME"],
     domain: "financial-analysis-investing",
     short: "IRR can be gamed by early flips and credit lines; PME benchmarks exact cash flows against a public index.",
@@ -1831,7 +1831,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "venture-j-curve-power-law",
-    term: "Venture J-Curve & Power-Law Portfolio Math",
+    term: "Venture J-curve & power-law portfolio math",
     aka: ["fund J-curve", "Babe Ruth effect VC", "power-law return distribution", "fund returner math"],
     domain: "financial-analysis-investing",
     short: "Early fees and fast write-offs dip returns negative before 1–2 power-law outliers drive almost all venture fund profits.",
@@ -1907,7 +1907,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "carry-waterfall-hurdle-clawback",
-    term: "Carry Waterfall, Preferred Return Hurdle & Clawback",
+    term: "Distribution waterfall",
     aka: ["European vs American waterfall", "8% preferred return hurdle", "GP catch-up", "carry clawback escrow"],
     domain: "financial-analysis-investing",
     short: "Governs when GPs earn 20% carry, whether LPs receive capital plus an 8% hurdle first, and how overpaid carry is clawed back.",
@@ -1982,7 +1982,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "direct-indexing-custom-benchmarks",
-    term: "Direct Indexing & Custom Tax-Aware Benchmarks",
+    term: "Direct indexing & custom tax-aware benchmarks",
     aka: ["personalized indexing", "separately managed index SMA", "custom ESG/sector exclusions", "direct indexing tax alpha"],
     domain: "financial-analysis-investing",
     short: "Owns individual index stocks directly to harvest single-stock losses and customize tilts around concentrated holdings.",
@@ -2073,7 +2073,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tax-loss-harvesting-wash-sale-rule",
-    term: "Tax-Loss Harvesting & Wash-Sale Rule (61-Day Window)",
+    term: "Tax-loss harvesting & wash-sale rule (61-day window)",
     aka: ["TLH", "IRC Section 1091 wash sale", "tax lot SpecID", "substantially identical security"],
     domain: "financial-analysis-investing",
     short: "Realizes capital losses to offset gains while replacing exposure without triggering the 61-day IRS wash-sale disallowance.",
@@ -2157,7 +2157,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "asset-location-tax-drag-optimization",
-    term: "Asset Location & Tax-Drag Optimization",
+    term: "Asset location",
     aka: ["tax-efficient fund placement", "taxable vs Traditional vs Roth placement", "tax-adjusted asset allocation", "after-tax rebalancing"],
     domain: "financial-analysis-investing",
     short: "Places tax-inefficient income assets in tax-deferred shelters and tax-efficient equities in taxable or Roth accounts.",
@@ -2235,7 +2235,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fama-french-factor-investing",
-    term: "Fama-French Factor Investing & Return Attribution",
+    term: "Fama-French factor investing & return attribution",
     aka: ["Fama-French five-factor model", "smart beta factors", "SMB HML RMW CMA momentum", "factor alpha attribution"],
     domain: "financial-analysis-investing",
     short: "Explains equity returns via systematic factors (Market, Size, Value, Profitability, Investment, Momentum) over active hype.",
@@ -2315,7 +2315,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "portfolio-rebalancing-drift-bands",
-    term: "Portfolio Rebalancing & Threshold Drift Bands",
+    term: "Portfolio rebalancing",
     aka: ["tolerance band rebalancing", "5/25 rebalancing rule", "opportunistic rebalancing", "cash-flow rebalancing"],
     domain: "financial-analysis-investing",
     short: "Uses tolerance bands and incoming cash flows to cap equity risk drift without triggering excessive taxes or turnover.",
@@ -2406,7 +2406,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sequence-of-returns-drawdown-risk",
-    term: "Sequence-of-Returns Risk & Withdrawal Guardrails",
+    term: "Sequence-of-returns risk & withdrawal guardrails",
     aka: ["sequence risk", "safe withdrawal rate SWR", "retirement red zone", "Guyton-Klinger guardrails"],
     domain: "financial-analysis-investing",
     short: "Early bear markets during active withdrawals permanently deplete shares even when long-run average returns look healthy.",
@@ -2476,7 +2476,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "net-present-value-vs-irr",
-    term: "Net Present Value (NPV) vs. IRR",
+    term: "Net present value (NPV) vs. IRR",
     aka: [
       "npv vs irr",
       "capital budgeting decision",

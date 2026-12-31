@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "survivorship-bias",
-    term: "Survivorship Bias",
+    term: "Survivorship bias",
     aka: [
       "survivor bias",
       "denominator bias",
@@ -98,7 +98,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "simpsons-paradox",
-    term: "Simpson's Paradox",
+    term: "Simpson's paradox",
     aka: ["Yule-Simpson effect", "mix shift", "aggregation reversal", "composition effect", "rate vs mix effect", "mix-shift decomposition", "stratified confounder check", "segment reversal check"],
     domain: "statistics-experimentation-causal",
     short: "An aggregate trend reverses inside every segment because the segment mix shifted.",
@@ -149,7 +149,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "overall-evaluation-criterion",
-    term: "Overall Evaluation Criterion (OEC)",
+    term: "Overall evaluation criterion (OEC)",
     aka: ["OEC", "primary decision metric", "experiment success metric", "composite OEC"],
     domain: "statistics-experimentation-causal",
     short: "The one pre-agreed metric, or weighted blend, an experiment must move; sensitive now and predictive of long-term value.",
@@ -255,7 +255,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "guardrail-metrics-experiment",
-    term: "Experiment Guardrail Metrics",
+    term: "Experiment guardrail metrics",
     aka: ["guardrail metrics", "do-no-harm metrics", "non-inferiority guardrail", "experiment harm checks"],
     domain: "statistics-experimentation-causal",
     short: "Metrics a test must not harm, such as latency or checkout rate, tested for non-inferiority rather than non-significance.",
@@ -310,7 +310,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sample-ratio-mismatch-srm",
-    term: "Sample Ratio Mismatch (SRM)",
+    term: "Sample ratio mismatch (SRM)",
     aka: ["SRM", "srm-chi-square", "traffic-split-bug", "traffic split mismatch", "unbalanced assignment"],
     domain: "statistics-experimentation-causal",
     short: "Arm sizes differ from the planned split by more than chance allows, a sign the experiment's data are broken.",
@@ -363,7 +363,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cuped-variance-reduction",
-    term: "CUPED Variance Reduction",
+    term: "CUPED variance reduction",
     aka: ["CUPED", "pre-experiment-covariate", "variance-reduction", "pre-period covariate adjustment", "regression adjustment for A/B tests"],
     domain: "statistics-experimentation-causal",
     short: "Subtracts each user's predictable pre-experiment behavior from the metric, cutting variance by ρ² for faster tests.",
@@ -417,7 +417,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "statistical-power-mde",
-    term: "Statistical Power & Minimum Detectable Effect",
+    term: "Statistical power & minimum detectable effect",
     aka: ["MDE", "power analysis", "sample size calculation", "underpowered test"],
     domain: "statistics-experimentation-causal",
     short: "The smallest true effect a test can reliably detect at its sample size; plan it before launch, not after.",
@@ -472,7 +472,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "peeking-problem-p-hacking",
-    term: "Optional Stopping (Peeking) & p-Hacking",
+    term: "Optional stopping (peeking) & p-hacking",
     aka: ["peeking", "optional-stopping", "early-stopping-inflation", "p-hacking", "data dredging"],
     domain: "statistics-experimentation-causal",
     short: "Checking a fixed-horizon test repeatedly and stopping at the first p < 0.05 pushes false positives far above 5%.",
@@ -525,7 +525,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sequential-testing-always-valid",
-    term: "Sequential Testing & Always-Valid p-Values",
+    term: "Sequential testing & always-valid p-values",
     aka: ["mSPRT", "always-valid inference", "anytime-valid p-values", "group sequential testing", "alpha spending"],
     domain: "statistics-experimentation-causal",
     short: "Tests built for continuous monitoring: stop whenever a boundary is crossed while keeping false positives at α.",
@@ -595,7 +595,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multiple-testing-fdr-bonferroni",
-    term: "Multiple Comparisons (Bonferroni & Benjamini-Hochberg)",
+    term: "Multiple comparisons (Bonferroni & Benjamini-Hochberg)",
     aka: ["Bonferroni correction", "Benjamini-Hochberg", "false discovery rate", "family-wise error rate", "look-elsewhere effect"],
     domain: "statistics-experimentation-causal",
     short: "Testing many metrics or segments at α = 0.05 each all but guarantees false winners; correct with Bonferroni or BH.",
@@ -649,7 +649,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "twymans-law",
-    term: "Twyman's Law (Too-Good-to-Be-True Results)",
+    term: "Twyman's law (too-good-to-be-true results)",
     aka: ["Twyman", "too-good-to-be-true lift", "false positive risk", "winner's curse", "surprising result audit"],
     domain: "statistics-experimentation-causal",
     short: "A surprising experiment win is more often a bug or noise than a breakthrough; audit and replicate before trusting it.",
@@ -704,7 +704,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "novelty-primacy-effects",
-    term: "Novelty & Primacy Effects",
+    term: "Novelty & primacy effects",
     aka: ["novelty effect", "primacy effect", "change aversion", "learning effect", "newness bump"],
     domain: "statistics-experimentation-causal",
     short: "Users react to change itself: early lifts fade (novelty) or early dips recover (primacy), so short tests misjudge.",
@@ -774,7 +774,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "network-effects-sutva",
-    term: "SUTVA Violation & Network Interference",
+    term: "SUTVA violation & network interference",
     aka: ["SUTVA", "interference between units", "spillover effects", "marketplace cannibalization", "network interference"],
     domain: "statistics-experimentation-causal",
     short: "When one user's treatment changes another's outcome, user-level A/B estimates are biased; randomize clusters or time.",
@@ -858,7 +858,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "switchback-experiment",
-    term: "Switchback & Geo-Cluster Experiments",
+    term: "Switchback experiment",
     aka: ["switchback test", "time-split experiment", "geo experiment", "cluster-randomized experiment", "region-level randomization"],
     domain: "statistics-experimentation-causal",
     short: "Randomize whole regions or time blocks instead of users, so units that share supply or a network get the same arm.",
@@ -1027,8 +1027,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "aa-test-calibration",
-    term: "A/A Testing & Randomization Audit",
-    aka: ["A/A test", "null experiment", "p-value uniformity check", "randomization audit", "experiment platform calibration"],
+    term: "A/A test",
+    aka: ["null experiment", "p-value uniformity check", "randomization audit", "experiment platform calibration"],
     domain: "statistics-experimentation-causal",
     short: "Test identical arms. Compare each metric's p-values and false positive rate with what its test predicts under the null.",
     definition: "An A/A test splits users into two arms that receive the same experience, so any significant difference is a false positive by construction. Run many of them, or replay random splits of historical data, and compare each metric's p-values with their expected null distribution. Exactly calibrated continuous tests give uniform p-values, while discrete or conservative tests can give fewer small p-values. More small p-values than expected can signal underestimated variance or systematic differences between arms (bad hashing, uneven bot filtering, a unit-of-analysis error), while too many large ones can signal overestimated variance.",
@@ -1084,7 +1084,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ratio-metrics-delta-method",
-    term: "Ratio Metrics & Delta Method Variance",
+    term: "Delta method for ratio metrics",
     aka: ["delta method", "ratio metric variance", "unit-of-analysis mismatch", "clustered standard errors for ratios"],
     domain: "statistics-experimentation-causal",
     short: "Ratio metrics like CTR per page view need delta-method variance when users are randomized, or false positives soar.",
@@ -1137,7 +1137,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bayesian-vs-frequentist-ab",
-    term: "Bayesian vs. Frequentist A/B Testing",
+    term: "Bayesian vs. frequentist A/B testing",
     aka: ["Bayesian A/B test", "probability to beat control", "credible interval", "Beta-Binomial test", "chance to win"],
     domain: "statistics-experimentation-causal",
     short: "Frequentist tests control long-run error rates; Bayesian tests report P(B > A) under a prior. Both can mislead.",
@@ -1191,7 +1191,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-armed-bandit",
-    term: "Multi-Armed Bandit (Exploration vs. Exploitation)",
+    term: "Multi-armed bandit (exploration vs. exploitation)",
     aka: ["MAB", "explore-exploit tradeoff", "Thompson sampling", "epsilon-greedy", "UCB bandit"],
     domain: "statistics-experimentation-causal",
     short: "Adaptive allocation that shifts traffic to the leading arm mid-test, trading clean inference for fewer lost conversions.",
@@ -1259,7 +1259,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "causal-dag-structural",
-    term: "Causal DAG & Structural Causal Model",
+    term: "Causal DAG & structural causal model",
     aka: ["causal graph", "causal diagram", "SCM", "d-separation", "graphical causal model"],
     domain: "statistics-experimentation-causal",
     short: "A graph of assumed cause-and-effect arrows that tells you which variables to adjust for and which to leave alone.",
@@ -1353,7 +1353,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confounding-backdoor-criterion",
-    term: "Confounding & the Backdoor Criterion",
+    term: "Confounding & the backdoor criterion",
     aka: ["confounder", "backdoor adjustment", "omitted variable bias", "common-cause bias", "adjustment set"],
     domain: "statistics-experimentation-causal",
     short: "A common cause of treatment and outcome fakes or hides an effect until every backdoor path into the treatment is blocked.",
@@ -1408,7 +1408,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "collider-bias",
-    term: "Collider Bias (Conditioning on a Collider)",
+    term: "Collider bias (conditioning on a collider)",
     aka: ["Berkson's paradox", "Berkson bias", "conditioning on a common effect", "endogenous selection bias", "selection-induced correlation", "conditioning on success", "admission bias", "M-bias"],
     domain: "statistics-experimentation-causal",
     short: "Filtering on, or controlling for, a common effect of two variables manufactures a correlation between them.",
@@ -1469,7 +1469,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mediator-vs-confounder",
-    term: "Mediator vs. Confounder (Bad Controls & Post-Treatment Bias)",
+    term: "Mediator vs. confounder (bad controls & post-treatment bias)",
     aka: ["bad control", "post-treatment bias", "post-treatment variable", "overcontrol bias", "controlling for a mediator", "included variable bias", "total vs direct effect", "mediation analysis"],
     domain: "statistics-experimentation-causal",
     short: "Adjust for confounders, never for variables the treatment changes: that blocks part of the effect or opens a collider path.",
@@ -1533,7 +1533,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "do-calculus-intervention",
-    term: "Do-Calculus (Observation vs. Intervention)",
+    term: "Do-calculus (observation vs. intervention)",
     aka: ["do-operator", "seeing vs doing", "interventional distribution", "adjustment formula", "P(y | do(x))"],
     domain: "statistics-experimentation-causal",
     short: "P(Y | X) describes who happens to have X; P(Y | do(X)) describes what happens if you set X for everyone.",
@@ -1588,7 +1588,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "counterfactual-potential-outcomes",
-    term: "Counterfactuals & Potential Outcomes (ATE / CATE)",
+    term: "Counterfactuals & potential outcomes (ATE / CATE)",
     aka: ["Rubin causal model", "ATE", "CATE", "heterogeneous treatment effects", "individual treatment effect"],
     domain: "statistics-experimentation-causal",
     short: "Each unit has an outcome with and without treatment but only one is seen, so effects are averages over groups or segments.",
@@ -1643,7 +1643,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "difference-in-differences",
-    term: "Difference-in-Differences (DiD) & Parallel Trends",
+    term: "Difference-in-differences (DiD) & parallel trends",
     aka: ["DiD", "diff-in-diff", "parallel trends assumption", "event study", "two-way fixed effects"],
     domain: "statistics-experimentation-causal",
     short: "Compare the treated group's before-after change with a control group's change; valid only if their trends were parallel.",
@@ -1711,7 +1711,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "propensity-score-matching",
-    term: "Propensity Score Matching & IPW",
+    term: "Propensity score matching & IPW",
     aka: ["PSM", "IPW", "inverse propensity weighting", "common support", "covariate balance"],
     domain: "statistics-experimentation-causal",
     short: "Model each unit's probability of treatment, then match or reweight so treated and control groups look alike.",
@@ -1769,7 +1769,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "instrumental-variables",
-    term: "Instrumental Variables (IV)",
+    term: "Instrumental variables (IV)",
     aka: ["IV", "2SLS", "encouragement design", "local average treatment effect", "Wald estimator"],
     domain: "statistics-experimentation-causal",
     short: "Use something that shifts treatment but reaches the outcome only through it to estimate effects despite hidden confounders.",
@@ -1858,7 +1858,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "regression-discontinuity",
-    term: "Regression Discontinuity Design (RDD)",
+    term: "Regression discontinuity design (RDD)",
     aka: ["RDD", "RD design", "sharp regression discontinuity", "cutoff-based design", "local linear RD"],
     domain: "statistics-experimentation-causal",
     short: "When treatment flips at a score cutoff, units just either side are comparable, so the jump at the cutoff is the effect.",
@@ -1928,7 +1928,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "synthetic-control",
-    term: "Synthetic Control Method",
+    term: "Synthetic control method",
     aka: ["synthetic counterfactual", "donor pool weighting", "geo synthetic control", "placebo-in-space test"],
     domain: "statistics-experimentation-causal",
     short: "Blend untreated units into a twin that tracks the treated unit before launch, then read the post-launch gap as the effect.",
@@ -1995,7 +1995,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "regression-to-the-mean",
-    term: "Regression to the Mean",
+    term: "Regression to the mean",
     aka: ["RTM", "reversion to the mean", "regression fallacy", "worst-performers rebound"],
     domain: "statistics-experimentation-causal",
     short: "Units picked for extreme values drift back toward average when remeasured, with no intervention needed.",
@@ -2063,7 +2063,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "selection-bias-truncation",
-    term: "Selection Bias & Sample Truncation",
+    term: "Selection bias & sample truncation",
     aka: ["sample truncation", "Heckman selection", "incidental truncation", "truncated observation window", "non-random sample"],
     domain: "statistics-experimentation-causal",
     short: "When data only holds units that passed a filter tied to the outcome, estimates describe the filter, not the population.",
@@ -2119,7 +2119,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mean-vs-median-skewed",
-    term: "Mean vs. Median & Trimmed Estimators under Skew",
+    term: "Mean vs. median",
     aka: ["trimmed mean", "winsorized mean", "skewed metric", "outlier-robust average", "heavy-tailed revenue"],
     domain: "statistics-experimentation-causal",
     short: "On skewed metrics a few large values drag the mean; medians and capped means describe the typical unit more stably.",
@@ -2175,7 +2175,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cluster-randomized-experiment",
-    term: "Cluster-Randomized Experiment & Intracluster Correlation",
+    term: "Cluster-randomized experiment & intracluster correlation",
     aka: ["cluster randomization", "intracluster correlation", "ICC", "design effect", "unit of randomization mismatch"],
     domain: "statistics-experimentation-causal",
     short: "Randomize stores or accounts and you must analyze at that level; correlation inflates variance.",
@@ -2227,8 +2227,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "triggered-analysis-dilution",
-    term: "Triggered Analysis vs. Overall Population Dilution",
-    aka: ["triggered analysis", "trigger condition", "effect dilution", "diluted lift", "over-tracking"],
+    term: "Triggered analysis",
+    aka: ["trigger condition", "effect dilution", "diluted lift", "over-tracking"],
     domain: "statistics-experimentation-causal",
     short: "Analyze only users who reached the changed surface, then dilute the lift back to everyone.",
     definition: "Most experiments randomize every visitor, but a change to checkout or a settings page can only affect the minority who reach it, so including everyone else can add noise and dilute the measured lift toward zero. Triggered analysis restricts both arms to users who would have seen the difference, using counterfactual logging in control so the trigger condition is identical in each arm. For additive per-user outcomes with no effect outside the trigger, scale absolute changes by the triggered user share and relative lifts by the triggered share of baseline outcomes.",
@@ -2280,7 +2280,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "intention-to-treat-vs-per-protocol",
-    term: "Intention-to-Treat (ITT) vs. Per-Protocol Bias",
+    term: "Intention-to-treat vs. per-protocol",
     aka: ["intention to treat", "ITT", "per-protocol analysis", "as-treated analysis", "non-compliance"],
     domain: "statistics-experimentation-causal",
     short: "Analyze users as randomized; dropping non-compliers from treatment reintroduces selection bias.",
@@ -2331,7 +2331,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "carryover-effect-re-randomization",
-    term: "Carryover Effect & Washout Period",
+    term: "Carryover effect & washout period",
     aka: ["carryover effect", "residual treatment effect", "washout period", "re-randomization", "learned behavior carryover"],
     domain: "statistics-experimentation-causal",
     short: "A previous arm's effect lingers into the next period; washouts and fresh randomization stop it.",
@@ -2392,7 +2392,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "interaction-effect-overlapping-tests",
-    term: "Overlapping Experiment Interaction Effect",
+    term: "Experiment interactions",
     aka: ["experiment interaction", "overlapping experiments", "mutual exclusion layer", "orthogonal layers", "test collision"],
     domain: "statistics-experimentation-causal",
     short: "Concurrent tests are safe when orthogonal; tests colliding on one surface need exclusion layers.",
@@ -2487,7 +2487,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stratified-randomization",
-    term: "Stratified Randomization & Blocking",
+    term: "Stratified randomization & blocking",
     aka: ["stratified randomization", "blocking", "block randomization", "pre-stratification", "matched-pair randomization"],
     domain: "statistics-experimentation-causal",
     short: "Randomize within strata such as whale accounts to balance counts and reduce variance when strata predict outcomes.",
@@ -2541,7 +2541,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "non-inferiority-equivalence-test",
-    term: "Non-Inferiority & Equivalence Testing (TOST)",
+    term: "Non-inferiority & equivalence testing (TOST)",
     aka: ["non-inferiority test", "equivalence test", "TOST", "two one-sided tests", "non-inferiority margin"],
     domain: "statistics-experimentation-causal",
     short: "Prove no harm against a pre-set margin; a non-significant p-value is not evidence of safety.",
@@ -2594,8 +2594,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ramp-up-schedule-simpson-srm",
-    term: "Experiment Ramp-Up Simpson's Trap",
-    aka: ["ramp-up bias", "pooling ramp phases", "traffic ramp srm", "gradual rollout bias", "allocation change mid-test"],
+    term: "Ramp-up bias",
+    aka: ["pooling ramp phases", "traffic ramp srm", "gradual rollout bias", "allocation change mid-test"],
     domain: "statistics-experimentation-causal",
     short: "Pooling 10/90 ramp days with 50/50 days lets calendar mix fake a lift and an SRM alarm.",
     definition: "Experiments are often ramped, running at 10% treatment for a few days before moving to 50/50, and the ramp days rarely look like the rest of the test because they fall on different weekdays, promotions or traffic sources. Pooling all days weights control toward the ramp period and treatment toward the full-split period, so any difference in baseline conversion between periods appears as a treatment effect, and the pooled split shows a sample-ratio mismatch. Analyze each allocation phase separately and combine with phase weights, or start the readout at the final allocation.",
@@ -2688,8 +2688,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-sensitivity-variance",
-    term: "Metric Sensitivity & Winsorization/Capping",
-    aka: ["metric sensitivity", "winsorization", "outlier capping", "capped revenue metric", "metric variance"],
+    term: "Winsorization",
+    aka: ["metric sensitivity", "outlier capping", "capped revenue metric", "metric variance"],
     domain: "statistics-experimentation-causal",
     short: "Cap heavy-tailed metrics at a pre-set percentile to gain power without changing who is counted.",
     definition: "Metric sensitivity is a metric's ability to detect real changes at a given sample size, and heavy-tailed metrics such as revenue per user carry so much variance that realistic effects stay invisible. Winsorizing caps every value above a pre-registered percentile at that percentile, keeping each user in the denominator while removing most of the variance that a few extreme users contribute. Capping changes the estimand slightly, from mean revenue to mean capped revenue, so the cap must be fixed before the readout, applied identically to both arms and reported next to the uncapped estimate.",
@@ -2743,7 +2743,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "holdback-long-term-validation",
-    term: "Long-Term Holdback (Cumulative Lift)",
+    term: "Long-term holdback (cumulative lift)",
     aka: ["long-term holdback", "universal holdout", "cumulative lift validation", "launch holdback", "holdback group"],
     domain: "statistics-experimentation-causal",
     short: "Keep a small group on the old experience for months to check whether shipped wins add up.",
@@ -2804,7 +2804,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bootstrap-confidence-interval",
-    term: "Non-Parametric Bootstrap CI",
+    term: "Non-parametric bootstrap CI",
     aka: ["bootstrap", "bootstrap confidence interval", "percentile bootstrap", "BCa interval", "resampling"],
     domain: "statistics-experimentation-causal",
     short: "Resample your data with replacement to get intervals for medians, quantiles and messy ratios.",
@@ -2859,7 +2859,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "permutation-randomization-test",
-    term: "Exact Permutation / Randomization Test",
+    term: "Exact permutation / randomization test",
     aka: ["permutation test", "randomization test", "randomization inference", "Fisher randomization test", "exact p-value"],
     domain: "statistics-experimentation-causal",
     short: "Get valid p-values with few units by reshuffling labels over the possible assignments.",
@@ -2913,7 +2913,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "p-value-vs-effect-size",
-    term: "Statistical vs. Practical Significance",
+    term: "Statistical vs. practical significance",
     aka: ["practical significance", "effect size", "minimum worthwhile effect", "significant but negligible", "clinical significance"],
     domain: "statistics-experimentation-causal",
     short: "A tiny p-value says the data are hard to reconcile with no effect, not that the effect is big enough to matter.",
@@ -2966,7 +2966,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "winner-curse-magnitude-error",
-    term: "Winner's Curse (Type M / Type S Error)",
+    term: "Winner's curse (Type M / Type S error)",
     aka: ["winner's curse", "type m error", "type s error", "exaggeration ratio", "significance filter"],
     domain: "statistics-experimentation-causal",
     short: "Significant wins from underpowered tests overstate the true lift, often by 2× or more.",
@@ -3021,7 +3021,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hierarchical-bayesian-shrinkage",
-    term: "Hierarchical Empirical Bayes Shrinkage",
+    term: "Hierarchical empirical Bayes shrinkage",
     aka: ["empirical bayes", "shrinkage estimator", "partial pooling", "james-stein estimator", "beta-binomial prior"],
     domain: "statistics-experimentation-causal",
     short: "Pull noisy small-segment estimates toward the overall mean so 3-of-5 doesn't rank first.",
@@ -3080,7 +3080,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cupac-ml-variance-reduction",
-    term: "CUPAC (ML-Predicted Pre-Experiment Covariate)",
+    term: "CUPAC (ML-predicted pre-experiment covariate)",
     aka: ["CUPAC", "ML-based variance reduction", "control using predictions as covariates", "prediction-adjusted CUPED", "machine-learning covariate adjustment"],
     domain: "statistics-experimentation-causal",
     short: "CUPED with an ML prediction as the covariate. A stronger correlation with the outcome cuts more variance.",
@@ -3132,7 +3132,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "contextual-bandit-exploration",
-    term: "Contextual Bandit & Thompson Sampling",
+    term: "Contextual bandit & Thompson sampling",
     aka: ["contextual bandit", "personalized allocation", "explore-exploit", "LinUCB", "propensity logging"],
     domain: "statistics-experimentation-causal",
     short: "Allocate traffic per context to the likely-best arm, logging propensities for offline evaluation.",
@@ -3192,7 +3192,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "power-law-heavy-tail-clt",
-    term: "Heavy-Tail CLT Breakdown",
+    term: "Heavy-tailed distributions",
     aka: ["heavy tails", "power law distribution", "central limit theorem failure", "fat-tailed metric", "whale-driven variance"],
     domain: "statistics-experimentation-causal",
     short: "When a few whales dominate, sample means converge slowly and normal intervals mislead.",
@@ -3246,7 +3246,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "parallel-trends-assumption",
-    term: "Parallel Trends Assumption & Pre-Trend Check",
+    term: "Parallel trends assumption & pre-trend check",
     aka: ["parallel trends", "pre-trend test", "event study plot", "placebo test", "common trends assumption"],
     domain: "statistics-experimentation-causal",
     short: "DiD is only as good as the claim that groups would have moved together; test the pre-period.",
@@ -3305,8 +3305,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "staggered-did-twfe-bias",
-    term: "Staggered DiD & TWFE Negative-Weight Bias",
-    aka: ["staggered difference-in-differences", "TWFE bias", "negative weights", "Callaway-Sant'Anna", "forbidden comparison"],
+    term: "Staggered difference-in-differences",
+    aka: ["TWFE bias", "negative weights", "Callaway-Sant'Anna", "forbidden comparison"],
     domain: "statistics-experimentation-causal",
     short: "Naive TWFE on staggered rollouts uses already-treated units as controls and biases the effect.",
     definition: "When units adopt a treatment at different times, the standard two-way fixed effects regression averages every possible 2×2 comparison, including ones where already-treated units serve as controls for later adopters. If effects grow over time, those forbidden comparisons subtract part of the early adopters' growing effect, putting negative weight on some cohorts and dragging the estimate down or even flipping its sign. Heterogeneity-robust estimators such as Callaway and Sant'Anna or Sun and Abraham compute cohort-by-period effects against never-treated or not-yet-treated units only, then aggregate them with explicit weights.",
@@ -3400,7 +3400,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "heterogeneous-treatment-effect-cate",
-    term: "Heterogeneous Treatment Effect (CATE / Uplift)",
+    term: "Heterogeneous treatment effect (CATE / uplift)",
     aka: ["heterogeneous effects", "causal targeting", "conditional average treatment effect", "segment-level effects", "treatment effect heterogeneity"],
     domain: "statistics-experimentation-causal",
     short: "The average effect can hide gains and losses across groups. Target by predicted uplift.",
@@ -3492,7 +3492,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "double-machine-learning-dml",
-    term: "Double / Debiased Machine Learning (DML)",
+    term: "Double / debiased machine learning (DML)",
     aka: ["double machine learning", "DML", "debiased machine learning", "cross-fitting", "orthogonalized estimation"],
     domain: "statistics-experimentation-causal",
     short: "Residualize treatment and outcome with cross-fitted ML models, then regress residual on residual.",
@@ -3583,7 +3583,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "positivity-common-support",
-    term: "Positivity / Common Support Overlap",
+    term: "Positivity assumption",
     aka: ["positivity", "lack of overlap", "overlap assumption", "propensity overlap", "extrapolation risk"],
     domain: "statistics-experimentation-causal",
     short: "Causal estimates need comparable untreated units at every covariate value; check the overlap.",
@@ -3637,7 +3637,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "inverse-probability-weighting-ipw",
-    term: "Inverse Probability of Treatment Weighting (IPW / AIPW)",
+    term: "Inverse probability of treatment weighting (IPW / AIPW)",
     aka: ["stabilized weights", "inverse probability weights", "AIPW", "doubly robust estimation", "weight trimming"],
     domain: "statistics-experimentation-causal",
     short: "Reweight units by 1 ÷ propensity to mimic randomization; trim or stabilize extreme weights.",
@@ -3697,7 +3697,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sensitivity-analysis-unobserved",
-    term: "Unobserved Confounding Sensitivity (E-Value / Rosenbaum)",
+    term: "Sensitivity analysis for unmeasured confounding",
     aka: ["e-value", "rosenbaum bounds", "sensitivity analysis", "unmeasured confounding", "breakdown point"],
     domain: "statistics-experimentation-causal",
     short: "Ask how strong a hidden confounder must be to erase the effect, and report that breakdown point.",
@@ -3756,7 +3756,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "immortal-time-bias",
-    term: "Immortal Time Bias",
+    term: "Immortal time bias",
     aka: ["immortal time", "guarantee-time bias", "survivor treatment selection bias", "landmark analysis", "time-varying exposure"],
     domain: "statistics-experimentation-causal",
     short: "Labeling users by whether they ever adopted credits them with time they had to survive to adopt.",
@@ -3854,7 +3854,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "goodhart-surrogate-metric-drift",
-    term: "Surrogate / North-Star Metric Validation",
+    term: "Surrogate metrics",
     aka: ["surrogate metric", "proxy metric validation", "surrogate index", "leading indicator validation", "proxy drift"],
     domain: "statistics-experimentation-causal",
     short: "Prove a short-term proxy moves causally with the long-term outcome before optimizing it.",
@@ -3913,7 +3913,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "front-door-criterion",
-    term: "Front-Door Criterion",
+    term: "Front-door criterion",
     aka: ["front-door adjustment", "front-door formula", "mediator-based identification", "identification through a mechanism", "front door"],
     domain: "statistics-experimentation-causal",
     short: "Identify an effect through a fully mediating, unconfounded mechanism despite hidden confounding.",
@@ -3993,7 +3993,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "local-average-treatment-effect",
-    term: "Local Average Treatment Effect (LATE / Compliers)",
+    term: "Local average treatment effect (LATE / compliers)",
     aka: ["LATE", "complier average causal effect", "CACE", "compliers", "IV estimand"],
     domain: "statistics-experimentation-causal",
     short: "An instrument estimates the effect only for compliers, not for always-takers or never-takers.",
@@ -4082,7 +4082,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ecological-fallacy",
-    term: "Ecological Fallacy (Group-to-Individual Inference)",
+    term: "Ecological fallacy (group-to-individual inference)",
     aka: ["aggregation bias", "ecological inference", "group-level correlation", "cross-level inference", "store-level fallacy"],
     domain: "statistics-experimentation-causal",
     short: "Store- or zip-level correlations can't tell you how individual customers behave.",
@@ -4194,7 +4194,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "base-rate-neglect",
-    term: "Base Rate Neglect (Bayesian Posterior)",
+    term: "Base rate neglect (Bayesian posterior)",
     aka: ["base rate fallacy", "false positive paradox", "positive predictive value", "prior probability neglect", "precision at low prevalence"],
     domain: "statistics-experimentation-causal",
     short: "A 95%-accurate detector on a 0.5% base rate is wrong on most of its flags; start from the prior.",
@@ -4247,7 +4247,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "right-censoring-bias",
-    term: "Right-Censoring Bias",
+    term: "Right-censoring bias",
     aka: ["right censoring", "censored observations", "incomplete follow-up", "still-active users", "censoring bias"],
     domain: "statistics-experimentation-causal",
     short: "Averaging only finished durations ignores users still waiting, so times-to-event look too short.",
@@ -4301,7 +4301,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multicollinearity-vif",
-    term: "Multicollinearity & Variance Inflation (VIF)",
+    term: "Multicollinearity & variance inflation (VIF)",
     aka: ["multicollinearity", "variance inflation factor", "VIF", "collinear predictors", "coefficient instability"],
     domain: "statistics-experimentation-causal",
     short: "Correlated predictors make coefficients unstable, flip their signs and inflate standard errors.",
@@ -4417,7 +4417,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spurious-time-series-correlation",
-    term: "Spurious Correlation of Non-Stationary Trends",
+    term: "Spurious correlation of non-stationary trends",
     aka: ["spurious regression", "nonsense correlation", "trending series correlation", "non-stationary correlation", "cointegration check"],
     domain: "statistics-experimentation-causal",
     short: "Two trending KPIs correlate at R² 0.9 by accident; difference or detrend before regressing.",
@@ -4477,8 +4477,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "benfords-law-anomaly-check",
-    term: "Benford's Law & Digit-Distribution Audit",
-    aka: ["benford's law", "first-digit test", "digit distribution audit", "newcomb-benford law", "fabricated data check"],
+    term: "Benford's law",
+    aka: ["first-digit test", "digit distribution audit", "newcomb-benford law", "fabricated data check"],
     domain: "statistics-experimentation-causal",
     short: "Leading digits of natural amounts follow Benford's curve; big deviations flag broken or faked data.",
     definition: "In many naturally occurring datasets spanning several orders of magnitude, such as transaction amounts, invoices and populations, the leading digit is 1 about 30% of the time and 9 under 5% of the time, following log10(1 + 1/d). Fabricated, rounded, capped or truncated data tends to break that pattern, because people inventing numbers spread leading digits too evenly and systems that clamp or default values pile mass on specific digits. A digit-distribution test is a cheap forensic screen that says where to look, not proof of fraud, and it is meaningless for bounded or assigned numbers such as price points, ages or IDs.",
@@ -4532,7 +4532,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confidence-interval",
-    term: "Confidence Interval",
+    term: "Confidence interval",
     aka: ["95% CI", "margin of error", "interval estimate", "confidence level"],
     domain: "statistics-experimentation-causal",
     short: "A range from a method that captures the true value in a stated share of repeated samples, such as 95%.",
@@ -5006,7 +5006,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ab-test-randomized-experiment",
-    term: "A/B Test (Randomized Controlled Experiment)",
+    term: "A/B test (randomized controlled experiment)",
     aka: ["split test", "online controlled experiment", "randomized controlled trial", "RCT", "bucket test"],
     domain: "statistics-experimentation-causal",
     short: "Randomly split users between versions so a difference in results can be credited to the change.",
@@ -5126,7 +5126,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "type-i-vs-type-ii-error",
-    term: "Type I vs. Type II Error",
+    term: "Type I vs. Type II error",
     aka: [
       "false positive vs false negative",
       "alpha and beta error",

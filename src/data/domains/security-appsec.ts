@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   {
     slug: "idor-bola-object-level-authz",
-    term: "IDOR & Broken Object Level Authorization (BOLA)",
+    term: "IDOR & broken object level authorization (BOLA)",
     aka: ["IDOR", "BOLA", "broken object level authorization", "horizontal privilege escalation"],
     domain: "security-appsec",
     short: "Verify the caller owns or is authorized for every object ID on every read, write, and delete.",
@@ -80,7 +80,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "csrf-samesite-origin-checks",
-    term: "CSRF Defense: SameSite Cookies & Origin Checks",
+    term: "Cross-site request forgery (CSRF)",
     aka: ["CSRF", "XSRF", "cross-site request forgery", "SameSite cookie defense", "Fetch Metadata defense"],
     domain: "security-appsec",
     short: "Block cross-site forged mutations with SameSite cookies, Origin/Sec-Fetch-Site checks, and CSRF tokens.",
@@ -155,7 +155,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "session-fixation-cookie-flags",
-    term: "Session Fixation & Hardened Cookie Flags",
+    term: "Secure session management",
     aka: ["session fixation", "HttpOnly Secure cookies", "__Host- cookie prefix", "session rotation"],
     domain: "security-appsec",
     short: "Rotate session IDs on login or privilege change and lock cookies with __Host-, HttpOnly, Secure, and SameSite.",
@@ -242,7 +242,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "password-hashing-argon2-salting",
-    term: "Password Hashing: Argon2id, Salting & Peppers",
+    term: "Password hashing: Argon2id, salting & peppers",
     aka: ["Argon2id", "password salting", "memory-hard KDF", "password peppering"],
     domain: "security-appsec",
     short: "Hash passwords with memory-hard Argon2id and a unique random salt per user; never use fast hashes.",
@@ -339,8 +339,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "passkeys-webauthn-phishing-resistance",
-    term: "Passkeys & WebAuthn Phishing-Resistant Auth",
-    aka: ["passkeys", "WebAuthn", "FIDO2", "origin-bound credentials", "phishing-resistant MFA"],
+    term: "Passkeys",
+    aka: ["WebAuthn", "FIDO2", "origin-bound credentials", "phishing-resistant MFA"],
     domain: "security-appsec",
     short: "Origin-bound public-key login where the browser verifies the RP domain, defeating AiTM phishing.",
     definition: "WebAuthn and passkeys replace shared secrets with asymmetric key pairs held in a platform authenticator or security key, signing a single-use server challenge bound cryptographically to the relying party's exact origin (rpId). Because the browser or OS supplies the true origin directly to the authenticator, an adversary-in-the-middle (AiTM) reverse proxy at a lookalike domain receives no valid signature, neutralizing real-time phishing that trivially defeats SMS and TOTP codes. Production deployments must verify challenge freshness, rpIdHash, user-verification flags, and signCount while designing phishing-resistant account recovery so fallback flows do not become the weak link.",
@@ -429,8 +429,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "service-account-oidc-workload-identity",
-    term: "Workload Identity & Short-Lived OIDC Federation",
-    aka: ["workload identity federation", "short-lived credentials", "keyless authentication", "keyless cloud auth", "OIDC CI/CD auth", "OIDC role assumption", "short-lived STS tokens", "secret rotation"],
+    term: "Workload identity federation",
+    aka: ["short-lived credentials", "keyless authentication", "keyless cloud auth", "OIDC CI/CD auth", "OIDC role assumption", "short-lived STS tokens", "secret rotation"],
     domain: "security-appsec",
     short: "Exchange platform-issued OIDC tokens for short-lived, scoped cloud credentials instead of storing static keys.",
     definition: "Static cloud keys, service-account JSON files and embedded passwords get copied into repositories, CI variables and laptops, are rarely rotated, and cannot be scoped to a single run. Workload identity federation replaces static cloud keys: a platform such as GitHub Actions, Kubernetes or SPIFFE issues a signed, short-lived OIDC JWT, and the cloud's STS exchanges it for temporary credentials tied to one role. The trust policy checks exact claims (repository, branch, environment, or Kubernetes namespace and service account), so a forked PR or unrelated pod cannot assume the role. Credentials expire on their own without manual rotation, and access can be audited per workload.",
@@ -490,8 +490,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "parameterized-queries-sql-injection",
-    term: "Parameterized Queries & SQL Injection Defense",
-    aka: ["SQL injection", "SQLi", "prepared statements", "bind parameters"],
+    term: "SQL injection",
+    aka: ["SQLi", "prepared statements", "bind parameters"],
     domain: "security-appsec",
     short: "Send SQL structure and untrusted values separately via bind parameters; allowlist dynamic identifiers.",
     definition: "SQL injection happens when untrusted input is concatenated or interpolated into a SQL string, letting user data alter the query's syntax tree to bypass login checks, dump tables, or modify records. Parameterized queries (prepared statements) transmit the SQL template and bound parameter values separately so the database engine treats input strictly as literal data regardless of quotes or keywords. Because bind parameters cannot substitute table names, column names, or sort directions, any dynamic SQL identifier must be mapped through a strict server-side allowlist.",
@@ -570,8 +570,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "command-injection-argv-isolation",
-    term: "Command Injection & Argv Process Isolation",
-    aka: ["OS command injection", "shell injection", "argv array execution", "argument injection"],
+    term: "OS command injection",
+    aka: ["shell injection", "argv array execution", "argument injection"],
     domain: "security-appsec",
     short: "Execute binaries directly with an argv array and shell=false, using -- where supported to end option parsing.",
     definition: "OS command injection occurs when untrusted input is interpolated into a shell command string passed to /bin/sh, system(), exec(), or subprocess(..., shell=True), letting metacharacters such as ;, |, &&, or $() execute arbitrary programs. Calling the OS execve family directly with an explicit argv array and shell=false removes shell parsing entirely so input stays a single argument. Even without a shell, argument injection remains possible if user text starts with a hyphen and is interpreted as a dangerous CLI flag, so validate positional inputs against a strict allowlist and use the program's documented syntax for passing them as data.",
@@ -648,7 +648,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "path-traversal-canonical-root",
-    term: "Path Traversal & Canonical Root Containment",
+    term: "Path traversal",
     aka: ["directory traversal", "dot-dot-slash attack", "zip slip", "canonical path containment"],
     domain: "security-appsec",
     short: "Resolve the canonical path with symlinks expanded and verify it stays strictly inside the base directory.",
@@ -723,7 +723,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cors-preflight-origin-allowlist",
-    term: "CORS Preflight & Strict Origin Allowlists",
+    term: "CORS preflight & strict origin allowlists",
     aka: ["CORS misconfiguration", "Access-Control-Allow-Origin", "CORS preflight", "origin reflection vulnerability"],
     domain: "security-appsec",
     short: "Validate Origin against an exact allowlist before enabling credentials; never reflect arbitrary origins or null.",
@@ -828,8 +828,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "open-redirect-allowlist-validation",
-    term: "Open Redirect & Strict Destination Allowlists",
-    aka: ["open redirect", "unvalidated redirect", "returnUrl hijacking", "OAuth redirect_uri abuse"],
+    term: "Open redirect",
+    aka: ["unvalidated redirect", "returnUrl hijacking", "OAuth redirect_uri abuse"],
     domain: "security-appsec",
     short: "Restrict login and callback redirects to relative paths or an exact host allowlist parsed with a URL parser.",
     definition: "An open redirect occurs when an application redirects users to a client-supplied URL parameter such as next, returnTo, or redirect_uri without strictly validating the destination. Attackers abuse trusted brand domains in phishing links and chain open redirects with OAuth authorization flows to steal authorization codes or tokens via Referer headers and permissive redirect_uri matching. Robust validation either maps opaque server-side destination IDs or parses the target with a standard URL parser, requiring a safe relative path (single leading slash, no backslash or protocol-relative //) or an exact scheme and origin allowlist match.",
@@ -912,8 +912,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prototype-pollution-null-prototype",
-    term: "Prototype Pollution & Null-Prototype Objects",
-    aka: ["prototype pollution", "__proto__ injection", "constructor.prototype pollution", "Object.create(null)"],
+    term: "Prototype pollution",
+    aka: ["__proto__ injection", "constructor.prototype pollution", "Object.create(null)"],
     domain: "security-appsec",
     short: "Block __proto__/constructor keys in recursive merges and use Map or null-prototype objects for untrusted keys.",
     definition: "Prototype pollution is a JavaScript-specific vulnerability in which untrusted input injects properties onto Object.prototype via keys like __proto__, constructor, or prototype during recursive object merges, path setters, or query-string parsing. Once Object.prototype is mutated, every plain object in the runtime inherits the attacker's property, flipping authorization defaults (e.g., isAdmin), injecting template options, or triggering server-side RCE via child_process env gadgets. Defense validates payloads against strict schemas that strip unknown keys, blocks prototype keys in merge utilities, and uses Map or Object.create(null) for arbitrary user-keyed dictionaries.",
@@ -990,8 +990,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "clickjacking-frame-ancestors-csp",
-    term: "Clickjacking & CSP frame-ancestors Framing Control",
-    aka: ["clickjacking", "UI redressing", "frame-ancestors", "X-Frame-Options"],
+    term: "Clickjacking",
+    aka: ["UI redressing", "frame-ancestors", "X-Frame-Options"],
     domain: "security-appsec",
     short: "Stop invisible iframe click hijacking with CSP frame-ancestors (and X-Frame-Options: DENY fallback).",
     definition: "Clickjacking (UI redressing) loads a target application inside a transparent or disguised iframe beneath a decoy page so a user's innocent click actually presses an authenticated button such as Approve, Transfer, or Grant OAuth Access. Modern defense uses the Content-Security-Policy `frame-ancestors` directive — `'none'` by default, or `'self'` plus an explicit origin allowlist for intentional embeds — which checks the entire ancestor chain, unlike the obsolete single-hop X-Frame-Options header. Sending `X-Frame-Options: DENY` alongside `frame-ancestors 'none'` maintains coverage for legacy browsers without weakening modern enforcement.",
@@ -1095,7 +1095,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "authenticated-encryption-aead-gcm",
-    term: "Authenticated Encryption (AEAD: AES-GCM & ChaCha20)",
+    term: "Authenticated encryption (AEAD: AES-GCM & ChaCha20)",
     aka: ["AEAD", "AES-256-GCM", "XChaCha20-Poly1305", "AES-GCM-SIV", "associated data AAD"],
     domain: "security-appsec",
     short: "Use AEAD ciphers with unique nonces and bound AAD so tampering fails decryption before plaintext is read.",
@@ -1192,7 +1192,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "envelope-encryption-kms-key-rotation",
-    term: "Envelope Encryption & KMS Key Rotation",
+    term: "Envelope encryption & KMS key rotation",
     aka: ["envelope encryption", "DEK and KEK", "KMS key rotation", "key wrapping"],
     domain: "security-appsec",
     short: "Encrypt data locally with per-record DEKs wrapped by a KMS KEK so keys rotate cleanly without moving bulk data.",
@@ -1290,7 +1290,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "constant-time-comparison-timing-attacks",
-    term: "Constant-Time Comparison & Timing Side Channels",
+    term: "Constant-time comparison & timing side channels",
     aka: ["timing attack", "timingSafeEqual", "constant-time equality", "HMAC timing oracle"],
     domain: "security-appsec",
     short: "Compare MACs, API keys, and reset tokens in constant time so response latency never leaks secret bytes.",
@@ -1365,8 +1365,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "secret-scanning-pre-commit-vaulting",
-    term: "Secret Scanning, Push Protection & Vaulting",
-    aka: ["secret scanning", "git push protection", "secrets manager vaulting", "credential leak prevention"],
+    term: "Secret scanning",
+    aka: ["git push protection", "secrets manager vaulting", "credential leak prevention"],
     domain: "security-appsec",
     short: "Block hardcoded secrets before push, store runtime secrets in a vault, and treat any pushed secret as burned.",
     definition: "Hardcoded API keys, database URLs, and private keys committed to Git remain permanently reachable in commit history, forks, CI caches, and developer clones even after a follow-up commit deletes the line. Effective secret hygiene combines preventive gates — pre-commit scanners (gitleaks, trufflehog) and Git host push protection that reject pushes containing known token patterns — with runtime secret injection from a managed vault (AWS Secrets Manager, GCP Secret Manager, Vault) or workload identity. Any secret that ever crosses a push boundary or public log must be treated as immediately compromised, rotated, and revoked rather than merely force-pushed away.",
@@ -1447,7 +1447,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tls-certificate-pinning-hsts",
-    term: "TLS 1.3, HSTS Preload & Certificate Transparency",
+    term: "HTTPS hardening",
     aka: ["HSTS preload", "TLS 1.3 hardening", "certificate transparency", "HTTP downgrade defense"],
     domain: "security-appsec",
     short: "Require TLS 1.2+ (prefer 1.3), HSTS preload, and CT monitoring instead of brittle static leaf-certificate pinning.",
@@ -1533,7 +1533,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stride-threat-modeling",
-    term: "STRIDE Threat Modeling & Trust Boundaries",
+    term: "STRIDE threat modeling & trust boundaries",
     aka: ["STRIDE", "threat modeling", "data flow diagram DFD", "trust boundary analysis"],
     domain: "security-appsec",
     short: "Map components and trust boundaries before coding, then systematically check Spoofing through Privilege Escalation.",
@@ -1658,7 +1658,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sbom-dependency-pinning-lockfiles",
-    term: "SBOMs, Lockfile Hash Pinning & Provenance",
+    term: "Software supply chain security",
     aka: ["SBOM", "CycloneDX / SPDX", "lockfile integrity pinning", "SLSA build provenance"],
     domain: "security-appsec",
     short: "Pin transitive deps and CI actions by immutable digest, verify lockfiles in CI, and emit a build-time SBOM.",
@@ -1762,7 +1762,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "typosquatting-dependency-confusion",
-    term: "Typosquatting & Dependency Confusion Defense",
+    term: "Typosquatting & dependency confusion defense",
     aka: ["dependency confusion", "typosquatting", "namespace squatting", "postinstall script hijack"],
     domain: "security-appsec",
     short: "Scope private packages, pin registry routing, and disable install scripts so public lookalikes never execute.",
@@ -1837,7 +1837,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "container-least-privilege-non-root",
-    term: "Container Least Privilege, Non-Root & Seccomp",
+    term: "Container hardening",
     aka: ["non-root container", "Kubernetes SecurityContext", "readOnlyRootFilesystem", "Linux capability dropping"],
     domain: "security-appsec",
     short: "Run containers as non-root with all Linux capabilities dropped, read-only rootfs, and seccomp enabled.",
@@ -1916,7 +1916,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "egress-firewall-metadata-imds-v2",
-    term: "Egress Firewalling & Cloud IMDSv2 Enforcement",
+    term: "Egress firewalling & cloud IMDSv2 enforcement",
     aka: ["egress firewall", "default-deny egress", "IMDSv2 hop limit", "cloud metadata SSRF defense"],
     domain: "security-appsec",
     short: "Enforce default-deny workload egress and require IMDSv2 (hop limit 1) to reduce data leaks and cloud credential theft.",
@@ -2021,8 +2021,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "security-headers-defense-in-depth",
-    term: "HTTP Security Headers & Defense in Depth",
-    aka: ["HTTP security headers", "X-Content-Type-Options nosniff", "Referrer-Policy", "COOP COEP Permissions-Policy"],
+    term: "HTTP security headers",
+    aka: ["X-Content-Type-Options nosniff", "Referrer-Policy", "COOP COEP Permissions-Policy"],
     domain: "security-appsec",
     short: "Set CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, and COOP globally to close whole browser bug classes.",
     definition: "HTTP security response headers instruct browsers to activate built-in isolation and defensive checks across every document and API response, turning single-layer application bugs into non-exploitable failures. A baseline defense-in-depth header profile combines Content-Security-Policy (script nonces + `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` (stopping MIME-confusion script execution), `Referrer-Policy: strict-origin-when-cross-origin` (preventing sensitive URL paths/tokens from leaking to third parties), `Permissions-Policy` (disabling unused sensors), and `Cross-Origin-Opener-Policy: same-origin` (isolating browsing contexts from cross-origin window leaks). Configuring headers centrally at the edge or middleware — and verifying them with automated integration tests — prevents new routes from shipping unprotected.",
@@ -2126,8 +2126,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "llm-output-sink-sanitization",
-    term: "LLM Output Handling & Downstream Sink Sanitization",
-    aka: ["improper output handling", "OWASP LLM05", "LLM output sanitization", "AI-to-sink injection"],
+    term: "Improper output handling",
+    aka: ["OWASP LLM05", "LLM output sanitization", "AI-to-sink injection"],
     domain: "security-appsec",
     short: "Treat every LLM response as untrusted input and apply context-specific encoding or validation at each downstream sink.",
     definition: "Improper Output Handling (OWASP LLM05) happens when an application passes raw language-model output directly into a downstream interpreter — HTML DOM (`dangerouslySetInnerHTML`), Markdown renderers, SQL statements, shell commands, URL redirects, or `eval()` — assuming model text is safe because the prompt was trusted. An attacker who triggers indirect prompt injection or crafts inputs can steer the model into emitting XSS payloads, Markdown image exfiltration links, SQL injection fragments, or shell metacharacters. Defense treats LLM output identically to untrusted user input: validate against strict schemas and apply sink-specific encoding, parameterization, or sanitization (DOMPurify, parameterized queries, `shell=false` argv, URL scheme allowlists) right at the sink.",
@@ -2201,7 +2201,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rag-acl-document-level-authz",
-    term: "RAG Document-Level Authorization & Cache Isolation",
+    term: "Permission-aware RAG",
     aka: ["permission-aware retrieval", "retrieval-time ACL filtering", "row-level permission filtering", "security trimming", "document-level security for RAG", "RAG cross-tenant leakage", "ACL-scoped semantic cache", "vector index authz"],
     domain: "security-appsec",
     short: "Filter retrieval by each user's live document permissions before the model sees a chunk, and scope caches the same way.",
@@ -2263,8 +2263,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-extraction-rate-guardrails",
-    term: "Model Extraction, Distillation & Rate Guardrails",
-    aka: ["model extraction", "model stealing", "distillation abuse", "logit harvesting defense"],
+    term: "Model extraction",
+    aka: ["model stealing", "distillation abuse", "logit harvesting defense"],
     domain: "security-appsec",
     short: "Throttle systematic probing, restrict raw logprobs/logits, and monitor scraping patterns to stop model extraction.",
     definition: "Model extraction (model stealing) uses high-volume, systematically structured queries against an inference API to train a surrogate model that replicates a proprietary model's decision boundaries, fine-tuned behavior, or domain IP at a fraction of the training cost. Exposing raw top-k logprobs, full class probability vectors, or unbounded reasoning traces drastically reduces the number of queries an attacker needs to distill the model. Practical defense layers strict authentication and per-tenant token/query quotas, disables raw logprobs and hidden chain-of-thought by default, detects synthetic probing patterns (uniform boundary sweeps, parallel multi-account scraping), and optionally embeds statistical watermarks to help detect training on the model's outputs.",
@@ -2332,7 +2332,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mcp-server-supply-chain-pinning",
-    term: "MCP Server Supply-Chain Pinning & Runtime Sandboxing",
+    term: "MCP server supply-chain pinning & runtime sandboxing",
     aka: ["MCP supply chain security", "MCP manifest hash pinning", "MCP runtime sandboxing", "MCP server attestation"],
     domain: "security-appsec",
     short: "Pin MCP servers and tool manifests by digest and isolate each server in a least-privilege sandbox.",
@@ -2431,7 +2431,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "insecure-deserialization",
-    term: "Insecure Deserialization",
+    term: "Insecure deserialization",
     aka: [
       "CWE-502",
       "unsafe deserialization",
@@ -2607,7 +2607,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bopla-mass-assignment",
-    term: "Broken Object Property Level Authorization (BOPLA & Mass Assignment)",
+    term: "Broken object property level authorization (BOPLA & mass assignment)",
     aka: [
       "mass assignment vulnerability",
       "excessive data exposure",

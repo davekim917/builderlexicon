@@ -246,7 +246,7 @@ describe('topics', () => {
     expect($$('.topics section > h2').map((h) => h.textContent)).toEqual(['AI, Agents & ML', 'Software, Systems & Security', 'Product & Design', 'Data & Analytics', 'Finance & Quant']);
     expect($$<HTMLAnchorElement>('.topics a[title]').map((a) => a.getAttribute('href')!.replace('/domains/', '')).sort()).toEqual(DOMAINS.map((d) => d.id).sort());
     expect($$('.kin a')).toHaveLength(ENTRIES.filter((e) => e.d === 'analytics-engineering').length);
-    expect($$('.topics [aria-current="page"]').map((a) => a.textContent)).toEqual(['Fanout Join']);
+    expect($$('.topics [aria-current="page"]').map((a) => a.textContent)).toEqual(['Fanout join']);
   });
 
   it('a long topic shows 60 terms and adds the rest on request', async () => {

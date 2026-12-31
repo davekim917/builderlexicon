@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   {
     slug: "table-grain",
-    term: "Table Grain",
+    term: "Table grain",
     aka: [
       "grain",
       "row grain",
@@ -291,7 +291,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scd-type-2",
-    term: "Slowly Changing Dimension (SCD Type 2)",
+    term: "Slowly changing dimension (SCD Type 2)",
     aka: [
       "SCD2",
       "SCD Type 2",
@@ -535,8 +535,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "star-schema",
-    term: "Star Schema",
-    aka: ["star join schema", "dimensional star", "Kimball star", "fact and dimension model"],
+    term: "Star schema",
+    aka: ["star join schema", "dimensional star", "Kimball star", "fact and dimension model", "dimensional modeling"],
     domain: "data-modeling-architecture",
     short: "A central fact table joined one hop to flat, denormalized dimension tables for fast, simple analytics.",
     definition: "A star schema puts one business-process fact table at the center, holding foreign keys and numeric measures at a declared grain, surrounded by denormalized dimension tables that each join in a single hop. Every descriptive attribute a user filters or groups by lives on a dimension, so queries follow one predictable fact-to-dimension join pattern that BI tools and columnar engines handle well. It trades some redundancy in dimension rows for query simplicity and consistent drill paths.",
@@ -664,7 +664,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "snowflake-schema",
-    term: "Snowflake Schema",
+    term: "Snowflake schema",
     aka: ["snowflaked dimension", "normalized dimensions", "outrigger dimension", "snowflake model"],
     domain: "data-modeling-architecture",
     short: "A star whose dimensions are normalized into sub-tables, trading extra joins for less repeated dimension text.",
@@ -791,7 +791,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fact-vs-dimension-table",
-    term: "Fact vs. Dimension Tables",
+    term: "Fact vs. dimension tables",
     aka: ["facts and dimensions", "measures vs attributes", "fact table", "dimension table"],
     domain: "data-modeling-architecture",
     short: "Facts record measurable business events at a grain; dimensions hold the context you filter and group by.",
@@ -898,7 +898,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "transaction-fact-table",
-    term: "Transaction Fact Table",
+    term: "Transaction fact table",
     aka: ["transaction grain fact", "atomic fact table", "event fact table", "transactional fact"],
     domain: "data-modeling-architecture",
     short: "One row per business event at the finest grain, such as each sale line, payment or refund.",
@@ -982,7 +982,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "periodic-snapshot-fact",
-    term: "Periodic Snapshot Fact Table",
+    term: "Periodic snapshot fact table",
     aka: ["periodic snapshot", "daily snapshot fact", "balance snapshot", "end-of-period snapshot"],
     domain: "data-modeling-architecture",
     short: "One row per entity per period capturing a level or balance, written whether or not anything happened.",
@@ -1088,7 +1088,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "accumulating-snapshot-fact",
-    term: "Accumulating Snapshot Fact Table",
+    term: "Accumulating snapshot fact table",
     aka: ["accumulating snapshot", "pipeline fact table", "milestone fact", "workflow fact table"],
     domain: "data-modeling-architecture",
     short: "One row per process instance, such as an order, with milestone dates and lags filled in as it moves along.",
@@ -1195,7 +1195,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "factless-fact-table",
-    term: "Factless Fact Table",
+    term: "Factless fact table",
     aka: ["factless fact", "coverage table", "coverage fact", "event-only fact"],
     domain: "data-modeling-architecture",
     short: "A fact table of dimension keys with no numeric measures, recording that an event or eligibility occurred.",
@@ -1299,7 +1299,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "conformed-dimension",
-    term: "Conformed Dimensions",
+    term: "Conformed dimensions",
     aka: ["conformed dimension", "shared dimension", "conformed dims", "drill-across dimension"],
     domain: "data-modeling-architecture",
     short: "Dimensions with matching names and values for shared attributes let you compare facts across processes.",
@@ -1386,7 +1386,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "enterprise-bus-matrix",
-    term: "Enterprise Data Warehouse Bus Matrix",
+    term: "Enterprise data warehouse bus matrix",
     aka: ["bus matrix", "EDW bus matrix", "bus architecture", "process-dimension matrix"],
     domain: "data-modeling-architecture",
     short: "A grid of business processes against shared dimensions that plans which conformed dimensions each fact uses.",
@@ -1462,7 +1462,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "surrogate-vs-natural-key",
-    term: "Surrogate Key vs. Natural Key",
+    term: "Surrogate key vs. natural key",
     aka: ["surrogate key", "natural key", "business key", "warehouse key", "SK vs NK"],
     domain: "data-modeling-architecture",
     short: "Warehouse-assigned keys for dimension rows versus the source system's own identifiers, and when each belongs.",
@@ -1664,7 +1664,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bridge-table-many-to-many",
-    term: "Bridge Table (Many-to-Many Dimensions)",
+    term: "Bridge table (many-to-many dimensions)",
     aka: ["bridge table", "multivalued dimension", "many-to-many dimension", "group bridge", "allocation bridge", "bridge table weighting factor", "allocation weight", "split credit"],
     domain: "data-modeling-architecture",
     short: "A table linking one fact to several dimension members, with weights so allocated totals still add up.",
@@ -1751,7 +1751,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "junk-dimension",
-    term: "Junk Dimension",
+    term: "Junk dimension",
     aka: ["garbage dimension", "flag dimension", "profile dimension", "transaction indicator dimension"],
     domain: "data-modeling-architecture",
     short: "One small dimension of leftover low-cardinality flag combinations, replacing many flag columns or tiny dims.",
@@ -1876,7 +1876,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "degenerate-dimension",
-    term: "Degenerate Dimension",
+    term: "Degenerate dimension",
     aka: ["DD", "order number on fact", "transaction number dimension", "invoice number key"],
     domain: "data-modeling-architecture",
     short: "An identifier such as an order or invoice number kept on the fact with no dimension table behind it.",
@@ -1968,7 +1968,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "role-playing-dimension",
-    term: "Role-Playing Dimension",
+    term: "Role-playing dimension",
     aka: ["role playing date", "dimension roles", "aliased dimension", "multiple date roles"],
     domain: "data-modeling-architecture",
     short: "One physical dimension, usually date, joined to a fact several times under roles like order and ship date.",
@@ -2073,7 +2073,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "inmon-cif-3nf",
-    term: "Inmon Corporate Information Factory (3NF)",
+    term: "Inmon corporate information factory (3NF)",
     aka: ["Inmon EDW", "CIF", "3NF enterprise warehouse", "top-down data warehouse", "hub-and-spoke EDW"],
     domain: "data-modeling-architecture",
     short: "Integrate all sources into one normalized enterprise warehouse first, then feed departmental marts from it.",
@@ -2132,7 +2132,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-vault-hub-link-sat",
-    term: "Data Vault 2.0 (Hubs, Links, Satellites)",
+    term: "Data Vault 2.0 (hubs, links, satellites)",
     aka: ["Data Vault", "DV2", "raw vault", "hub link satellite", "business vault"],
     domain: "data-modeling-architecture",
     short: "Business-key hubs, relationship links and insert-only satellites, so new sources plug in without refactors.",
@@ -2240,7 +2240,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mixed-model-arts",
-    term: "Mixed Model Arts (Fit-for-Purpose Modeling)",
+    term: "Mixed model arts (fit-for-purpose modeling)",
     aka: ["fit-for-purpose modeling", "polyglot data modeling", "use-case-driven modeling", "MMA data modeling"],
     domain: "data-modeling-architecture",
     short: "Pick the modeling shape per use case (star, vault, wide table, event stream) instead of one dogma.",
@@ -2301,7 +2301,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "conceptual-logical-physical",
-    term: "Conceptual, Logical & Physical Models",
+    term: "Conceptual, logical & physical models",
     aka: ["conceptual model", "logical data model", "physical data model", "three levels of data modeling", "CDM LDM PDM"],
     domain: "data-modeling-architecture",
     short: "Agree on business entities first, then platform-neutral attributes and keys, then engine-specific tables.",
@@ -2408,7 +2408,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "one-big-table-obt",
-    term: "One Big Table (OBT) Denormalization",
+    term: "One big table (OBT) denormalization",
     aka: ["OBT", "wide table", "flat table", "denormalized table", "big wide table"],
     domain: "data-modeling-architecture",
     short: "Pre-join facts and dimension attributes into one wide table at one grain so consumers query without joins.",
@@ -2467,7 +2467,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "medallion-architecture",
-    term: "Medallion Architecture (Bronze / Silver / Gold)",
+    term: "Medallion architecture (bronze / silver / gold)",
     aka: ["medallion", "bronze silver gold", "multi-hop architecture", "raw cleaned curated layers"],
     domain: "data-modeling-architecture",
     short: "Land raw data untouched (bronze), clean and conform it (silver), then publish business-ready tables (gold).",
@@ -2557,7 +2557,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-mesh-domain-ownership",
-    term: "Data Mesh & Domain-Oriented Data Products",
+    term: "Data mesh & domain-oriented data products",
     aka: ["data mesh", "data products", "domain-owned data", "federated data ownership"],
     domain: "data-modeling-architecture",
     short: "Domain teams own and publish their data as products on a shared self-serve platform under federated governance.",
@@ -2616,7 +2616,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "oltp-vs-olap",
-    term: "OLTP vs. OLAP Workloads",
+    term: "OLTP vs. OLAP workloads",
     aka: ["OLTP vs OLAP", "transactional vs analytical", "operational vs analytical database", "row store vs warehouse"],
     domain: "data-modeling-architecture",
     short: "Transactional systems serve many small reads and writes; analytical systems scan and aggregate large history.",
@@ -2675,7 +2675,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "activity-schema",
-    term: "Activity Schema (Entity-Centric Event Stream)",
+    term: "Activity schema (entity-centric event stream)",
     aka: ["activity stream", "activity schema", "entity activity table", "single event stream model"],
     domain: "data-modeling-architecture",
     short: "Every customer action as rows in one time-ordered activity table; journeys become temporal self-joins.",
@@ -2767,7 +2767,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semi-additive-facts",
-    term: "Additive, Semi-Additive & Non-Additive Facts",
+    term: "Additive, semi-additive & non-additive facts",
     aka: ["semi-additive measure", "balance facts", "inventory balance fact", "last non-empty", "non-additive ratio"],
     domain: "data-modeling-architecture",
     short: "Which measures sum across which dimensions: balances never sum over time, ratios never sum at all.",
@@ -2867,7 +2867,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "entity-resolution-mdm",
-    term: "Entity Resolution & Golden Records",
+    term: "Entity resolution & golden records",
     aka: ["entity resolution", "master data management", "MDM", "identity resolution", "record linkage"],
     domain: "data-modeling-architecture",
     short: "Match records from many systems that describe the same real-world entity and merge them into one golden record.",
@@ -2981,7 +2981,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "graph-data-modeling",
-    term: "Property Graph Data Modeling",
+    term: "Property graph data modeling",
     aka: ["property graph", "graph data model", "nodes and edges model", "labeled property graph", "graph database modeling"],
     domain: "data-modeling-architecture",
     short: "Entities as nodes and relationships as typed edges, so variable-depth traversals are first-class queries.",
@@ -3073,7 +3073,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bi-temporal-modeling",
-    term: "Bi-Temporal Modeling (Valid Time vs. System Time)",
+    term: "Bi-temporal modeling (valid time vs. system time)",
     aka: ["bitemporal", "valid time and transaction time", "as-of-as-known", "system versioning", "temporal tables"],
     domain: "data-modeling-architecture",
     short: "Track when a fact was true and when the database knew it, so corrections never rewrite past reports.",
@@ -3163,7 +3163,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-on-read-vs-write",
-    term: "Schema-on-Read vs. Schema-on-Write",
+    term: "Schema-on-read vs. schema-on-write",
     aka: ["schema on read", "schema on write", "late binding schema", "raw JSON landing", "VARIANT columns"],
     domain: "data-modeling-architecture",
     short: "Enforce structure when data is loaded, or store it raw and impose structure when it is queried.",
@@ -3222,7 +3222,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lakehouse-architecture",
-    term: "Data Lakehouse Architecture",
+    term: "Data lakehouse architecture",
     aka: ["lakehouse", "open table format architecture", "lake plus warehouse", "Iceberg lakehouse", "Delta lakehouse"],
     domain: "data-modeling-architecture",
     short: "One copy of data in open table formats on object storage, shared by SQL, ML and streaming engines.",
@@ -3282,7 +3282,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mini-dimension-scd-type-4",
-    term: "Mini-Dimension (SCD Type 4)",
+    term: "Mini-dimension (SCD Type 4)",
     aka: ["mini-dimension", "SCD Type 4", "profile dimension", "rapidly changing monster dimension"],
     domain: "data-modeling-architecture",
     short: "Split fast-churning bands (age band, credit tier) out of a big customer dimension so Type 2 history does not explode.",
@@ -3380,7 +3380,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scd-type-6-hybrid",
-    term: "SCD Type 6 (Hybrid Current + Historical)",
+    term: "SCD Type 6 (hybrid current + historical)",
     aka: ["SCD Type 6", "hybrid SCD", "Type 1+2+3 dimension", "current and historical attribute"],
     domain: "data-modeling-architecture",
     short: "Type 2 rows plus a current-value column overwritten on every version, so one join answers both as-was and as-is.",
@@ -3473,7 +3473,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "outrigger-dimension",
-    term: "Outrigger Dimension",
+    term: "Outrigger dimension",
     aka: ["outrigger", "secondary dimension reference", "dimension-to-dimension key"],
     domain: "data-modeling-architecture",
     short: "A dimension referenced by another dimension; fine for a reused calendar or demographic table, harmful as a snowflake chain.",
@@ -3561,7 +3561,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "late-arriving-dimension-inferred",
-    term: "Late-Arriving Dimension (Inferred Member)",
+    term: "Late-arriving dimension (inferred member)",
     aka: ["inferred member", "early-arriving fact", "placeholder dimension row", "late-arriving dimension"],
     domain: "data-modeling-architecture",
     short: "When a fact arrives before its customer or product exists, insert a flagged placeholder row instead of dropping the fact.",
@@ -3647,7 +3647,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ragged-variable-depth-hierarchy",
-    term: "Ragged / Variable-Depth Hierarchy Bridge",
+    term: "Hierarchy bridge table",
     aka: ["ragged hierarchy", "variable-depth hierarchy", "closure table", "hierarchy bridge", "parent-child hierarchy"],
     domain: "data-modeling-architecture",
     short: "Model uneven org charts or category trees with an ancestor-descendant bridge instead of a fixed number of self-joins.",
@@ -3736,7 +3736,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "header-line-allocation-grain",
-    term: "Header-to-Line Fact Allocation",
+    term: "Allocated facts",
     aka: ["header allocation", "order-level charge allocation", "allocated freight", "line-level allocation"],
     domain: "data-modeling-architecture",
     short: "Spread order-level shipping, tax and discounts down to lines by a stated rule instead of repeating them on every line.",
@@ -3820,7 +3820,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "non-additive-fact-ratio",
-    term: "Non-Additive Fact (Ratios & Unit Prices)",
+    term: "Non-additive fact (ratios & unit prices)",
     aka: ["non-additive fact", "ratio measure", "unit price measure"],
     domain: "data-modeling-architecture",
     short: "Store a ratio's numerator and denominator, not the ratio; AVG(margin_pct) and SUM(unit_price) are wrong at any roll-up.",
@@ -3913,7 +3913,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "consolidated-fact-table",
-    term: "Consolidated Fact Table",
+    term: "Consolidated fact table",
     aka: ["consolidated fact", "budget vs actual fact", "drill-across fact", "plan vs actual table"],
     domain: "data-modeling-architecture",
     short: "Pre-combine facts from two processes (budget and actuals) at a shared conformed grain instead of joining them in BI.",
@@ -3989,7 +3989,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "centipede-fact-table-antipattern",
-    term: "Centipede Fact Table Anti-Pattern",
+    term: "Centipede fact table anti-pattern",
     aka: ["centipede fact table", "over-normalized fact", "too many dimension keys"],
     domain: "data-modeling-architecture",
     short: "A fact table with 40+ keys to tiny dimensions; fold flags into junk dimensions and hierarchy levels into one dimension.",
@@ -4046,7 +4046,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "point-in-time-pit-table",
-    term: "Point-in-Time (PIT) Table",
+    term: "Point-in-time (PIT) table",
     aka: ["PIT table", "point-in-time table", "snapshot key table", "satellite PIT"],
     domain: "data-modeling-architecture",
     short: "Precompute the latest load per satellite as of each snapshot so history queries use equi-joins, not BETWEEN.",
@@ -4139,8 +4139,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fx-currency-conversion-grain",
-    term: "FX Currency Conversion Timing (Spot vs. Period-End)",
-    aka: ["FX conversion", "currency conversion", "spot vs closing FX", "multi-currency reporting", "exchange rate timing"],
+    term: "Currency conversion",
+    aka: ["FX conversion", "spot vs closing FX", "multi-currency reporting", "exchange rate timing"],
     domain: "data-modeling-architecture",
     short: "Convert P&L at the transaction-date spot or average FX and balances at period-end FX; never mix them or join rates loosely.",
     definition: "Multi-currency models need an explicit rule for which exchange rate applies to which measure: income-statement flows (revenue, cost) convert at the transaction-date spot or a period-average rate, while balance-sheet positions (receivables, inventory value) convert at the period-end closing rate. The FX table must be keyed by (rate_date, currency pair, rate_type) and joined on all three, or each transaction fans out across every rate in the period. Store both the original amount and currency so reports can be reconverted when the policy changes.",
@@ -4223,7 +4223,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fiscal-445-retail-calendar",
-    term: "4-4-5 / 4-5-4 Retail Fiscal Calendar",
+    term: "4-4-5 / 4-5-4 retail fiscal calendar",
     aka: ["4-5-4 calendar", "4-4-5 calendar", "retail calendar", "52/53-week fiscal year", "NRF calendar"],
     domain: "data-modeling-architecture",
     short: "Week-based fiscal months (4, 5, 4 weeks) keep the same weekday mix year over year; DATE_TRUNC('month') breaks retail comps.",
@@ -4299,7 +4299,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "timezone-normalization-utc-local",
-    term: "UTC vs. Local Business-Day Alignment",
+    term: "Local business date",
     aka: ["business day timezone", "local date conversion", "UTC date boundary", "timezone normalization"],
     domain: "data-modeling-architecture",
     short: "Store timestamps in UTC but derive the reporting date in each store's or customer's local IANA time zone.",
@@ -4385,7 +4385,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "effective-date-gap-overlap",
-    term: "Effective-Date Gap & Overlap Invariant",
+    term: "Non-overlapping effective date ranges",
     aka: ["half-open interval", "contiguous validity ranges", "SCD2 gap and overlap test", "valid_to equals next valid_from"],
     domain: "data-modeling-architecture",
     short: "Use non-overlapping [valid_from, valid_to) ranges for single-valued histories. Allow gaps when coverage stops.",
@@ -4479,7 +4479,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "restatement-vs-immutable-ledger",
-    term: "Immutable Accounting Ledger vs. Mutable State",
+    term: "Immutable accounting ledger vs. mutable state",
     aka: ["immutable ledger", "reversing entries", "append-only ledger", "delta adjustments"],
     domain: "data-modeling-architecture",
     short: "Record financial changes as new reversing or delta entries; overwriting rows silently restates closed periods.",
@@ -4563,8 +4563,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "polymorphic-association-trap",
-    term: "Polymorphic Foreign Key Anti-Pattern",
-    aka: ["polymorphic association", "entity_type entity_id", "commentable_type", "generic foreign key"],
+    term: "Polymorphic association",
+    aka: ["entity_type entity_id", "commentable_type", "generic foreign key"],
     domain: "data-modeling-architecture",
     short: "A (type, id) pair pointing at different tables; joining on id without filtering type silently collides IDs across entities.",
     definition: "Application frameworks often store references as a polymorphic pair such as commentable_type + commentable_id, where the id points at orders, tickets or users depending on the type value. The database cannot enforce the foreign key, and the same numeric id exists in several target tables, so a join on id alone attaches a ticket's comment to the order with the same number. In the warehouse, split polymorphic references into one typed column per target (or always filter on the type column in the join), and test referential integrity per type.",
@@ -4648,7 +4648,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "golden-record-survivorship-rules",
-    term: "Golden Record Survivorship Rules",
+    term: "Golden record survivorship rules",
     aka: ["survivorship rules", "field-level survivorship", "golden record precedence", "merge precedence rules"],
     domain: "data-modeling-architecture",
     short: "Pick each golden-record field by an explicit rule (recency, source trust, completeness), not by whole-record latest wins.",
@@ -4725,7 +4725,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deterministic-vs-probabilistic-matching",
-    term: "Deterministic vs. Probabilistic Entity Matching",
+    term: "Deterministic vs. probabilistic entity matching",
     aka: ["fuzzy matching", "Fellegi-Sunter", "record linkage scoring", "match threshold", "householding"],
     domain: "data-modeling-architecture",
     short: "Exact-key rules versus weighted similarity scores with merge and review thresholds for customer deduplication.",
@@ -4780,7 +4780,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "eav-entity-attribute-value-trap",
-    term: "Entity-Attribute-Value (EAV) Modeling Trap",
+    term: "Entity-attribute-value model (EAV)",
     aka: ["EAV", "entity attribute value", "key-value attribute table", "open schema table"],
     domain: "data-modeling-architecture",
     short: "Narrow (entity, attribute, value) rows trade typed columns for flexibility; analytics then needs pivots, casts and guesswork.",
@@ -4837,8 +4837,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "nested-struct-array-modeling",
-    term: "Nested Structs & Repeated Arrays (OLAP)",
-    aka: ["nested and repeated fields", "ARRAY of STRUCT", "UNNEST modeling", "denormalized nested schema"],
+    term: "Nested and repeated fields",
+    aka: ["ARRAY of STRUCT", "UNNEST modeling", "denormalized nested schema"],
     domain: "data-modeling-architecture",
     short: "Store child rows as ARRAY<STRUCT> inside the parent to skip joins; aggregate each array separately to avoid cross products.",
     definition: "Columnar warehouses and table formats (BigQuery, Snowflake VARIANT, Iceberg and Parquet) can store an order's line items as a repeated array of structs inside the order row, so line-level aggregates need no join and the order grain is preserved. Queries use UNNEST (or LATERAL FLATTEN) to expand the array when needed. The classic failure is unnesting two sibling arrays in the same FROM clause, which produces a cross product of lines and shipments and inflates every sum.",
@@ -4924,7 +4924,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "json-variant-promotion",
-    term: "Semi-Structured JSON Schema Promotion",
+    term: "Promoting JSON fields",
     aka: ["VARIANT column promotion", "JSON path extraction", "promote JSON fields", "typed column from JSON"],
     domain: "data-modeling-architecture",
     short: "Promote hot JSON/VARIANT paths into typed, tested columns for pruning, governance and AI readability; keep the raw payload.",
@@ -5019,7 +5019,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-tenant-isolation-modeling",
-    term: "Multi-Tenant Data Isolation Patterns",
+    term: "Multi-tenant data isolation patterns",
     aka: ["multi-tenancy", "tenant isolation", "schema per tenant", "pooled vs siloed tenants"],
     domain: "data-modeling-architecture",
     short: "Shared tables with tenant_id + RLS, schema-per-tenant or database-per-tenant: trade cost and cross-tenant reach for safety.",
@@ -5075,8 +5075,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "soft-delete-tombstone-modeling",
-    term: "Soft-Delete & Active-Record Flagging",
-    aka: ["soft delete", "deleted_at", "tombstone record", "is_active flag"],
+    term: "Soft delete",
+    aka: ["deleted_at", "tombstone record", "is_active flag"],
     domain: "data-modeling-architecture",
     short: "Filter soft-deleted rows in current-state views, but keep them in history joins so past revenue does not vanish.",
     definition: "Applications often mark records deleted with a deleted_at timestamp or is_deleted flag instead of removing them, and CDC tools emit tombstones for hard deletes. Analytics models must apply two different rules: current-state outputs (active catalog, active users) filter deleted rows, while historical facts keep joining to them so revenue from a discontinued SKU or a closed account stays attributed. Agents commonly do the opposite, forgetting the filter on current lists and applying it to history joins.",
@@ -5169,7 +5169,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "canonical-domain-entity-model",
-    term: "Canonical Domain Entity Model",
+    term: "Canonical tables",
     aka: ["canonical model", "core entity layer", "shared domain entities", "single definition of customer"],
     domain: "data-modeling-architecture",
     short: "One shared, governed model per business entity (Customer, Order) that every mart filters instead of redefining it.",
@@ -5245,8 +5245,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "serving-layer-denormalization",
-    term: "Serving-Layer Denormalization Budget",
-    aka: ["denormalization budget", "wide serving marts", "serving layer design", "normalize upstream denormalize downstream"],
+    term: "Selective denormalization",
+    aka: ["denormalization budget", "wide serving marts", "serving layer design", "normalize upstream denormalize downstream", "denormalization"],
     domain: "data-modeling-architecture",
     short: "Keep upstream models normalized and denormalize only at the serving layer, sized to the BI and AI workloads that read it.",
     definition: "A denormalization budget is an explicit decision about where wide, pre-joined tables live and how many of them you are willing to maintain. The usual pattern is normalized or star-shaped core models upstream, then a limited number of wide marts or OBTs at the serving layer for latency-sensitive dashboards and Text-to-SQL agents, each derived from the core and never edited independently. Spending the budget everywhere creates dozens of overlapping wide tables whose definitions drift apart.",
@@ -5302,8 +5302,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-twin-ai-ready-schema",
-    term: "AI-Ready Table & Column Naming Discipline",
-    aka: ["AI-ready schema", "semantic naming", "self-describing columns", "LLM-readable schema"],
+    term: "AI-ready schema",
+    aka: ["semantic naming", "self-describing columns", "LLM-readable schema"],
     domain: "data-modeling-architecture",
     short: "Name columns with entity, meaning, unit and grain (net_revenue_usd) and describe them, so agents pick right first try.",
     definition: "Text-to-SQL agents choose tables and columns mostly from names, descriptions and a few sample values, so cryptic ERP names (c_amt_02), duplicate tables (orders, orders_final, orders_v2) and unitless measures make them guess. AI-ready naming encodes entity, meaning, unit or currency, and time zone in names (net_revenue_usd, ordered_at_utc), declares grain in the table description, and removes or deprecates near-duplicate tables from the agent's view. It is a cheap, high-leverage complement to a semantic layer, not a replacement for one.",
@@ -5388,7 +5388,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kappa-vs-lambda-architecture",
-    term: "Kappa vs. Lambda Architecture",
+    term: "Kappa vs. lambda architecture",
     aka: ["Lambda architecture", "Kappa architecture", "batch and speed layer", "stream-first architecture"],
     domain: "data-modeling-architecture",
     short: "Lambda runs separate batch and streaming code paths; Kappa uses one replayable stream path. Prefer one path unless forced.",
@@ -5444,7 +5444,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "zero-etl-federated-query",
-    term: "Zero-ETL & Federated Query Tradeoffs",
+    term: "Zero-ETL & federated query tradeoffs",
     aka: ["zero-ETL", "federated query", "query in place", "data virtualization"],
     domain: "data-modeling-architecture",
     short: "Querying operational databases or shared tables in place avoids pipelines but can hammer OLTP and slow large joins.",
@@ -5501,8 +5501,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "materialized-view-refresh-strategy",
-    term: "Materialized View Incremental Refresh",
-    aka: ["materialized view", "incremental MV refresh", "dynamic table refresh", "MV staleness"],
+    term: "Materialized view",
+    aka: ["incremental MV refresh", "dynamic table refresh", "MV staleness"],
     domain: "data-modeling-architecture",
     short: "Know whether an MV refreshes incrementally or fully, which operators break incremental refresh, and how stale it may be.",
     definition: "Materialized views precompute query results, but engines differ sharply in how they refresh: some apply only changed base rows (incremental), others recompute the full result on every refresh, and many silently fall back to full recompute when the definition uses unsupported operators such as window functions, outer joins, non-deterministic functions or certain aggregates. Base-table schema changes can also invalidate an MV. Choosing an MV therefore means checking the engine's incremental rules, the refresh trigger and the acceptable staleness, not just writing CREATE MATERIALIZED VIEW.",
@@ -5590,7 +5590,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pre-aggregation-rollup-cube",
-    term: "Pre-Aggregated Rollup / OLAP Cube",
+    term: "Aggregate fact table",
     aka: ["rollup table", "pre-aggregation", "summary table", "aggregate table", "OLAP cube"],
     domain: "data-modeling-architecture",
     short: "Summary tables at coarser grains make dashboards fast; additive measures roll up exactly, distinct counts need sketches.",
@@ -5670,8 +5670,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hyperloglog-distinct-sketch",
-    term: "HyperLogLog (HLL) Mergeable Distinct Sketch",
-    aka: ["HyperLogLog", "HLL sketch", "approximate distinct count", "APPROX_COUNT_DISTINCT"],
+    term: "HyperLogLog",
+    aka: ["HLL sketch", "approximate distinct count", "APPROX_COUNT_DISTINCT"],
     domain: "data-modeling-architecture",
     short: "A few-KB sketch estimating distinct counts with about 1.04/√m error that merges across days and segments exactly.",
     definition: "HyperLogLog hashes each value and keeps, in m registers, the longest run of leading zeros seen; the combined registers estimate cardinality with relative standard error of about 1.04/√m. Because two sketches merge by taking the register-wise maximum, a rollup can store one sketch per day and segment and answer distinct counts for any date range or segment union without rescanning raw rows. It trades exactness for mergeability and tiny storage, so it suits dashboards and trend metrics, not billing or compliance counts.",
@@ -5733,7 +5733,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-product-port-interface",
-    term: "Data Product Input/Output Ports",
+    term: "Data product input/output ports",
     aka: ["output port", "input port", "data product interface", "published dataset contract"],
     domain: "data-modeling-architecture",
     short: "Consumers read a data product only through versioned output ports with SLAs, never through its internal staging tables.",
@@ -5827,7 +5827,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "database-normalization-1nf-bcnf",
-    term: "Database Normalization (1NF to BCNF)",
+    term: "Database normalization (1NF to BCNF)",
     aka: [
       "normal forms",
       "third normal form (3NF)",

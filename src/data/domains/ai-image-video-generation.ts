@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   {
     slug: "cfg-guidance-scale-clipping",
-    term: "Classifier-Free Guidance (CFG) & Guidance Scale Clipping",
+    term: "Classifier-free guidance (CFG)",
     aka: ["CFG scale", "guidance scale", "rescaled CFG", "dynamic thresholding"],
     domain: "ai-image-video-generation",
     short: "Control how hard diffusion follows the prompt versus the unconditional prior, rescaling guidance to reduce color burn.",
@@ -77,7 +77,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "latent-diffusion-vae-artifacts",
-    term: "Latent Diffusion, Pixel Space & VAE Artifacts",
+    term: "VAE compression",
     aka: ["VAE artifacts", "latent space compression", "VAE round-trip degradation", "tiled VAE"],
     domain: "ai-image-video-generation",
     short: "Denoising runs in compressed VAE latent space, where repeated encode-decode passes blur micro-text and fringe fine edges.",
@@ -159,7 +159,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "sampler-scheduler-flow-matching",
-    term: "Sampler & Scheduler Selection (Euler, DPM++ & Flow Matching)",
+    term: "Sampler & scheduler selection (Euler, DPM++ & flow matching)",
     aka: ["diffusion sampler", "noise scheduler", "Karras scheduler", "rectified flow Euler"],
     domain: "ai-image-video-generation",
     short: "Pair the ODE/SDE solver and sigma schedule to the checkpoint architecture for fast convergence and deterministic detail.",
@@ -218,8 +218,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "noise-schedule-denoising-strength",
-    term: "Noise Schedule, Denoising Strength & Img2Img Conditioning",
-    aka: ["denoising strength", "denoise factor", "img2img strength", "SDEdit noise level"],
+    term: "Denoising strength",
+    aka: ["denoise factor", "img2img strength", "SDEdit noise level", "image-to-image"],
     domain: "ai-image-video-generation",
     short: "Set how much noise replaces an input image before denoising, trading structural preservation against creative rewrite.",
     definition: "In image-to-image (img2img) and inpainting workflows, denoising strength controls the starting point on the noise schedule: a value of 0.0 returns the original image untouched, while 1.0 wipes all structure into pure Gaussian noise. Low denoising (0.15–0.35) refines surface texture, skin pores, and lighting integration while preserving layout and identity, whereas mid-range values (0.45–0.65) allow substantial material or wardrobe changes at the risk of geometric drift. Because effective denoising depends on the underlying sigma curve, identical numerical values behave differently across UNet and flow-matching models and must be calibrated per checkpoint and resolution.",
@@ -291,7 +291,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "negative-prompting-vs-natural-conditioning",
-    term: "Negative Prompting & Weighting vs. Natural-Language Conditioning",
+    term: "Tag vs. natural-language prompts",
     aka: ["negative prompts", "prompt weighting", "CLIP tag soup vs T5 prose", "attention weighting"],
     domain: "ai-image-video-generation",
     short: "Match prompt syntax to the encoder: targeted tags and negatives for CLIP models, natural prose for T5/LLM DiTs.",
@@ -349,7 +349,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "seed-determinism-cross-hardware",
-    term: "Seed Determinism & Cross-Hardware Reproducibility",
+    term: "Seeds and reproducibility",
     aka: ["seed lock", "RNG reproducibility", "deterministic diffusion", "cross-GPU drift"],
     domain: "ai-image-video-generation",
     short: "Fixing the integer seed alone does not reproduce pixels across GPU models, PyTorch builds, or attention kernels.",
@@ -436,7 +436,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "controlnet-spatial-conditioning",
-    term: "ControlNet Conditioning (Canny, Depth, OpenPose & Normal Maps)",
+    term: "ControlNet conditioning (Canny, depth, OpenPose & normal maps)",
     aka: ["ControlNet", "spatial conditioning", "Depth ControlNet", "Canny edge lock", "OpenPose conditioning"],
     domain: "ai-image-video-generation",
     short: "Inject structural maps—edges, depth, pose skeletons, or surface normals—into diffusion layers to lock spatial layout.",
@@ -495,8 +495,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "ip-adapter-reference-transfer",
-    term: "IP-Adapter & Reference-Guided Style/Subject Transfer",
-    aka: ["IP-Adapter", "image prompt adapter", "style reference transfer", "FaceID / InstantID", "Redux reference"],
+    term: "IP-Adapter",
+    aka: ["image prompt adapter", "style reference transfer", "FaceID / InstantID", "Redux reference"],
     domain: "ai-image-video-generation",
     short: "Inject reference image embeddings into decoupled cross-attention blocks to transfer style or identity without training.",
     definition: "IP-Adapter (Image Prompt Adapter) encodes one or more reference images through a vision encoder such as CLIP or SigLIP and feeds those image tokens into decoupled cross-attention layers alongside the text prompt. Unlike full fine-tuning, IP-Adapter transfers palette, brushwork, lighting mood, or subject likeness at inference time in seconds. Modern block-level routing (such as Style-Only vs. Composition-Only attention blocks) lets directors transfer color and texture mood from a moodboard without copying the reference photo's exact camera layout, while FaceID and InstantID use face-recognition embeddings for identity, and InstantID adds facial landmarks for spatial control.",
@@ -578,7 +578,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lora-rank-overbaking-concept-bleed",
-    term: "Diffusion LoRA Fine-Tuning, Rank Selection & Concept Bleed",
+    term: "LoRA training",
     aka: ["diffusion LoRA", "LoRA overbaking", "concept bleed", "trigger token regularization"],
     domain: "ai-image-video-generation",
     short: "Train low-rank adapters for a product, talent, or house style without overbaking contrast or leaking backgrounds.",
@@ -651,7 +651,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "character-product-consistency-sheets",
-    term: "Character & Product Consistency Sheets (Multi-View Conditioning)",
+    term: "Multi-view reference sheet",
     aka: ["character turnaround sheet", "multi-view consistency sheet", "SKU reference pack", "model sheet conditioning"],
     domain: "ai-image-video-generation",
     short: "Build a flat-lit multi-angle reference pack—front, 3/4, profile, rear, and macro—before generating campaign shots.",
@@ -754,7 +754,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "product-label-compositing",
-    term: "Product Label Compositing",
+    term: "Product label compositing",
     aka: ["optical label lock", "SIFT+TPS overlay", "packaging text compositing", "label overlay on packaging", "post-decode label composite"],
     domain: "ai-image-video-generation",
     short: "Composite crisp vector labels onto rendered packaging via SIFT+TPS warps instead of trusting raw diffusion text.",
@@ -829,7 +829,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "inpainting-mask-feathering-seams",
-    term: "Inpainting Mask Feathering, Outpainting & Seam Blending",
+    term: "Inpainting and outpainting",
     aka: ["mask feathering", "crop-and-stitch inpainting", "differential diffusion", "outpainting seam blend"],
     domain: "ai-image-video-generation",
     short: "Pad context, feather mask edges, and crop-and-stitch regional edits so inpainting matches resolution and leaves zero halos.",
@@ -902,7 +902,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "studio-lighting-ratios-motivation",
-    term: "Studio Lighting Ratios (Rembrandt, Butterfly, Rim & Key/Fill)",
+    term: "Studio lighting ratios (Rembrandt, butterfly, rim & key/fill)",
     aka: ["key-to-fill ratio", "Rembrandt lighting", "butterfly lighting", "motivated practical lighting", "rim separation"],
     domain: "ai-image-video-generation",
     short: "Direct exact key-to-fill ratios, light placement, and practical motivation instead of vague cinematic lighting buzzwords.",
@@ -961,7 +961,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "camera-optics-lens-language",
-    term: "Camera Optics & Lens Language (Focal Length, DoF & Shutter Angle)",
+    term: "Camera and lens settings",
     aka: ["focal length compression", "shallow depth of field", "anamorphic bokeh", "180-degree shutter angle"],
     domain: "ai-image-video-generation",
     short: "Specify camera distance, focal length, aperture, focus plane, and shutter angle to control perspective, bokeh, and blur.",
@@ -1035,7 +1035,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "color-science-luts-aces-pipeline",
-    term: "Color Science, LUTs, Film Emulation & ACES/Rec.709 Pipeline",
+    term: "Color pipeline",
     aka: ["ACEScg color pipeline", "Rec.709 output transform", "film emulation LUT", "halation and grain finish"],
     domain: "ai-image-video-generation",
     short: "Grade AI renders in a wide-gamut space, feed each LUT the input space it expects, and deliver in Rec.709.",
@@ -1117,7 +1117,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "composition-safe-zones-aspect-crops",
-    term: "Composition & Safe Zones (9:16 Reels/Shorts UI & 4:5 Crops)",
+    term: "Safe zones",
     aka: ["social safe zones", "9:16 UI overlay clearance", "multi-aspect crop framing", "4:5 editorial safe frame"],
     domain: "ai-image-video-generation",
     short: "Compose hero subjects and captions inside verified safe zones so social UI chrome and aspect crops never clip them.",
@@ -1204,7 +1204,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "i2v-keyframe-first-last-bridging",
-    term: "Image-to-Video (I2V) Keyframe Anchoring & First/Last Bridging",
+    term: "Image-to-video (I2V)",
     aka: ["I2V keyframe anchoring", "first-and-last frame bridging", "start-end keyframe video", "hero still animation"],
     domain: "ai-image-video-generation",
     short: "Lock visual fidelity by animating verified hero stills—and optional end keyframes—instead of generating raw text-to-video.",
@@ -1286,7 +1286,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "temporal-consistency-flicker-suppression",
-    term: "Temporal Consistency, Flicker Suppression & Motion Coherence",
+    term: "Temporal consistency",
     aka: ["temporal coherence", "deflicker pass", "texture boiling suppression", "optical flow consistency"],
     domain: "ai-image-video-generation",
     short: "Eliminate frame-to-frame luminance flicker, texture boiling, and crawling edges across generated and restyled video clips.",
@@ -1359,7 +1359,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "camera-motion-choreography-drift",
-    term: "Camera Motion Choreography (Dolly, Truck, Orbit & Crane)",
+    term: "Camera movement",
     aka: ["camera blocking AI video", "dolly vs zoom", "orbit prompt drift", "motion choreography"],
     domain: "ai-image-video-generation",
     short: "Direct one clear camera move per shot—dolly, truck, crane, or gentle arc—for 3D parallax without geometry drift.",
@@ -1418,7 +1418,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shot-list-storyboarding-animatics",
-    term: "Shot-List Storyboarding, Animatics & Beat-Synced Pacing",
+    term: "Animatic",
     aka: ["AI storyboard animatic", "shot list spec", "beat-synced pacing", "pre-visualization edit"],
     domain: "ai-image-video-generation",
     short: "Lock the full shot list, voiceover timing, and rough still animatic before rendering expensive video clips.",
@@ -1529,7 +1529,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lip-sync-phoneme-facial-animation",
-    term: "Lip-Sync, Phoneme Alignment & Audio-Driven Facial Animation",
+    term: "Audio-driven facial animation",
     aka: ["AI lip sync", "phoneme-viseme alignment", "audio-driven talking head", "facial performance transfer"],
     domain: "ai-image-video-generation",
     short: "Sync bilabial closures, jaw motion, and upper-face expressions to dry vocals without uncanny mouth-box paste seams.",
@@ -1600,7 +1600,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "loudness-normalization-ducking-beds",
-    term: "Loudness Normalization (-14 LUFS), Voiceover Ducking & Sound Beds",
+    term: "Audio mixing for video",
     aka: ["LUFS loudness normalization", "sidechain voiceover ducking", "true peak ceiling", "sound design bed"],
     domain: "ai-image-video-generation",
     short: "Master video audio to -14 LUFS loudness, -1.0 dBTP true peak, and sidechain-ducked music beds beneath dry voiceover.",
@@ -1688,7 +1688,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "frame-interpolation-upscaling-guards",
-    term: "Frame Interpolation, Tiled Upscaling (ESRGAN/SUPIR) & Detail Guards",
+    term: "Upscaling and frame interpolation",
     aka: ["tiled diffusion upscaling", "SUPIR / ESRGAN upscale", "RIFE frame interpolation", "upscale hallucination guard"],
     domain: "ai-image-video-generation",
     short: "Use low-denoise tiled upscaling to limit invented detail and guard frame interpolation at scene cuts.",
@@ -1758,7 +1758,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "comfyui-node-graph-serialization",
-    term: "ComfyUI Node Graphs & Reproducible Workflow Serialization",
+    term: "Reproducible ComfyUI workflows",
     aka: ["ComfyUI workflow JSON", "API prompt graph", "node graph serialization", "pinned diffusion DAG"],
     domain: "ai-image-video-generation",
     short: "Treat node graphs as version-controlled software DAGs—pinning model hashes, custom-node commits, and typed API inputs.",
@@ -1845,7 +1845,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "batch-seed-sweeps-critic-triage",
-    term: "Batch Seed Sweeps, Contact Sheets & Visual Critic Triage",
+    term: "AI image curation",
     aka: ["seed sweep triage", "contact sheet curation", "100% macro crop inspection", "blind visual critic"],
     domain: "ai-image-video-generation",
     short: "Run structured seed sweeps, cull via contact sheets, and gate finalists on 100% native macro-crop critic inspection.",
@@ -1915,7 +1915,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "c2pa-content-credentials-provenance",
-    term: "Content Credentials (C2PA), Provenance & Watermarking",
+    term: "Content Credentials (C2PA)",
     aka: ["C2PA Content Credentials", "cryptographic media provenance", "imperceptible watermark", "SynthID soft binding"],
     domain: "ai-image-video-generation",
     short: "Sign AI assets with C2PA manifests and use soft-binding watermarks to help recover provenance after re-encoding.",
@@ -1997,7 +1997,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "brand-guidelines-visual-style-bibles",
-    term: "Brand Guidelines Enforcement & Visual Style Bibles",
+    term: "Visual style bible",
     aka: ["AI visual style bible", "brand guideline enforcement", "house look bible", "banned aesthetic tells"],
     domain: "ai-image-video-generation",
     short: "Codify lighting ratios, ΔE palette limits, lens kits, and banned AI tells into a verifiable visual style bible.",
@@ -2068,7 +2068,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "rights-likeness-commercial-clearance",
-    term: "Rights, Likeness, Training-Data Provenance & Commercial Clearance",
+    term: "Rights clearance",
     aka: ["commercial AI clearance", "likeness rights release", "model license indemnity", "IP & trademark clearance"],
     domain: "ai-image-video-generation",
     short: "Clear model commercial licenses, talent likeness and voice releases, and background trademarks before shipping ads.",
@@ -2140,7 +2140,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "cost-per-final-asset-economics",
-    term: "Cost-Per-Final-Asset Budgeting & Render Pipeline Economics",
+    term: "Cost-per-final-asset budgeting & render pipeline economics",
     aka: ["cost per final asset", "effective yield render cost", "AI production unit economics", "render spend cap"],
     domain: "ai-image-video-generation",
     short: "Budget on Cost-Per-Final-Asset—including seed sweeps, video rerolls, upscaling, and human QA—not deceptive per-call API fees.",
@@ -2222,7 +2222,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "multimodal-reference-prompt-fusion",
-    term: "Multimodal Reference Prompting (Image, Depth, Style & Text Fusion)",
+    term: "Multimodal reference prompting (image, depth, style & text fusion)",
     aka: ["multimodal conditioning fusion", "multi-reference prompting", "orthogonal signal routing", "conditioner conflict resolution"],
     domain: "ai-image-video-generation",
     short: "Give each conditioner one orthogonal job—depth for layout, style ref for mood, LoRA for SKU, text for light.",

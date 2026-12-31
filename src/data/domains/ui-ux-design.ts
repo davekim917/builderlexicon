@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   {
     slug: "visual-hierarchy-squint-test",
-    term: "Visual Hierarchy & Squint Test",
+    term: "Visual hierarchy & squint test",
     aka: ["visual hierarchy", "squint test", "blur test", "focal point hierarchy", "preattentive weight"],
     domain: "ui-ux-design",
     short: "Order attention by size, weight, contrast and space; blurring the screen reveals what actually wins the eye.",
@@ -75,7 +75,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "typographic-scale-measure-leading",
-    term: "Typographic Scale, Measure & Leading",
+    term: "Typographic scale, measure & leading",
     aka: ["type scale", "line length measure", "leading line height", "vertical rhythm", "modular type scale"],
     domain: "ui-ux-design",
     short: "Set a restrained font-size scale, 45–75 character line measure, and tighter line-height as text grows larger.",
@@ -180,7 +180,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "optical-alignment-vs-geometric",
-    term: "Optical Alignment vs. Geometric Alignment",
+    term: "Optical alignment vs. geometric alignment",
     aka: ["optical alignment", "visual centering", "optical compensation", "overshoot", "visual weight balancing"],
     domain: "ui-ux-design",
     short: "Align elements by perceived center of mass rather than raw bounding boxes so icons, curves and text look truly balanced.",
@@ -285,7 +285,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gestalt-proximity-common-region",
-    term: "Gestalt Proximity & Common Region",
+    term: "Gestalt proximity & common region",
     aka: ["Gestalt principles", "law of proximity", "law of common region", "visual grouping", "perceptual grouping"],
     domain: "ui-ux-design",
     short: "Users perceive nearby items or items sharing a bounded surface as related long before they read labels or headings.",
@@ -375,7 +375,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "whitespace-spacing-scale",
-    term: "Whitespace & Spacing Scale",
+    term: "Whitespace & spacing scale",
     aka: ["whitespace grouping", "negative space", "spacing system", "8pt grid", "information density"],
     domain: "ui-ux-design",
     short: "Use a constrained spacing scale to group content and tune information density intentionally to the user's task.",
@@ -465,8 +465,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "oklch-perceptual-color-contrast",
-    term: "OKLCH Perceptual Color & Contrast",
-    aka: ["OKLCH", "perceptual color space", "uniform lightness", "HSL lightness trap", "APCA contrast"],
+    term: "OKLCH",
+    aka: ["perceptual color space", "uniform lightness", "HSL lightness trap", "APCA contrast"],
     domain: "ui-ux-design",
     short: "Build UI color ramps in OKLCH so equal lightness numbers actually look equally bright and hit predictable contrast.",
     definition: "OKLCH expresses color by perceptual lightness (L), chroma (C) and hue angle (H), matching how human vision actually judges brightness. In HSL, two colors with the exact same 50% lightness — such as yellow and blue — differ wildly in perceived brightness and WCAG contrast, breaking semantic token ramps whenever you swap hues. Defining palette stops in OKLCH ensures that a 600-step blue, green and amber share consistent perceived weight, stay predictable across dark mode, and avoid muddy hue shifts during gradients.",
@@ -552,7 +552,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "affordances-signifiers-feedback",
-    term: "Affordances, Signifiers & Feedback",
+    term: "Affordances, signifiers & feedback",
     aka: ["affordances", "signifiers", "Gulf of Execution", "Gulf of Evaluation", "Norman doors"],
     domain: "ui-ux-design",
     short: "Affordances are what an element can do; signifiers show where to act; feedback confirms what just happened.",
@@ -634,8 +634,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fitts-law-target-ergonomics",
-    term: "Fitts's Law & Target Ergonomics",
-    aka: ["Fitts's law", "Fitts law", "touch target size", "hit target ergonomics", "infinite edge"],
+    term: "Fitts's law",
+    aka: ["Fitts law", "touch target size", "hit target ergonomics", "infinite edge"],
     domain: "ui-ux-design",
     short: "Acquisition time scales with distance and inversely with target size; size and place frequent targets accordingly.",
     definition: "Fitts's Law states that the time to move a pointer or thumb to a target grows logarithmically with the ratio of distance to target width. In interface design, this means frequent primary actions should be large, close to the user's current focus or pinned to screen edges where the cursor cannot overshoot, while infrequent destructive actions should sit farther away or require deliberate travel. Expanding the clickable hit area beyond the visible icon and leaving adequate spacing between adjacent targets cuts mis-taps sharply on both touch and desktop.",
@@ -739,7 +739,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hicks-law-choice-overload",
-    term: "Hick's Law & Choice Overload",
+    term: "Hick's law & choice overload",
     aka: ["Hick's law", "Hick-Hyman law", "paradox of choice", "decision paralysis", "choice overload"],
     domain: "ui-ux-design",
     short: "Decision time rises logarithmically with the number and complexity of choices; trim, chunk and highlight defaults.",
@@ -809,8 +809,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "doherty-threshold-perceived-speed",
-    term: "Doherty Threshold & Perceived Speed",
-    aka: ["Doherty threshold", "400ms threshold", "perceived performance", "response time limits", "interaction latency tiers"],
+    term: "Doherty threshold",
+    aka: ["400ms threshold", "perceived performance", "response time limits", "interaction latency tiers"],
     domain: "ui-ux-design",
     short: "Keep interactive feedback under 400 ms so users stay in flow; above that, perceived speed drops faster than wall-clock time.",
     definition: "The Doherty Threshold observes that productivity and engagement jump sharply when computer and user interact at a pace under 400 ms so neither has to wait on the other. Paired with Jakob Nielsen's classic response-time limits — under 100 ms feels instantaneous, 100–400 ms maintains uninterrupted flow, 400 ms to 1 s causes noticeable pause, and beyond 1 s breaks the user's train of thought — it turns latency into a UX design boundary, not only a backend metric. When real work takes longer than 400 ms, optimistic feedback, progressive streaming and calm loading choreography preserve the feeling of speed.",
@@ -891,8 +891,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "progressive-disclosure-complexity",
-    term: "Progressive Disclosure of Complexity",
-    aka: ["progressive disclosure", "layered complexity", "advanced settings drawer", "staged disclosure", "Tesler's law balancing"],
+    term: "Progressive disclosure",
+    aka: ["layered complexity", "advanced settings drawer", "staged disclosure", "Tesler's law balancing"],
     domain: "ui-ux-design",
     short: "Show essential 80% controls up front and reveal advanced options on demand so novices stay calm and experts stay fast.",
     definition: "Progressive disclosure manages unavoidable product complexity by staging information and controls across deliberate layers: primary controls for the common 80% workflow appear immediately, while specialized settings live one predictable click deeper in an expandable drawer, popover or secondary tab. Unlike hiding features arbitrarily, effective progressive disclosure keeps clear signifiers showing where advanced controls live and stops at two to three levels so users never get lost in a maze of nested dialogs. It lets one product serve first-time users without dumbing down power workflows.",
@@ -983,7 +983,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "undo-over-confirmation-dialogs",
-    term: "Undo Over Confirmation Dialogs",
+    term: "Undo over confirmation dialogs",
     aka: ["undo toast", "undo pattern", "confirmation fatigue", "habituation to dialogs", "optimistic delete with undo"],
     domain: "ui-ux-design",
     short: "Prefer instant action with a clear Undo window over repetitive Are-you-sure modals that users click through blindly.",
@@ -1073,7 +1073,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "empty-loading-error-partial-states",
-    term: "Empty, Loading, Error & Partial States",
+    term: "Empty, loading, error & partial states",
     aka: ["UI states", "five states of UI", "empty state design", "zero-data state", "edge-case states"],
     domain: "ui-ux-design",
     short: "Design every view across all five states — ideal, empty, loading, partial and error — before handing off to engineering.",
@@ -1153,7 +1153,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "skeleton-vs-spinner-latency-tiers",
-    term: "Skeleton vs. Spinner Latency Tiers",
+    term: "Loading indicators",
     aka: ["skeleton screen", "shimmer placeholder", "loading indicator tiers", "determinate progress bar", "spinner fatigue"],
     domain: "ui-ux-design",
     short: "Match loaders to wait duration: nothing under 300 ms, layout skeletons for 0.3–3 s, and determinate progress beyond.",
@@ -1250,7 +1250,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "inline-form-validation-timing",
-    term: "Inline Form Validation Timing",
+    term: "Inline form validation timing",
     aka: ["inline validation", "reward early punish late", "on-blur validation", "form error timing", "live form feedback"],
     domain: "ui-ux-design",
     short: "Validate on blur when a field finishes, clear errors immediately on typing once flagged, and never scold mid-entry.",
@@ -1331,7 +1331,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "optimistic-feedback-latency-masking",
-    term: "Optimistic Feedback & Latency Masking",
+    term: "Optimistic UI",
     aka: ["latency masking", "optimistic UX feedback", "instantaneous feedback", "pending affordance", "graceful rollback UX"],
     domain: "ui-ux-design",
     short: "Acknowledge high-confidence user actions immediately in the UI and handle network failure with clear, local recovery.",
@@ -1413,7 +1413,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-step-wizard-vs-single-form",
-    term: "Multi-Step Wizard vs. Single Form",
+    term: "Multi-step wizard vs. single form",
     aka: ["multi-step form", "wizard flow", "stepper UX", "chunked form", "one-thing-per-page"],
     domain: "ui-ux-design",
     short: "Keep short, familiar forms on one page; use a multi-step wizard when branching logic or > 6–8 fields overwhelm users.",
@@ -1483,7 +1483,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "destructive-action-friction-design",
-    term: "Destructive Action Friction Design",
+    term: "Destructive actions",
     aka: ["destructive confirmation", "proportional friction", "type-to-confirm", "blast radius gating", "safe delete UX"],
     domain: "ui-ux-design",
     short: "Scale friction to destructive blast radius, name exact consequences, and never default-focus the danger button.",
@@ -1562,7 +1562,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "information-architecture-card-sorting",
-    term: "Information Architecture & Card Sorting",
+    term: "Information architecture & card sorting",
     aka: ["information architecture", "IA", "card sorting", "tree testing", "navigation taxonomy"],
     domain: "ui-ux-design",
     short: "Organize navigation around user tasks — validated with card sorting and tree testing — not your internal org chart.",
@@ -1689,7 +1689,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mental-models-vs-implementation-model",
-    term: "Mental Models vs. Implementation Model",
+    term: "Mental models vs. implementation model",
     aka: ["mental model", "conceptual model", "implementation model", "system image", "UX abstraction leak"],
     domain: "ui-ux-design",
     short: "Design the interface around how users think about their work, not the database tables or microservices underneath.",
@@ -1772,7 +1772,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "breadcrumbs-wayfinding-scent",
-    term: "Breadcrumbs, Wayfinding & Information Scent",
+    term: "Breadcrumbs, wayfinding & information scent",
     aka: ["breadcrumbs", "wayfinding", "information scent", "active nav state", "navigation orientation"],
     domain: "ui-ux-design",
     short: "Always answer where am I, how did I get here, and where can I go next using clear location cues and strong link scent.",
@@ -1851,8 +1851,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "search-filter-facet-ergonomics",
-    term: "Search, Filter & Facet Ergonomics",
-    aka: ["faceted search", "filter UX", "applied filter chips", "zero-results prevention", "search ergonomics"],
+    term: "Faceted search",
+    aka: ["filter UX", "applied filter chips", "zero-results prevention", "search ergonomics"],
     domain: "ui-ux-design",
     short: "Show live facet counts, surface active filter chips with one-click clear, and prevent dead-end zero-result states.",
     definition: "Search and filtering succeed when users can iteratively narrow large collections without losing track of what constraints are active or stumbling into empty dead ends. Good faceted UX shows live item counts beside each option before the user clicks, renders every active filter as a removable chip right above the results with a single 'Clear all' escape hatch, and preserves query and filter state in the URL so results can be refreshed, bookmarked or shared. Choosing between instant auto-apply filtering (fast desktop lists) and batch Apply drawers (mobile or expensive queries) prevents frustrating page reloads mid-selection.",
@@ -1921,7 +1921,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "responsive-breakpoints-content-first",
-    term: "Content-First Responsive Breakpoints",
+    term: "Content-first responsive breakpoints",
     aka: ["content-first breakpoints", "intrinsic responsive design", "fluid layout breakpoints", "device-agnostic breakpoints", "responsive reflow"],
     domain: "ui-ux-design",
     short: "Set responsive breakpoints where content and line measure actually break, not at arbitrary phone or tablet widths.",
@@ -2026,8 +2026,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mobile-thumb-zone-ergonomics",
-    term: "Mobile Thumb-Zone Ergonomics",
-    aka: ["thumb zone", "one-handed mobile UX", "bottom sheet navigation", "bottom tab bar", "mobile reachability"],
+    term: "Thumb zone",
+    aka: ["one-handed mobile UX", "bottom sheet navigation", "bottom tab bar", "mobile reachability"],
     domain: "ui-ux-design",
     short: "Put frequent mobile navigation and primary actions in the bottom thumb arc; keep destructive controls out of easy reach.",
     definition: "Observational studies of mobile grip show that most smartphone interactions happen one-handed with the thumb sweeping naturally across the bottom-center and lower edge of the screen, while the top corners require an awkward grip shift or second hand. Mobile thumb-zone ergonomics puts primary tab navigation, key floating or sticky actions, and dismissible action sheets in the comfortable bottom zone, while reserving the harder-to-reach top bar for read-only context, page titles and infrequent destructive or administrative actions. Designing for the bottom arc also pairs naturally with mobile browser chrome and safe-area insets.",
@@ -2121,7 +2121,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "component-api-composition-slots",
-    term: "Component API Composition & Slots",
+    term: "Component composition",
     aka: ["slot-based composition", "compound components", "boolean prop explosion", "component API design", "composable UI primitives"],
     domain: "ui-ux-design",
     short: "Compose flexible UI components from small sub-parts and slots instead of piling dozens of boolean flags onto one monolith.",
@@ -2200,7 +2200,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "wcag-contrast-non-color-cues",
-    term: "WCAG Contrast & Non-Color Cues",
+    term: "WCAG contrast & non-color cues",
     aka: ["WCAG contrast", "color accessibility", "use of color 1.4.1", "non-text contrast 1.4.11", "color-blind safe UI"],
     domain: "ui-ux-design",
     short: "Hit WCAG contrast floors for text (4.5:1) and UI controls (3:1), and never communicate status or errors by color alone.",
@@ -2271,7 +2271,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dark-patterns-deceptive-ux",
-    term: "Dark Patterns & Deceptive UX",
+    term: "Dark patterns & deceptive UX",
     aka: ["dark patterns", "deceptive design patterns", "roach motel", "confirmshaming", "asymmetric friction"],
     domain: "ui-ux-design",
     short: "Reject interfaces that trick or trap users via hidden fees, confirmshaming, pre-checked add-ons or asymmetric cancel flows.",
@@ -2342,7 +2342,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "micro-interaction-popover-origin",
-    term: "Micro-Interaction & Popover Origin",
+    term: "Micro-interaction & popover origin",
     aka: ["popover transform origin", "micro-interaction craft", "trigger-anchored motion", "spatial continuity", "UI motion restraint"],
     domain: "ui-ux-design",
     short: "Anchor popovers to their trigger with transform-origin, use fast ease-out motion (120–180 ms), and skip animation on repeats.",
@@ -2432,7 +2432,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "design-critique-heuristic-evaluation",
-    term: "Design Critique & Heuristic Evaluation",
+    term: "Design critique & heuristic evaluation",
     aka: ["heuristic evaluation", "Nielsen's 10 heuristics", "structured design critique", "usability severity rating", "design review rubric"],
     domain: "ui-ux-design",
     short: "Ground design reviews in user goals, concrete Nielsen heuristics and severity ratings rather than subjective taste opinions.",

@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   {
     slug: "limit-order-book-bid-ask-spread",
-    term: "Limit Order Book & Bid-Ask Spread",
+    term: "Limit order book & bid-ask spread",
     aka: ["order book depth", "L2 market depth", "quoted vs effective spread", "microprice"],
     domain: "algorithmic-quant-trading",
     short: "Crossing at the best quote costs half the spread versus midpoint. Check depth and microprice before trading.",
@@ -81,7 +81,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "adverse-selection-toxic-flow",
-    term: "Adverse Selection & Toxic Order Flow",
+    term: "Adverse selection & toxic order flow",
     aka: ["toxic flow", "markout PnL", "informed order flow", "VPIN toxicity"],
     domain: "algorithmic-quant-trading",
     short: "Passive limits fill fastest right before price moves against you, turning apparent spread capture into negative markout.",
@@ -149,7 +149,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "maker-taker-queue-priority",
-    term: "Maker-Taker Fees & Queue Priority",
+    term: "Maker-taker fees & queue priority",
     aka: ["price-time priority", "queue position modeling", "maker rebate vs taker fee", "inverted venue routing"],
     domain: "algorithmic-quant-trading",
     short: "Exchange fee schedules distort queue length: high maker rebates can lengthen queues and increase adverse selection.",
@@ -205,7 +205,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "market-impact-almgren-chriss",
-    term: "Market Impact & Almgren-Chriss Optimal Execution",
+    term: "Market impact & Almgren-Chriss optimal execution",
     aka: ["square-root law of market impact", "Almgren-Chriss trajectory", "temporary vs permanent impact", "execution frontier"],
     domain: "algorithmic-quant-trading",
     short: "Trading faster raises nonlinear market impact while trading slower raises timing risk; optimal schedules balance both.",
@@ -261,7 +261,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "slippage-implementation-shortfall",
-    term: "Slippage & Implementation Shortfall",
+    term: "Slippage & implementation shortfall",
     aka: ["Perold implementation shortfall", "paper vs live execution drag", "arrival price benchmark", "execution slippage"],
     domain: "algorithmic-quant-trading",
     short: "Implementation shortfall captures the full gap between decision-time paper return and live fills, including missed trades.",
@@ -339,7 +339,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vwap-twap-pov-execution-algos",
-    term: "VWAP, TWAP & POV Execution Algorithms",
+    term: "VWAP, TWAP & POV execution algorithms",
     aka: ["volume-weighted average price algo", "time-weighted average price", "percentage of volume", "execution scheduling algos"],
     domain: "algorithmic-quant-trading",
     short: "TWAP slices by clock, VWAP tracks volume curves, and POV follows live volume—each leaks or lags in the wrong regime.",
@@ -396,7 +396,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tick-size-latency-arbitrage",
-    term: "Tick Size Regimes & Latency Arbitrage",
+    term: "Tick size regimes & latency arbitrage",
     aka: ["minimum price increment", "stale quote sniping", "tick-constrained stocks", "colocation race"],
     domain: "algorithmic-quant-trading",
     short: "Discrete ticks build deep queues and stale quotes that faster desks snipe across venues before slower quotes update.",
@@ -471,7 +471,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "purged-embargoed-kfold-cv",
-    term: "Purged & Embargoed Cross-Validation",
+    term: "Purged & embargoed cross-validation",
     aka: ["PurgedKFold", "purged k-fold", "purged time-series CV", "purged cross-validation", "combinatorial purged CV", "embargo period", "label overlap leakage", "financial cross-validation"],
     domain: "algorithmic-quant-trading",
     short: "Drop training rows whose label windows overlap the test fold, plus an embargo gap after it, so folds don't leak.",
@@ -525,7 +525,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "combinatorial-purged-cv-backtest",
-    term: "Combinatorial Purged Cross-Validation (CPCV)",
+    term: "Combinatorial purged cross-validation (CPCV)",
     aka: ["CPCV backtest", "Probability of Backtest Overfitting", "PBO distribution", "combinatorial backtest paths"],
     domain: "algorithmic-quant-trading",
     short: "Generate dozens of purged out-of-sample paths across combinatorial splits to estimate Sharpe dispersion and PBO.",
@@ -599,7 +599,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deflated-sharpe-multiple-testing",
-    term: "Deflated Sharpe Ratio & Multiple Testing",
+    term: "Deflated Sharpe ratio & multiple testing",
     aka: ["DSR", "Probabilistic Sharpe Ratio", "backtest selection bias", "Harvey-Liu-Zhu t-stat hurdle"],
     domain: "algorithmic-quant-trading",
     short: "Testing hundreds of variants guarantees a lucky Sharpe; Deflated Sharpe corrects for trial count, skew, and kurtosis.",
@@ -668,7 +668,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "point-in-time-survivorship-free-data",
-    term: "Point-in-Time & Survivorship-Free Market Data",
+    term: "Point-in-time & survivorship-free market data",
     aka: ["PIT financial data", "survivorship-free universe", "as-of fundamentals", "delisting return bias"],
     domain: "algorithmic-quant-trading",
     short: "Backtests must use the exact historical index members, delisted securities, and unrevised filings known on each trading date.",
@@ -751,7 +751,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "corporate-actions-split-dividend-adjust",
-    term: "Corporate Actions, Splits & Dividend Adjustments",
+    term: "Historical price adjustments",
     aka: ["split-adjusted prices", "total return series", "dividend adjustment factor", "futures roll back-adjustment"],
     domain: "algorithmic-quant-trading",
     short: "Compute returns on split-and-dividend-adjusted bars, but size shares, ticks, and strikes on raw as-traded prices.",
@@ -830,7 +830,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "transaction-cost-borrow-fee-modeling",
-    term: "Transaction Cost & Short Borrow Fee Modeling",
+    term: "Transaction cost modeling",
     aka: ["TCA cost model", "hard-to-borrow HTB fee", "stock loan borrow cost", "financing and commission drag"],
     domain: "algorithmic-quant-trading",
     short: "Commissions are minor; spread, market impact, short borrow fees, and financing routinely erase high-turnover alpha.",
@@ -899,7 +899,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "alpha-decay-signal-crowding",
-    term: "Alpha Decay & Signal Crowding",
+    term: "Alpha decay & signal crowding",
     aka: ["signal half-life", "strategy capacity ceiling", "crowded factor unwind", "post-publication decay"],
     domain: "algorithmic-quant-trading",
     short: "Trading signals lose edge both across execution delay (fast decay) and across years as capital crowds into the same anomaly.",
@@ -968,7 +968,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "triple-barrier-meta-labeling",
-    term: "Triple-Barrier Method & Meta-Labeling",
+    term: "Triple-barrier method & meta-labeling",
     aka: ["triple barrier labeling", "meta-labeling bet sizing", "profit-take stop-loss vertical barrier", "secondary precision filter"],
     domain: "algorithmic-quant-trading",
     short: "Label trades by first touch of profit, stop, or time barriers, then train a secondary meta-model to size or skip bets.",
@@ -1042,7 +1042,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kelly-criterion-fractional-sizing",
-    term: "Kelly Criterion & Fractional Kelly Sizing",
+    term: "Kelly criterion & fractional Kelly sizing",
     aka: ["Kelly optimal fraction", "half-Kelly sizing", "geometric growth maximization", "over-betting ruin"],
     domain: "algorithmic-quant-trading",
     short: "Full Kelly maximizes log growth. In a zero-rate diffusion, half-Kelly keeps 75% of growth at a quarter of variance.",
@@ -1098,7 +1098,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "volatility-targeting-position-scaling",
-    term: "Volatility Targeting & Position Scaling",
+    term: "Volatility targeting & position scaling",
     aka: ["vol targeting", "inverse volatility sizing", "constant volatility overlay", "ATR position sizing"],
     domain: "algorithmic-quant-trading",
     short: "Scale position notional inversely to recent realized volatility so every trade and regime contributes comparable dollar risk.",
@@ -1182,7 +1182,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "risk-parity-inverse-volatility",
-    term: "Risk Parity & Equal Risk Contribution",
+    term: "Risk parity & equal risk contribution",
     aka: ["equal risk contribution ERC", "hierarchical risk parity HRP", "risk budgeting", "all-weather risk balance"],
     domain: "algorithmic-quant-trading",
     short: "Allocate by risk, not dollars: equal risk contributions (ERC) or inverse-cluster-variance splits (HRP).",
@@ -1259,7 +1259,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sharpe-sortino-calmar-ratios",
-    term: "Sharpe, Sortino & Calmar Ratios",
+    term: "Sharpe, Sortino & Calmar ratios",
     aka: ["risk-adjusted return metrics", "annualized Sharpe ratio", "downside deviation Sortino", "MAR / Calmar ratio"],
     domain: "algorithmic-quant-trading",
     short: "Sharpe penalizes all variance, Sortino isolates downside volatility, and Calmar compares CAGR against max drawdown.",
@@ -1327,8 +1327,8 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "information-ratio-factor-neutrality",
-    term: "Information Ratio & Factor Neutrality",
-    aka: ["Grinold-Kahn fundamental law", "market-neutral residual alpha", "beta and style neutrality", "tracking error IR"],
+    term: "Information ratio & factor neutrality",
+    aka: ["Grinold-Kahn fundamental law", "market-neutral residual alpha", "beta and style neutrality", "tracking error IR", "alpha"],
     domain: "algorithmic-quant-trading",
     short: "True alpha is residual return after stripping market beta and style factors, measured per unit of tracking error (IR).",
     definition: "Many apparent alpha strategies are disguised exposures to market beta, sector concentration, or well-known style factors such as size, value, and momentum. The Information Ratio (IR) evaluates active skill as annualized residual return divided by residual volatility (tracking error), governed by Grinold and Kahn's Fundamental Law: IR ≈ IC × √BR (skill times the square root of independent bets). Enforcing beta, sector, and style-factor neutrality in portfolio construction ensures capital pays for genuine idiosyncratic alpha rather than repackaged cheap beta.",
@@ -1404,7 +1404,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "value-at-risk-expected-shortfall",
-    term: "Value at Risk (VaR) & Expected Shortfall (CVaR)",
+    term: "Value at risk (VaR) & expected shortfall (CVaR)",
     aka: ["Conditional Value at Risk", "Expected Shortfall", "tail loss quantile", "historical vs parametric VaR"],
     domain: "algorithmic-quant-trading",
     short: "VaR marks a loss quantile while ignoring tail severity; Expected Shortfall (CVaR) averages all losses beyond it.",
@@ -1474,7 +1474,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "drawdown-circuit-breaker-kill-switch",
-    term: "Drawdown Circuit Breakers & Execution Kill Switches",
+    term: "Algorithmic trading risk controls",
     aka: ["automated kill switch", "pre-trade risk checks", "max daily loss halt", "fat-finger order guard"],
     domain: "algorithmic-quant-trading",
     short: "Place pre-trade collars and automated kill switches outside strategy code to limit losses from bugs or stale feeds.",
@@ -1545,7 +1545,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "leverage-margin-call-liquidation",
-    term: "Leverage, Margin Calls & Forced Liquidation",
+    term: "Leverage, margin calls & forced liquidation",
     aka: ["maintenance margin breach", "portfolio margin vs Reg T", "deleveraging spiral", "forced liquidation waterfall"],
     domain: "algorithmic-quant-trading",
     short: "Leverage turns transient mark-to-market dips into permanent wipeouts when maintenance margin forces trough liquidation.",
@@ -1615,7 +1615,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "statistical-arbitrage-cointegration",
-    term: "Statistical Arbitrage & Cointegration",
+    term: "Statistical arbitrage & cointegration",
     aka: ["pairs trading", "Engle-Granger cointegration", "Johansen test", "Ornstein-Uhlenbeck half-life"],
     domain: "algorithmic-quant-trading",
     short: "Correlation tracks short-term co-movement, while cointegration yields a stationary mean-reverting spread between prices.",
@@ -1698,7 +1698,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cross-sectional-momentum-mean-reversion",
-    term: "Cross-Sectional Momentum & Short-Term Mean Reversion",
+    term: "Cross-sectional momentum & short-term mean reversion",
     aka: ["12-1 momentum factor", "short-term reversal", "relative strength ranking", "momentum crash"],
     domain: "algorithmic-quant-trading",
     short: "Equities mean-revert over days, trend over 3–12 months, and suffer sharp momentum crashes during bear-market rebounds.",
@@ -1770,7 +1770,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "market-making-inventory-skew",
-    term: "Market Making & Inventory Skew (Avellaneda-Stoikov)",
+    term: "Market making & inventory skew (Avellaneda-Stoikov)",
     aka: ["Avellaneda-Stoikov quoting", "reservation price skew", "inventory risk management", "two-sided quote shading"],
     domain: "algorithmic-quant-trading",
     short: "Market makers earn spread only near flat inventory; skewing quotes sheds accumulated stock before price drift hits.",
@@ -1840,7 +1840,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "options-greeks-delta-gamma-vega",
-    term: "Options Greeks: Delta, Gamma, Vega & Theta",
+    term: "Options Greeks: delta, gamma, vega & theta",
     aka: ["options risk sensitivities", "gamma-theta tradeoff", "delta hedging", "vega and vanna-volga risk"],
     domain: "algorithmic-quant-trading",
     short: "Delta is slope, gamma is convexity that accelerates jump losses, vega is implied-vol exposure, and theta is decay.",
@@ -1918,7 +1918,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "implied-volatility-surface-skew",
-    term: "Implied Volatility Surface, Skew & Term Structure",
+    term: "Implied volatility surface, skew & term structure",
     aka: ["volatility smile and smirk", "IV term structure", "sticky-strike vs sticky-delta", "SVI vol surface"],
     domain: "algorithmic-quant-trading",
     short: "Implied volatility varies across strikes (skew) and expiries (term structure), reshaping option values and hedge delta.",
@@ -1992,7 +1992,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "realized-vs-implied-volatility-vrp",
-    term: "Realized vs. Implied Volatility & Volatility Risk Premium",
+    term: "Realized vs. implied volatility & volatility risk premium",
     aka: ["volatility risk premium VRP", "IV minus RV spread", "variance swap premium", "short-vol carry vs tail risk"],
     domain: "algorithmic-quant-trading",
     short: "Implied vol typically exceeds subsequent realized vol as crash insurance, paying carry until rare vol spikes strike.",
@@ -2060,7 +2060,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "regime-switching-volatility-clustering",
-    term: "Regime Switching & Volatility Clustering",
+    term: "Regime switching & volatility clustering",
     aka: ["GARCH volatility clustering", "Hidden Markov Model regimes", "quiet vs crisis regimes", "non-stationary market states"],
     domain: "algorithmic-quant-trading",
     short: "Volatility clusters into calm and crisis regimes; static models break when variance and correlations jump together.",
@@ -2138,7 +2138,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "order-types-time-in-force",
-    term: "Order Types & Time in Force",
+    term: "Order types & time in force",
     aka: ["stop vs stop-limit order", "market vs limit order", "GTC order", "IOC vs FOK", "stop-loss order"],
     domain: "algorithmic-quant-trading",
     short: "Pick the order type by which failure hurts more, a bad price or no fill, then set how long it stays live.",

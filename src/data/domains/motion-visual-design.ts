@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   {
     slug: "anticipation-follow-through-overlap",
-    term: "Anticipation, Follow-Through & Overlapping Action",
+    term: "Anticipation, follow-through & overlapping action",
     aka: ["anticipation and follow-through", "overlapping action", "motion preparation and settle", "drag and settle"],
     domain: "motion-visual-design",
     short: "Telegraph an impulse with a brief windup, then let secondary parts lag and settle after the main mass stops.",
@@ -79,7 +79,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "squash-stretch-volume-preservation",
-    term: "Squash & Stretch (Volume Preservation)",
+    term: "Squash & stretch (volume preservation)",
     aka: ["squash and stretch", "volume preservation", "elastic deformation", "area-preserving scale"],
     domain: "motion-visual-design",
     short: "Deform an object along its travel or impact axis while keeping its total area constant so it feels alive, not inflating.",
@@ -159,7 +159,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "slow-in-slow-out-bezier-curves",
-    term: "Slow-In / Slow-Out & Custom Cubic-Bezier Curves",
+    term: "Easing",
     aka: ["slow in slow out", "cubic-bezier easing", "asymmetric easing", "velocity curve design"],
     domain: "motion-visual-design",
     short: "Shape acceleration and deceleration with intentional cubic-bezier curves instead of linear steps or generic defaults.",
@@ -210,7 +210,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "arcs-natural-motion-paths",
-    term: "Arcs & Natural Motion Paths",
+    term: "Arcs",
     aka: ["motion arcs", "curved trajectories", "asymmetric xy easing", "organic motion paths"],
     domain: "motion-visual-design",
     short: "Move objects along gentle arcs rather than stiff diagonal lines when traveling across two axes.",
@@ -276,8 +276,8 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "timing-spacing-frame-rate-cadence",
-    term: "Timing, Spacing & Frame-Rate Cadence (Ones vs. Twos)",
-    aka: ["timing and spacing", "on ones vs on twos", "frame rate cadence", "animation frame budget"],
+    term: "Timing and spacing",
+    aka: ["on ones vs on twos", "frame rate cadence", "animation frame budget"],
     domain: "motion-visual-design",
     short: "Separate total duration (timing) from frame-to-frame travel (spacing), and match cadence to 24, 60, or 120 fps displays.",
     definition: "Timing is how many frames or milliseconds an action takes from start to finish; spacing is how far the subject moves between consecutive frames, which determines perceived speed and mass. In editorial video and cel animation, holding each drawing for two frames at 24 fps (shooting on twos, 12 unique poses per second) creates tactile charm, while rapid pans require shooting on ones (24 fps) to avoid strobing. Interactive UI requires time-based delta integration at 60–120 fps so gestures stay locked to refresh rates without frame-rate-dependent speed drift.",
@@ -327,8 +327,8 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "secondary-action-micro-detail",
-    term: "Secondary Action & Micro-Detail Layering",
-    aka: ["secondary action", "supporting micro-motion", "layered micro-interaction", "accent motion"],
+    term: "Secondary action",
+    aka: ["supporting micro-motion", "layered micro-interaction", "accent motion"],
     domain: "motion-visual-design",
     short: "Layer a subtle supporting motion that reinforces the primary action without competing for attention.",
     definition: "A secondary action is a smaller, subordinate movement that enriches the main action—like a subtle bookmark ribbon dip when saving an item, a crisp checkmark stroke inside a newly confirmed pill, or a gentle elevation shadow tightening during drag. Unlike overlapping action (passive physics of attached parts), secondary action is an intentional expressive beat that confirms state. The moment a secondary flourish steals focus from the primary transition or delays task completion, it has failed its role.",
@@ -405,7 +405,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "staging-silhouette-line-of-action",
-    term: "Staging, Silhouette Readability & Line of Action",
+    term: "Staging",
     aka: ["staging and silhouette", "line of action", "visual focus staging", "silhouette test"],
     domain: "motion-visual-design",
     short: "Direct attention to one clear idea at a time using strong silhouettes, unobstructed framing, and a single directional flow.",
@@ -467,7 +467,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "exaggeration-vs-restraint-motion",
-    term: "Exaggeration vs. Restraint in Brand & Product Motion",
+    term: "Exaggeration vs. restraint in brand & product motion",
     aka: ["motion restraint", "expressive vs functional motion", "motion amplitude calibration", "frequency-based motion"],
     domain: "motion-visual-design",
     short: "Calibrate motion energy inversely to interaction frequency: bold on rare brand moments, whisper-quiet on daily tools.",
@@ -533,7 +533,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "staggered-choreography-continuity",
-    term: "Staggered Choreography & Directional Continuity",
+    term: "Staggered animations",
     aka: ["staggered reveal", "choreographed stagger", "directional continuity", "motion choreography"],
     domain: "motion-visual-design",
     short: "Offset sibling entrances by tight 20–40 ms steps with a hard total-duration cap so groups flow without dragging.",
@@ -596,7 +596,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shared-element-flip-transitions",
-    term: "Shared-Element Transitions (FLIP & View Transitions)",
+    term: "Shared-element transitions (FLIP & view transitions)",
     aka: ["FLIP animation", "shared element transition", "hero element morph", "spatial continuity transition"],
     domain: "motion-visual-design",
     short: "Preserve object permanence across layouts by inverting start-to-end geometry and animating only GPU transforms.",
@@ -662,8 +662,8 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "svg-path-morphing-topology",
-    term: "Morphing, SVG Path Interpolation & Topology Matching",
-    aka: ["svg path morphing", "path topology matching", "shape interpolation", "point correspondence morph"],
+    term: "SVG path morphing",
+    aka: ["path topology matching", "shape interpolation", "point correspondence morph"],
     domain: "motion-visual-design",
     short: "Match command types, anchor counts, winding order, and starting vertices before morphing one vector shape into another.",
     definition: "Smooth vector morphing interpolates corresponding anchor points and cubic Bezier handles from shape A to shape B over time. If the two SVG paths use different command sequences, mismatched point counts, opposite winding directions, or misaligned starting indices, interpolation either fails outright or twists the shape inside-out into a tangled bowtie. Clean morphing normalizes both paths to cubic curves, aligns winding order and closest starting vertex, and splits or merges subpaths deliberately.",
@@ -733,7 +733,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "value-graph-vs-speed-graph",
-    term: "Keyframe Graph Editors (Value Graph vs. Speed Graph)",
+    term: "Keyframe graph editors (value graph vs. speed graph)",
     aka: ["value graph vs speed graph", "keyframe graph editor", "velocity curve editor", "bezier handle editing"],
     domain: "motion-visual-design",
     short: "Use the Value Graph for single-axis overshoots and exact positions, and the Speed Graph for multi-axis spatial paths.",
@@ -799,8 +799,8 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "procedural-programmatic-motion",
-    term: "Procedural & Programmatic Motion (Timeline Determinism)",
-    aka: ["programmatic video", "remotion determinism", "code-driven motion", "pure frame function"],
+    term: "Programmatic video",
+    aka: ["remotion determinism", "code-driven motion", "pure frame function"],
     domain: "motion-visual-design",
     short: "Compute every visual property as a pure function of frame index so distributed video renders are 100% deterministic.",
     definition: "Programmatic motion systems like Remotion generate video and data-driven explainers from React components, Canvas, or SVG by rendering frames independently across parallel headless workers. That architecture demands strict timeline determinism: every position, opacity, spring value, and random particle must be computed purely from the integer frame number, fps, and a seeded PRNG—never from wall-clock timers, CSS transitions, or unseeded Math.random(). When every frame is a pure function f(frame), scrubbing, parallel chunk rendering, and version-controlled data refreshes stay frame-accurate.",
@@ -867,8 +867,8 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "kinetic-typography-text-reveals",
-    term: "Kinetic Typography & Expressive Text Reveals",
-    aka: ["kinetic typography", "masked text reveal", "editorial title motion", "choreographed type reveal"],
+    term: "Kinetic typography",
+    aka: ["masked text reveal", "editorial title motion", "choreographed type reveal"],
     domain: "motion-visual-design",
     short: "Reveal type cleanly through masked baselines and reading-pace timing so motion amplifies copy without harming legibility.",
     definition: "Kinetic typography treats letterforms as expressive time-based actors, pacing words, lines, and hierarchy to mirror spoken cadence or editorial emphasis. The cleanest screen reveals slide lines up from an overflow-hidden baseline mask rather than flying letters randomly from screen corners, keeping the eye anchored to the reading axis. Above all, text must stay on screen long enough to be read comfortably—no faster than 180 words per minute, slower for unfamiliar terms—because unreadable kinetic type is just expensive decoration.",
@@ -929,7 +929,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "swiss-typographic-grid-systems",
-    term: "Swiss Typographic Grid, Baseline Grids & Modular Columns",
+    term: "Swiss typographic grid, baseline grids & modular columns",
     aka: ["swiss grid", "modular grid system", "baseline grid", "international typographic style"],
     domain: "motion-visual-design",
     short: "Anchor columns, gutters, margins, and vertical baselines to one mathematical lattice so layouts align effortlessly.",
@@ -1009,8 +1009,8 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "typographic-hierarchy-font-pairing",
-    term: "Typographic Scale, Hierarchy & Fluid Pairing (Serif/Sans/Mono)",
-    aka: ["typographic hierarchy", "font pairing system", "modular type scale", "serif sans mono pairing"],
+    term: "Typographic hierarchy",
+    aka: ["font pairing system", "modular type scale", "serif sans mono pairing"],
     domain: "motion-visual-design",
     short: "Establish clear size/weight steps on one modular ratio and pair at most two to three distinct functional font voices.",
     definition: "Typographic hierarchy lets a reader scan title, section, body, and metadata in under a second without reading every word. A disciplined system limits itself to a small set of stepped sizes drawn from a modular ratio (such as 1.200 or 1.250) and pairs fonts by clear structural contrast—like an expressive editorial serif for display headlines, a neutral grotesk sans for body UI, and a tabular monospace for numbers and code. Combining two similar sans-serifs or adding ten arbitrary font sizes creates tension without contrast.",
@@ -1095,8 +1095,8 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "micro-typography-kerning-measure",
-    term: "Micro-Typography (Kerning, Tracking, Leading & Optical Margins)",
-    aka: ["micro-typography", "kerning tracking leading", "measure 45-75ch", "optical margin alignment"],
+    term: "Micro-typography (kerning, tracking, leading & optical margins)",
+    aka: ["micro-typography", "kerning tracking leading", "measure 45-75ch", "optical margin alignment", "kerning"],
     domain: "motion-visual-design",
     short: "Tune line length (45–75 ch), leading (1.4–1.6×), optical kerning, and hanging punctuation so prose reads effortlessly.",
     definition: "Macro-typography shapes the page; micro-typography governs the invisible details between individual glyphs and lines that decide whether text feels luxurious or fatiguing. Optimal reading measure stays between 45 and 75 characters per line, paired with proportional leading (1.4–1.6× for body copy, tightening to 1.05–1.2× on large display headlines) and tight display tracking. Kerning fixes individual letter pairs like AV or To, tracking adjusts uniform spacing (positive for all-caps, never for lowercase body prose), and optical margin alignment hangs quotation marks slightly past the text edge so the vertical margin looks straight.",
@@ -1166,7 +1166,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "figure-ground-negative-space",
-    term: "Figure-Ground Separation, Negative Space & Visual Tension",
+    term: "Figure-ground",
     aka: ["figure ground separation", "active negative space", "visual tension", "positive negative balance"],
     domain: "motion-visual-design",
     short: "Treat empty space as an active compositional material that separates subject from ground and controls visual tension.",
@@ -1232,7 +1232,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "color-harmony-60-30-10-contrast",
-    term: "Color Harmony, 60-30-10 Proportion & Simultaneous Contrast",
+    term: "60-30-10 rule",
     aka: ["60-30-10 color rule", "color proportion balance", "simultaneous contrast", "chromatic hierarchy"],
     domain: "motion-visual-design",
     short: "Allocate ~60% neutral ground, 30% supporting surface, and 10% vivid accent, adjusting for surrounding contrast.",
@@ -1303,7 +1303,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "editorial-layout-asymmetric-balance",
-    term: "Editorial Layout Rhythm, Focal Anchors & Asymmetric Balance",
+    term: "Asymmetrical balance",
     aka: ["asymmetric balance", "editorial layout rhythm", "visual counterweight", "dynamic editorial composition"],
     domain: "motion-visual-design",
     short: "Balance unequal visual weights across an off-center axis using scale, tone, and open space for energetic editorial pacing.",
@@ -1353,7 +1353,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "brand-identity-clearspace-lockups",
-    term: "Brand Identity Systems, Logo Clearspace, Lockups & Minimum Sizes",
+    term: "Logo usage guidelines",
     aka: ["logo clearspace", "brand lockups", "logo minimum size", "brand identity guidelines"],
     domain: "motion-visual-design",
     short: "Protect brand marks with x-height clearspace, approved horizontal/stacked lockups, and hard minimum size floors.",
@@ -1424,7 +1424,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "print-vs-screen-color-gamuts",
-    term: "Print vs. Screen Color Spaces (CMYK, Pantone, sRGB & Display-P3)",
+    term: "RGB vs. CMYK",
     aka: ["cmyk vs rgb", "pantone spot color", "display p3 wide gamut", "soft proofing color management"],
     domain: "motion-visual-design",
     short: "Match color spaces to physics—additive sRGB/Display-P3 for screens, subtractive CMYK or Pantone spot inks for press.",
@@ -1476,7 +1476,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "vector-vs-raster-bleed-trim",
-    term: "Vector vs. Raster Asset Architecture, Resolution & Bleed/Trim",
+    term: "Vector vs. raster",
     aka: ["vector vs raster", "print bleed and trim", "300 dpi effective resolution", "safe margin dieline"],
     domain: "motion-visual-design",
     short: "Keep logos and type in resolution-independent vectors, photos at >= 300 DPI for print, and extend artwork 3 mm past trim.",
@@ -1547,7 +1547,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "iconography-grid-keylines-weight",
-    term: "Iconography Grid, Keylines, Stroke Consistency & Optical Weight",
+    term: "Icon design guidelines",
     aka: ["iconography grid", "icon keylines", "optical weight icons", "stroke consistency"],
     domain: "motion-visual-design",
     short: "Draw icons on one pixel grid with keyline shapes and uniform strokes so every glyph carries equal optical mass.",
@@ -1627,7 +1627,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "poster-packaging-distance-hierarchy",
-    term: "Poster & Packaging Hierarchy (3-Foot / 10-Foot Readability)",
+    term: "Three reading distances",
     aka: ["3-foot 10-foot rule", "distance readability hierarchy", "poster visual hierarchy", "packaging shelf read"],
     domain: "motion-visual-design",
     short: "Structure posters, decks, and packaging into three distance tiers: 10-foot hook, 3-foot promise, and arm's-length detail.",
@@ -1690,7 +1690,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "motion-design-tokens-scales",
-    term: "Motion Design Tokens (Duration, Easing & Distance Scales)",
+    term: "Motion design tokens (duration, easing & distance scales)",
     aka: ["motion design tokens", "duration easing scale", "motion token system", "choreography tokens"],
     domain: "motion-visual-design",
     short: "Standardize durations, bezier/spring curves, and shift distances into semantic tokens so motion feels cohesive.",
@@ -1761,7 +1761,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "motion-accessibility-vestibular-safety",
-    term: "Accessibility in Motion (Vestibular Triggers & Reduced-Motion)",
+    term: "Accessibility in motion (vestibular triggers & reduced-motion)",
     aka: ["vestibular safety motion", "prefers-reduced-motion design", "reduced motion substitutes", "parallax vestibular limit"],
     domain: "motion-visual-design",
     short: "Respect prefers-reduced-motion by replacing large spatial zooms, spins, and parallax with calm opacity crossfades.",
@@ -1837,7 +1837,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "art-direction-moodboards-critique",
-    term: "Art Direction, Moodboards & Critique Rubrics",
+    term: "Art direction",
     aka: ["art direction brief", "annotated moodboard", "visual critique rubric", "creative direction alignment"],
     domain: "motion-visual-design",
     short: "Align creative direction early with annotated reference moodboards and objective brief-tied critique rubrics.",

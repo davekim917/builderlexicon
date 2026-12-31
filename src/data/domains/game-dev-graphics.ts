@@ -4,8 +4,8 @@ import type { LexiconTerm } from '../types';
 export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   {
     slug: "fixed-timestep-frame-interpolation",
-    term: "Fixed-Timestep Simulation & Frame Interpolation",
-    aka: ["fixed timestep", "Fix Your Timestep", "physics accumulator", "spiral of death guard"],
+    term: "Fixed-timestep simulation & frame interpolation",
+    aka: ["fixed timestep", "Fix Your Timestep", "physics accumulator", "spiral of death guard", "game loop"],
     domain: "game-dev-graphics",
     short: "Advance simulation in fixed dt ticks using an accumulator, clamp frame spikes, and interpolate render poses.",
     definition: "Fixed-timestep simulation decouples physics and gameplay logic from variable display refresh rates by accumulating elapsed real time and stepping the simulation in constant increments such as 1/60 s or 1/120 s. Clamping the incoming frame delta (for example at 250 ms) prevents the Spiral of Death, where a slow frame queues more simulation steps that make the next frame even slower. After stepping, the renderer blends the previous and current simulation states by the leftover fraction alpha so motion looks smooth on 144 Hz or variable-refresh monitors without mutating simulation state.",
@@ -79,7 +79,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "ecs-data-oriented-design",
-    term: "Entity-Component-System (ECS) & Data-Oriented Design",
+    term: "Entity-component-system (ECS) & data-oriented design",
     aka: ["ECS", "data-oriented design", "SoA vs AoS", "archetype storage"],
     domain: "game-dev-graphics",
     short: "Pack component arrays contiguously by archetype so hot simulation loops stream through CPU cache lines.",
@@ -145,7 +145,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "object-pooling-arena-allocators",
-    term: "Object Pooling, Arena Allocators & Zero-GC Frame Budgets",
+    term: "Object pools and arenas",
     aka: ["object pool", "arena allocator", "bump allocator", "zero-GC frame budget"],
     domain: "game-dev-graphics",
     short: "Reuse preallocated pools and reset per-frame arenas so hot game loops trigger zero heap allocations or GC pauses.",
@@ -207,7 +207,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "spatial-partitioning-bvh-grids",
-    term: "Spatial Partitioning (Quadtrees, Octrees, BVH & Spatial Hash Grids)",
+    term: "Spatial partitioning (quadtrees, octrees, BVH & spatial hash grids)",
     aka: ["spatial partitioning", "BVH", "spatial hash grid", "quadtree octree"],
     domain: "game-dev-graphics",
     short: "Index world positions in grids, trees, or bounding-volume hierarchies to turn O(n^2) proximity queries into O(n log n).",
@@ -257,7 +257,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "broad-narrow-phase-collision-swept",
-    term: "Broad-Phase vs. Narrow-Phase Collision & Swept Tunneling Guards",
+    term: "Collision detection",
     aka: ["broad-phase narrow-phase", "SAT and GJK", "continuous collision detection", "swept tunneling guard"],
     domain: "game-dev-graphics",
     short: "Prune distant pairs with AABB broad phases, solve exact SAT/GJK contacts, and sweep fast bodies to stop tunneling.",
@@ -319,8 +319,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "deterministic-simulation-float-drift",
-    term: "Deterministic Simulation & Floating-Point Drift Mitigation",
-    aka: ["deterministic simulation", "floating-point drift", "cross-platform determinism", "fixed-point physics"],
+    term: "Deterministic simulation",
+    aka: ["floating-point drift", "cross-platform determinism", "fixed-point physics"],
     domain: "game-dev-graphics",
     short: "Guarantee identical simulation state from identical inputs by controlling math precision, RNG streams, and iteration order.",
     definition: "A deterministic simulation produces bit-identical world state on every run and machine given the same initial seed and input stream, which underpins rollback netcode, lockstep RTS multiplayer, and compact input-log replays. Determinism breaks subtly through floating-point drift—compiler fast-math flags, fused multiply-add (FMA) differences, platform-divergent sin/cos implementations, unseeded hash-map iteration, or multithreaded reduction order. Engineers enforce determinism via fixed-point integer math or strict IEEE-754 software transcendentals, explicit sorted iteration, isolated PRNG streams, and per-tick state checksums that flag desyncs on the exact frame they occur.",
@@ -391,7 +391,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "event-queues-command-input-buffering",
-    term: "Event Queues, Command Pattern & Input Buffering",
+    term: "Commands, events and input buffering",
     aka: ["command pattern", "game event queue", "input ring buffer", "decoupled event bus"],
     domain: "game-dev-graphics",
     short: "Reify player actions as serializable commands and pass subsystem events through bounded queues to decouple gameplay.",
@@ -466,7 +466,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "save-state-serialization-replays",
-    term: "Save-State Serialization, Schema Versioning & Replay Systems",
+    term: "Save games and replays",
     aka: ["save game serialization", "save schema versioning", "input log replay", "atomic save write"],
     domain: "game-dev-graphics",
     short: "Version save schemas with explicit migrations, write saves atomically, and choose input-log or snapshot replays deliberately.",
@@ -537,7 +537,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "behavior-trees-utility-ai-navmesh",
-    term: "Behavior Trees, Utility AI & Navigation Meshes (NavMesh / A*)",
+    term: "Game AI",
     aka: ["behavior tree", "utility AI", "NavMesh pathfinding", "A* funnel smoothing"],
     domain: "game-dev-graphics",
     short: "Compose NPC decisions with Behavior Trees or Utility AI curves, and route movement cleanly over polygon NavMeshes.",
@@ -587,8 +587,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "graphics-pipeline-shaders-compute",
-    term: "Graphics Pipeline Architecture (Vertex, Rasterizer, Fragment & Compute)",
-    aka: ["graphics pipeline", "vertex fragment compute shaders", "rasterization pipeline", "early-Z rejection"],
+    term: "Graphics pipeline architecture (vertex, rasterizer, fragment & compute)",
+    aka: ["graphics pipeline", "vertex fragment compute shaders", "rasterization pipeline", "early-Z rejection", "shader"],
     domain: "game-dev-graphics",
     short: "Trace geometry from vertex buffers through rasterization and fragment quads, and know when compute shaders bypass it.",
     definition: "The real-time GPU graphics pipeline transforms indexed vertex buffers in programmable vertex shaders, clips and rasterizes triangles into 2x2 pixel quads, runs early depth (Early-Z) rejection, executes programmable fragment shaders to compute surface color, and blends outputs into render targets via ROPs. Because GPUs execute fragment shaders in lockstep 2x2 quads and wide 32- or 64-lane waves, tiny sub-pixel triangles suffer severe quad overdraw and low occupancy. Programmable compute shaders bypass fixed-function rasterization entirely, unlocking GPU-driven culling, particle simulation, tiled lighting, and post-processing with explicit shared threadgroup memory.",
@@ -662,8 +662,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "draw-call-batching-gpu-instancing",
-    term: "Draw-Call Batching, GPU Instancing & Texture Atlases",
-    aka: ["draw call batching", "GPU instancing", "texture atlas", "DrawIndexedInstanced"],
+    term: "Draw call optimization",
+    aka: ["draw call batching", "GPU instancing", "texture atlas", "DrawIndexedInstanced", "draw call"],
     domain: "game-dev-graphics",
     short: "Collapse thousands of per-object draw calls into batched, instanced, or indirect submissions to eliminate CPU driver stalls.",
     definition: "Every individual draw call forces the CPU and graphics driver to validate pipeline state, bind descriptors, and write command packets, so issuing 5,000 separate draw calls saturates the main render thread long before the GPU runs out of shading power. Draw-call batching merges static geometry sharing a material into combined vertex buffers, texture atlases or texture arrays eliminate material-switch breaks, and GPU instancing renders thousands of trees, rocks, or soldiers in one `DrawIndexedInstanced` call using a per-instance transform buffer. At higher scale, GPU-driven `MultiDrawIndirect` lets a compute shader cull objects and emit draw arguments directly in VRAM without CPU intervention.",
@@ -739,7 +739,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "forward-deferred-clustered-shading",
-    term: "Forward vs. Deferred vs. Clustered Shading",
+    term: "Forward vs. deferred vs. clustered shading",
     aka: ["deferred shading", "Forward+ clustered shading", "G-buffer", "tiled lighting"],
     domain: "game-dev-graphics",
     short: "Choose between Forward, Deferred G-buffer, and Clustered Forward+ based on light count, memory bandwidth, and transparency.",
@@ -789,7 +789,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "pbr-albedo-metallic-roughness",
-    term: "Physically Based Rendering (PBR — Albedo, Metallic, Roughness & Normals)",
+    term: "Physically based rendering (PBR — albedo, metallic, roughness & normals)",
     aka: ["PBR", "metallic roughness workflow", "Cook-Torrance BRDF", "energy conservation shading"],
     domain: "game-dev-graphics",
     short: "Shade materials with calibrated linear albedo, metallic, roughness, and normal maps under an energy-conserving BRDF.",
@@ -855,7 +855,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "sdf-raymarching-vector-rendering",
-    term: "Signed Distance Fields (SDFs), Raymarching & Crisp Vector Rendering",
+    term: "Signed distance field (SDF)",
     aka: ["signed distance field", "SDF raymarching", "MSDF font rendering", "sphere tracing"],
     domain: "game-dev-graphics",
     short: "Encode shapes as distance-to-surface functions for razor-sharp infinite-zoom UI glyphs and smooth 3D CSG raymarching.",
@@ -932,7 +932,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lod-frustum-occlusion-culling",
-    term: "Level of Detail (LOD), Frustum Culling & Occlusion Culling",
+    term: "Level of detail and culling",
     aka: ["LOD culling", "frustum culling", "occlusion culling", "Hi-Z culling"],
     domain: "game-dev-graphics",
     short: "Cull off-screen and occluded geometry early, and step distant meshes to cheaper LODs matching visible pixel detail.",
@@ -994,8 +994,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "frame-pacing-vsync-vrr-latency",
-    term: "Frame Pacing, V-Sync, Variable Refresh Rate (VRR) & Triple Buffering",
-    aka: ["frame pacing", "V-Sync input lag", "VRR G-Sync FreeSync", "triple buffering mailbox"],
+    term: "Frame pacing",
+    aka: ["V-Sync input lag", "VRR G-Sync FreeSync", "triple buffering mailbox"],
     domain: "game-dev-graphics",
     short: "Deliver even frame intervals without tearing or queue bloat by pairing VRR or paced V-Sync with bounded buffering.",
     definition: "Smooth motion depends far more on consistent frame-to-frame presentation intervals (frame pacing) than on high average FPS: alternating 10 ms and 23 ms frames averages 60 FPS yet feels visibly choppy. Traditional double-buffered V-Sync eliminates horizontal scanout tearing but holds the previous image for another refresh when a frame misses its deadline, while FIFO triple buffering can add a full frame of queuing input lag. Modern engines prioritize Variable Refresh Rate (VRR / G-Sync / FreeSync) where the display scans out on demand, cap swapchain frames-in-flight to 1–2, and use low-latency pacing (like Reflex/waitable swapchains) to sample player input as late as possible before GPU work starts.",
@@ -1046,7 +1046,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shader-compilation-stutter-pso-warmup",
-    term: "Shader Compilation Stutter & Pipeline State Object (PSO) Warmup",
+    term: "Shader compilation stutter & pipeline state object (PSO) warmup",
     aka: ["shader compilation stutter", "PSO warmup", "pipeline state cache", "shader permutation explosion"],
     domain: "game-dev-graphics",
     short: "Precompile Pipeline State Objects offline or during load screens so new materials never freeze gameplay mid-frame.",
@@ -1121,7 +1121,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "texture-compression-bcn-astc-mipmap",
-    term: "Texture Compression (BCn/ASTC/KTX2) & Mipmap Streaming",
+    term: "Texture compression (BCn/ASTC/KTX2) & mipmap streaming",
     aka: ["GPU texture compression", "BCn ASTC KTX2", "mipmap streaming", "Basis Universal"],
     domain: "game-dev-graphics",
     short: "Store textures in GPU-native block-compressed formats with mipmap chains so VRAM and bandwidth drop 4x–8x.",
@@ -1190,7 +1190,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "post-processing-budgets-tonemapping-aa",
-    term: "Post-Processing Budgets (Tone Mapping, Bloom & Anti-Aliasing)",
+    term: "Post-processing",
     aka: ["post-processing budget", "ACES tone mapping", "TAA vs MSAA vs FXAA", "HDR bloom pipeline"],
     domain: "game-dev-graphics",
     short: "Map linear HDR lighting into display gamut and resolve aliasing inside a strict 1–2 ms post-processing pass budget.",
@@ -1277,7 +1277,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "webgl-webgpu-browser-context-loss",
-    term: "WebGL / WebGPU Browser Rendering & Context-Loss Recovery",
+    term: "GPU context loss",
     aka: ["WebGL context loss", "WebGPU device lost", "browser 3D lifecycle", "GPU resource disposal"],
     domain: "game-dev-graphics",
     short: "Handle browser GPU context/device loss cleanly, cap devicePixelRatio, and dispose GPU resources explicitly on unmount.",
@@ -1349,7 +1349,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "client-side-prediction-reconciliation",
-    term: "Client-Side Prediction & Server Reconciliation",
+    term: "Client-side prediction & server reconciliation",
     aka: ["client-side prediction", "server reconciliation", "input replay netcode", "rubberbanding mitigation"],
     domain: "game-dev-graphics",
     short: "Simulate local inputs immediately for zero-lag feel, then rewind and replay unacked inputs on server mismatch.",
@@ -1433,7 +1433,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lag-compensation-hitbox-rewind",
-    term: "Lag Compensation & Hitbox Rewind",
+    term: "Lag compensation & hitbox rewind",
     aka: ["lag compensation", "hitbox rewind", "favor the shooter", "historical pose buffer"],
     domain: "game-dev-graphics",
     short: "Rewind server hitboxes to the shooter's exact view time so hitscan shots connect without forcing players to lead lag.",
@@ -1510,7 +1510,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "entity-interpolation-snapshot-compression",
-    term: "Entity Interpolation & Snapshot Compression",
+    term: "Entity interpolation & snapshot compression",
     aka: ["entity interpolation", "snapshot compression", "delta compression netcode", "smallest-three quaternion"],
     domain: "game-dev-graphics",
     short: "Interpolate remote actors 2 snapshots in the past to absorb jitter, and bit-pack delta snapshots to cut bandwidth.",
@@ -1571,7 +1571,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "rollback-netcode-vs-lockstep",
-    term: "Rollback Netcode (GGPO) vs. Lockstep Determinism",
+    term: "Delay-based netcode vs. rollback netcode",
     aka: ["rollback netcode", "GGPO", "deterministic lockstep", "delay-based netcode"],
     domain: "game-dev-graphics",
     short: "Pick GGPO rollback for instant local feel, lockstep for huge RTS armies, or authoritative servers for scale and anti-cheat.",
@@ -1621,8 +1621,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "server-authority-anticheat-boundaries",
-    term: "Server Authority & Anti-Cheat Validation Boundaries",
-    aka: ["server authority", "never trust the client", "anti-cheat boundary", "fog-of-war culling"],
+    term: "Server authority",
+    aka: ["never trust the client", "anti-cheat boundary", "fog-of-war culling"],
     domain: "game-dev-graphics",
     short: "Treat the client as an untrusted input terminal: validate every action, cooldown, and economy mutation on the server.",
     definition: "In any networked game where players control their own machine, memory editors, packet proxies, and modified clients can forge arbitrary network messages in minutes. Server Authority establishes a hard security boundary: clients send only player intent (move direction, aim vector, fire button, craft request), while the server simulates movement bounds, cooldowns, ammo, hit validation, damage math, and currency ledgers. Crucially, anti-cheat also requires information-hiding boundaries—server-side visibility and fog-of-war interest culling withhold enemy coordinates that the player cannot legitimately see, denying wallhacks data they would otherwise read straight from local RAM.",
@@ -1690,7 +1690,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "game-feel-juice-coyote-hitstop",
-    term: "Game Feel (Coyote Time, Jump Buffering, Hitstop & Screen Shake)",
+    term: "Game feel (coyote time, jump buffering, hitstop & screen shake)",
     aka: ["game feel", "game juice", "coyote time", "hitstop and jump buffering"],
     domain: "game-dev-graphics",
     short: "Layer micro-forgiveness input windows and tactile audiovisual feedback so controls feel responsive, weighty, and fair.",
@@ -1756,7 +1756,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "animation-state-machines-blend-ik",
-    term: "Animation State Machines, Blend Trees & Inverse Kinematics (IK)",
+    term: "Animation graphs",
     aka: ["animation state machine", "blend tree", "inverse kinematics IK", "foot locking IK"],
     domain: "game-dev-graphics",
     short: "Drive character poses with guarded state graphs, continuous locomotion blend trees, masked layers, and terrain-aware IK.",
@@ -1835,7 +1835,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "procedural-generation-noise-wfc-rng",
-    term: "Procedural Generation (Noise, Wave Function Collapse & Seeded RNG)",
+    term: "Procedural generation (noise, wave function collapse & seeded RNG)",
     aka: ["procedural generation", "Perlin Simplex noise", "Wave Function Collapse", "seeded PRNG"],
     domain: "game-dev-graphics",
     short: "Synthesize repeatable worlds with gradient noise, Wave Function Collapse, or room grammars backed by seeded RNG.",
@@ -1885,7 +1885,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "audio-mixing-spatialization-voice-stealing",
-    term: "Audio Mixing, Spatialization & Voice Stealing Budgets",
+    term: "Game audio mixing",
     aka: ["voice stealing", "3D audio spatialization", "real-time audio thread", "audio bus ducking"],
     domain: "game-dev-graphics",
     short: "Keep the audio thread lock-free, spatialize 3D sources, and cap physical voices via priority stealing and bus ducking.",
@@ -1956,7 +1956,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "frame-time-profiling-cpu-gpu-budgets",
-    term: "Frame-Time Profiling (CPU vs. GPU Bound & 16.67 ms Budgets)",
+    term: "Frame-time profiling (CPU vs. GPU bound & 16.67 ms budgets)",
     aka: ["frame time profiling", "CPU vs GPU bound", "16.67 ms frame budget", "p99 frame time"],
     domain: "game-dev-graphics",
     short: "Budget in milliseconds per frame (not FPS), isolate CPU vs. GPU vs. sync stalls, and optimize the true bottleneck.",
@@ -2025,7 +2025,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shadow-mapping-cascaded-shadow-maps",
-    term: "Shadow Mapping & Cascaded Shadow Maps",
+    term: "Shadow mapping & cascaded shadow maps",
     aka: ["shadow acne", "peter panning shadows", "CSM", "shadow depth bias", "directional light shadows"],
     domain: "game-dev-graphics",
     short: "Compare light-space depths, with just enough bias and view-range cascades to keep shadows clean.",
