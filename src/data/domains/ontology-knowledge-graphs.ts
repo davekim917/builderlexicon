@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   {
     slug: "operational-ontology-objects-actions",
-    term: "Operational Ontology (Objects, Links, Properties & Actions)",
+    term: "Operational ontology (objects, links, properties & actions)",
     aka: ["operational ontology", "enterprise ontology", "object-link-action model", "decision ontology"],
     domain: "ontology-knowledge-graphs",
     short: "Bind tables to typed business Objects, Links, and governed Actions so apps and agents share one model.",
@@ -33,7 +33,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["operational ontology", "objects links actions", "semantic twin architecture", "enterprise object model", "decision layer ontology", "bind tables to objects"],
     companionTerms: ["ontology-action-types-writeback", "canonical-uri-entity-resolution", "upper-vs-domain-ontology-alignment"],
-    relatedTerms: ["semantic-layer", "canonical-domain-entity-model", "semantic-twin-ai-ready-schema", "data-product-port-interface"],
+    relatedTerms: ["semantic-layer", "canonical-domain-entity-model", "semantic-twin-ai-ready-schema", "data-product-port-interface", "knowledge-graph"],
     promptRule: "Define canonical Object types, typed Links with cardinality, and governed Action types backed by primary-keyed datasets instead of exposing raw tables directly.",
     promptAvoid: "mirroring raw warehouse tables 1:1 as objects or letting apps mutate state outside governed Actions.",
     demoConfig: {
@@ -90,8 +90,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "taxonomy-folksonomy-formal-ontology",
-    term: "Taxonomy vs. Folksonomy vs. Formal Ontology",
-    aka: ["semantic spectrum", "ontology spectrum", "taxonomy vs ontology", "folksonomy tagging"],
+    term: "Taxonomy vs. folksonomy vs. formal ontology",
+    aka: ["semantic spectrum", "ontology spectrum", "taxonomy vs ontology", "folksonomy tagging", "ontology"],
     domain: "ontology-knowledge-graphs",
     short: "Match semantic rigor to the job: free tags, controlled taxonomies, or formal ontologies with axioms.",
     definition: "Knowledge organization spans a rigor spectrum from folksonomies (uncontrolled user-generated tags) through taxonomies (controlled parent-child hierarchies) to formal ontologies (typed classes, named cross-cutting relationships, cardinality constraints, and logical axioms). Choosing too little structure yields synonym chaos and broken rollups, while jumping straight to heavy OWL axiomatization stalls teams that only need a controlled vocabulary. Practitioners pick the lightest semantic tier that enforces the invariants their queries, governance, and reasoning actually require.",
@@ -140,8 +140,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "upper-vs-domain-ontology-alignment",
-    term: "Upper vs. Domain Ontologies & Schema Alignment",
-    aka: ["upper ontology", "foundational ontology", "ontology alignment", "ontology matching"],
+    term: "Ontology alignment",
+    aka: ["upper ontology", "foundational ontology", "ontology matching"],
     domain: "ontology-knowledge-graphs",
     short: "Anchor domain ontologies to a thin upper model and versioned crosswalks so cross-team graphs compose cleanly.",
     definition: "An upper (foundational) ontology defines domain-independent primitives such as Agent, Event, Organization, Location, and Time Interval, whereas domain ontologies specialize those primitives for healthcare, finance, or logistics. Schema and ontology alignment establishes explicit equivalence, subsumption, and crosswalk mappings (`owl:equivalentClass`, `skos:exactMatch`, `rdfs:subClassOf`) between independently authored schemas. Without a thin upper backbone and versioned alignment maps, merging two departmental graphs silently conflates incompatible concepts that happen to share a label.",
@@ -224,7 +224,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "canonical-uri-entity-resolution",
-    term: "Entity Resolution, Canonical URIs & Record Linkage",
+    term: "Entity resolution in knowledge graphs",
     aka: ["canonical URI", "entity linkage", "URI minting", "entity disambiguation"],
     domain: "ontology-knowledge-graphs",
     short: "Mint opaque immutable canonical URIs and link records via blocking and survivorship rules, not name matching.",
@@ -253,7 +253,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["canonical uri", "entity resolution graph", "record linkage", "duplicate graph nodes", "uri minting strategy", "entity disambiguation"],
     companionTerms: ["provenance-prov-o-named-graphs", "operational-ontology-objects-actions", "controlled-vocabularies-skos-disambiguation"],
-    relatedTerms: ["entity-resolution-mdm", "deterministic-vs-probabilistic-matching", "golden-record-survivorship-rules", "surrogate-vs-natural-key"],
+    relatedTerms: ["entity-resolution-mdm", "deterministic-vs-probabilistic-matching", "golden-record-survivorship-rules", "surrogate-vs-natural-key", "knowledge-graph"],
     promptRule: "Mint opaque immutable canonical URIs, resolve records using blocking plus calibrated deterministic/probabilistic thresholds, and retain reversible source-record links.",
     promptAvoid: "auto-merging entities by raw name only or embedding mutable labels inside canonical URIs.",
     demoConfig: {
@@ -310,7 +310,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "owl-rdf-triples-shacl-shapes",
-    term: "OWL, RDF Triples & SHACL Validation Shapes",
+    term: "RDF, OWL, and SHACL",
     aka: ["RDF triples", "SHACL shapes", "OWL ontology", "semantic web stack"],
     domain: "ontology-knowledge-graphs",
     short: "Encode facts as RDF triples, express class logic in OWL, and enforce closed-world quality with SHACL shapes.",
@@ -381,7 +381,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "open-world-vs-closed-world-assumption",
-    term: "Open-World vs. Closed-World Assumption (OWA vs. CWA)",
+    term: "Open-world vs. closed-world assumption (OWA vs. CWA)",
     aka: ["open world assumption", "closed world assumption", "OWA vs CWA", "negation as failure"],
     domain: "ontology-knowledge-graphs",
     short: "Separate open-world reasoning (missing means unknown) from closed-world validation and authz (missing means false).",
@@ -447,7 +447,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "reification-hypergraphs-n-ary-relations",
-    term: "Reification, Hypergraphs & N-ary Relationships",
+    term: "N-ary relations",
     aka: ["RDF reification", "RDF-star", "hypergraph modeling", "n-ary relationships"],
     domain: "ontology-knowledge-graphs",
     short: "Promote multi-party or qualified facts into reified event nodes, RDF-star statements, or hyperedges.",
@@ -524,7 +524,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "bitemporal-knowledge-graphs",
-    term: "Temporal & Bi-Temporal Knowledge Graphs (Valid vs. Assertion Time)",
+    term: "Temporal & bi-temporal knowledge graphs (valid vs. assertion time)",
     aka: ["bi-temporal graph", "temporal knowledge graph", "valid time vs assertion time", "as-of graph query"],
     domain: "ontology-knowledge-graphs",
     short: "Track both valid time (when truth held) and assertion time (when recorded) for reproducible as-of queries.",
@@ -600,7 +600,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "provenance-prov-o-named-graphs",
-    term: "Provenance & Claim-Level Attribution (PROV-O / Named Graphs)",
+    term: "Knowledge graph provenance",
     aka: ["PROV-O provenance", "named graphs", "RDF quads", "claim-level attribution"],
     domain: "ontology-knowledge-graphs",
     short: "Attach source URI, extractor, and timestamp via PROV-O and Named Graphs so bad claims can be traced and retracted.",
@@ -675,8 +675,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "controlled-vocabularies-skos-disambiguation",
-    term: "Controlled Vocabularies, SKOS & Synonym Disambiguation",
-    aka: ["SKOS vocabulary", "controlled vocabulary", "synonym disambiguation", "thesaurus modeling"],
+    term: "Controlled vocabulary",
+    aka: ["SKOS vocabulary", "synonym disambiguation", "thesaurus modeling"],
     domain: "ontology-knowledge-graphs",
     short: "Standardize concepts with SKOS preferred labels, synonyms, and scope notes so phrasing maps to one URI.",
     definition: "A controlled vocabulary assigns each domain concept one canonical URI, at most one `skos:prefLabel` per language tag, any number of `skos:altLabel` synonyms and `skos:hiddenLabel` misspellings, and explicit `skos:broader`, `skos:narrower`, and `skos:related` links. Using W3C SKOS decouples how humans phrase a concept from its stable semantic identity, resolving both synonymy (multiple words for one concept) and polysemy (one word meaning different concepts in different schemes). Feeding SKOS concept schemes into query expansion, entity linking, and LLM prompts eliminates silent term drift across teams.",
@@ -746,7 +746,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lpg-vs-rdf-triple-stores",
-    term: "Labeled Property Graphs (LPG) vs. RDF Triple Stores",
+    term: "Labeled property graphs (LPG) vs. RDF triple stores",
     aka: ["property graph vs RDF", "LPG vs triple store", "Neo4j vs RDF", "graph database model"],
     domain: "ontology-knowledge-graphs",
     short: "Pick LPGs for fast multi-hop traversals with edge attributes, or RDF Triple Stores for URIs, SHACL, and reasoning.",
@@ -775,7 +775,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["lpg vs rdf", "property graph vs triple store", "choose graph database", "neo4j vs sparql", "rdf triple store tradeoffs", "graph store architecture"],
     companionTerms: ["cypher-gql-sparql-index-free-adjacency", "owl-rdf-triples-shacl-shapes", "reification-hypergraphs-n-ary-relations"],
-    relatedTerms: ["graph-data-modeling", "oltp-vs-olap", "provenance-prov-o-named-graphs", "graph-traversal-supernodes-hop-explosion"],
+    relatedTerms: ["graph-data-modeling", "oltp-vs-olap", "provenance-prov-o-named-graphs", "graph-traversal-supernodes-hop-explosion", "graph-database"],
     promptRule: "Match the graph store model to the dominant workload: LPG for low-latency operational traversals with edge attributes, RDF/SHACL for global URI federation and semantic reasoning, or relational SQL when joins stay shallow.",
     promptAvoid: "deploying a graph store for shallow 1-hop relational queries or forcing W3C federated reasoning onto an ungoverned LPG.",
     demoConfig: {
@@ -796,8 +796,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "graph-traversal-supernodes-hop-explosion",
-    term: "Graph Traversal Patterns, Supernodes & Hop Explosion",
-    aka: ["supernode problem", "hop explosion", "dense node fanout", "bounded graph traversal"],
+    term: "Supernode problem",
+    aka: ["hop explosion", "dense node fanout", "bounded graph traversal"],
     domain: "ontology-knowledge-graphs",
     short: "Prevent exponential graph blowups with hop caps, typed edge filters, and supernode degree ceilings.",
     definition: "In power-law graphs, a tiny fraction of supernodes (such as a viral celebrity account, a generic country node like `United States`, or a shared API gateway) accumulate orders of magnitude more incident edges than average vertices. An unconstrained multi-hop traversal that steps through a single supernode explodes combinatorially from dozens of paths to millions, exhausting memory and causing tail-latency spikes across the entire cluster. Production traversals stay predictable by enforcing explicit hop caps, directional edge-type allowlists, bidirectional BFS, and supernode degree ceilings or fan-out node splitting.",
@@ -857,8 +857,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "cypher-gql-sparql-index-free-adjacency",
-    term: "Cypher, GQL, SPARQL & Index-Free Adjacency",
-    aka: ["index-free adjacency", "ISO GQL", "Cypher vs SPARQL", "graph query execution"],
+    term: "Index-free adjacency",
+    aka: ["ISO GQL", "Cypher vs SPARQL", "graph query execution"],
     domain: "ontology-knowledge-graphs",
     short: "Index-free adjacency follows stored edge pointers; other engines use indexes. Check the plan for Cypher, GQL, or SPARQL.",
     definition: "Index-free adjacency means each node physically stores direct memory or disk pointers to its adjacent edges, so visiting all d adjacent edges takes O(d) pointer steps. A covering B-tree range scan can retrieve those edges in O(log N + d) time from N indexed edges. Cypher and ISO GQL express patterns over labeled property graphs and SPARQL over RDF graphs, while the engine chooses the storage layout and access paths. Knowing the physical execution plan prevents writing queries that silently fall back to global label scans or Cartesian products.",
@@ -907,7 +907,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "graph-partitioning-leiden-modularity",
-    term: "Graph Partitioning, Community Detection (Leiden/Louvain) & Modularity",
+    term: "Community detection",
     aka: ["Leiden algorithm", "Louvain community detection", "graph modularity", "hierarchical graph clustering"],
     domain: "ontology-knowledge-graphs",
     short: "Partition graphs into connected communities with seeded Leiden and tuned resolution instead of unrefined Louvain.",
@@ -977,7 +977,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "graph-centrality-pagerank-betweenness",
-    term: "Centrality Metrics (PageRank, Betweenness, Eigenvector) & Influence Analysis",
+    term: "Centrality",
     aka: ["graph centrality", "PageRank centrality", "betweenness centrality", "eigenvector centrality"],
     domain: "ontology-knowledge-graphs",
     short: "Match centrality to risk: degree for volume, PageRank for authority, and betweenness for single-point bridges.",
@@ -1043,7 +1043,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shortest-path-reachability-impact-graph",
-    term: "Shortest-Path, Reachability & Dependency Impact Graphs",
+    term: "Reachability and shortest paths",
     aka: ["dependency impact graph", "transitive reachability", "blast radius graph", "shortest path graph"],
     domain: "ontology-knowledge-graphs",
     short: "Compute directed reachability and weighted shortest paths over lineage or service graphs to quantify blast radius.",
@@ -1072,7 +1072,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["dependency impact graph", "graph reachability", "blast radius traversal", "shortest path dependency", "transitive closure lineage", "upstream root cause graph"],
     companionTerms: ["graph-traversal-supernodes-hop-explosion", "graph-centrality-pagerank-betweenness", "system-resilience-buffering-coupling"],
-    relatedTerms: ["impact-analysis-blast-radius", "root-cause-lineage-triage", "dependency-mapping-critical-path", "column-level-lineage"],
+    relatedTerms: ["impact-analysis-blast-radius", "root-cause-lineage-triage", "dependency-mapping-critical-path", "column-level-lineage", "pathfinding"],
     promptRule: "Enforce uniform edge direction, hard vs. soft dependency types, and cycle-safe transitive reachability to find candidate upstream causes and potential downstream blast radius.",
     promptAvoid: "stopping impact analysis at 1 hop or conflating soft fallback edges with hard outage dependencies.",
     demoConfig: {
@@ -1118,7 +1118,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "graphrag-community-summaries-multihop",
-    term: "GraphRAG (Entity Graph Retrieval, Community Summaries & Multi-Hop QA)",
+    term: "GraphRAG (entity graph retrieval, community summaries & multi-hop QA)",
     aka: ["GraphRAG", "Microsoft GraphRAG", "knowledge graph RAG", "entity-relation retrieval", "entity graph retrieval", "community summaries", "multi-hop graph QA"],
     domain: "ontology-knowledge-graphs",
     short: "Use an entity graph for multi-hop questions, community summaries for corpus-wide synthesis, and hybrid RAG for lookups.",
@@ -1155,7 +1155,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "hybrid-vector-graph-subgraph-grounding",
-    term: "Hybrid Vector + Graph Retrieval & Subgraph Grounding",
+    term: "Hybrid vector + graph retrieval & subgraph grounding",
     aka: ["hybrid graph vector RAG", "subgraph grounding", "neuro-symbolic retrieval", "vector plus graph retrieval"],
     domain: "ontology-knowledge-graphs",
     short: "Seed retrieval with lexical + vector search, expand a bounded ACL-filtered subgraph, and fuse ranked evidence.",
@@ -1217,7 +1217,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "kg-extraction-hallucination-guards",
-    term: "Knowledge Graph Extraction Pipelines & LLM Triple Hallucination Guards",
+    term: "Knowledge graph extraction",
     aka: ["KG extraction pipeline", "LLM triple extraction", "ontology-guided extraction", "triple hallucination guard"],
     domain: "ontology-knowledge-graphs",
     short: "Gate LLM triple extraction with an ontology allowlist, canonical URIs, quote and entailment checks, and SHACL shapes.",
@@ -1279,7 +1279,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "ontology-action-types-writeback",
-    term: "Ontology Action Types & Governed Write-Back",
+    term: "Ontology action types",
     aka: ["kinetic ontology", "write-back governance", "typed ontology actions", "kinetic layer", "operational action layer"],
     domain: "ontology-knowledge-graphs",
     short: "Expose mutations only as typed ontology Actions with preconditions, RBAC/ABAC, dry-run checks, and audit logs.",
@@ -1343,8 +1343,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "stocks-flows-accumulation-delays",
-    term: "Stocks, Flows & Accumulation Delays",
-    aka: ["stocks and flows", "bathtub dynamics", "accumulation inertia", "rate vs level"],
+    term: "Stocks and flows",
+    aka: ["bathtub dynamics", "accumulation inertia", "rate vs level"],
     domain: "ontology-knowledge-graphs",
     short: "Separate stocks (accumulated levels) from flows (rates per time) because stocks carry inertia after inflows slow.",
     definition: "Every dynamic system is built from stocks — quantities you can count or measure at a single instant (inventory, active subscribers, open bug backlog, technical debt, carbon in the atmosphere) — and flows, which are rates of change per unit time (inflows adding to a stock, outflows draining it). Because a stock integrates the net difference between inflow and outflow over time, it creates physical and operational inertia: slowing an inflow does not shrink the stock until inflow drops below outflow. Confusing a flow with a stock leads leaders to expect instant results from policy changes or to overreact during the accumulation lag.",
@@ -1411,7 +1411,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "reinforcing-feedback-compounding-loops",
-    term: "Reinforcing (Positive) Feedback Loops & Compounding Dynamics",
+    term: "Reinforcing (positive) feedback loops & compounding dynamics",
     aka: ["reinforcing loop", "positive feedback loop", "compounding loop", "virtuous and vicious cycles"],
     domain: "ontology-knowledge-graphs",
     short: "Map self-amplifying compounding loops (virtuous or vicious) and identify the balancing limit before it stalls.",
@@ -1440,7 +1440,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["reinforcing feedback loop", "positive feedback loop", "compounding flywheel", "virtuous vicious cycle", "retry storm spiral", "limits to growth loop"],
     companionTerms: ["stocks-flows-accumulation-delays", "balancing-feedback-goal-seeking-oscillation", "causal-loop-diagrams-polarity"],
-    relatedTerms: ["growth-loops-vs-funnels", "retry-storm-adaptive-concurrency", "viral-coefficient-k-factor", "feedback-loop-selection-bias"],
+    relatedTerms: ["growth-loops-vs-funnels", "retry-storm-adaptive-concurrency", "viral-coefficient-k-factor", "feedback-loop-selection-bias", "feedback-loop"],
     promptRule: "Verify that a claimed reinforcing loop is truly closed, quantify its cycle gain, map its limiting balancing constraint, and place circuit breakers on vicious spirals.",
     promptAvoid: "labeling linear funnels as flywheels or ignoring vicious self-amplifying failure loops like retry storms.",
     demoConfig: {
@@ -1477,7 +1477,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "balancing-feedback-goal-seeking-oscillation",
-    term: "Balancing (Negative) Feedback Loops, Goal-Seeking & Overshoot",
+    term: "Balancing (negative) feedback loops, goal-seeking & overshoot",
     aka: ["balancing feedback loop", "negative feedback loop", "goal-seeking loop", "overshoot and oscillation"],
     domain: "ontology-knowledge-graphs",
     short: "Stabilize a stock toward a goal via discrepancy correction, damped for delays and in-flight flow to avoid overshoot.",
@@ -1506,7 +1506,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["balancing feedback loop", "negative feedback loop", "overshoot and oscillation", "goal seeking system", "autoscaler oscillation", "in flight supply line"],
     companionTerms: ["stocks-flows-accumulation-delays", "system-delays-bullwhip-phase-lag", "feedback-loop-observability-indicators"],
-    relatedTerms: ["pod-disruption-budget-autoscaling", "safety-stock-reorder-point", "reinforcing-feedback-compounding-loops", "causal-loop-diagrams-polarity"],
+    relatedTerms: ["pod-disruption-budget-autoscaling", "safety-stock-reorder-point", "reinforcing-feedback-compounding-loops", "causal-loop-diagrams-polarity", "feedback-loop"],
     promptRule: "Design every balancing loop with an explicit target, in-flight pipeline accounting, hysteresis deadbands, and gain and sampling interval tuned to system dynamics and delays.",
     promptAvoid: "ignoring in-flight corrective actions or cranking control gain on a delayed feedback loop.",
     demoConfig: {
@@ -1542,7 +1542,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "system-delays-bullwhip-phase-lag",
-    term: "System Delays, Bullwhip Effect & Phase-Lag Instability",
+    term: "Feedback delays",
     aka: ["bullwhip effect", "system delays", "phase lag instability", "information vs material delay"],
     domain: "ontology-knowledge-graphs",
     short: "Measure information and material delays across tiers so local batching does not amplify small ripples into swings.",
@@ -1608,7 +1608,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "meadows-leverage-points-hierarchy",
-    term: "Leverage Points in Complex Systems (Meadows Hierarchy)",
+    term: "Leverage points in complex systems (Meadows hierarchy)",
     aka: ["Meadows leverage points", "places to intervene in a system", "system leverage hierarchy", "structural leverage"],
     domain: "ontology-knowledge-graphs",
     short: "Intervene high in Meadows's hierarchy — information flows, rules, and goals — instead of tweaking parameters.",
@@ -1658,8 +1658,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "causal-loop-diagrams-polarity",
-    term: "Causal Loop Diagrams (CLDs) & Polarity Verification",
-    aka: ["causal loop diagram", "CLD polarity", "feedback loop mapping", "loop dominance"],
+    term: "Causal loop diagram",
+    aka: ["CLD polarity", "feedback loop mapping", "loop dominance"],
     domain: "ontology-knowledge-graphs",
     short: "Map neutral variable nouns, S/O link polarities, and delays, counting O links to verify R vs. B loops.",
     definition: "A Causal Loop Diagram (CLD) visualizes the closed feedback structure of a complex system using directional variables, directed causal arrows labeled `S` (Same direction / `+`) or `O` (Opposite direction / `-`), explicit delay marks (`||`), and loop polarity badges (`R` for Reinforcing, `B` for Balancing). Loop polarity follows a strict algebraic parity rule: a closed loop with an even number (including zero) of `O` links is Reinforcing (`R`), whereas an odd number of `O` links is Balancing (`B`). Rigorous polarity verification and neutral noun naming prevent ambiguous spaghetti diagrams that look insightful on a whiteboard but encode inverted causal claims.",
@@ -1720,7 +1720,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "system-archetypes-fixes-shifting-burden",
-    term: "System Archetypes (Fixes That Fail, Shifting the Burden, Tragedy of the Commons)",
+    term: "System archetypes (fixes that fail, shifting the burden, tragedy of the commons)",
     aka: ["system archetypes", "fixes that fail", "shifting the burden", "tragedy of the commons", "eroding goals"],
     domain: "ontology-knowledge-graphs",
     short: "Spot recurring feedback traps — Fixes That Fail, Shifting the Burden, Tragedy of the Commons, and Eroding Goals.",
@@ -1786,7 +1786,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "bounded-rationality-suboptimization-traps",
-    term: "Bounded Rationality, Local Optimization & Sub-Optimization Traps",
+    term: "Suboptimization",
     aka: ["bounded rationality", "local optimization trap", "sub-optimization", "siloed KPI optimization"],
     domain: "ontology-knowledge-graphs",
     short: "Align local incentives and visibility to whole-system flow so rational subsystems do not sub-optimize the whole.",
@@ -1849,8 +1849,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "system-resilience-buffering-coupling",
-    term: "Resilience, Buffering, Redundancy & Tight vs. Loose Coupling",
-    aka: ["system resilience", "tight vs loose coupling", "buffers and redundancy", "slack vs efficiency"],
+    term: "System resilience",
+    aka: ["tight vs loose coupling", "buffers and redundancy", "slack vs efficiency"],
     domain: "ontology-knowledge-graphs",
     short: "Keep intentional slack, bounded buffers, and loose coupling so local shocks absorb instead of cascading.",
     definition: "Resilience is a complex system's capacity to absorb shocks, recover, and keep functioning across changing environments — distinct from static efficiency, which squeezes out every idle buffer and redundant path to minimize short-term cost. Tightly coupled systems with zero slack propagate a single local fault (a supplier delay, queue spike, or single-region outage) instantaneously across the entire network, whereas loosely coupled architectures use queues, bulkheads, diverse redundancy, and right-sized buffers to contain blast radius. Because buffers carry holding cost and add inertia if oversized, resilient engineering trades peak theoretical efficiency for survivable headroom.",
@@ -1899,7 +1899,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "feedback-loop-observability-indicators",
-    term: "Feedback-Loop Observability & Leading vs. Lagging Indicators",
+    term: "Leading and lagging indicators",
     aka: ["leading vs lagging indicators", "feedback loop observability", "early warning signals", "loop health metrics"],
     domain: "ontology-knowledge-graphs",
     short: "Pair leading signals such as queue depth and inflow with lagging outcomes so teams steer loops before damage grows.",
@@ -1963,4 +1963,377 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
       ],
     },
   },
+  {
+    slug: "feedback-loop",
+    term: "Feedback loop",
+    aka: ["feedback cycle", "closed-loop system", "positive and negative feedback", "circular causality"],
+    domain: "ontology-knowledge-graphs",
+    short: "A feedback loop occurs when a system's output becomes an input that changes what the system does next.",
+    definition: "A feedback loop is a chain of causes that returns to change its starting point. A reinforcing loop amplifies the original change, while a balancing loop pushes against it. Positive and negative describe these directions, not whether the result is desirable. Trace a small change around the whole loop before deciding how to intervene.",
+    voiceLineage: {
+      primaryVoice: "Palantir Ontology · Feedback loop",
+      voiceId: "meadows-ontology-systems",
+      traditionNote: "Systems thinking traces how the consequences of a decision change the conditions under which the next decision is made."
+    },
+    typicalValues: [
+      "Reinforcing or positive feedback makes an initial change larger.",
+      "Balancing or negative feedback counters an initial change.",
+      "A measurement closes a loop only when it influences an action that affects what gets measured."
+    ],
+    implementationNotes: [
+      "Name the quantity that changes, such as the water level in a tank.",
+      "Identify who or what observes that quantity and decides how to respond.",
+      "Trace how the response changes the quantity at the next observation.",
+      "Increase the starting quantity slightly and check whether the response reinforces or opposes that increase.",
+      "Record any delay between the action and its observed effect."
+    ],
+    antiPatterns: [
+      "Calling a dashboard a feedback loop without identifying a response leaves the decision process unspecified.",
+      "Treating positive feedback as desirable can turn a correction into a runaway increase.",
+      "Classifying the loop from a single connection can reverse the diagnosis of the whole cycle.",
+      "Ignoring response delays can cause repeated corrections that overshoot the target."
+    ],
+    triggerPhrases: [
+      "how does a feedback loop work",
+      "positive vs negative feedback",
+      "why does the fix make the problem worse",
+      "how to close the feedback loop",
+      "reinforcing or balancing loop",
+      "output becomes the next input"
+    ],
+    companionTerms: [
+      "reinforcing-feedback-compounding-loops",
+      "balancing-feedback-goal-seeking-oscillation",
+      "causal-loop-diagrams-polarity"
+    ],
+    relatedTerms: [
+      "stocks-flows-accumulation-delays",
+      "system-delays-bullwhip-phase-lag",
+      "meadows-leverage-points-hierarchy",
+      "feedback-loop-observability-indicators"
+    ],
+    promptRule: "Trace the output through the decision and action that change the next input. Test a small change to classify the loop as reinforcing or balancing, and identify response delays.",
+    promptAvoid: "equating positive with good, labeling a one-way measurement as feedback, or classifying a loop from one link",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A tank holds 12 liters against a target of 10. At each check, the controller either adds or removes the excess, with no other flows or delays.",
+      rowLabels: ["First check", "Second check"],
+      colLabels: ["Before (L)", "Action (L)", "After (L)"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "reinforcing",
+          label: "Add the excess",
+          cells: [
+            [
+              {
+                value: 12,
+                display: "12",
+                detail: "The tank starts 2 liters above target.",
+                state: "warn"
+              },
+              {
+                value: 2,
+                display: "+2",
+                detail: "The controller adds the 2-liter excess.",
+                state: "warn"
+              },
+              {
+                value: 14,
+                display: "14",
+                detail: "The excess grows to 4 liters.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 14,
+                display: "14",
+                detail: "The previous result becomes the next reading.",
+                state: "warn"
+              },
+              {
+                value: 4,
+                display: "+4",
+                detail: "The controller adds another 4 liters.",
+                state: "warn"
+              },
+              {
+                value: 18,
+                display: "18",
+                detail: "The tank is now 8 liters above target.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Final distance from target",
+            value: "8 L above target"
+          }
+        },
+        {
+          id: "balancing",
+          label: "Remove the excess",
+          cells: [
+            [
+              {
+                value: 12,
+                display: "12",
+                detail: "The tank starts 2 liters above target.",
+                state: "warn"
+              },
+              {
+                value: -2,
+                display: "-2",
+                detail: "The controller drains the 2-liter excess.",
+                state: "active"
+              },
+              {
+                value: 10,
+                display: "10",
+                detail: "The tank reaches its target.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 10,
+                display: "10",
+                detail: "The next reading equals the target.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "There is no excess to remove.",
+                state: "active"
+              },
+              {
+                value: 10,
+                display: "10",
+                detail: "The tank remains at its target.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Final distance from target",
+            value: "0 L"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "graph-database",
+    term: "Graph database",
+    aka: ["graph DB", "graph DBMS", "graph-oriented database", "graph data store"],
+    domain: "ontology-knowledge-graphs",
+    short: "A graph database stores things and their connections so queries can follow links between them.",
+    definition: "A graph database represents things as nodes and their connections as relationships that queries can follow. A query that follows only a fixed number of links can miss connections farther away. SQL can also follow paths using recursive queries. Consider a graph database when exploring paths of varying length is central to the application and tests show an advantage over your existing database.",
+    voiceLineage: {
+      primaryVoice: "Palantir Ontology · Graph database",
+      voiceId: "meadows-ontology-systems",
+      traditionNote: "Graph-oriented data modeling starts with the connections people need to follow to answer a question."
+    },
+    typicalValues: [
+      "For a direct lookup such as finding a service's owner, start with a relational join.",
+      "For all direct and indirect dependencies, compare recursive SQL with a graph traversal.",
+      "For a path search, specify the starting node, relationship types, direction and stopping condition.",
+      "Benchmark both approaches on representative data before choosing a storage engine."
+    ],
+    implementationNotes: [
+      "List the connection questions the application must answer.",
+      "Draw the nodes and relationships involved in each question.",
+      "Write a SQL baseline that returns the complete expected result.",
+      "Implement the same questions in a candidate graph database.",
+      "Compare correctness, query latency and maintenance effort on realistic connection patterns."
+    ],
+    antiPatterns: [
+      "Choosing a graph database solely because tables have foreign keys adds migration work without establishing a benefit.",
+      "Hard-coding the number of joins for an unrestricted dependency search omits deeper connections.",
+      "Following every relationship type can include paths unrelated to the question.",
+      "Counting paths as distinct destinations overcounts nodes reached by multiple routes.",
+      "Testing only sparsely connected examples can hide expensive searches around highly connected nodes."
+    ],
+    triggerPhrases: [
+      "when should I use a graph database",
+      "graph database vs SQL joins",
+      "find all indirect dependencies",
+      "query relationships of unknown depth",
+      "do I need Neo4j",
+      "recursive SQL or graph traversal"
+    ],
+    companionTerms: ["graph-data-modeling", "lpg-vs-rdf-triple-stores", "recursive-cte-cycle-guard"],
+    relatedTerms: [
+      "shortest-path-reachability-impact-graph",
+      "graph-traversal-supernodes-hop-explosion",
+      "cypher-gql-sparql-index-free-adjacency",
+      "knowledge-graph"
+    ],
+    promptRule: "Specify the paths, directions and stopping conditions the application needs. Compare a graph database with a correct SQL baseline on representative queries before choosing storage.",
+    promptAvoid: "assuming connected data requires a graph database or using fixed-depth joins for unrestricted reachability",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Which services does shop depend on, directly or indirectly? A direct lookup misses stock and catalog. Recursive SQL finds all four services and provides a baseline for testing graph storage.",
+      leftTable: {
+        name: "dependencies",
+        columns: ["service", "needs"],
+        rows: [
+          ["shop", "cart"],
+          ["shop", "search"],
+          ["cart", "stock"],
+          ["search", "stock"],
+          ["stock", "catalog"]
+        ]
+      },
+      modes: [
+        {
+          id: "direct",
+          label: "Follow one link",
+          sqlSnippet: "SELECT needs AS dependency\nFROM dependencies\nWHERE service = 'shop'\nORDER BY dependency;",
+          outputColumns: ["dependency"],
+          outputRows: [
+            ["cart"],
+            ["search"]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Distinct dependencies found",
+            value: "2 of 4"
+          }
+        },
+        {
+          id: "recursive",
+          label: "Follow every reachable link",
+          sqlSnippet: "WITH RECURSIVE reachable(dependency) AS (\n  SELECT needs FROM dependencies\n  WHERE service = 'shop'\n  UNION\n  SELECT d.needs\n  FROM dependencies d\n  JOIN reachable r ON d.service = r.dependency\n)\nSELECT dependency FROM reachable\nORDER BY dependency;",
+          outputColumns: ["dependency"],
+          outputRows: [
+            ["cart"],
+            ["catalog"],
+            ["search"],
+            ["stock"]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Distinct dependencies found",
+            value: "4 of 4",
+            delta: "2 additional services"
+          },
+          highlightRows: [1, 3]
+        }
+      ]
+    }
+  },
+  {
+    slug: "knowledge-graph",
+    term: "Knowledge graph",
+    aka: ["KG", "entity graph", "semantic knowledge graph", "enterprise knowledge graph"],
+    domain: "ontology-knowledge-graphs",
+    short: "A knowledge graph connects identifiable things with named relationships so you can query facts about them.",
+    definition: "A knowledge graph is a network of identifiable people, places, objects or concepts connected by facts that say how they relate. Matching names alone can merge different people or organizations, and an unnamed link cannot tell you whether someone leads a team or belongs to it. Build a knowledge graph when answering recurring questions requires connecting facts across sources while preserving those distinctions.",
+    voiceLineage: {
+      primaryVoice: "Palantir Ontology · Knowledge graph",
+      voiceId: "meadows-ontology-systems",
+      traditionNote: "Knowledge representation gives entities stable identities and relationships explicit meanings so facts from different sources can be interpreted together."
+    },
+    typicalValues: [
+      "Give each distinct entity a stable identifier, even when display names match.",
+      "Express a fact as a subject, a named relationship and an object.",
+      "Use separate relationship types for facts such as leads and belongs to.",
+      "Start with a question that requires facts from more than one source."
+    ],
+    implementationNotes: [
+      "Write a question the graph must answer, such as who leads the team responsible for Checkout.",
+      "Identify the entity types and the facts needed to connect them.",
+      "Map source records to stable entity identifiers and flag ambiguous matches for review.",
+      "Define each relationship's meaning, direction and allowed endpoints.",
+      "Test the answer with same-name entities and people who hold different roles."
+    ],
+    antiPatterns: [
+      "Using display names as identifiers merges unrelated entities that share a name.",
+      "Giving every connection the same generic label makes different roles indistinguishable.",
+      "Creating a new entity for every mention splits facts about the same thing across disconnected records.",
+      "Treating a shared document as proof of a specific relationship creates unsupported facts.",
+      "Choosing storage before defining the questions can leave the graph unable to answer them."
+    ],
+    triggerPhrases: [
+      "what is a knowledge graph",
+      "how to connect facts across databases",
+      "people with the same name getting merged",
+      "how to model entities and relationships",
+      "knowledge graph vs graph database",
+      "when is a knowledge graph worth building"
+    ],
+    companionTerms: [
+      "canonical-uri-entity-resolution",
+      "operational-ontology-objects-actions",
+      "provenance-prov-o-named-graphs"
+    ],
+    relatedTerms: [
+      "graph-database",
+      "owl-rdf-triples-shacl-shapes",
+      "kg-extraction-hallucination-guards",
+      "graphrag-community-summaries-multihop",
+      "controlled-vocabularies-skos-disambiguation"
+    ],
+    promptRule: "Start with a question that connects facts across sources. Assign stable entity identifiers, define named and directed relationships, and test ambiguous names and roles.",
+    promptAvoid: "merging entities by name alone, using generic links for distinct facts, or treating co-occurrence as proof of a relationship",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Who leads the team responsible for Checkout? Two teams share the name Core. The team identifier resolves the ambiguity, and the lead relationship excludes ordinary members.",
+      leftTable: {
+        name: "services",
+        columns: ["service", "team_id", "team_name"],
+        rows: [
+          ["Checkout", "T1", "Core"],
+          ["Search", "T2", "Core"]
+        ]
+      },
+      rightTable: {
+        name: "roles",
+        columns: ["team_id", "team_name", "role", "person"],
+        rows: [
+          ["T1", "Core", "lead", "Mina"],
+          ["T1", "Core", "member", "Omar"],
+          ["T2", "Core", "lead", "Jo"]
+        ]
+      },
+      modes: [
+        {
+          id: "names",
+          label: "Match names and accept every role",
+          sqlSnippet: "SELECT s.service, r.person\nFROM services s\nJOIN roles r ON s.team_name = r.team_name\nWHERE s.service = 'Checkout'\nORDER BY r.person;",
+          outputColumns: ["service", "person"],
+          outputRows: [
+            ["Checkout", "Jo"],
+            ["Checkout", "Mina"],
+            ["Checkout", "Omar"]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "People returned",
+            value: "3",
+            delta: "2 incorrect matches"
+          },
+          highlightRows: [0, 2]
+        },
+        {
+          id: "identity-and-role",
+          label: "Match team ID and follow the lead role",
+          sqlSnippet: "SELECT s.service, r.person\nFROM services s\nJOIN roles r ON s.team_id = r.team_id\nWHERE s.service = 'Checkout'\n  AND r.role = 'lead'\nORDER BY r.person;",
+          outputColumns: ["service", "person"],
+          outputRows: [
+            ["Checkout", "Mina"]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "People returned",
+            value: "1",
+            delta: "Correct team lead"
+          }
+        }
+      ]
+    }
+  }
 ];

@@ -4,8 +4,8 @@ import type { LexiconTerm } from '../types';
 export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   {
     slug: "fixed-timestep-frame-interpolation",
-    term: "Fixed-Timestep Simulation & Frame Interpolation",
-    aka: ["fixed timestep", "Fix Your Timestep", "physics accumulator", "spiral of death guard"],
+    term: "Fixed-timestep simulation & frame interpolation",
+    aka: ["fixed timestep", "Fix Your Timestep", "physics accumulator", "spiral of death guard", "game loop"],
     domain: "game-dev-graphics",
     short: "Advance simulation in fixed dt ticks using an accumulator, clamp frame spikes, and interpolate render poses.",
     definition: "Fixed-timestep simulation decouples physics and gameplay logic from variable display refresh rates by accumulating elapsed real time and stepping the simulation in constant increments such as 1/60 s or 1/120 s. Clamping the incoming frame delta (for example at 250 ms) prevents the Spiral of Death, where a slow frame queues more simulation steps that make the next frame even slower. After stepping, the renderer blends the previous and current simulation states by the leftover fraction alpha so motion looks smooth on 144 Hz or variable-refresh monitors without mutating simulation state.",
@@ -33,7 +33,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["fixed timestep", "variable delta time", "physics accumulator", "spiral of death", "frame rate independent", "simulation jitter", "render state interpolation"],
     companionTerms: ["deterministic-simulation-float-drift", "frame-pacing-vsync-vrr-latency"],
-    relatedTerms: ["broad-narrow-phase-collision-swept", "event-queues-command-input-buffering", "client-side-prediction-reconciliation", "frame-time-profiling-cpu-gpu-budgets"],
+    relatedTerms: ["broad-narrow-phase-collision-swept", "event-queues-command-input-buffering", "client-side-prediction-reconciliation", "frame-time-profiling-cpu-gpu-budgets", "delta-time"],
     promptRule: "Step simulation with a fixed dt accumulator, clamp incoming frame deltas against the Spiral of Death, and interpolate previous and current states for rendering.",
     promptAvoid: "integrating physics directly with raw variable frame deltaTime or leaving the accumulator loop unclamped.",
     demoConfig: {
@@ -64,14 +64,14 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
           id: "hitch-unclamped",
           label: "200 ms hitch (unclamped)",
           nodeStates: { clock: "degraded", clamp: "skipped", accum: "failed", interp: "degraded", present: "failed" },
-          summaryMetric: { label: "Catch-up ticks queued", value: "12+ → Spiral" },
+          summaryMetric: { label: "Catch-up ticks queued", value: "12+: Spiral" },
           explanation: "Without a frame-delta clamp, executing 12 back-to-back ticks takes longer than the next budget and locks the game in a Spiral of Death.",
         },
         {
           id: "hitch-clamped",
           label: "200 ms hitch (clamped 100 ms)",
           nodeStates: { clock: "degraded", clamp: "healthy", accum: "replaying", interp: "healthy", present: "healthy" },
-          summaryMetric: { label: "Bounded catch-up ticks", value: "6 max → Recovers" },
+          summaryMetric: { label: "Bounded catch-up ticks", value: "6 max: Recovers" },
           explanation: "Clamping dt at 100 ms trades brief slow-motion for bounded work so the loop recovers immediately on the following frame.",
         },
       ],
@@ -79,7 +79,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "ecs-data-oriented-design",
-    term: "Entity-Component-System (ECS) & Data-Oriented Design",
+    term: "Entity-component-system (ECS) & data-oriented design",
     aka: ["ECS", "data-oriented design", "SoA vs AoS", "archetype storage"],
     domain: "game-dev-graphics",
     short: "Pack component arrays contiguously by archetype so hot simulation loops stream through CPU cache lines.",
@@ -145,7 +145,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "object-pooling-arena-allocators",
-    term: "Object Pooling, Arena Allocators & Zero-GC Frame Budgets",
+    term: "Object pools and arenas",
     aka: ["object pool", "arena allocator", "bump allocator", "zero-GC frame budget"],
     domain: "game-dev-graphics",
     short: "Reuse preallocated pools and reset per-frame arenas so hot game loops trigger zero heap allocations or GC pauses.",
@@ -207,7 +207,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "spatial-partitioning-bvh-grids",
-    term: "Spatial Partitioning (Quadtrees, Octrees, BVH & Spatial Hash Grids)",
+    term: "Spatial partitioning (quadtrees, octrees, BVH & spatial hash grids)",
     aka: ["spatial partitioning", "BVH", "spatial hash grid", "quadtree octree"],
     domain: "game-dev-graphics",
     short: "Index world positions in grids, trees, or bounding-volume hierarchies to turn O(n^2) proximity queries into O(n log n).",
@@ -236,7 +236,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["spatial partitioning", "spatial hash grid", "bounding volume hierarchy", "quadtree octree", "proximity query", "o n squared collision", "broad phase acceleration"],
     companionTerms: ["broad-narrow-phase-collision-swept", "lod-frustum-occlusion-culling"],
-    relatedTerms: ["ecs-data-oriented-design", "object-pooling-arena-allocators", "behavior-trees-utility-ai-navmesh", "frame-time-profiling-cpu-gpu-budgets"],
+    relatedTerms: ["ecs-data-oriented-design", "object-pooling-arena-allocators", "behavior-trees-utility-ai-navmesh", "frame-time-profiling-cpu-gpu-budgets", "raycasting"],
     promptRule: "Index dynamic and static geometry separately using a spatial hash grid for uniform moving agents or a fat-AABB BVH for mixed-size raycasts and physics.",
     promptAvoid: "running O(n^2) all-pairs proximity checks or rebuilding pointer-heavy spatial trees on the heap every tick.",
     demoConfig: {
@@ -257,7 +257,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "broad-narrow-phase-collision-swept",
-    term: "Broad-Phase vs. Narrow-Phase Collision & Swept Tunneling Guards",
+    term: "Collision detection",
     aka: ["broad-phase narrow-phase", "SAT and GJK", "continuous collision detection", "swept tunneling guard"],
     domain: "game-dev-graphics",
     short: "Prune distant pairs with AABB broad phases, solve exact SAT/GJK contacts, and sweep fast bodies to stop tunneling.",
@@ -286,7 +286,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["broad phase narrow phase", "collision tunneling", "continuous collision detection", "gjk sat collision", "bullets pass through walls", "swept collision test", "aabb pruning"],
     companionTerms: ["spatial-partitioning-bvh-grids", "fixed-timestep-frame-interpolation"],
-    relatedTerms: ["deterministic-simulation-float-drift", "lag-compensation-hitbox-rewind", "ecs-data-oriented-design", "game-feel-juice-coyote-hitstop"],
+    relatedTerms: ["deterministic-simulation-float-drift", "lag-compensation-hitbox-rewind", "ecs-data-oriented-design", "game-feel-juice-coyote-hitstop", "raycasting"],
     promptRule: "Split collision into a layer-filtered AABB broad phase and an exact SAT/GJK narrow phase, and apply swept CCD whenever single-tick travel exceeds half the collider thickness.",
     promptAvoid: "running discrete overlap checks on fast-moving bodies or skipping broad-phase AABB pruning.",
     demoConfig: {
@@ -319,8 +319,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "deterministic-simulation-float-drift",
-    term: "Deterministic Simulation & Floating-Point Drift Mitigation",
-    aka: ["deterministic simulation", "floating-point drift", "cross-platform determinism", "fixed-point physics"],
+    term: "Deterministic simulation",
+    aka: ["floating-point drift", "cross-platform determinism", "fixed-point physics"],
     domain: "game-dev-graphics",
     short: "Guarantee identical simulation state from identical inputs by controlling math precision, RNG streams, and iteration order.",
     definition: "A deterministic simulation produces bit-identical world state on every run and machine given the same initial seed and input stream, which underpins rollback netcode, lockstep RTS multiplayer, and compact input-log replays. Determinism breaks subtly through floating-point drift—compiler fast-math flags, fused multiply-add (FMA) differences, platform-divergent sin/cos implementations, unseeded hash-map iteration, or multithreaded reduction order. Engineers enforce determinism via fixed-point integer math or strict IEEE-754 software transcendentals, explicit sorted iteration, isolated PRNG streams, and per-tick state checksums that flag desyncs on the exact frame they occur.",
@@ -391,7 +391,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "event-queues-command-input-buffering",
-    term: "Event Queues, Command Pattern & Input Buffering",
+    term: "Commands, events and input buffering",
     aka: ["command pattern", "game event queue", "input ring buffer", "decoupled event bus"],
     domain: "game-dev-graphics",
     short: "Reify player actions as serializable commands and pass subsystem events through bounded queues to decouple gameplay.",
@@ -466,7 +466,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "save-state-serialization-replays",
-    term: "Save-State Serialization, Schema Versioning & Replay Systems",
+    term: "Save games and replays",
     aka: ["save game serialization", "save schema versioning", "input log replay", "atomic save write"],
     domain: "game-dev-graphics",
     short: "Version save schemas with explicit migrations, write saves atomically, and choose input-log or snapshot replays deliberately.",
@@ -510,7 +510,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       mutations: [
         {
           id: "add-stamina-migrated",
-          label: "Add stamina field + v3→v4 migrator",
+          label: "Add stamina field + v3 to v4 migrator",
           diffSummary: "Bumps header_version to 4 and supplies default stamina=100 when migrating v3 saves.",
           severity: "compatible",
           failingChecks: [],
@@ -537,7 +537,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "behavior-trees-utility-ai-navmesh",
-    term: "Behavior Trees, Utility AI & Navigation Meshes (NavMesh / A*)",
+    term: "Game AI",
     aka: ["behavior tree", "utility AI", "NavMesh pathfinding", "A* funnel smoothing"],
     domain: "game-dev-graphics",
     short: "Compose NPC decisions with Behavior Trees or Utility AI curves, and route movement cleanly over polygon NavMeshes.",
@@ -566,7 +566,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["behavior tree ai", "utility ai scoring", "navmesh pathfinding", "a star pathfinding", "npc decision thrashing", "funnel path smoothing", "finite state machine spaghetti"],
     companionTerms: ["spatial-partitioning-bvh-grids", "animation-state-machines-blend-ik"],
-    relatedTerms: ["event-queues-command-input-buffering", "ecs-data-oriented-design", "frame-time-profiling-cpu-gpu-budgets", "state-machine-bounded-autonomy"],
+    relatedTerms: ["event-queues-command-input-buffering", "ecs-data-oriented-design", "frame-time-profiling-cpu-gpu-budgets", "state-machine-bounded-autonomy", "pathfinding"],
     promptRule: "Choose Behavior Trees for authored priority choreography or Utility AI with hysteresis for dynamic trade-offs, and time-slice NavMesh A* pathfinding with funnel smoothing.",
     promptAvoid: "recomputing full grid A* paths every frame per agent or wiring deeply entangled all-to-all FSMs.",
     demoConfig: {
@@ -587,8 +587,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "graphics-pipeline-shaders-compute",
-    term: "Graphics Pipeline Architecture (Vertex, Rasterizer, Fragment & Compute)",
-    aka: ["graphics pipeline", "vertex fragment compute shaders", "rasterization pipeline", "early-Z rejection"],
+    term: "Graphics pipeline architecture (vertex, rasterizer, fragment & compute)",
+    aka: ["graphics pipeline", "vertex fragment compute shaders", "rasterization pipeline", "early-Z rejection", "shader"],
     domain: "game-dev-graphics",
     short: "Trace geometry from vertex buffers through rasterization and fragment quads, and know when compute shaders bypass it.",
     definition: "The real-time GPU graphics pipeline transforms indexed vertex buffers in programmable vertex shaders, clips and rasterizes triangles into 2x2 pixel quads, runs early depth (Early-Z) rejection, executes programmable fragment shaders to compute surface color, and blends outputs into render targets via ROPs. Because GPUs execute fragment shaders in lockstep 2x2 quads and wide 32- or 64-lane waves, tiny sub-pixel triangles suffer severe quad overdraw and low occupancy. Programmable compute shaders bypass fixed-function rasterization entirely, unlocking GPU-driven culling, particle simulation, tiled lighting, and post-processing with explicit shared threadgroup memory.",
@@ -662,8 +662,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "draw-call-batching-gpu-instancing",
-    term: "Draw-Call Batching, GPU Instancing & Texture Atlases",
-    aka: ["draw call batching", "GPU instancing", "texture atlas", "DrawIndexedInstanced"],
+    term: "Draw call optimization",
+    aka: ["draw call batching", "GPU instancing", "texture atlas", "DrawIndexedInstanced", "draw call"],
     domain: "game-dev-graphics",
     short: "Collapse thousands of per-object draw calls into batched, instanced, or indirect submissions to eliminate CPU driver stalls.",
     definition: "Every individual draw call forces the CPU and graphics driver to validate pipeline state, bind descriptors, and write command packets, so issuing 5,000 separate draw calls saturates the main render thread long before the GPU runs out of shading power. Draw-call batching merges static geometry sharing a material into combined vertex buffers, texture atlases or texture arrays eliminate material-switch breaks, and GPU instancing renders thousands of trees, rocks, or soldiers in one `DrawIndexedInstanced` call using a per-instance transform buffer. At higher scale, GPU-driven `MultiDrawIndirect` lets a compute shader cull objects and emit draw arguments directly in VRAM without CPU intervention.",
@@ -739,7 +739,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "forward-deferred-clustered-shading",
-    term: "Forward vs. Deferred vs. Clustered Shading",
+    term: "Forward vs. deferred vs. clustered shading",
     aka: ["deferred shading", "Forward+ clustered shading", "G-buffer", "tiled lighting"],
     domain: "game-dev-graphics",
     short: "Choose between Forward, Deferred G-buffer, and Clustered Forward+ based on light count, memory bandwidth, and transparency.",
@@ -789,7 +789,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "pbr-albedo-metallic-roughness",
-    term: "Physically Based Rendering (PBR — Albedo, Metallic, Roughness & Normals)",
+    term: "Physically based rendering (PBR — albedo, metallic, roughness & normals)",
     aka: ["PBR", "metallic roughness workflow", "Cook-Torrance BRDF", "energy conservation shading"],
     domain: "game-dev-graphics",
     short: "Shade materials with calibrated linear albedo, metallic, roughness, and normal maps under an energy-conserving BRDF.",
@@ -855,7 +855,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "sdf-raymarching-vector-rendering",
-    term: "Signed Distance Fields (SDFs), Raymarching & Crisp Vector Rendering",
+    term: "Signed distance field (SDF)",
     aka: ["signed distance field", "SDF raymarching", "MSDF font rendering", "sphere tracing"],
     domain: "game-dev-graphics",
     short: "Encode shapes as distance-to-surface functions for razor-sharp infinite-zoom UI glyphs and smooth 3D CSG raymarching.",
@@ -932,7 +932,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lod-frustum-occlusion-culling",
-    term: "Level of Detail (LOD), Frustum Culling & Occlusion Culling",
+    term: "Level of detail and culling",
     aka: ["LOD culling", "frustum culling", "occlusion culling", "Hi-Z culling"],
     domain: "game-dev-graphics",
     short: "Cull off-screen and occluded geometry early, and step distant meshes to cheaper LODs matching visible pixel detail.",
@@ -943,7 +943,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       traditionNote: "A visibility-first rendering tradition where aggressive frustum rejection, hierarchical occlusion, and screen-size LOD selection eliminate unseen work before shading begins.",
     },
     typicalValues: [
-      "LOD triangle reduction per tier: ~50% fewer triangles per step (LOD0→LOD1→LOD2→Impostor)",
+      "LOD triangle reduction per tier: ~50% fewer triangles per step (LOD0, then LOD1, then LOD2, then Impostor)",
       "Switch metric: screen-space projected height % (not raw world distance alone)",
       "Hysteresis deadband: 5–10% screen-height margin to prevent LOD ping-pong popping",
     ],
@@ -994,8 +994,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "frame-pacing-vsync-vrr-latency",
-    term: "Frame Pacing, V-Sync, Variable Refresh Rate (VRR) & Triple Buffering",
-    aka: ["frame pacing", "V-Sync input lag", "VRR G-Sync FreeSync", "triple buffering mailbox"],
+    term: "Frame pacing",
+    aka: ["V-Sync input lag", "VRR G-Sync FreeSync", "triple buffering mailbox"],
     domain: "game-dev-graphics",
     short: "Deliver even frame intervals without tearing or queue bloat by pairing VRR or paced V-Sync with bounded buffering.",
     definition: "Smooth motion depends far more on consistent frame-to-frame presentation intervals (frame pacing) than on high average FPS: alternating 10 ms and 23 ms frames averages 60 FPS yet feels visibly choppy. Traditional double-buffered V-Sync eliminates horizontal scanout tearing but holds the previous image for another refresh when a frame misses its deadline, while FIFO triple buffering can add a full frame of queuing input lag. Modern engines prioritize Variable Refresh Rate (VRR / G-Sync / FreeSync) where the display scans out on demand, cap swapchain frames-in-flight to 1–2, and use low-latency pacing (like Reflex/waitable swapchains) to sample player input as late as possible before GPU work starts.",
@@ -1023,7 +1023,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["frame pacing", "vsync input lag", "screen tearing", "variable refresh rate", "triple buffering latency", "swapchain queue", "microstutter judder"],
     companionTerms: ["frame-time-profiling-cpu-gpu-budgets", "fixed-timestep-frame-interpolation"],
-    relatedTerms: ["shader-compilation-stutter-pso-warmup", "game-feel-juice-coyote-hitstop", "graphics-pipeline-shaders-compute", "webgl-webgpu-browser-context-loss"],
+    relatedTerms: ["shader-compilation-stutter-pso-warmup", "game-feel-juice-coyote-hitstop", "graphics-pipeline-shaders-compute", "webgl-webgpu-browser-context-loss", "delta-time"],
     promptRule: "Bound swapchain frames-in-flight to 1–2, synchronize input sampling to waitable present fences, prefer VRR with a sub-max-Hz frame cap, and verify p99 frame-pacing consistency.",
     promptAvoid: "allowing deep GPU command queues that inflate input lag or judging smoothness by average FPS alone.",
     demoConfig: {
@@ -1046,7 +1046,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shader-compilation-stutter-pso-warmup",
-    term: "Shader Compilation Stutter & Pipeline State Object (PSO) Warmup",
+    term: "Shader compilation stutter & pipeline state object (PSO) warmup",
     aka: ["shader compilation stutter", "PSO warmup", "pipeline state cache", "shader permutation explosion"],
     domain: "game-dev-graphics",
     short: "Precompile Pipeline State Objects offline or during load screens so new materials never freeze gameplay mid-frame.",
@@ -1121,7 +1121,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "texture-compression-bcn-astc-mipmap",
-    term: "Texture Compression (BCn/ASTC/KTX2) & Mipmap Streaming",
+    term: "Texture compression (BCn/ASTC/KTX2) & mipmap streaming",
     aka: ["GPU texture compression", "BCn ASTC KTX2", "mipmap streaming", "Basis Universal"],
     domain: "game-dev-graphics",
     short: "Store textures in GPU-native block-compressed formats with mipmap chains so VRAM and bandwidth drop 4x–8x.",
@@ -1190,7 +1190,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "post-processing-budgets-tonemapping-aa",
-    term: "Post-Processing Budgets (Tone Mapping, Bloom & Anti-Aliasing)",
+    term: "Post-processing",
     aka: ["post-processing budget", "ACES tone mapping", "TAA vs MSAA vs FXAA", "HDR bloom pipeline"],
     domain: "game-dev-graphics",
     short: "Map linear HDR lighting into display gamut and resolve aliasing inside a strict 1–2 ms post-processing pass budget.",
@@ -1277,7 +1277,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "webgl-webgpu-browser-context-loss",
-    term: "WebGL / WebGPU Browser Rendering & Context-Loss Recovery",
+    term: "GPU context loss",
     aka: ["WebGL context loss", "WebGPU device lost", "browser 3D lifecycle", "GPU resource disposal"],
     domain: "game-dev-graphics",
     short: "Handle browser GPU context/device loss cleanly, cap devicePixelRatio, and dispose GPU resources explicitly on unmount.",
@@ -1349,7 +1349,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "client-side-prediction-reconciliation",
-    term: "Client-Side Prediction & Server Reconciliation",
+    term: "Client-side prediction & server reconciliation",
     aka: ["client-side prediction", "server reconciliation", "input replay netcode", "rubberbanding mitigation"],
     domain: "game-dev-graphics",
     short: "Simulate local inputs immediately for zero-lag feel, then rewind and replay unacked inputs on server mismatch.",
@@ -1433,7 +1433,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lag-compensation-hitbox-rewind",
-    term: "Lag Compensation & Hitbox Rewind",
+    term: "Lag compensation & hitbox rewind",
     aka: ["lag compensation", "hitbox rewind", "favor the shooter", "historical pose buffer"],
     domain: "game-dev-graphics",
     short: "Rewind server hitboxes to the shooter's exact view time so hitscan shots connect without forcing players to lead lag.",
@@ -1510,7 +1510,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "entity-interpolation-snapshot-compression",
-    term: "Entity Interpolation & Snapshot Compression",
+    term: "Entity interpolation & snapshot compression",
     aka: ["entity interpolation", "snapshot compression", "delta compression netcode", "smallest-three quaternion"],
     domain: "game-dev-graphics",
     short: "Interpolate remote actors 2 snapshots in the past to absorb jitter, and bit-pack delta snapshots to cut bandwidth.",
@@ -1571,7 +1571,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "rollback-netcode-vs-lockstep",
-    term: "Rollback Netcode (GGPO) vs. Lockstep Determinism",
+    term: "Delay-based netcode vs. rollback netcode",
     aka: ["rollback netcode", "GGPO", "deterministic lockstep", "delay-based netcode"],
     domain: "game-dev-graphics",
     short: "Pick GGPO rollback for instant local feel, lockstep for huge RTS armies, or authoritative servers for scale and anti-cheat.",
@@ -1621,8 +1621,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "server-authority-anticheat-boundaries",
-    term: "Server Authority & Anti-Cheat Validation Boundaries",
-    aka: ["server authority", "never trust the client", "anti-cheat boundary", "fog-of-war culling"],
+    term: "Server authority",
+    aka: ["never trust the client", "anti-cheat boundary", "fog-of-war culling"],
     domain: "game-dev-graphics",
     short: "Treat the client as an untrusted input terminal: validate every action, cooldown, and economy mutation on the server.",
     definition: "In any networked game where players control their own machine, memory editors, packet proxies, and modified clients can forge arbitrary network messages in minutes. Server Authority establishes a hard security boundary: clients send only player intent (move direction, aim vector, fire button, craft request), while the server simulates movement bounds, cooldowns, ammo, hit validation, damage math, and currency ledgers. Crucially, anti-cheat also requires information-hiding boundaries—server-side visibility and fog-of-war interest culling withhold enemy coordinates that the player cannot legitimately see, denying wallhacks data they would otherwise read straight from local RAM.",
@@ -1690,7 +1690,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "game-feel-juice-coyote-hitstop",
-    term: "Game Feel (Coyote Time, Jump Buffering, Hitstop & Screen Shake)",
+    term: "Game feel (coyote time, jump buffering, hitstop & screen shake)",
     aka: ["game feel", "game juice", "coyote time", "hitstop and jump buffering"],
     domain: "game-dev-graphics",
     short: "Layer micro-forgiveness input windows and tactile audiovisual feedback so controls feel responsive, weighty, and fair.",
@@ -1756,7 +1756,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "animation-state-machines-blend-ik",
-    term: "Animation State Machines, Blend Trees & Inverse Kinematics (IK)",
+    term: "Animation graphs",
     aka: ["animation state machine", "blend tree", "inverse kinematics IK", "foot locking IK"],
     domain: "game-dev-graphics",
     short: "Drive character poses with guarded state graphs, continuous locomotion blend trees, masked layers, and terrain-aware IK.",
@@ -1835,7 +1835,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "procedural-generation-noise-wfc-rng",
-    term: "Procedural Generation (Noise, Wave Function Collapse & Seeded RNG)",
+    term: "Procedural generation (noise, wave function collapse & seeded RNG)",
     aka: ["procedural generation", "Perlin Simplex noise", "Wave Function Collapse", "seeded PRNG"],
     domain: "game-dev-graphics",
     short: "Synthesize repeatable worlds with gradient noise, Wave Function Collapse, or room grammars backed by seeded RNG.",
@@ -1885,7 +1885,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "audio-mixing-spatialization-voice-stealing",
-    term: "Audio Mixing, Spatialization & Voice Stealing Budgets",
+    term: "Game audio mixing",
     aka: ["voice stealing", "3D audio spatialization", "real-time audio thread", "audio bus ducking"],
     domain: "game-dev-graphics",
     short: "Keep the audio thread lock-free, spatialize 3D sources, and cap physical voices via priority stealing and bus ducking.",
@@ -1956,7 +1956,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "frame-time-profiling-cpu-gpu-budgets",
-    term: "Frame-Time Profiling (CPU vs. GPU Bound & 16.67 ms Budgets)",
+    term: "Frame-time profiling (CPU vs. GPU bound & 16.67 ms budgets)",
     aka: ["frame time profiling", "CPU vs GPU bound", "16.67 ms frame budget", "p99 frame time"],
     domain: "game-dev-graphics",
     short: "Budget in milliseconds per frame (not FPS), isolate CPU vs. GPU vs. sync stalls, and optimize the true bottleneck.",
@@ -2025,7 +2025,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shadow-mapping-cascaded-shadow-maps",
-    term: "Shadow Mapping & Cascaded Shadow Maps",
+    term: "Shadow mapping & cascaded shadow maps",
     aka: ["shadow acne", "peter panning shadows", "CSM", "shadow depth bias", "directional light shadows"],
     domain: "game-dev-graphics",
     short: "Compare light-space depths, with just enough bias and view-range cascades to keep shadows clean.",
@@ -2292,6 +2292,549 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
           summaryReadout: {
             label: "Near bias at 45°",
             value: "0.69 cm, down from 15 cm"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "delta-time",
+    term: "Delta time",
+    aka: ["deltaTime", "frame delta", "dt", "elapsed frame time", "frame rate independent movement"],
+    domain: "game-dev-graphics",
+    short: "Delta time is the time since the last frame, used to keep movement speeds steady as frame rates change.",
+    definition: "Delta time is the elapsed time between consecutive updates of a game. Moving a fixed distance each frame makes a character faster on a machine that draws more frames. Multiply velocity by elapsed seconds once to get the distance to move, unless the movement function already does that calculation.",
+    voiceLineage: {
+      primaryVoice: "John Carmack · Delta time",
+      voiceId: "carmack-nystrom-gamedev",
+      traditionNote: "Real-time game programming expresses motion in physical units so that rendering speed does not dictate how fast the world moves."
+    },
+    typicalValues: [
+      "At a steady 30 frames per second, each frame lasts 1/30 of a second.",
+      "At a steady 60 frames per second, each frame lasts 1/60 of a second.",
+      "A sprite moving at 120 pixels per second travels 4 pixels per frame at 30 FPS and 2 at 60 FPS."
+    ],
+    implementationNotes: [
+      "Store velocity in world units or pixels per second.",
+      "Read the elapsed time for the update you are running. Godot supplies seconds through the delta argument of _process().",
+      "For direct position updates, add velocity multiplied by delta to the current position.",
+      "For Godot CharacterBody2D.move_and_slide(), call it in _physics_process(), set velocity in pixels per second and let the engine handle elapsed time.",
+      "Run the same constant-speed movement for one second at different frame rates and compare the distances."
+    ],
+    antiPatterns: [
+      "Adding a fixed distance every frame makes movement faster at higher frame rates.",
+      "Multiplying velocity by delta before passing it to a function that already applies delta makes movement too slow and dependent on the update rate.",
+      "Using milliseconds as seconds makes each calculated displacement 1,000 times too large.",
+      "Hardcoding a frame duration in a variable-rate update makes motion slow down when frames take longer."
+    ],
+    triggerPhrases: [
+      "player moves faster at higher fps",
+      "game slows down when fps drops",
+      "how to use delta time",
+      "movement too slow after multiplying by delta",
+      "should I multiply velocity by delta",
+      "make movement frame rate independent"
+    ],
+    companionTerms: ["fixed-timestep-frame-interpolation", "frame-pacing-vsync-vrr-latency"],
+    relatedTerms: [
+      "deterministic-simulation-float-drift",
+      "frame-time-profiling-cpu-gpu-budgets",
+      "timing-spacing-frame-rate-cadence",
+      "broad-narrow-phase-collision-swept"
+    ],
+    promptRule: "Express velocity in units per second and apply elapsed seconds exactly once when converting velocity to displacement. Check equal travel over equal time at different frame rates.",
+    promptAvoid: "fixed movement per frame, mixed time units, or applying delta twice",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A sprite should travel 120 pixels in one second. Compare a fixed step, double scaling and a single multiplication by elapsed seconds at two steady frame rates.",
+      rowLabels: ["30 FPS", "60 FPS"],
+      colLabels: ["Pixels per frame", "Pixels in one second"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "fixed-distance",
+          label: "Move 2 pixels per frame",
+          cells: [
+            [
+              {
+                value: 2,
+                display: "2",
+                detail: "Every frame adds the same 2 pixels.",
+                state: "warn"
+              },
+              {
+                value: 60,
+                display: "60",
+                detail: "30 frames × 2 pixels = 60 pixels.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 2,
+                display: "2",
+                detail: "The fixed step happens to match the intended speed here.",
+                state: "active"
+              },
+              {
+                value: 120,
+                display: "120",
+                detail: "60 frames × 2 pixels = 120 pixels.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distance at 30 vs 60 FPS",
+            value: "60 vs 120 pixels"
+          }
+        },
+        {
+          id: "double-delta",
+          label: "Apply delta twice",
+          cells: [
+            [
+              {
+                value: 0.13333333333333333,
+                display: "2/15",
+                detail: "120 × 1/30 × 1/30 = 2/15 pixels per frame.",
+                state: "warn"
+              },
+              {
+                value: 4,
+                display: "4",
+                detail: "30 frames × 2/15 pixels = 4 pixels.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0.03333333333333333,
+                display: "1/30",
+                detail: "120 × 1/60 × 1/60 = 1/30 pixel per frame.",
+                state: "warn"
+              },
+              {
+                value: 2,
+                display: "2",
+                detail: "60 frames × 1/30 pixel = 2 pixels.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distance at 30 vs 60 FPS",
+            value: "4 vs 2 pixels"
+          }
+        },
+        {
+          id: "single-delta",
+          label: "Multiply speed by delta once",
+          cells: [
+            [
+              {
+                value: 4,
+                display: "4",
+                detail: "120 × 1/30 = 4 pixels per frame.",
+                state: "active"
+              },
+              {
+                value: 120,
+                display: "120",
+                detail: "30 frames × 4 pixels = 120 pixels.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 2,
+                display: "2",
+                detail: "120 × 1/60 = 2 pixels per frame.",
+                state: "active"
+              },
+              {
+                value: 120,
+                display: "120",
+                detail: "60 frames × 2 pixels = 120 pixels.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distance at 30 vs 60 FPS",
+            value: "120 vs 120 pixels"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "pathfinding",
+    term: "Pathfinding",
+    aka: ["path finding", "A* search", "A-star pathfinding", "NPC navigation", "route planning"],
+    domain: "game-dev-graphics",
+    short: "Pathfinding finds a route that a game character can follow from its starting point to a destination.",
+    definition: "Pathfinding searches the places a character can move through to find a route to a goal. A route with the fewest steps can take longer if it crosses slow terrain. Use a grid for movement between tiles or a navigation mesh for movement across open surfaces, and assign costs that reflect what the character should minimize.",
+    voiceLineage: {
+      primaryVoice: "John Carmack · Pathfinding",
+      voiceId: "carmack-nystrom-gamedev",
+      traditionNote: "Game navigation turns the rules of movement into a searchable map whose connections describe where an actor can actually go."
+    },
+    typicalValues: [
+      "Use a four-neighbor grid when characters can move only north, south, east and west.",
+      "For four-way A* search, estimate remaining cost with Manhattan distance times the minimum cost of a step.",
+      "Use a zero heuristic to get Dijkstra's search when no useful lower bound is available and movement costs are nonnegative.",
+      "Request a new route when the current one becomes blocked or the destination moves far enough to matter."
+    ],
+    implementationNotes: [
+      "Represent reachable tiles or connected walkable surfaces and remove passages the character cannot fit through.",
+      "Choose a cost unit such as travel time and assign a nonnegative cost to each allowed move.",
+      "Run A* using the cost already paid plus an estimate of the remaining cost. Keep the estimate at or below the cheapest possible remaining cost when an optimal route matters.",
+      "Follow the returned waypoints and handle an unreachable goal explicitly.",
+      "Reuse a valid path and test when a moving target or a newly blocked passage should trigger another search."
+    ],
+    antiPatterns: [
+      "Counting every tile equally sends characters through slow terrain when a quicker detour exists.",
+      "Giving an impassable wall a large finite cost lets the search choose it when other routes cost more.",
+      "Using an estimate that can exceed the true remaining cost can make A* return a more expensive route.",
+      "Requesting a fresh path every frame can make a Godot navigation agent alternate between nearby waypoints and jitter."
+    ],
+    triggerPhrases: [
+      "enemy walks straight into walls",
+      "how to make NPC find a path",
+      "A star grid or navmesh",
+      "AI takes the shortest but slowest route",
+      "how often should NPC recalculate path",
+      "navigation agent keeps changing direction"
+    ],
+    companionTerms: ["behavior-trees-utility-ai-navmesh", "shortest-path-reachability-impact-graph"],
+    relatedTerms: [
+      "spatial-partitioning-bvh-grids",
+      "broad-narrow-phase-collision-swept",
+      "raycasting",
+      "procedural-generation-noise-wfc-rng"
+    ],
+    promptRule: "Model legal moves and their travel costs. Use an A* heuristic that cannot overestimate remaining cost, handle unreachable goals, and replan when the route or destination changes materially.",
+    promptAvoid: "treating blocked cells as costly shortcuts, ignoring terrain costs, or requesting a new path every frame",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Move from Start to Goal without diagonals. Entering mud takes 5 seconds and entering any other tile takes 1 second. The starting tile costs nothing.",
+      rowLabels: ["North", "South"],
+      colLabels: ["West", "Center", "East"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "fewest-steps",
+          label: "Minimize step count",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Start",
+                detail: "The character starts here at 0 seconds.",
+                state: "active"
+              },
+              {
+                value: 5,
+                display: "Mud +5",
+                detail: "Step 1 enters mud and takes 5 seconds.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "Goal +1",
+                detail: "Step 2 reaches the goal after 6 seconds.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Grass",
+                detail: "The detour starts here but requires more steps.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Grass",
+                detail: "Entering this tile would take 1 second.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Grass",
+                detail: "This tile connects the detour to the goal.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Chosen route",
+            value: "2 steps, 6 seconds"
+          }
+        },
+        {
+          id: "lowest-time",
+          label: "Minimize travel time",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Start",
+                detail: "The search starts with no travel cost.",
+                state: "active"
+              },
+              {
+                value: 5,
+                display: "Mud",
+                detail: "Entering this tile alone takes longer than the entire detour.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Goal +1",
+                detail: "Step 4 moves north into the goal at 4 seconds.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1 down +1",
+                detail: "Step 1 moves south onto grass at 1 second.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "2 to +1",
+                detail: "Step 2 moves east at 2 seconds.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "3 to +1",
+                detail: "Step 3 moves east at 3 seconds.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Chosen route",
+            value: "4 steps, 4 seconds"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "raycasting",
+    term: "Raycasting",
+    aka: ["raycast", "ray casting", "line trace", "ray intersection test", "physics ray query"],
+    domain: "game-dev-graphics",
+    short: "Raycasting tests a straight line through a game scene to find what it hits.",
+    definition: "Raycasting sends an imaginary line from a starting point in a chosen direction and tests which objects it intersects. Games use it to aim shots, pick objects under a cursor and check whether a character can see a target. Choose the range and collision filters carefully or the ray may hit the character casting it, pass through a wall or reach beyond the intended target.",
+    voiceLineage: {
+      primaryVoice: "John Carmack · Raycasting",
+      voiceId: "carmack-nystrom-gamedev",
+      traditionNote: "Real-time collision programming reduces questions about aim and visibility to geometric tests with explicit starting points and boundaries."
+    },
+    typicalValues: [
+      "For a sight check, cast from the observer's eye position to the point being tested on the target.",
+      "For a fixed reach, calculate the endpoint as origin plus a unit direction vector multiplied by the maximum distance.",
+      "For a first-hit interaction, include both eligible targets and objects that should block the interaction.",
+      "Exclude the casting character's own collision objects when they should never count as hits."
+    ],
+    implementationNotes: [
+      "Choose an origin that matches the action, such as a camera for cursor picking or a muzzle for a shot.",
+      "Calculate the endpoint in the coordinate space expected by the query. Godot's direct physics ray queries use global coordinates.",
+      "Set the collision mask to include the relevant target and obstacle layers.",
+      "Add the caster's collision objects to the query's exclusion list.",
+      "Check for a hit before reading its details. For line of sight, verify that the closest eligible hit is the intended target."
+    ],
+    antiPatterns: [
+      "Filtering for targets alone lets a sight check see enemies through walls.",
+      "Including the caster's own collider can make the ray stop before it reaches the intended object.",
+      "Casting farther than the interaction's reach lets players select distant objects.",
+      "Mixing local and global coordinates can send the ray toward the wrong point when the caster moves."
+    ],
+    triggerPhrases: [
+      "raycast hits my own player",
+      "enemy can see through walls",
+      "how to detect what the camera is pointing at",
+      "click to select a 3D object",
+      "raycast ignores collision layer",
+      "interaction works from too far away"
+    ],
+    companionTerms: ["spatial-partitioning-bvh-grids", "broad-narrow-phase-collision-swept"],
+    relatedTerms: [
+      "behavior-trees-utility-ai-navmesh",
+      "lag-compensation-hitbox-rewind",
+      "pathfinding",
+      "lod-frustum-occlusion-culling"
+    ],
+    promptRule: "Specify the ray origin, direction, maximum range and collision mask. Exclude the caster, include blocking surfaces and check the closest eligible hit before accepting a target.",
+    promptAvoid: "target-only sight checks, self-hits, mixed coordinate spaces or rays longer than the interaction range",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A guard casts a 6 m sight ray toward a player. The ray crosses the guard's shield at 0.5 m, a wall at 3 m and the player at 6 m. Change the filters to see which object wins.",
+      rowLabels: ["Own shield · 0.5 m", "Wall · 3 m", "Player · 6 m"],
+      colLabels: ["Filter", "First-hit result"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "targets-only",
+          label: "Include players only",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Ignored",
+                detail: "The shield is outside the player layer.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "The shield cannot win this query.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Ignored",
+                detail: "The mask leaves out the wall layer.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "The wall cannot block this query.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The player is the only eligible object.",
+                state: "active"
+              },
+              {
+                value: 6,
+                display: "Hit at 6 m",
+                detail: "The guard incorrectly sees the player through the wall.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Sight check",
+            value: "Player visible through wall"
+          }
+        },
+        {
+          id: "all-colliders",
+          label: "Include everything",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The guard's own shield is eligible.",
+                state: "warn"
+              },
+              {
+                value: 0.5,
+                display: "Hit at 0.5 m",
+                detail: "The shield is the nearest eligible object.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The wall is now in the mask.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Behind hit",
+                detail: "The shield is closer than the wall.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The player is within range.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Behind hit",
+                detail: "The shield stops the query before the player.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Sight check",
+            value: "Blocked by own shield"
+          }
+        },
+        {
+          id: "exclude-self",
+          label: "Include walls and players, exclude self",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Excluded",
+                detail: "The guard's shield is on the exclusion list.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "The shield cannot interfere with the sight check.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "Walls are eligible sight blockers.",
+                state: "active"
+              },
+              {
+                value: 3,
+                display: "Hit at 3 m",
+                detail: "The wall is the closest eligible intersection.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The player remains eligible and within range.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Behind hit",
+                detail: "The wall blocks the player from view.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Sight check",
+            value: "Blocked by wall at 3 m"
           }
         }
       ]

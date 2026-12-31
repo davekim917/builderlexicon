@@ -4,10 +4,12 @@
  * (Kept separate from src/worker.ts because workerd treats every named export of the entry module
  * as an entrypoint.)
  */
+import { leadAt } from './app/leads';
 import { BRAND, originUrls } from './config/brand';
 import { DOMAINS, getDomain, isDomainId } from './data/domains';
-import type { DomainSlug, VoiceId } from './data/types';
-import { buildVoiceMatrix, normalizeFilters } from './lib/voiceFilter';
+import type { DomainSlug } from './data/types';
+import { LETTERS } from './app/order';
+import { topicTiles } from './lib/termTiles';
 import { getPackedSearchIndex } from './generated/searchIndex';
 import { TERMS, getTerm, promptAvoid, resolveSlug } from './data/terms';
 import {
@@ -157,35 +159,33 @@ function memoPage(key: string, render: () => string): string {
   return html;
 }
 
-/** Domain × voice counts over the live catalog, for validating ?domain= / ?voice= deep links. */
-let cachedMatrix: ReturnType<typeof buildVoiceMatrix> | undefined;
-function getMatrix() {
-  return (cachedMatrix ??= buildVoiceMatrix(TERMS.map((t) => ({ d: t.domain, v: t.voiceLineage.voiceId }))));
-}
 /** GET /api/search-index.json body: the compact client index, serialized once per isolate (no pretty-printing). */
 let searchIndexBody: string | undefined;
 
-interface ListFilters {
-  domain?: DomainSlug;
-  voice?: VoiceId;
-}
 
-/** Untrusted ?domain= / ?voice= → valid filters; unknown values drop and a 0-result pair drops the voice. */
-function listFilters(params: URLSearchParams, fixedDomain?: DomainSlug): ListFilters {
-  const f = normalizeFilters(getMatrix(), params.get('domain'), params.get('voice'), fixedDomain);
-  return { ...(f.domain !== 'all' && !fixedDomain ? { domain: f.domain } : {}), ...(f.voice !== 'all' ? { voice: f.voice } : {}) };
-}
-
-function homeHtml(origin: string, studio?: string, filters: ListFilters = {}) {
+function homeHtml(origin: string, lead: string) {
   const u = originUrls(origin);
   return renderPage(
-    { route: { kind: 'home', ...(studio ? { studio } : {}), ...filters }, origin, ...(studio ? { seed: [toTermRecord(getTerm(studio)!)] } : {}) },
-    {
-      title: `${BRAND.name} — ${BRAND.tagline}`,
-      description: BRAND.description,
-      canonical: studio ? u.term(studio) : `${u.origin}/`,
-      jsonLd: [definedTermSetJsonLd(origin)],
-    },
+    { route: { kind: 'home', lead }, origin },
+    { title: `${BRAND.name}: ${BRAND.tagline}`, description: BRAND.description, canonical: `${u.origin}/`, jsonLd: [definedTermSetJsonLd(origin)] },
+  );
+}
+
+/** Search results and saved terms depend on the visitor's browser, so the server sends one page for everyone. */
+function browserPageHtml(origin: string, kind: 'search' | 'saved') {
+  const u = originUrls(origin);
+  return renderPage(
+    { route: { kind }, origin },
+    { title: `${kind === 'saved' ? 'Saved terms' : 'Search'} | ${BRAND.name}`, description: BRAND.description, canonical: kind === 'saved' ? `${u.origin}/saved` : `${u.origin}/`, jsonLd: [], noindex: true },
+  );
+}
+
+function letterHtml(origin: string, letter: string, path: string) {
+  const u = originUrls(origin);
+  const name = letter === '#' ? 'a number' : letter;
+  return renderPage(
+    { route: { kind: 'letter', letter }, origin },
+    { title: `Terms starting with ${name} | ${BRAND.name}`, description: `Every ${BRAND.name} term that starts with ${name}, each with a live demo.`, canonical: `${u.origin}${path}`, jsonLd: [] },
   );
 }
 
@@ -196,7 +196,7 @@ function termHtml(origin: string, slug: string) {
   return renderPage(
     { route: { kind: 'term', slug }, origin, seed: [toTermRecord(t)] },
     {
-      title: `${t.term} — ${BRAND.name}`,
+      title: `${t.term} | ${BRAND.name}`,
       description: `${t.definition} Live demo, typical values and agent anti-patterns.`,
       canonical: u.term(slug),
       jsonLd: [
@@ -215,13 +215,13 @@ function termHtml(origin: string, slug: string) {
   );
 }
 
-function domainHtml(origin: string, id: string, voice?: VoiceId) {
+function domainHtml(origin: string, id: string) {
   const d = getDomain(id)!;
   const u = originUrls(origin);
   return renderPage(
-    { route: { kind: 'domain', domain: d.id, ...(voice ? { voice } : {}) }, origin },
+    { route: { kind: 'domain', domain: d.id }, origin, tiles: topicTiles(d.id) },
     {
-      title: `${d.name} — ${BRAND.name}`,
+      title: `${d.name} | ${BRAND.name}`,
       description: `${d.description} Live demos, typical values and agent anti-patterns for every term.`,
       canonical: `${u.origin}/domains/${d.id}`,
       jsonLd: [
@@ -241,11 +241,11 @@ function domainHtml(origin: string, id: string, voice?: VoiceId) {
 
 function notFoundHtml(origin: string, path: string, suggestions: string[]) {
   const links = suggestions.map((s) => `<li><a href="/terms/${s}">${getTerm(s)!.term}</a></li>`).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found — ${BRAND.name}</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/assets/app.css?v=${BUNDLE_HASH}"></head><body><main class="wrap-narrow" style="padding:64px 20px"><h1 style="margin:10px 0 14px">No page at ${path.replace(/[<>&"]/g, '')}</h1>${links ? `<p>Did you mean:</p><ul>${links}</ul>` : ''}<p><a href="/">Back to ${BRAND.name}</a> · <a href="${originUrls(origin).termsJson}">/api/terms.json</a></p></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found | ${BRAND.name}</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/assets/app.css?v=${BUNDLE_HASH}"></head><body><main class="lost"><h1>No page at ${path.replace(/[<>&"]/g, '')}</h1>${links ? `<p>Did you mean:</p><ul>${links}</ul>` : ''}<p><a href="/">Back to ${BRAND.name}</a> · <a href="${originUrls(origin).termsJson}">/api/terms.json</a></p></main></body></html>`;
 }
 
-const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><rect width="22" height="22" rx="5" fill="#F7F5F0"/>${[0, 1, 2]
-  .flatMap((r) => [0, 1, 2].map((c) => `<rect x="${2.5 + c * 6}" y="${2.5 + r * 6}" width="5" height="5" rx="1" fill="${r === 1 && c === 1 ? '#161618' : 'none'}" stroke="#161618" stroke-width="1.1"/>`))
+const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><rect width="22" height="22" rx="5" fill="#16181A"/>${[0, 1, 2]
+  .flatMap((r) => [0, 1, 2].map((c) => `<rect x="${2.5 + c * 6}" y="${2.5 + r * 6}" width="5" height="5" rx="1" fill="${r === 1 && c === 1 ? '#ECEEEF' : 'none'}" stroke="#ECEEEF" stroke-width="1.1"/>`))
   .join('')}</svg>`;
 
 function sitemap(origin: string) {
@@ -455,12 +455,26 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
 
   // ── pages ──
   if (path === '/') {
-    const studioParam = url.searchParams.get('studio');
-    const studio = studioParam ? resolveSlug(studioParam) : undefined;
-    const f = listFilters(url.searchParams);
-    return respond(memoPage(`${origin}|home|${studio ?? ''}|${f.domain ?? ''}|${f.voice ?? ''}`, () => homeHtml(origin, studio, f)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+    // Links shared before topics and terms had their own pages.
+    const studio = url.searchParams.get('studio');
+    const studioSlug = studio ? resolveSlug(studio) : undefined;
+    if (studioSlug) return redirect(`/terms/${studioSlug}`, 302);
+    const topic = url.searchParams.get('domain');
+    // A search within one topic becomes the same search over everything.
+    if (topic && isDomainId(topic) && !url.searchParams.get('q')?.trim()) return redirect(`/domains/${topic}`, 302);
+    const lead = leadAt(Date.now());
+    const html = url.searchParams.get('q')?.trim()
+      ? memoPage(`${origin}|search`, () => browserPageHtml(origin, 'search'))
+      : memoPage(`${origin}|home|${lead}`, () => homeHtml(origin, lead));
+    return respond(html, { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
-  if (/^\/(terms|domains)\/?$/.test(path)) return redirect('/#lexicon', 302, 'no-store');
+  if (path === '/saved') return respond(memoPage(`${origin}|saved`, () => browserPageHtml(origin, 'saved')), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+  const letterMatch = path.match(/^\/letters\/(0-9|[a-z])$/);
+  if (letterMatch) {
+    const letter = letterMatch[1] === '0-9' ? '#' : letterMatch[1].toUpperCase();
+    if (LETTERS.includes(letter)) return respond(memoPage(`${origin}|letter|${letter}`, () => letterHtml(origin, letter, path)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+  }
+  if (/^\/(terms|domains)\/?$/.test(path)) return redirect('/#terms', 302, 'no-store');
   const termMatch = path.match(/^\/terms\/([^/]+?)(\/)?$/);
   if (termMatch) {
     const raw = decodeSegment(termMatch[1]);
@@ -475,9 +489,10 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
     const raw = decodeSegment(domainMatch[1]);
     const id = raw.toLowerCase();
     if (!isDomainId(id)) return respond(notFoundHtml(origin, path, []), { status: 404, type: 'text/html; charset=utf-8', cache: CACHE_HTML });
-    if (id !== raw || domainMatch[2]) return redirect(`/domains/${id}${url.search}`);
-    const { voice } = listFilters(url.searchParams, id);
-    return respond(memoPage(`${origin}|domain|${id}|${voice ?? ''}`, () => domainHtml(origin, id, voice)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+    const q = url.searchParams.get('q')?.trim();
+    if (q) return redirect(`/?q=${encodeURIComponent(q)}`, 302);
+    if (id !== raw || domainMatch[2]) return redirect(`/domains/${id}`);
+    return respond(memoPage(`${origin}|domain|${id}`, () => domainHtml(origin, id)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
 
   // ── API ──

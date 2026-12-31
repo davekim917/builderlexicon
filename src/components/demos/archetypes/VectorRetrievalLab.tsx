@@ -66,7 +66,7 @@ export default function VectorRetrievalLab({ config }: { config: VectorRetrieval
     <>
       <Controls>
         {config.queries.length > 1 && <Segmented label="Query" value={q.id} onChange={setQueryId} options={config.queries.map((x) => ({ value: x.id, label: x.id }))} />}
-        <Slider label="α (lexical ↔ semantic)" min={0} max={1} step={0.05} value={alpha} onChange={setAlpha} format={() => mixLabel} />
+        <Slider label="α (0 lexical, 1 semantic)" min={0} max={1} step={0.05} value={alpha} onChange={setAlpha} format={() => mixLabel} />
         <Slider label="top-k" min={1} max={maxK} value={topK} onChange={setTopK} />
         <Toggle label={`Reciprocal Rank Fusion (k = ${RRF_K})`} checked={useRrf} onChange={setUseRrf} />
         <Toggle label="Cross-encoder reranker" checked={rerank} onChange={setRerank} />

@@ -1,183 +1,90 @@
-import type { ReactNode } from 'react';
-import type { TermRecord } from '../../data/types';
-import { formatPrompt } from '../../lib/promptCore';
-import { getEntry } from '../catalog';
 import { DemoRenderer } from '../../components/demos/DemoRenderer';
-import { ARCHETYPE_LABELS } from '../../components/demos/labels';
+import { SCENES } from '../../components/demos/scenes';
 import { Inline } from '../../components/Inline';
-import { CopyButton, DomainPill, HeartButton, domainStyle } from './ui';
+import { SHORT_NAMES } from '../../data/shortNames';
+import { SOURCES } from '../../data/sources';
+import type { TermRecord } from '../../data/types';
+import { plainText, undash } from '../../lib/prose';
+import { CopyButton, SaveButton } from './ui';
 
-export function TermDetail({
-  term,
-  origin,
-  hearted,
-  onToggleHeart,
-  variant,
-  onRelated,
-  closeButton,
-  headingId,
-}: {
-  term: TermRecord;
-  origin: string;
-  hearted: boolean;
-  onToggleHeart: () => void;
-  variant: 'drawer' | 'page';
-  /** Drawer swaps related terms in place; the page uses plain links. */
-  onRelated?: (slug: string) => void;
-  closeButton?: ReactNode;
-  headingId: string;
-}) {
-  const demoLabel = ARCHETYPE_LABELS[term.demoConfig.archetype];
-  const HeadingTag = variant === 'page' ? 'h1' : 'h2';
+function Points({ id, title, items }: { id: string; title: string; items: readonly string[] }) {
   return (
-    <div className="term-detail" style={domainStyle(term.domain)} data-variant={variant}>
-      <header className="detail-head">
-        <div className="detail-head-row">
-          <DomainPill domain={term.domain} />
-          <div className="detail-actions">
-            <HeartButton active={hearted} onToggle={onToggleHeart} label={term.term} />
-            <CopyButton text={() => formatPrompt([term], 'build', origin)} label="Copy prompt" className="btn btn-mini" ariaLabel={`Copy a prompt for ${term.term}`} />
-            {closeButton}
-          </div>
+    <section aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <ul>
+        {items.map((v) => (
+          <li key={v}>
+            <Inline text={v} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** One term, top to bottom: one line on what it is, watch it happen, the full meaning, what to do about it. */
+export function TermDetail({ term, rule, avoid, prompt }: { term: TermRecord; rule: string; avoid: string; prompt: string }) {
+  const Scene = SCENES[term.slug];
+  const full = plainText(term.term);
+  const name = SHORT_NAMES[term.slug] ?? full;
+  const aka = (name === full ? term.aka : [full, ...term.aka]).filter((a) => a.toLowerCase() !== name.toLowerCase());
+  const sources = SOURCES[term.slug];
+  return (
+    <article className="term">
+      <header className="term-hd">
+        <h1>{name}</h1>
+        <p className="term-def">
+          <Inline text={term.short} />
+        </p>
+        <div className="term-act">
+          <SaveButton slug={term.slug} term={term.term} />
+          <CopyButton text={prompt} label="Copy for your agent" className="btn btn-line" ariaLabel={`Copy a prompt for ${term.term}`} />
         </div>
-        <HeadingTag id={headingId} className="detail-title">
-          {term.term}
-        </HeadingTag>
-        {term.aka.length > 0 && (
-          <p className="aka">
-            Also called: <span>{term.aka.join(' · ')}</span>
-          </p>
-        )}
-        <p className="detail-def">
+      </header>
+      {Scene ? <Scene /> : <DemoRenderer config={term.demoConfig} />}
+      <section className="term-more" aria-labelledby="meaning">
+        <h2 id="meaning">What it means</h2>
+        <p>
           <Inline text={term.definition} />
         </p>
-      </header>
-
-      <section className="demo-stage" aria-label={`Live demo: ${demoLabel}`}>
-        <div className="demo-stage-head">
-          <span className="live-dot" aria-hidden="true" />
-          <span className="mono small">{demoLabel}</span>
-        </div>
-        <DemoRenderer config={term.demoConfig} />
+        {aka.length > 0 && <p className="term-aka">Also called {aka.join(', ')}.</p>}
       </section>
-
-      <div className="detail-cols">
-        <section aria-labelledby={`${headingId}-tv`}>
-          <h3 id={`${headingId}-tv`} className="section-title">
-            Typical values
-          </h3>
-          <ul className="value-list">
-            {term.typicalValues.map((v) => (
-              <li key={v}>
-                <Inline text={v} />
-              </li>
-            ))}
-          </ul>
+      <div className="term-cols">
+        <Points id="do" title="What to do" items={term.implementationNotes} />
+        <Points id="wrong" title="What agents get wrong" items={term.antiPatterns} />
+        <Points id="values" title="Typical values" items={term.typicalValues} />
+        <section aria-labelledby="agent">
+          <h2 id="agent">The short version for your agent</h2>
+          <p>
+            <b>Do:</b> <Inline text={rule} />
+          </p>
+          <p>
+            <b>Avoid:</b> <Inline text={avoid} />
+          </p>
         </section>
-        <section aria-labelledby={`${headingId}-in`}>
-          <h3 id={`${headingId}-in`} className="section-title">
-            Implementation notes
-          </h3>
-          <ul className="value-list">
-            {term.implementationNotes.map((v) => (
-              <li key={v}>
-                <Inline text={v} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      <section className="anti" aria-labelledby={`${headingId}-ap`}>
-        <h3 id={`${headingId}-ap`} className="section-title">
-          Common agent anti-patterns
-        </h3>
-        <ul>
-          {term.antiPatterns.map((v) => (
-            <li key={v}>
-              <Inline text={v} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="lineage-section" aria-labelledby={`${headingId}-lin`}>
-        <h3 id={`${headingId}-lin`} className="section-title">
-          Where it comes from
-        </h3>
-        <p className="lineage-note">{term.originNote}</p>
-      </section>
-
-      {term.companionTerms.length > 0 && (
-        <section aria-labelledby={`${headingId}-ct`}>
-          <h3 id={`${headingId}-ct`} className="section-title">
-            Pair with
-          </h3>
-          <div className="chips">
-            {term.companionTerms.map((slug) => {
-              const r = getEntry(slug);
-              if (!r) {
-                return (
-                  <span key={slug} className="chip chip-planned mono" title="Coming in a later batch">
-                    {slug}
+        {sources ? (
+          <section aria-labelledby="sources" className="sources">
+            <h2 id="sources">Read more</h2>
+            <ul>
+              {sources.map((s) => (
+                <li key={s.url}>
+                  <a href={s.url}>{s.title}</a>
+                  <span>
+                    {s.by}
+                    {s.year ? `, ${s.year}` : ''}
                   </span>
-                );
-              }
-              return (
-                <a
-                  key={slug}
-                  href={`/terms/${slug}`}
-                  className="chip press"
-                  style={domainStyle(r.d)}
-                  onClick={(e) => {
-                    if (!onRelated || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                    e.preventDefault();
-                    onRelated(slug);
-                  }}
-                >
-                  <span className="dot" aria-hidden="true" />
-                  {r.t}
-                </a>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      <section aria-labelledby={`${headingId}-rt`}>
-        <h3 id={`${headingId}-rt`} className="section-title">
-          Related terms
-        </h3>
-        <div className="chips">
-          {term.relatedTerms.map((slug) => {
-            const r = getEntry(slug);
-            // Planned catalog term not authored yet (later batch): show the slug, no dead link.
-            if (!r) {
-              return (
-                <span key={slug} className="chip chip-planned mono" title="Coming in a later batch">
-                  {slug}
-                </span>
-              );
-            }
-            return (
-              <a
-                key={slug}
-                href={`/terms/${slug}`}
-                className="chip press"
-                style={domainStyle(r.d)}
-                onClick={(e) => {
-                  if (!onRelated || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                  e.preventDefault();
-                  onRelated(slug);
-                }}
-              >
-                <span className="dot" aria-hidden="true" />
-                {r.t}
-              </a>
-            );
-          })}
-        </div>
-      </section>
-    </div>
+                  <p>{s.about}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <section aria-labelledby="origin" className="lineage-section">
+            <h2 id="origin">Where it comes from</h2>
+            <p>{undash(term.originNote)}</p>
+          </section>
+        )}
+      </div>
+    </article>
   );
 }

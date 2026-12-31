@@ -1,31 +1,19 @@
 /**
  * The browser's catalog: the compact search index (src/generated/searchIndex.ts, decoded from the
- * packed form GET /api/search-index.json serves) plus the card archetype sidecar. SSR renders from the same module so
+ * packed form GET /api/search-index.json serves). SSR renders from the same module so
  * hydration matches. Nothing here imports src/data/terms — full records load per slug (termStore).
  */
-import { CARD_ARCHETYPES, SEARCH_INDEX } from '../generated/searchIndex';
-import type { DemoArchetypeId, DomainSlug } from '../data/types';
+import { SEARCH_INDEX } from '../generated/searchIndex';
+import { plainText } from '../lib/prose';
 import type { CompactEntry } from '../lib/search/clientIndex';
-import { buildVoiceMatrix } from '../lib/voiceFilter';
 
 export type { CompactEntry };
 
-export const ENTRIES: readonly CompactEntry[] = SEARCH_INDEX.entries;
-export const TOTAL_TERMS = ENTRIES.length;
-export const MATRIX = buildVoiceMatrix(ENTRIES);
+export const ENTRIES: readonly CompactEntry[] = SEARCH_INDEX.entries.map((e) => (/[`—]/.test(e.t + e.sh) ? { ...e, t: plainText(e.t), sh: plainText(e.sh) } : e));
 
 const bySlug = new Map(ENTRIES.map((e, i) => [e.s, i]));
 
 export function getEntry(slug: string): CompactEntry | undefined {
   const i = bySlug.get(slug);
   return i === undefined ? undefined : ENTRIES[i];
-}
-
-export function archetypeOf(slug: string): DemoArchetypeId | undefined {
-  const i = bySlug.get(slug);
-  return i === undefined ? undefined : CARD_ARCHETYPES[i];
-}
-
-export function domainCount(domain: DomainSlug): number {
-  return MATRIX.byDomain.get(domain) ?? 0;
 }

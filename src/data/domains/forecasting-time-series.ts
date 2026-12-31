@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   {
     slug: "walk-forward-validation",
-    term: "Walk-Forward Cross-Validation (Time-Series CV)",
+    term: "Walk-forward cross-validation (time-series CV)",
     aka: [
       "rolling-origin validation",
       "time series split",
@@ -70,17 +70,17 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
         },
         {
           id: "f1",
-          label: "fold 1: ≤Jun → Jul",
+          label: "fold 1: ≤Jun, then Jul",
           layer: "Fold"
         },
         {
           id: "f2",
-          label: "fold 2: ≤Jul → Aug",
+          label: "fold 2: ≤Jul, then Aug",
           layer: "Fold"
         },
         {
           id: "f3",
-          label: "fold 3: ≤Aug → Sep",
+          label: "fold 3: ≤Aug, then Sep",
           layer: "Fold"
         },
         {
@@ -153,7 +153,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prediction-interval",
-    term: "Prediction Interval vs. Point Forecast",
+    term: "Prediction interval vs. point forecast",
     aka: [
       "forecast interval",
       "quantile forecast",
@@ -206,7 +206,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "walk-forward-validation",
       "calibration-curve"
     ],
-    relatedTerms: ["adstock-diminishing-returns", "concept-drift", "back-transformation-bias-adjustment", "confidence-interval"],
+    relatedTerms: ["adstock-diminishing-returns", "concept-drift", "back-transformation-bias-adjustment", "confidence-interval", "linear-regression"],
     promptRule: "Return P10/P50/P90 (or 80/95%) prediction intervals and backtest their empirical coverage.",
     promptAvoid: "single point forecasts or confidence-of-the-mean bands.",
     demoConfig: {
@@ -278,7 +278,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "time-series-decomposition",
-    term: "Time-Series Decomposition (Trend, Seasonality, Residual)",
+    term: "Time-series decomposition (trend, seasonality, residual)",
     aka: ["STL decomposition", "trend-seasonal-remainder split", "seasonally adjusted series", "classical decomposition"],
     domain: "forecasting-time-series",
     short: "Split a series into trend-cycle, seasonal and remainder parts to see which one is actually moving.",
@@ -316,7 +316,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "is the dip just the usual summer slump"
     ],
     companionTerms: ["fourier-terms-multi-seasonality", "box-cox-variance-stabilization"],
-    relatedTerms: ["exponential-smoothing-ets", "naive-seasonal-naive-baseline", "calendar-effects-trading-days", "anomaly-detection-time-series"],
+    relatedTerms: ["exponential-smoothing-ets", "naive-seasonal-naive-baseline", "calendar-effects-trading-days", "anomaly-detection-time-series", "seasonality"],
     promptRule: "Decompose the series with robust STL (log first if swings scale with the level), report trend and seasonal strength, and check the remainder for leftover pattern.",
     promptAvoid: "additive decompositions of multiplicative seasonality and treating the newest trend values as final.",
     demoConfig: {
@@ -348,7 +348,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stationarity-differencing",
-    term: "Stationarity & Differencing (ADF / KPSS)",
+    term: "Stationarity & differencing (ADF / KPSS)",
     aka: ["unit root test", "augmented Dickey-Fuller", "KPSS test", "order of integration"],
     domain: "forecasting-time-series",
     short: "A stationary series has stable mean and variance; differencing removes trends and unit roots before ARIMA.",
@@ -387,7 +387,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "two trending metrics look correlated"
     ],
     companionTerms: ["arima-sarima", "autocorrelation-acf-pacf"],
-    relatedTerms: ["box-cox-variance-stabilization", "structural-breaks-regime-shift", "time-series-decomposition", "residual-diagnostics-ljung-box"],
+    relatedTerms: ["box-cox-variance-stabilization", "structural-breaks-regime-shift", "time-series-decomposition", "residual-diagnostics-ljung-box", "mean-reversion"],
     promptRule: "Test stationarity with both KPSS and ADF, read their opposite nulls correctly, use them to guide d and seasonal strength to guide D, and check the differenced series for over-differencing.",
     promptAvoid: "reading a non-significant ADF as stationarity and stacking extra differences.",
     demoConfig: {
@@ -497,7 +497,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "naive-seasonal-naive-baseline",
-    term: "Naive & Seasonal Naive Baselines",
+    term: "Naive & seasonal naive baselines",
     aka: ["seasonal naive forecast", "random walk forecast", "drift method", "SNAIVE benchmark"],
     domain: "forecasting-time-series",
     short: "The simplest forecasts (last value, same week last year, mean, drift) that every real model must beat out of sample.",
@@ -533,7 +533,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "baseline forecast for comparison"
     ],
     companionTerms: ["mape-trap-vs-mase-wape", "walk-forward-validation"],
-    relatedTerms: ["forecast-value-added-fva", "time-series-decomposition", "exponential-smoothing-ets", "gbdt-trend-extrapolation-failure"],
+    relatedTerms: ["forecast-value-added-fva", "time-series-decomposition", "exponential-smoothing-ets", "gbdt-trend-extrapolation-failure", "seasonality"],
     promptRule: "Benchmark every forecasting model against naive, seasonal naive, mean and drift on the same rolling-origin backtest and report MASE.",
     promptAvoid: "unbenchmarked accuracy numbers and comparisons against the easiest baseline only.",
     demoConfig: {
@@ -566,7 +566,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "exponential-smoothing-ets",
-    term: "Exponential Smoothing (ETS / Holt-Winters)",
+    term: "Exponential smoothing (ETS / Holt-Winters)",
     aka: ["Holt-Winters", "simple exponential smoothing", "Holt's linear trend", "damped trend method", "error-trend-season model"],
     domain: "forecasting-time-series",
     short: "Forecasts as weighted averages of the past with geometrically decaying weights; ETS adds trend, season and error type.",
@@ -635,7 +635,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "arima-sarima",
-    term: "ARIMA & Seasonal ARIMA (SARIMA)",
+    term: "ARIMA & seasonal ARIMA (SARIMA)",
     aka: ["Box-Jenkins model", "ARIMA(p,d,q)", "seasonal ARIMA (P,D,Q)m", "auto.arima"],
     domain: "forecasting-time-series",
     short: "Models a differenced series with its own lags (AR) and past forecast errors (MA), plus seasonal counterparts.",
@@ -705,7 +705,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hierarchical-reconciliation",
-    term: "Hierarchical Forecast Reconciliation (MinT)",
+    term: "Hierarchical forecast reconciliation (MinT)",
     aka: ["MinT", "MinT shrink", "optimal reconciliation", "minimum trace reconciliation", "coherent forecasts", "optimal combination forecasting", "WLS reconciliation", "GLS forecast reconciliation"],
     domain: "forecasting-time-series",
     short: "Adjusts independent forecasts at every level of a hierarchy so they add up, using information from all levels.",
@@ -784,7 +784,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bottom-up-vs-top-down-forecast",
-    term: "Bottom-Up vs. Top-Down vs. Middle-Out Forecasting",
+    term: "Bottom-up vs. top-down vs. middle-out forecasting",
     aka: ["bottom-up forecasting", "top-down forecasting", "middle-out forecasting", "proportional disaggregation"],
     domain: "forecasting-time-series",
     short: "Forecast one level of a hierarchy and derive the rest: sum the leaves, split the total, or start in the middle.",
@@ -885,7 +885,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "conformal-prediction-intervals",
-    term: "Conformal Prediction Intervals for Time Series",
+    term: "Conformal prediction intervals for time series",
     aka: ["split conformal intervals", "conformalized forecast intervals", "adaptive conformal inference", "distribution-free intervals"],
     domain: "forecasting-time-series",
     short: "Intervals sized from ranked calibration errors instead of a normal assumption, with a finite-sample coverage guarantee.",
@@ -954,7 +954,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "quantile-forecasting-pinball",
-    term: "Quantile Forecasting, Pinball Loss & the Newsvendor Critical Ratio",
+    term: "Quantile forecasting",
     aka: ["pinball loss", "quantile loss", "newsvendor critical ratio", "critical fractile", "asymmetric forecast loss", "stockout vs overstock cost", "underforecast vs overforecast cost", "check loss"],
     domain: "forecasting-time-series",
     short: "When under- and over-forecasting cost different amounts, forecast the cost-ratio quantile and score it with pinball loss.",
@@ -1000,7 +1000,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mape-trap-vs-mase-wape",
-    term: "MAPE Pitfalls vs. WAPE & MASE",
+    term: "MAPE vs. WAPE vs. MASE",
     aka: ["MAPE", "WAPE", "MASE", "weighted absolute percentage error", "mean absolute scaled error"],
     domain: "forecasting-time-series",
     short: "MAPE explodes on low-volume items and breaks at zero; WAPE and MASE give stable, comparable accuracy.",
@@ -1054,7 +1054,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "crps-probabilistic-scoring",
-    term: "CRPS (Continuous Ranked Probability Score)",
+    term: "CRPS (continuous ranked probability score)",
     aka: ["CRPS", "continuous ranked probability score", "ranked probability score", "distributional forecast score"],
     domain: "forecasting-time-series",
     short: "One proper score for a whole forecast distribution that rewards calibration and sharpness, in the units of the data.",
@@ -1111,7 +1111,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "exogenous-regressors-arimax",
-    term: "Exogenous Regressors (Promos, Holidays, Price)",
+    term: "Exogenous regressors (promos, holidays, price)",
     aka: ["ARIMAX", "dynamic regression", "regression with ARIMA errors", "external demand drivers"],
     domain: "forecasting-time-series",
     short: "Adds known drivers such as promotions, holidays and price so the model stops mistaking them for noise or level.",
@@ -1179,7 +1179,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fourier-terms-multi-seasonality",
-    term: "Fourier Terms for Multiple Seasonalities",
+    term: "Fourier terms for multiple seasonalities",
     aka: ["harmonic regression", "Fourier seasonal regressors", "sine-cosine seasonal features", "complex seasonality"],
     domain: "forecasting-time-series",
     short: "Model long or multiple seasonal cycles with a few sine and cosine pairs instead of dozens of seasonal dummies.",
@@ -1246,7 +1246,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "intermittent-demand-croston",
-    term: "Intermittent Demand Forecasting (Croston / SBA)",
+    term: "Intermittent demand forecasting (Croston / SBA)",
     aka: ["Croston's method", "Syntetos-Boylan approximation", "lumpy demand", "TSB method", "slow-moving item forecasting"],
     domain: "forecasting-time-series",
     short: "Forecast items that sell in sporadic bursts by smoothing demand size and interval separately, then taking the ratio.",
@@ -1304,7 +1304,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "direct-vs-recursive-multi-step",
-    term: "Direct vs. Recursive Multi-Step Forecasting",
+    term: "Direct vs. recursive multi-step forecasting",
     aka: ["recursive forecasting", "iterated multi-step forecasting", "direct multi-horizon models", "MIMO forecasting", "DirRec strategy"],
     domain: "forecasting-time-series",
     short: "Recursive feeds one-step predictions back in; direct fits a model per horizon; multi-output predicts all steps at once.",
@@ -1395,7 +1395,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "global-vs-local-forecast-models",
-    term: "Global vs. Local Time-Series Models",
+    term: "Global vs. local time-series models",
     aka: ["global forecasting model", "cross-learning", "one model for all series", "local per-series models", "pooled time-series regression"],
     domain: "forecasting-time-series",
     short: "Fit one model per series (local) or one model across thousands of series (global) that learns shared patterns.",
@@ -1487,7 +1487,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lag-and-rolling-features",
-    term: "Lag, Rolling & Expanding Window Features",
+    term: "Lag, rolling & expanding window features",
     aka: ["lag features", "rolling window features", "expanding mean feature", "autoregressive features", "shifted window aggregates"],
     domain: "forecasting-time-series",
     short: "Turn past values into model inputs (lags, rolling and expanding stats), shifted so they use only data known at the origin.",
@@ -1524,7 +1524,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "how many lags should i use"
     ],
     companionTerms: ["data-leakage", "direct-vs-recursive-multi-step"],
-    relatedTerms: ["window-function-framing", "date-spine-gap-filling", "walk-forward-validation", "global-vs-local-forecast-models"],
+    relatedTerms: ["window-function-framing", "date-spine-gap-filling", "walk-forward-validation", "global-vs-local-forecast-models", "moving-average"],
     promptRule: "Compute lag, rolling and expanding features per series on a densified calendar, shifted by at least the forecast horizon so no feature reads the target period.",
     promptAvoid: "rolling windows that include the current row and lags computed across series.",
     demoConfig: {
@@ -1607,8 +1607,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "forecast-bias-tracking-signal",
-    term: "Systematic Forecast Bias & Tracking Signal",
-    aka: ["tracking signal", "forecast bias", "cumulative forecast error", "mean forecast error", "running sum of errors"],
+    term: "Forecast bias",
+    aka: ["tracking signal", "cumulative forecast error", "mean forecast error", "running sum of errors"],
     domain: "forecasting-time-series",
     short: "Bias is a tendency to forecast high or low. The tracking signal divides cumulative error by MAD.",
     definition: "Forecast bias is a persistent tendency to over- or under-forecast, measured by the signed mean error, which absolute metrics such as MAE and MAPE cannot show. The tracking signal divides cumulative error by mean absolute deviation, so persistent bias pushes it steadily away from zero until it crosses a control limit. Even with independent, identically distributed unbiased errors, its typical size grows roughly as √n, so calibrate control limits for the monitoring window. Bias matters more than its size suggests because it compounds through safety stock, replenishment and financial plans, and a small persistent bias is invisible on an accuracy dashboard.",
@@ -1676,7 +1676,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "residual-diagnostics-ljung-box",
-    term: "Residual Diagnostics & White Noise (Ljung-Box)",
+    term: "Residual diagnostics & white noise (Ljung-Box)",
     aka: ["Ljung-Box test", "portmanteau test", "white noise residuals", "residual autocorrelation check", "Box-Pierce test"],
     domain: "forecasting-time-series",
     short: "Good residuals are uncorrelated with zero mean; Ljung-Box tests the first h residual autocorrelations jointly.",
@@ -1734,7 +1734,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "structural-breaks-regime-shift",
-    term: "Structural Breaks & Regime Shifts",
+    term: "Structural breaks & regime shifts",
     aka: ["regime change", "regime shift retraining", "drift-triggered retraining", "training window truncation", "exponential decay weights", "Chow test", "Bai-Perron breakpoints", "break dummy"],
     domain: "forecasting-time-series",
     short: "A lasting change in level, trend or season misleads models fit on old history; model it, down-weight it or drop it.",
@@ -1749,7 +1749,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     antiPatterns: ["Retraining on schedule over the full history while the post-break level sits 30% lower, and treating the persistent over-forecast as noise.", "Treating a single promotion spike or a one-week drift alert as a regime change and refitting around it.", "Cutting history to the 12 weeks since the break and losing the annual seasonal pattern entirely.", "Adding a break dummy at a guessed date without checking the residuals around it.", "Treating a temporary shock as permanent and never restoring the older history."],
     triggerPhrases: ["forecast keeps overshooting since the price change", "the model is stuck on last year's level", "should we throw away old data", "should we drop covid data", "how much history to train on", "demand shifted permanently", "model drift in forecasting", "is this a new normal"],
     companionTerms: ["changepoint-detection", "expanding-vs-sliding-window"],
-    relatedTerms: ["stationarity-differencing", "exogenous-regressors-arimax", "concept-drift", "forecast-bias-tracking-signal"],
+    relatedTerms: ["stationarity-differencing", "exogenous-regressors-arimax", "concept-drift", "forecast-bias-tracking-signal", "mean-reversion"],
     promptRule: "Check for structural breaks before fitting. Handle a confirmed one with a step or slope dummy, decay weights or a shorter window, chosen by backtest from post-break origins.",
     promptAvoid: "treating persistent post-break error as noise, or discarding seasonal history without a test",
     demoConfig: {
@@ -1780,7 +1780,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "changepoint-detection",
-    term: "Changepoint Detection",
+    term: "Changepoint detection",
     aka: ["PELT", "binary segmentation", "CUSUM chart", "Bayesian online changepoint detection", "online change detection"],
     domain: "forecasting-time-series",
     short: "Algorithms that locate when a series' mean, variance or trend changed, offline over history or online as data arrive.",
@@ -1846,7 +1846,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cold-start-new-product-forecast",
-    term: "New-Product (Cold-Start) Demand Forecasting",
+    term: "New-product (cold-start) demand forecasting",
     aka: ["new product forecasting", "analog forecasting", "like-for-like product method", "launch curve forecasting", "zero-history forecasting"],
     domain: "forecasting-time-series",
     short: "Forecast items with no sales history by borrowing from analog products, attributes and launch curves, then update fast.",
@@ -1936,8 +1936,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stockout-censored-demand",
-    term: "Stockout-Censored Demand Uncensoring",
-    aka: ["demand uncensoring", "lost sales estimation", "unconstrained demand", "censored demand", "out-of-stock adjustment"],
+    term: "Demand uncensoring",
+    aka: ["lost sales estimation", "unconstrained demand", "censored demand", "out-of-stock adjustment"],
     domain: "forecasting-time-series",
     short: "Sales cap at stock on hand, so stockout periods understate demand; uncensor them before training a forecast.",
     definition: "Recorded sales equal the smaller of demand and available stock, so every stockout period hides how much customers would have bought. Training a forecast on raw sales biases it low, which lowers the next order, causes more stockouts and lowers recorded sales again, a self-reinforcing loop. Uncensoring treats stockout periods as censored observations, through masking and imputation, a censored-likelihood (Tobit-style) model or an expectation-maximization estimate, and it needs inventory or availability data to know which periods were censored.",
@@ -2004,7 +2004,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "forecast-value-added-fva",
-    term: "Forecast Value Added (FVA)",
+    term: "Forecast value added (FVA)",
     aka: ["FVA waterfall", "FVA analysis", "stairstep report", "forecast process waterfall", "planner override audit", "override value analysis", "step-by-step forecast accuracy", "naive benchmark comparison"],
     domain: "forecasting-time-series",
     short: "Score each step of the forecasting process against the one before it to see whether overrides add or destroy accuracy.",
@@ -2014,7 +2014,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       voiceId: "rob-hyndman",
       traditionNote: "Grew out of demand-planning practice that benchmarks every touchpoint in the forecasting process against a naive forecast, treating each human or system step as something that must earn its cost."
     },
-    typicalValues: ["FVA of a step = error before the step − error after it, using one metric (WAPE or MASE) on identical items and periods", "Steps: naive or seasonal naive → statistical → enriched model, if used → planner override → consensus or executive adjustment", "A process that cannot beat the naive step has negative value overall", "Judge FVA over at least a quarter of forecast cycles before changing the process"],
+    typicalValues: ["FVA of a step = error before the step − error after it, using one metric (WAPE or MASE) on identical items and periods", "Steps: naive or seasonal naive, then statistical, then enriched model, if used, then planner override, then consensus or executive adjustment", "A process that cannot beat the naive step has negative value overall", "Judge FVA over at least a quarter of forecast cycles before changing the process"],
     implementationNotes: ["Snapshot each forecast version when it is locked, with timestamp and author, in a `forecast_versions` table keyed by item, location, period, process step and forecast lag.", "After actuals land, compute absolute error per step and aggregate to WAPE by step, item segment and planner.", "Publish the stairstep every month and flag steps whose FVA is negative in most segments.", "Break override FVA down by direction (up versus down), size, reason code and planner.", "Restrict overrides to cases with a reason code (promotion, new listing, known supply event), and drop or restrict steps whose FVA stays negative over several cycles."],
     antiPatterns: ["Comparing only the final forecast with actuals, so a harmful override or consensus step stays invisible.", "Letting planners overwrite the statistical forecast in place, so the pre-override version is lost and FVA cannot be computed.", "Letting executive targets overwrite the demand forecast instead of living in a separate plan.", "Using MAPE for FVA on low-volume items, where a few tiny actuals dominate the comparison.", "Judging overrides by their count or a handful of memorable wins instead of the full error ledger."],
     triggerPhrases: ["are planner overrides helping", "is our consensus process worth it", "does sales input improve the forecast", "why is the final forecast worse than the model", "forecast accuracy by process step", "measure the value of our demand planning", "should we stop manual adjustments"],
@@ -2031,7 +2031,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
           label: "Free-form overrides",
           steps: [
             { label: "Abs. error: naive", count: 15000, pctOfStart: 100 },
-            { label: "Abs. error: statistical", count: 11000, pctOfStart: 73.3, dropoffNote: "model adds value, WAPE 30% → 22%" },
+            { label: "Abs. error: statistical", count: 11000, pctOfStart: 73.3, dropoffNote: "model adds value, WAPE from 30% to 22%" },
             { label: "Abs. error: after overrides", count: 11800, pctOfStart: 78.7, dropoffNote: "+800 units of error, WAPE 23.6%" },
             { label: "Abs. error: final consensus", count: 12600, pctOfStart: 84, dropoffNote: "+800 more from consensus edits, WAPE 25.2%" }
           ],
@@ -2042,7 +2042,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
           label: "Reason-coded overrides only",
           steps: [
             { label: "Abs. error: naive", count: 15000, pctOfStart: 100 },
-            { label: "Abs. error: statistical", count: 11000, pctOfStart: 73.3, dropoffNote: "model adds value, WAPE 30% → 22%" },
+            { label: "Abs. error: statistical", count: 11000, pctOfStart: 73.3, dropoffNote: "model adds value, WAPE from 30% to 22%" },
             { label: "Abs. error: after overrides", count: 10400, pctOfStart: 69.3, dropoffNote: "promotion and new-listing overrides remove 600 units of error" },
             { label: "Abs. error: final consensus", count: 10400, pctOfStart: 69.3, dropoffNote: "consensus signs off without edits, WAPE 20.8%" }
           ],
@@ -2053,7 +2053,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "expanding-vs-sliding-window",
-    term: "Expanding vs. Sliding Training Windows",
+    term: "Expanding vs. sliding training windows",
     aka: ["sliding window training", "fixed-length training window", "growing training window", "training window length", "time-decay sample weights"],
     domain: "forecasting-time-series",
     short: "Retrain on all history so far (expanding) or only the latest N periods (sliding); choose by stability versus recency.",
@@ -2145,7 +2145,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "temporal-aggregation-mta",
-    term: "Temporal Aggregation (Daily ↔ Weekly ↔ Monthly)",
+    term: "Temporal aggregation",
     aka: ["temporal hierarchies", "multiple temporal aggregation", "MAPA", "temporal reconciliation", "THieF"],
     domain: "forecasting-time-series",
     short: "Forecast one series at daily, weekly and monthly grains and reconcile them so finer forecasts add up to coarser ones.",
@@ -2266,8 +2266,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "box-cox-variance-stabilization",
-    term: "Box-Cox & Log Variance Stabilization",
-    aka: ["Box-Cox transformation", "log transform", "variance-stabilizing transformation", "Guerrero lambda", "bias-adjusted back-transform"],
+    term: "Box-Cox transformation",
+    aka: ["log transform", "variance-stabilizing transformation", "Guerrero lambda", "bias-adjusted back-transform"],
     domain: "forecasting-time-series",
     short: "Power transforms (log at λ = 0) keep variance steady across levels; back-transform with bias adjustment to get means.",
     definition: "When a series' variation grows with its level, a Box-Cox transformation w = (y^λ − 1)/λ, or log(y) when λ = 0, makes the variance roughly constant so additive models and normal intervals behave. λ can be chosen by the Guerrero method, which picks the value that makes variation most similar across seasonal subseries, and a λ near 0 means a log is appropriate. Forecasts are made on the transformed scale and back-transformed, which returns the median rather than the mean, so forecasts that must add up across stores or SKUs need a bias adjustment that grows with the forecast variance.",
@@ -2322,7 +2322,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "anomaly-detection-time-series",
-    term: "Seasonal Time-Series Anomaly Detection",
+    term: "Seasonal time-series anomaly detection",
     aka: ["seasonal anomaly detection", "STL residual anomalies", "seasonal hybrid ESD", "residual z-score alerting", "forecast-band outliers"],
     domain: "forecasting-time-series",
     short: "Flag points that break the expected seasonal pattern by testing residuals, not raw values, against a robust band.",
@@ -2391,7 +2391,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "calendar-effects-trading-days",
-    term: "Calendar & Trading-Day Adjustments",
+    term: "Calendar & trading-day adjustments",
     aka: ["trading-day adjustment", "working-day adjustment", "days-in-month effect", "moving holiday effect", "calendar adjustment"],
     domain: "forecasting-time-series",
     short: "Months differ in weekdays, weekend days and holidays; adjust for those counts before reading growth or fitting models.",
@@ -2495,7 +2495,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "future-exogenous-leakage",
-    term: "Future-Known vs. Unknown Exogenous Regressors",
+    term: "Past vs. future-known covariates",
     aka: [
       "future-known covariates",
       "known future regressors",
@@ -2675,7 +2675,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "target-scaling-leakage-ts",
-    term: "Global Scaler / Normalization Leakage in Time Series",
+    term: "Preprocessing leakage",
     aka: [
       "scaler leakage",
       "normalization leakage",
@@ -2947,7 +2947,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "forecast-error-by-horizon",
-    term: "Forecast Error by Horizon",
+    term: "Forecast error by horizon",
     aka: ["horizon-specific error curve", "horizon-wise accuracy", "forecast error decay", "accuracy by lead time", "per-horizon backtest"],
     domain: "forecasting-time-series",
     short: "Report accuracy per horizon (h = 1, 7, 14, 28); one averaged number hides how fast error grows.",
@@ -3091,7 +3091,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vintage-data-point-in-time-ts",
-    term: "Vintage Data (As-Known-At-Forecast-Time)",
+    term: "Vintage data (as-known-at-forecast-time)",
     aka: [
       "real-time data vintages",
       "as-of data",
@@ -3267,7 +3267,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "promotional-pantry-loading",
-    term: "Promotional Pull-Forward (Pantry Loading)",
+    term: "Promotional pull-forward (pantry loading)",
     aka: [
       "pantry loading",
       "promotional pull-forward",
@@ -3405,7 +3405,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lead-time-demand-distribution",
-    term: "Lead-Time Demand Uncertainty",
+    term: "Lead-time demand uncertainty",
     aka: [
       "lead-time variability",
       "demand during lead time",
@@ -3508,7 +3508,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tweedie-zero-inflated-loss",
-    term: "Tweedie / Zero-Inflated Loss for Sparse Demand",
+    term: "Tweedie / zero-inflated loss for sparse demand",
     aka: [
       "Tweedie objective",
       "zero-inflated negative binomial",
@@ -3622,7 +3622,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "demand-intermittency-adi-cv2",
-    term: "Syntetos-Boylan Demand Classification (ADI / CV²)",
+    term: "Syntetos-Boylan demand classification (ADI / CV²)",
     aka: [
       "ADI CV2 classification",
       "Syntetos-Boylan-Croston classification",
@@ -3695,24 +3695,24 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
             [
               {
                 value: 1,
-                display: "Smooth → ETS / ARIMA",
+                display: "Smooth: ETS / ARIMA",
                 detail: "Regular demand with stable sizes; standard smoothing, ARIMA or a global model work well"
               },
               {
                 value: 2,
-                display: "Intermittent → Croston / SBA",
+                display: "Intermittent: Croston / SBA",
                 detail: "Sporadic demand with stable sizes; forecast size and interval separately (Croston, SBA, TSB)"
               }
             ],
             [
               {
                 value: 3,
-                display: "Erratic → ETS + wide intervals",
+                display: "Erratic: ETS + wide intervals",
                 detail: "Demand most weeks but volatile sizes; point forecasts are usable, intervals must be wide"
               },
               {
                 value: 4,
-                display: "Lumpy → SBA / TSB or stocking rule",
+                display: "Lumpy: SBA / TSB or stocking rule",
                 detail: "Sporadic and volatile; the hardest class, consider aggregation or a min-max stocking rule"
               }
             ]
@@ -3795,7 +3795,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sku-cannibalization-cross-effect",
-    term: "Cross-SKU Substitution & Cannibalization",
+    term: "Cannibalization and substitution",
     aka: [
       "cross-price elasticity",
       "demand transference",
@@ -4067,7 +4067,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "holiday-moving-event-windows",
-    term: "Moving-Holiday & Pre/Post Event Windows",
+    term: "Moving holiday effects",
     aka: [
       "moving holidays",
       "event lead-lag windows",
@@ -4195,7 +4195,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bullwhip-effect-amplification",
-    term: "Bullwhip Effect (Order vs. POS Demand)",
+    term: "Bullwhip effect (order vs. POS demand)",
     aka: [
       "bullwhip effect",
       "order variance amplification",
@@ -4326,7 +4326,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "probabilistic-reconciliation-samples",
-    term: "Coherent Probabilistic Forecast Reconciliation",
+    term: "Coherent probabilistic forecast reconciliation",
     aka: [
       "coherent probabilistic forecasts",
       "sample path reconciliation",
@@ -4506,7 +4506,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "foundation-time-series-zero-shot",
-    term: "Zero-Shot Time-Series Foundation Models (Chronos/TimesFM)",
+    term: "Zero-shot time-series foundation models (Chronos/TimesFM)",
     aka: [
       "time-series foundation model",
       "Chronos",
@@ -4654,7 +4654,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gbdt-trend-extrapolation-failure",
-    term: "Tree-Model Trend Extrapolation Failure",
+    term: "Extrapolation limit of trees",
     aka: [
       "tree extrapolation failure",
       "GBDT flat-lining",
@@ -4796,7 +4796,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stl-vs-mstl-multi-seasonality",
-    term: "MSTL (Multiple Seasonal-Trend Decomposition)",
+    term: "MSTL (multiple seasonal-trend decomposition)",
     aka: [
       "MSTL",
       "multiple seasonal decomposition",
@@ -4931,7 +4931,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "forecast-ensembling-stacking",
-    term: "Forecast Combination / Equal-Weight Ensembling",
+    term: "Forecast combination / equal-weight ensembling",
     aka: [
       "forecast combination",
       "equal-weight ensemble",
@@ -5049,7 +5049,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "state-space-kalman-filter",
-    term: "State-Space & Kalman Filter Updating",
+    term: "State space models and the Kalman filter",
     aka: [
       "Kalman filter",
       "state-space model",
@@ -5216,7 +5216,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vector-autoregression-granger",
-    term: "VAR & Granger Predictive Causality",
+    term: "Vector autoregression and Granger causality",
     aka: [
       "Granger causality",
       "vector autoregression",
@@ -5300,7 +5300,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
         },
         {
           id: "granger",
-          label: "Granger test: spend → sessions",
+          label: "Granger test: spend to sessions",
           layer: "Test"
         },
         {
@@ -5399,14 +5399,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "back-transformation-bias-adjustment",
-    term: "Log / Box-Cox Back-Transformation Bias Adjustment",
-    aka: [
-      "log back-transformation bias",
-      "retransformation bias",
-      "smearing estimator",
-      "median vs mean forecast",
-      "Box-Cox bias adjustment"
-    ],
+    term: "Retransformation bias",
+    aka: ["log back-transformation bias", "smearing estimator", "median vs mean forecast", "Box-Cox bias adjustment"],
     domain: "forecasting-time-series",
     short: "For log-normal forecasts, exp(ŷ) gives the median. Bias-adjust before summing or planning.",
     definition: "For a symmetric forecast distribution on the transformed scale, back-transforming its mean ŷ gives the original-scale median. Use exp(ŷ) for logs and (1 + λŷ)^(1/λ) for standard Box-Cox with λ ≠ 0. For a log-normal forecast with log-scale variance σ², the mean is exp(ŷ + σ²/2), so the unadjusted forecast is biased low, and the relative gap grows with the log-scale forecast variance. Use the bias-adjusted mean when forecasts will be summed, budgeted or aggregated up a hierarchy, and the median when the decision rewards absolute error.",
@@ -5541,7 +5535,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "forecast-stability-nervousness",
-    term: "Forecast Stability / Plan Nervousness",
+    term: "Forecast stability",
     aka: [
       "forecast nervousness",
       "plan stability",
@@ -5670,14 +5664,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "missing-timestamp-imputation-ts",
-    term: "Irregular Timestamp & Gap Imputation",
-    aka: [
-      "gap filling",
-      "missing timestamps",
-      "irregular time series",
-      "closed vs zero sales",
-      "telemetry outage handling"
-    ],
+    term: "Gap filling",
+    aka: ["missing timestamps", "irregular time series", "closed vs zero sales", "telemetry outage handling"],
     domain: "forecasting-time-series",
     short: "Separate zero sales on open days from closures and outages before building lags or averages.",
     definition: "A missing row and a zero are different facts: zero sales on an open day is demand information, a store closure means no demand was possible, and a telemetry or feed outage means the value is unknown. Treating all three the same corrupts lags, rolling means and seasonal estimates, either by inventing zero demand or by silently shifting a row-based LAG() to the wrong date when rows are absent. Build a complete time spine, label each period's status explicitly, and impute or mask unknown values before computing features.",
@@ -5903,7 +5891,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cyclical-sin-cos-encoding",
-    term: "Cyclical Sine/Cosine Time Encoding",
+    term: "Cyclical sine/cosine time encoding",
     aka: [
       "cyclical feature encoding",
       "sine cosine encoding",
@@ -6030,7 +6018,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pinball-vs-winkler-interval-score",
-    term: "Winkler Score & Interval Coverage Calibration",
+    term: "Prediction interval evaluation",
     aka: [
       "Winkler score",
       "interval score",
@@ -6133,6 +6121,209 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       ],
       statLabel: "KS",
       alertThreshold: 0.08
+    }
+  },
+  {
+    slug: "moving-average",
+    term: "Moving average",
+    aka: ["rolling mean", "rolling average", "simple moving average", "SMA", "running average"],
+    domain: "forecasting-time-series",
+    short: "A moving average smooths a series by averaging a fixed window of observations as it moves through time.",
+    definition: "A simple moving average is the mean of a fixed number of consecutive observations, recalculated as the window advances. A longer window generally smooths more noise but makes a trailing average slower to reflect a change. A centered window can reveal a historical trend, but it uses observations from both sides of the date. For a live forecast, use a trailing window ending at the last observation available when the forecast is made.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Moving average",
+      voiceId: "rob-hyndman",
+      traditionNote: "Time series analysis treats the placement and width of a smoothing window as choices that determine which movements remain visible."
+    },
+    typicalValues: [
+      "A trailing 3-period mean at time t averages the observations at t−2, t−1 and t.",
+      "A centered 3-period mean at time t averages the observations at t−1, t and t+1.",
+      "For a one-step forecast made after time t, the trailing mean through t can serve as a simple baseline.",
+      "Use shorter windows for faster response and longer windows for stronger smoothing."
+    ],
+    implementationNotes: [
+      "Sort each series by time and check that observations arrive at the intended interval.",
+      "Choose a window length and specify whether its label marks the center or the end.",
+      "Define how to handle missing observations and windows with too little history.",
+      "For a forecast, restrict inputs to observations available at the forecast cutoff.",
+      "Compare candidate window lengths on successive historical forecast dates."
+    ],
+    antiPatterns: [
+      "Using a centered mean to predict its middle observation leaks future data into the forecast.",
+      "Including the target observation in its own forecast makes historical accuracy look better than it is.",
+      "Treating consecutive rows as consecutive days when dates are missing changes the time span of the average.",
+      "Choosing a long trailing window solely for a smooth chart can hide a recent change in demand."
+    ],
+    triggerPhrases: [
+      "calculate rolling average",
+      "smooth a noisy time series",
+      "centered vs trailing moving average",
+      "why does my moving average lag",
+      "forecast tomorrow from the last three days",
+      "rolling mean includes future values"
+    ],
+    companionTerms: ["lag-and-rolling-features", "window-function-framing"],
+    relatedTerms: [
+      "time-series-decomposition",
+      "exponential-smoothing-ets",
+      "walk-forward-validation",
+      "missing-timestamp-imputation-ts",
+      "data-leakage"
+    ],
+    promptRule: "Specify the window length, alignment and missing-data policy. For forecasts, end the trailing window at the last observation available at prediction time and test it on historical cutoffs.",
+    promptAvoid: "centered forecast inputs, target leakage or silently treating missing dates as consecutive periods",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Forecast day 4 at the end of day 3. A centered average uses days 4 and 5 before their order counts are known. The trailing average uses only days 1 through 3.",
+      leftTable: {
+        name: "orders",
+        columns: ["day_no", "qty"],
+        rows: [
+          [1, 12],
+          [2, 15],
+          [3, 18],
+          [4, 27],
+          [5, 33]
+        ]
+      },
+      modes: [
+        {
+          id: "centered",
+          label: "Center the window on day 4",
+          sqlSnippet: "SELECT AVG(qty) AS forecast_qty\nFROM orders\nWHERE day_no BETWEEN 3 AND 5;",
+          outputColumns: ["forecast_qty"],
+          outputRows: [
+            [26]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Day 4 forecast",
+            value: "26 orders",
+            delta: "2 unavailable observations"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "trailing",
+          label: "End the window on day 3",
+          sqlSnippet: "SELECT AVG(qty) AS forecast_qty\nFROM orders\nWHERE day_no BETWEEN 1 AND 3;",
+          outputColumns: ["forecast_qty"],
+          outputRows: [
+            [15]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Day 4 forecast",
+            value: "15 orders",
+            delta: "All 3 observations available"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "seasonality",
+    term: "Seasonality",
+    aka: ["seasonal pattern", "seasonal variation", "seasonal effects", "seasonal frequency"],
+    domain: "forecasting-time-series",
+    short: "Seasonality is a pattern that repeats at a known interval, such as every week or every year.",
+    definition: "Seasonality is a recurring rise or fall in a time series tied to a fixed interval, such as the day of the week or the quarter of the year. Comparing adjacent periods can make a routine seasonal drop look like a decline in the business. Check whether the pattern recurs at the same positions across multiple periods and how large it is relative to ordinary variation. Treat rises and falls with irregular timing as possible cycles rather than assuming a seasonal schedule.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Seasonality",
+      voiceId: "rob-hyndman",
+      traditionNote: "Exploratory forecasting uses repeated calendar patterns to distinguish predictable variation from longer trends and irregular cycles."
+    },
+    typicalValues: [
+      "Daily observations with a weekly pattern have a seasonal period of 7 days.",
+      "Monthly observations with an annual pattern have a seasonal period of 12 months.",
+      "Quarterly observations with an annual pattern have a seasonal period of 4 quarters.",
+      "A series can have several seasonal periods, such as daily and weekly patterns in hourly demand."
+    ],
+    implementationNotes: [
+      "Identify the observation interval and the calendar events that could produce a repeating pattern.",
+      "Plot several repetitions on the same calendar axis so matching positions line up.",
+      "Compare the differences between seasonal positions with the variation within each position.",
+      "Check whether autocorrelation peaks recur at the proposed period and its multiples.",
+      "Use matching seasonal positions for comparisons and test whether a seasonal forecast improves on a nonseasonal baseline."
+    ],
+    antiPatterns: [
+      "Comparing a quiet quarter with the preceding peak quarter can turn a normal seasonal drop into a false alarm.",
+      "Inferring annual seasonality from a single spike can turn a one-off event into a recurring forecast.",
+      "Treating irregular business cycles as fixed seasonal periods puts future peaks on an unsupported schedule.",
+      "Using a period of 12 for quarterly observations models a three-year pattern instead of an annual one.",
+      "Checking only daily variation in hourly demand can leave a weekly pattern unexplained."
+    ],
+    triggerPhrases: [
+      "sales drop every January",
+      "how do I detect seasonality",
+      "seasonality vs trend vs cycle",
+      "what seasonal period should I use",
+      "compare this quarter with last year",
+      "traffic repeats every week",
+      "how strong is the seasonal pattern"
+    ],
+    companionTerms: [
+      "time-series-decomposition",
+      "naive-seasonal-naive-baseline",
+      "period-over-period-calendar-parity"
+    ],
+    relatedTerms: [
+      "autocorrelation-acf-pacf",
+      "fourier-terms-multi-seasonality",
+      "calendar-effects-trading-days",
+      "holiday-moving-event-windows",
+      "stl-vs-mstl-multi-seasonality"
+    ],
+    promptRule: "Identify seasonal periods in observation units and verify recurrence across multiple repetitions. Compare matching seasonal positions and assess the size of the pattern against ordinary variation.",
+    promptAvoid: "adjacent-period comparisons across seasonal peaks and troughs or fixed schedules inferred from irregular cycles",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Each shown first quarter falls below the preceding fourth quarter. Sales in the first quarter of 2026 fell by 90 units from the prior quarter but rose by 10 units from the same quarter a year earlier.",
+      leftTable: {
+        name: "sales",
+        columns: ["yr", "qtr", "units"],
+        rows: [
+          [2023, 4, 150],
+          [2024, 1, 90],
+          [2024, 4, 180],
+          [2025, 1, 100],
+          [2025, 4, 200],
+          [2026, 1, 110]
+        ]
+      },
+      modes: [
+        {
+          id: "adjacent",
+          label: "Compare with the peak quarter",
+          sqlSnippet: "SELECT a.units AS current_units,\n       b.units AS prior_units,\n       a.units - b.units AS change_units\nFROM sales a JOIN sales b ON b.yr = a.yr - 1\nWHERE a.yr = 2026 AND a.qtr = 1 AND b.qtr = 4;",
+          outputColumns: ["current_units", "prior_units", "change_units"],
+          outputRows: [
+            [110, 200, -90]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Change from Q4 2025",
+            value: "-90 units",
+            delta: "Different seasonal positions"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "matched",
+          label: "Compare matching first quarters",
+          sqlSnippet: "SELECT a.units AS current_units,\n       b.units AS prior_units,\n       a.units - b.units AS change_units\nFROM sales a JOIN sales b ON b.yr = a.yr - 1\nWHERE a.yr = 2026 AND a.qtr = 1 AND b.qtr = 1;",
+          outputColumns: ["current_units", "prior_units", "change_units"],
+          outputRows: [
+            [110, 100, 10]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Change from Q1 2025",
+            value: "+10 units",
+            delta: "Same seasonal position"
+          }
+        }
+      ]
     }
   }
 ];

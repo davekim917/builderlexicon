@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "survivorship-bias",
-    term: "Survivorship Bias",
+    term: "Survivorship bias",
     aka: [
       "survivor bias",
       "denominator bias",
@@ -98,7 +98,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "simpsons-paradox",
-    term: "Simpson's Paradox",
+    term: "Simpson's paradox",
     aka: ["Yule-Simpson effect", "mix shift", "aggregation reversal", "composition effect", "rate vs mix effect", "mix-shift decomposition", "stratified confounder check", "segment reversal check"],
     domain: "statistics-experimentation-causal",
     short: "An aggregate trend reverses inside every segment because the segment mix shifted.",
@@ -108,7 +108,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       voiceId: "kohavi-pearl",
       traditionNote: "A classic causal inference lesson: whether to aggregate or stratify depends on the causal structure, not on the data alone."
     },
-    typicalValues: ["Δtotal = Σ last share × Δrate (rate effect) + Σ Δshare × this rate (mix effect)", "Example: desktop rises 6.0% → 6.3% and mobile 2.0% → 2.2%, but mobile grows from 40% to 70% of traffic. Total −0.97 pp = +0.26 pp rate effect − 1.23 pp mix effect", "Check at least device, channel, geography and new vs. returning before reporting a KPI move", "Flag any period where a segment's traffic share moves by more than a few points"],
+    typicalValues: ["Δtotal = Σ last share × Δrate (rate effect) + Σ Δshare × this rate (mix effect)", "Example: desktop rises from 6.0% to 6.3% and mobile from 2.0% to 2.2%, but mobile grows from 40% to 70% of traffic. Total −0.97 pp = +0.26 pp rate effect − 1.23 pp mix effect", "Check at least device, channel, geography and new vs. returning before reporting a KPI move", "Flag any period where a segment's traffic share moves by more than a few points"],
     implementationNotes: ["Compute rates and traffic shares per segment for both periods in one query (`GROUP BY period, segment`). Do the same by variant for an A/B test.", "Recompute this period's total at last period's mix to isolate the rate effect.", "Report the rate effect and mix effect side by side whenever they disagree in sign.", "Ask what caused the mix shift. If the decision or treatment under test caused it, keep the aggregate in view."],
     antiPatterns: ["Escalating a blended conversion drop when every segment improved and only mobile's traffic share grew.", "Declaring an A/B test loser from the blended rate when every segment improved, without asking why the mix differs.", "Always preferring the stratified number, even when the treatment itself shifted the mix.", "Choosing between the blended and the stratified answer by which one looks better.", "Checking one segmentation and declaring there is no mix effect."],
     triggerPhrases: ["overall rate down but every segment up", "conversion dropped but segments improved", "conversion dropped", "why did it drop", "metric dropped", "channel mix", "decompose the change", "rate effect vs mix effect"],
@@ -149,7 +149,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "overall-evaluation-criterion",
-    term: "Overall Evaluation Criterion (OEC)",
+    term: "Overall evaluation criterion (OEC)",
     aka: ["OEC", "primary decision metric", "experiment success metric", "composite OEC"],
     domain: "statistics-experimentation-causal",
     short: "The one pre-agreed metric, or weighted blend, an experiment must move; sensitive now and predictive of long-term value.",
@@ -255,7 +255,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "guardrail-metrics-experiment",
-    term: "Experiment Guardrail Metrics",
+    term: "Experiment guardrail metrics",
     aka: ["guardrail metrics", "do-no-harm metrics", "non-inferiority guardrail", "experiment harm checks"],
     domain: "statistics-experimentation-causal",
     short: "Metrics a test must not harm, such as latency or checkout rate, tested for non-inferiority rather than non-significance.",
@@ -310,7 +310,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sample-ratio-mismatch-srm",
-    term: "Sample Ratio Mismatch (SRM)",
+    term: "Sample ratio mismatch (SRM)",
     aka: ["SRM", "srm-chi-square", "traffic-split-bug", "traffic split mismatch", "unbalanced assignment"],
     domain: "statistics-experimentation-causal",
     short: "Arm sizes differ from the planned split by more than chance allows, a sign the experiment's data are broken.",
@@ -363,7 +363,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cuped-variance-reduction",
-    term: "CUPED Variance Reduction",
+    term: "CUPED variance reduction",
     aka: ["CUPED", "pre-experiment-covariate", "variance-reduction", "pre-period covariate adjustment", "regression adjustment for A/B tests"],
     domain: "statistics-experimentation-causal",
     short: "Subtracts each user's predictable pre-experiment behavior from the metric, cutting variance by ρ² for faster tests.",
@@ -417,7 +417,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "statistical-power-mde",
-    term: "Statistical Power & Minimum Detectable Effect",
+    term: "Statistical power & minimum detectable effect",
     aka: ["MDE", "power analysis", "sample size calculation", "underpowered test"],
     domain: "statistics-experimentation-causal",
     short: "The smallest true effect a test can reliably detect at its sample size; plan it before launch, not after.",
@@ -472,7 +472,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "peeking-problem-p-hacking",
-    term: "Optional Stopping (Peeking) & p-Hacking",
+    term: "Optional stopping (peeking) & p-hacking",
     aka: ["peeking", "optional-stopping", "early-stopping-inflation", "p-hacking", "data dredging"],
     domain: "statistics-experimentation-causal",
     short: "Checking a fixed-horizon test repeatedly and stopping at the first p < 0.05 pushes false positives far above 5%.",
@@ -508,7 +508,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "it was significant yesterday but not today"
     ],
     companionTerms: ["sequential-testing-always-valid", "statistical-power-mde", "multiple-testing-fdr-bonferroni"],
-    relatedTerms: ["twymans-law", "bayesian-vs-frequentist-ab", "aa-test-calibration", "type-i-vs-type-ii-error"],
+    relatedTerms: ["twymans-law", "bayesian-vs-frequentist-ab", "aa-test-calibration", "type-i-vs-type-ii-error", "p-value"],
     promptRule: "Analyze a fixed-horizon test once at its pre-registered sample size, or use a sequential method designed for repeated looks.",
     promptAvoid: "stopping at the first significant look and slicing until something is significant.",
     demoConfig: {
@@ -525,7 +525,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sequential-testing-always-valid",
-    term: "Sequential Testing & Always-Valid p-Values",
+    term: "Sequential testing & always-valid p-values",
     aka: ["mSPRT", "always-valid inference", "anytime-valid p-values", "group sequential testing", "alpha spending"],
     domain: "statistics-experimentation-causal",
     short: "Tests built for continuous monitoring: stop whenever a boundary is crossed while keeping false positives at α.",
@@ -595,7 +595,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multiple-testing-fdr-bonferroni",
-    term: "Multiple Comparisons (Bonferroni & Benjamini-Hochberg)",
+    term: "Multiple comparisons (Bonferroni & Benjamini-Hochberg)",
     aka: ["Bonferroni correction", "Benjamini-Hochberg", "false discovery rate", "family-wise error rate", "look-elsewhere effect"],
     domain: "statistics-experimentation-causal",
     short: "Testing many metrics or segments at α = 0.05 each all but guarantees false winners; correct with Bonferroni or BH.",
@@ -607,7 +607,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "P(at least one false positive) = 1 − (1 − α)^m for m independent null tests: 20 tests at 0.05 give 64%",
-      "Bonferroni: each test at α/m (20 metrics → 0.0025); Holm's step-down keeps the same FWER guarantee with more power",
+      "Bonferroni: each test at α/m (20 metrics: 0.0025); Holm's step-down keeps the same FWER guarantee with more power",
       "BH at q = 0.05 or 0.10 for exploratory metric scorecards and segment scans",
       "Tier thresholds: the pre-registered OEC at 0.05, secondary metrics stricter, exploratory slices strictest (for example 0.001)"
     ],
@@ -632,7 +632,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "slice the results by country and device"
     ],
     companionTerms: ["overall-evaluation-criterion", "twymans-law", "peeking-problem-p-hacking"],
-    relatedTerms: ["guardrail-metrics-experiment", "simpsons-paradox", "aa-test-calibration", "type-i-vs-type-ii-error"],
+    relatedTerms: ["guardrail-metrics-experiment", "simpsons-paradox", "aa-test-calibration", "type-i-vs-type-ii-error", "p-value"],
     promptRule: "Define the family of comparisons up front and control it with Bonferroni or Holm for FWER, or Benjamini-Hochberg for FDR, stating which.",
     promptAvoid: "uncorrected scans of many metrics or segments reported as wins.",
     demoConfig: {
@@ -649,7 +649,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "twymans-law",
-    term: "Twyman's Law (Too-Good-to-Be-True Results)",
+    term: "Twyman's law (too-good-to-be-true results)",
     aka: ["Twyman", "too-good-to-be-true lift", "false positive risk", "winner's curse", "surprising result audit"],
     domain: "statistics-experimentation-causal",
     short: "A surprising experiment win is more often a bug or noise than a breakthrough; audit and replicate before trusting it.",
@@ -704,7 +704,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "novelty-primacy-effects",
-    term: "Novelty & Primacy Effects",
+    term: "Novelty & primacy effects",
     aka: ["novelty effect", "primacy effect", "change aversion", "learning effect", "newness bump"],
     domain: "statistics-experimentation-causal",
     short: "Users react to change itself: early lifts fade (novelty) or early dips recover (primacy), so short tests misjudge.",
@@ -774,7 +774,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "network-effects-sutva",
-    term: "SUTVA Violation & Network Interference",
+    term: "SUTVA violation & network interference",
     aka: ["SUTVA", "interference between units", "spillover effects", "marketplace cannibalization", "network interference"],
     domain: "statistics-experimentation-causal",
     short: "When one user's treatment changes another's outcome, user-level A/B estimates are biased; randomize clusters or time.",
@@ -858,7 +858,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "switchback-experiment",
-    term: "Switchback & Geo-Cluster Experiments",
+    term: "Switchback experiment",
     aka: ["switchback test", "time-split experiment", "geo experiment", "cluster-randomized experiment", "region-level randomization"],
     domain: "statistics-experimentation-causal",
     short: "Randomize whole regions or time blocks instead of users, so units that share supply or a network get the same arm.",
@@ -1027,8 +1027,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "aa-test-calibration",
-    term: "A/A Testing & Randomization Audit",
-    aka: ["A/A test", "null experiment", "p-value uniformity check", "randomization audit", "experiment platform calibration"],
+    term: "A/A test",
+    aka: ["null experiment", "p-value uniformity check", "randomization audit", "experiment platform calibration"],
     domain: "statistics-experimentation-causal",
     short: "Test identical arms. Compare each metric's p-values and false positive rate with what its test predicts under the null.",
     definition: "An A/A test splits users into two arms that receive the same experience, so any significant difference is a false positive by construction. Run many of them, or replay random splits of historical data, and compare each metric's p-values with their expected null distribution. Exactly calibrated continuous tests give uniform p-values, while discrete or conservative tests can give fewer small p-values. More small p-values than expected can signal underestimated variance or systematic differences between arms (bad hashing, uneven bot filtering, a unit-of-analysis error), while too many large ones can signal overestimated variance.",
@@ -1084,7 +1084,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ratio-metrics-delta-method",
-    term: "Ratio Metrics & Delta Method Variance",
+    term: "Delta method for ratio metrics",
     aka: ["delta method", "ratio metric variance", "unit-of-analysis mismatch", "clustered standard errors for ratios"],
     domain: "statistics-experimentation-causal",
     short: "Ratio metrics like CTR per page view need delta-method variance when users are randomized, or false positives soar.",
@@ -1137,7 +1137,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bayesian-vs-frequentist-ab",
-    term: "Bayesian vs. Frequentist A/B Testing",
+    term: "Bayesian vs. frequentist A/B testing",
     aka: ["Bayesian A/B test", "probability to beat control", "credible interval", "Beta-Binomial test", "chance to win"],
     domain: "statistics-experimentation-causal",
     short: "Frequentist tests control long-run error rates; Bayesian tests report P(B > A) under a prior. Both can mislead.",
@@ -1191,7 +1191,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-armed-bandit",
-    term: "Multi-Armed Bandit (Exploration vs. Exploitation)",
+    term: "Multi-armed bandit (exploration vs. exploitation)",
     aka: ["MAB", "explore-exploit tradeoff", "Thompson sampling", "epsilon-greedy", "UCB bandit"],
     domain: "statistics-experimentation-causal",
     short: "Adaptive allocation that shifts traffic to the leading arm mid-test, trading clean inference for fewer lost conversions.",
@@ -1259,7 +1259,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "causal-dag-structural",
-    term: "Causal DAG & Structural Causal Model",
+    term: "Causal DAG & structural causal model",
     aka: ["causal graph", "causal diagram", "SCM", "d-separation", "graphical causal model"],
     domain: "statistics-experimentation-causal",
     short: "A graph of assumed cause-and-effect arrows that tells you which variables to adjust for and which to leave alone.",
@@ -1325,7 +1325,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           label: "Adjust for nothing",
           nodeStates: { engagement: "degraded", email: "healthy", sessions: "healthy", purchase: "failed", survey: "healthy" },
           summaryMetric: { label: "Estimated effect on purchase", value: "+5.0 pp (true +2.0)" },
-          explanation: "The backdoor path email ← prior engagement → purchase is open, so engaged users' higher baseline is credited to the email."
+          explanation: "The backdoor path, where prior engagement leads to both email and purchase, is open, so engaged users' higher baseline is credited to the email."
         },
         {
           id: "confounder",
@@ -1353,7 +1353,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confounding-backdoor-criterion",
-    term: "Confounding & the Backdoor Criterion",
+    term: "Confounding & the backdoor criterion",
     aka: ["confounder", "backdoor adjustment", "omitted variable bias", "common-cause bias", "adjustment set"],
     domain: "statistics-experimentation-causal",
     short: "A common cause of treatment and outcome fakes or hides an effect until every backdoor path into the treatment is blocked.",
@@ -1408,7 +1408,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "collider-bias",
-    term: "Collider Bias (Conditioning on a Collider)",
+    term: "Collider bias (conditioning on a collider)",
     aka: ["Berkson's paradox", "Berkson bias", "conditioning on a common effect", "endogenous selection bias", "selection-induced correlation", "conditioning on success", "admission bias", "M-bias"],
     domain: "statistics-experimentation-causal",
     short: "Filtering on, or controlling for, a common effect of two variables manufactures a correlation between them.",
@@ -1419,7 +1419,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       traditionNote: "Follows from the d-separation rules of causal graphs, which show that conditioning can create dependence as well as remove it and so unify Berkson's hospital paradox with many selection biases as one structure."
     },
     typicalValues: ["Candidate colliders: any filter on an outcome or on something the treatment can affect, such as filed a ticket, answered a survey, won, retained, hired or approved", "Warning sign: a correlation that is near zero in the full population turns clearly non-zero after filtering, or an effect flips sign", "Illustration: product fit and champion strength correlate 0.00 across 900 opportunities but −0.36 across the 440 closed-won deals", "M-bias: a pre-treatment variable can still be a collider of two unobserved causes, so pre-treatment is necessary, not sufficient"],
-    implementationNotes: ["Before adding a `WHERE` clause or control, ask which filter produced the data and whether the treatment, the outcome or the outcome's causes influence passing it.", "Draw the DAG: trait A → selected ← trait B makes the filter a collider.", "Estimate on the full assigned or eligible population, and recompute any cohort correlation on all opportunities, applicants or users before interpreting a trade-off.", "Define experiment triggers on events that happen before or independently of the variant, never on post-exposure behavior.", "When outcomes exist only for a selected subset (ratings, survey answers), model the selection, report bounds, or state the result as conditional on the filter."],
+    implementationNotes: ["Before adding a `WHERE` clause or control, ask which filter produced the data and whether the treatment, the outcome or the outcome's causes influence passing it.", "Draw the DAG: trait A and trait B both lead to selected, which makes the filter a collider.", "Estimate on the full assigned or eligible population, and recompute any cohort correlation on all opportunities, applicants or users before interpreting a trade-off.", "Define experiment triggers on events that happen before or independently of the variant, never on post-exposure behavior.", "When outcomes exist only for a selected subset (ratings, survey answers), model the selection, report bounds, or state the result as conditional on the filter."],
     antiPatterns: ["Analyzing only users who contacted support and concluding the new flow reduces churn.", "Concluding product fit matters less when a champion is strong, using closed-won deals only.", "Studying only funded startups or hired candidates and inferring trade-offs between traits, such as test scores against interview performance.", "Controlling for an engagement score that both the treatment and user intent drive.", "Restricting an experiment readout to users who reached a checkout step the variant itself changed."],
     triggerPhrases: ["among users who contacted support", "only looking at survey responders", "only closed won deals", "negative correlation among our best customers", "negative correlation that makes no sense", "effect flips when we filter", "trade-off between two traits", "berkson paradox in our data"],
     companionTerms: ["causal-dag-structural", "selection-bias-truncation", "survivorship-bias"],
@@ -1448,7 +1448,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           label: "All assigned users",
           nodeStates: { checkout: "healthy", payment: "healthy", ticket: "healthy", churn: "healthy", escalated: "healthy" },
           summaryMetric: { label: "Churn difference, new vs old checkout", value: "0.0 pp (true effect 0)" },
-          explanation: "The only path, new checkout → ticket ← payment issues → churn, is blocked at the collider, so randomization gives the right null."
+          explanation: "The only path, where new checkout and payment issues both lead to ticket and payment issues also lead to churn, is blocked at the collider, so randomization gives the right null."
         },
         {
           id: "tickets",
@@ -1469,7 +1469,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mediator-vs-confounder",
-    term: "Mediator vs. Confounder (Bad Controls & Post-Treatment Bias)",
+    term: "Mediator vs. confounder (bad controls & post-treatment bias)",
     aka: ["bad control", "post-treatment bias", "post-treatment variable", "overcontrol bias", "controlling for a mediator", "included variable bias", "total vs direct effect", "mediation analysis"],
     domain: "statistics-experimentation-causal",
     short: "Adjust for confounders, never for variables the treatment changes: that blocks part of the effect or opens a collider path.",
@@ -1526,14 +1526,14 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           label: "Adjust for tenure and basket size",
           nodeStates: { tenure: "skipped", intent: "degraded", offer: "healthy", basket: "skipped", repeat: "failed" },
           summaryMetric: { label: "Estimated effect of the offer", value: "+0.6 pp (neither total nor direct)" },
-          explanation: "Holding basket size fixed cuts the 2.0 pp indirect path and, because basket is a collider of offer and intent, opens offer → basket ← intent → repeat."
+          explanation: "Holding basket size fixed cuts the 2.0 pp indirect path and, because basket is a collider of offer and intent, opens the path where offer and intent both lead to basket and intent leads to repeat."
         }
       ]
     }
   },
   {
     slug: "do-calculus-intervention",
-    term: "Do-Calculus (Observation vs. Intervention)",
+    term: "Do-calculus (observation vs. intervention)",
     aka: ["do-operator", "seeing vs doing", "interventional distribution", "adjustment formula", "P(y | do(x))"],
     domain: "statistics-experimentation-causal",
     short: "P(Y | X) describes who happens to have X; P(Y | do(X)) describes what happens if you set X for everyone.",
@@ -1588,7 +1588,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "counterfactual-potential-outcomes",
-    term: "Counterfactuals & Potential Outcomes (ATE / CATE)",
+    term: "Counterfactuals & potential outcomes (ATE / CATE)",
     aka: ["Rubin causal model", "ATE", "CATE", "heterogeneous treatment effects", "individual treatment effect"],
     domain: "statistics-experimentation-causal",
     short: "Each unit has an outcome with and without treatment but only one is seen, so effects are averages over groups or segments.",
@@ -1643,7 +1643,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "difference-in-differences",
-    term: "Difference-in-Differences (DiD) & Parallel Trends",
+    term: "Difference-in-differences (DiD) & parallel trends",
     aka: ["DiD", "diff-in-diff", "parallel trends assumption", "event study", "two-way fixed effects"],
     domain: "statistics-experimentation-causal",
     short: "Compare the treated group's before-after change with a control group's change; valid only if their trends were parallel.",
@@ -1711,7 +1711,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "propensity-score-matching",
-    term: "Propensity Score Matching & IPW",
+    term: "Propensity score matching & IPW",
     aka: ["PSM", "IPW", "inverse propensity weighting", "common support", "covariate balance"],
     domain: "statistics-experimentation-causal",
     short: "Model each unit's probability of treatment, then match or reweight so treated and control groups look alike.",
@@ -1769,7 +1769,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "instrumental-variables",
-    term: "Instrumental Variables (IV)",
+    term: "Instrumental variables (IV)",
     aka: ["IV", "2SLS", "encouragement design", "local average treatment effect", "Wald estimator"],
     domain: "statistics-experimentation-causal",
     short: "Use something that shifts treatment but reaches the outcome only through it to estimate effects despite hidden confounders.",
@@ -1830,7 +1830,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           label: "Adopters vs non-adopters",
           nodeStates: { reminder: "healthy", motivation: "degraded", adopted: "healthy", retained: "failed" },
           summaryMetric: { label: "Estimated effect of adoption", value: "+12.0 pp (true +4.0)" },
-          explanation: "The path adopted ← motivation → retained is open and motivation is unmeasured, so no regression on observed columns can close it."
+          explanation: "The path where motivation leads to both adopted and retained is open and motivation is unmeasured, so no regression on observed columns can close it."
         },
         {
           id: "iv",
@@ -1858,7 +1858,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "regression-discontinuity",
-    term: "Regression Discontinuity Design (RDD)",
+    term: "Regression discontinuity design (RDD)",
     aka: ["RDD", "RD design", "sharp regression discontinuity", "cutoff-based design", "local linear RD"],
     domain: "statistics-experimentation-causal",
     short: "When treatment flips at a score cutoff, units just either side are comparable, so the jump at the cutoff is the effect.",
@@ -1928,7 +1928,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "synthetic-control",
-    term: "Synthetic Control Method",
+    term: "Synthetic control method",
     aka: ["synthetic counterfactual", "donor pool weighting", "geo synthetic control", "placebo-in-space test"],
     domain: "statistics-experimentation-causal",
     short: "Blend untreated units into a twin that tracks the treated unit before launch, then read the post-launch gap as the effect.",
@@ -1995,7 +1995,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "regression-to-the-mean",
-    term: "Regression to the Mean",
+    term: "Regression to the mean",
     aka: ["RTM", "reversion to the mean", "regression fallacy", "worst-performers rebound"],
     domain: "statistics-experimentation-causal",
     short: "Units picked for extreme values drift back toward average when remeasured, with no intervention needed.",
@@ -2063,7 +2063,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "selection-bias-truncation",
-    term: "Selection Bias & Sample Truncation",
+    term: "Selection bias & sample truncation",
     aka: ["sample truncation", "Heckman selection", "incidental truncation", "truncated observation window", "non-random sample"],
     domain: "statistics-experimentation-causal",
     short: "When data only holds units that passed a filter tied to the outcome, estimates describe the filter, not the population.",
@@ -2119,7 +2119,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mean-vs-median-skewed",
-    term: "Mean vs. Median & Trimmed Estimators under Skew",
+    term: "Mean vs. median",
     aka: ["trimmed mean", "winsorized mean", "skewed metric", "outlier-robust average", "heavy-tailed revenue"],
     domain: "statistics-experimentation-causal",
     short: "On skewed metrics a few large values drag the mean; medians and capped means describe the typical unit more stably.",
@@ -2155,7 +2155,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "mean and median disagree"
     ],
     companionTerms: ["twymans-law", "cuped-variance-reduction", "statistical-power-mde"],
-    relatedTerms: ["ratio-metrics-delta-method", "box-cox-variance-stabilization", "selection-bias-truncation", "overall-evaluation-criterion"],
+    relatedTerms: ["ratio-metrics-delta-method", "box-cox-variance-stabilization", "selection-bias-truncation", "overall-evaluation-criterion", "standard-deviation"],
     promptRule: "Report the median and a pre-registered capped mean beside the raw mean for skewed metrics, with the cap fixed before the readout.",
     promptAvoid: "raw means reported alone on heavy-tailed metrics and caps chosen after seeing results.",
     demoConfig: {
@@ -2175,7 +2175,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cluster-randomized-experiment",
-    term: "Cluster-Randomized Experiment & Intracluster Correlation",
+    term: "Cluster-randomized experiment & intracluster correlation",
     aka: ["cluster randomization", "intracluster correlation", "ICC", "design effect", "unit of randomization mismatch"],
     domain: "statistics-experimentation-causal",
     short: "Randomize stores or accounts and you must analyze at that level; correlation inflates variance.",
@@ -2210,7 +2210,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "design effect"
     ],
     companionTerms: ["ratio-metrics-delta-method", "statistical-power-mde", "network-effects-sutva"],
-    relatedTerms: ["switchback-experiment", "permutation-randomization-test", "stratified-randomization", "aa-test-calibration"],
+    relatedTerms: ["switchback-experiment", "permutation-randomization-test", "stratified-randomization", "aa-test-calibration", "central-limit-theorem"],
     promptRule: "Analyze at the randomization unit: aggregate to clusters or use cluster-robust SEs, and size the test on the number of clusters.",
     promptAvoid: "user-level tests on store-, market- or account-randomized experiments.",
     demoConfig: {
@@ -2227,8 +2227,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "triggered-analysis-dilution",
-    term: "Triggered Analysis vs. Overall Population Dilution",
-    aka: ["triggered analysis", "trigger condition", "effect dilution", "diluted lift", "over-tracking"],
+    term: "Triggered analysis",
+    aka: ["trigger condition", "effect dilution", "diluted lift", "over-tracking"],
     domain: "statistics-experimentation-causal",
     short: "Analyze only users who reached the changed surface, then dilute the lift back to everyone.",
     definition: "Most experiments randomize every visitor, but a change to checkout or a settings page can only affect the minority who reach it, so including everyone else can add noise and dilute the measured lift toward zero. Triggered analysis restricts both arms to users who would have seen the difference, using counterfactual logging in control so the trigger condition is identical in each arm. For additive per-user outcomes with no effect outside the trigger, scale absolute changes by the triggered user share and relative lifts by the triggered share of baseline outcomes.",
@@ -2280,7 +2280,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "intention-to-treat-vs-per-protocol",
-    term: "Intention-to-Treat (ITT) vs. Per-Protocol Bias",
+    term: "Intention-to-treat vs. per-protocol",
     aka: ["intention to treat", "ITT", "per-protocol analysis", "as-treated analysis", "non-compliance"],
     domain: "statistics-experimentation-causal",
     short: "Analyze users as randomized; dropping non-compliers from treatment reintroduces selection bias.",
@@ -2331,7 +2331,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "carryover-effect-re-randomization",
-    term: "Carryover Effect & Washout Period",
+    term: "Carryover effect & washout period",
     aka: ["carryover effect", "residual treatment effect", "washout period", "re-randomization", "learned behavior carryover"],
     domain: "statistics-experimentation-causal",
     short: "A previous arm's effect lingers into the next period; washouts and fresh randomization stop it.",
@@ -2392,7 +2392,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "interaction-effect-overlapping-tests",
-    term: "Overlapping Experiment Interaction Effect",
+    term: "Experiment interactions",
     aka: ["experiment interaction", "overlapping experiments", "mutual exclusion layer", "orthogonal layers", "test collision"],
     domain: "statistics-experimentation-causal",
     short: "Concurrent tests are safe when orthogonal; tests colliding on one surface need exclusion layers.",
@@ -2487,7 +2487,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stratified-randomization",
-    term: "Stratified Randomization & Blocking",
+    term: "Stratified randomization & blocking",
     aka: ["stratified randomization", "blocking", "block randomization", "pre-stratification", "matched-pair randomization"],
     domain: "statistics-experimentation-causal",
     short: "Randomize within strata such as whale accounts to balance counts and reduce variance when strata predict outcomes.",
@@ -2541,7 +2541,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "non-inferiority-equivalence-test",
-    term: "Non-Inferiority & Equivalence Testing (TOST)",
+    term: "Non-inferiority & equivalence testing (TOST)",
     aka: ["non-inferiority test", "equivalence test", "TOST", "two one-sided tests", "non-inferiority margin"],
     domain: "statistics-experimentation-causal",
     short: "Prove no harm against a pre-set margin; a non-significant p-value is not evidence of safety.",
@@ -2576,7 +2576,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "do no harm launch"
     ],
     companionTerms: ["guardrail-metrics-experiment", "statistical-power-mde", "p-value-vs-effect-size"],
-    relatedTerms: ["overall-evaluation-criterion", "bayesian-vs-frequentist-ab", "aa-test-calibration", "sequential-testing-always-valid"],
+    relatedTerms: ["overall-evaluation-criterion", "bayesian-vs-frequentist-ab", "aa-test-calibration", "sequential-testing-always-valid", "null-hypothesis"],
     promptRule: "Judge neutral launches by a pre-registered non-inferiority margin against the one-sided lower bound, not by p > 0.05.",
     promptAvoid: "treating a non-significant result as proof of no harm.",
     demoConfig: {
@@ -2594,8 +2594,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ramp-up-schedule-simpson-srm",
-    term: "Experiment Ramp-Up Simpson's Trap",
-    aka: ["ramp-up bias", "pooling ramp phases", "traffic ramp srm", "gradual rollout bias", "allocation change mid-test"],
+    term: "Ramp-up bias",
+    aka: ["pooling ramp phases", "traffic ramp srm", "gradual rollout bias", "allocation change mid-test"],
     domain: "statistics-experimentation-causal",
     short: "Pooling 10/90 ramp days with 50/50 days lets calendar mix fake a lift and an SRM alarm.",
     definition: "Experiments are often ramped, running at 10% treatment for a few days before moving to 50/50, and the ramp days rarely look like the rest of the test because they fall on different weekdays, promotions or traffic sources. Pooling all days weights control toward the ramp period and treatment toward the full-split period, so any difference in baseline conversion between periods appears as a treatment effect, and the pooled split shows a sample-ratio mismatch. Analyze each allocation phase separately and combine with phase weights, or start the readout at the final allocation.",
@@ -2688,8 +2688,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-sensitivity-variance",
-    term: "Metric Sensitivity & Winsorization/Capping",
-    aka: ["metric sensitivity", "winsorization", "outlier capping", "capped revenue metric", "metric variance"],
+    term: "Winsorization",
+    aka: ["metric sensitivity", "outlier capping", "capped revenue metric", "metric variance"],
     domain: "statistics-experimentation-causal",
     short: "Cap heavy-tailed metrics at a pre-set percentile to gain power without changing who is counted.",
     definition: "Metric sensitivity is a metric's ability to detect real changes at a given sample size, and heavy-tailed metrics such as revenue per user carry so much variance that realistic effects stay invisible. Winsorizing caps every value above a pre-registered percentile at that percentile, keeping each user in the denominator while removing most of the variance that a few extreme users contribute. Capping changes the estimand slightly, from mean revenue to mean capped revenue, so the cap must be fixed before the readout, applied identically to both arms and reported next to the uncapped estimate.",
@@ -2743,7 +2743,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "holdback-long-term-validation",
-    term: "Long-Term Holdback (Cumulative Lift)",
+    term: "Long-term holdback (cumulative lift)",
     aka: ["long-term holdback", "universal holdout", "cumulative lift validation", "launch holdback", "holdback group"],
     domain: "statistics-experimentation-causal",
     short: "Keep a small group on the old experience for months to check whether shipped wins add up.",
@@ -2804,7 +2804,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bootstrap-confidence-interval",
-    term: "Non-Parametric Bootstrap CI",
+    term: "Non-parametric bootstrap CI",
     aka: ["bootstrap", "bootstrap confidence interval", "percentile bootstrap", "BCa interval", "resampling"],
     domain: "statistics-experimentation-causal",
     short: "Resample your data with replacement to get intervals for medians, quantiles and messy ratios.",
@@ -2859,7 +2859,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "permutation-randomization-test",
-    term: "Exact Permutation / Randomization Test",
+    term: "Exact permutation / randomization test",
     aka: ["permutation test", "randomization test", "randomization inference", "Fisher randomization test", "exact p-value"],
     domain: "statistics-experimentation-causal",
     short: "Get valid p-values with few units by reshuffling labels over the possible assignments.",
@@ -2894,7 +2894,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "too few units for a t-test"
     ],
     companionTerms: ["cluster-randomized-experiment", "stratified-randomization", "synthetic-control"],
-    relatedTerms: ["bootstrap-confidence-interval", "aa-test-calibration", "incrementality-geo-lift", "switchback-experiment"],
+    relatedTerms: ["bootstrap-confidence-interval", "aa-test-calibration", "incrementality-geo-lift", "switchback-experiment", "null-hypothesis"],
     promptRule: "With few randomized units, compute p-values by permuting assignments exactly as the design randomized them.",
     promptAvoid: "asymptotic z-tests on a handful of markets or stores.",
     demoConfig: {
@@ -2913,7 +2913,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "p-value-vs-effect-size",
-    term: "Statistical vs. Practical Significance",
+    term: "Statistical vs. practical significance",
     aka: ["practical significance", "effect size", "minimum worthwhile effect", "significant but negligible", "clinical significance"],
     domain: "statistics-experimentation-causal",
     short: "A tiny p-value says the data are hard to reconcile with no effect, not that the effect is big enough to matter.",
@@ -2966,7 +2966,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "winner-curse-magnitude-error",
-    term: "Winner's Curse (Type M / Type S Error)",
+    term: "Winner's curse (Type M / Type S error)",
     aka: ["winner's curse", "type m error", "type s error", "exaggeration ratio", "significance filter"],
     domain: "statistics-experimentation-causal",
     short: "Significant wins from underpowered tests overstate the true lift, often by 2× or more.",
@@ -3012,7 +3012,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       binLabels: ["−3%", "−2%", "−1%", "0%", "+1%", "+2%", "+3%", "+4%", "+5%"],
       sliders: [
         { id: "truncateBelow", label: "Bins dropped as not significant", min: 0, max: 6, step: 1, defaultValue: 0 },
-        { id: "spread", label: "Noise of each estimate (lower power →)", min: 0.6, max: 1.6, step: 0.1, defaultValue: 1 }
+        { id: "spread", label: "Noise of each estimate (lower power to the right)", min: 0.6, max: 1.6, step: 0.1, defaultValue: 1 }
       ],
       toggles: [{ id: "showReference", label: "Show all estimates", defaultChecked: true }],
       statLabel: "Mean Shift %",
@@ -3021,7 +3021,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hierarchical-bayesian-shrinkage",
-    term: "Hierarchical Empirical Bayes Shrinkage",
+    term: "Hierarchical empirical Bayes shrinkage",
     aka: ["empirical bayes", "shrinkage estimator", "partial pooling", "james-stein estimator", "beta-binomial prior"],
     domain: "statistics-experimentation-causal",
     short: "Pull noisy small-segment estimates toward the overall mean so 3-of-5 doesn't rank first.",
@@ -3080,7 +3080,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cupac-ml-variance-reduction",
-    term: "CUPAC (ML-Predicted Pre-Experiment Covariate)",
+    term: "CUPAC (ML-predicted pre-experiment covariate)",
     aka: ["CUPAC", "ML-based variance reduction", "control using predictions as covariates", "prediction-adjusted CUPED", "machine-learning covariate adjustment"],
     domain: "statistics-experimentation-causal",
     short: "CUPED with an ML prediction as the covariate. A stronger correlation with the outcome cuts more variance.",
@@ -3132,7 +3132,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "contextual-bandit-exploration",
-    term: "Contextual Bandit & Thompson Sampling",
+    term: "Contextual bandit & Thompson sampling",
     aka: ["contextual bandit", "personalized allocation", "explore-exploit", "LinUCB", "propensity logging"],
     domain: "statistics-experimentation-causal",
     short: "Allocate traffic per context to the likely-best arm, logging propensities for offline evaluation.",
@@ -3192,7 +3192,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "power-law-heavy-tail-clt",
-    term: "Heavy-Tail CLT Breakdown",
+    term: "Heavy-tailed distributions",
     aka: ["heavy tails", "power law distribution", "central limit theorem failure", "fat-tailed metric", "whale-driven variance"],
     domain: "statistics-experimentation-causal",
     short: "When a few whales dominate, sample means converge slowly and normal intervals mislead.",
@@ -3227,7 +3227,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "power law metric"
     ],
     companionTerms: ["metric-sensitivity-variance", "mean-vs-median-skewed", "bootstrap-confidence-interval"],
-    relatedTerms: ["stratified-randomization", "customer-heterogeneity-whale", "twymans-law", "box-cox-variance-stabilization"],
+    relatedTerms: ["stratified-randomization", "customer-heterogeneity-whale", "twymans-law", "box-cox-variance-stabilization", "central-limit-theorem"],
     promptRule: "Check skewness and top-unit share before trusting normal-theory intervals; cap, transform or stratify heavy-tailed metrics.",
     promptAvoid: "t-tests on whale-dominated metrics justified only by a large N.",
     demoConfig: {
@@ -3246,7 +3246,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "parallel-trends-assumption",
-    term: "Parallel Trends Assumption & Pre-Trend Check",
+    term: "Parallel trends assumption & pre-trend check",
     aka: ["parallel trends", "pre-trend test", "event study plot", "placebo test", "common trends assumption"],
     domain: "statistics-experimentation-causal",
     short: "DiD is only as good as the claim that groups would have moved together; test the pre-period.",
@@ -3305,8 +3305,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "staggered-did-twfe-bias",
-    term: "Staggered DiD & TWFE Negative-Weight Bias",
-    aka: ["staggered difference-in-differences", "TWFE bias", "negative weights", "Callaway-Sant'Anna", "forbidden comparison"],
+    term: "Staggered difference-in-differences",
+    aka: ["TWFE bias", "negative weights", "Callaway-Sant'Anna", "forbidden comparison"],
     domain: "statistics-experimentation-causal",
     short: "Naive TWFE on staggered rollouts uses already-treated units as controls and biases the effect.",
     definition: "When units adopt a treatment at different times, the standard two-way fixed effects regression averages every possible 2×2 comparison, including ones where already-treated units serve as controls for later adopters. If effects grow over time, those forbidden comparisons subtract part of the early adopters' growing effect, putting negative weight on some cohorts and dragging the estimate down or even flipping its sign. Heterogeneity-robust estimators such as Callaway and Sant'Anna or Sun and Abraham compute cohort-by-period effects against never-treated or not-yet-treated units only, then aggregate them with explicit weights.",
@@ -3400,7 +3400,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "heterogeneous-treatment-effect-cate",
-    term: "Heterogeneous Treatment Effect (CATE / Uplift)",
+    term: "Heterogeneous treatment effect (CATE / uplift)",
     aka: ["heterogeneous effects", "causal targeting", "conditional average treatment effect", "segment-level effects", "treatment effect heterogeneity"],
     domain: "statistics-experimentation-causal",
     short: "The average effect can hide gains and losses across groups. Target by predicted uplift.",
@@ -3492,7 +3492,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "double-machine-learning-dml",
-    term: "Double / Debiased Machine Learning (DML)",
+    term: "Double / debiased machine learning (DML)",
     aka: ["double machine learning", "DML", "debiased machine learning", "cross-fitting", "orthogonalized estimation"],
     domain: "statistics-experimentation-causal",
     short: "Residualize treatment and outcome with cross-fitted ML models, then regress residual on residual.",
@@ -3583,7 +3583,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "positivity-common-support",
-    term: "Positivity / Common Support Overlap",
+    term: "Positivity assumption",
     aka: ["positivity", "lack of overlap", "overlap assumption", "propensity overlap", "extrapolation risk"],
     domain: "statistics-experimentation-causal",
     short: "Causal estimates need comparable untreated units at every covariate value; check the overlap.",
@@ -3637,7 +3637,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "inverse-probability-weighting-ipw",
-    term: "Inverse Probability of Treatment Weighting (IPW / AIPW)",
+    term: "Inverse probability of treatment weighting (IPW / AIPW)",
     aka: ["stabilized weights", "inverse probability weights", "AIPW", "doubly robust estimation", "weight trimming"],
     domain: "statistics-experimentation-causal",
     short: "Reweight units by 1 ÷ propensity to mimic randomization; trim or stabilize extreme weights.",
@@ -3697,7 +3697,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sensitivity-analysis-unobserved",
-    term: "Unobserved Confounding Sensitivity (E-Value / Rosenbaum)",
+    term: "Sensitivity analysis for unmeasured confounding",
     aka: ["e-value", "rosenbaum bounds", "sensitivity analysis", "unmeasured confounding", "breakdown point"],
     domain: "statistics-experimentation-causal",
     short: "Ask how strong a hidden confounder must be to erase the effect, and report that breakdown point.",
@@ -3756,7 +3756,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "immortal-time-bias",
-    term: "Immortal Time Bias",
+    term: "Immortal time bias",
     aka: ["immortal time", "guarantee-time bias", "survivor treatment selection bias", "landmark analysis", "time-varying exposure"],
     domain: "statistics-experimentation-causal",
     short: "Labeling users by whether they ever adopted credits them with time they had to survive to adopt.",
@@ -3854,7 +3854,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "goodhart-surrogate-metric-drift",
-    term: "Surrogate / North-Star Metric Validation",
+    term: "Surrogate metrics",
     aka: ["surrogate metric", "proxy metric validation", "surrogate index", "leading indicator validation", "proxy drift"],
     domain: "statistics-experimentation-causal",
     short: "Prove a short-term proxy moves causally with the long-term outcome before optimizing it.",
@@ -3913,7 +3913,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "front-door-criterion",
-    term: "Front-Door Criterion",
+    term: "Front-door criterion",
     aka: ["front-door adjustment", "front-door formula", "mediator-based identification", "identification through a mechanism", "front door"],
     domain: "statistics-experimentation-causal",
     short: "Identify an effect through a fully mediating, unconfounded mechanism despite hidden confounding.",
@@ -3925,7 +3925,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Front-door formula: P(y | do(x)) = Σm P(m | x) Σx′ P(y | m, x′) P(x′)",
-      "Requires full mediation: any direct X → Y path breaks identification",
+      "Requires full mediation: any direct path from X to Y breaks identification",
       "The mediator must be unconfounded with X, which rests on timing and mechanism knowledge, not data alone"
     ],
     implementationNotes: [
@@ -3983,7 +3983,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
         },
         {
           id: "frontdoor",
-          label: "Front door: X → M, then M → Y given X",
+          label: "Front door: X to M, then M to Y given X",
           nodeStates: { intent: "skipped", ad: "healthy", click: "healthy", buy: "healthy" },
           summaryMetric: { label: "Estimated lift (true +2.0 pp)", value: "+2.0 pp (identified)" },
           explanation: "The ad's effect on clicks is unconfounded, and the click's effect on purchase is estimated holding exposure fixed, which blocks intent; chaining the two recovers the effect."
@@ -3993,7 +3993,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "local-average-treatment-effect",
-    term: "Local Average Treatment Effect (LATE / Compliers)",
+    term: "Local average treatment effect (LATE / compliers)",
     aka: ["LATE", "complier average causal effect", "CACE", "compliers", "IV estimand"],
     domain: "statistics-experimentation-causal",
     short: "An instrument estimates the effect only for compliers, not for always-takers or never-takers.",
@@ -4082,7 +4082,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ecological-fallacy",
-    term: "Ecological Fallacy (Group-to-Individual Inference)",
+    term: "Ecological fallacy (group-to-individual inference)",
     aka: ["aggregation bias", "ecological inference", "group-level correlation", "cross-level inference", "store-level fallacy"],
     domain: "statistics-experimentation-causal",
     short: "Store- or zip-level correlations can't tell you how individual customers behave.",
@@ -4194,7 +4194,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "base-rate-neglect",
-    term: "Base Rate Neglect (Bayesian Posterior)",
+    term: "Base rate neglect (Bayesian posterior)",
     aka: ["base rate fallacy", "false positive paradox", "positive predictive value", "prior probability neglect", "precision at low prevalence"],
     domain: "statistics-experimentation-causal",
     short: "A 95%-accurate detector on a 0.5% base rate is wrong on most of its flags; start from the prior.",
@@ -4247,7 +4247,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "right-censoring-bias",
-    term: "Right-Censoring Bias",
+    term: "Right-censoring bias",
     aka: ["right censoring", "censored observations", "incomplete follow-up", "still-active users", "censoring bias"],
     domain: "statistics-experimentation-causal",
     short: "Averaging only finished durations ignores users still waiting, so times-to-event look too short.",
@@ -4301,7 +4301,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multicollinearity-vif",
-    term: "Multicollinearity & Variance Inflation (VIF)",
+    term: "Multicollinearity & variance inflation (VIF)",
     aka: ["multicollinearity", "variance inflation factor", "VIF", "collinear predictors", "coefficient instability"],
     domain: "statistics-experimentation-causal",
     short: "Correlated predictors make coefficients unstable, flip their signs and inflate standard errors.",
@@ -4336,7 +4336,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "multicollinearity"
     ],
     companionTerms: ["marketing-mix-modeling-mmm", "causal-dag-structural", "regularization-l1-l2-dropout"],
-    relatedTerms: ["shap-feature-attribution", "confounding-backdoor-criterion", "spurious-time-series-correlation", "mediator-vs-confounder"],
+    relatedTerms: ["shap-feature-attribution", "confounding-backdoor-criterion", "spurious-time-series-correlation", "mediator-vs-confounder", "linear-regression"],
     promptRule: "Check VIFs before interpreting coefficients, and combine, drop or regularize collinear predictors.",
     promptAvoid: "interpreting individual coefficients of highly collinear predictors.",
     demoConfig: {
@@ -4417,7 +4417,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spurious-time-series-correlation",
-    term: "Spurious Correlation of Non-Stationary Trends",
+    term: "Spurious correlation of non-stationary trends",
     aka: ["spurious regression", "nonsense correlation", "trending series correlation", "non-stationary correlation", "cointegration check"],
     domain: "statistics-experimentation-causal",
     short: "Two trending KPIs correlate at R² 0.9 by accident; difference or detrend before regressing.",
@@ -4477,8 +4477,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "benfords-law-anomaly-check",
-    term: "Benford's Law & Digit-Distribution Audit",
-    aka: ["benford's law", "first-digit test", "digit distribution audit", "newcomb-benford law", "fabricated data check"],
+    term: "Benford's law",
+    aka: ["first-digit test", "digit distribution audit", "newcomb-benford law", "fabricated data check"],
     domain: "statistics-experimentation-causal",
     short: "Leading digits of natural amounts follow Benford's curve; big deviations flag broken or faked data.",
     definition: "In many naturally occurring datasets spanning several orders of magnitude, such as transaction amounts, invoices and populations, the leading digit is 1 about 30% of the time and 9 under 5% of the time, following log10(1 + 1/d). Fabricated, rounded, capped or truncated data tends to break that pattern, because people inventing numbers spread leading digits too evenly and systems that clamp or default values pile mass on specific digits. A digit-distribution test is a cheap forensic screen that says where to look, not proof of fraud, and it is meaningless for bounded or assigned numbers such as price points, ages or IDs.",
@@ -4488,7 +4488,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       traditionNote: "Observed by Newcomb and later Benford, and used in forensic accounting and data-quality auditing as a quick check that numbers behave like measurements rather than inventions."
     },
     typicalValues: [
-      "Expected first-digit shares: 1 → 30.1%, 2 → 17.6%, 3 → 12.5% … 9 → 4.6%",
+      "Expected first-digit shares: 1: 30.1%, 2: 17.6%, 3: 12.5% … 9: 4.6%",
       "Needs data spanning at least two orders of magnitude, ideally thousands of records",
       "Score deviations with mean absolute deviation or chi-square, then drill into the digits and sources that deviate"
     ],
@@ -4532,7 +4532,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confidence-interval",
-    term: "Confidence Interval",
+    term: "Confidence interval",
     aka: ["95% CI", "margin of error", "interval estimate", "confidence level"],
     domain: "statistics-experimentation-causal",
     short: "A range from a method that captures the true value in a stated share of repeated samples, such as 95%.",
@@ -5006,7 +5006,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ab-test-randomized-experiment",
-    term: "A/B Test (Randomized Controlled Experiment)",
+    term: "A/B test (randomized controlled experiment)",
     aka: ["split test", "online controlled experiment", "randomized controlled trial", "RCT", "bucket test"],
     domain: "statistics-experimentation-causal",
     short: "Randomly split users between versions so a difference in results can be credited to the change.",
@@ -5126,7 +5126,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "type-i-vs-type-ii-error",
-    term: "Type I vs. Type II Error",
+    term: "Type I vs. Type II error",
     aka: [
       "false positive vs false negative",
       "alpha and beta error",
@@ -5299,6 +5299,833 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           summaryReadout: {
             label: "Total error cost",
             value: "80 units (40 + 40), before traffic cost"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "central-limit-theorem",
+    term: "Central limit theorem",
+    aka: [
+      "CLT",
+      "sampling distribution of the mean",
+      "normal approximation to the mean",
+      "central limit theorem for sample means"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "Averages from repeated large samples can follow a bell-shaped distribution even when individual values do not.",
+    definition: "The central limit theorem explains why averages from repeated samples tend to form a bell-shaped distribution as each sample grows. The standard version assumes independent observations from the same distribution with finite, positive variance. The individual observations keep their original distribution. Check how well the normal approximation works for your data because no single sample size guarantees a good fit.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Central limit theorem",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Controlled experimentation studies how estimates vary across repeated samples before using them to judge an observed difference."
+    },
+    typicalValues: [
+      "For n independent observations from the same population, the sample mean has standard error σ/√n, where σ is the population standard deviation.",
+      "Quadrupling the sample size halves the standard error under those assumptions.",
+      "Treat 30 observations as no guarantee of a good normal approximation, especially for strongly skewed data."
+    ],
+    implementationNotes: [
+      "Identify the independent sampling unit, such as a customer whose total orders you want to average.",
+      "Check whether repeated observations or shared groups make the units dependent.",
+      "Simulate repeated samples from a plausible population at the planned sample size and record each sample mean.",
+      "Compare the distribution of those means with a normal curve, especially in the tails used for your decision.",
+      "If the approximation is poor, increase the sample size or use an inference method suited to the sampling design and outcome."
+    ],
+    antiPatterns: [
+      "Applying a normal curve to individual purchase amounts can misstate the chance of an unusually large purchase.",
+      "Treating 30 observations as a universal cutoff can produce inaccurate confidence intervals.",
+      "Counting correlated events from the same user as independent observations can understate uncertainty.",
+      "Increasing the number of simulation runs while keeping each sample small can reproduce the same skewed sampling distribution more precisely."
+    ],
+    triggerPhrases: [
+      "why are sample means normally distributed",
+      "does the central limit theorem make my data normal",
+      "is 30 observations enough for a normal approximation",
+      "can I use a normal confidence interval for skewed data",
+      "why does standard error shrink with sample size",
+      "simulate the sampling distribution of a mean"
+    ],
+    companionTerms: ["standard-deviation", "confidence-interval", "power-law-heavy-tail-clt"],
+    relatedTerms: [
+      "bootstrap-confidence-interval",
+      "cluster-randomized-experiment",
+      "mean-vs-median-skewed",
+      "statistical-power-mde",
+      "histogram"
+    ],
+    promptRule: "Identify independent sampling units and check the finite-variance assumption. Assess the normal approximation for repeated sample means at the planned sample size.",
+    promptAvoid: "assuming raw observations become normal, using 30 as a universal cutoff, or counting correlated rows as independent",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Each visitor independently converts with probability 50%. Compare individual outcomes with the exact distribution of conversion rates for groups of 4 visitors.",
+      rowLabels: ["Probability"],
+      colLabels: ["0%", "25%", "50%", "75%", "100%"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "raw-outcomes",
+          label: "Look for a bell curve in individual outcomes",
+          cells: [
+            [
+              {
+                value: 50,
+                display: "50%",
+                detail: "A visitor has a 50% chance of leaving without converting."
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "An individual binary outcome cannot equal 25%."
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "An individual binary outcome cannot equal 50%."
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "An individual binary outcome cannot equal 75%."
+              },
+              {
+                value: 50,
+                display: "50%",
+                detail: "A visitor has a 50% chance of converting."
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Possible individual outcomes",
+            value: "2"
+          }
+        },
+        {
+          id: "sample-means",
+          label: "Compare averages of 4 visitors",
+          cells: [
+            [
+              {
+                value: 6.25,
+                display: "6.25%",
+                detail: "No conversions occur in 1 of the 16 equally likely sequences."
+              },
+              {
+                value: 25,
+                display: "25%",
+                detail: "Exactly 1 visitor converts in 4 of the 16 sequences."
+              },
+              {
+                value: 37.5,
+                display: "37.5%",
+                detail: "Exactly 2 visitors convert in 6 of the 16 sequences."
+              },
+              {
+                value: 25,
+                display: "25%",
+                detail: "Exactly 3 visitors convert in 4 of the 16 sequences."
+              },
+              {
+                value: 6.25,
+                display: "6.25%",
+                detail: "All 4 visitors convert in 1 of the 16 sequences."
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Most likely sample mean",
+            value: "50% conversion (37.5% probability)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "linear-regression",
+    term: "Linear regression",
+    aka: [
+      "simple linear regression",
+      "multiple linear regression",
+      "ordinary least squares",
+      "OLS regression",
+      "line of best fit"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "Linear regression fits an equation that estimates an outcome from one or more predictors.",
+    definition: "Linear regression estimates the average value of an outcome by adding up predictors multiplied by fitted weights, usually with a starting value called the intercept. A weight describes an association after accounting for the other predictors in the model. It cannot establish causation on its own. Choose predictors that fit the question and examine the prediction errors for patterns the model missed.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Linear regression",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Experiment analysis pairs statistical adjustment with checks on the study design and the assumptions behind each estimate."
+    },
+    typicalValues: [
+      "A simple fitted line has the form predicted outcome = intercept + slope × predictor.",
+      "Ordinary least squares chooses coefficients that minimize the sum of squared residuals.",
+      "A residual equals the observed outcome minus the fitted outcome.",
+      "For a predictor that enters only as a single additive linear term, its coefficient gives the fitted change for a one-unit increase with other predictors held fixed."
+    ],
+    implementationNotes: [
+      "Name the outcome, its units and whether the goal is prediction or estimating an effect.",
+      "Choose predictors using knowledge of how the data arose. For prediction, include only information available when the prediction is made.",
+      "Fit the model and record the units and reference categories for its coefficients.",
+      "Plot residuals against fitted values and relevant predictors. Look for curves, changing spread and groups with consistently positive or negative errors.",
+      "Investigate missing predictors or unsuitable terms and compare revised predictions on held-out data."
+    ],
+    antiPatterns: [
+      "Describing an observational coefficient as a causal effect can lead to an intervention that changes nothing.",
+      "Omitting a relevant predictor can leave one group consistently overpredicted and another underpredicted.",
+      "Selecting predictors solely by training fit can reward a model that performs poorly on new data.",
+      "Ignoring curved residual patterns can hide systematic errors near the ends of the predictor range.",
+      "Including nearly redundant predictors can make individual coefficient estimates unstable."
+    ],
+    triggerPhrases: [
+      "fit a line of best fit to my data",
+      "predict an outcome from several variables",
+      "what does a regression coefficient mean",
+      "does linear regression prove causation",
+      "how to check a regression residual plot",
+      "model underpredicts one customer group",
+      "which predictors should I include in OLS"
+    ],
+    companionTerms: ["scatter-plot", "multicollinearity-vif", "confounding-backdoor-criterion"],
+    relatedTerms: [
+      "mediator-vs-confounder",
+      "prediction-interval",
+      "train-val-test-split-hygiene",
+      "causal-dag-structural",
+      "residual-diagnostics-ljung-box"
+    ],
+    promptRule: "Define the outcome and choose predictors for the stated goal. Fit the regression, inspect residuals by predictor and group, and describe coefficients as associations unless the study design supports a causal claim.",
+    promptAvoid: "causal claims from fit alone, selecting predictors by training fit, or skipping residual checks",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Compare fitted packing times for 6 orders. The first model uses item count alone. Adding gift wrapping removes the consistent error between groups.",
+      rowLabels: [
+        "1 item, plain",
+        "2 items, plain",
+        "3 items, plain",
+        "1 item, wrapped",
+        "2 items, wrapped",
+        "3 items, wrapped"
+      ],
+      colLabels: ["Actual min", "Fitted min", "Residual min"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "items-only",
+          label: "Fit item count alone",
+          cells: [
+            [
+              {
+                value: 13,
+                display: "13",
+                detail: "Packing took 13 minutes."
+              },
+              {
+                value: 15,
+                display: "15",
+                detail: "13 + 2 × 1 = 15 minutes."
+              },
+              {
+                value: -2,
+                display: "-2",
+                detail: "The model overpredicts by 2 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 13,
+                display: "13",
+                detail: "Packing took 13 minutes."
+              },
+              {
+                value: 17,
+                display: "17",
+                detail: "13 + 2 × 2 = 17 minutes."
+              },
+              {
+                value: -4,
+                display: "-4",
+                detail: "The model overpredicts by 4 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 16,
+                display: "16",
+                detail: "Packing took 16 minutes."
+              },
+              {
+                value: 19,
+                display: "19",
+                detail: "13 + 2 × 3 = 19 minutes."
+              },
+              {
+                value: -3,
+                display: "-3",
+                detail: "The model overpredicts by 3 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 17,
+                display: "17",
+                detail: "Packing took 17 minutes."
+              },
+              {
+                value: 15,
+                display: "15",
+                detail: "13 + 2 × 1 = 15 minutes."
+              },
+              {
+                value: 2,
+                display: "+2",
+                detail: "The model underpredicts by 2 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 21,
+                display: "21",
+                detail: "Packing took 21 minutes."
+              },
+              {
+                value: 17,
+                display: "17",
+                detail: "13 + 2 × 2 = 17 minutes."
+              },
+              {
+                value: 4,
+                display: "+4",
+                detail: "The model underpredicts by 4 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 22,
+                display: "22",
+                detail: "Packing took 22 minutes."
+              },
+              {
+                value: 19,
+                display: "19",
+                detail: "13 + 2 × 3 = 19 minutes."
+              },
+              {
+                value: 3,
+                display: "+3",
+                detail: "The model underpredicts by 3 minutes.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Mean residual by group",
+            value: "Plain -3 min, wrapped +3 min"
+          }
+        },
+        {
+          id: "include-wrapping",
+          label: "Fit item count and gift wrapping",
+          cells: [
+            [
+              {
+                value: 13,
+                display: "13",
+                detail: "Packing took 13 minutes."
+              },
+              {
+                value: 12,
+                display: "12",
+                detail: "10 + 2 × 1 = 12 minutes."
+              },
+              {
+                value: 1,
+                display: "+1",
+                detail: "The model underpredicts by 1 minute.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 13,
+                display: "13",
+                detail: "Packing took 13 minutes."
+              },
+              {
+                value: 14,
+                display: "14",
+                detail: "10 + 2 × 2 = 14 minutes."
+              },
+              {
+                value: -1,
+                display: "-1",
+                detail: "The model overpredicts by 1 minute.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 16,
+                display: "16",
+                detail: "Packing took 16 minutes."
+              },
+              {
+                value: 16,
+                display: "16",
+                detail: "10 + 2 × 3 = 16 minutes."
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The fitted time matches the observed time.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 17,
+                display: "17",
+                detail: "Packing took 17 minutes."
+              },
+              {
+                value: 18,
+                display: "18",
+                detail: "10 + 2 × 1 + 6 = 18 minutes."
+              },
+              {
+                value: -1,
+                display: "-1",
+                detail: "The model overpredicts by 1 minute.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 21,
+                display: "21",
+                detail: "Packing took 21 minutes."
+              },
+              {
+                value: 20,
+                display: "20",
+                detail: "10 + 2 × 2 + 6 = 20 minutes."
+              },
+              {
+                value: 1,
+                display: "+1",
+                detail: "The model underpredicts by 1 minute.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 22,
+                display: "22",
+                detail: "Packing took 22 minutes."
+              },
+              {
+                value: 22,
+                display: "22",
+                detail: "10 + 2 × 3 + 6 = 22 minutes."
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The fitted time matches the observed time.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Mean residual by group",
+            value: "Plain 0 min, wrapped 0 min"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "null-hypothesis",
+    term: "Null hypothesis",
+    aka: ["H0", "H₀", "statistical null", "no-effect hypothesis", "null vs alternative hypothesis"],
+    domain: "statistics-experimentation-causal",
+    short: "A null hypothesis is a claim that a statistical test checks for evidence against, often a claim of no difference.",
+    definition: "A null hypothesis is the starting claim about a population that a statistical test tries to rule out. In an A/B test, it might say that both versions have the same conversion rate. A result that fails to reject this claim can still be consistent with a meaningful gain or loss. Choose the claim before examining results and report which effects the data leave plausible.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Null hypothesis",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Controlled experimentation makes the baseline claim and decision rule explicit so an inconclusive result keeps its uncertainty."
+    },
+    typicalValues: [
+      "For a two-sided comparison, the null can be a population difference of zero and the alternative any nonzero difference.",
+      "For a test of improvement, the null can include zero and all changes in the unfavorable direction.",
+      "A significance level of 0.05 is a common choice to specify before testing.",
+      "For a matching two-sided test at the 0.05 level, a 95% confidence interval containing zero generally leaves a zero difference unrejected."
+    ],
+    implementationNotes: [
+      "Specify the population, outcome and comparison, including which group is subtracted from which.",
+      "Write the null and alternative hypotheses before looking at the results.",
+      "Choose the significance level, sampling plan and a test whose assumptions fit the data.",
+      "Report the effect estimate, confidence interval, p-value and whether the test rejects the null.",
+      "If the goal is to establish practical equivalence, define acceptable differences in advance and use an equivalence test."
+    ],
+    antiPatterns: [
+      "Reporting a non-significant result as proof of no effect can hide a meaningful difference that the study lacked power to detect.",
+      "Reading the p-value as the probability that the null is true gives the wrong interpretation of the test.",
+      "Choosing a one-sided alternative after seeing the direction of the result can inflate the false-positive rate.",
+      "Testing for a difference when the decision requires equivalence can leave the actual question unanswered."
+    ],
+    triggerPhrases: [
+      "what is H0 in an A/B test",
+      "how to write a null and alternative hypothesis",
+      "does failing to reject mean the null is true",
+      "p value above 0.05 means no difference",
+      "can I say the two versions are equivalent",
+      "experiment was not significant what can I conclude"
+    ],
+    companionTerms: ["p-value", "confidence-interval", "type-i-vs-type-ii-error"],
+    relatedTerms: [
+      "permutation-randomization-test",
+      "statistical-power-mde",
+      "non-inferiority-equivalence-test",
+      "p-value-vs-effect-size",
+      "ab-test-randomized-experiment"
+    ],
+    promptRule: "Specify the null, alternative and significance level before testing. Report the estimate, uncertainty and decision, and use an equivalence test when the goal is to rule out meaningful differences.",
+    promptAvoid: "calling a non-significant result proof of no effect or interpreting the p-value as the probability that the null is true",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Of 5 independent users, 4 prefer design B. An exact two-sided binomial test of a 50% preference rate gives p = 0.375 at a chosen significance level of 0.05.",
+      rowLabels: ["Preference for B"],
+      colLabels: ["Observed share", "Exact p-value", "Conclusion"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "accept-null",
+          label: "Treat non-significance as proof",
+          cells: [
+            [
+              {
+                value: 80,
+                display: "80%",
+                detail: "4 of the 5 users chose B."
+              },
+              {
+                value: 0.375,
+                display: "0.375",
+                detail: "Under the null, 0, 1, 4 or 5 votes for B account for 12 of 32 equally likely voting sequences."
+              },
+              {
+                value: 0,
+                display: "Equal preference proven",
+                detail: "This conclusion goes beyond the evidence. A sample of 5 leaves considerable uncertainty.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Interpretation",
+            value: "Unsupported claim of equality"
+          }
+        },
+        {
+          id: "fail-to-reject",
+          label: "Keep the uncertainty in the conclusion",
+          cells: [
+            [
+              {
+                value: 80,
+                display: "80%",
+                detail: "The observed preference for B remains 4 out of 5."
+              },
+              {
+                value: 0.375,
+                display: "0.375",
+                detail: "12 divided by 32 equals 0.375, which exceeds the chosen threshold of 0.05."
+              },
+              {
+                value: 1,
+                display: "Fail to reject",
+                detail: "The test provides insufficient evidence that the population preference differs from 50%.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Interpretation",
+            value: "Population preference remains uncertain"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "p-value",
+    term: "P-value",
+    aka: [
+      "p value interpretation",
+      "statistical significance probability",
+      "one-tailed p-value",
+      "two-tailed p-value"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "A p-value tells you how unusual a result this extreme would be if the null hypothesis (often, no effect) were true.",
+    definition: "A p-value is the probability of a test result at least as extreme as the one observed, assuming the null hypothesis (the claim being tested, often that there is no effect) and the test's other assumptions hold. It cannot tell you the probability that the null hypothesis is true or that luck caused the result. Decide before collecting data which outcomes count as extreme and what threshold you will use to reject the null.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · P-value",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Controlled experimentation makes the reference hypothesis and the rules for interpreting evidence explicit before results arrive."
+    },
+    typicalValues: [
+      "A p-value ranges from 0 to 1.",
+      "A significance level of 0.05 is a common choice for a single planned test.",
+      "Use a two-sided test when a change in either direction matters.",
+      "Use a one-sided test only when the question specifies the direction in advance."
+    ],
+    implementationNotes: [
+      "Write down the null hypothesis, such as equal conversion probabilities for both variants.",
+      "Choose a test that fits the observations and check its assumptions.",
+      "Specify the direction, significance level and stopping rule before examining results.",
+      "Calculate the probability of outcomes at least as extreme as the observed result under the null model.",
+      "Report the p-value alongside the hypothesis, test direction, estimated effect and confidence interval."
+    ],
+    antiPatterns: [
+      "Displaying 1 minus the p-value as the probability that a variant wins gives users a probability the test never estimated.",
+      "Counting only the exact observed outcome leaves out more extreme results and can understate the p-value.",
+      "Choosing the favorable tail after seeing the result increases the risk of false positives.",
+      "Declaring that a large p-value proves equality can hide a real difference that the experiment lacked power to detect."
+    ],
+    triggerPhrases: [
+      "what does p less than 0.05 mean",
+      "is the p value the chance this was luck",
+      "does p 0.03 mean 97 percent confidence",
+      "one tailed or two tailed test",
+      "how to interpret an ab test p value",
+      "does a high p value prove no difference"
+    ],
+    companionTerms: ["null-hypothesis", "type-i-vs-type-ii-error", "p-value-vs-effect-size"],
+    relatedTerms: [
+      "peeking-problem-p-hacking",
+      "multiple-testing-fdr-bonferroni",
+      "statistical-power-mde",
+      "permutation-randomization-test",
+      "confidence-interval"
+    ],
+    promptRule: "Specify the null hypothesis, test direction and stopping rule in advance. Report the probability of a result at least as extreme under the null model.",
+    promptAvoid: "interpreting p as the probability of luck or choosing the favorable tail after seeing the data",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Five independent coin flips all land heads. The planned test asks whether the coin favors either side, so all tails counts as equally extreme under a fair coin.",
+      rowLabels: ["0 heads", "1 to 4 heads", "5 heads"],
+      colLabels: ["Fair-coin sequences", "Counted toward p"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "one-tail-afterward",
+          label: "Count only the observed direction",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "All tails is as far from an even split as all heads."
+              },
+              {
+                value: 0,
+                display: "Excluded",
+                detail: "Leaving out this equally extreme outcome answers a different question.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 30,
+                display: "30 of 32",
+                detail: "These sequences each contain both heads and tails."
+              },
+              {
+                value: 0,
+                display: "Excluded",
+                detail: "These outcomes are closer to an even split.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "Only one sequence contains five heads."
+              },
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "Counting this outcome alone gives the upper-tail probability.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Incorrect p for the planned test",
+            value: "1/32 = 0.03125"
+          }
+        },
+        {
+          id: "both-tails",
+          label: "Count both extreme outcomes",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "Only one sequence contains five tails."
+              },
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "The planned two-sided test includes the opposite extreme.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 30,
+                display: "30 of 32",
+                detail: "The remaining sequences contain both outcomes."
+              },
+              {
+                value: 0,
+                display: "Excluded",
+                detail: "None is as far from an even split as five heads.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "Five heads is the observed outcome."
+              },
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "The observed extreme contributes its full probability.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Two-sided p-value",
+            value: "2/32 = 0.0625"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "standard-deviation",
+    term: "Standard deviation",
+    aka: [
+      "SD",
+      "sample standard deviation",
+      "population standard deviation",
+      "sigma",
+      "standard deviation vs standard error"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "Standard deviation measures how widely values spread around their mean, in the original units.",
+    definition: "Standard deviation measures how spread out individual values are around their mean by taking the square root of their variance. A few extreme observations can make it large because the calculation squares each distance from the mean. Use standard deviation to describe variation among observations and standard error to describe uncertainty in an estimated mean. Inspect the distribution before using standard deviations to describe where most observations fall.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Standard deviation",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Experimental statistics separates variation among individual observations from uncertainty in the averages used to compare groups."
+    },
+    typicalValues: [
+      "For a complete population, divide the sum of squared deviations from its mean by N before taking the square root.",
+      "For the usual sample standard deviation, divide the sum of squared deviations from the sample mean by n − 1 before taking the square root.",
+      "For independent, identically distributed observations with finite variance, the estimated standard error of the mean is s / √n, where s is the sample standard deviation.",
+      "In a normal distribution, about 68% of values fall within one standard deviation of the mean and about 95% within two."
+    ],
+    implementationNotes: [
+      "Define what each observation represents and record its measurement unit.",
+      "Decide whether the rows form the complete population of interest or a sample from a larger population.",
+      "In PostgreSQL, use STDDEV_POP for the complete population or STDDEV_SAMP for the sample.",
+      "Inspect a histogram for skew and extreme values. Consider reporting the median and interquartile range for a skewed distribution.",
+      "Label charts with the statistic, units and observation count so readers can distinguish spread from uncertainty."
+    ],
+    antiPatterns: [
+      "Dividing the sample standard deviation by the square root of the sample size before displaying individual variation makes the observations look too similar.",
+      "Using the population divisor for a small random sample produces a smaller spread estimate than the usual sample calculation.",
+      "Applying the 68% and 95% rule to skewed response times can misstate how many requests fall within each band.",
+      "Reporting variance in the original measurement units gives readers a value whose units are actually squared."
+    ],
+    triggerPhrases: [
+      "how spread out are my numbers",
+      "standard deviation vs standard error",
+      "when to divide by n minus 1",
+      "stddev samp or stddev pop",
+      "does two sigma always cover 95 percent",
+      "why is my standard deviation so high"
+    ],
+    companionTerms: ["mean-vs-median-skewed", "histogram", "confidence-interval"],
+    relatedTerms: [
+      "central-limit-theorem",
+      "power-law-heavy-tail-clt",
+      "uncertainty-error-visualization",
+      "metric-sensitivity-variance",
+      "statistical-power-mde"
+    ],
+    promptRule: "Choose the sample or population standard deviation explicitly and report it in the original units. Check the distribution before interpreting coverage bands.",
+    promptAvoid: "substituting standard error for individual spread or assuming normal coverage for skewed data",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Four independently sampled delivery times average 10 minutes. In PostgreSQL, compare the estimated standard error of that mean with the sample standard deviation of individual deliveries.",
+      leftTable: {
+        name: "deliveries",
+        columns: ["delivery_id", "minutes"],
+        rows: [
+          [101, 7],
+          [102, 11],
+          [103, 11],
+          [104, 11]
+        ]
+      },
+      modes: [
+        {
+          id: "standard-error",
+          label: "Mislabel standard error as spread",
+          sqlSnippet: "SELECT ROUND(AVG(minutes), 2) AS mean_min,\n       ROUND(STDDEV_SAMP(minutes) / SQRT(COUNT(minutes)::numeric), 2) AS spread_min\nFROM deliveries;",
+          outputColumns: ["mean_min", "spread_min"],
+          outputRows: [
+            [10, 1]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Reported individual spread",
+            value: "1 minute",
+            delta: "This is the estimated standard error of the mean."
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "sample-sd",
+          label: "Measure individual spread",
+          sqlSnippet: "SELECT ROUND(AVG(minutes), 2) AS mean_min,\n       ROUND(STDDEV_SAMP(minutes), 2) AS spread_min\nFROM deliveries;",
+          outputColumns: ["mean_min", "spread_min"],
+          outputRows: [
+            [10, 2]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Sample standard deviation",
+            value: "2 minutes",
+            delta: "√((9 + 1 + 1 + 1) / 3) = 2"
           }
         }
       ]

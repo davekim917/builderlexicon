@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   {
     slug: "three-statement-financial-linkage",
-    term: "Three-Statement Financial Model Linkage",
+    term: "3-statement model",
     aka: ["integrated three-statement model", "IS-BS-CFS linkage", "balance sheet balancing", "financial statement integration"],
     domain: "financial-analysis-investing",
     short: "Net income, non-cash charges, and working capital bind the Income Statement, Cash Flow Statement, and Balance Sheet.",
@@ -87,7 +87,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "accrual-vs-cash-accounting",
-    term: "Accrual vs. Cash-Basis Accounting",
+    term: "Accrual vs. cash-basis accounting",
     aka: ["ASC 606 accrual accounting", "revenue recognition timing", "matching principle", "cash vs GAAP earnings"],
     domain: "financial-analysis-investing",
     short: "Accrual records revenue when earned and expenses when incurred. Cash basis generally uses receipts and payments.",
@@ -123,7 +123,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "why cash flow differs from net income"
     ],
     companionTerms: ["three-statement-financial-linkage", "deferred-revenue-billings-arr", "ebitda-vs-free-cash-flow"],
-    relatedTerms: ["bookings-billings-recognized-revenue", "working-capital-cash-conversion-cycle", "double-entry-ledger-immutability", "floating-point-vs-numeric-money"],
+    relatedTerms: ["bookings-billings-recognized-revenue", "working-capital-cash-conversion-cycle", "double-entry-ledger-immutability", "floating-point-vs-numeric-money", "burn-rate"],
     promptRule: "Keep accrual recognition (ASC 606) strictly separate from cash collection dates and monitor Operating Cash Flow to Net Income conversion every close.",
     promptAvoid: "recognizing annual upfront cash receipts as single-month revenue or equating bank cash movement with GAAP operating profit.",
     demoConfig: {
@@ -152,7 +152,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Q4", "$0", "-$9,000", "N/A"]
           ],
           status: "error",
-          metricReadout: { label: "Q1 vs Q2 Gross Profit", value: "+$111k → -$9k", delta: "Artificial cliff" },
+          metricReadout: { label: "Q1 vs Q2 Gross Profit", value: "+$111k to -$9k", delta: "Artificial cliff" },
           highlightRows: [0, 1]
         },
         {
@@ -175,7 +175,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "working-capital-cash-conversion-cycle",
-    term: "Working Capital & Cash Conversion Cycle",
+    term: "Working capital & cash conversion cycle",
     aka: ["net working capital", "NWC", "cash conversion cycle", "CCC", "DSO DIO DPO"],
     domain: "financial-analysis-investing",
     short: "Measures the days between paying suppliers for inventory and collecting cash from customers.",
@@ -270,7 +270,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ebitda-vs-free-cash-flow",
-    term: "EBITDA vs. Free Cash Flow (FCFF & FCFE)",
+    term: "EBITDA vs. free cash flow (FCFF & FCFE)",
     aka: ["unlevered free cash flow", "FCFF vs FCFE", "owner earnings", "EBITDA cash conversion"],
     domain: "financial-analysis-investing",
     short: "EBITDA omits taxes, working capital, and CapEx; Free Cash Flow measures actual distributable cash left over.",
@@ -341,7 +341,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "adjusted-ebitda-addback-scrutiny",
-    term: "Adjusted EBITDA & Add-Back Scrutiny",
+    term: "Adjusted EBITDA",
     aka: ["pro forma EBITDA", "EBITDA add-backs", "community-adjusted EBITDA", "quality of earnings QoE"],
     domain: "financial-analysis-investing",
     short: "Auditing management EBITDA adjustments to separate genuine one-time items from recurring operating costs.",
@@ -412,7 +412,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gross-contribution-operating-margin",
-    term: "Gross, Contribution & Operating Margin Ladder",
+    term: "Gross, contribution & operating margin ladder",
     aka: ["margin waterfall", "operating leverage", "contribution margin vs gross margin", "EBIT margin ladder"],
     domain: "financial-analysis-investing",
     short: "Separates direct COGS, variable fulfillment and acquisition costs, and fixed overhead to measure true operating leverage.",
@@ -483,7 +483,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deferred-revenue-billings-arr",
-    term: "Deferred Revenue, Billings & ARR Reconciliation",
+    term: "Deferred revenue, billings & ARR reconciliation",
     aka: ["calculated billings", "remaining performance obligations RPO", "unearned revenue", "ARR to GAAP bridge"],
     domain: "financial-analysis-investing",
     short: "Reconciles bookings, calculated billings, deferred revenue, and GAAP revenue so subscription demand never double-counts.",
@@ -546,7 +546,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Q3", "$24M", "$26M"]
           ],
           status: "warn",
-          metricReadout: { label: "Q1 → Q3 Calculated Billings Swing", value: "+50% then -28%", delta: "2-yr prepay distortion" },
+          metricReadout: { label: "Q1 to Q3 Calculated Billings Swing", value: "+50% then -28%", delta: "2-yr prepay distortion" },
           highlightRows: [1, 2]
         },
         {
@@ -560,7 +560,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Q3", "$24M", "+$2M", "$26M", "$100M"]
           ],
           status: "ok",
-          metricReadout: { label: "cRPO Quarterly Trend", value: "$88M → $94M → $100M", delta: "+6.8% then +6.4% QoQ" },
+          metricReadout: { label: "cRPO Quarterly Trend", value: "$88M, then $94M, then $100M", delta: "+6.8% then +6.4% QoQ" },
           highlightRows: [0, 1, 2]
         }
       ]
@@ -568,7 +568,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "unit-economics-burn-multiple",
-    term: "Burn Multiple & Capital Efficiency",
+    term: "Burn multiple & capital efficiency",
     aka: ["net burn multiple", "hype ratio", "capital efficiency ratio", "David Sacks burn multiple"],
     domain: "financial-analysis-investing",
     short: "Net Burn divided by Net New ARR measures how many dollars of cash a startup burns to generate one dollar of new ARR.",
@@ -605,7 +605,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "Series B burn multiple target"
     ],
     companionTerms: ["rule-of-40-saas-magic-number", "gross-contribution-operating-margin", "ebitda-vs-free-cash-flow"],
-    relatedTerms: ["ltv-to-cac-ratio-payback", "first-order-profitability-vs-payback", "grr-vs-nrr-decomposition", "deferred-revenue-billings-arr"],
+    relatedTerms: ["ltv-to-cac-ratio-payback", "first-order-profitability-vs-payback", "grr-vs-nrr-decomposition", "deferred-revenue-billings-arr", "burn-rate"],
     promptRule: "Compute Burn Multiple as trailing operating Net Burn divided by Net New ARR (net of churn), paired with gross margin and runway.",
     promptAvoid: "substituting Gross New ARR in the denominator or evaluating a single lumpy quarter without trailing smoothing.",
     demoConfig: {
@@ -664,7 +664,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rule-of-40-saas-magic-number",
-    term: "Rule of 40 & SaaS Magic Number",
+    term: "Rule of 40 & SaaS magic number",
     aka: ["Rule of X", "SaaS Magic Number", "growth plus FCF margin", "GTM sales efficiency"],
     domain: "financial-analysis-investing",
     short: "Balances revenue growth against Free Cash Flow margin while Magic Number tests sales-and-marketing return on spend.",
@@ -754,7 +754,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "capex-vs-opex-capitalization",
-    term: "CapEx vs. OpEx & Capitalization Distortion",
+    term: "CapEx vs. OpEx",
     aka: ["capitalized software ASC 350-40", "expense capitalization", "maintenance vs growth CapEx", "capitalizing R&D"],
     domain: "financial-analysis-investing",
     short: "Capitalizing costs shifts spend from OpEx to the Balance Sheet, inflating EBITDA today without changing Free Cash Flow.",
@@ -836,7 +836,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dcf-wacc-terminal-value-sensitivity",
-    term: "DCF, WACC & Terminal Value Sensitivity",
+    term: "Discounted cash flow (DCF)",
     aka: ["discounted cash flow model", "weighted average cost of capital", "Gordon growth terminal value", "DCF sensitivity table"],
     domain: "financial-analysis-investing",
     short: "Discounts projected Free Cash Flows and Terminal Value at WACC, exposing how small rate shifts dominate valuation.",
@@ -885,7 +885,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
         {
           id: "gordon-growth",
           label: "Gordon Growth Terminal Value",
-          summaryReadout: { label: "Valuation Spread (Min → Max)", value: "$516M → $982M (1.9x)" },
+          summaryReadout: { label: "Valuation Spread (Min to Max)", value: "$516M to $982M (1.9x)" },
           cells: [
             [
               { value: 731, display: "$731M", detail: "TV = $50.75M / 6.5% = $781M; PV(TV) = $531M + $200M explicit." },
@@ -931,7 +931,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "enterprise-value-vs-equity-value",
-    term: "Enterprise Value vs. Equity Value Bridge",
+    term: "Enterprise value vs. equity value bridge",
     aka: ["EV bridge", "market cap vs enterprise value", "net debt adjustment", "diluted share count TSM"],
     domain: "financial-analysis-investing",
     short: "Enterprise Value prices the core operating business across all capital claims; Equity Value prices only common shareholders.",
@@ -1010,7 +1010,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "trading-comps-precedent-multiples",
-    term: "Trading Comps & Precedent Transaction Multiples",
+    term: "Trading comps & precedent transaction multiples",
     aka: ["comparable company analysis", "relative valuation multiples", "precedent M&A comps", "EV/EBITDA and EV/Revenue comps"],
     domain: "financial-analysis-investing",
     short: "Prices a business relative to public peers or M&A exits, adjusted for growth, margins, calendarization, and control premiums.",
@@ -1080,7 +1080,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "roic-vs-wacc-value-creation",
-    term: "ROIC vs. WACC & Economic Value Creation",
+    term: "ROIC vs. WACC & economic value creation",
     aka: ["return on invested capital", "ROIC spread", "EVA economic value added", "reinvestment moat"],
     domain: "financial-analysis-investing",
     short: "Growth creates intrinsic value only when incremental Return on Invested Capital exceeds the Weighted Average Cost of Capital.",
@@ -1176,7 +1176,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "capital-allocation-buybacks-dividends",
-    term: "Capital Allocation: Reinvestment, Buybacks & Dividends",
+    term: "Capital allocation: reinvestment, buybacks & dividends",
     aka: ["share repurchases vs dividends", "capital deployment hierarchy", "cannibal stocks", "accretive vs value-creating buybacks"],
     domain: "financial-analysis-investing",
     short: "Ranks how CFOs deploy Free Cash Flow across reinvestment, M&A, debt paydown, buybacks, and dividends by after-tax return.",
@@ -1280,7 +1280,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "margin-of-safety-intrinsic-value",
-    term: "Margin of Safety & Intrinsic Value Underwriting",
+    term: "Margin of safety",
     aka: ["Graham margin of safety", "intrinsic value discount", "downside-first underwriting", "asymmetric risk-reward"],
     domain: "financial-analysis-investing",
     short: "Demanding a wide discount between price paid and conservative intrinsic value to absorb forecast error and macro shocks.",
@@ -1366,7 +1366,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cap-table-post-money-safe-dilution",
-    term: "Cap Table & Post-Money SAFE Dilution Stacking",
+    term: "Cap table & post-money SAFE dilution stacking",
     aka: ["post-money SAFE conversion", "SAFE stack dilution", "YC post-money SAFE", "pre-money vs post-money SAFE"],
     domain: "financial-analysis-investing",
     short: "When caps set conversion prices, post-money SAFE stakes add up and dilute founders and other existing holders.",
@@ -1402,7 +1402,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "valuation cap vs discount SAFE"
     ],
     companionTerms: ["pro-rata-rights-option-pool-shuffle", "liquidation-preference-waterfall", "four-zero-nine-a-strike-price-qsbs"],
-    relatedTerms: ["enterprise-value-vs-equity-value", "vc-fund-tvpi-dpi-rvpi-moic", "venture-j-curve-power-law", "unit-economics-burn-multiple"],
+    relatedTerms: ["enterprise-value-vs-equity-value", "vc-fund-tvpi-dpi-rvpi-moic", "venture-j-curve-power-law", "unit-economics-burn-multiple", "cap-table"],
     promptRule: "Model each SAFE's conversion price. Sum `Investment / Cap` only for SAFEs converting at post-money caps. Apply Series A and pool dilution using exact share counts.",
     promptAvoid: "estimating SAFE dilution with pre-money formulas or assuming later SAFEs dilute earlier SAFEs that convert at their post-money caps.",
     demoConfig: {
@@ -1447,7 +1447,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "liquidation-preference-waterfall",
-    term: "Liquidation Preference Waterfall & Participation",
+    term: "Liquidation preference waterfall & participation",
     aka: ["1x non-participating preferred", "participating preferred double dip", "senior vs pari passu stack", "exit proceeds waterfall"],
     domain: "financial-analysis-investing",
     short: "Determines who gets paid first and how much common founders and employees actually take home at every exit price.",
@@ -1517,7 +1517,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pro-rata-rights-option-pool-shuffle",
-    term: "Option Pool Shuffle & Pro-Rata Rights",
+    term: "Option pool shuffle & pro-rata rights",
     aka: ["pre-money option pool top-up", "ESOP pool shuffle", "pro-rata follow-on rights", "super pro-rata"],
     domain: "financial-analysis-investing",
     short: "Sizing an oversized option pool inside the pre-money valuation silently cuts effective valuation and dilutes founders alone.",
@@ -1553,7 +1553,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "major investor threshold pro-rata"
     ],
     companionTerms: ["cap-table-post-money-safe-dilution", "liquidation-preference-waterfall", "four-zero-nine-a-strike-price-qsbs"],
-    relatedTerms: ["venture-j-curve-power-law", "vc-fund-tvpi-dpi-rvpi-moic", "carry-waterfall-hurdle-clawback", "three-statement-financial-linkage"],
+    relatedTerms: ["venture-j-curve-power-law", "vc-fund-tvpi-dpi-rvpi-moic", "carry-waterfall-hurdle-clawback", "three-statement-financial-linkage", "cap-table"],
     promptRule: "Size option pools from an 18-month hiring plan, compare term sheets on effective pre-money after pool expansion, and gate pro-rata rights with Major Investor thresholds.",
     promptAvoid: "accepting arbitrary 15%–20% pre-money option pools or comparing competing term sheets on headline valuation alone.",
     demoConfig: {
@@ -1599,7 +1599,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "four-zero-nine-a-strike-price-qsbs",
-    term: "409A Valuation, Option Strike Price & QSBS (Sec. 1202)",
+    term: "409A valuation, option strike price & QSBS (Sec. 1202)",
     aka: ["IRC 409A fair market value", "83(b) election", "QSBS Section 1202", "ISO vs NSO strike price"],
     domain: "financial-analysis-investing",
     short: "Sets compliant common-stock strike prices via 409A appraisals and preserves tax-free QSBS capital-gains exclusions.",
@@ -1683,7 +1683,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vc-fund-tvpi-dpi-rvpi-moic",
-    term: "VC Fund Performance: TVPI, DPI, RVPI & MOIC",
+    term: "VC fund performance: TVPI, DPI, RVPI & MOIC",
     aka: ["distributions to paid-in DPI", "total value to paid-in TVPI", "residual value RVPI", "gross MOIC vs net TVPI"],
     domain: "financial-analysis-investing",
     short: "Splits fund returns into cash and in-kind distributions (DPI) versus unrealized paper marks (RVPI), net of fees and carry.",
@@ -1761,7 +1761,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "irr-vs-public-market-equivalent",
-    term: "IRR Distortion vs. Public Market Equivalent (PME)",
+    term: "Public market equivalent (PME)",
     aka: ["Kaplan-Schoar PME", "subscription credit line IRR boost", "XIRR reinvestment fallacy", "Direct Alpha PME"],
     domain: "financial-analysis-investing",
     short: "IRR can be gamed by early flips and credit lines; PME benchmarks exact cash flows against a public index.",
@@ -1831,7 +1831,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "venture-j-curve-power-law",
-    term: "Venture J-Curve & Power-Law Portfolio Math",
+    term: "Venture J-curve & power-law portfolio math",
     aka: ["fund J-curve", "Babe Ruth effect VC", "power-law return distribution", "fund returner math"],
     domain: "financial-analysis-investing",
     short: "Early fees and fast write-offs dip returns negative before 1–2 power-law outliers drive almost all venture fund profits.",
@@ -1907,7 +1907,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "carry-waterfall-hurdle-clawback",
-    term: "Carry Waterfall, Preferred Return Hurdle & Clawback",
+    term: "Distribution waterfall",
     aka: ["European vs American waterfall", "8% preferred return hurdle", "GP catch-up", "carry clawback escrow"],
     domain: "financial-analysis-investing",
     short: "Governs when GPs earn 20% carry, whether LPs receive capital plus an 8% hurdle first, and how overpaid carry is clawed back.",
@@ -1982,7 +1982,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "direct-indexing-custom-benchmarks",
-    term: "Direct Indexing & Custom Tax-Aware Benchmarks",
+    term: "Direct indexing & custom tax-aware benchmarks",
     aka: ["personalized indexing", "separately managed index SMA", "custom ESG/sector exclusions", "direct indexing tax alpha"],
     domain: "financial-analysis-investing",
     short: "Owns individual index stocks directly to harvest single-stock losses and customize tilts around concentrated holdings.",
@@ -2073,7 +2073,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tax-loss-harvesting-wash-sale-rule",
-    term: "Tax-Loss Harvesting & Wash-Sale Rule (61-Day Window)",
+    term: "Tax-loss harvesting & wash-sale rule (61-day window)",
     aka: ["TLH", "IRC Section 1091 wash sale", "tax lot SpecID", "substantially identical security"],
     domain: "financial-analysis-investing",
     short: "Realizes capital losses to offset gains while replacing exposure without triggering the 61-day IRS wash-sale disallowance.",
@@ -2091,7 +2091,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Disable automatic dividend reinvestment (DRIP) in taxable accounts running automated TLH, because a tiny quarterly dividend buy inside ±30 days triggers a partial wash sale.",
       "Check purchases across EVERY household account (individual, joint, spouse, Traditional/Roth IRA, 401(k) brokerage link) before executing a harvest.",
-      "Swap between funds tracking genuinely distinct indexes (e.g., S&P 500 → Russell 1000 or CRSP US Total Market) rather than two ETFs tracking the exact same index.",
+      "Swap between funds tracking genuinely distinct indexes (e.g., S&P 500 to Russell 1000 or CRSP US Total Market) rather than two ETFs tracking the exact same index.",
       "Set a minimum harvest threshold (e.g., `>= 5%` loss and `>= $500` tax savings) so bid-ask spreads and tracking error do not outweigh the tax benefit."
     ],
     antiPatterns: [
@@ -2125,7 +2125,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       mutations: [
         {
           id: "clean-index-swap",
-          label: "SpecID S&P 500 → CRSP Total Market swap",
+          label: "SpecID S&P 500 to CRSP Total Market swap",
           diffSummary: "Harvests -$18,400 short-term loss lot; ±30d clean across all household & IRA accounts; DRIP off; reinvested same second into distinct total-market index.",
           severity: "compatible",
           failingChecks: [],
@@ -2157,7 +2157,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "asset-location-tax-drag-optimization",
-    term: "Asset Location & Tax-Drag Optimization",
+    term: "Asset location",
     aka: ["tax-efficient fund placement", "taxable vs Traditional vs Roth placement", "tax-adjusted asset allocation", "after-tax rebalancing"],
     domain: "financial-analysis-investing",
     short: "Places tax-inefficient income assets in tax-deferred shelters and tax-efficient equities in taxable or Roth accounts.",
@@ -2235,7 +2235,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fama-french-factor-investing",
-    term: "Fama-French Factor Investing & Return Attribution",
+    term: "Fama-French factor investing & return attribution",
     aka: ["Fama-French five-factor model", "smart beta factors", "SMB HML RMW CMA momentum", "factor alpha attribution"],
     domain: "financial-analysis-investing",
     short: "Explains equity returns via systematic factors (Market, Size, Value, Profitability, Investment, Momentum) over active hype.",
@@ -2315,7 +2315,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "portfolio-rebalancing-drift-bands",
-    term: "Portfolio Rebalancing & Threshold Drift Bands",
+    term: "Portfolio rebalancing",
     aka: ["tolerance band rebalancing", "5/25 rebalancing rule", "opportunistic rebalancing", "cash-flow rebalancing"],
     domain: "financial-analysis-investing",
     short: "Uses tolerance bands and incoming cash flows to cap equity risk drift without triggering excessive taxes or turnover.",
@@ -2406,7 +2406,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sequence-of-returns-drawdown-risk",
-    term: "Sequence-of-Returns Risk & Withdrawal Guardrails",
+    term: "Sequence-of-returns risk & withdrawal guardrails",
     aka: ["sequence risk", "safe withdrawal rate SWR", "retirement red zone", "Guyton-Klinger guardrails"],
     domain: "financial-analysis-investing",
     short: "Early bear markets during active withdrawals permanently deplete shares even when long-run average returns look healthy.",
@@ -2476,7 +2476,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "net-present-value-vs-irr",
-    term: "Net Present Value (NPV) vs. IRR",
+    term: "Net present value (NPV) vs. IRR",
     aka: [
       "npv vs irr",
       "capital budgeting decision",
@@ -2611,6 +2611,219 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             value: "16.7%",
             delta: "Above the 10% rate, so Large wins"
           }
+        }
+      ]
+    }
+  },
+  {
+    slug: "burn-rate",
+    term: "Burn rate",
+    aka: ["cash burn", "gross burn", "net burn", "monthly cash burn"],
+    domain: "financial-analysis-investing",
+    short: "Burn rate measures how quickly a company spends cash, before or after counting cash coming in.",
+    definition: "Burn rate is the amount of cash a company uses over a period, usually a month. Gross burn counts cash spent on operations, while net burn subtracts operating cash received. Accounting losses can include expenses that use no cash, so they can give a misleading estimate of how long cash will last. Use gross burn to track spending and net burn to estimate cash runway.",
+    voiceLineage: {
+      primaryVoice: "Aswath Damodaran · Burn rate",
+      voiceId: "damodaran-buffett",
+      traditionNote: "Corporate finance distinguishes cash movements from reported earnings when assessing how long a business can fund its operations."
+    },
+    typicalValues: [
+      "Gross operating burn equals cash paid for operations during the month.",
+      "Net operating burn equals gross operating burn minus operating cash received.",
+      "Estimated runway in months equals available cash divided by positive average monthly net burn, assuming the rate stays constant.",
+      "When net burn is zero or negative, the constant-rate calculation gives no finite cash exhaustion date."
+    ],
+    implementationNotes: [
+      "Choose complete calendar months and collect actual payments and receipts from cash records.",
+      "Separate operating transactions from financing proceeds and identify unusual payments.",
+      "Calculate gross and net burn for each month, then average net burn across a stated period.",
+      "Divide available cash by positive average monthly net burn and label the result as an estimate.",
+      "Build a month-by-month cash forecast when planned hiring, purchases or collections will change the rate."
+    ],
+    antiPatterns: [
+      "Using gross burn for runway while customers keep paying understates how long cash will last.",
+      "Subtracting unpaid invoices from spending understates net burn because the cash has yet to arrive.",
+      "Counting investment proceeds as operating receipts makes fundraising look like an improvement in operations.",
+      "Using accounting losses as cash burn lets noncash expenses distort the runway estimate.",
+      "Dividing by zero or negative net burn produces an undefined or misleading runway."
+    ],
+    triggerPhrases: [
+      "how fast are we burning cash",
+      "gross burn vs net burn",
+      "how many months of cash do we have left",
+      "calculate startup runway",
+      "why is cash burn different from net loss",
+      "does fundraising count as cash coming in"
+    ],
+    companionTerms: ["accrual-vs-cash-accounting", "unit-economics-burn-multiple"],
+    relatedTerms: [
+      "three-statement-financial-linkage",
+      "working-capital-cash-conversion-cycle",
+      "ebitda-vs-free-cash-flow",
+      "liquidity"
+    ],
+    promptRule: "Calculate gross and net operating burn from cash transactions. Estimate runway using available cash and positive average monthly net burn, stating the averaging period and assumptions.",
+    promptAvoid: "accounting losses, financing proceeds or gross spending as substitutes for net operating burn",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "The company has 240,000 in available cash. If last month's payments and collections continue, ignoring collections gives 4 months of runway instead of 12.",
+      leftTable: {
+        name: "cash",
+        columns: ["available", "paid", "collected"],
+        rows: [
+          [240000, 60000, 40000]
+        ]
+      },
+      modes: [
+        {
+          id: "gross",
+          label: "Ignore customer collections",
+          sqlSnippet: "SELECT available / paid AS runway_months\nFROM cash;",
+          outputColumns: ["runway_months"],
+          outputRows: [
+            [4]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Estimated runway",
+            value: "4 months",
+            delta: "Assumes collections stop"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "net",
+          label: "Use net cash burn",
+          sqlSnippet: "SELECT available / (paid - collected) AS runway_months\nFROM cash\nWHERE paid > collected;",
+          outputColumns: ["runway_months"],
+          outputRows: [
+            [12]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Estimated runway",
+            value: "12 months",
+            delta: "240,000 divided by 20,000"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "cap-table",
+    term: "Cap table",
+    aka: [
+      "capitalization table",
+      "capitalisation table",
+      "equity ownership table",
+      "fully diluted cap table"
+    ],
+    domain: "financial-analysis-investing",
+    short: "A cap table records who owns company shares and who holds rights to receive shares later.",
+    definition: "A cap table is a record of a company's shareholders, their shares and other securities that can become shares. Outstanding ownership measures shares currently held, while fully diluted ownership models what each holder would own after assumed exercises and conversions. Leaving out options or convertible securities can overstate an existing shareholder's stake. State which securities and unused option reserves count before comparing percentages.",
+    voiceLineage: {
+      primaryVoice: "Aswath Damodaran · Cap table",
+      voiceId: "damodaran-buffett",
+      traditionNote: "Equity valuation accounts for competing claims on a business before assigning a share of its value to any holder."
+    },
+    typicalValues: [
+      "Outstanding ownership equals a holder's outstanding shares divided by total outstanding shares on the same basis.",
+      "Fully diluted ownership uses the holder's modeled common shares divided by total modeled common shares.",
+      "Include ungranted option reserves when the agreed definition of fully diluted shares includes them.",
+      "Reconcile each ownership view to 100% before rounding, including any reserve shown separately."
+    ],
+    implementationNotes: [
+      "Choose an effective date and reconcile each holder's shares by class against issuance and transfer records.",
+      "Record outstanding options, warrants and convertible instruments separately from issued shares.",
+      "Read the conversion terms and document any assumptions needed to calculate common share equivalents.",
+      "Separate granted options from the unused reserve and state whether the reserve enters the diluted total.",
+      "Calculate outstanding and fully diluted percentages separately, then reconcile both totals."
+    ],
+    antiPatterns: [
+      "Labeling outstanding ownership as fully diluted overstates existing holders' stakes when additional shares could be issued.",
+      "Adding granted options to a reserve that already includes them double-counts potential shares.",
+      "Treating the amount invested in a convertible note as a share count produces an invalid ownership percentage.",
+      "Counting preferred shares alongside their converted common shares inflates the diluted denominator.",
+      "Leaving the conversion assumptions undocumented makes the modeled ownership impossible to reproduce."
+    ],
+    triggerPhrases: [
+      "who owns what percentage of the company",
+      "build a startup capitalization table",
+      "fully diluted vs outstanding shares",
+      "how do options affect founder ownership",
+      "include convertible notes in cap table",
+      "does the unused option pool count"
+    ],
+    companionTerms: ["cap-table-post-money-safe-dilution", "pro-rata-rights-option-pool-shuffle"],
+    relatedTerms: [
+      "liquidation-preference-waterfall",
+      "four-zero-nine-a-strike-price-qsbs",
+      "enterprise-value-vs-equity-value"
+    ],
+    promptRule: "Show outstanding and fully diluted ownership separately. Model each security under documented conversion terms, state the unused pool treatment and reconcile each view to 100%.",
+    promptAvoid: "omitted convertibles, double-counted options or ownership percentages with an unstated denominator",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "The founder holds 6,000 of 8,000 outstanding shares. This diluted scenario adds 500 option shares, 500 unused reserve shares and 1,000 shares from an assumed note conversion.",
+      modes: [
+        {
+          id: "incomplete",
+          label: "Mistake: call outstanding shares fully diluted",
+          root: {
+            label: "Incomplete diluted total",
+            value: "8000",
+            children: [
+              {
+                label: "Founder",
+                value: "6000",
+                badge: "75%"
+              },
+              {
+                label: "Investor",
+                value: "2000",
+                badge: "25%"
+              }
+            ]
+          },
+          reconciliationNote: "These percentages describe outstanding shares. The claimed diluted total omits 2,000 potential shares.",
+          rollup: "sum"
+        },
+        {
+          id: "diluted",
+          label: "Include all modeled shares",
+          root: {
+            label: "Fully diluted shares",
+            value: "10000",
+            children: [
+              {
+                label: "Founder",
+                value: "6000",
+                badge: "60%"
+              },
+              {
+                label: "Investor",
+                value: "2000",
+                badge: "20%"
+              },
+              {
+                label: "Granted options",
+                value: "500",
+                badge: "5%"
+              },
+              {
+                label: "Unused option reserve",
+                value: "500",
+                badge: "5%"
+              },
+              {
+                label: "Note holder after conversion",
+                value: "1000",
+                badge: "10%"
+              }
+            ]
+          },
+          reconciliationNote: "The scenario includes the unused reserve and assumes the note converts into 1,000 shares. The founder's 6,000 shares represent 60% of the diluted total.",
+          rollup: "sum"
         }
       ]
     }

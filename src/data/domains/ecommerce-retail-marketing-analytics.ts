@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "adstock-diminishing-returns",
-    term: "Adstock & Diminishing Returns (MMM)",
+    term: "Adstock & diminishing returns (MMM)",
     aka: [
       "MMM",
       "marketing mix modeling",
@@ -118,7 +118,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "marketing-mix-modeling-mmm",
-    term: "Marketing Mix Modeling (MMM)",
+    term: "Marketing mix modeling (MMM)",
     aka: ["media mix model", "econometric marketing model", "top-down marketing measurement", "Bayesian MMM", "meridian"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "A regression of sales on transformed media, price, promos and seasonality that yields each channel's contribution and curve.",
@@ -187,7 +187,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "incrementality-geo-lift",
-    term: "Incrementality & Geo-Lift Testing",
+    term: "Incrementality & geo-lift testing",
     aka: ["matched-market test", "geo holdout", "regional lift test", "incrementality test", "GeoLift"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Measuring the sales a channel causes by changing spend in randomized regions and comparing them with matched control regions.",
@@ -244,7 +244,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-touch-attribution-mta",
-    term: "Multi-Touch Attribution (Last-Click, Linear, Data-Driven)",
+    term: "Multi-touch attribution (last-click, linear, data-driven)",
     aka: ["MTA", "last-click attribution", "linear attribution", "data-driven attribution", "position-based attribution"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Rules or models that split credit for a conversion across the tracked ads a user touched; credit is not causal lift.",
@@ -323,7 +323,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "brand-vs-performance-split",
-    term: "Long-Term Brand Building vs. Short-Term Activation",
+    term: "Long-term brand building vs. short-term activation",
     aka: ["60/40 rule", "brand vs activation", "long and short of it", "brand building vs sales activation"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Activation buys a short spike; brand building lifts baseline sales slowly but durably. Short windows over-credit activation.",
@@ -391,7 +391,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "share-of-voice-esov",
-    term: "Excess Share of Voice (ESOV) & Market Share Growth",
+    term: "Excess share of voice (ESOV) & market share growth",
     aka: ["ESOV", "share of voice", "SOV minus SOM", "share of voice rule"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Share of voice minus share of market; positive ESOV tends to precede share gains, roughly half a point a year per 10 points.",
@@ -460,7 +460,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mental-physical-availability",
-    term: "Mental & Physical Availability",
+    term: "Mental & physical availability",
     aka: ["mental availability", "physical availability", "category entry points", "CEPs", "brand salience"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Brands grow by being easy to think of in buying situations (mental) and easy to find and buy (physical).",
@@ -542,7 +542,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "double-jeopardy-law",
-    term: "Double Jeopardy Law (Penetration vs. Loyalty)",
+    term: "Double jeopardy law (penetration vs. loyalty)",
     aka: ["double jeopardy", "Ehrenberg's law", "penetration-driven growth", "DJ pattern"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Small brands have far fewer buyers, and those buyers are slightly less loyal; share gaps are mostly penetration gaps.",
@@ -607,7 +607,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "marginal-roas-vs-blended-roas",
-    term: "Marginal ROAS (mROAS) vs. Blended ROAS & MER",
+    term: "Marginal ROAS (mROAS) vs. blended ROAS & MER",
     aka: ["mROAS", "blended ROAS", "MER", "marketing efficiency ratio", "next-dollar return"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Blended ROAS and MER average over all spend; marginal ROAS is the return on the next dollar, which budget calls need.",
@@ -643,7 +643,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "point of diminishing returns"
     ],
     companionTerms: ["adstock-diminishing-returns", "difference-in-differences"],
-    relatedTerms: ["simpsons-paradox", "confounding-backdoor-criterion", "mean-vs-median-skewed", "survivorship-bias"],
+    relatedTerms: ["simpsons-paradox", "confounding-backdoor-criterion", "mean-vs-median-skewed", "survivorship-bias", "return-on-ad-spend"],
     promptRule: "Scale or cut spend on marginal ROAS from a response curve, compared with the margin-implied break-even, not on blended ROAS or MER.",
     promptAvoid: "budget increases justified by average ROAS.",
     demoConfig: {
@@ -672,7 +672,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "price-elasticity-of-demand",
-    term: "Price Elasticity of Demand",
+    term: "Price elasticity of demand",
     aka: ["own-price elasticity", "PED", "demand curve slope", "price responsiveness"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "The % change in units sold for a 1% price change; below −1 a cut grows revenue, but not necessarily margin.",
@@ -737,7 +737,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "contribution-margin-unit-econ",
-    term: "Contribution Margin (CM1 / CM2 / CM3)",
+    term: "Contribution margin (CM1 / CM2 / CM3)",
     aka: ["CM1", "CM2", "CM3", "contribution margin tiers", "contribution margin layers", "order-level unit economics", "cost-to-tier mapping"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Layered order profit: CM1 after product cost, CM2 after fulfillment and payment costs, CM3 after marketing.",
@@ -752,7 +752,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     antiPatterns: ["Calling gross margin contribution margin and using it to judge promotions or payback while free shipping and returns erase CM2.", "Computing margins on gross order value before discounts and returns.", "Allocating fulfillment as a flat percent of revenue, which hides expensive small or bulky orders, or shipping per unit for some SKUs and per order for others.", "Subtracting marketing in one dashboard's contribution margin and not in another's.", "Treating CM3 as final profit while fixed costs remain."],
     triggerPhrases: ["are we profitable per order", "unit economics", "does free shipping pay off", "profit per order after marketing", "which orders lose money", "margin after fulfillment", "CM2 vs CM3", "our margins don't match finance"],
     companionTerms: ["table-grain", "metric-registry"],
-    relatedTerms: ["semantic-layer", "fanout-join", "transaction-fact-table", "simpsons-paradox"],
+    relatedTerms: ["semantic-layer", "fanout-join", "transaction-fact-table", "simpsons-paradox", "return-on-ad-spend"],
     promptRule: "Report order profitability as named CM1, CM2 and CM3 on net revenue, from one governed cost-to-tier mapping with documented allocation rules.",
     promptAvoid: "gross margin presented as order profit, or an unlabeled contribution margin that mixes tiers",
     demoConfig: {
@@ -786,7 +786,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "average-order-value-vs-units",
-    term: "AOV Decomposition (UPT × AUR)",
+    term: "AOV decomposition (UPT × AUR)",
     aka: ["AOV", "UPT", "AUR", "basket size decomposition", "AOV bridge"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Average order value equals units per transaction times average unit retail; split a change into those two drivers.",
@@ -827,7 +827,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "summed percent changes presented as an AOV bridge.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "AOV rose from $72.00 to $78.30 as UPT went 2.40 → 2.70 and AUR $30 → $29. The dollar bridge and log points reconcile; adding percent changes overstates growth by 0.42 points, which the roll-up check flags.",
+      caption: "AOV rose from $72.00 to $78.30 as UPT went from 2.40 to 2.70 and AUR from $30 to $29. The dollar bridge and log points reconcile; adding percent changes overstates growth by 0.42 points, which the roll-up check flags.",
       modes: [
         {
           id: "dollar-bridge",
@@ -849,8 +849,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
             label: "AOV change, Q3 vs Q2",
             value: "+8.75%",
             children: [
-              { label: "UPT change", value: "+12.50%", badge: "2.40 → 2.70" },
-              { label: "AUR change", value: "-3.33%", badge: "$30.00 → $29.00" }
+              { label: "UPT change", value: "+12.50%", badge: "2.40 to 2.70" },
+              { label: "AUR change", value: "-3.33%", badge: "$30.00 to $29.00" }
             ]
           },
           reconciliationNote: "12.50% − 3.33% = 9.17%, not 8.75%: percent changes compound (1.125 × 0.9667 = 1.0875), and the 0.42-point gap is the interaction term."
@@ -873,7 +873,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gross-to-net-revenue-waterfall",
-    term: "Gross-to-Net Revenue Waterfall (Discounts, Returns, Tax)",
+    term: "Gross-to-net revenue waterfall (discounts, returns, tax)",
     aka: ["gross-to-net bridge", "revenue waterfall", "net sales reconciliation", "GMV to net revenue"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "The bridge from gross order value to net revenue: minus cancellations, discounts and returns, with sales tax excluded.",
@@ -884,7 +884,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       traditionNote: "Combines the analytics-engineering habit of encoding one governed metric definition in version-controlled models with retail finance practice of reconciling demand to recognized net revenue."
     },
     typicalValues: [
-      "Order of the bridge: gross order value → cancellations → discounts → returns and refunds → chargebacks and adjustments → net revenue.",
+      "Order of the bridge: gross order value, cancellations, discounts, returns and refunds, chargebacks and adjustments, then net revenue.",
       "Exclude sales tax, VAT and duties collected on behalf of authorities from every step.",
       "For orders still inside the return window, book an expected-returns reserve from historical return curves by category and order age."
     ],
@@ -957,7 +957,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "return-rate-net-demand",
-    term: "Return Rate Lag & Net vs. Gross Demand",
+    term: "Return rate by order date",
     aka: ["return lag", "returns reserve", "net demand", "cohort return rate"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Returns arrive weeks after orders, so young cohorts undercount returns and overstate net demand.",
@@ -1023,7 +1023,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cart-abandonment-checkout-funnel",
-    term: "Cart & Checkout Abandonment Funnel",
+    term: "Cart and checkout abandonment",
     aka: ["cart abandonment rate", "checkout drop-off", "abandoned cart", "checkout step conversion"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "The share of carts or checkouts that never become orders, measured step by step and over a defined window.",
@@ -1095,20 +1095,20 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "market-basket-affinity-lift",
-    term: "Market Basket Analysis (Support, Confidence & Lift)",
+    term: "Market basket analysis (support, confidence & lift)",
     aka: ["association rules", "basket affinity", "apriori", "frequently bought together", "product affinity lift"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Finds items bought together: support is pair frequency, confidence is P(B | A), lift compares that with B's base rate.",
-    definition: "Market basket analysis mines association rules A → B from transactions: support is the share of baskets containing both, confidence is the share of A baskets that also contain B, and lift is confidence divided by B's overall support. Confidence alone flatters popular items, since a rule pointing at milk is confident only because milk is in most baskets, while lift above 1 signals genuine co-purchase beyond chance. Rules are associations, not causal cross-sell effects, so placement and recommendation changes built on them still need a test.",
+    definition: "Market basket analysis mines association rules \"A leads to B\" from transactions: support is the share of baskets containing both, confidence is the share of A baskets that also contain B, and lift is confidence divided by B's overall support. Confidence alone flatters popular items, since a rule pointing at milk is confident only because milk is in most baskets, while lift above 1 signals genuine co-purchase beyond chance. Rules are associations, not causal cross-sell effects, so placement and recommendation changes built on them still need a test.",
     voiceLineage: {
       primaryVoice: "Peter Fader · Merchandising",
       voiceId: "peter-fader",
       traditionNote: "Used in customer-centric merchandising to read co-purchase structure from transaction logs, judging affinity against each item's base popularity rather than raw co-occurrence."
     },
     typicalValues: [
-      "Support(A, B) = n(A ∩ B) ÷ N; confidence(A → B) = n(A ∩ B) ÷ n(A); lift = confidence ÷ support(B) = n(A ∩ B) × N ÷ (n(A) × n(B)).",
+      "Support(A, B) = n(A ∩ B) ÷ N; confidence(A to B) = n(A ∩ B) ÷ n(A); lift = confidence ÷ support(B) = n(A ∩ B) × N ÷ (n(A) × n(B)).",
       "Starting filters: minimum support 0.5–2% of baskets, lift ≥ 1.5, and a minimum pair count (for example 50) so lift is not noise.",
-      "Lift is symmetric (A → B equals B → A); confidence is not."
+      "Lift is symmetric (A to B equals B to A); confidence is not."
     ],
     implementationNotes: [
       "Build a basket table at order (or trip) grain with distinct product or category keys, deduplicating quantities.",
@@ -1136,20 +1136,20 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     promptAvoid: "rules ranked by confidence alone.",
     demoConfig: {
       archetype: "matrix-grid-explorer",
-      caption: "10,000 baskets; rows are A, columns B in A → B. Pasta → Milk shows 42.7% confidence, not far below Pasta → Pasta sauce at 53.3%, but its lift is only 1.07 because milk is in 40% of all baskets. Switch modes to compare.",
+      caption: "10,000 baskets; rows are A, columns B in A to B. Pasta to Milk shows 42.7% confidence, not far below Pasta to Pasta sauce at 53.3%, but its lift is only 1.07 because milk is in 40% of all baskets. Switch modes to compare.",
       rowLabels: ["Pasta", "Pasta sauce", "Parmesan", "Milk"],
       colLabels: ["Pasta", "Pasta sauce", "Parmesan", "Milk"],
       colorScale: "sequential",
       modes: [
         { id: "support", label: "Support", cells: [[{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":8,"display":"8.0%","detail":"800 of 10,000 baskets contain both Pasta and Pasta sauce."},{"value":3.6,"display":"3.6%","detail":"360 of 10,000 baskets contain both Pasta and Parmesan."},{"value":6.4,"display":"6.4%","detail":"640 of 10,000 baskets contain both Pasta and Milk."}],[{"value":8,"display":"8.0%","detail":"800 of 10,000 baskets contain both Pasta sauce and Pasta."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":3,"display":"3.0%","detail":"300 of 10,000 baskets contain both Pasta sauce and Parmesan."},{"value":5,"display":"5.0%","detail":"500 of 10,000 baskets contain both Pasta sauce and Milk."}],[{"value":3.6,"display":"3.6%","detail":"360 of 10,000 baskets contain both Parmesan and Pasta."},{"value":3,"display":"3.0%","detail":"300 of 10,000 baskets contain both Parmesan and Pasta sauce."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":2.6,"display":"2.6%","detail":"260 of 10,000 baskets contain both Parmesan and Milk."}],[{"value":6.4,"display":"6.4%","detail":"640 of 10,000 baskets contain both Milk and Pasta."},{"value":5,"display":"5.0%","detail":"500 of 10,000 baskets contain both Milk and Pasta sauce."},{"value":2.6,"display":"2.6%","detail":"260 of 10,000 baskets contain both Milk and Parmesan."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."}]], summaryReadout: { label: "Top pair support", value: "Pasta + sauce 8.0%" } },
-        { id: "confidence", label: "Confidence A → B", cells: [[{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":53.3,"display":"53.3%","detail":"800 of the 1,500 Pasta baskets also contain Pasta sauce (Pasta sauce is in 12.0% of baskets)."},{"value":24,"display":"24.0%","detail":"360 of the 1,500 Pasta baskets also contain Parmesan (Parmesan is in 6.0% of baskets)."},{"value":42.7,"display":"42.7%","detail":"640 of the 1,500 Pasta baskets also contain Milk (Milk is in 40.0% of baskets)."}],[{"value":66.7,"display":"66.7%","detail":"800 of the 1,200 Pasta sauce baskets also contain Pasta (Pasta is in 15.0% of baskets)."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":25,"display":"25.0%","detail":"300 of the 1,200 Pasta sauce baskets also contain Parmesan (Parmesan is in 6.0% of baskets)."},{"value":41.7,"display":"41.7%","detail":"500 of the 1,200 Pasta sauce baskets also contain Milk (Milk is in 40.0% of baskets)."}],[{"value":60,"display":"60.0%","detail":"360 of the 600 Parmesan baskets also contain Pasta (Pasta is in 15.0% of baskets)."},{"value":50,"display":"50.0%","detail":"300 of the 600 Parmesan baskets also contain Pasta sauce (Pasta sauce is in 12.0% of baskets)."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":43.3,"display":"43.3%","detail":"260 of the 600 Parmesan baskets also contain Milk (Milk is in 40.0% of baskets)."}],[{"value":16,"display":"16.0%","detail":"640 of the 4,000 Milk baskets also contain Pasta (Pasta is in 15.0% of baskets)."},{"value":12.5,"display":"12.5%","detail":"500 of the 4,000 Milk baskets also contain Pasta sauce (Pasta sauce is in 12.0% of baskets)."},{"value":6.5,"display":"6.5%","detail":"260 of the 4,000 Milk baskets also contain Parmesan (Parmesan is in 6.0% of baskets)."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."}]], summaryReadout: { label: "Pasta → Milk confidence", value: "42.7%" } },
-        { id: "lift", label: "Lift", cells: [[{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":4.44,"display":"4.44","detail":"Confidence 53.3% ÷ Pasta sauce support 12.0% = 4.44: genuine affinity."},{"value":4,"display":"4.00","detail":"Confidence 24.0% ÷ Parmesan support 6.0% = 4.00: genuine affinity."},{"value":1.07,"display":"1.07","detail":"Confidence 42.7% ÷ Milk support 40.0% = 1.07: close to independence."}],[{"value":4.44,"display":"4.44","detail":"Confidence 66.7% ÷ Pasta support 15.0% = 4.44: genuine affinity."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":4.17,"display":"4.17","detail":"Confidence 25.0% ÷ Parmesan support 6.0% = 4.17: genuine affinity."},{"value":1.04,"display":"1.04","detail":"Confidence 41.7% ÷ Milk support 40.0% = 1.04: close to independence."}],[{"value":4,"display":"4.00","detail":"Confidence 60.0% ÷ Pasta support 15.0% = 4.00: genuine affinity."},{"value":4.17,"display":"4.17","detail":"Confidence 50.0% ÷ Pasta sauce support 12.0% = 4.17: genuine affinity."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":1.08,"display":"1.08","detail":"Confidence 43.3% ÷ Milk support 40.0% = 1.08: close to independence."}],[{"value":1.07,"display":"1.07","detail":"Confidence 16.0% ÷ Pasta support 15.0% = 1.07: close to independence."},{"value":1.04,"display":"1.04","detail":"Confidence 12.5% ÷ Pasta sauce support 12.0% = 1.04: close to independence."},{"value":1.08,"display":"1.08","detail":"Confidence 6.5% ÷ Parmesan support 6.0% = 1.08: close to independence."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."}]], summaryReadout: { label: "Pasta → Milk lift", value: "1.07, near independence" } }
+        { id: "confidence", label: "Confidence A to B", cells: [[{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":53.3,"display":"53.3%","detail":"800 of the 1,500 Pasta baskets also contain Pasta sauce (Pasta sauce is in 12.0% of baskets)."},{"value":24,"display":"24.0%","detail":"360 of the 1,500 Pasta baskets also contain Parmesan (Parmesan is in 6.0% of baskets)."},{"value":42.7,"display":"42.7%","detail":"640 of the 1,500 Pasta baskets also contain Milk (Milk is in 40.0% of baskets)."}],[{"value":66.7,"display":"66.7%","detail":"800 of the 1,200 Pasta sauce baskets also contain Pasta (Pasta is in 15.0% of baskets)."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":25,"display":"25.0%","detail":"300 of the 1,200 Pasta sauce baskets also contain Parmesan (Parmesan is in 6.0% of baskets)."},{"value":41.7,"display":"41.7%","detail":"500 of the 1,200 Pasta sauce baskets also contain Milk (Milk is in 40.0% of baskets)."}],[{"value":60,"display":"60.0%","detail":"360 of the 600 Parmesan baskets also contain Pasta (Pasta is in 15.0% of baskets)."},{"value":50,"display":"50.0%","detail":"300 of the 600 Parmesan baskets also contain Pasta sauce (Pasta sauce is in 12.0% of baskets)."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":43.3,"display":"43.3%","detail":"260 of the 600 Parmesan baskets also contain Milk (Milk is in 40.0% of baskets)."}],[{"value":16,"display":"16.0%","detail":"640 of the 4,000 Milk baskets also contain Pasta (Pasta is in 15.0% of baskets)."},{"value":12.5,"display":"12.5%","detail":"500 of the 4,000 Milk baskets also contain Pasta sauce (Pasta sauce is in 12.0% of baskets)."},{"value":6.5,"display":"6.5%","detail":"260 of the 4,000 Milk baskets also contain Parmesan (Parmesan is in 6.0% of baskets)."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."}]], summaryReadout: { label: "Pasta to Milk confidence", value: "42.7%" } },
+        { id: "lift", label: "Lift", cells: [[{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":4.44,"display":"4.44","detail":"Confidence 53.3% ÷ Pasta sauce support 12.0% = 4.44: genuine affinity."},{"value":4,"display":"4.00","detail":"Confidence 24.0% ÷ Parmesan support 6.0% = 4.00: genuine affinity."},{"value":1.07,"display":"1.07","detail":"Confidence 42.7% ÷ Milk support 40.0% = 1.07: close to independence."}],[{"value":4.44,"display":"4.44","detail":"Confidence 66.7% ÷ Pasta support 15.0% = 4.44: genuine affinity."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":4.17,"display":"4.17","detail":"Confidence 25.0% ÷ Parmesan support 6.0% = 4.17: genuine affinity."},{"value":1.04,"display":"1.04","detail":"Confidence 41.7% ÷ Milk support 40.0% = 1.04: close to independence."}],[{"value":4,"display":"4.00","detail":"Confidence 60.0% ÷ Pasta support 15.0% = 4.00: genuine affinity."},{"value":4.17,"display":"4.17","detail":"Confidence 50.0% ÷ Pasta sauce support 12.0% = 4.17: genuine affinity."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."},{"value":1.08,"display":"1.08","detail":"Confidence 43.3% ÷ Milk support 40.0% = 1.08: close to independence."}],[{"value":1.07,"display":"1.07","detail":"Confidence 16.0% ÷ Pasta support 15.0% = 1.07: close to independence."},{"value":1.04,"display":"1.04","detail":"Confidence 12.5% ÷ Pasta sauce support 12.0% = 1.04: close to independence."},{"value":1.08,"display":"1.08","detail":"Confidence 6.5% ÷ Parmesan support 6.0% = 1.08: close to independence."},{"value":0,"display":"—","detail":"Same item on both sides; no rule."}]], summaryReadout: { label: "Pasta to Milk lift", value: "1.07, near independence" } }
       ]
     }
   },
   {
     slug: "sell-through-rate-weeks-supply",
-    term: "Sell-Through Rate & Weeks of Supply (WOS)",
+    term: "Sell-through rate & weeks of supply (WOS)",
     aka: ["sell-through", "STR", "weeks of supply", "WOS", "weeks of cover"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Sell-through is units sold ÷ units available; weeks of supply is on-hand ÷ expected weekly sales.",
@@ -1214,7 +1214,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gmroi-inventory-productivity",
-    term: "GMROI (Gross Margin Return on Inventory Investment)",
+    term: "GMROI (gross margin return on inventory investment)",
     aka: ["GMROI", "inventory productivity", "margin return on inventory", "GM dollars per inventory dollar"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Gross margin dollars earned per dollar of average inventory at cost; rich margins with slow turns can still return little.",
@@ -1267,7 +1267,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "safety-stock-reorder-point",
-    term: "Safety Stock, Lead Time & Reorder Point",
+    term: "Safety stock, lead time & reorder point",
     aka: ["safety stock", "reorder point", "ROP", "cycle service level", "lead-time demand"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Reorder when stock hits expected lead-time demand plus a buffer sized by demand uncertainty and the target service level.",
@@ -1335,7 +1335,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "abc-xyz-sku-classification",
-    term: "ABC–XYZ SKU Inventory Classification",
+    term: "ABC–XYZ SKU inventory classification",
     aka: ["ABC analysis", "XYZ analysis", "ABC-XYZ matrix", "SKU segmentation for inventory"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Classifies SKUs by value share (ABC) and demand variability (XYZ) to set service levels and planning methods per cell.",
@@ -1452,8 +1452,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "markdown-optimization-clearance",
-    term: "Markdown Optimization & Salvage Margin",
-    aka: ["markdown optimization", "clearance pricing", "salvage value", "markdown cadence", "end-of-season clearance"],
+    term: "Markdown optimization",
+    aka: ["clearance pricing", "salvage value", "markdown cadence", "end-of-season clearance"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Choosing when and how deeply to mark down aging stock to maximize total margin, including what leftovers fetch at salvage.",
     definition: "Markdown optimization chooses the timing and depth of permanent price reductions on seasonal or aging stock to maximize total margin over the remaining selling window, counting what leftover units fetch at salvage (outlet, liquidator, donation). Too shallow or too late leaves units that must be dumped at salvage; too deep or too early gives away margin on units that would have sold at a higher price. Decisions rest on remaining inventory, weeks left, a price-response estimate per style and the salvage margin, usually re-optimized weekly as sell-through arrives.",
@@ -1464,7 +1464,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Objective: maximize Σ over remaining weeks of (price − cost) × expected units + leftover units × (salvage value − cost).",
-      "Staged cadence (for example 30% → 50% → 70% off) re-evaluated weekly against sell-through to plan.",
+      "Staged cadence (for example 30%, 50%, then 70% off) re-evaluated weekly against sell-through to plan.",
       "Salvage value is frequently below cost; include it rather than treating leftover stock as free to clear."
     ],
     implementationNotes: [
@@ -1517,7 +1517,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "comparable-store-sales-comp",
-    term: "Comparable Store Sales (Comp / Same-Store Growth)",
+    term: "Comparable store sales (comp / same-store growth)",
     aka: ["comps", "same-store sales", "like-for-like sales", "LFL growth", "comp store base"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Year-over-year sales growth for stores open and fully operating in both periods, excluding growth from new doors.",
@@ -1624,7 +1624,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "omnichannel-bopis-attribution",
-    term: "Omnichannel Attribution (Online-to-Store & BOPIS)",
+    term: "Omnichannel attribution (online-to-store & BOPIS)",
     aka: ["BOPIS attribution", "online-to-offline attribution", "ROPO", "store visit attribution", "omnichannel measurement"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Credits marketing with sales wherever they complete (shipped, pickup or in store), with one owning record per order.",
@@ -1705,7 +1705,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "paid-search-brand-cannibalization",
-    term: "Branded Search Cannibalization",
+    term: "Branded search cannibalization",
     aka: ["brand keyword cannibalization", "branded keyword incrementality", "brand bidding test", "paid vs organic brand clicks"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Brand search ads mostly reach people already looking for you; many clicks would have gone to the organic listing anyway.",
@@ -1760,7 +1760,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "view-through-vs-click-through",
-    term: "View-Through vs. Click-Through Attribution Windows",
+    term: "View-through vs. click-through attribution windows",
     aka: ["view-through attribution", "VTA", "attribution lookback window", "lookback window sensitivity", "click-through window", "view-through window", "post-view conversions", "1-day vs 7-day click"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Click and view windows decide which later conversions an ad claims; longer windows and view credit sweep in organic buyers.",
@@ -1827,7 +1827,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cac-blended-vs-paid-incremental",
-    term: "Blended CAC vs. Paid vs. Incremental CAC",
+    term: "Customer acquisition cost (CAC)",
     aka: ["blended CAC", "paid CAC", "incremental CAC", "iCAC", "customer acquisition cost"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Three acquisition-cost denominators: all new customers, platform-claimed ones, or only those the spend actually caused.",
@@ -1881,7 +1881,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "media-saturation-budget-allocation",
-    term: "Cross-Channel Budget Allocation Under Saturation",
+    term: "Media mix optimization",
     aka: ["equimarginal allocation", "media budget optimizer", "cross-channel budget split", "mROAS equalization"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "With diminishing returns, a revenue-maximizing split equalizes marginal ROAS for channels between their spend limits.",
@@ -1947,7 +1947,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "creative-fatigue-frequency-cap",
-    term: "Ad Creative Fatigue & Frequency Capping",
+    term: "Ad creative fatigue & frequency capping",
     aka: ["creative fatigue", "ad wear-out", "frequency cap", "creative refresh cadence"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "An ad's response decays as the same people see it repeatedly; caps and fresh creative slow or reset the decline.",
@@ -1983,7 +1983,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "same people seeing the ad too often"
     ],
     companionTerms: ["novelty-primacy-effects", "adstock-diminishing-returns"],
-    relatedTerms: ["regression-to-the-mean", "multi-armed-bandit", "survivorship-bias", "structural-breaks-regime-shift"],
+    relatedTerms: ["regression-to-the-mean", "multi-armed-bandit", "survivorship-bias", "structural-breaks-regime-shift", "click-through-rate"],
     promptRule: "Track response by frequency and creative age and set caps and refresh cadence from the measured decay.",
     promptAvoid: "campaign-average CTR used to judge creative wear-out.",
     demoConfig: {
@@ -2015,7 +2015,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "holdout-ghost-ads",
-    term: "Ghost Ads & PSA Holdout Experiments",
+    term: "Ghost ads & PSA holdout experiments",
     aka: ["ghost ads", "PSA holdout", "conversion lift study", "counterfactual ad exposure", "intent-to-treat ad test"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Randomized ad holdouts that compare exposed users with control users who would have been exposed, not with the unexposed.",
@@ -2069,7 +2069,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "new-to-brand-vs-repeat-roas",
-    term: "New-to-Brand (NTB) vs. Existing-Customer Ad Spend",
+    term: "New-to-brand (NTB) vs. existing-customer ad spend",
     aka: ["NTB", "new-to-brand ROAS", "NTB share", "new vs existing customer ROAS"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Splits ad-driven sales into new-to-brand and existing customers; the highest-ROAS campaigns often just reach existing buyers.",
@@ -2184,8 +2184,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sku-rationalization-long-tail",
-    term: "Assortment Long-Tail & SKU Rationalization",
-    aka: ["SKU rationalization", "assortment pruning", "tail SKU delisting", "range review", "long-tail assortment"],
+    term: "SKU rationalization",
+    aka: ["assortment pruning", "tail SKU delisting", "range review", "long-tail assortment"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Pruning slow sellers to cut complexity; the revenue at risk depends on how much of their demand transfers to remaining items.",
     definition: "SKU rationalization removes slow-selling items to cut inventory, complexity and handling cost, on the assumption that their small revenue is low-value or will transfer to remaining items. The revenue at risk equals the tail's share only if none of its demand transfers; in practice some buyers switch to a substitute and some leave, and tail items are often bought by heavy buyers alongside core items. Decisions should rest on measured or estimated demand transfer and basket effects, not on velocity rank alone.",
@@ -2240,7 +2240,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mmm-lift-test-prior-calibration",
-    term: "Geo-Lift Calibrated Bayesian MMM Priors",
+    term: "MMM calibration with experiments",
     aka: ["lift-calibrated MMM", "experiment-calibrated priors", "MMM calibration", "ROI priors from lift tests"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Geo-lift and holdout results set as MMM priors to help separate the effects of collinear channels.",
@@ -2302,7 +2302,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "platform-roas-overcounting-sum",
-    term: "Platform Self-Attribution Over-Counting (>100% Sum)",
+    term: "Platform self-attribution over-counting (>100% sum)",
     aka: ["platform over-attribution", "summed platform conversions", "self-attributed conversions", "walled-garden attribution overlap"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Ad platforms can claim the same order, so summed platform claims can exceed real orders.",
@@ -2369,7 +2369,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mer-marketing-efficiency-ratio",
-    term: "MER & aMER (Acquisition Marketing Efficiency Ratio)",
+    term: "MER & aMER (acquisition marketing efficiency ratio)",
     aka: ["aMER", "acquisition MER", "new-customer MER", "media efficiency ratio"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Total revenue ÷ total paid spend (MER) and new-customer revenue ÷ acquisition spend (aMER).",
@@ -2454,7 +2454,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mmm-endogeneity-spend-seasonality",
-    term: "MMM Spend-Seasonality Endogeneity Bias",
+    term: "MMM spend-seasonality endogeneity bias",
     aka: ["spend endogeneity", "seasonal spend confounding", "Q4 spend bias", "demand-driven spend"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Spend rises with demand, so MMM without demand controls credits seasonality to the ads.",
@@ -2517,8 +2517,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "post-purchase-survey-triangulation",
-    term: "Post-Purchase Attribution Survey Triangulation (HDYHAU)",
-    aka: ["HDYHAU", "how did you hear about us", "post-purchase survey", "self-reported attribution", "zero-party attribution"],
+    term: "Self-reported attribution",
+    aka: ["HDYHAU", "how did you hear about us", "post-purchase survey", "zero-party attribution"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Asking new buyers where they heard of you to catch podcast, creator and word-of-mouth demand.",
     definition: "A post-purchase survey asks each new customer how they first heard about the brand, capturing podcasts, creators, word of mouth, TV and private sharing that leave no click or UTM. Answers lean toward memorable and recent channels and suffer from non-response, so the survey is one signal to triangulate with MMM, lift tests and click attribution, not a replacement for them. The useful output is each channel's share among respondents, weighted to the full new-customer base and compared over time and against spend changes.",
@@ -2585,8 +2585,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "retargeting-organic-capture-trap",
-    term: "Retargeting High-Intent Organic Capture Trap",
-    aka: ["retargeting incrementality", "cart abandoner retargeting bias", "remarketing capture", "intent capture"],
+    term: "Retargeting high-intent organic capture trap",
+    aka: ["retargeting incrementality", "cart abandoner retargeting bias", "remarketing capture", "intent capture", "retargeting"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Retargeting reaches people about to buy anyway: platform ROAS soars, holdout lift is tiny.",
     definition: "Retargeting audiences are built from cart abandoners, product viewers and past buyers, the users with the highest chance of purchasing without any ad. Attribution credits the ad for those purchases, so retargeting often posts the best platform ROAS in the account while holdout tests show little incremental lift. The causal question is how many conversions disappear when the ads are switched off for a random slice of the same audience.",
@@ -2639,7 +2639,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "geo-experiment-market-matching",
-    term: "Geo-Lift Market Matching & Power Sizing",
+    term: "Geo experiment design",
     aka: ["market matching", "geo power analysis", "synthetic control market selection", "DMA pairing"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Picking test and control markets by pre-period fit, and sizing power, before a geo test runs.",
@@ -2693,7 +2693,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "upper-funnel-lagged-adstock-carryover",
-    term: "Long-Term Brand Adstock vs. Short-Term Conversion",
+    term: "Long-term advertising effects",
     aka: ["brand carryover", "long-term advertising effect", "lagged brand effect", "upper-funnel payback"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Brand and video effects pay back over weeks or months; a 7-day click window sees the start.",
@@ -2756,7 +2756,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "promo-baseline-vs-incremental-lift",
-    term: "Promo Decomposition: Baseline, Lift, Pull-Forward, Cannibalization & Halo",
+    term: "Promotional lift analysis",
     aka: ["promo lift decomposition", "net promo lift", "promo cannibalization", "promo halo effect", "promotional baseline", "post-promo dip", "pantry loading", "net promo incrementality"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Split promo sales into baseline, true lift, pull-forward, cannibalization and halo, then judge the promo on net margin.",
@@ -2804,7 +2804,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cross-price-elasticity-substitution",
-    term: "Cross-Price Elasticity & Good-Better-Best Tiering",
+    term: "Cross-price elasticity of demand",
     aka: ["substitution matrix", "good-better-best", "price tier ladder", "diversion ratio", "trade-down"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "How a price change on one SKU moves demand to sibling tiers versus out of the brand.",
@@ -2904,8 +2904,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "free-shipping-threshold-aov-bimodal",
-    term: "Free-Shipping Threshold AOV Optimization",
-    aka: ["free shipping threshold", "free shipping minimum", "threshold bunching", "basket-builder threshold"],
+    term: "Free shipping threshold",
+    aka: ["free shipping minimum", "threshold bunching", "basket-builder threshold"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Setting the free-shipping minimum just above typical baskets, judged on margin after shipping.",
     definition: "A free-shipping threshold nudges customers just below it to add items, so the order-value distribution bunches just above the threshold and thins just below it. Set too low, the business pays shipping on orders that would have cleared anyway; set too high, few customers stretch and some abandon. Judge the threshold on contribution per session after shipping cost and on conversion, not on AOV alone, since filler items are often low-margin or returned.",
@@ -2958,7 +2958,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bundle-attach-rate-margin-check",
-    term: "Bundle Attach Rate & Margin-Dilution Audit",
+    term: "Bundle attach rate & margin-dilution audit",
     aka: ["bundle margin dilution", "bundle attach rate", "bundle cannibalization", "bundle profitability audit"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Checking whether bundles add contribution per eligible visitor after discounts.",
@@ -3041,8 +3041,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "markdown-cadence-price-anchoring",
-    term: "Promotional Conditioning & Reference-Price Erosion",
-    aka: ["promotional conditioning", "reference price erosion", "discount dependency", "full-price erosion"],
+    term: "Discount dependency",
+    aka: ["promotional conditioning", "reference price erosion", "full-price erosion"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Frequent discounting trains buyers to wait for deals and resets the price they see as normal.",
     definition: "Customers anchor on the prices they see most often, so a brand that runs sitewide promotions most weeks resets its reference price to the discounted level and teaches buyers to wait. The symptoms are a rising share of revenue sold on promotion, falling full-price sell-through and conversion that sags between events, even when each promotion looks profitable on its own. Watch the quarterly trend in promo share of units and in full-price conversion, not the lift of the latest event.",
@@ -3104,7 +3104,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "price-endogeneity-elasticity",
-    term: "Price Endogeneity in Elasticity Estimates",
+    term: "Price endogeneity in elasticity estimates",
     aka: ["price-test interference", "historical price variance", "observational elasticity bias", "clearance price confounding", "price test leakage"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "History-based elasticity fails when prices rarely moved or only fell in weak-demand weeks.",
@@ -3157,7 +3157,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "open-to-buy-otb-budget",
-    term: "Open-to-Buy (OTB) Inventory Planning",
+    term: "Open-to-buy (OTB) inventory planning",
     aka: ["open to buy", "OTB", "merchandise purchase budget", "receipt plan"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Buying budget = planned sales + markdowns + target end stock − start stock − stock on order.",
@@ -3237,7 +3237,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "inventory-turnover-vs-dio",
-    term: "Inventory Turnover & Days Inventory Outstanding (DIO)",
+    term: "Inventory turnover & days inventory outstanding (DIO)",
     aka: ["inventory turns", "stock turn", "days inventory outstanding", "inventory days on hand"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "COGS ÷ average inventory at cost, and its inverse in days, read by category, never blended.",
@@ -3349,8 +3349,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "size-color-broken-assortment",
-    term: "Broken-Size / Assortment Fragmentation Penalty",
-    aka: ["broken size run", "broken assortment", "size run fragmentation", "core size stockout"],
+    term: "Broken size run",
+    aka: ["broken assortment", "size run fragmentation", "core size stockout"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "A style with units left can still lose most of its sales once the core sizes sell out.",
     definition: "Apparel and footwear demand is spread across a size curve with most of it in the core sizes, so a style with plenty of total units is effectively out of stock once the middle sizes sell through and only fringe sizes remain. Style-level in-stock and weeks-of-supply metrics hide this, and the lost sales are censored: the style simply stops selling and looks like fading demand. Plan with availability weighted by the size curve, consolidate broken runs across locations, and forecast and replenish by size.",
@@ -3425,7 +3425,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stockout-lost-sales-rate",
-    term: "In-Stock Rate (Weighted by Demand Velocity)",
+    term: "In-stock rate (weighted by demand velocity)",
     aka: ["demand-weighted in-stock", "weighted availability", "on-shelf availability", "lost sales rate"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "In-stock % weighted by each SKU's demand, so a hero stockout counts more than a dead SKU.",
@@ -3514,7 +3514,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "new-item-launch-analog-curve",
-    term: "New-Product Launch Analog & Ramp Curve",
+    term: "Like-item forecasting",
     aka: ["launch ramp curve", "new SKU forecast", "analog launch matching", "like-for-like launch curve"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Forecasting a new SKU from similar past launches, then rescaling fast on week 1–2 sales.",
@@ -3577,7 +3577,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "return-bracketing-sizing-abuse",
-    term: "Wardrobing / Size-Bracketing Return Rate",
+    term: "Bracketing and wardrobing",
     aka: ["bracketing", "size bracketing", "wardrobing", "serial returners", "multi-size ordering"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Separating bracketing and wear-and-return from defect returns so fit isn't misread as quality.",
@@ -3631,7 +3631,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reverse-logistics-net-recovery",
-    term: "Reverse Logistics Cost & Restock Recovery Rate",
+    term: "Net recovery value",
     aka: ["reverse logistics", "return recovery rate", "restock rate", "returns net recovery", "cost per return"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "The real cost of a return: shipping, handling and refurbishment, minus what can be resold.",
@@ -3700,7 +3700,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "landed-cost-cogs-allocation",
-    term: "Fully-Loaded Landed Cost (Freight, Duties & Shrink)",
+    term: "Fully-loaded landed cost (freight, duties & shrink)",
     aka: ["landed cost", "fully loaded COGS", "landed COGS", "freight and duty allocation"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Unit cost including inbound freight, duties, tariffs and shrink, not just the factory invoice.",
@@ -3783,7 +3783,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gmv-vs-net-revenue-take-rate",
-    term: "Marketplace GMV vs. Net Revenue (Take Rate)",
+    term: "Marketplace GMV vs. net revenue (take rate)",
     aka: ["take rate", "gross merchandise value", "marketplace net revenue", "rake"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "GMV is sellers' sales passing through; marketplace revenue is GMV × take rate.",
@@ -3850,8 +3850,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "first-order-profitability-vs-payback",
-    term: "First-Order Contribution vs. Cohort Payback Window",
-    aka: ["first-order profitability", "cohort payback", "payback window", "first-order CM3"],
+    term: "First-order profitability",
+    aka: ["cohort payback", "payback window", "first-order CM3"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Whether a new customer must pay back on the first order or within a 60–180 day repeat window.",
     definition: "A brand can require each new customer to be profitable on the first order after acquisition cost (first-order CM3 at or above zero), or accept a first-order loss that repeat purchases recover within a payback window. Longer windows allow more aggressive acquisition but tie up cash and rest on repeat behavior that varies by cohort and channel, so the window should follow cash runway, cost of capital and how reliable the observed repeat curves are. Measure payback on contribution net of returns, cumulatively per acquisition cohort, against fully loaded CAC.",
@@ -3914,7 +3914,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "channel-mix-shift-aov-illusion",
-    term: "Channel / Category Mix-Shift Illusion",
+    term: "Mix shift",
     aka: ["channel mix dilution", "rate vs mix decomposition", "AOV mix shift", "mix-adjusted AOV"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Blended AOV or margin falls because a cheap channel grew faster, not because a segment fell.",
@@ -3999,8 +3999,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "marketplace-supply-demand-liquidity",
-    term: "Marketplace Search-to-Fill Liquidity & Zero-Result Rate",
-    aka: ["marketplace liquidity", "search-to-fill rate", "zero-result rate", "supply-constrained market"],
+    term: "Marketplace liquidity",
+    aka: ["search-to-fill rate", "zero-result rate", "supply-constrained market"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Share of searches that end in a match, by geo and category, to tell supply from demand limits.",
     definition: "Liquidity is the probability that a buyer's search or request finds a suitable listing and converts (search-to-fill), with the zero-result rate as its sharpest failure signal. Measured by geography and category, it shows whether growth is supply-constrained (many searches, few results, listings that book quickly) or demand-constrained (plenty of listings, low utilization, idle supply). Aggregate GMV hides this, because one dense metro can mask dozens of thin markets where buyers churn after empty searches.",
@@ -4103,7 +4103,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "available-to-promise-atp",
-    term: "Available-to-Promise (ATP) vs. On-Hand Inventory",
+    term: "Available-to-promise (ATP) vs. on-hand inventory",
     aka: [
       "ATP inventory",
       "available vs on hand",
@@ -4231,6 +4231,305 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
             value: "6",
             delta: "All unreserved and on hand"
           }
+        }
+      ]
+    }
+  },
+  {
+    slug: "click-through-rate",
+    term: "Click-through rate (CTR)",
+    aka: ["CTR", "clickthrough rate", "ad click rate", "click to impression ratio"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Click-through rate is the number of clicks an ad receives divided by its impressions (times shown), as a percentage.",
+    definition: "Click-through rate measures how many clicks an ad receives relative to how often it appears. Averaging campaign percentages gives a small campaign as much weight as a large one. Divide total clicks by total impressions across the campaigns you want to measure. Check purchases alongside CTR when the goal is sales.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Click-through rate",
+      voiceId: "peter-fader",
+      traditionNote: "Customer analytics connects an initial response to later purchases before assigning business value to that response."
+    },
+    typicalValues: [
+      "CTR (%) = 100 × total clicks / total impressions.",
+      "5 clicks from 100 impressions give a CTR of 5%.",
+      "With zero impressions, report CTR as unavailable.",
+      "Compare ads using the same definition of a click."
+    ],
+    implementationNotes: [
+      "Select the ad platform, reporting period and campaigns to include.",
+      "Collect clicks and impressions for the same ads and dates.",
+      "Sum each count separately, then divide using decimal arithmetic.",
+      "Show the underlying counts and the purchase count alongside CTR.",
+      "Test the combined rate with campaigns that have very different impression counts."
+    ],
+    antiPatterns: [
+      "Averaging campaign CTRs gives low-volume campaigns too much influence.",
+      "Counting distinct people who clicked drops repeat clicks and changes the metric.",
+      "Dividing clicks by unique viewers replaces impressions with audience size and changes the rate.",
+      "Choosing the highest CTR alone can favor an ad that generates fewer purchases.",
+      "Displaying zero for missing impressions makes an unmeasured ad look unsuccessful."
+    ],
+    triggerPhrases: [
+      "how to calculate ctr",
+      "overall ctr across campaigns",
+      "average ctr is wrong in dashboard",
+      "clicks or unique clickers for ctr",
+      "high click through rate but no sales",
+      "clicks divided by impressions"
+    ],
+    companionTerms: ["avg-of-averages-simpson-sql", "conversion-rate", "creative-fatigue-frequency-cap"],
+    relatedTerms: [
+      "return-on-ad-spend",
+      "view-through-vs-click-through",
+      "divide-by-zero-nullif-guard",
+      "goodhart-surrogate-metric-drift"
+    ],
+    promptRule: "Divide total clicks by total impressions for the same ads and dates. Format as a percentage, leave zero-impression results undefined and show purchases alongside CTR for sales campaigns.",
+    promptAvoid: "averaging campaign CTRs, counting unique clickers as clicks, or treating clicks as purchases",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Trail has a 10% CTR and City has a 2% CTR. Their combined 28 clicks from 1,000 impressions give 2.8%, and all 3 purchases came from City.",
+      leftTable: {
+        name: "ads",
+        columns: ["ad", "clicks", "impressions", "purchases"],
+        rows: [
+          ["Trail", 10, 100, 0],
+          ["City", 18, 900, 3]
+        ]
+      },
+      modes: [
+        {
+          id: "mean-of-rates",
+          label: "Average the ad percentages",
+          sqlSnippet: "SELECT AVG(100.0 * clicks / impressions) AS ctr_pct\nFROM ads;",
+          outputColumns: ["ctr_pct"],
+          outputRows: [
+            [6]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Reported overall CTR",
+            value: "6%",
+            delta: "3.2 percentage points too high"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "pooled-counts",
+          label: "Divide the combined counts",
+          sqlSnippet: "SELECT 100.0 * SUM(clicks) / NULLIF(SUM(impressions), 0) AS ctr_pct\nFROM ads;",
+          outputColumns: ["ctr_pct"],
+          outputRows: [
+            [2.8]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Overall CTR",
+            value: "2.8%",
+            delta: "28 clicks from 1,000 impressions"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "conversion-rate",
+    term: "Conversion rate",
+    aka: [
+      "CVR",
+      "purchase conversion rate",
+      "session conversion rate",
+      "visitor conversion rate",
+      "signup conversion rate"
+    ],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Conversion rate is the percentage of eligible users or sessions that complete a chosen action within a set time.",
+    definition: "Conversion rate measures the share of eligible users or sessions that reach a goal, such as completing a purchase. Counting every order can make repeat buyers look like several successful visitors. Define who qualifies, what counts as completion and how long each participant has to finish. Count each qualifying user or session once in the numerator if it converts.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Conversion rate",
+      voiceId: "peter-fader",
+      traditionNote: "Customer analytics starts with a defined population and follows its members long enough to observe the behavior of interest."
+    },
+    typicalValues: [
+      "User conversion rate (%) = 100 × distinct eligible users who converted / distinct eligible users.",
+      "Session conversion rate (%) = 100 × eligible sessions with a conversion / eligible sessions.",
+      "For a same-session purchase goal, a session with multiple orders counts as one converted session.",
+      "Report an unavailable rate when the eligible population is empty."
+    ],
+    implementationNotes: [
+      "Name the entry condition, such as starting a trial, and choose users or sessions as the counting unit.",
+      "Specify the completion event, such as a confirmed purchase, and the deadline relative to entry.",
+      "Build the eligible population first and retain participants who never complete the action.",
+      "Mark each participant as converted if at least one qualifying event occurs within the window.",
+      "Divide the converted count by the eligible count. Flag groups whose observation window is still open."
+    ],
+    antiPatterns: [
+      "Dividing orders by sessions lets repeat purchases inflate the share of sessions that converted.",
+      "Starting from the purchase table drops visitors who never bought and overstates conversion.",
+      "Counting checkout starts as purchases gives credit for abandoned checkouts.",
+      "Including completions after the deadline makes results inconsistent with the stated window.",
+      "Comparing new entrants with fully observed groups can make recent performance look worse."
+    ],
+    triggerPhrases: [
+      "how do I calculate conversion rate",
+      "orders or customers for conversion rate",
+      "conversion rate above 100 percent",
+      "what goes in the conversion denominator",
+      "count repeat purchases once",
+      "how long after signup counts as a conversion"
+    ],
+    companionTerms: ["unique-user-vs-session-funnel-grain", "funnel-conversion-window", "micro-vs-macro-conversions"],
+    relatedTerms: [
+      "funnel-analysis",
+      "day-0-eligibility-maturity-filter",
+      "left-join-where-conversion",
+      "cart-abandonment-checkout-funnel",
+      "click-through-rate"
+    ],
+    promptRule: "Define eligibility, counting unit, completion event and time window. Keep nonconverters in the denominator and count each eligible user or session at most once as converted.",
+    promptAvoid: "dividing event counts by people, dropping nonconverters, or comparing groups with unequal follow-up time",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Five eligible sessions produced 3 completed orders. Session 1 placed 2 orders, so only 2 of the 5 sessions converted.",
+      leftTable: {
+        name: "visits",
+        columns: ["visit", "orders"],
+        rows: [
+          [1, 2],
+          [2, 0],
+          [3, 1],
+          [4, 0],
+          [5, 0]
+        ]
+      },
+      modes: [
+        {
+          id: "count-orders",
+          label: "Count every order",
+          sqlSnippet: "SELECT 100.0 * SUM(orders) / COUNT(*) AS conversion_pct\nFROM visits;",
+          outputColumns: ["conversion_pct"],
+          outputRows: [
+            [60]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Reported session conversion",
+            value: "60%",
+            delta: "Session 1 contributes twice"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "count-converted-sessions",
+          label: "Count sessions with an order",
+          sqlSnippet: "SELECT 100.0 * SUM(CASE WHEN orders > 0 THEN 1 ELSE 0 END)\n       / NULLIF(COUNT(*), 0) AS conversion_pct\nFROM visits;",
+          outputColumns: ["conversion_pct"],
+          outputRows: [
+            [40]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Session conversion rate",
+            value: "40%",
+            delta: "2 converted sessions out of 5"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "return-on-ad-spend",
+    term: "Return on ad spend (ROAS)",
+    aka: ["ROAS", "return on advertising spend", "ad revenue to spend ratio", "break-even ROAS"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Return on ad spend is the revenue credited to advertising divided by the amount spent on those ads.",
+    definition: "Return on ad spend measures how much sales revenue a reporting system credits to a campaign relative to its ad cost. A high ROAS can still leave a loss after product and fulfillment costs. Compare campaigns using the same rules for crediting sales and the same conversion window. Use a controlled lift test to estimate which sales the ads actually caused.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Return on ad spend",
+      voiceId: "peter-fader",
+      traditionNote: "Customer economics evaluates acquisition spending against the contribution customers generate and the sales that would have happened anyway."
+    },
+    typicalValues: [
+      "ROAS = attributed revenue / ad spend.",
+      "A ROAS of 4× is equivalent to 400%.",
+      "Break-even ROAS before fixed costs = 1 / pre-ad contribution margin expressed as a fraction.",
+      "At a 40% pre-ad contribution margin, a ROAS of 2.5× covers variable costs and ad spend."
+    ],
+    implementationNotes: [
+      "Select the campaigns and ad interaction dates whose spend belongs in the denominator.",
+      "Apply the same attribution rule and conversion window to sales credited to those interactions.",
+      "Sum attributed revenue and spend separately in the same currency, then divide if spend is positive.",
+      "Subtract non-ad variable costs and ad spend from attributed revenue to show contribution after advertising.",
+      "Report measured incremental sales separately when a controlled lift study is available."
+    ],
+    antiPatterns: [
+      "Dividing all store revenue by one campaign's spend credits that campaign with unrelated sales.",
+      "Comparing different conversion windows gives some campaigns more time to collect credit.",
+      "Ranking campaigns by ROAS alone can favor products whose margins fail to cover ad spend.",
+      "Adding platform-reported revenue without checking overlap can credit the same sale twice.",
+      "Treating attributed sales as incremental sales overstates impact when customers would have bought anyway."
+    ],
+    triggerPhrases: [
+      "how to calculate roas",
+      "what does 4x roas mean",
+      "high roas but losing money",
+      "break even roas from margin",
+      "why do ad platforms claim more sales than we made",
+      "does roas prove ads caused sales"
+    ],
+    companionTerms: ["marginal-roas-vs-blended-roas", "contribution-margin-unit-econ", "incrementality-geo-lift"],
+    relatedTerms: [
+      "view-through-vs-click-through",
+      "platform-roas-overcounting-sum",
+      "multi-touch-attribution-mta",
+      "mer-marketing-efficiency-ratio",
+      "new-to-brand-vs-repeat-roas"
+    ],
+    promptRule: "Divide attributed revenue by matching ad spend using consistent campaigns, currency, attribution rules and conversion windows. Show contribution after ad spend and separate attributed sales from measured lift.",
+    promptAvoid: "treating ROAS as profit or causal lift, mixing attribution windows, or double-counting sales across platforms",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Both campaigns spent 100 in the same currency. Coats leads on ROAS but loses 20 after variable costs and advertising. Hats contributes 50 before fixed costs.",
+      leftTable: {
+        name: "campaigns",
+        columns: ["campaign", "revenue", "variable_cost", "spend"],
+        rows: [
+          ["Coats", 400, 320, 100],
+          ["Hats", 300, 150, 100]
+        ]
+      },
+      modes: [
+        {
+          id: "roas-only",
+          label: "Choose by ROAS alone",
+          sqlSnippet: "SELECT campaign, 1.0 * revenue / NULLIF(spend, 0) AS roas\nFROM campaigns\nORDER BY roas DESC;",
+          outputColumns: ["campaign", "roas"],
+          outputRows: [
+            ["Coats", 4],
+            ["Hats", 3]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Highest ROAS",
+            value: "Coats at 4×",
+            delta: "Variable costs excluded"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "include-contribution",
+          label: "Check contribution after ads",
+          sqlSnippet: "SELECT campaign, 1.0 * revenue / NULLIF(spend, 0) AS roas,\n       revenue - variable_cost - spend AS contribution\nFROM campaigns\nORDER BY contribution DESC;",
+          outputColumns: ["campaign", "roas", "contribution"],
+          outputRows: [
+            ["Hats", 3, 50],
+            ["Coats", 4, -20]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Highest contribution after ads",
+            value: "Hats at 50",
+            delta: "70 more than Coats"
+          },
+          highlightRows: [0]
         }
       ]
     }

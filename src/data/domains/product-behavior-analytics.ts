@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "funnel-conversion-window",
-    term: "Funnel Conversion Window",
+    term: "Funnel conversion window",
     aka: [
       "conversion window",
       "attribution window",
@@ -54,7 +54,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "sessionization",
       "cohort-retention"
     ],
-    relatedTerms: ["simpsons-paradox", "survivorship-bias", "backwards-funnel-step-exclusion"],
+    relatedTerms: ["simpsons-paradox", "survivorship-bias", "backwards-funnel-step-exclusion", "conversion-rate", "funnel-analysis"],
     promptRule: "Bound every funnel by an explicit conversion window and exclude users whose window has not closed.",
     promptAvoid: "unbounded all-history step matching.",
     demoConfig: {
@@ -118,7 +118,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sessionization",
-    term: "Sessionization & Inactivity Timeouts",
+    term: "Sessionization & inactivity timeouts",
     aka: [
       "sessions",
       "session stitching",
@@ -138,7 +138,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Inactivity timeout: 30 minutes",
       "`LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at)`",
-      "`SUM(is_new_session) OVER (...)` → deterministic session_id"
+      "`SUM(is_new_session) OVER (...)` becomes deterministic session_id"
     ],
     implementationNotes: [
       "Flag gaps > timeout as is_new_session = 1 using LAG over the user's ordered events.",
@@ -170,7 +170,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "funnel-conversion-window",
       "table-grain"
     ],
-    relatedTerms: ["cohort-retention", "late-arriving-data", "power-user-curve-l7"],
+    relatedTerms: ["cohort-retention", "late-arriving-data", "power-user-curve-l7", "bounce-rate"],
     promptRule: "Sessionize with LAG gaps > a named inactivity timeout (default 30 min) and a cumulative-sum session_id.",
     promptAvoid: "grouping events by calendar day or hour.",
     demoConfig: {
@@ -313,7 +313,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "north-star-metric-input-tree",
-    term: "North Star Metric & Input Metric Tree",
+    term: "North star metric & input metric tree",
     aka: ["North Star metric", "NSM", "input metric tree", "driver tree", "one metric that matters"],
     domain: "product-behavior-analytics",
     short: "One customer-value output metric decomposed into a few controllable input metrics that individual teams can move.",
@@ -414,8 +414,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "activation-aha-moment",
-    term: "Activation Metric & Setup / Aha / Habit Moments",
-    aka: ["activation rate", "aha moment", "setup moment", "habit moment", "activated user definition"],
+    term: "Activation rate",
+    aka: ["aha moment", "setup moment", "habit moment", "activated user definition"],
     domain: "product-behavior-analytics",
     short: "The early behavior that predicts retention, staged as setup (ready), aha (value felt) and habit (repeat use) moments.",
     definition: "Activation is the share of new users who reach the behavior that predicts long-term retention, measured inside a fixed window after signup. Practitioners stage it as setup (the account can deliver value), aha (the user first experiences the core value) and habit (the user repeats the value loop at the product's natural frequency). The threshold is chosen by testing candidate behaviors against later retention and then validated with an experiment, because the correlation alone can reflect user intent rather than cause.",
@@ -484,7 +484,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "growth-loops-vs-funnels",
-    term: "Compounding Growth Loops vs. Linear Funnels",
+    term: "Compounding growth loops vs. linear funnels",
     aka: ["growth loop", "compounding loop", "acquisition loop", "content loop", "flywheel model"],
     domain: "product-behavior-analytics",
     short: "Model growth as closed loops where each cohort's output brings the next cohort, not as one-way funnels refilled by spend.",
@@ -500,7 +500,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "Most products run 1–2 primary loops, with the remaining channels acting as supporting funnels"
     ],
     implementationNotes: [
-      "Draw each loop as stages with measured conversion rates and output counts per participant, for example new user → publishes template → indexed page → search visit → signup.",
+      "Draw each loop as stages with measured conversion rates and output counts per participant, for example new user, publishes template, indexed page, search visit, then signup.",
       "Compute loop yield by multiplying stage conversion rates and average outputs per participant, such as invites per user, attributing signups to the loop through referrer, landing page or invite id.",
       "Measure cycle time as the median days from a cohort's signup to the signups its output generates.",
       "Alert on the loop's weakest link (for example the share of new templates indexed) as a leading indicator of next cycle's signups."
@@ -577,7 +577,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dau-wau-mau-stickiness",
-    term: "DAU / WAU / MAU & L-ness Stickiness",
+    term: "Product stickiness",
     aka: ["DAU/MAU ratio", "stickiness ratio", "L7 and L28", "daily active users", "monthly active users"],
     domain: "product-behavior-analytics",
     short: "Active-user counts over 1-, 7- and 28/30-day windows, and their ratios, as a measure of how habitually a base returns.",
@@ -643,7 +643,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "natural-usage-frequency",
-    term: "Natural Usage Frequency & Retention Interval",
+    term: "Natural usage frequency & retention interval",
     aka: ["inter-event time", "natural cadence", "natural frequency", "retention interval", "usage cadence", "time between repeat actions", "repeat gap distribution", "expected return gap"],
     domain: "product-behavior-analytics",
     short: "Set retention, active-user and churn windows from measured gaps between core actions, not a default daily cadence.",
@@ -687,7 +687,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "power-user-curve-l7",
-    term: "Power User Curve (L7 / L28 / L30 Histogram)",
+    term: "Power user curve (L7 / L28 / L30 histogram)",
     aka: ["power user curve", "L7 histogram", "L28 histogram", "L30 histogram", "lness", "active days distribution", "engagement smile", "bimodal engagement"],
     domain: "product-behavior-analytics",
     short: "Histogram of users by days active in a week (L7) or month (L28/L30), showing the habitual core a DAU/MAU average hides.",
@@ -723,7 +723,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "growth-accounting-quick-ratio",
-    term: "Growth Accounting (New, Retained, Resurrected, Churned)",
+    term: "Growth accounting (new, retained, resurrected, churned)",
     aka: ["mau-waterfall", "user quick ratio", "MAU decomposition", "new-retained-resurrected-churned", "active user bridge"],
     domain: "product-behavior-analytics",
     short: "Split the change in active users into new, retained, resurrected and churned, and summarize it with the quick ratio.",
@@ -798,7 +798,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-adoption-breadth-depth",
-    term: "Feature Adoption (Breadth, Depth & Frequency)",
+    term: "Feature adoption (breadth, depth & frequency)",
     aka: ["feature adoption rate", "feature penetration", "breadth depth frequency", "feature usage analysis"],
     domain: "product-behavior-analytics",
     short: "Measure a feature by how many eligible users try it (breadth), how deeply (depth) and how habitually (frequency).",
@@ -911,7 +911,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "time-to-value-ttv",
-    term: "Time to Value (TTV) Distribution",
+    term: "Time to value (TTV) distribution",
     aka: ["time to value", "TTV", "time to first value", "signup to value lag"],
     domain: "product-behavior-analytics",
     short: "Elapsed time from signup to a user's first real outcome, analyzed as a skewed, censored distribution rather than one average.",
@@ -968,7 +968,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "event-taxonomy-object-action",
-    term: "Event Taxonomy (Object–Action Naming & Properties)",
+    term: "Event taxonomy (object–action naming & properties)",
     aka: ["object action naming", "event naming convention", "analytics event schema", "event dictionary"],
     domain: "product-behavior-analytics",
     short: "Name product events as past-tense object_action and carry context in typed properties, enforced as a contract.",
@@ -1065,7 +1065,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "identity-stitching-anon-auth",
-    term: "Cross-Device Identity Stitching (Anonymous → Authenticated)",
+    term: "Cross-device identity stitching (anonymous to authenticated)",
     aka: ["alias-merge-graph", "anonymous to known merge", "retroactive-user-stitching", "identify call", "anonymous_id mapping"],
     domain: "product-behavior-analytics",
     short: "Link anonymous events to a user within a verified session, so pre-signup and cross-device activity counts as one person.",
@@ -1164,7 +1164,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "client-vs-server-side-tracking",
-    term: "Client-Side vs. Server-Side Event Instrumentation",
+    term: "Client-side vs. server-side event instrumentation",
     aka: ["server-side tracking", "client-side tracking", "backend event logging", "hybrid instrumentation"],
     domain: "product-behavior-analytics",
     short: "Log business-critical events at the server where they commit; use client SDK events for interface behavior.",
@@ -1239,8 +1239,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "path-analysis-sankey",
-    term: "Behavioral Path Analysis & Dead-End Detection",
-    aka: ["path analysis", "user flow analysis", "dead-end detection", "next-step analysis", "clickstream paths"],
+    term: "Path analysis",
+    aka: ["user flow analysis", "dead-end detection", "next-step analysis", "clickstream paths"],
     domain: "product-behavior-analytics",
     short: "Trace the event sequences users actually take around an anchor step to find exits, loops and dead ends.",
     definition: "Path analysis reconstructs the ordered sequences of events users take before or after an anchor event, usually shown as a Sankey of the most common next and previous steps within a session. Dead-end detection looks for steps where a large share of paths end the session, loop back or hit an error, which pinpoints friction a predefined funnel misses because nobody thought to add that step. Paths are exploratory: they generate hypotheses that are then confirmed with a defined funnel or an experiment.",
@@ -1320,7 +1320,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "strict-vs-loose-funnel-order",
-    term: "Strict-Order vs. Any-Order Funnel Evaluation",
+    term: "Strict-order vs. any-order funnel evaluation",
     aka: ["funnel step ordering", "any-order funnel", "strict-order funnel", "sequential funnel matching", "directly-followed funnel"],
     domain: "product-behavior-analytics",
     short: "The step-ordering rule (any order, strict order, directly followed) is part of a funnel's definition and moves conversion.",
@@ -1356,7 +1356,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "strict or any order funnel"
     ],
     companionTerms: ["funnel-conversion-window", "sessionization", "metric-registry"],
-    relatedTerms: ["metric-drift-bi-sprawl", "fanout-join", "simpsons-paradox"],
+    relatedTerms: ["metric-drift-bi-sprawl", "fanout-join", "simpsons-paradox", "funnel-analysis"],
     promptRule: "State and implement the funnel step-ordering rule (any order, strict order or directly followed) together with the window and counting unit.",
     promptAvoid: "unordered step joins and cross-tool funnel comparisons with different ordering rules.",
     demoConfig: {
@@ -1401,7 +1401,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "viral-coefficient-k-factor",
-    term: "Viral Coefficient (K-Factor) & Cycle Time",
+    term: "Viral coefficient (K-factor) & cycle time",
     aka: ["K-factor", "viral coefficient", "viral cycle time", "referral amplification", "invites per user times conversion"],
     domain: "product-behavior-analytics",
     short: "New users each user brings in (invites × invite conversion), plus how long one referral generation takes.",
@@ -1465,7 +1465,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "product-qualified-lead-pql",
-    term: "Product-Qualified Lead (PQL) Scoring",
+    term: "Product-qualified lead (PQL) scoring",
     aka: ["PQL", "product qualified lead", "usage-based lead scoring", "product-led sales signal"],
     domain: "product-behavior-analytics",
     short: "Rank free and trial accounts by in-product value signals plus fit, so sales and upgrade prompts reach buyers.",
@@ -1582,8 +1582,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "freemium-paywall-conversion",
-    term: "Freemium & Free-Trial Paywall Conversion",
-    aka: ["free-to-paid conversion", "trial-to-paid conversion", "paywall placement", "opt-in vs opt-out trial"],
+    term: "Free-to-paid conversion",
+    aka: ["trial-to-paid conversion", "paywall placement", "opt-in vs opt-out trial"],
     domain: "product-behavior-analytics",
     short: "Compare freemium and trial paywall models on a shared top-of-funnel denominator and a fixed conversion window.",
     definition: "Freemium and free-trial models gate payment differently: freemium offers a permanently free tier and converts users who outgrow it, an opt-in trial gives full access for a fixed period without a card, and an opt-out trial requires a card and bills automatically unless cancelled. Each model changes who enters the funnel, so trial-to-paid or free-to-paid rates are not comparable across models without a shared top-of-funnel denominator and a fixed conversion window. Paywall placement, which features or limits sit behind payment, decides whether users hit the wall after experiencing value or before.",
@@ -1663,7 +1663,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "onboarding-friction-drop-off",
-    term: "Onboarding Step Friction & Drop-Off Elasticity",
+    term: "Onboarding friction",
     aka: ["onboarding drop-off", "signup friction", "form field friction", "drop-off elasticity", "step friction cost"],
     domain: "product-behavior-analytics",
     short: "The conversion each onboarding step, field or prompt costs, and how much completion changes when it is removed.",
@@ -1745,7 +1745,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "retention-flattening-asymptote",
-    term: "Retention Curve Flattening (Product–Market Fit Signal)",
+    term: "Retention curve flattening (product–market fit signal)",
     aka: ["retention asymptote", "retention plateau", "flattening retention curve", "terminal retention", "PMF retention test"],
     domain: "product-behavior-analytics",
     short: "A cohort retention curve that levels off at a non-zero floor signals product–market fit; one decaying to zero does not.",
@@ -1781,7 +1781,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "is retention leveling off"
     ],
     companionTerms: ["cohort-retention", "survivorship-bias", "logo-vs-net-dollar-retention"],
-    relatedTerms: ["simpsons-paradox", "funnel-conversion-window", "selection-bias-truncation"],
+    relatedTerms: ["simpsons-paradox", "funnel-conversion-window", "selection-bias-truncation", "product-market-fit"],
     promptRule: "Judge retention by whether cohort curves on a core action flatten to a stable non-zero asymptote, compared across successive cohorts and segments.",
     promptAvoid: "blended active-user trends and truncated axes offered as retention evidence.",
     demoConfig: {
@@ -1810,7 +1810,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "resurrection-reactivation-rate",
-    term: "Dormant User Resurrection & Win-Back Rate",
+    term: "Reactivation rate",
     aka: ["win-back rate", "resurrection rate", "dormant user reactivation", "lapsed user return rate"],
     domain: "product-behavior-analytics",
     short: "Share of dormant users who return to a core action, with campaign impact measured against a randomized holdout.",
@@ -1880,7 +1880,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bot-traffic-telemetry-filtering",
-    term: "Bot & Internal Traffic Filtering in Product Telemetry",
+    term: "Bot and internal traffic filtering",
     aka: ["bot filtering", "non-human traffic", "internal traffic exclusion", "QA account filtering", "spider and bot list"],
     domain: "product-behavior-analytics",
     short: "Remove crawlers, scrapers, monitors and employee or QA traffic with versioned, layered filters before computing metrics.",
@@ -1979,7 +1979,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "correlation-vs-causation-aha",
-    term: "Correlational Aha-Moment Trap vs. Causal Lift",
+    term: "Correlational aha-moment trap vs. causal lift",
     aka: ["aha correlation trap", "magic number fallacy", "milestone causality check", "correlational activation target"],
     domain: "product-behavior-analytics",
     short: "Users who hit an aha milestone retain better partly because they were high-intent; only a test reveals the causal lift.",
@@ -2015,7 +2015,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "feature usage correlates with retention"
     ],
     companionTerms: ["confounding-backdoor-criterion", "do-calculus-intervention", "instrumental-variables"],
-    relatedTerms: ["collider-bias", "mediator-vs-confounder", "propensity-score-matching", "overall-evaluation-criterion"],
+    relatedTerms: ["collider-bias", "mediator-vs-confounder", "propensity-score-matching", "overall-evaluation-criterion", "scatter-plot"],
     promptRule: "Treat a correlational aha milestone as a hypothesis and estimate its causal retention lift with a randomized nudge or intent-adjusted comparison before making it a target.",
     promptAvoid: "milestone targets set from raw reacher vs non-reacher retention gaps.",
     demoConfig: {
@@ -2034,7 +2034,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "micro-vs-macro-conversions",
-    term: "Micro-Conversions vs. Macro-Conversions",
+    term: "Micro-conversions vs. macro-conversions",
     aka: ["micro-conversions", "macro-conversions", "proxy conversions", "secondary conversion goals", "leading conversion signals"],
     domain: "product-behavior-analytics",
     short: "Small, frequent actions (saves, guide use) are useful proxies only when validated against and reconciled to the outcome.",
@@ -2070,7 +2070,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "proxy metric for sales"
     ],
     companionTerms: ["overall-evaluation-criterion", "guardrail-metrics-experiment", "funnel-conversion-window"],
-    relatedTerms: ["statistical-power-mde", "metric-registry", "simpsons-paradox", "fanout-join"],
+    relatedTerms: ["statistical-power-mde", "metric-registry", "simpsons-paradox", "fanout-join", "bounce-rate"],
     promptRule: "Use micro-conversions only as validated leading indicators of a named macro outcome, decompose credit into mutually exclusive paths and keep the macro outcome as the decision metric.",
     promptAvoid: "summed micro-conversion credit and proxy wins with a flat macro outcome.",
     demoConfig: {
@@ -2111,7 +2111,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "session-replay-quant-qual",
-    term: "Combining Quantitative Funnels with Session Replays",
+    term: "Combining quantitative funnels with session replays",
     aka: ["session replay", "session recordings", "funnel-guided replay", "quant plus qual analysis"],
     domain: "product-behavior-analytics",
     short: "Use funnels to find where users struggle, targeted session replays to see why, then size and test the fix.",
@@ -2194,7 +2194,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-gaming-goodharts-law",
-    term: "Goodhart's Law & Counter-Metrics",
+    term: "Goodhart's law & counter-metrics",
     aka: ["Goodhart's law", "counter-metrics", "metric gaming", "paired metrics", "counter-metric pairing", "Goodhart guard", "counter-metric OKRs", "anti-gaming metric"],
     domain: "product-behavior-analytics",
     short: "A measure that becomes a target stops measuring well; pair every target with counter-metrics that expose gaming.",
@@ -2256,7 +2256,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cohort-vs-calendar-aggregation",
-    term: "Cohort-Aligned vs. Calendar-Aligned Product Metrics",
+    term: "Cohort vs. calendar views",
     aka: ["cohort-aligned metrics", "calendar-aligned metrics", "tenure-aligned analysis", "cohort mix shift", "period vs tenure view"],
     domain: "product-behavior-analytics",
     short: "Calendar views blend cohorts of different ages; cohort views compare users at equal tenure and isolate behavior change.",
@@ -2331,7 +2331,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
               { value: 1000, display: "1,000", detail: "April: 1,000 signups" }
             ]
           ],
-          summaryReadout: { label: "Total actives Jan to Apr; blended month-over-month retention", value: "1,000 → 2,500 → 2,200 → 2,384; 50% → 40% → 62.9%" }
+          summaryReadout: { label: "Total actives Jan to Apr; blended month-over-month retention", value: "1,000 to 2,500 to 2,200 to 2,384; 50% to 40% to 62.9%" }
         },
         {
           id: "cohort",
@@ -2369,7 +2369,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-flag-exposure-logging",
-    term: "Feature Flag Exposure Logging (Assignment vs. Trigger)",
+    term: "Feature flag exposure logging (assignment vs. trigger)",
     aka: ["exposure logging", "assignment vs exposure logging", "exposure logging point", "trigger analysis", "triggered experiment analysis", "counterfactual logging", "experiment dilution", "flag evaluation event"],
     domain: "product-behavior-analytics",
     short: "Log an exposure when a user reaches the point where variants differ, in every arm, and analyze that triggered population.",
@@ -2463,7 +2463,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "latency-conversion-elasticity",
-    term: "Page/App Latency Impact on Conversion",
+    term: "Latency impact on conversion",
     aka: ["latency elasticity", "slowdown experiment", "page speed impact", "performance as a feature", "speed vs conversion"],
     domain: "product-behavior-analytics",
     short: "How much conversion changes per extra 100 ms of delay, estimated causally with randomized slowdown tests.",
@@ -2528,7 +2528,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mobile-background-batch-events",
-    term: "Mobile Event Batching & Clock Skew",
+    term: "Mobile event batching & clock skew",
     aka: ["mobile event batching", "offline event queue", "clock skew correction", "device timestamp drift", "late mobile events"],
     domain: "product-behavior-analytics",
     short: "Mobile SDKs send events in delayed batches with unreliable device clocks; correct skew, dedupe and reprocess late data.",
@@ -2621,7 +2621,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "self-selection-feature-usage",
-    term: "Self-Selection Bias in Feature-Usage Retention",
+    term: "Self-selection bias",
     aka: ["feature retention lift", "activity-adjusted lift", "matched feature lift", "feature adopter bias", "power-user activity bias", "power users adopt everything", "adopter vs non-adopter fallacy"],
     domain: "product-behavior-analytics",
     short: "Feature adopters retain better partly because engaged users choose features; compare within prior engagement or randomize.",
@@ -2654,7 +2654,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "n-day-vs-unbounded-vs-bracket-retention",
-    term: "N-Day vs. Unbounded (Rolling) vs. Bracket Retention",
+    term: "N-day vs. unbounded (rolling) vs. bracket retention",
     aka: ["day-n retention", "unbounded retention", "on-or-after retention", "bracket retention", "classic vs rolling retention"],
     domain: "product-behavior-analytics",
     short: "Exact Day-N, Day-N-or-later and week-bracket retention are different metrics; name which one.",
@@ -2798,7 +2798,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "account-level-vs-seat-level-retention",
-    term: "B2B Account-Level vs. User/Seat-Level Retention",
+    term: "B2B account-level vs. user/seat-level retention",
     aka: ["account retention", "seat retention", "user-level churn in b2b", "logo vs user retention", "seat rotation"],
     domain: "product-behavior-analytics",
     short: "In B2B, users rotate inside retained accounts; report account, seat and user retention apart.",
@@ -2888,7 +2888,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rolling-28d-vs-calendar-mau",
-    term: "Rolling 28-Day Active vs. Calendar-Month MAU",
+    term: "Rolling 28-day active vs. calendar-month MAU",
     aka: ["rolling 28-day actives", "calendar month mau", "28-day mau", "february dip", "days-in-month bias"],
     domain: "product-behavior-analytics",
     short: "Calendar months run 28–31 days, so MAU and monthly sums can dip in February; use fixed windows.",
@@ -2952,7 +2952,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "qualified-active-user-definition",
-    term: "Qualified Active User (Core Action vs. Passive Open)",
+    term: "Qualified active user (core action vs. passive open)",
     aka: ["qualified active", "core action active", "meaningful active user", "passive open", "login-only active"],
     domain: "product-behavior-analytics",
     short: "Count a user active only after a value-creating core action, not opens, pings or refreshes.",
@@ -2988,7 +2988,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "dau went up but nothing changed"
     ],
     companionTerms: ["dau-wau-mau-stickiness", "event-taxonomy-object-action", "metric-gaming-goodharts-law"],
-    relatedTerms: ["activation-aha-moment", "bot-traffic-telemetry-filtering", "micro-vs-macro-conversions", "metric-registry"],
+    relatedTerms: ["activation-aha-moment", "bot-traffic-telemetry-filtering", "micro-vs-macro-conversions", "metric-registry", "average-revenue-per-user"],
     promptRule: "Define active users by an explicit, versioned list of core value actions and exclude passive and system-initiated events.",
     promptAvoid: "counting any event, open or ping as active usage.",
     demoConfig: {
@@ -3040,7 +3040,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "day-0-eligibility-maturity-filter",
-    term: "Cohort Maturity & Right-Edge Eligibility Filter",
+    term: "Cohort maturity & right-edge eligibility filter",
     aka: ["cohort maturity filter", "right-edge eligibility", "immature cohort exclusion", "eligible denominator", "day-0 eligibility"],
     domain: "product-behavior-analytics",
     short: "Only users who have had the full N days belong in a Day-N retention or conversion denominator.",
@@ -3119,7 +3119,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "event-idempotency-uuid-dedup",
-    term: "Client Event UUID Deduplication",
+    term: "Event deduplication",
     aka: ["event uuid dedup", "client event id", "sdk retry duplicates", "insert_id dedup", "duplicate events from retries"],
     domain: "product-behavior-analytics",
     short: "Give each client event a UUID at creation and dedup on it; SDK retries otherwise double-count.",
@@ -3206,7 +3206,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "retroactive-identity-stitching-drift",
-    term: "Retroactive Identity Merge & Historical Metric Shift",
+    term: "Retroactive identity merge & historical metric shift",
     aka: ["identity merge restatement", "unique visitors changed overnight", "historical metric shift", "retroactive merge drift", "restated uniques"],
     domain: "product-behavior-analytics",
     short: "Merging anonymous ids into users rewrites history, so past unique counts can drop after the fact.",
@@ -3222,7 +3222,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "Track the restatement size (published vs current) per day as a data-quality metric"
     ],
     implementationNotes: [
-      "Keep the identity map (anonymous_id → user_id, merged_at) as its own versioned table and join at model time.",
+      "Keep the identity map (anonymous_id to user_id, merged_at) as its own versioned table and join at model time.",
       "Snapshot published KPIs with their as-of date so later restatements are visible, not silent.",
       "Define a settling window (for example 14 days) before person-level numbers are treated as final.",
       "Label dashboards that recompute history so readers know the past can move."
@@ -3301,7 +3301,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shared-device-identity-collision",
-    term: "Shared-Device Identity Collapse Trap",
+    term: "Shared-device identity collapse trap",
     aka: ["shared device collapse", "kiosk device merge", "super-profile", "household device identity", "device-based merge explosion"],
     domain: "product-behavior-analytics",
     short: "Device-based merging collapses everyone on a kiosk, family or QA device into one super-profile.",
@@ -3392,7 +3392,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "client-clock-skew-event-timestamp",
-    term: "Client Clock Skew vs. Server Receipt Timestamp",
+    term: "Client clock skew vs. server receipt timestamp",
     aka: ["client clock skew", "device clock wrong", "future-dated events", "negative session duration", "sent_at offset correction"],
     domain: "product-behavior-analytics",
     short: "Device clocks lie; correct client timestamps by the server receipt offset before using them.",
@@ -3451,7 +3451,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
           outputColumns: ["event", "event_time"],
           outputRows: [["purchase_confirmed", "2026-03-10 13:02:10"], ["product_viewed", "2026-03-11 15:00:00"], ["added_to_cart", "2026-03-11 15:01:30"]],
           status: "error",
-          metricReadout: { label: "View → purchase", value: "−25h 57m 50s", delta: "Views dated tomorrow" },
+          metricReadout: { label: "View to purchase", value: "−25h 57m 50s", delta: "Views dated tomorrow" },
           highlightRows: [1, 2]
         },
         {
@@ -3461,7 +3461,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
           outputColumns: ["event", "event_time"],
           outputRows: [["purchase_confirmed", "2026-03-10 13:02:10"], ["product_viewed", "2026-03-10 13:04:31"], ["added_to_cart", "2026-03-10 13:04:31"]],
           status: "warn",
-          metricReadout: { label: "View → purchase", value: "−2m 21s", delta: "Batch arrival scrambles order" }
+          metricReadout: { label: "View to purchase", value: "−2m 21s", delta: "Batch arrival scrambles order" }
         },
         {
           id: "corrected",
@@ -3470,14 +3470,14 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
           outputColumns: ["event", "event_time"],
           outputRows: [["product_viewed", "2026-03-10 13:00:01"], ["added_to_cart", "2026-03-10 13:01:31"], ["purchase_confirmed", "2026-03-10 13:02:10"]],
           status: "ok",
-          metricReadout: { label: "View → purchase", value: "2m 9s", delta: "Correct ordering" }
+          metricReadout: { label: "View to purchase", value: "2m 9s", delta: "Correct ordering" }
         }
       ]
     }
   },
   {
     slug: "utm-midnight-session-split-trap",
-    term: "Midnight & Campaign-UTM Session Splitting",
+    term: "Midnight & campaign-UTM session splitting",
     aka: ["midnight session split", "utm session restart", "campaign change new session", "session splitting", "inflated session count"],
     domain: "product-behavior-analytics",
     short: "Restarting sessions at midnight or on new UTMs inflates sessions and breaks in-session funnels.",
@@ -3547,7 +3547,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "payment-gateway-self-referral",
-    term: "Payment-Gateway & Auth Self-Referral Exclusion",
+    term: "Referral exclusion",
     aka: ["referral exclusion list", "self-referral", "checkout.stripe.com referral", "sso redirect referral", "payment gateway referral"],
     domain: "product-behavior-analytics",
     short: "Exclude payment and SSO referrals so they don't take credit for the sale.",
@@ -3617,8 +3617,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ad-blocker-itp-client-signal-loss",
-    term: "Ad-Blocker & ITP Cookie Expiration Signal Loss",
-    aka: ["itp cookie cap", "safari 7-day cookie", "ad blocker data loss", "returning users counted as new", "client-side signal loss"],
+    term: "Client-side signal loss",
+    aka: ["itp cookie cap", "safari 7-day cookie", "ad blocker data loss", "returning users counted as new"],
     domain: "product-behavior-analytics",
     short: "Safari ITP and ad blockers can make returning visitors look new in client-only analytics.",
     definition: "Safari's Intelligent Tracking Prevention caps cookies written by JavaScript at seven days (24 hours after some tracker-decorated links), so a visitor identified only by that cookie can get a fresh anonymous id and be counted as new when it expires. Ad and tracker blockers go further and drop client-side analytics requests entirely for a share of visitors, often skewed toward technical audiences. Client-only analytics therefore inflates new users, deflates returning-visitor retention and undercounts conversions, unevenly by browser and audience.",
@@ -3672,7 +3672,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-less-property-type-drift",
-    term: "Event Property Type & Enum Casing Drift",
+    term: "Event property type & enum casing drift",
     aka: ["property type drift", "enum casing drift", "event property drift", "cross-platform property mismatch", "tracking plan violation"],
     domain: "product-behavior-analytics",
     short: "iOS sends 'Pro', web 'pro', Android plan_tier: 2; one property fragments into three segments.",
@@ -3758,7 +3758,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "unique-user-vs-session-funnel-grain",
-    term: "User-Scoped vs. Session-Scoped Funnel Grain",
+    term: "User-based vs. session-based funnels",
     aka: ["funnel grain", "user-scoped funnel", "session-scoped funnel", "funnel counting unit", "per-user vs per-session conversion"],
     domain: "product-behavior-analytics",
     short: "A user-scoped funnel counts Monday view, Wednesday buy as converted; session-scoped does not.",
@@ -3794,7 +3794,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "multi-session conversion"
     ],
     companionTerms: ["funnel-conversion-window", "sessionization", "strict-vs-loose-funnel-order"],
-    relatedTerms: ["table-grain", "utm-midnight-session-split-trap", "time-to-convert-survival-funnel", "micro-vs-macro-conversions"],
+    relatedTerms: ["table-grain", "utm-midnight-session-split-trap", "time-to-convert-survival-funnel", "micro-vs-macro-conversions", "conversion-rate"],
     promptRule: "State the funnel grain (user or session) and window, and compare only funnels built at the same grain.",
     promptAvoid: "mixing user-scoped and session-scoped conversion rates.",
     demoConfig: {
@@ -3826,7 +3826,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "backwards-funnel-step-exclusion",
-    term: "Exclusion-Step & Branching Funnel Logic",
+    term: "Exclusion-step & branching funnel logic",
     aka: ["exclusion step", "funnel exclusion", "branching funnel", "converted without step", "negative funnel filter"],
     domain: "product-behavior-analytics",
     short: "Exclusion steps measure paths like converted without support or without a coupon, explicitly.",
@@ -3904,7 +3904,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "time-to-convert-survival-funnel",
-    term: "Time-to-Convert Distribution & Window Sizing",
+    term: "Time to convert",
     aka: ["time to convert distribution", "conversion lag", "window sizing", "p95 conversion time", "conversion latency curve"],
     domain: "product-behavior-analytics",
     short: "Size the funnel window at the P90–P95 time-to-convert, not an arbitrary 1- or 30-day default.",
@@ -3959,7 +3959,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "workspace-viral-invite-loop",
-    term: "B2B Team-Expansion & Invite-Loop Funnel",
+    term: "Invite loop",
     aka: ["invite loop funnel", "team expansion funnel", "inviter to invitee conversion", "collaborator activation", "bottom-up expansion"],
     domain: "product-behavior-analytics",
     short: "Track invites sent to activated collaborators per inviter to measure bottom-up team expansion.",
@@ -4031,7 +4031,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reverse-trial-vs-freemium-cohort",
-    term: "Reverse-Trial vs. Opt-In Trial Conversion Framing",
+    term: "Reverse trial vs. opt-in trial",
     aka: ["reverse trial", "opt-in trial conversion", "trial denominator", "freemium trial framing", "premium-first trial"],
     domain: "product-behavior-analytics",
     short: "Reverse trials enroll every signup; opt-in trials a self-selected few. Compare paid per signup.",
@@ -4094,8 +4094,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "usage-based-seat-utilization-curve",
-    term: "Seat Utilization & Expansion Headroom",
-    aka: ["seat utilization", "active seats ratio", "expansion headroom", "shelfware risk", "license utilization"],
+    term: "Seat utilization",
+    aka: ["active seats ratio", "expansion headroom", "shelfware risk", "license utilization"],
     domain: "product-behavior-analytics",
     short: "Active ÷ purchased seats per account flags expansion near capacity and churn risk when low.",
     definition: "Seat utilization is the share of purchased seats held by qualified active users in a period, computed per account. Accounts near full utilization are expansion candidates because new users have nowhere to go, while accounts with mostly idle seats (shelfware) are renewal risks because the buyer is paying for value nobody receives. Thresholds such as above 85% for expansion and below 35% for risk are useful starting points, but they should be calibrated against the account's own renewal and expansion history.",
@@ -4153,7 +4153,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "plg-sales-assist-attribution",
-    term: "Self-Serve vs. Sales-Assisted Touch Attribution",
+    term: "Self-serve vs. sales-assisted attribution",
     aka: ["sales-assist attribution", "self-serve vs sales-led credit", "hybrid plg attribution", "sales touch rule", "plg revenue over-credit"],
     domain: "product-behavior-analytics",
     short: "Explicit touch rules split hybrid PLG revenue so self-serve and sales do not both claim it.",
@@ -4221,8 +4221,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-adoption-cannibalization",
-    term: "Feature Adoption Substitution vs. Incremental Lift",
-    aka: ["feature cannibalization", "adoption substitution", "incremental feature adoption", "net-new usage", "workflow substitution"],
+    term: "Feature cannibalization",
+    aka: ["adoption substitution", "incremental feature adoption", "net-new usage", "workflow substitution"],
     domain: "product-behavior-analytics",
     short: "High adoption can be users switching from an old path; measure total workflow completions.",
     definition: "A new feature's adoption rate counts users who touched it, but many of them may simply have moved from an older way of doing the same job. The value question is whether total completions of the underlying workflow, or the outcomes it drives, increased compared with a counterfactual. Measure the workflow across all paths, and use a holdout or staged rollout to separate incremental lift from substitution and from the background trend.",
@@ -4289,8 +4289,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "flicker-variant-reassignment-bug",
-    term: "Variant Jumping & Mid-Test Reassignment Bug",
-    aka: ["variant jumping", "mid-test reassignment", "cross-device bucketing bug", "contaminated experiment users", "multiple variant exposure"],
+    term: "Variant jumping",
+    aka: ["mid-test reassignment", "cross-device bucketing bug", "contaminated experiment users", "multiple variant exposure"],
     domain: "product-behavior-analytics",
     short: "Users who see both control and treatment across devices or login contaminate the test.",
     definition: "Variant jumping happens when one person is exposed to more than one arm of an experiment, typically because bucketing keys on a device or anonymous id that changes at login, on a second device or after cookie loss. Contamination can dilute the measured effect or bias it when rates differ by arm. Detect them by counting distinct variants per canonical user, report the contamination rate by arm, and fix the bucketing key rather than quietly dropping the affected users.",
@@ -4325,7 +4325,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "experiment contamination"
     ],
     companionTerms: ["feature-flag-exposure-logging", "sample-ratio-mismatch-srm", "identity-stitching-anon-auth"],
-    relatedTerms: ["network-effects-sutva", "intention-to-treat-vs-per-protocol", "carryover-effect-re-randomization"],
+    relatedTerms: ["network-effects-sutva", "intention-to-treat-vs-per-protocol", "carryover-effect-re-randomization", "feature-flag"],
     promptRule: "Count distinct variants per canonical user, report contamination by arm, and fix the bucketing key before analyzing.",
     promptAvoid: "silently dropping or last-variant-assigning users who saw multiple arms.",
     demoConfig: {
@@ -4378,7 +4378,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "autocapture-vs-explicit-tracking",
-    term: "Autocapture vs. Explicit Event Tracking",
+    term: "Autocapture vs. explicit event tracking",
     aka: [
       "automatic event tracking",
       "codeless event tracking",
@@ -4513,7 +4513,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "utm-parameters-campaign-tagging",
-    term: "UTM Parameters & Campaign Tagging",
+    term: "UTM parameters & campaign tagging",
     aka: ["utm tags", "utm codes", "utm naming convention", "campaign url builder", "link tagging"],
     domain: "product-behavior-analytics",
     short: "Pick source, medium and campaign values from one fixed list so the same traffic always lands in the same channel.",
@@ -4642,6 +4642,265 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
             label: "Unassigned visits",
             value: "0%",
             delta: "0 of 2,000"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "bounce-rate",
+    term: "Bounce rate",
+    aka: ["website bounce rate", "session bounce rate", "GA4 bounce rate", "single-page visit rate"],
+    domain: "product-behavior-analytics",
+    short: "Bounce rate is the percentage of visits with little engagement, such as opening one page and quickly leaving.",
+    definition: "Bounce rate measures the share of visits that an analytics tool classifies as unengaged. A visitor can read an answer on one page and leave satisfied, yet still count as a bounce. Different tools use different rules for time, page views and actions. Check the rule and the page's intended outcome before treating a high rate as a problem.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Bounce rate",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Behavioral analytics interprets a visit in the context of what the visitor came to accomplish and which actions the product can observe."
+    },
+    typicalValues: [
+      "In Google Analytics 4, bounce rate equals 100% minus engagement rate.",
+      "Under GA4's standard engagement rule, a session qualifies if it lasts longer than 10 seconds, has a key event or has at least 2 page or screen views.",
+      "By default, Plausible counts a single-page visit without a custom event as a bounce regardless of its duration.",
+      "Compare pages with similar purposes and the same measurement rules."
+    ],
+    implementationNotes: [
+      "Record the analytics product, its engagement settings and the reporting period.",
+      "Define the outcome each landing page is meant to support.",
+      "Check that meaningful actions such as completed forms are recorded correctly.",
+      "Calculate the percentage of sessions classified as bounces using the chosen tool's rules.",
+      "Review bounce rate alongside the intended outcome for each landing page and traffic source."
+    ],
+    antiPatterns: [
+      "Counting every single-page session as a GA4 bounce overstates bounces when visitors meet another engagement criterion.",
+      "Comparing rates across tools without checking their definitions can make a measurement change look like a behavior change.",
+      "Treating every high bounce rate as failure can prompt unnecessary changes to pages that answer questions quickly.",
+      "Marking routine page activity as a key event can lower reported GA4 bounce rate without improving the visitor's experience.",
+      "Dividing bounced sessions by unique users mixes counting units and produces the wrong rate."
+    ],
+    triggerPhrases: [
+      "what counts as a bounce",
+      "why is my bounce rate so high",
+      "GA4 bounce rate vs engagement rate",
+      "does reading one page count as a bounce",
+      "bounce rate different between analytics tools",
+      "is a high bounce rate always bad"
+    ],
+    companionTerms: ["sessionization", "event-tracking-plan-governance", "conversion-rate"],
+    relatedTerms: [
+      "micro-vs-macro-conversions",
+      "unique-user-vs-session-funnel-grain",
+      "path-analysis-sankey",
+      "metric-gaming-goodharts-law",
+      "client-vs-server-side-tracking"
+    ],
+    promptRule: "Name the analytics tool and its engagement rules. Calculate bounce rate over sessions and compare it with the intended outcome for each landing page.",
+    promptAvoid: "treating all single-page visits as GA4 bounces, comparing incompatible definitions, or assuming every bounce is a failed visit",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Four visits have no custom or key events. Applying Plausible's default rule to a GA4 report gives 75% instead of 25%. The longer single-page visits account for the difference.",
+      rowLabels: [
+        "A · 1 page · 5 s",
+        "B · 1 page · 45 s",
+        "C · 2 pages · 8 s",
+        "D · 1 page · 25 s"
+      ],
+      colLabels: ["Counts as a bounce"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "wrong-rule",
+          label: "Apply Plausible's rule to GA4",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "A single page with no custom event counts as a bounce in Plausible.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Plausible counts this as a bounce, but the duration qualifies it as engaged under the standard GA4 rule.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No",
+                detail: "The visitor viewed more than one page.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The single-page rule misses the engagement that GA4 recognizes from the visit duration.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Reported bounce rate",
+            value: "3 of 4 visits (75%)"
+          }
+        },
+        {
+          id: "ga4-rule",
+          label: "Apply GA4's standard rule",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The visit lasted 5 seconds, had one page view and had no key event.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No",
+                detail: "The 45-second visit exceeds the 10-second engagement threshold.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No",
+                detail: "Two page views qualify the visit as engaged despite its short duration.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No",
+                detail: "The 25-second visit exceeds the 10-second engagement threshold.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "GA4 bounce rate",
+            value: "1 of 4 visits (25%)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "funnel-analysis",
+    term: "Funnel analysis",
+    aka: ["conversion funnel", "funnel analytics", "drop-off analysis", "user conversion funnel"],
+    domain: "product-behavior-analytics",
+    short: "Funnel analysis tracks how many people complete each step toward a goal and where they stop.",
+    definition: "Funnel analysis follows a starting group of users through a sequence of actions, such as viewing a product, adding it to a cart and buying it. Counting each action separately can include buyers who never entered the funnel. Follow the same users through the required steps and measure how many leave between each pair of steps. Investigate both the number lost and the share lost to decide where to look first.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnel analysis",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth analysis breaks a customer journey into measurable transitions so teams can locate the obstacles to reaching a goal."
+    },
+    typicalValues: [
+      "Overall conversion rate = users who finish the sequence divided by users who enter it.",
+      "Step conversion rate = users who reach the next step divided by users who reach the current step.",
+      "Step drop-off rate = users lost between steps divided by users who reach the current step.",
+      "Report a rate as undefined when its denominator is zero."
+    ],
+    implementationNotes: [
+      "Name the goal and define who enters the funnel, such as new visitors who view a product during the study period.",
+      "Choose a counting unit, specify the required events in order and set a time limit for completion.",
+      "Count each eligible user once per step. Require that user to have completed all earlier steps in order within the time limit.",
+      "Report the count at each step, the share of starters remaining and the loss from the preceding step.",
+      "Check event tracking and inspect journeys around the largest losses before proposing a fix."
+    ],
+    antiPatterns: [
+      "Counting each event independently includes people who skipped earlier steps and inflates apparent conversion.",
+      "Counting clicks in one step and people in another lets repeated clicks distort the comparison.",
+      "Dividing every loss by the starting population understates the share lost at later steps.",
+      "Treating a large drop as proof of a design flaw can send the team after a tracking error."
+    ],
+    triggerPhrases: [
+      "where do users drop off",
+      "build a signup conversion funnel",
+      "how many people finish checkout",
+      "calculate drop off between steps",
+      "why are there more purchases than checkouts",
+      "find the biggest leak in onboarding"
+    ],
+    companionTerms: ["funnel-conversion-window", "strict-vs-loose-funnel-order", "unique-user-vs-session-funnel-grain"],
+    relatedTerms: [
+      "conversion-rate",
+      "path-analysis-sankey",
+      "session-replay-quant-qual",
+      "event-taxonomy-object-action",
+      "day-0-eligibility-maturity-filter"
+    ],
+    promptRule: "Define the starting population, counting unit, ordered events and time limit. Count only entrants who complete each required step, then report overall conversion and losses relative to the preceding step.",
+    promptAvoid: "independent event totals, mixed counting units and step losses divided by all starters",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "Of 30 buyers in this example, 15 followed the required path and 15 entered through a direct purchase link. Compare independent event counts with the ordered funnel.",
+      modes: [
+        {
+          id: "independent",
+          label: "Count each event separately",
+          steps: [
+            {
+              label: "Viewed product",
+              count: 100,
+              pctOfStart: 100
+            },
+            {
+              label: "Added to cart",
+              count: 60,
+              pctOfStart: 60,
+              dropoffNote: "40 of the 100 viewers did not add to cart."
+            },
+            {
+              label: "Purchased",
+              count: 30,
+              pctOfStart: 30,
+              dropoffNote: "The apparent loss of 30 includes a counting error. Half the buyers skipped the funnel."
+            }
+          ],
+          headlineMetric: {
+            label: "Apparent overall conversion",
+            value: "30%"
+          }
+        },
+        {
+          id: "ordered",
+          label: "Follow the original viewers",
+          steps: [
+            {
+              label: "Viewed product",
+              count: 100,
+              pctOfStart: 100
+            },
+            {
+              label: "Added to cart",
+              count: 60,
+              pctOfStart: 60,
+              dropoffNote: "40 of 100 viewers dropped off, or 40%."
+            },
+            {
+              label: "Purchased",
+              count: 15,
+              pctOfStart: 15,
+              dropoffNote: "45 of 60 cart users dropped off, or 75%."
+            }
+          ],
+          headlineMetric: {
+            label: "Overall funnel conversion",
+            value: "15%"
           }
         }
       ]

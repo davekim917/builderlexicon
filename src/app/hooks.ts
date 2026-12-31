@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { BRAND } from '../config/brand';
 import { SLUG_ALIASES } from '../data/slugAliases';
 import { getEntry } from './catalog';
 
-const HEART_EVENT = 'builderlexicon:hearts';
 /** Used only when localStorage is unavailable (private mode, quota, sandboxed iframe). */
 let memoryHearts: string[] | null = null;
 
@@ -22,54 +21,62 @@ function readHearts(): string[] {
   }
 }
 
+const NONE: readonly string[] = [];
+let hearts: readonly string[] = NONE;
+let started = false;
+const heartListeners = new Set<() => void>();
+
+function syncHearts() {
+  hearts = readHearts();
+  heartListeners.forEach((l) => l());
+}
+
+function subscribeHearts(listener: () => void) {
+  heartListeners.add(listener);
+  if (!started) {
+    started = true;
+    // Another tab saved or removed a term.
+    window.addEventListener('storage', (e) => e.key === BRAND.heartsStorageKey && syncHearts());
+    // Back to a page the browser kept in memory: another page may have changed the list since.
+    window.addEventListener('pageshow', (e) => e.persisted && syncHearts());
+  }
+  if (heartListeners.size === 1) queueMicrotask(syncHearts);
+  return () => {
+    heartListeners.delete(listener);
+  };
+}
+
+export function setHearts(next: readonly string[]) {
+  try {
+    window.localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(next));
+    memoryHearts = null;
+  } catch (e) {
+    // Keep working for this page view; surface the failure instead of silently losing saved terms.
+    console.error('[builderlexicon] localStorage unavailable — saved terms will not persist across reloads', e);
+    memoryHearts = [...next];
+  }
+  syncHearts();
+}
+
+/** Saves or removes a term; returns whether it is saved now. */
+export function toggleHeart(slug: string): boolean {
+  const cur = readHearts();
+  const saved = !cur.includes(slug);
+  setHearts(saved ? [...cur, slug] : cur.filter((s) => s !== slug));
+  return saved;
+}
+
+/** Undo for a removal. Another tab may have changed the list since, so this adds to it and never replaces it. */
+export function restoreHearts(slugs: readonly string[]) {
+  setHearts([...new Set([...readHearts(), ...slugs])]);
+}
+
 /**
- * Hearted slugs persisted to localStorage (`builderlexicon:hearted:v1`). Starts empty on both
- * server and client so hydration matches, then loads after mount and stays in sync across
- * components (custom event) and tabs (storage event).
+ * Saved slugs, newest last, kept in localStorage (`builderlexicon:hearted:v1`). Empty on the server and for the first
+ * client render so hydration matches; the stored list follows right after.
  */
-export function useHearts() {
-  const [hearts, setHearts] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setHearts(readHearts());
-    setLoaded(true);
-    const sync = () => setHearts(readHearts());
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === BRAND.heartsStorageKey) sync();
-    };
-    window.addEventListener(HEART_EVENT, sync);
-    window.addEventListener('storage', onStorage);
-    return () => {
-      window.removeEventListener(HEART_EVENT, sync);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, []);
-
-  const write = useCallback((next: string[]) => {
-    try {
-      window.localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(next));
-      memoryHearts = null;
-    } catch (e) {
-      // Keep working for this page view; surface the failure instead of silently losing hearts.
-      console.error('[builderlexicon] localStorage unavailable — saved terms will not persist across reloads', e);
-      memoryHearts = next;
-    }
-    setHearts(next);
-    window.dispatchEvent(new Event(HEART_EVENT));
-  }, []);
-
-  const toggle = useCallback(
-    (slug: string) => {
-      const cur = readHearts();
-      write(cur.includes(slug) ? cur.filter((s) => s !== slug) : [...cur, slug]);
-    },
-    [write],
-  );
-  const remove = useCallback((slug: string) => write(readHearts().filter((s) => s !== slug)), [write]);
-  const clear = useCallback(() => write([]), [write]);
-
-  return { hearts, loaded, toggle, remove, clear, has: (slug: string) => hearts.includes(slug) };
+export function useHearts(): readonly string[] {
+  return useSyncExternalStore(subscribeHearts, () => hearts, () => NONE);
 }
 
 export type CopyState = 'idle' | 'copied' | 'failed';
@@ -115,18 +122,6 @@ export function useCopy(resetMs = 1600) {
     [resetMs],
   );
   return { state, copy };
-}
-
-export function useMediaQuery(query: string, serverDefault = false): boolean {
-  const [matches, setMatches] = useState(serverDefault);
-  useEffect(() => {
-    const mql = window.matchMedia(query);
-    const on = () => setMatches(mql.matches);
-    on();
-    mql.addEventListener('change', on);
-    return () => mql.removeEventListener('change', on);
-  }, [query]);
-  return matches;
 }
 
 /** Locks page scroll while `active`, without moving the scroll position. */

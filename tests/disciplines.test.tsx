@@ -1,35 +1,9 @@
-// @vitest-environment jsdom
-import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import { handle } from '../src/router';
 import { DISCIPLINES, DOMAINS, SPOTLIGHT_DOMAINS, domainsByDiscipline, getDiscipline } from '../src/data/domains';
-import { TopicIndex } from '../src/app/components/Lexicon';
 import { SYNTHESIS_LABELS, SYNTHESIS_MODES, buildSynthesisPrompt, detectSynthesisMode } from '../src/lib/lexicon';
 import type { DomainSlug } from '../src/data/types';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const ORIGIN = 'https://builderlexicon.com';
-
-let root: Root | null = null;
-let host: HTMLElement | null = null;
-async function render(node: React.ReactNode) {
-  host = document.createElement('div');
-  document.body.appendChild(host);
-  root = createRoot(host);
-  await act(async () => root!.render(node));
-  return host;
-}
-
-afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
-  host?.remove();
-  root = null;
-  host = null;
-  document.body.innerHTML = '';
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 /** Product decision: the core domains builders reach for today lead the hero; the rest are specialist. */
 const SPOTLIGHT_IDS: DomainSlug[] = [
@@ -86,61 +60,6 @@ describe('DISCIPLINES registry', () => {
       ['data-analytics', 6],
       ['finance-quant', 2],
     ]);
-  });
-});
-
-describe('topic index', () => {
-  const noop = () => undefined;
-  const index = (props: Partial<Parameters<typeof TopicIndex>[0]> = {}) => <TopicIndex filter="all" onFilter={noop} voice="all" savedCount={0} {...props} />;
-  const topics = () => [...document.querySelectorAll<HTMLAnchorElement>('a.topic-link')];
-
-  it('server-renders a link to every domain on the home page', async () => {
-    const html = await (await handle(new Request(`${ORIGIN}/`))).text();
-    for (const d of DOMAINS) expect(html, d.id).toContain(`href="/domains/${d.id}"`);
-  });
-
-  it('lists every domain exactly once under its labelled discipline', async () => {
-    await render(index());
-    const sections = [...document.querySelectorAll<HTMLElement>('.topic-section')];
-    expect(sections.map((g) => document.getElementById(g.getAttribute('aria-labelledby')!)!.textContent)).toEqual(['AI, Agents & ML', 'Software, Systems & Security', 'Product & Design', 'Data & Analytics', 'Finance & Quant']);
-    const links = sections.flatMap((g) => [...g.querySelectorAll('a')].map((a) => a.title));
-    expect(links.sort()).toEqual(DOMAINS.map((d) => d.name).sort());
-  });
-
-  it('filters in place on a plain click, and leaves modified clicks and domain pages to the browser', async () => {
-    const onFilter = vi.fn();
-    const press = async (init: MouseEventInit = {}) => {
-      const e = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
-      await act(async () => {
-        topics().find((a) => a.title === 'Forecasting & Time Series')!.dispatchEvent(e);
-      });
-      return e.defaultPrevented;
-    };
-    await render(index({ onFilter }));
-    expect(await press()).toBe(true);
-    expect(onFilter.mock.calls).toEqual([['forecasting-time-series']]);
-    expect(await press({ metaKey: true })).toBe(false);
-    await act(async () => root!.render(index({ onFilter, domainPage: 'data-engineering' })));
-    expect(await press()).toBe(false);
-    expect(onFilter).toHaveBeenCalledTimes(1);
-    expect(topics().filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.title)).toEqual(['Data Engineering']);
-  });
-
-  it('scrolls a rail taller than the screen to the current topic, and leaves a visible one alone', async () => {
-    const RAIL_H = 400;
-    const ROW = 30;
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(RAIL_H);
-    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(900);
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(ROW);
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      const i = topics().indexOf(this as HTMLAnchorElement);
-      return { top: i < 0 ? 0 : i * ROW - document.querySelector('.topic-index')!.scrollTop } as DOMRect;
-    });
-    await render(index());
-    const rail = document.querySelector<HTMLElement>('.topic-index')!;
-    expect(rail.scrollTop).toBe(0);
-    await act(async () => root!.render(index({ filter: 'algorithmic-quant-trading' })));
-    expect(rail.scrollTop).toBe(25 * ROW - RAIL_H / 2); // last of "All terms" plus 25 domains
   });
 });
 

@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   {
     slug: "idor-bola-object-level-authz",
-    term: "IDOR & Broken Object Level Authorization (BOLA)",
+    term: "IDOR & broken object level authorization (BOLA)",
     aka: ["IDOR", "BOLA", "broken object level authorization", "horizontal privilege escalation"],
     domain: "security-appsec",
     short: "Verify the caller owns or is authorized for every object ID on every read, write, and delete.",
@@ -80,7 +80,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "csrf-samesite-origin-checks",
-    term: "CSRF Defense: SameSite Cookies & Origin Checks",
+    term: "Cross-site request forgery (CSRF)",
     aka: ["CSRF", "XSRF", "cross-site request forgery", "SameSite cookie defense", "Fetch Metadata defense"],
     domain: "security-appsec",
     short: "Block cross-site forged mutations with SameSite cookies, Origin/Sec-Fetch-Site checks, and CSRF tokens.",
@@ -155,7 +155,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "session-fixation-cookie-flags",
-    term: "Session Fixation & Hardened Cookie Flags",
+    term: "Secure session management",
     aka: ["session fixation", "HttpOnly Secure cookies", "__Host- cookie prefix", "session rotation"],
     domain: "security-appsec",
     short: "Rotate session IDs on login or privilege change and lock cookies with __Host-, HttpOnly, Secure, and SameSite.",
@@ -191,7 +191,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "logout does not invalidate session on server"
     ],
     companionTerms: ["csrf-samesite-origin-checks", "idor-bola-object-level-authz"],
-    relatedTerms: ["passkeys-webauthn-phishing-resistance", "tls-certificate-pinning-hsts", "jwt-validation-revocation-pitfalls", "oauth2-pkce-token-rotation"],
+    relatedTerms: ["passkeys-webauthn-phishing-resistance", "tls-certificate-pinning-hsts", "jwt-validation-revocation-pitfalls", "oauth2-pkce-token-rotation", "multi-factor-authentication"],
     promptRule: "Mint a fresh >=128-bit session ID on every login and privilege change, set __Host- cookies with HttpOnly/Secure/SameSite, and revoke server-side on logout.",
     promptAvoid: "reusing pre-auth session IDs, session tokens in URLs or localStorage, and wildcard Domain attributes.",
     demoConfig: {
@@ -242,7 +242,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "password-hashing-argon2-salting",
-    term: "Password Hashing: Argon2id, Salting & Peppers",
+    term: "Password hashing: Argon2id, salting & peppers",
     aka: ["Argon2id", "password salting", "memory-hard KDF", "password peppering"],
     domain: "security-appsec",
     short: "Hash passwords with memory-hard Argon2id and a unique random salt per user; never use fast hashes.",
@@ -339,8 +339,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "passkeys-webauthn-phishing-resistance",
-    term: "Passkeys & WebAuthn Phishing-Resistant Auth",
-    aka: ["passkeys", "WebAuthn", "FIDO2", "origin-bound credentials", "phishing-resistant MFA"],
+    term: "Passkeys",
+    aka: ["WebAuthn", "FIDO2", "origin-bound credentials", "phishing-resistant MFA"],
     domain: "security-appsec",
     short: "Origin-bound public-key login where the browser verifies the RP domain, defeating AiTM phishing.",
     definition: "WebAuthn and passkeys replace shared secrets with asymmetric key pairs held in a platform authenticator or security key, signing a single-use server challenge bound cryptographically to the relying party's exact origin (rpId). Because the browser or OS supplies the true origin directly to the authenticator, an adversary-in-the-middle (AiTM) reverse proxy at a lookalike domain receives no valid signature, neutralizing real-time phishing that trivially defeats SMS and TOTP codes. Production deployments must verify challenge freshness, rpIdHash, user-verification flags, and signCount while designing phishing-resistant account recovery so fallback flows do not become the weak link.",
@@ -375,7 +375,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "passkey account recovery weak link"
     ],
     companionTerms: ["password-hashing-argon2-salting", "session-fixation-cookie-flags"],
-    relatedTerms: ["oauth2-pkce-token-rotation", "tls-certificate-pinning-hsts", "service-account-oidc-workload-identity", "zero-trust-least-privilege"],
+    relatedTerms: ["oauth2-pkce-token-rotation", "tls-certificate-pinning-hsts", "service-account-oidc-workload-identity", "zero-trust-least-privilege", "multi-factor-authentication"],
     promptRule: "Implement WebAuthn/passkeys with single-use server challenges, strict origin/rpIdHash/UV verification, and phishing-resistant recovery paths.",
     promptAvoid: "reused challenges, skipping rpId/UV checks, or leaving weak SMS/email fallback resets that bypass passkey security.",
     demoConfig: {
@@ -429,8 +429,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "service-account-oidc-workload-identity",
-    term: "Workload Identity & Short-Lived OIDC Federation",
-    aka: ["workload identity federation", "short-lived credentials", "keyless authentication", "keyless cloud auth", "OIDC CI/CD auth", "OIDC role assumption", "short-lived STS tokens", "secret rotation"],
+    term: "Workload identity federation",
+    aka: ["short-lived credentials", "keyless authentication", "keyless cloud auth", "OIDC CI/CD auth", "OIDC role assumption", "short-lived STS tokens", "secret rotation"],
     domain: "security-appsec",
     short: "Exchange platform-issued OIDC tokens for short-lived, scoped cloud credentials instead of storing static keys.",
     definition: "Static cloud keys, service-account JSON files and embedded passwords get copied into repositories, CI variables and laptops, are rarely rotated, and cannot be scoped to a single run. Workload identity federation replaces static cloud keys: a platform such as GitHub Actions, Kubernetes or SPIFFE issues a signed, short-lived OIDC JWT, and the cloud's STS exchanges it for temporary credentials tied to one role. The trust policy checks exact claims (repository, branch, environment, or Kubernetes namespace and service account), so a forked PR or unrelated pod cannot assume the role. Credentials expire on their own without manual rotation, and access can be audited per workload.",
@@ -490,8 +490,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "parameterized-queries-sql-injection",
-    term: "Parameterized Queries & SQL Injection Defense",
-    aka: ["SQL injection", "SQLi", "prepared statements", "bind parameters"],
+    term: "SQL injection",
+    aka: ["SQLi", "prepared statements", "bind parameters"],
     domain: "security-appsec",
     short: "Send SQL structure and untrusted values separately via bind parameters; allowlist dynamic identifiers.",
     definition: "SQL injection happens when untrusted input is concatenated or interpolated into a SQL string, letting user data alter the query's syntax tree to bypass login checks, dump tables, or modify records. Parameterized queries (prepared statements) transmit the SQL template and bound parameter values separately so the database engine treats input strictly as literal data regardless of quotes or keywords. Because bind parameters cannot substitute table names, column names, or sort directions, any dynamic SQL identifier must be mapped through a strict server-side allowlist.",
@@ -570,8 +570,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "command-injection-argv-isolation",
-    term: "Command Injection & Argv Process Isolation",
-    aka: ["OS command injection", "shell injection", "argv array execution", "argument injection"],
+    term: "OS command injection",
+    aka: ["shell injection", "argv array execution", "argument injection"],
     domain: "security-appsec",
     short: "Execute binaries directly with an argv array and shell=false, using -- where supported to end option parsing.",
     definition: "OS command injection occurs when untrusted input is interpolated into a shell command string passed to /bin/sh, system(), exec(), or subprocess(..., shell=True), letting metacharacters such as ;, |, &&, or $() execute arbitrary programs. Calling the OS execve family directly with an explicit argv array and shell=false removes shell parsing entirely so input stays a single argument. Even without a shell, argument injection remains possible if user text starts with a hyphen and is interpreted as a dangerous CLI flag, so validate positional inputs against a strict allowlist and use the program's documented syntax for passing them as data.",
@@ -648,7 +648,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "path-traversal-canonical-root",
-    term: "Path Traversal & Canonical Root Containment",
+    term: "Path traversal",
     aka: ["directory traversal", "dot-dot-slash attack", "zip slip", "canonical path containment"],
     domain: "security-appsec",
     short: "Resolve the canonical path with symlinks expanded and verify it stays strictly inside the base directory.",
@@ -723,7 +723,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cors-preflight-origin-allowlist",
-    term: "CORS Preflight & Strict Origin Allowlists",
+    term: "CORS preflight & strict origin allowlists",
     aka: ["CORS misconfiguration", "Access-Control-Allow-Origin", "CORS preflight", "origin reflection vulnerability"],
     domain: "security-appsec",
     short: "Validate Origin against an exact allowlist before enabling credentials; never reflect arbitrary origins or null.",
@@ -828,8 +828,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "open-redirect-allowlist-validation",
-    term: "Open Redirect & Strict Destination Allowlists",
-    aka: ["open redirect", "unvalidated redirect", "returnUrl hijacking", "OAuth redirect_uri abuse"],
+    term: "Open redirect",
+    aka: ["unvalidated redirect", "returnUrl hijacking", "OAuth redirect_uri abuse"],
     domain: "security-appsec",
     short: "Restrict login and callback redirects to relative paths or an exact host allowlist parsed with a URL parser.",
     definition: "An open redirect occurs when an application redirects users to a client-supplied URL parameter such as next, returnTo, or redirect_uri without strictly validating the destination. Attackers abuse trusted brand domains in phishing links and chain open redirects with OAuth authorization flows to steal authorization codes or tokens via Referer headers and permissive redirect_uri matching. Robust validation either maps opaque server-side destination IDs or parses the target with a standard URL parser, requiring a safe relative path (single leading slash, no backslash or protocol-relative //) or an exact scheme and origin allowlist match.",
@@ -912,8 +912,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prototype-pollution-null-prototype",
-    term: "Prototype Pollution & Null-Prototype Objects",
-    aka: ["prototype pollution", "__proto__ injection", "constructor.prototype pollution", "Object.create(null)"],
+    term: "Prototype pollution",
+    aka: ["__proto__ injection", "constructor.prototype pollution", "Object.create(null)"],
     domain: "security-appsec",
     short: "Block __proto__/constructor keys in recursive merges and use Map or null-prototype objects for untrusted keys.",
     definition: "Prototype pollution is a JavaScript-specific vulnerability in which untrusted input injects properties onto Object.prototype via keys like __proto__, constructor, or prototype during recursive object merges, path setters, or query-string parsing. Once Object.prototype is mutated, every plain object in the runtime inherits the attacker's property, flipping authorization defaults (e.g., isAdmin), injecting template options, or triggering server-side RCE via child_process env gadgets. Defense validates payloads against strict schemas that strip unknown keys, blocks prototype keys in merge utilities, and uses Map or Object.create(null) for arbitrary user-keyed dictionaries.",
@@ -990,8 +990,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "clickjacking-frame-ancestors-csp",
-    term: "Clickjacking & CSP frame-ancestors Framing Control",
-    aka: ["clickjacking", "UI redressing", "frame-ancestors", "X-Frame-Options"],
+    term: "Clickjacking",
+    aka: ["UI redressing", "frame-ancestors", "X-Frame-Options"],
     domain: "security-appsec",
     short: "Stop invisible iframe click hijacking with CSP frame-ancestors (and X-Frame-Options: DENY fallback).",
     definition: "Clickjacking (UI redressing) loads a target application inside a transparent or disguised iframe beneath a decoy page so a user's innocent click actually presses an authenticated button such as Approve, Transfer, or Grant OAuth Access. Modern defense uses the Content-Security-Policy `frame-ancestors` directive — `'none'` by default, or `'self'` plus an explicit origin allowlist for intentional embeds — which checks the entire ancestor chain, unlike the obsolete single-hop X-Frame-Options header. Sending `X-Frame-Options: DENY` alongside `frame-ancestors 'none'` maintains coverage for legacy browsers without weakening modern enforcement.",
@@ -1095,7 +1095,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "authenticated-encryption-aead-gcm",
-    term: "Authenticated Encryption (AEAD: AES-GCM & ChaCha20)",
+    term: "Authenticated encryption (AEAD: AES-GCM & ChaCha20)",
     aka: ["AEAD", "AES-256-GCM", "XChaCha20-Poly1305", "AES-GCM-SIV", "associated data AAD"],
     domain: "security-appsec",
     short: "Use AEAD ciphers with unique nonces and bound AAD so tampering fails decryption before plaintext is read.",
@@ -1192,7 +1192,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "envelope-encryption-kms-key-rotation",
-    term: "Envelope Encryption & KMS Key Rotation",
+    term: "Envelope encryption & KMS key rotation",
     aka: ["envelope encryption", "DEK and KEK", "KMS key rotation", "key wrapping"],
     domain: "security-appsec",
     short: "Encrypt data locally with per-record DEKs wrapped by a KMS KEK so keys rotate cleanly without moving bulk data.",
@@ -1290,7 +1290,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "constant-time-comparison-timing-attacks",
-    term: "Constant-Time Comparison & Timing Side Channels",
+    term: "Constant-time comparison & timing side channels",
     aka: ["timing attack", "timingSafeEqual", "constant-time equality", "HMAC timing oracle"],
     domain: "security-appsec",
     short: "Compare MACs, API keys, and reset tokens in constant time so response latency never leaks secret bytes.",
@@ -1365,8 +1365,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "secret-scanning-pre-commit-vaulting",
-    term: "Secret Scanning, Push Protection & Vaulting",
-    aka: ["secret scanning", "git push protection", "secrets manager vaulting", "credential leak prevention"],
+    term: "Secret scanning",
+    aka: ["git push protection", "secrets manager vaulting", "credential leak prevention"],
     domain: "security-appsec",
     short: "Block hardcoded secrets before push, store runtime secrets in a vault, and treat any pushed secret as burned.",
     definition: "Hardcoded API keys, database URLs, and private keys committed to Git remain permanently reachable in commit history, forks, CI caches, and developer clones even after a follow-up commit deletes the line. Effective secret hygiene combines preventive gates — pre-commit scanners (gitleaks, trufflehog) and Git host push protection that reject pushes containing known token patterns — with runtime secret injection from a managed vault (AWS Secrets Manager, GCP Secret Manager, Vault) or workload identity. Any secret that ever crosses a push boundary or public log must be treated as immediately compromised, rotated, and revoked rather than merely force-pushed away.",
@@ -1447,7 +1447,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tls-certificate-pinning-hsts",
-    term: "TLS 1.3, HSTS Preload & Certificate Transparency",
+    term: "HTTPS hardening",
     aka: ["HSTS preload", "TLS 1.3 hardening", "certificate transparency", "HTTP downgrade defense"],
     domain: "security-appsec",
     short: "Require TLS 1.2+ (prefer 1.3), HSTS preload, and CT monitoring instead of brittle static leaf-certificate pinning.",
@@ -1533,7 +1533,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stride-threat-modeling",
-    term: "STRIDE Threat Modeling & Trust Boundaries",
+    term: "STRIDE threat modeling & trust boundaries",
     aka: ["STRIDE", "threat modeling", "data flow diagram DFD", "trust boundary analysis"],
     domain: "security-appsec",
     short: "Map components and trust boundaries before coding, then systematically check Spoofing through Privilege Escalation.",
@@ -1658,7 +1658,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sbom-dependency-pinning-lockfiles",
-    term: "SBOMs, Lockfile Hash Pinning & Provenance",
+    term: "Software supply chain security",
     aka: ["SBOM", "CycloneDX / SPDX", "lockfile integrity pinning", "SLSA build provenance"],
     domain: "security-appsec",
     short: "Pin transitive deps and CI actions by immutable digest, verify lockfiles in CI, and emit a build-time SBOM.",
@@ -1762,7 +1762,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "typosquatting-dependency-confusion",
-    term: "Typosquatting & Dependency Confusion Defense",
+    term: "Typosquatting & dependency confusion defense",
     aka: ["dependency confusion", "typosquatting", "namespace squatting", "postinstall script hijack"],
     domain: "security-appsec",
     short: "Scope private packages, pin registry routing, and disable install scripts so public lookalikes never execute.",
@@ -1837,7 +1837,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "container-least-privilege-non-root",
-    term: "Container Least Privilege, Non-Root & Seccomp",
+    term: "Container hardening",
     aka: ["non-root container", "Kubernetes SecurityContext", "readOnlyRootFilesystem", "Linux capability dropping"],
     domain: "security-appsec",
     short: "Run containers as non-root with all Linux capabilities dropped, read-only rootfs, and seccomp enabled.",
@@ -1916,7 +1916,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "egress-firewall-metadata-imds-v2",
-    term: "Egress Firewalling & Cloud IMDSv2 Enforcement",
+    term: "Egress firewalling & cloud IMDSv2 enforcement",
     aka: ["egress firewall", "default-deny egress", "IMDSv2 hop limit", "cloud metadata SSRF defense"],
     domain: "security-appsec",
     short: "Enforce default-deny workload egress and require IMDSv2 (hop limit 1) to reduce data leaks and cloud credential theft.",
@@ -2021,8 +2021,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "security-headers-defense-in-depth",
-    term: "HTTP Security Headers & Defense in Depth",
-    aka: ["HTTP security headers", "X-Content-Type-Options nosniff", "Referrer-Policy", "COOP COEP Permissions-Policy"],
+    term: "HTTP security headers",
+    aka: ["X-Content-Type-Options nosniff", "Referrer-Policy", "COOP COEP Permissions-Policy"],
     domain: "security-appsec",
     short: "Set CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, and COOP globally to close whole browser bug classes.",
     definition: "HTTP security response headers instruct browsers to activate built-in isolation and defensive checks across every document and API response, turning single-layer application bugs into non-exploitable failures. A baseline defense-in-depth header profile combines Content-Security-Policy (script nonces + `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` (stopping MIME-confusion script execution), `Referrer-Policy: strict-origin-when-cross-origin` (preventing sensitive URL paths/tokens from leaking to third parties), `Permissions-Policy` (disabling unused sensors), and `Cross-Origin-Opener-Policy: same-origin` (isolating browsing contexts from cross-origin window leaks). Configuring headers centrally at the edge or middleware — and verifying them with automated integration tests — prevents new routes from shipping unprotected.",
@@ -2126,8 +2126,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "llm-output-sink-sanitization",
-    term: "LLM Output Handling & Downstream Sink Sanitization",
-    aka: ["improper output handling", "OWASP LLM05", "LLM output sanitization", "AI-to-sink injection"],
+    term: "Improper output handling",
+    aka: ["OWASP LLM05", "LLM output sanitization", "AI-to-sink injection"],
     domain: "security-appsec",
     short: "Treat every LLM response as untrusted input and apply context-specific encoding or validation at each downstream sink.",
     definition: "Improper Output Handling (OWASP LLM05) happens when an application passes raw language-model output directly into a downstream interpreter — HTML DOM (`dangerouslySetInnerHTML`), Markdown renderers, SQL statements, shell commands, URL redirects, or `eval()` — assuming model text is safe because the prompt was trusted. An attacker who triggers indirect prompt injection or crafts inputs can steer the model into emitting XSS payloads, Markdown image exfiltration links, SQL injection fragments, or shell metacharacters. Defense treats LLM output identically to untrusted user input: validate against strict schemas and apply sink-specific encoding, parameterization, or sanitization (DOMPurify, parameterized queries, `shell=false` argv, URL scheme allowlists) right at the sink.",
@@ -2201,7 +2201,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rag-acl-document-level-authz",
-    term: "RAG Document-Level Authorization & Cache Isolation",
+    term: "Permission-aware RAG",
     aka: ["permission-aware retrieval", "retrieval-time ACL filtering", "row-level permission filtering", "security trimming", "document-level security for RAG", "RAG cross-tenant leakage", "ACL-scoped semantic cache", "vector index authz"],
     domain: "security-appsec",
     short: "Filter retrieval by each user's live document permissions before the model sees a chunk, and scope caches the same way.",
@@ -2263,8 +2263,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-extraction-rate-guardrails",
-    term: "Model Extraction, Distillation & Rate Guardrails",
-    aka: ["model extraction", "model stealing", "distillation abuse", "logit harvesting defense"],
+    term: "Model extraction",
+    aka: ["model stealing", "distillation abuse", "logit harvesting defense"],
     domain: "security-appsec",
     short: "Throttle systematic probing, restrict raw logprobs/logits, and monitor scraping patterns to stop model extraction.",
     definition: "Model extraction (model stealing) uses high-volume, systematically structured queries against an inference API to train a surrogate model that replicates a proprietary model's decision boundaries, fine-tuned behavior, or domain IP at a fraction of the training cost. Exposing raw top-k logprobs, full class probability vectors, or unbounded reasoning traces drastically reduces the number of queries an attacker needs to distill the model. Practical defense layers strict authentication and per-tenant token/query quotas, disables raw logprobs and hidden chain-of-thought by default, detects synthetic probing patterns (uniform boundary sweeps, parallel multi-account scraping), and optionally embeds statistical watermarks to help detect training on the model's outputs.",
@@ -2332,7 +2332,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mcp-server-supply-chain-pinning",
-    term: "MCP Server Supply-Chain Pinning & Runtime Sandboxing",
+    term: "MCP server supply-chain pinning & runtime sandboxing",
     aka: ["MCP supply chain security", "MCP manifest hash pinning", "MCP runtime sandboxing", "MCP server attestation"],
     domain: "security-appsec",
     short: "Pin MCP servers and tool manifests by digest and isolate each server in a least-privilege sandbox.",
@@ -2431,7 +2431,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "insecure-deserialization",
-    term: "Insecure Deserialization",
+    term: "Insecure deserialization",
     aka: [
       "CWE-502",
       "unsafe deserialization",
@@ -2607,7 +2607,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bopla-mass-assignment",
-    term: "Broken Object Property Level Authorization (BOPLA & Mass Assignment)",
+    term: "Broken object property level authorization (BOPLA & mass assignment)",
     aka: [
       "mass assignment vulnerability",
       "excessive data exposure",
@@ -2741,6 +2741,275 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Nothing is saved from the bad request and no private field is returned. A new column stays private until someone adds it to a schema."
+        }
+      ]
+    }
+  },
+  {
+    slug: "multi-factor-authentication",
+    term: "Multi-factor authentication (MFA)",
+    aka: ["MFA", "two-factor authentication", "2FA", "multifactor authentication"],
+    domain: "security-appsec",
+    short: "Multi-factor authentication requires at least two different kinds of proof to sign in.",
+    definition: "Multi-factor authentication requires independent kinds of proof, such as a password you know and a security key you possess. A password and a PIN are both knowledge factors, so asking for both still leaves the account protected by a single kind of proof. Prefer phishing-resistant methods and make sure account recovery cannot discard the extra protection on the strength of a password alone.",
+    voiceLineage: {
+      primaryVoice: "OWASP · Multi-factor authentication",
+      voiceId: "owasp-security-engineering",
+      traditionNote: "Application security treats enrollment, sign-in, factor replacement and recovery as parts of the same account protection system."
+    },
+    typicalValues: [
+      "A password plus a registered FIDO2 security key combines knowledge and possession.",
+      "A password plus a code from an authenticator app can provide MFA, but a typed code can still be phished.",
+      "Prefer phishing-resistant authenticators over SMS codes, which carry risks from SIM swapping and number transfers.",
+      "For push-based MFA, require number matching and limit repeated requests to reduce approval fatigue."
+    ],
+    implementationNotes: [
+      "Identify the factor types each sign-in method verifies, such as knowledge, possession or a biometric characteristic.",
+      "Offer a phishing-resistant authenticator and let users enroll a backup method before they lose access.",
+      "Enforce the required factors across web, mobile and API sign-in paths before granting access.",
+      "Require fresh verification with an enrolled factor before routine factor changes and notify the user through a separate channel.",
+      "Provide a recovery process appropriate to the account risk. Invalidate recovery codes after use and test what happens when the primary device is lost."
+    ],
+    antiPatterns: [
+      "Pairing a password with a PIN leaves both checks dependent on knowledge.",
+      "Treating SMS as phishing-resistant overlooks code theft and the risk of a phone number being transferred.",
+      "Sending repeated one-tap approval prompts can lead a tired user to approve an unintended sign-in.",
+      "Allowing a password alone to replace an enrolled factor undermines the second check.",
+      "Enforcing MFA only in the browser leaves other sign-in paths with weaker protection."
+    ],
+    triggerPhrases: [
+      "add two factor login",
+      "does a password and PIN count as MFA",
+      "SMS versus authenticator app",
+      "stop repeated MFA approval prompts",
+      "how should users recover a lost authenticator",
+      "require a security key for sign in"
+    ],
+    companionTerms: ["passkeys-webauthn-phishing-resistance", "session-fixation-cookie-flags"],
+    relatedTerms: [
+      "password-hashing-argon2-salting",
+      "single-sign-on",
+      "zero-trust-least-privilege",
+      "audit-log-tamper-evident-trail"
+    ],
+    promptRule: "Require independent factor types across sign-in paths and prefer phishing-resistant methods. Protect factor changes and recovery with fresh verification appropriate to the account risk.",
+    promptAvoid: "password-plus-PIN checks, blind push approvals and password-only removal of a second factor",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Both sign-in flows ask for two checks. Compare the kinds of proof each check supplies to see why only the second flow qualifies as MFA.",
+      rowLabels: ["First check", "Second check"],
+      colLabels: ["Something you know", "Something you have"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "two-secrets",
+          label: "Password and PIN",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Password",
+                detail: "The user supplies a memorized password.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "None",
+                detail: "This check requires no registered device or key.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "PIN",
+                detail: "A separately entered account PIN is another memorized secret. It repeats the knowledge factor.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "None",
+                detail: "Entering an account PIN alone does not prove possession of a registered authenticator.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distinct factor types verified",
+            value: "1 of 2 required"
+          }
+        },
+        {
+          id: "independent-factors",
+          label: "Password and security key",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Password",
+                detail: "The user supplies a memorized password.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "None",
+                detail: "The password check establishes knowledge only.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "None",
+                detail: "This example uses the security key as a possession factor without a separate key PIN.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Security key",
+                detail: "The registered security key proves possession by responding to the sign-in challenge.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distinct factor types verified",
+            value: "2 of 2 required"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "single-sign-on",
+    term: "Single sign-on (SSO)",
+    aka: ["SSO", "single sign on", "federated login", "enterprise SSO"],
+    domain: "security-appsec",
+    short: "Single sign-on lets people sign in once with an identity provider and use several connected apps.",
+    definition: "Single sign-on lets several apps rely on a login with a trusted identity provider, the service that checks who someone is. Each app still decides which account the person belongs to and what they can do. Disabling a login at the provider can leave existing app sessions active. Plan how each app will match accounts, check permissions and end access when someone leaves.",
+    voiceLineage: {
+      primaryVoice: "OWASP · Single sign-on",
+      voiceId: "owasp-security-engineering",
+      traditionNote: "Application security treats proving identity, granting permissions and ending access as separate responsibilities."
+    },
+    typicalValues: [
+      "Use OpenID Connect or SAML for federated sign-in when supported by the provider and app.",
+      "For OpenID Connect, use the verified issuer and subject together as the external account identifier.",
+      "Give each app an explicit session expiry policy and a way to revoke active sessions.",
+      "Require an active account and the appropriate permissions for each protected action."
+    ],
+    implementationNotes: [
+      "Register the app with the trusted identity provider and configure its allowed sign-in callback addresses.",
+      "Use a maintained authentication library to validate the provider's response, including its issuer, intended audience and expiry.",
+      "Map the verified external identity to a local account and check membership in the requested workspace.",
+      "Create an app session and enforce current permissions on the server for each protected action.",
+      "Connect account deactivation to local access removal and session revocation. Test both new sign-ins and existing sessions after offboarding."
+    ],
+    antiPatterns: [
+      "Linking accounts by email alone can attach a reassigned address to the wrong account.",
+      "Granting workspace access to everyone who signs in can expose data to people outside the workspace.",
+      "Disabling only the provider account can leave existing app sessions usable.",
+      "Keeping permissions unchanged for the entire session can preserve access after a role change."
+    ],
+    triggerPhrases: [
+      "let employees log in once across all our apps",
+      "add company SSO to our SaaS",
+      "how to map SSO users to existing accounts",
+      "does SSO handle user permissions",
+      "former employee still logged in after account disabled",
+      "sign users out of every connected app"
+    ],
+    companionTerms: ["session-fixation-cookie-flags", "rbac-abac-rebac-authorization", "multi-factor-authentication"],
+    relatedTerms: [
+      "jwt-validation-revocation-pitfalls",
+      "oauth2-pkce-token-rotation",
+      "idor-bola-object-level-authz",
+      "least-privilege-data-access"
+    ],
+    promptRule: "Validate the provider response, map a stable identity to a local account and enforce app permissions separately. Revoke existing app sessions during offboarding and test that access ends.",
+    promptAvoid: "email-only account matching, treating sign-in as permission, or assuming provider deactivation ends every app session",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Maya had access to both apps before leaving the company. Compare disabling her provider account alone with also removing local access and revoking both app sessions.",
+      rowLabels: ["Reports", "Support"],
+      colLabels: ["New SSO login", "Existing session"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "provider-only",
+          label: "Disable provider account only",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "The provider refuses a new login for Maya.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "Reports still accepts Maya's existing session and local permissions.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "The provider refuses a new login for Maya.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "Support still accepts Maya's existing session and local permissions.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Apps still accessible",
+            value: "2 of 2"
+          }
+        },
+        {
+          id: "complete-offboarding",
+          label: "Remove app access and revoke sessions",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "Maya's provider account remains disabled.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "Reports revoked the session and removed Maya's access.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "Maya's provider account remains disabled.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "Support revoked the session and removed Maya's access.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Apps still accessible",
+            value: "0 of 2"
+          }
         }
       ]
     }

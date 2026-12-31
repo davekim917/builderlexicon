@@ -72,7 +72,7 @@ The plugin (`opencode/builderlexicon/index.js`, no dependencies) registers the M
 
 | Route | What |
 | --- | --- |
-| `/`, `/domains/:slug`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD; `/?studio=<slug>` opens the Live Studio drawer; `/?domain=<id>&voice=<id>` (and `/domains/:slug?voice=<id>`) server-render filtered views; the grid renders 36 cards, then "Show more terms"; ⌘K quick search |
+| `/`, `/domains/:slug`, `/letters/:letter`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD. `/?q=<text>` lists search results and `/saved` the visitor's saved terms; both are filled in by the browser. Older `/?domain=<id>` and `/?studio=<slug>` links redirect to the topic or term |
 | `/api/domains.json` | every domain with live term counts, its `discipline` and `spotlight` flag |
 | `/api/search-index.json` | packed client index (`format: 2`: `{ format, version, count, domains, voices, rows, syn }`, decoded by `unpackClientIndex` in `src/lib/search/clientIndex.ts` into `{ s, t, a, d, v, sh }` entries; gzip budget < 120 KiB); the same index the browser bundles |
 | `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` (truncated text pages end with a `# Showing a-b of N (pass ?offset=…&limit=…)` line) |
@@ -94,7 +94,7 @@ Links are built from the request origin, except that `*.workers.dev` previews li
 - `src/data/catalog.ts`: the slug plan (v2 spec §6 + v3 spec §3.3 rows, then hand-authored rows for post-v3 domains: domain, voice tag, archetype) every live term must match
 - `src/data/synonyms.ts`, `src/data/auditRules.ts`: symptom map, concept rules and anti-pattern signatures
 - `scripts/build-index.ts`: validates all terms, compiles the BM25F index (`src/generated/lexiconIndex.ts`) and the compact client index (`src/generated/searchIndex.ts`, served at `/api/search-index.json`)
-- Browser data flow: `src/app/catalog.ts` (compact index → cards, topic index), `src/app/termStore.ts` (full records seeded by SSR or fetched per slug), `src/lib/voiceFilter.ts` (Domain × Voice rules); `src/client.tsx` must never import `src/data/terms.ts` (test + CI guarded)
+- Browser data flow: `src/app/catalog.ts` (compact index → lists and search), `src/app/termStore.ts` (full records for a term's page and for prompts built from saved terms); `src/client.tsx` must never import `src/data/terms.ts` (test + CI guarded)
 - `src/components/demos/`: `DemoRenderer` + 14 archetypes (`archetypes/`) over pure engines (`engines/`); `fixtures.ts` holds the spec §3 sample configs
 - `src/lib/lexicon.ts` (search, reframe, sharpen, JSON-LD, SKILL.md, CLI), `src/router.ts`, `src/worker.ts`, `src/mcp/server.ts`
 

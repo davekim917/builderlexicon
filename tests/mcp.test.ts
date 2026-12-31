@@ -69,7 +69,7 @@ describe('MCP over Streamable HTTP (raw JSON-RPC)', () => {
     // v2 contract: domains in spec order, each with ≤ 3 sample terms.
     // Contract change (PR A + PR B): +product-management, then frontend, backend, systems (18 terms each): 16 domains, 897 terms.
     expect(d.domains).toHaveLength(25);
-    expect(d.totalTerms).toBe(1261);
+    expect(d.totalTerms).toBe(1324);
     expect(d.domains[0]).toMatchObject({ id: 'data-engineering', termCount: 76 });
     expect(d.domains[0].sampleTerms).toEqual(['idempotency', 'backfill', 'change-data-capture']);
     const s = (await call('search_terms', { query: 'double count', limit: 3 })).body.result.structuredContent;

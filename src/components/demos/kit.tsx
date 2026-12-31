@@ -1,9 +1,10 @@
 /**
  * Shared primitives for the 14 parameterized demo archetypes (src/components/demos/archetypes).
  * Controls are native inputs/buttons (keyboard + screen-reader friendly, ≥ 44px touch targets,
- * ≥ 28px range thumbs); every numeric readout is JetBrains Mono + tabular-nums.
+ * ≥ 28px range thumbs); every numeric readout uses tabular figures.
  */
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Children, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { undash } from '../../lib/prose';
 export { seeded } from './engines/math';
 
 // ───────────── formatting ─────────────
@@ -11,6 +12,8 @@ export const fmtInt = (n: number) => Math.round(n).toLocaleString('en-US');
 export const fmtUsd = (n: number, digits = 0) =>
   `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 export const fmtPct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`;
+/** A slider's setting: no trailing zeros. */
+export const fmtSetting = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 3 });
 export const fmtNum = (n: number, digits = 2) => n.toFixed(digits);
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
@@ -21,7 +24,7 @@ export type Tone = 'ok' | 'warn' | 'bad' | 'neutral' | 'accent';
 export function Summary({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
   return (
     <p className="demo-summary" data-tone={tone} aria-live="polite">
-      {children}
+      {Children.map(children, (c) => (typeof c !== 'string' ? c : c.startsWith(' — ') ? `. ${undash(c.slice(3))}` : undash(c)))}
     </p>
   );
 }
@@ -206,6 +209,12 @@ export function Code({ children, label }: { children: string; label?: string }) 
   );
 }
 
+/** Lets a long name break after an underscore, dot, slash or comma, so a wide table still fits a phone. */
+function breakable(s: string): ReactNode {
+  const parts = s.split(/(?<=[_./,:@-])(?=\S)/);
+  return parts.length === 1 ? s : parts.flatMap((p, i) => (i ? [<wbr key={i} />, p] : [p]));
+}
+
 export function Table({ head, rows, highlightCols = [], rowTone }: { head: string[]; rows: (string | number)[][]; highlightCols?: number[]; rowTone?: (i: number) => Tone | undefined }) {
   return (
     <div className="demo-table-wrap">
@@ -214,7 +223,7 @@ export function Table({ head, rows, highlightCols = [], rowTone }: { head: strin
           <tr>
             {head.map((h, i) => (
               <th key={h} data-key={highlightCols.includes(i) || undefined} scope="col">
-                {h}
+                {breakable(h)}
               </th>
             ))}
           </tr>
@@ -223,8 +232,8 @@ export function Table({ head, rows, highlightCols = [], rowTone }: { head: strin
           {rows.map((r, i) => (
             <tr key={i} data-tone={rowTone?.(i)}>
               {r.map((c, j) => (
-                <td key={j} data-key={highlightCols.includes(j) || undefined} className="tabular">
-                  {c}
+                <td key={j} data-key={highlightCols.includes(j) || undefined} data-short={String(c).length <= 14 || undefined} className="tabular">
+                  {typeof c === 'string' ? breakable(c) : c}
                 </td>
               ))}
             </tr>
@@ -233,6 +242,40 @@ export function Table({ head, rows, highlightCols = [], rowTone }: { head: strin
       </table>
     </div>
   );
+}
+
+/**
+ * The width a chart has to draw in, in real pixels. Charts lay themselves out for it, so their text stays the size it
+ * was set at on a phone instead of shrinking with a fixed viewBox.
+ */
+export function useChartWidth(): [RefObject<HTMLDivElement | null>, number] {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(720);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => el.clientWidth && setWidth(Math.min(1000, Math.max(260, Math.round(el.clientWidth)))));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return [ref, width];
+}
+
+/** Rough width of a label at 12.5px, for choosing where it breaks. */
+export const labelWidth = (s: string) => s.length * 6.7;
+/** Break a label at spaces, underscores and hyphens to fit `px`; a single long word keeps its own line. */
+export function wrapLabel(s: string, px: number, maxLines = 3): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const part of s.split(/(?<=[\s_/-])/)) {
+    if (line && labelWidth((line + part).trimEnd()) > px) {
+      lines.push(line.trimEnd());
+      line = part;
+    } else line += part;
+  }
+  lines.push(line.trimEnd());
+  if (lines.length <= maxLines) return lines;
+  return [...lines.slice(0, maxLines - 1), `${lines[maxLines - 1]}…`];
 }
 
 /** Responsive SVG canvas with a fixed viewBox. */

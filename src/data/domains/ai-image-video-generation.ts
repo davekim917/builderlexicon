@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   {
     slug: "cfg-guidance-scale-clipping",
-    term: "Classifier-Free Guidance (CFG) & Guidance Scale Clipping",
+    term: "Classifier-free guidance (CFG)",
     aka: ["CFG scale", "guidance scale", "rescaled CFG", "dynamic thresholding"],
     domain: "ai-image-video-generation",
     short: "Control how hard diffusion follows the prompt versus the unconditional prior, rescaling guidance to reduce color burn.",
@@ -77,7 +77,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "latent-diffusion-vae-artifacts",
-    term: "Latent Diffusion, Pixel Space & VAE Artifacts",
+    term: "VAE compression",
     aka: ["VAE artifacts", "latent space compression", "VAE round-trip degradation", "tiled VAE"],
     domain: "ai-image-video-generation",
     short: "Denoising runs in compressed VAE latent space, where repeated encode-decode passes blur micro-text and fringe fine edges.",
@@ -159,7 +159,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "sampler-scheduler-flow-matching",
-    term: "Sampler & Scheduler Selection (Euler, DPM++ & Flow Matching)",
+    term: "Sampler & scheduler selection (Euler, DPM++ & flow matching)",
     aka: ["diffusion sampler", "noise scheduler", "Karras scheduler", "rectified flow Euler"],
     domain: "ai-image-video-generation",
     short: "Pair the ODE/SDE solver and sigma schedule to the checkpoint architecture for fast convergence and deterministic detail.",
@@ -218,8 +218,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "noise-schedule-denoising-strength",
-    term: "Noise Schedule, Denoising Strength & Img2Img Conditioning",
-    aka: ["denoising strength", "denoise factor", "img2img strength", "SDEdit noise level"],
+    term: "Denoising strength",
+    aka: ["denoise factor", "img2img strength", "SDEdit noise level", "image-to-image"],
     domain: "ai-image-video-generation",
     short: "Set how much noise replaces an input image before denoising, trading structural preservation against creative rewrite.",
     definition: "In image-to-image (img2img) and inpainting workflows, denoising strength controls the starting point on the noise schedule: a value of 0.0 returns the original image untouched, while 1.0 wipes all structure into pure Gaussian noise. Low denoising (0.15–0.35) refines surface texture, skin pores, and lighting integration while preserving layout and identity, whereas mid-range values (0.45–0.65) allow substantial material or wardrobe changes at the risk of geometric drift. Because effective denoising depends on the underlying sigma curve, identical numerical values behave differently across UNet and flow-matching models and must be calibrated per checkpoint and resolution.",
@@ -291,7 +291,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "negative-prompting-vs-natural-conditioning",
-    term: "Negative Prompting & Weighting vs. Natural-Language Conditioning",
+    term: "Tag vs. natural-language prompts",
     aka: ["negative prompts", "prompt weighting", "CLIP tag soup vs T5 prose", "attention weighting"],
     domain: "ai-image-video-generation",
     short: "Match prompt syntax to the encoder: targeted tags and negatives for CLIP models, natural prose for T5/LLM DiTs.",
@@ -349,7 +349,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "seed-determinism-cross-hardware",
-    term: "Seed Determinism & Cross-Hardware Reproducibility",
+    term: "Seeds and reproducibility",
     aka: ["seed lock", "RNG reproducibility", "deterministic diffusion", "cross-GPU drift"],
     domain: "ai-image-video-generation",
     short: "Fixing the integer seed alone does not reproduce pixels across GPU models, PyTorch builds, or attention kernels.",
@@ -436,7 +436,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "controlnet-spatial-conditioning",
-    term: "ControlNet Conditioning (Canny, Depth, OpenPose & Normal Maps)",
+    term: "ControlNet conditioning (Canny, depth, OpenPose & normal maps)",
     aka: ["ControlNet", "spatial conditioning", "Depth ControlNet", "Canny edge lock", "OpenPose conditioning"],
     domain: "ai-image-video-generation",
     short: "Inject structural maps—edges, depth, pose skeletons, or surface normals—into diffusion layers to lock spatial layout.",
@@ -495,8 +495,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "ip-adapter-reference-transfer",
-    term: "IP-Adapter & Reference-Guided Style/Subject Transfer",
-    aka: ["IP-Adapter", "image prompt adapter", "style reference transfer", "FaceID / InstantID", "Redux reference"],
+    term: "IP-Adapter",
+    aka: ["image prompt adapter", "style reference transfer", "FaceID / InstantID", "Redux reference"],
     domain: "ai-image-video-generation",
     short: "Inject reference image embeddings into decoupled cross-attention blocks to transfer style or identity without training.",
     definition: "IP-Adapter (Image Prompt Adapter) encodes one or more reference images through a vision encoder such as CLIP or SigLIP and feeds those image tokens into decoupled cross-attention layers alongside the text prompt. Unlike full fine-tuning, IP-Adapter transfers palette, brushwork, lighting mood, or subject likeness at inference time in seconds. Modern block-level routing (such as Style-Only vs. Composition-Only attention blocks) lets directors transfer color and texture mood from a moodboard without copying the reference photo's exact camera layout, while FaceID and InstantID use face-recognition embeddings for identity, and InstantID adds facial landmarks for spatial control.",
@@ -578,7 +578,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lora-rank-overbaking-concept-bleed",
-    term: "Diffusion LoRA Fine-Tuning, Rank Selection & Concept Bleed",
+    term: "LoRA training",
     aka: ["diffusion LoRA", "LoRA overbaking", "concept bleed", "trigger token regularization"],
     domain: "ai-image-video-generation",
     short: "Train low-rank adapters for a product, talent, or house style without overbaking contrast or leaking backgrounds.",
@@ -651,7 +651,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "character-product-consistency-sheets",
-    term: "Character & Product Consistency Sheets (Multi-View Conditioning)",
+    term: "Multi-view reference sheet",
     aka: ["character turnaround sheet", "multi-view consistency sheet", "SKU reference pack", "model sheet conditioning"],
     domain: "ai-image-video-generation",
     short: "Build a flat-lit multi-angle reference pack—front, 3/4, profile, rear, and macro—before generating campaign shots.",
@@ -754,7 +754,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "product-label-compositing",
-    term: "Product Label Compositing",
+    term: "Product label compositing",
     aka: ["optical label lock", "SIFT+TPS overlay", "packaging text compositing", "label overlay on packaging", "post-decode label composite"],
     domain: "ai-image-video-generation",
     short: "Composite crisp vector labels onto rendered packaging via SIFT+TPS warps instead of trusting raw diffusion text.",
@@ -783,7 +783,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["garbled product label", "ai text misspelling packaging", "composite label onto product image", "warp label onto bottle", "composite logo on bottle", "preserve brand typography"],
     companionTerms: ["latent-diffusion-vae-artifacts", "batch-seed-sweeps-critic-triage", "controlnet-spatial-conditioning"],
-    relatedTerms: ["character-product-consistency-sheets", "inpainting-mask-feathering-seams", "brand-guidelines-visual-style-bibles", "i2v-keyframe-first-last-bridging"],
+    relatedTerms: ["character-product-consistency-sheets", "inpainting-mask-feathering-seams", "brand-guidelines-visual-style-bibles", "i2v-keyframe-first-last-bridging", "compositing"],
     promptRule: "Never ship raw diffusion micro-typography on commercial packaging; warp vector artwork onto the rendered container with TPS/cylindrical projection, re-apply scene shading/speculars, and verify at 100% crop.",
     promptAvoid: "relying on diffusion models to spell packaging copy or pasting unwarped flat logos without scene specular blending.",
     demoConfig: {
@@ -829,7 +829,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "inpainting-mask-feathering-seams",
-    term: "Inpainting Mask Feathering, Outpainting & Seam Blending",
+    term: "Inpainting and outpainting",
     aka: ["mask feathering", "crop-and-stitch inpainting", "differential diffusion", "outpainting seam blend"],
     domain: "ai-image-video-generation",
     short: "Pad context, feather mask edges, and crop-and-stitch regional edits so inpainting matches resolution and leaves zero halos.",
@@ -865,7 +865,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       "differential diffusion mask",
     ],
     companionTerms: ["noise-schedule-denoising-strength", "latent-diffusion-vae-artifacts", "product-label-compositing"],
-    relatedTerms: ["controlnet-spatial-conditioning", "comfyui-node-graph-serialization", "frame-interpolation-upscaling-guards", "composition-safe-zones-aspect-crops"],
+    relatedTerms: ["controlnet-spatial-conditioning", "comfyui-node-graph-serialization", "frame-interpolation-upscaling-guards", "composition-safe-zones-aspect-crops", "compositing"],
     promptRule: "Use padded crop-and-stitch at native resolution, dilate masks past cast shadows, and blend with Gaussian feathering, differential diffusion, and color matching.",
     promptAvoid: "painting tiny objects at full-canvas latent scale or using unfeathered binary masks that leave lighting seams.",
     demoConfig: {
@@ -888,7 +888,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
         },
         {
           id: "outpaint-16x9",
-          label: "Canvas Outpaint (4:5 → 16:9)",
+          label: "Canvas Outpaint (4:5 to 16:9)",
           cells: [
             [{ value: 68, display: "68%", detail: "Acceptable macro sharpness" }, { value: 18, display: "18%", detail: "Vertical seam stripe at original border", state: "warn" }, { value: 35, display: "35%", detail: "Exposure jump across edge", state: "warn" }, { value: 30, display: "30%", detail: "Truncated shadows break perspective", state: "warn" }],
             [{ value: 72, display: "72%", detail: "Clean detail" }, { value: 74, display: "74%", detail: "Softens border line" }, { value: 76, display: "76%", detail: "Matches background gradient" }, { value: 70, display: "70%", detail: "Single wide jump still repeats wallpaper" }],
@@ -902,7 +902,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "studio-lighting-ratios-motivation",
-    term: "Studio Lighting Ratios (Rembrandt, Butterfly, Rim & Key/Fill)",
+    term: "Studio lighting ratios (Rembrandt, butterfly, rim & key/fill)",
     aka: ["key-to-fill ratio", "Rembrandt lighting", "butterfly lighting", "motivated practical lighting", "rim separation"],
     domain: "ai-image-video-generation",
     short: "Direct exact key-to-fill ratios, light placement, and practical motivation instead of vague cinematic lighting buzzwords.",
@@ -961,7 +961,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "camera-optics-lens-language",
-    term: "Camera Optics & Lens Language (Focal Length, DoF & Shutter Angle)",
+    term: "Camera and lens settings",
     aka: ["focal length compression", "shallow depth of field", "anamorphic bokeh", "180-degree shutter angle"],
     domain: "ai-image-video-generation",
     short: "Specify camera distance, focal length, aperture, focus plane, and shutter angle to control perspective, bokeh, and blur.",
@@ -1035,7 +1035,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "color-science-luts-aces-pipeline",
-    term: "Color Science, LUTs, Film Emulation & ACES/Rec.709 Pipeline",
+    term: "Color pipeline",
     aka: ["ACEScg color pipeline", "Rec.709 output transform", "film emulation LUT", "halation and grain finish"],
     domain: "ai-image-video-generation",
     short: "Grade AI renders in a wide-gamut space, feed each LUT the input space it expects, and deliver in Rec.709.",
@@ -1079,10 +1079,10 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       caption: "Converting mixed AI clips into wide-gamut working space before shot matching, brand-key protection, and Rec.709 output transform helps reduce banding and color drift.",
       nodes: [
         { id: "ingest", label: "Neutral sRGB/Rec.709 Clips", layer: "ingest", defaultLatencyMs: 120 },
-        { id: "idt", label: "IDT → ACEScg / DWG 16f", layer: "space", defaultLatencyMs: 85 },
+        { id: "idt", label: "IDT to ACEScg / DWG 16f", layer: "space", defaultLatencyMs: 85 },
         { id: "match", label: "Shot Balance + Brand Key", layer: "grade", defaultLatencyMs: 210 },
         { id: "film", label: "Show Look + Grain Finish", layer: "look", defaultLatencyMs: 160 },
-        { id: "odt", label: "ODT → Rec.709 (1-1-1 Tag)", layer: "deliver", defaultLatencyMs: 140 },
+        { id: "odt", label: "ODT to Rec.709 (1-1-1 Tag)", layer: "deliver", defaultLatencyMs: 140 },
       ],
       edges: [
         { from: "ingest", to: "idt" },
@@ -1117,7 +1117,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "composition-safe-zones-aspect-crops",
-    term: "Composition & Safe Zones (9:16 Reels/Shorts UI & 4:5 Crops)",
+    term: "Safe zones",
     aka: ["social safe zones", "9:16 UI overlay clearance", "multi-aspect crop framing", "4:5 editorial safe frame"],
     domain: "ai-image-video-generation",
     short: "Compose hero subjects and captions inside verified safe zones so social UI chrome and aspect crops never clip them.",
@@ -1204,7 +1204,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "i2v-keyframe-first-last-bridging",
-    term: "Image-to-Video (I2V) Keyframe Anchoring & First/Last Bridging",
+    term: "Image-to-video (I2V)",
     aka: ["I2V keyframe anchoring", "first-and-last frame bridging", "start-end keyframe video", "hero still animation"],
     domain: "ai-image-video-generation",
     short: "Lock visual fidelity by animating verified hero stills—and optional end keyframes—instead of generating raw text-to-video.",
@@ -1286,7 +1286,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "temporal-consistency-flicker-suppression",
-    term: "Temporal Consistency, Flicker Suppression & Motion Coherence",
+    term: "Temporal consistency",
     aka: ["temporal coherence", "deflicker pass", "texture boiling suppression", "optical flow consistency"],
     domain: "ai-image-video-generation",
     short: "Eliminate frame-to-frame luminance flicker, texture boiling, and crawling edges across generated and restyled video clips.",
@@ -1359,7 +1359,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "camera-motion-choreography-drift",
-    term: "Camera Motion Choreography (Dolly, Truck, Orbit & Crane)",
+    term: "Camera movement",
     aka: ["camera blocking AI video", "dolly vs zoom", "orbit prompt drift", "motion choreography"],
     domain: "ai-image-video-generation",
     short: "Direct one clear camera move per shot—dolly, truck, crane, or gentle arc—for 3D parallax without geometry drift.",
@@ -1418,7 +1418,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shot-list-storyboarding-animatics",
-    term: "Shot-List Storyboarding, Animatics & Beat-Synced Pacing",
+    term: "Animatic",
     aka: ["AI storyboard animatic", "shot list spec", "beat-synced pacing", "pre-visualization edit"],
     domain: "ai-image-video-generation",
     short: "Lock the full shot list, voiceover timing, and rough still animatic before rendering expensive video clips.",
@@ -1435,7 +1435,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Lock the timed voiceover and music bed before generating video clips; cutting video duration to fit spoken beats is 10x cheaper than re-rolling video lengths.",
-      "Vary shot sizes intentionally across consecutive cuts (Wide → Medium → Macro Insert → Hero Packshot) to avoid repetitive jump-cut monotony.",
+      "Vary shot sizes intentionally across consecutive cuts (Wide, then Medium, then Macro Insert, then Hero Packshot) to avoid repetitive jump-cut monotony.",
       "Verify the 180-degree eye-line and consistent screen direction (left-to-right movement) on the static storyboard board before animating.",
       "Check total shot durations sum cleanly to the exact target spot runtime (e.g., 15.0 s or 30.0 s) including 0.5 s audio tail clearance.",
     ],
@@ -1529,7 +1529,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lip-sync-phoneme-facial-animation",
-    term: "Lip-Sync, Phoneme Alignment & Audio-Driven Facial Animation",
+    term: "Audio-driven facial animation",
     aka: ["AI lip sync", "phoneme-viseme alignment", "audio-driven talking head", "facial performance transfer"],
     domain: "ai-image-video-generation",
     short: "Sync bilabial closures, jaw motion, and upper-face expressions to dry vocals without uncanny mouth-box paste seams.",
@@ -1600,7 +1600,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "loudness-normalization-ducking-beds",
-    term: "Loudness Normalization (-14 LUFS), Voiceover Ducking & Sound Beds",
+    term: "Audio mixing for video",
     aka: ["LUFS loudness normalization", "sidechain voiceover ducking", "true peak ceiling", "sound design bed"],
     domain: "ai-image-video-generation",
     short: "Master video audio to -14 LUFS loudness, -1.0 dBTP true peak, and sidechain-ducked music beds beneath dry voiceover.",
@@ -1688,7 +1688,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "frame-interpolation-upscaling-guards",
-    term: "Frame Interpolation, Tiled Upscaling (ESRGAN/SUPIR) & Detail Guards",
+    term: "Upscaling and frame interpolation",
     aka: ["tiled diffusion upscaling", "SUPIR / ESRGAN upscale", "RIFE frame interpolation", "upscale hallucination guard"],
     domain: "ai-image-video-generation",
     short: "Use low-denoise tiled upscaling to limit invented detail and guard frame interpolation at scene cuts.",
@@ -1700,8 +1700,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     },
     typicalValues: [
       "Tiled generative upscale (SUPIR / Tile ControlNet): denoise 0.18–0.30, tile size 1024 px, overlap 128–192 px",
-      "Hybrid stack: 2x deterministic pixel upscale (ESRGAN/4x-NMKD) → subtle low-denoise tile polish → final optical label composite",
-      "Optical-flow interpolation (RIFE): max 2x multiplier (24 → 48 fps or 0.5x slow-mo) with scene-cut detection enabled",
+      "Hybrid stack: 2x deterministic pixel upscale (ESRGAN/4x-NMKD), then subtle low-denoise tile polish, then final optical label composite",
+      "Optical-flow interpolation (RIFE): max 2x multiplier (24 to 48 fps or 0.5x slow-mo) with scene-cut detection enabled",
     ],
     implementationNotes: [
       "Composite optical product labels and vector logos after all upscaling, or mask them out of every upscale pass to protect crisp letters.",
@@ -1758,11 +1758,11 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "comfyui-node-graph-serialization",
-    term: "ComfyUI Node Graphs & Reproducible Workflow Serialization",
+    term: "Reproducible ComfyUI workflows",
     aka: ["ComfyUI workflow JSON", "API prompt graph", "node graph serialization", "pinned diffusion DAG"],
     domain: "ai-image-video-generation",
     short: "Treat node graphs as version-controlled software DAGs—pinning model hashes, custom-node commits, and typed API inputs.",
-    definition: "Node-based diffusion engines like ComfyUI turn fragile multi-step creative recipes (base render → ControlNet → IP-Adapter → crop-and-stitch inpaint → tiled upscale → optical composite) into executable directed acyclic graphs serialized as JSON. However, an exported UI workflow JSON breaks silently across machines unless it is governed like production code: pinning exact checkpoint/LoRA SHA-256 digests, locking custom-node Git commit SHAs inside an immutable container, separating clean parameterized `workflow_api.json` execution graphs from UI layout blobs, and embedding the executed manifest in output PNG metadata. Treating graphs as reproducible code enables headless batch execution, regression diffing, and instant audit recovery.",
+    definition: "Node-based diffusion engines like ComfyUI turn fragile multi-step creative recipes (base render, then ControlNet, then IP-Adapter, then crop-and-stitch inpaint, then tiled upscale, then optical composite) into executable directed acyclic graphs serialized as JSON. However, an exported UI workflow JSON breaks silently across machines unless it is governed like production code: pinning exact checkpoint/LoRA SHA-256 digests, locking custom-node Git commit SHAs inside an immutable container, separating clean parameterized `workflow_api.json` execution graphs from UI layout blobs, and embedding the executed manifest in output PNG metadata. Treating graphs as reproducible code enables headless batch execution, regression diffing, and instant audit recovery.",
     voiceLineage: {
       primaryVoice: "ComfyUI · Pipeline Engineering",
       voiceId: "ai-creative-direction",
@@ -1845,7 +1845,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "batch-seed-sweeps-critic-triage",
-    term: "Batch Seed Sweeps, Contact Sheets & Visual Critic Triage",
+    term: "AI image curation",
     aka: ["seed sweep triage", "contact sheet curation", "100% macro crop inspection", "blind visual critic"],
     domain: "ai-image-video-generation",
     short: "Run structured seed sweeps, cull via contact sheets, and gate finalists on 100% native macro-crop critic inspection.",
@@ -1915,7 +1915,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "c2pa-content-credentials-provenance",
-    term: "Content Credentials (C2PA), Provenance & Watermarking",
+    term: "Content Credentials (C2PA)",
     aka: ["C2PA Content Credentials", "cryptographic media provenance", "imperceptible watermark", "SynthID soft binding"],
     domain: "ai-image-video-generation",
     short: "Sign AI assets with C2PA manifests and use soft-binding watermarks to help recover provenance after re-encoding.",
@@ -1997,7 +1997,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "brand-guidelines-visual-style-bibles",
-    term: "Brand Guidelines Enforcement & Visual Style Bibles",
+    term: "Visual style bible",
     aka: ["AI visual style bible", "brand guideline enforcement", "house look bible", "banned aesthetic tells"],
     domain: "ai-image-video-generation",
     short: "Codify lighting ratios, ΔE palette limits, lens kits, and banned AI tells into a verifiable visual style bible.",
@@ -2068,7 +2068,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "rights-likeness-commercial-clearance",
-    term: "Rights, Likeness, Training-Data Provenance & Commercial Clearance",
+    term: "Rights clearance",
     aka: ["commercial AI clearance", "likeness rights release", "model license indemnity", "IP & trademark clearance"],
     domain: "ai-image-video-generation",
     short: "Clear model commercial licenses, talent likeness and voice releases, and background trademarks before shipping ads.",
@@ -2128,8 +2128,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           id: "nc-weight-blocked",
           label: "Blocked: Non-Commercial LoRA + Unreleased Voice",
           steps: [
-            { step: 1, actor: "guardrail", action: "Verify checkpoint & LoRA SHA-256 against allowlist → community LoRA is CC-BY-NC", status: "blocked", tokens: 210, latencyMs: 50 },
-            { step: 2, actor: "tool", action: "Check voice stem release → no AI-cloning addendum on file for actor", status: "blocked", tokens: 190, latencyMs: 65 },
+            { step: 1, actor: "guardrail", action: "Verify checkpoint & LoRA SHA-256 against allowlist: community LoRA is CC-BY-NC", status: "blocked", tokens: 210, latencyMs: 50 },
+            { step: 2, actor: "tool", action: "Check voice stem release: no AI-cloning addendum on file for actor", status: "blocked", tokens: 190, latencyMs: 65 },
             { step: 3, actor: "critic", action: "Background scan detects recognizable luxury watch bezel logo", status: "blocked", tokens: 380, latencyMs: 290 },
             { step: 4, actor: "hook", action: "Halt publish; route back for cleared model swap, voice recast & logo inpaint", status: "halted", tokens: 150, latencyMs: 40 },
           ],
@@ -2140,7 +2140,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "cost-per-final-asset-economics",
-    term: "Cost-Per-Final-Asset Budgeting & Render Pipeline Economics",
+    term: "Cost-per-final-asset budgeting & render pipeline economics",
     aka: ["cost per final asset", "effective yield render cost", "AI production unit economics", "render spend cap"],
     domain: "ai-image-video-generation",
     short: "Budget on Cost-Per-Final-Asset—including seed sweeps, video rerolls, upscaling, and human QA—not deceptive per-call API fees.",
@@ -2222,7 +2222,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "multimodal-reference-prompt-fusion",
-    term: "Multimodal Reference Prompting (Image, Depth, Style & Text Fusion)",
+    term: "Multimodal reference prompting (image, depth, style & text fusion)",
     aka: ["multimodal conditioning fusion", "multi-reference prompting", "orthogonal signal routing", "conditioner conflict resolution"],
     domain: "ai-image-video-generation",
     short: "Give each conditioner one orthogonal job—depth for layout, style ref for mood, LoRA for SKU, text for light.",
@@ -2270,9 +2270,9 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           id: "orthogonal-fusion",
           label: "Orthogonal Multimodal Routing",
           steps: [
-            { step: 1, actor: "router", action: "Bind layout → Depth map (strength 0.75, end 0.80)", status: "ok", tokens: 120, latencyMs: 35 },
-            { step: 2, actor: "router", action: "Bind SKU identity → Locked consistency LoRA (weight 0.85)", status: "ok", tokens: 110, latencyMs: 30 },
-            { step: 3, actor: "router", action: "Bind palette/mood → Style-Only IP-Adapter (weight 0.65)", status: "ok", tokens: 115, latencyMs: 35 },
+            { step: 1, actor: "router", action: "Bind layout: Depth map (strength 0.75, end 0.80)", status: "ok", tokens: 120, latencyMs: 35 },
+            { step: 2, actor: "router", action: "Bind SKU identity: Locked consistency LoRA (weight 0.85)", status: "ok", tokens: 110, latencyMs: 30 },
+            { step: 3, actor: "router", action: "Bind palette/mood: Style-Only IP-Adapter (weight 0.65)", status: "ok", tokens: 115, latencyMs: 35 },
             { step: 4, actor: "guardrail", action: "Verify text prompt owns action & rim lighting only (0 conflicting color tags)", status: "ok", tokens: 160, latencyMs: 45 },
             { step: 5, actor: "tool", action: "Execute unified DiT render + post-decode optical label composite", status: "ok", tokens: 240, latencyMs: 3400 },
           ],
@@ -2292,5 +2292,195 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       ],
     },
   },
+  {
+    slug: "compositing",
+    term: "Compositing",
+    aka: ["image compositing", "digital compositing", "alpha compositing", "VFX compositing"],
+    domain: "ai-image-video-generation",
+    short: "Compositing combines separate images or video layers into a single finished scene.",
+    definition: "Compositing puts separately created visual elements together so they appear to share the same scene. A dark outline, a misplaced shadow or mismatched grain can make a subject look pasted on. Keep elements on separate layers when you need to change their placement, edges or lighting independently.",
+    voiceLineage: {
+      primaryVoice: "Stability AI · Compositing",
+      voiceId: "ai-creative-direction",
+      traditionNote: "Visual effects artists judge a composite by how well its separate elements share the light, perspective and texture of the scene."
+    },
+    typicalValues: [
+      "An alpha value of 0 means fully transparent and 1 means fully opaque.",
+      "Straight alpha stores color independently of opacity. Premultiplied alpha stores color already multiplied by opacity.",
+      "For normal layering, place the background behind the subject and any objects that obscure the subject in front."
+    ],
+    implementationNotes: [
+      "Choose a background and use its perspective, light direction and shadow softness as references.",
+      "Isolate the subject with a mask and arrange the layers in the order they should appear from back to front.",
+      "Check whether the source uses straight or premultiplied alpha and set the import interpretation accordingly.",
+      "Inspect fine edges against light and dark backgrounds. Preserve partial transparency around hair and motion blur.",
+      "Match the subject's exposure, shadows and grain to the background before exporting."
+    ],
+    antiPatterns: [
+      "Multiplying premultiplied color by alpha again creates dark fringes around partially transparent edges.",
+      "Turning every mask pixel fully opaque or transparent cuts away fine hair and soft edges.",
+      "Putting the subject above every other layer makes it cover objects that should pass in front.",
+      "Combining opposing light directions makes the subject and background appear to occupy different scenes.",
+      "Leaving a clean render against grainy footage makes the inserted element stand out."
+    ],
+    triggerPhrases: [
+      "how to combine two images into one scene",
+      "subject looks pasted onto background",
+      "black halo around transparent image",
+      "straight vs premultiplied alpha",
+      "match grain between video layers",
+      "put generated object behind foreground"
+    ],
+    companionTerms: [
+      "product-label-compositing",
+      "inpainting-mask-feathering-seams",
+      "color-science-luts-aces-pipeline"
+    ],
+    relatedTerms: [
+      "studio-lighting-ratios-motivation",
+      "camera-optics-lens-language",
+      "temporal-consistency-flicker-suppression",
+      "character-product-consistency-sheets"
+    ],
+    promptRule: "Keep independently editable elements on separate layers. Check layer order and alpha interpretation, then match edges, lighting, shadows and grain to the background.",
+    promptAvoid: "applying alpha twice, flattening before edge checks or ignoring mismatched lighting and grain",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A foreground with color intensity 0.80 sits over an opaque background at 0.20. Applying alpha twice darkens the half-transparent edge from 0.50 to 0.30.",
+      rowLabels: ["Outside subject", "Soft edge", "Solid subject"],
+      colLabels: ["Alpha", "Stored premultiplied color", "Composite intensity"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "double-alpha",
+          label: "Apply alpha twice",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The foreground is transparent."
+              },
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The stored color is 0.80 × 0."
+              },
+              {
+                value: 0.2,
+                display: "0.20",
+                detail: "Only the background contributes.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0.5,
+                display: "0.50",
+                detail: "The foreground is half opaque."
+              },
+              {
+                value: 0.4,
+                display: "0.40",
+                detail: "The stored color already includes the alpha of 0.50."
+              },
+              {
+                value: 0.3,
+                display: "0.30",
+                detail: "0.40 × 0.50 + 0.20 × 0.50 = 0.30. The extra multiplication darkens the edge.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1.00",
+                detail: "The foreground is opaque."
+              },
+              {
+                value: 0.8,
+                display: "0.80",
+                detail: "Full opacity preserves the foreground color."
+              },
+              {
+                value: 0.8,
+                display: "0.80",
+                detail: "Multiplying by 1 again leaves this pixel unchanged.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Edge intensity",
+            value: "0.30, dark fringe"
+          }
+        },
+        {
+          id: "correct-alpha",
+          label: "Use premultiplied color directly",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The foreground is transparent."
+              },
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The foreground contributes no color."
+              },
+              {
+                value: 0.2,
+                display: "0.20",
+                detail: "The full background remains visible.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0.5,
+                display: "0.50",
+                detail: "The foreground is half opaque."
+              },
+              {
+                value: 0.4,
+                display: "0.40",
+                detail: "The stored color is 0.80 × 0.50."
+              },
+              {
+                value: 0.5,
+                display: "0.50",
+                detail: "0.40 + 0.20 × 0.50 = 0.50. Each layer contributes half its original intensity.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1.00",
+                detail: "The foreground is opaque."
+              },
+              {
+                value: 0.8,
+                display: "0.80",
+                detail: "Full opacity preserves the foreground color."
+              },
+              {
+                value: 0.8,
+                display: "0.80",
+                detail: "The foreground completely covers the background.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Edge intensity",
+            value: "0.50, correct blend"
+          }
+        }
+      ]
+    }
+  }
 ];
 

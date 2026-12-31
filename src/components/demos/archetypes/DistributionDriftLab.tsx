@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { DistributionDriftLabConfig } from '../../../data/types';
 import { driftStat, illustrativeAccuracy, psi, transform } from '../engines/drift';
-import { fmtSmart } from '../engines/math';
-import { Controls, Readout, Readouts, Slider, Summary, Svg, Toggle } from '../kit';
+import { undash } from '../../../lib/prose';
+import { Controls, Readout, Readouts, Slider, Summary, Svg, Toggle, labelWidth, useChartWidth, fmtSetting } from '../kit';
 
 /** Reference vs. current histogram with live drift statistic against an alert threshold. */
 export default function DistributionDriftLab({ config }: { config: DistributionDriftLabConfig }) {
@@ -17,38 +17,60 @@ export default function DistributionDriftLab({ config }: { config: DistributionD
   const acc = illustrativeAccuracy(psi(ref, cur), Boolean(flags.conceptShift));
   const statFmt = config.statLabel === 'Mean Shift %' ? `${stat >= 0 ? '+' : ''}${stat.toFixed(1)}%` : stat.toFixed(3);
 
-  const W = 480;
-  const H = 170;
+  const [box, W] = useChartWidth();
   const n = cur.length;
-  const bw = (W - 20) / n;
   const maxP = Math.max(...ref, ...cur, 0.01);
-  const h = (p: number) => (p / maxP) * (H - 42);
+  const widest = Math.max(...config.binLabels.map(labelWidth));
+  // Labels that do not fit under their bars go beside them instead.
+  const sideways = widest * 1.2 > W / n;
+  const row = 34;
+  const H = sideways ? n * row + 4 : W < 520 ? 200 : 240;
+  const bw = W / n;
+  const room = sideways ? W - Math.min(widest, W * 0.42) - 12 : H - 34;
+  const len = (p: number) => (p / maxP) * room;
   return (
     <>
       <Controls>
         {config.sliders.map((s) => (
-          <Slider key={s.id} label={s.label} min={s.min} max={s.max} step={s.step} value={values[s.id]} onChange={(v) => setValues((c) => ({ ...c, [s.id]: v }))} format={(v) => `${fmtSmart(v)}${s.unit ? ` ${s.unit}` : ''}`} />
+          <Slider key={s.id} label={s.label} min={s.min} max={s.max} step={s.step} value={values[s.id]} onChange={(v) => setValues((c) => ({ ...c, [s.id]: v }))} format={(v) => `${fmtSetting(v)}${s.unit ? ` ${s.unit}` : ''}`} />
         ))}
         {(config.toggles ?? []).map((t) => (
           <Toggle key={t.id} label={t.label} checked={Boolean(flags[t.id])} onChange={(v) => setFlags((c) => ({ ...c, [t.id]: v }))} />
         ))}
       </Controls>
-      <Svg w={W} h={H} label={`${config.metricLabel}: reference vs current distribution`}>
-        <line className="axis" x1={10} x2={W - 10} y1={H - 26} y2={H - 26} />
-        {cur.map((p, i) => (
-          <g key={config.binLabels[i]}>
-            {flags.showReference !== false && <rect className="bar" data-tone="neutral" x={10 + i * bw + 3} y={H - 26 - h(ref[i])} width={bw - 6} height={h(ref[i])} opacity={0.45} />}
-            <rect className="bar" data-tone={alert ? 'bad' : 'ok'} x={10 + i * bw + bw * 0.3} y={H - 26 - h(p)} width={bw * 0.4} height={h(p)} />
-            <text className="axis-label tiny" x={10 + i * bw + bw / 2} y={H - 10} textAnchor="middle">
-              {config.binLabels[i]}
-            </text>
-          </g>
-        ))}
-      </Svg>
+      <div className="chart" ref={box}>
+        <Svg w={W} h={H} label={`${config.metricLabel}: reference vs current distribution`}>
+          {!sideways && <line className="axis" x1={0} x2={W} y1={H - 26} y2={H - 26} />}
+          {cur.map((p, i) => {
+            const tone = alert ? 'bad' : 'ok';
+            return (
+              <g key={config.binLabels[i]}>
+                {sideways ? (
+                  <>
+                    {flags.showReference !== false && <rect className="bar" data-tone="neutral" x={W - room} y={i * row + 4} width={len(ref[i])} height={row - 8} />}
+                    <rect className="bar" data-tone={tone} x={W - room} y={i * row + 11} width={len(p)} height={row - 22} />
+                    <text className="axis-label" x={W - room - 10} y={i * row + row / 2 + 4} textAnchor="end">
+                      {config.binLabels[i]}
+                    </text>
+                  </>
+                ) : (
+                  <>
+                    {flags.showReference !== false && <rect className="bar" data-tone="neutral" x={i * bw + 3} y={H - 26 - len(ref[i])} width={bw - 6} height={len(ref[i])} />}
+                    <rect className="bar" data-tone={tone} x={i * bw + bw * 0.28} y={H - 26 - len(p)} width={bw * 0.44} height={len(p)} />
+                    <text className="axis-label" x={i * bw + bw / 2} y={H - 8} textAnchor="middle">
+                      {config.binLabels[i]}
+                    </text>
+                  </>
+                )}
+              </g>
+            );
+          })}
+        </Svg>
+      </div>
       <ul className="legend-row">
         <li data-tone="muted">Reference (baseline)</li>
         <li data-tone={alert ? 'bad' : 'ok'}>Current</li>
-        <li className="muted">{config.metricLabel}</li>
+        <li className="muted">{undash(config.metricLabel)}</li>
       </ul>
       <Readouts>
         <Readout label={config.statLabel} value={statFmt} tone={alert ? 'bad' : 'ok'} sub={`alert at ${config.alertThreshold}`} />

@@ -1,3 +1,4 @@
+import { FORMER_NAMES } from '../src/data/formerNames';
 import { reframeRequest, sharpenSpec, searchTerms, buildPrompt, termsAsText, closestSlugs, definedTermSetJsonLd, buildSkillMd } from '../src/lib/lexicon';
 import { TERMS, promptRule } from '../src/data/terms';
 import { stem, stemmedSeq } from '../src/lib/search/text';
@@ -794,7 +795,7 @@ describe('sharpenSpec', () => {
       expect(m.riskIfOmitted.length).toBeGreaterThan(20);
       expect(m.constraintToAdd.length).toBeGreaterThan(20);
     }
-    expect(r.sharpenedChecklist).toMatch(/- \[ \] \*\*Table Grain\*\*/);
+    expect(r.sharpenedChecklist).toMatch(/- \[ \] \*\*Table grain\*\*/);
   });
 
   it('moves terms to covered when the draft already handles them', () => {
@@ -1036,7 +1037,7 @@ describe('search + helpers', () => {
     expect(searchTerms('churn', { domain: 'customer-segmentation-churn-clv' }).length).toBeGreaterThan(0);
     expect(searchTerms('zzqxj')).toEqual([]);
     expect(searchTerms('東京')).toEqual([]); // non-empty but unsearchable ≠ "show everything"
-    expect(searchTerms('   ')).toHaveLength(1261);
+    expect(searchTerms('   ')).toHaveLength(1324);
   });
 
   it('matches whole words (prefix only for the word being typed), so "late events" skips later/prevent', () => {
@@ -1056,7 +1057,7 @@ describe('search + helpers', () => {
     const build = buildPrompt(['table-grain', 'fanout-join'], 'build', ORIGIN);
     expect(build.split('\n')[0]).toBe(`Use the BuilderLexicon builder lexicon (${ORIGIN} · MCP: ${ORIGIN}/mcp · Skill: ${ORIGIN}/SKILL.md).`);
     expect(build).toContain('Apply these domain standards to what we are building:');
-    expect(build).toContain('- **Table Grain** (`table-grain`): ');
+    expect(build).toContain('- **Table grain** (`table-grain`): ');
     expect(build).toContain('Avoid: joins that change the intended grain or lead to double-counting.');
     expect(build).toContain(`GET ${ORIGIN}/api/terms.json`);
     const review = buildPrompt(['fanout-join'], 'review', ORIGIN);
@@ -1065,15 +1066,33 @@ describe('search + helpers', () => {
     expect(buildPrompt([], 'build', ORIGIN)).toContain('ground_prompt');
   });
 
-  it('emits one compact line per term for ?format=text', () => {
-    const lines = termsAsText(TERMS, ORIGIN).trim().split('\n');
-    expect(lines).toHaveLength(1262); // 1261 terms + header
-    // v2 contract: catalog order is now domain order, so data-engineering terms come first.
-    expect(lines[1]).toMatch(/^idempotency \| Idempotency \| data-engineering \| /);
-    expect(lines.find((l) => l.startsWith('table-grain |'))).toMatch(/^table-grain \| Table Grain \| data-modeling-architecture \| One row per explicit entity/);
+  it('still finds an entry by the name it used to have', () => {
+    const lost = Object.entries(FORMER_NAMES).filter(([slug, was]) => searchTerms(was)[0]?.term.slug !== slug);
+    expect(Object.keys(FORMER_NAMES).length).toBeGreaterThan(400);
+    expect(lost.map(([slug, was]) => `${was} -> ${searchTerms(was)[0]?.term.slug}, not ${slug}`)).toEqual([]);
   });
 
-  it('builds a DefinedTermSet with all 1261 DefinedTerms and a SKILL.md with name: builderlexicon', () => {
+  it.each([
+    ['rate limiting', 'token-bucket-rate-limiting'],
+    ['hallucination', 'hallucination-faithfulness-vs-factuality'],
+    ['prompt injection', 'prompt-injection-boundaries'],
+    ['technical debt', 'technical-debt-product-allocation'],
+    ['tokenization', 'bpe-tokenization'],
+    ['confusion matrix', 'confusion-matrix-cost-sensitive'],
+    ['shift left', 'shift-left'],
+  ])('leads with the right entry for the plain word "%s"', (word, slug) => {
+    expect(searchTerms(word)[0].term.slug).toBe(slug);
+  });
+
+  it('emits one compact line per term for ?format=text', () => {
+    const lines = termsAsText(TERMS, ORIGIN).trim().split('\n');
+    expect(lines).toHaveLength(1325); // 1324 terms + header
+    // v2 contract: catalog order is now domain order, so data-engineering terms come first.
+    expect(lines[1]).toMatch(/^idempotency \| Idempotency \| data-engineering \| /);
+    expect(lines.find((l) => l.startsWith('table-grain |'))).toMatch(/^table-grain \| Table grain \| data-modeling-architecture \| One row per explicit entity/);
+  });
+
+  it('builds a DefinedTermSet with all 1324 DefinedTerms and a SKILL.md with name: builderlexicon', () => {
     const set = definedTermSetJsonLd(ORIGIN);
     expect(set['@type']).toBe('DefinedTermSet');
     expect(set['@id']).toBe(`${ORIGIN}/#lexicon`);
@@ -1081,8 +1100,8 @@ describe('search + helpers', () => {
     expect(set.url).toBe(`${ORIGIN}/`);
     expect(set.creator).toEqual({ '@type': 'Person', name: 'Dave Kim', url: 'https://davekim.dev/' });
     expect('alternateName' in set).toBe(false);
-    expect(set.hasDefinedTerm).toHaveLength(1261);
-    expect(set.hasDefinedTerm.find((t: { termCode: string }) => t.termCode === 'table-grain')).toMatchObject({ '@type': 'DefinedTerm', name: 'Table Grain', url: `${ORIGIN}/terms/table-grain` });
+    expect(set.hasDefinedTerm).toHaveLength(1324);
+    expect(set.hasDefinedTerm.find((t: { termCode: string }) => t.termCode === 'table-grain')).toMatchObject({ '@type': 'DefinedTerm', name: 'Table grain', url: `${ORIGIN}/terms/table-grain` });
     const skill = buildSkillMd(ORIGIN);
     expect(skill.startsWith('---\nname: builderlexicon\ndescription: ')).toBe(true);
     // v2 contract: SKILL.md is the verbatim spec §4 text with the serving origin swapped in.

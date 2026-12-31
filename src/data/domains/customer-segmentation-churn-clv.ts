@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   {
     slug: "cohort-retention",
-    term: "Cohort Retention Curve",
+    term: "Cohort retention curve",
     aka: [
       "retention curve",
       "cohort analysis",
@@ -56,7 +56,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "survivorship-bias",
       "logo-vs-net-dollar-retention"
     ],
-    relatedTerms: ["funnel-conversion-window", "rfm-segmentation", "resurrection-reactivation-rate"],
+    relatedTerms: ["funnel-conversion-window", "rfm-segmentation", "resurrection-reactivation-rate", "churn-rate"],
     promptRule: "Measure retention by signup cohort on the core value action and exclude incomplete periods.",
     promptAvoid: "blended active-user trends presented as retention.",
     demoConfig: {
@@ -129,7 +129,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "logo-vs-net-dollar-retention",
-    term: "Logo Churn vs. Net Dollar Retention (NDR / GRR)",
+    term: "Logo churn vs. net dollar retention (NDR / GRR)",
     aka: [
       "NDR",
       "NRR",
@@ -187,7 +187,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "cohort-retention",
       "metric-registry"
     ],
-    relatedTerms: ["survivorship-bias", "rfm-segmentation", "gamma-gamma-monetary-model"],
+    relatedTerms: ["survivorship-bias", "rfm-segmentation", "gamma-gamma-monetary-model", "churn-rate"],
     promptRule: "Report Logo Retention, GDR and NDR together on a fixed T0 cohort, excluding new-logo revenue.",
     promptAvoid: "new-customer revenue in the NDR numerator or averaged monthly churn.",
     demoConfig: {
@@ -256,7 +256,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rfm-segmentation",
-    term: "RFM Segmentation (Recency, Frequency, Monetary)",
+    term: "RFM segmentation (recency, frequency, monetary)",
     aka: [
       "RFM",
       "recency frequency monetary",
@@ -469,7 +469,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "customer-base-audit",
-    term: "Customer-Base Audit (Five Lenses)",
+    term: "Customer-base audit (five lenses)",
     aka: ["five lenses audit", "customer base diagnostic", "C3 cohort revenue chart", "Lens 1 to Lens 5"],
     domain: "customer-segmentation-churn-clv",
     short: "Diagnose a customer base through five fixed lenses before modeling: one period, two periods, one cohort, cohorts, firm.",
@@ -586,7 +586,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bg-nbd-buy-til-you-die",
-    term: "BG/NBD (Buy 'Til You Die) Non-Contractual CLV",
+    term: "BG/NBD (buy 'til you die) non-contractual CLV",
     aka: ["BG/NBD", "beta-geometric negative binomial", "buy till you die model", "BTYD", "BetaGeoModel"],
     domain: "customer-segmentation-churn-clv",
     short: "Model repeat buying as Poisson purchases plus a silent dropout chance after each purchase, then project future orders.",
@@ -651,7 +651,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gamma-gamma-monetary-model",
-    term: "Gamma-Gamma Expected Spend Model",
+    term: "Gamma-gamma expected spend model",
     aka: ["Gamma-Gamma submodel", "expected average order value model", "monetary value model", "GG spend model"],
     domain: "customer-segmentation-churn-clv",
     short: "Estimate each customer's expected order value by shrinking their observed average toward the population mean.",
@@ -707,7 +707,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "contractual-vs-non-contractual",
-    term: "Contractual vs. Non-Contractual Churn Settings",
+    term: "Contractual vs. non-contractual churn settings",
     aka: ["contractual setting", "non-contractual setting", "observed vs latent churn", "discrete vs continuous purchase opportunities"],
     domain: "customer-segmentation-churn-clv",
     short: "Choose churn and CLV methods by whether you observe the customer leaving and whether purchases happen at fixed times.",
@@ -766,7 +766,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "probability-alive-p-alive",
-    term: "P(Alive) — Probability a Customer Is Still Active",
+    term: "P(Alive) — probability a customer is still active",
     aka: ["P(alive)", "probability alive", "conditional probability alive", "alive probability score"],
     domain: "customer-segmentation-churn-clv",
     short: "The model-implied chance a silent non-contractual customer has not dropped out, given their frequency and recency.",
@@ -828,8 +828,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "customer-heterogeneity-whale",
-    term: "Customer Heterogeneity & Whale Curve Concentration",
-    aka: ["whale curve", "customer value concentration", "top-decile revenue share", "customer profitability curve"],
+    term: "Whale curve",
+    aka: ["customer value concentration", "top-decile revenue share", "customer profitability curve"],
     domain: "customer-segmentation-churn-clv",
     short: "Customers differ enormously in value; a few drive most revenue, and this year's whales partly regress next year.",
     definition: "Customer heterogeneity is the spread in purchase rates, spend and profitability across customers, and it is usually large enough that a small share of buyers supplies most revenue. A whale curve plots cumulative profit against customers ranked from most to least profitable, and it often peaks above total profit because the tail of unprofitable customers destroys value. Ranking on one period mixes persistent differences with luck, so a whale list selected this year regresses toward the average next year even if nobody changes anything.",
@@ -891,7 +891,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cohort-triangle-retention-matrix",
-    term: "Cohort Retention Triangle Matrix",
+    term: "Cohort retention table",
     aka: ["cohort triangle", "retention matrix", "cohort-by-tenure grid", "acquisition cohort grid"],
     domain: "customer-segmentation-churn-clv",
     short: "A grid of acquisition cohorts by months since acquisition, read along rows, columns and diagonals.",
@@ -944,8 +944,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kaplan-meier-survival-curve",
-    term: "Kaplan–Meier Survival Curve & Right-Censoring",
-    aka: ["Kaplan-Meier estimator", "KM curve", "product-limit estimator", "right-censored tenure"],
+    term: "Kaplan–Meier survival curve & right-censoring",
+    aka: ["Kaplan-Meier estimator", "KM curve", "product-limit estimator", "right-censored tenure", "survival analysis"],
     domain: "customer-segmentation-churn-clv",
     short: "Estimate the share of customers surviving to each tenure while keeping still-active customers in the math.",
     definition: "The Kaplan–Meier estimator builds a survival curve as a running product of (1 − churned ÷ at risk) at each tenure where churn occurs. Customers who are still active are right-censored: they count in the risk set up to their last observed tenure and then leave it, without being counted as churned. This uses every customer's partial history, unlike a naive churned-over-total ratio, but it assumes censoring is unrelated to the chance of churning.",
@@ -1008,7 +1008,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cox-proportional-hazards",
-    term: "Cox Proportional Hazards Churn Modeling",
+    term: "Cox proportional hazards churn modeling",
     aka: ["Cox regression", "proportional hazards model", "hazard ratio model", "CoxPH"],
     domain: "customer-segmentation-churn-clv",
     short: "Regress churn timing on customer attributes; each coefficient multiplies the churn hazard at every tenure.",
@@ -1072,7 +1072,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "voluntary-vs-involuntary-churn",
-    term: "Voluntary vs. Involuntary (Failed Payment) Churn",
+    term: "Voluntary vs. involuntary (failed payment) churn",
     aka: ["involuntary churn", "passive churn", "failed-payment churn", "active vs passive cancellation"],
     domain: "customer-segmentation-churn-clv",
     short: "Split churn into customers who chose to cancel and customers lost to failed payments, because the fixes differ.",
@@ -1148,7 +1148,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dunning-recovery-rate",
-    term: "Dunning & Payment-Retry Recovery Rate",
+    term: "Dunning recovery rate",
     aka: ["dunning recovery", "payment recovery rate", "failed charge recovery", "smart retry recovery"],
     domain: "customer-segmentation-churn-clv",
     short: "The share of failed renewal payments collected within the grace window through retries, emails and card updates.",
@@ -1228,7 +1228,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ltv-to-cac-ratio-payback",
-    term: "LTV:CAC Ratio & CAC Payback Period",
+    term: "LTV:CAC ratio & CAC payback period",
     aka: ["LTV to CAC", "CAC payback", "months to recover CAC", "unit economics ratio"],
     domain: "customer-segmentation-churn-clv",
     short: "Compare a customer's lifetime gross margin to the cost of acquiring them, and how many months recover that cost.",
@@ -1296,7 +1296,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gross-margin-adjusted-clv",
-    term: "Gross-Margin & Discount-Rate Adjusted CLV",
+    term: "Customer lifetime value (CLV)",
     aka: ["margin-based CLV", "discounted CLV", "DCF customer lifetime value", "WACC discount rate for LTV", "NPV of a customer", "contribution CLV", "present value of customer margin"],
     domain: "customer-segmentation-churn-clv",
     short: "Customer lifetime value as discounted future gross margin weighted by survival, not revenue divided by churn.",
@@ -1339,7 +1339,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "repeat-purchase-rate-interpurchase",
-    term: "Repeat Purchase Rate & Inter-Purchase Time",
+    term: "Repeat purchase rate & inter-purchase time",
     aka: ["repeat rate", "inter-purchase interval", "time between orders", "purchase cycle length"],
     domain: "customer-segmentation-churn-clv",
     short: "Share of buyers who order again within a window, and the distribution of days between consecutive orders.",
@@ -1394,7 +1394,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cohort-quality-degradation",
-    term: "Acquisition Cohort Quality Degradation Over Time",
+    term: "Acquisition cohort quality degradation over time",
     aka: ["cohort quality decline", "worsening new cohorts", "acquisition quality drift", "newer cohorts retain worse"],
     domain: "customer-segmentation-churn-clv",
     short: "Newer acquisition cohorts retaining or spending less than older ones at the same tenure, often from channel mix.",
@@ -1439,15 +1439,15 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       colLabels: ["M1", "M3", "M6", "M12"],
       colorScale: "sequential",
       modes: [
-        { id: "raw", label: "Raw cohort retention", cells: [[{"value": 48, "display": "48%", "detail": "Q1 2025 cohort · M1 · all channels"}, {"value": 38, "display": "38%", "detail": "Q1 2025 cohort · M3 · all channels"}, {"value": 32, "display": "32%", "detail": "Q1 2025 cohort · M6 · all channels"}, {"value": 27, "display": "27%", "detail": "Q1 2025 cohort · M12 · all channels"}], [{"value": 47, "display": "47%", "detail": "Q2 2025 cohort · M1 · all channels"}, {"value": 36, "display": "36%", "detail": "Q2 2025 cohort · M3 · all channels"}, {"value": 31, "display": "31%", "detail": "Q2 2025 cohort · M6 · all channels"}, {"value": 26, "display": "26%", "detail": "Q2 2025 cohort · M12 · all channels"}], [{"value": 44, "display": "44%", "detail": "Q3 2025 cohort · M1 · all channels"}, {"value": 34, "display": "34%", "detail": "Q3 2025 cohort · M3 · all channels"}, {"value": 29, "display": "29%", "detail": "Q3 2025 cohort · M6 · all channels"}, {"value": 24, "display": "24%", "detail": "Q3 2025 cohort · M12 · all channels"}], [{"value": 42, "display": "42%", "detail": "Q4 2025 cohort · M1 · all channels", "state": "warn"}, {"value": 32, "display": "32%", "detail": "Q4 2025 cohort · M3 · all channels"}, {"value": 27, "display": "27%", "detail": "Q4 2025 cohort · M6 · all channels"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 40, "display": "40%", "detail": "Q1 2026 cohort · M1 · all channels", "state": "warn"}, {"value": 30, "display": "30%", "detail": "Q1 2026 cohort · M3 · all channels"}, {"value": 25, "display": "25%", "detail": "Q1 2026 cohort · M6 · all channels"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 38, "display": "38%", "detail": "Q2 2026 cohort · M1 · all channels", "state": "warn"}, {"value": 28, "display": "28%", "detail": "Q2 2026 cohort · M3 · all channels"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}]], summaryReadout: { label: "M1 retention, Q1 2025 → Q2 2026", value: "48% → 38% (−10 pp)" } },
-        { id: "mixadj", label: "Re-weighted to Q1 2025 mix", cells: [[{"value": 48, "display": "48%", "detail": "Q1 2025 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 38, "display": "38%", "detail": "Q1 2025 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 32, "display": "32%", "detail": "Q1 2025 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 27, "display": "27%", "detail": "Q1 2025 cohort · M12 · channels re-weighted to Q1 2025 mix"}], [{"value": 48, "display": "48%", "detail": "Q2 2025 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 37, "display": "37%", "detail": "Q2 2025 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 31, "display": "31%", "detail": "Q2 2025 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 27, "display": "27%", "detail": "Q2 2025 cohort · M12 · channels re-weighted to Q1 2025 mix"}], [{"value": 47, "display": "47%", "detail": "Q3 2025 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 37, "display": "37%", "detail": "Q3 2025 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 31, "display": "31%", "detail": "Q3 2025 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 26, "display": "26%", "detail": "Q3 2025 cohort · M12 · channels re-weighted to Q1 2025 mix"}], [{"value": 47, "display": "47%", "detail": "Q4 2025 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 37, "display": "37%", "detail": "Q4 2025 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 31, "display": "31%", "detail": "Q4 2025 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 47, "display": "47%", "detail": "Q1 2026 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 36, "display": "36%", "detail": "Q1 2026 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 31, "display": "31%", "detail": "Q1 2026 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 46, "display": "46%", "detail": "Q2 2026 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 36, "display": "36%", "detail": "Q2 2026 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}]], summaryReadout: { label: "M1 retention, Q1 2025 → Q2 2026", value: "48% → 46% (−2 pp): 8 of 10 pp is mix" } },
-        { id: "paidsocial", label: "Paid social only", cells: [[{"value": 30, "display": "30%", "detail": "Q1 2025 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q1 2025 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q1 2025 paid-social customers · M6"}, {"value": 12, "display": "12%", "detail": "Q1 2025 paid-social customers · M12"}], [{"value": 30, "display": "30%", "detail": "Q2 2025 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q2 2025 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q2 2025 paid-social customers · M6"}, {"value": 12, "display": "12%", "detail": "Q2 2025 paid-social customers · M12"}], [{"value": 30, "display": "30%", "detail": "Q3 2025 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q3 2025 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q3 2025 paid-social customers · M6"}, {"value": 12, "display": "12%", "detail": "Q3 2025 paid-social customers · M12"}], [{"value": 30, "display": "30%", "detail": "Q4 2025 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q4 2025 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q4 2025 paid-social customers · M6"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 30, "display": "30%", "detail": "Q1 2026 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q1 2026 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q1 2026 paid-social customers · M6"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 30, "display": "30%", "detail": "Q2 2026 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q2 2026 paid-social customers · M3"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}]], summaryReadout: { label: "Paid social M1 retention", value: "Flat at 30%; share of new customers 15% → 60%" } }
+        { id: "raw", label: "Raw cohort retention", cells: [[{"value": 48, "display": "48%", "detail": "Q1 2025 cohort · M1 · all channels"}, {"value": 38, "display": "38%", "detail": "Q1 2025 cohort · M3 · all channels"}, {"value": 32, "display": "32%", "detail": "Q1 2025 cohort · M6 · all channels"}, {"value": 27, "display": "27%", "detail": "Q1 2025 cohort · M12 · all channels"}], [{"value": 47, "display": "47%", "detail": "Q2 2025 cohort · M1 · all channels"}, {"value": 36, "display": "36%", "detail": "Q2 2025 cohort · M3 · all channels"}, {"value": 31, "display": "31%", "detail": "Q2 2025 cohort · M6 · all channels"}, {"value": 26, "display": "26%", "detail": "Q2 2025 cohort · M12 · all channels"}], [{"value": 44, "display": "44%", "detail": "Q3 2025 cohort · M1 · all channels"}, {"value": 34, "display": "34%", "detail": "Q3 2025 cohort · M3 · all channels"}, {"value": 29, "display": "29%", "detail": "Q3 2025 cohort · M6 · all channels"}, {"value": 24, "display": "24%", "detail": "Q3 2025 cohort · M12 · all channels"}], [{"value": 42, "display": "42%", "detail": "Q4 2025 cohort · M1 · all channels", "state": "warn"}, {"value": 32, "display": "32%", "detail": "Q4 2025 cohort · M3 · all channels"}, {"value": 27, "display": "27%", "detail": "Q4 2025 cohort · M6 · all channels"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 40, "display": "40%", "detail": "Q1 2026 cohort · M1 · all channels", "state": "warn"}, {"value": 30, "display": "30%", "detail": "Q1 2026 cohort · M3 · all channels"}, {"value": 25, "display": "25%", "detail": "Q1 2026 cohort · M6 · all channels"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 38, "display": "38%", "detail": "Q2 2026 cohort · M1 · all channels", "state": "warn"}, {"value": 28, "display": "28%", "detail": "Q2 2026 cohort · M3 · all channels"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}]], summaryReadout: { label: "M1 retention, Q1 2025 to Q2 2026", value: "48% to 38% (−10 pp)" } },
+        { id: "mixadj", label: "Re-weighted to Q1 2025 mix", cells: [[{"value": 48, "display": "48%", "detail": "Q1 2025 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 38, "display": "38%", "detail": "Q1 2025 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 32, "display": "32%", "detail": "Q1 2025 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 27, "display": "27%", "detail": "Q1 2025 cohort · M12 · channels re-weighted to Q1 2025 mix"}], [{"value": 48, "display": "48%", "detail": "Q2 2025 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 37, "display": "37%", "detail": "Q2 2025 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 31, "display": "31%", "detail": "Q2 2025 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 27, "display": "27%", "detail": "Q2 2025 cohort · M12 · channels re-weighted to Q1 2025 mix"}], [{"value": 47, "display": "47%", "detail": "Q3 2025 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 37, "display": "37%", "detail": "Q3 2025 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 31, "display": "31%", "detail": "Q3 2025 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 26, "display": "26%", "detail": "Q3 2025 cohort · M12 · channels re-weighted to Q1 2025 mix"}], [{"value": 47, "display": "47%", "detail": "Q4 2025 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 37, "display": "37%", "detail": "Q4 2025 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 31, "display": "31%", "detail": "Q4 2025 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 47, "display": "47%", "detail": "Q1 2026 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 36, "display": "36%", "detail": "Q1 2026 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 31, "display": "31%", "detail": "Q1 2026 cohort · M6 · channels re-weighted to Q1 2025 mix"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 46, "display": "46%", "detail": "Q2 2026 cohort · M1 · channels re-weighted to Q1 2025 mix"}, {"value": 36, "display": "36%", "detail": "Q2 2026 cohort · M3 · channels re-weighted to Q1 2025 mix"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}]], summaryReadout: { label: "M1 retention, Q1 2025 to Q2 2026", value: "48% to 46% (−2 pp): 8 of 10 pp is mix" } },
+        { id: "paidsocial", label: "Paid social only", cells: [[{"value": 30, "display": "30%", "detail": "Q1 2025 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q1 2025 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q1 2025 paid-social customers · M6"}, {"value": 12, "display": "12%", "detail": "Q1 2025 paid-social customers · M12"}], [{"value": 30, "display": "30%", "detail": "Q2 2025 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q2 2025 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q2 2025 paid-social customers · M6"}, {"value": 12, "display": "12%", "detail": "Q2 2025 paid-social customers · M12"}], [{"value": 30, "display": "30%", "detail": "Q3 2025 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q3 2025 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q3 2025 paid-social customers · M6"}, {"value": 12, "display": "12%", "detail": "Q3 2025 paid-social customers · M12"}], [{"value": 30, "display": "30%", "detail": "Q4 2025 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q4 2025 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q4 2025 paid-social customers · M6"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 30, "display": "30%", "detail": "Q1 2026 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q1 2026 paid-social customers · M3"}, {"value": 16, "display": "16%", "detail": "Q1 2026 paid-social customers · M6"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}], [{"value": 30, "display": "30%", "detail": "Q2 2026 paid-social customers · M1"}, {"value": 21, "display": "21%", "detail": "Q2 2026 paid-social customers · M3"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}, {"value": 0, "display": "", "detail": "Tenure not yet reached", "state": "pruned"}]], summaryReadout: { label: "Paid social M1 retention", value: "Flat at 30%; share of new customers from 15% to 60%" } }
       ]
     }
   },
   {
     slug: "expansion-contraction-mrr",
-    term: "Expansion, Contraction & Net New MRR",
+    term: "Expansion, contraction & net new MRR",
     aka: ["MRR bridge", "MRR waterfall", "MRR movements", "net new MRR", "ARR bridge", "paused MRR", "MRR proration", "SaaS quick ratio"],
     domain: "customer-segmentation-churn-clv",
     short: "Split MRR change into new, reactivation, expansion, contraction, churned and paused parts that sum to the total.",
@@ -1504,7 +1504,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "customer-health-score",
-    term: "Composite Customer Health Score (Leading Indicators)",
+    term: "Composite customer health score (leading indicators)",
     aka: ["customer health score", "account health index", "CS health score", "churn early-warning score"],
     domain: "customer-segmentation-churn-clv",
     short: "Blend leading behavioral signals into one account score whose weights are backtested against later churn.",
@@ -1557,7 +1557,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "churn-propensity-vs-uplift",
-    term: "Churn Propensity vs. Uplift (Persuadables) Modeling",
+    term: "Churn propensity vs. uplift (persuadables) modeling",
     aka: ["uplift modeling", "persuadables", "sleeping dogs", "treatment effect targeting", "retention-uplift-model"],
     domain: "customer-segmentation-churn-clv",
     short: "Target retention offers at customers the offer changes, not at those most likely to churn regardless.",
@@ -1610,7 +1610,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "clustering-kmeans-behavioral",
-    term: "Behavioral Clustering (k-Means / GMM) & Feature Scaling",
+    term: "Behavioral clustering (k-means / GMM) & feature scaling",
     aka: ["k-means segmentation", "Gaussian mixture segmentation", "behavioral clusters", "feature standardization for clustering"],
     domain: "customer-segmentation-churn-clv",
     short: "Cluster customers on behavior only after transforming and scaling features so no single unit dominates distance.",
@@ -1665,7 +1665,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "segment-stability-migration",
-    term: "Customer Segment Migration Matrix (Markov Transitions)",
+    term: "Customer segment migration matrix (Markov transitions)",
     aka: ["segment migration", "transition matrix", "Markov chain segments", "segment flow matrix"],
     domain: "customer-segmentation-churn-clv",
     short: "Track the share of each segment that moves to every other segment between periods, and project it forward.",
@@ -1718,7 +1718,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "early-life-vs-steady-state-churn",
-    term: "Early-Life (Onboarding) vs. Steady-State Churn",
+    term: "Early-life (onboarding) vs. steady-state churn",
     aka: ["early-life churn", "onboarding churn", "first-90-day churn", "infant mortality churn"],
     domain: "customer-segmentation-churn-clv",
     short: "Churn is concentrated in the first weeks; separate that onboarding drop from the slow steady-state rate after it.",
@@ -1782,7 +1782,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "annual-vs-monthly-plan-lockin",
-    term: "Billing-Interval Mix Shift & Cohort Retention",
+    term: "Retention by billing interval",
     aka: ["billing interval mix", "annual plan lock-in", "prepaid plan retention illusion", "monthly vs annual cohorts"],
     domain: "customer-segmentation-churn-clv",
     short: "More locked-in annual plans can lift in-year retention. Compare cohorts by plan type and at first renewal.",
@@ -1845,7 +1845,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reactivation-lapsed-definition",
-    term: "Empirical Lapsed-Customer Threshold (No Arbitrary 90 Days)",
+    term: "Lapsed customer threshold",
     aka: ["lapsed customer definition", "calibrated lapsed-customer window", "inactivity threshold", "lapse window calibration", "data-driven lapse window", "per-tier inactivity window", "dormancy cut-off", "non-contractual churn definition"],
     domain: "customer-segmentation-churn-clv",
     short: "Set the lapsed cut-off from each segment's own purchase gaps, not a round number of days, then backtest false lapses.",
@@ -1880,7 +1880,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-product-cross-sell-lift",
-    term: "Cross-Sell Depth & Multi-Product Retention Lift",
+    term: "Cross-selling and retention",
     aka: ["multi-product retention", "product holding depth", "cross-sell retention lift", "breadth of relationship"],
     domain: "customer-segmentation-churn-clv",
     short: "Customers with more products retain better, but much of that gap is engagement selection, not cross-sell effect.",
@@ -1934,8 +1934,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "net-promoter-score-nps-limits",
-    term: "Survey CSAT / NPS vs. Behavioral Retention Signals",
-    aka: ["NPS limitations", "CSAT vs behavior", "stated vs revealed loyalty", "survey-based churn signal"],
+    term: "NPS vs. behavioral metrics",
+    aka: ["NPS limitations", "CSAT vs behavior", "stated vs revealed loyalty", "survey-based churn signal", "net promoter score"],
     domain: "customer-segmentation-churn-clv",
     short: "Survey scores are sparse, biased by who answers and confounded by usage; behavior predicts retention better.",
     definition: "NPS and CSAT capture stated attitudes from the minority of customers who answer, so they are sparse at the account level, skewed toward engaged or upset respondents and noisy because NPS discards the middle of an 11-point scale. Promoters do retain better, but largely because heavy, long-tenured users are both happier and stickier, so raising the score would change retention far less than the raw gap suggests. Behavioral signals such as usage trends, purchase recency and payment events cover every customer and usually predict churn better, with surveys most useful for explaining why.",
@@ -1988,7 +1988,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "voice-of-customer-topic-coding",
-    term: "Voice-of-Customer (VoC) Cancellation Reason Taxonomy",
+    term: "Cancellation reason taxonomy",
     aka: ["cancellation reason coding", "churn reason taxonomy", "VoC tagging", "exit survey coding"],
     domain: "customer-segmentation-churn-clv",
     short: "Code free-text cancellation reasons into a fixed, versioned taxonomy and check the coder against human labels.",
@@ -2068,7 +2068,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "zero-order-prospect-vs-buyer",
-    term: "Lead-to-First-Order vs. First-to-Second-Order Inflection",
+    term: "Second purchase rate",
     aka: ["second purchase conversion", "first-to-second order rate", "one-and-done buyers", "repeat inflection point"],
     domain: "customer-segmentation-churn-clv",
     short: "The jump from first to second order predicts lifetime value; manage it separately from lead-to-first-order conversion.",
@@ -2148,7 +2148,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "seasonality-confounded-churn",
-    term: "Holiday / Promo Cohort Distortion in Churn Analysis",
+    term: "Seasonal cohort bias",
     aka: ["holiday cohort distortion", "Black Friday cohort churn", "seasonal cohort mix", "gift-buyer cohorts"],
     domain: "customer-segmentation-churn-clv",
     short: "Holiday and promotion cohorts retain worse because of who they bring in; compare like with like before concluding.",
@@ -2201,7 +2201,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "discount-hunter-adverse-selection",
-    term: "Promo-Acquired Cohort Adverse Selection",
+    term: "Promo-acquired cohort adverse selection",
     aka: ["discount hunters", "deal-seeker cohorts", "promo adverse selection", "coupon-acquired customers"],
     domain: "customer-segmentation-churn-clv",
     short: "Deep acquisition discounts can attract price-driven customers who churn faster, so cheap CAC can buy low-value cohorts.",
@@ -2263,7 +2263,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "grr-vs-nrr-decomposition",
-    term: "GRR (Gross Revenue Retention) vs. NRR Cap",
+    term: "GRR vs. NRR",
     aka: ["gross revenue retention", "GRR vs NRR", "capped revenue retention", "gross vs net retention"],
     domain: "customer-segmentation-churn-clv",
     short: "Report GRR, capped at 100% per account, beside NRR so whale expansion can't hide churn.",
@@ -2330,7 +2330,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "renewal-cohort-vs-calendar-churn",
-    term: "Eligible-for-Renewal Churn vs. Calendar Churn",
+    term: "Renewal churn rate",
     aka: ["renewal churn", "renewal rate", "eligible-for-renewal denominator", "calendar churn"],
     domain: "customer-segmentation-churn-clv",
     short: "Divide annual-contract churn by contracts up for renewal, not by all active customers.",
@@ -2418,7 +2418,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bookings-billings-recognized-revenue",
-    term: "Bookings vs. Billings vs. Recognized Revenue (ASC 606)",
+    term: "Bookings vs. billings vs. recognized revenue (ASC 606)",
     aka: ["bookings vs billings", "revenue recognition", "deferred revenue", "ratable revenue", "ASC 606"],
     domain: "customer-segmentation-churn-clv",
     short: "Bookings are signed value, billings are invoices, revenue reflects goods or services delivered; never mix them.",
@@ -2512,8 +2512,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "negative-net-dollar-churn",
-    term: "Net Negative Churn Dynamics",
-    aka: ["net negative churn", "negative churn", "negative net revenue churn", "expansion-led growth"],
+    term: "Net negative churn",
+    aka: ["negative churn", "negative net revenue churn", "expansion-led growth"],
     domain: "customer-segmentation-churn-clv",
     short: "When expansion exceeds losses from churn and contraction, a cohort's revenue grows.",
     definition: "Net negative churn occurs when expansion revenue from retained customers exceeds the revenue lost to churned and contracted customers, so a cohort's revenue grows even as its customer count falls. Assume equal revenue per account and no contraction. With constant monthly logo churn c and expansion e on surviving MRR, cohort revenue scales as ((1 − c)(1 + e)) raised to the month. Because expansion compounds, small changes in its rate can move long-run ARR substantially; if a few accounts drive the expansion, that growth is less reliable.",
@@ -2576,7 +2576,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "grace-period-pending-cancel-state",
-    term: "Cancel-Requested vs. Period-End Effective Churn",
+    term: "Churn recognition",
     aka: ["pending cancellation", "cancel at period end", "notice of cancellation", "scheduled cancellation"],
     domain: "customer-segmentation-churn-clv",
     short: "Track the cancel-request date as the leading signal and period end as financial churn.",
@@ -2587,7 +2587,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       traditionNote: "Treats the customer relationship as a sequence of observable states, so the moment intent to leave is revealed is separated from the moment the contractual relationship ends."
     },
     typicalValues: [
-      "States: active → pending_cancel (request) → churned (period end), with pending_cancel → active on reversal",
+      "States: active, then pending_cancel (request), then churned (period end), with pending_cancel to active on reversal",
       "Book churned MRR on the effective date; count pending cancellations as at-risk MRR",
       "The request-to-effective window is the retention team's action window"
     ],
@@ -2658,7 +2658,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "naive-ltv-formula-heterogeneity-bias",
-    term: "Why `ARPU / Churn Rate` Understates True LTV",
+    term: "Why `ARPU / Churn Rate` understates true LTV",
     aka: ["ARPU over churn", "naive LTV formula", "Jensen's inequality LTV", "heterogeneity bias in LTV"],
     domain: "customer-segmentation-churn-clv",
     short: "Blended churn ignores that loyal customers dominate survivors, so 1 ÷ churn is too short.",
@@ -2694,7 +2694,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "average churn rate ltv"
     ],
     companionTerms: ["customer-heterogeneity-whale", "gross-margin-adjusted-clv", "cohort-retention"],
-    relatedTerms: ["early-life-vs-steady-state-churn", "kaplan-meier-survival-curve", "simpsons-paradox"],
+    relatedTerms: ["early-life-vs-steady-state-churn", "kaplan-meier-survival-curve", "simpsons-paradox", "average-revenue-per-user"],
     promptRule: "Estimate lifetime per segment or with a mixture survival model, then weight; do not invert a blended churn rate.",
     promptAvoid: "ARPU ÷ blended churn as the lifetime estimate.",
     demoConfig: {
@@ -2721,7 +2721,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cohort-cumulative-ltv-payback-curve",
-    term: "Cohort Cumulative Gross-Margin LTV Curve",
+    term: "Cohort LTV curve",
     aka: ["cumulative margin per customer", "LTV payback curve", "empirical LTV curve", "cohort gross profit curve"],
     domain: "customer-segmentation-churn-clv",
     short: "Plot cumulative gross margin per acquired customer by month; payback is where it crosses CAC.",
@@ -2785,7 +2785,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "competing-risks-survival-analysis",
-    term: "Competing Risks in Customer Survival",
+    term: "Competing risks in customer survival",
     aka: ["competing risks", "cumulative incidence function", "cause-specific hazard", "Fine-Gray model"],
     domain: "customer-segmentation-churn-clv",
     short: "Model each exit type separately; 1 − Kaplan-Meier for one cause overstates its probability.",
@@ -2847,8 +2847,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "customer-equity-portfolio-valuation",
-    term: "Customer Equity & Acquisition-vs-Retention Allocation",
-    aka: ["customer equity", "customer base valuation", "residual CLV of the base", "retention vs acquisition budget"],
+    term: "Customer equity",
+    aka: ["customer base valuation", "residual CLV of the base", "retention vs acquisition budget"],
     domain: "customer-segmentation-churn-clv",
     short: "Value the base as the sum of residual CLVs, then fund the next dollar where equity rises most.",
     definition: "Customer equity is the sum of residual lifetime value across all current customers, optionally plus the expected value of customers yet to be acquired, which turns the customer base into an asset that can be valued and tracked over time. Expressed this way, retention and acquisition spend compete on one unit: incremental customer equity per dollar. Retention money belongs only where uplift-tested saves add residual CLV, acquisition money only where new-customer CLV exceeds CAC, and the split shifts at the margin until the next dollar returns the same in both.",
@@ -2964,7 +2964,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "behavioral-vs-demographic-segmentation",
-    term: "Behavioral vs. Demographic/Firmographic Segmentation",
+    term: "Behavioral vs. demographic/firmographic segmentation",
     aka: ["behavioral segmentation", "demographic segmentation", "firmographic segmentation", "needs-based vs behavioral segments"],
     domain: "customer-segmentation-churn-clv",
     short: "Segment existing customers on what they do and what they earn you, not on who they seem to be.",
@@ -3022,7 +3022,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cluster-stability-bootstrap-ari",
-    term: "Cluster Stability & Adjusted Rand Index (ARI)",
+    term: "Cluster stability & adjusted Rand index (ARI)",
     aka: ["cluster stability", "bootstrap clustering stability", "adjusted rand index", "clusterboot Jaccard"],
     domain: "customer-segmentation-churn-clv",
     short: "Refit clusters on bootstrap resamples and keep segments only if assignments reproduce.",
@@ -3097,7 +3097,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-scaling-skew-clustering",
-    term: "Log-Transform & Scaling Before Distance Clustering",
+    term: "Log-transform & scaling before distance clustering",
     aka: ["log transform before clustering", "feature scaling for k-means", "robust scaling", "skewed spend features"],
     domain: "customer-segmentation-churn-clv",
     short: "Log and standardize skewed features so raw dollars don't swamp order counts in distances.",
@@ -3153,7 +3153,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "decile-concentration-lorenz-gini",
-    term: "Revenue Concentration Curve (Lorenz / Gini / 80-20)",
+    term: "Revenue concentration curve (Lorenz / Gini / 80-20)",
     aka: ["Lorenz curve", "Gini coefficient", "80/20 rule", "revenue concentration", "top 20% share"],
     domain: "customer-segmentation-churn-clv",
     short: "Rank customers by margin and measure what share the top 1%, 5% and 20% contribute.",
@@ -3218,7 +3218,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rfm-quintile-tie-breaking",
-    term: "RFM Quantile Tie-Breaking (One-Time Buyer Mass)",
+    term: "Handling ties in RFM scoring",
     aka: ["NTILE ties", "RFM frequency ties", "one-time buyer mass", "business-threshold RFM bins"],
     domain: "customer-segmentation-churn-clv",
     short: "NTILE splits tied one-time buyers across quintiles; bin frequency by explicit thresholds.",
@@ -3300,8 +3300,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "actionable-segment-activation-test",
-    term: "Segment Actionability & Channel-Differentiation Test",
-    aka: ["segment actionability", "vanity personas", "segment activation test", "actionable segmentation criteria"],
+    term: "Actionable segmentation",
+    aka: ["segment actionability", "vanity personas", "segment activation test", "actionable segmentation criteria", "customer segmentation"],
     domain: "customer-segmentation-churn-clv",
     short: "Keep a segment only if it gets a different offer, cadence or channel and responds differently.",
     definition: "A segment earns its place only if the business will treat it differently, with its own offer, message cadence, channel or product experience, and if that treatment changes its response compared with treating everyone the same. The test has four parts: the segment is identifiable in the data used for activation, large enough to justify separate treatment, mapped to a concrete action, and shown in a holdout to respond differently. Personas that pass on narrative appeal but fail these checks add reporting overhead without changing any decision.",
@@ -3381,7 +3381,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "uplift-qini-auuc-evaluation",
-    term: "Uplift Modeling Evaluation (Qini Curve / AUUC)",
+    term: "Uplift modeling evaluation (Qini curve / AUUC)",
     aka: ["Qini curve", "AUUC", "uplift curve", "Qini coefficient"],
     domain: "customer-segmentation-churn-clv",
     short: "Score retention-targeting models on incremental saves per contacted customer, not churn AUC.",
@@ -3447,7 +3447,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sleeping-dog-negative-uplift",
-    term: "Sleeping-Dog Effect (Churn-Triggering Reminders)",
+    term: "Sleeping-dog effect (churn-triggering reminders)",
     aka: ["sleeping dog effect", "negative uplift", "contact-triggered churn", "do-not-disturb segment"],
     domain: "customer-segmentation-churn-clv",
     short: "Contacting quiet auto-renewers can remind them to cancel; find them with a holdout first.",
@@ -3501,7 +3501,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "save-offer-margin-cannibalization",
-    term: "Save-Offer Discount Cannibalization",
+    term: "Save-offer discount cannibalization",
     aka: ["save offer cannibalization", "cancel-flow discount", "retention offer deadweight", "save offer incrementality"],
     domain: "customer-segmentation-churn-clv",
     short: "Some who take a cancel-flow discount would have stayed anyway. Measure saves with a holdout.",
@@ -3555,8 +3555,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "churn-prediction-horizon-lead-time",
-    term: "Churn Lead-Time Horizon vs. Intervention Window",
-    aka: ["churn prediction horizon", "churn lead time", "intervention window", "actionable churn label"],
+    term: "Churn lead-time horizon vs. intervention window",
+    aka: ["churn prediction horizon", "churn lead time", "intervention window", "actionable churn label", "churn prediction"],
     domain: "customer-segmentation-churn-clv",
     short: "Predict churn early enough to act. Two days’ warning is too late for a 30-day success play.",
     definition: "A churn model's label window sets which cancellations count, but gives no minimum warning on its own. A model predicting cancellation in the next 30 days can flag someone already on the cancel page who leaves tomorrow. Leave a gap for the intervention before the label window starts, or score accounts 30 to 60 days before renewal when a success play needs a month, using only features available at scoring. Accuracy can fall as the horizon lengthens, so the model is judged on the saves it enables within the window, not on AUC alone.",
@@ -3637,8 +3637,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "payment-retry-smart-dunning-schedule",
-    term: "Smart Dunning & Soft vs. Hard Decline Routing",
-    aka: ["smart dunning", "soft decline", "hard decline", "decline code routing", "account updater"],
+    term: "Smart dunning",
+    aka: ["soft decline", "hard decline", "decline code routing", "account updater"],
     domain: "customer-segmentation-churn-clv",
     short: "Retry soft declines when funds are likely; route hard declines to card updaters and prompts.",
     definition: "Card declines split into soft declines, such as insufficient funds or a temporary issuer error, which may succeed on a later retry, and hard declines, such as a lost, stolen or closed card, which will never succeed on the same credentials. Smart dunning routes on the decline code: soft declines get retries timed to when funds are likely, such as just after common paydays, while hard declines go straight to network account updater services and prompts to replace the card. Blind fixed-interval retries on hard declines recover nothing, waste attempts and can breach card-network retry rules.",
@@ -3648,7 +3648,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       traditionNote: "Treats involuntary churn as a distinct exit process with its own levers, so recovery effort is matched to why each payment failed rather than applied uniformly."
     },
     typicalValues: [
-      "Soft (insufficient funds, do not honor, issuer unavailable) → timed retries; hard (lost, stolen, closed account, invalid number) → no retry on the same card",
+      "Soft (insufficient funds, do not honor, issuer unavailable): timed retries; hard (lost, stolen, closed account, invalid number): no retry on the same card",
       "Run the network account updater before or alongside the first retry",
       "Measure recovery per decline category on a fixed cohort of failed renewals"
     ],
@@ -3707,7 +3707,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
           id: "routed",
           label: "Routed by decline code",
           nodeStates: { fail: "healthy", classify: "healthy", retry: "healthy", updater: "healthy", prompt: "healthy", recovered: "healthy" },
-          summaryMetric: { label: "Routing", value: "Soft → timed retries · Hard → updater + prompt" },
+          summaryMetric: { label: "Routing", value: "Soft: timed retries · Hard: updater + prompt" },
           explanation: "Each failure takes the path that can actually succeed, and no attempts are spent retrying credentials that will never work."
         },
         {
@@ -3716,6 +3716,221 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
           nodeStates: { fail: "healthy", classify: "healthy", retry: "healthy", updater: "failed", prompt: "healthy", recovered: "degraded" },
           summaryMetric: { label: "Hard-decline recovery", value: "Prompt-only fallback" },
           explanation: "Soft declines still recover through retries; hard declines rely on customers responding to the card prompt until the updater returns."
+        }
+      ]
+    }
+  },
+  {
+    slug: "average-revenue-per-user",
+    term: "Average revenue per user (ARPU)",
+    aka: ["ARPU", "revenue per user", "average revenue per active user", "ARPU vs ARPPU"],
+    domain: "customer-segmentation-churn-clv",
+    short: "ARPU is the revenue a group of users generates in a period divided by the number of users in that group.",
+    definition: "Average revenue per user measures how much revenue each user generates on average over a chosen period. The same revenue gives a different average depending on whether you count all registered users, active users or paying users. Count active users to measure revenue across people using the product, including those who spend nothing. Count only payers to measure average revenue per paying user (ARPPU).",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Average revenue per user",
+      voiceId: "peter-fader",
+      traditionNote: "Customer-base analysis starts by identifying whose behavior an average represents and which differences between customers it hides."
+    },
+    typicalValues: [
+      "Registered-user ARPU = revenue from eligible registered users / distinct eligible registered users.",
+      "Active-user ARPU = revenue from active users / distinct active users in the period.",
+      "ARPPU = purchase revenue from paying users / distinct paying users in the period."
+    ],
+    implementationNotes: [
+      "Choose a reporting period and specify which revenue sources count.",
+      "Define the eligible population and the activity that qualifies a user as active.",
+      "Build one row per eligible user and sum that user's revenue for the same period.",
+      "Keep eligible users with no purchases and assign them zero purchase revenue.",
+      "Publish the revenue total, user count and population label beside the average."
+    ],
+    antiPatterns: [
+      "Starting from purchase records drops nonpaying users and inflates active-user ARPU when purchase revenue is positive.",
+      "Counting transactions as users gives frequent buyers extra weight and changes the metric to revenue per transaction.",
+      "Dividing a full month's revenue by the final day's active users mixes reporting windows.",
+      "Switching from individual users to billing accounts without changing the label makes historical comparisons misleading."
+    ],
+    triggerPhrases: [
+      "how do I calculate ARPU",
+      "does ARPU include free users",
+      "ARPU vs ARPPU",
+      "revenue divided by active or registered users",
+      "why is revenue per user so high",
+      "calculate monthly ARPU in SQL"
+    ],
+    companionTerms: ["qualified-active-user-definition", "naive-ltv-formula-heterogeneity-bias"],
+    relatedTerms: [
+      "customer-base-audit",
+      "freemium-paywall-conversion",
+      "account-level-vs-seat-level-retention",
+      "avg-of-averages-simpson-sql",
+      "churn-rate"
+    ],
+    promptRule: "Name the user population and reporting period. Divide its revenue by its distinct user count, keep eligible nonpayers at zero purchase revenue, and label payer-only results ARPPU.",
+    promptAvoid: "using purchase rows as the active-user population or mixing revenue and user windows",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "April purchase revenue is 40 across 5 registered users. The dashboard needs active-user ARPU. Counting only the 2 payers gives 20, while counting all 4 active users gives 10.",
+      leftTable: {
+        name: "april_users",
+        columns: ["user_id", "active", "paid", "revenue"],
+        rows: [
+          [1, 1, 1, 24],
+          [2, 1, 1, 16],
+          [3, 1, 0, 0],
+          [4, 1, 0, 0],
+          [5, 0, 0, 0]
+        ]
+      },
+      modes: [
+        {
+          id: "payers",
+          label: "Count only payers",
+          sqlSnippet: "SELECT COUNT(*) AS users, SUM(revenue) AS revenue,\n       AVG(revenue) AS mean_revenue\nFROM april_users\nWHERE paid = 1;",
+          outputColumns: ["users", "revenue", "mean_revenue"],
+          outputRows: [
+            [2, 40, 20]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "ARPPU",
+            value: "20",
+            delta: "Twice the active-user average"
+          }
+        },
+        {
+          id: "active",
+          label: "Count all active users",
+          sqlSnippet: "SELECT COUNT(*) AS users, SUM(revenue) AS revenue,\n       AVG(revenue) AS mean_revenue\nFROM april_users\nWHERE active = 1;",
+          outputColumns: ["users", "revenue", "mean_revenue"],
+          outputRows: [
+            [4, 40, 10]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Active-user ARPU",
+            value: "10",
+            delta: "Includes 2 active nonpayers"
+          }
+        },
+        {
+          id: "registered",
+          label: "Count all registered users",
+          sqlSnippet: "SELECT COUNT(*) AS users, SUM(revenue) AS revenue,\n       AVG(revenue) AS mean_revenue\nFROM april_users;",
+          outputColumns: ["users", "revenue", "mean_revenue"],
+          outputRows: [
+            [5, 40, 8]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Registered-user ARPU",
+            value: "8",
+            delta: "Includes 1 inactive user"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "churn-rate",
+    term: "Churn rate",
+    aka: [
+      "customer churn",
+      "customer attrition rate",
+      "subscriber churn",
+      "monthly churn",
+      "annualized churn"
+    ],
+    domain: "customer-segmentation-churn-clv",
+    short: "Churn rate is the share of starting customers or recurring revenue lost during a period.",
+    definition: "Churn rate measures what fraction of the customers or recurring revenue present at the start of a period you lose during it. For customer churn, decide when a customer counts as lost and track the original group separately from new arrivals. New customers can hide losses if you compare only the starting and ending totals. To project a constant monthly churn rate over a year, compound the share that stays each month.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Churn rate",
+      voiceId: "peter-fader",
+      traditionNote: "Customer retention analysis follows a defined group through time so that new acquisitions cannot obscure departures."
+    },
+    typicalValues: [
+      "Customer churn = customers lost from the starting group / customers at the start.",
+      "Gross recurring revenue churn = recurring revenue lost to cancellations and downgrades / starting recurring revenue.",
+      "With constant monthly churn c and no returns, projected annual churn = 1 - (1 - c)^12.",
+      "At 5% monthly churn under those assumptions, projected annual churn is about 45.96%."
+    ],
+    implementationNotes: [
+      "Choose the reporting period and record the customer IDs with active paid service at its start.",
+      "Specify when service ends and how to treat customers who return before the period closes.",
+      "For an end-of-period measure, count starting customers who no longer have paid service at the close.",
+      "Divide that count by the starting customer count and report new arrivals separately.",
+      "Label annual projections with their assumptions and measure actual annual churn from the year's starting group when available."
+    ],
+    antiPatterns: [
+      "Subtracting the closing customer count from the opening count lets new signups mask departures.",
+      "Including customers who joined and left within the period in losses from the starting group overstates that group's churn.",
+      "Counting every canceled subscription as a lost customer overstates churn when customers keep another paid subscription.",
+      "Multiplying positive monthly churn by 12 overstates the compounded annual loss because the remaining group shrinks."
+    ],
+    triggerPhrases: [
+      "how to calculate customer churn",
+      "which customers go in the churn denominator",
+      "convert monthly churn to annual churn",
+      "why is churn zero when customers canceled",
+      "do new subscribers count in churn",
+      "what does 5 percent monthly churn mean"
+    ],
+    companionTerms: ["cohort-retention", "logo-vs-net-dollar-retention", "grace-period-pending-cancel-state"],
+    relatedTerms: [
+      "contractual-vs-non-contractual",
+      "voluntary-vs-involuntary-churn",
+      "renewal-cohort-vs-calendar-churn",
+      "early-life-vs-steady-state-churn",
+      "annual-vs-monthly-plan-lockin"
+    ],
+    promptRule: "Define the period, starting population and loss event. Count losses from that population only, and project constant monthly churn c as 1 - (1 - c)^12 when lost customers do not return.",
+    promptAvoid: "using net customer decline as churn or multiplying monthly churn by 12",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "The month starts with 100 customers. Five leave and 5 join, so the closing count is still 100. Follow the original customers to see the 5% loss.",
+      modes: [
+        {
+          id: "net-change",
+          label: "Compare opening and closing totals",
+          root: {
+            label: "Customers at close",
+            value: "100",
+            children: [
+              {
+                label: "Starting customers still active",
+                value: "95"
+              },
+              {
+                label: "New customers still active",
+                value: "5",
+                badge: "Masks departures"
+              }
+            ]
+          },
+          reconciliationNote: "The opening and closing totals are equal. The 0% net decline hides 5 departures.",
+          rollup: "sum"
+        },
+        {
+          id: "starting-group",
+          label: "Follow the starting customers",
+          root: {
+            label: "Customers at start",
+            value: "100",
+            children: [
+              {
+                label: "Still active at close",
+                value: "95"
+              },
+              {
+                label: "Lost by close",
+                value: "5",
+                badge: "5% churn"
+              }
+            ]
+          },
+          reconciliationNote: "Five of the original 100 customers left. The 5 new customers belong outside this calculation.",
+          rollup: "sum"
         }
       ]
     }

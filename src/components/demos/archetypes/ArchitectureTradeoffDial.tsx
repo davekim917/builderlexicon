@@ -157,20 +157,20 @@ export default function ArchitectureTradeoffDial({ config }: { config: Architect
               {option.label}
             </span>
             {option.scores.map((s, i) => (
-              <span key={config.axes[i]} role="cell" className="to-cell">
+              <span key={config.axes[i]} role="cell" className="to-cell" data-axis={config.axes[i]}>
                 <span className="to-bar" style={{ transform: `scaleX(${s / 100})` }} />
                 <span className="mono tabular tiny">{s}</span>
               </span>
             ))}
-            <span role="cell" className="mono tabular">
+            <span role="cell" className="to-fit mono tabular">
               {score.toFixed(0)}
             </span>
           </div>
         ))}
       </div>
-      <Panel title={`preset · ${preset.label}`} tone="ok">
+      <Panel title={preset.label} tone="ok">
         <p className="small">
-          <b>{rec.label}</b> — {preset.rationale} <span className="muted">Best for: {sentence(rec.bestFor)} Avoid when: {sentence(rec.avoidWhen)}</span>
+          <b>{rec.label}.</b> {preset.rationale} <span className="muted">Best for: {sentence(rec.bestFor)} Avoid when: {sentence(rec.avoidWhen)}</span>
         </p>
       </Panel>
       <Readouts>

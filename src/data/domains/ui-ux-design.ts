@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   {
     slug: "visual-hierarchy-squint-test",
-    term: "Visual Hierarchy & Squint Test",
+    term: "Visual hierarchy & squint test",
     aka: ["visual hierarchy", "squint test", "blur test", "focal point hierarchy", "preattentive weight"],
     domain: "ui-ux-design",
     short: "Order attention by size, weight, contrast and space; blurring the screen reveals what actually wins the eye.",
@@ -40,7 +40,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "page looks flat and hard to scan"
     ],
     companionTerms: ["typographic-scale-measure-leading", "whitespace-spacing-scale"],
-    relatedTerms: ["gestalt-proximity-common-region", "oklch-perceptual-color-contrast", "design-critique-heuristic-evaluation"],
+    relatedTerms: ["gestalt-proximity-common-region", "oklch-perceptual-color-contrast", "design-critique-heuristic-evaluation", "call-to-action", "wireframe"],
     promptRule: "Establish one clear primary focal point per view by quieting secondary chrome and verifying emphasis under a squint or blur test.",
     promptAvoid: "competing solid primary buttons, uniform high-contrast metadata, and fixing flat hierarchy by inflating sizes alone.",
     demoConfig: {
@@ -75,7 +75,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "typographic-scale-measure-leading",
-    term: "Typographic Scale, Measure & Leading",
+    term: "Typographic scale, measure & leading",
     aka: ["type scale", "line length measure", "leading line height", "vertical rhythm", "modular type scale"],
     domain: "ui-ux-design",
     short: "Set a restrained font-size scale, 45–75 character line measure, and tighter line-height as text grows larger.",
@@ -180,7 +180,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "optical-alignment-vs-geometric",
-    term: "Optical Alignment vs. Geometric Alignment",
+    term: "Optical alignment vs. geometric alignment",
     aka: ["optical alignment", "visual centering", "optical compensation", "overshoot", "visual weight balancing"],
     domain: "ui-ux-design",
     short: "Align elements by perceived center of mass rather than raw bounding boxes so icons, curves and text look truly balanced.",
@@ -285,7 +285,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gestalt-proximity-common-region",
-    term: "Gestalt Proximity & Common Region",
+    term: "Gestalt proximity & common region",
     aka: ["Gestalt principles", "law of proximity", "law of common region", "visual grouping", "perceptual grouping"],
     domain: "ui-ux-design",
     short: "Users perceive nearby items or items sharing a bounded surface as related long before they read labels or headings.",
@@ -321,7 +321,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "dashboard feels like a grid of heavy borders"
     ],
     companionTerms: ["whitespace-spacing-scale", "visual-hierarchy-squint-test"],
-    relatedTerms: ["information-architecture-card-sorting", "progressive-disclosure-complexity", "responsive-breakpoints-content-first"],
+    relatedTerms: ["information-architecture-card-sorting", "progressive-disclosure-complexity", "responsive-breakpoints-content-first", "wireframe"],
     promptRule: "Communicate relationships first through a clear proximity ratio (inner gap << outer gap), and reserve common-region containers for genuinely heterogeneous groups.",
     promptAvoid: "ambiguous equal vertical margins around labels and nested bordered cards on homogeneous lists.",
     demoConfig: {
@@ -375,7 +375,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "whitespace-spacing-scale",
-    term: "Whitespace & Spacing Scale",
+    term: "Whitespace & spacing scale",
     aka: ["whitespace grouping", "negative space", "spacing system", "8pt grid", "information density"],
     domain: "ui-ux-design",
     short: "Use a constrained spacing scale to group content and tune information density intentionally to the user's task.",
@@ -465,8 +465,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "oklch-perceptual-color-contrast",
-    term: "OKLCH Perceptual Color & Contrast",
-    aka: ["OKLCH", "perceptual color space", "uniform lightness", "HSL lightness trap", "APCA contrast"],
+    term: "OKLCH",
+    aka: ["perceptual color space", "uniform lightness", "HSL lightness trap", "APCA contrast"],
     domain: "ui-ux-design",
     short: "Build UI color ramps in OKLCH so equal lightness numbers actually look equally bright and hit predictable contrast.",
     definition: "OKLCH expresses color by perceptual lightness (L), chroma (C) and hue angle (H), matching how human vision actually judges brightness. In HSL, two colors with the exact same 50% lightness — such as yellow and blue — differ wildly in perceived brightness and WCAG contrast, breaking semantic token ramps whenever you swap hues. Defining palette stops in OKLCH ensures that a 600-step blue, green and amber share consistent perceived weight, stay predictable across dark mode, and avoid muddy hue shifts during gradients.",
@@ -552,7 +552,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "affordances-signifiers-feedback",
-    term: "Affordances, Signifiers & Feedback",
+    term: "Affordances, signifiers & feedback",
     aka: ["affordances", "signifiers", "Gulf of Execution", "Gulf of Evaluation", "Norman doors"],
     domain: "ui-ux-design",
     short: "Affordances are what an element can do; signifiers show where to act; feedback confirms what just happened.",
@@ -588,7 +588,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "hover-only actions fail on touch screens"
     ],
     companionTerms: ["mental-models-vs-implementation-model", "doherty-threshold-perceived-speed"],
-    relatedTerms: ["fitts-law-target-ergonomics", "wcag-contrast-non-color-cues", "micro-interaction-popover-origin", "aria-landmarks-keyboard-roving"],
+    relatedTerms: ["fitts-law-target-ergonomics", "wcag-contrast-non-color-cues", "micro-interaction-popover-origin", "aria-landmarks-keyboard-roving", "call-to-action"],
     promptRule: "Pair every interactive affordance with an unmistakable rest-state signifier and immediate local feedback, and avoid false signifiers on static labels.",
     promptAvoid: "hover-only discoverability, flat text masquerading as buttons, and silent clicks with no state change.",
     demoConfig: {
@@ -634,8 +634,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fitts-law-target-ergonomics",
-    term: "Fitts's Law & Target Ergonomics",
-    aka: ["Fitts's law", "Fitts law", "touch target size", "hit target ergonomics", "infinite edge"],
+    term: "Fitts's law",
+    aka: ["Fitts law", "touch target size", "hit target ergonomics", "infinite edge"],
     domain: "ui-ux-design",
     short: "Acquisition time scales with distance and inversely with target size; size and place frequent targets accordingly.",
     definition: "Fitts's Law states that the time to move a pointer or thumb to a target grows logarithmically with the ratio of distance to target width. In interface design, this means frequent primary actions should be large, close to the user's current focus or pinned to screen edges where the cursor cannot overshoot, while infrequent destructive actions should sit farther away or require deliberate travel. Expanding the clickable hit area beyond the visible icon and leaving adequate spacing between adjacent targets cuts mis-taps sharply on both touch and desktop.",
@@ -739,7 +739,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hicks-law-choice-overload",
-    term: "Hick's Law & Choice Overload",
+    term: "Hick's law & choice overload",
     aka: ["Hick's law", "Hick-Hyman law", "paradox of choice", "decision paralysis", "choice overload"],
     domain: "ui-ux-design",
     short: "Decision time rises logarithmically with the number and complexity of choices; trim, chunk and highlight defaults.",
@@ -809,8 +809,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "doherty-threshold-perceived-speed",
-    term: "Doherty Threshold & Perceived Speed",
-    aka: ["Doherty threshold", "400ms threshold", "perceived performance", "response time limits", "interaction latency tiers"],
+    term: "Doherty threshold",
+    aka: ["400ms threshold", "perceived performance", "response time limits", "interaction latency tiers"],
     domain: "ui-ux-design",
     short: "Keep interactive feedback under 400 ms so users stay in flow; above that, perceived speed drops faster than wall-clock time.",
     definition: "The Doherty Threshold observes that productivity and engagement jump sharply when computer and user interact at a pace under 400 ms so neither has to wait on the other. Paired with Jakob Nielsen's classic response-time limits — under 100 ms feels instantaneous, 100–400 ms maintains uninterrupted flow, 400 ms to 1 s causes noticeable pause, and beyond 1 s breaks the user's train of thought — it turns latency into a UX design boundary, not only a backend metric. When real work takes longer than 400 ms, optimistic feedback, progressive streaming and calm loading choreography preserve the feeling of speed.",
@@ -891,8 +891,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "progressive-disclosure-complexity",
-    term: "Progressive Disclosure of Complexity",
-    aka: ["progressive disclosure", "layered complexity", "advanced settings drawer", "staged disclosure", "Tesler's law balancing"],
+    term: "Progressive disclosure",
+    aka: ["layered complexity", "advanced settings drawer", "staged disclosure", "Tesler's law balancing"],
     domain: "ui-ux-design",
     short: "Show essential 80% controls up front and reveal advanced options on demand so novices stay calm and experts stay fast.",
     definition: "Progressive disclosure manages unavoidable product complexity by staging information and controls across deliberate layers: primary controls for the common 80% workflow appear immediately, while specialized settings live one predictable click deeper in an expandable drawer, popover or secondary tab. Unlike hiding features arbitrarily, effective progressive disclosure keeps clear signifiers showing where advanced controls live and stops at two to three levels so users never get lost in a maze of nested dialogs. It lets one product serve first-time users without dumbing down power workflows.",
@@ -903,7 +903,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Primary surface: top 20% of controls that handle ~80% of sessions.",
-      "Maximum disclosure depth: 2 levels (primary → secondary); 3+ nested dialogs create orientation loss.",
+      "Maximum disclosure depth: 2 levels (primary, then secondary); 3+ nested dialogs create orientation loss.",
       "Remember or summarize active advanced overrides inline (for example 'Custom schedule: 3 rules') so hidden state stays visible."
     ],
     implementationNotes: [
@@ -983,7 +983,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "undo-over-confirmation-dialogs",
-    term: "Undo Over Confirmation Dialogs",
+    term: "Undo over confirmation dialogs",
     aka: ["undo toast", "undo pattern", "confirmation fatigue", "habituation to dialogs", "optimistic delete with undo"],
     domain: "ui-ux-design",
     short: "Prefer instant action with a clear Undo window over repetitive Are-you-sure modals that users click through blindly.",
@@ -1073,7 +1073,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "empty-loading-error-partial-states",
-    term: "Empty, Loading, Error & Partial States",
+    term: "Empty, loading, error & partial states",
     aka: ["UI states", "five states of UI", "empty state design", "zero-data state", "edge-case states"],
     domain: "ui-ux-design",
     short: "Design every view across all five states — ideal, empty, loading, partial and error — before handing off to engineering.",
@@ -1109,7 +1109,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "raw error message dumped on screen"
     ],
     companionTerms: ["skeleton-vs-spinner-latency-tiers", "ui-state-machines"],
-    relatedTerms: ["error-boundaries-graceful-recovery", "affordances-signifiers-feedback", "onboarding-friction-drop-off"],
+    relatedTerms: ["error-boundaries-graceful-recovery", "affordances-signifiers-feedback", "onboarding-friction-drop-off", "user-flow"],
     promptRule: "Specify ideal, empty (first-run / cleared / zero-results), loading, partial and actionable error states for every data-driven screen.",
     promptAvoid: "designing only the happy-path mockup, reusing first-run copy for empty search results, or showing dead-end error strings.",
     demoConfig: {
@@ -1153,7 +1153,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "skeleton-vs-spinner-latency-tiers",
-    term: "Skeleton vs. Spinner Latency Tiers",
+    term: "Loading indicators",
     aka: ["skeleton screen", "shimmer placeholder", "loading indicator tiers", "determinate progress bar", "spinner fatigue"],
     domain: "ui-ux-design",
     short: "Match loaders to wait duration: nothing under 300 ms, layout skeletons for 0.3–3 s, and determinate progress beyond.",
@@ -1250,7 +1250,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "inline-form-validation-timing",
-    term: "Inline Form Validation Timing",
+    term: "Inline form validation timing",
     aka: ["inline validation", "reward early punish late", "on-blur validation", "form error timing", "live form feedback"],
     domain: "ui-ux-design",
     short: "Validate on blur when a field finishes, clear errors immediately on typing once flagged, and never scold mid-entry.",
@@ -1331,7 +1331,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "optimistic-feedback-latency-masking",
-    term: "Optimistic Feedback & Latency Masking",
+    term: "Optimistic UI",
     aka: ["latency masking", "optimistic UX feedback", "instantaneous feedback", "pending affordance", "graceful rollback UX"],
     domain: "ui-ux-design",
     short: "Acknowledge high-confidence user actions immediately in the UI and handle network failure with clear, local recovery.",
@@ -1413,7 +1413,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-step-wizard-vs-single-form",
-    term: "Multi-Step Wizard vs. Single Form",
+    term: "Multi-step wizard vs. single form",
     aka: ["multi-step form", "wizard flow", "stepper UX", "chunked form", "one-thing-per-page"],
     domain: "ui-ux-design",
     short: "Keep short, familiar forms on one page; use a multi-step wizard when branching logic or > 6–8 fields overwhelm users.",
@@ -1483,7 +1483,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "destructive-action-friction-design",
-    term: "Destructive Action Friction Design",
+    term: "Destructive actions",
     aka: ["destructive confirmation", "proportional friction", "type-to-confirm", "blast radius gating", "safe delete UX"],
     domain: "ui-ux-design",
     short: "Scale friction to destructive blast radius, name exact consequences, and never default-focus the danger button.",
@@ -1562,7 +1562,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "information-architecture-card-sorting",
-    term: "Information Architecture & Card Sorting",
+    term: "Information architecture & card sorting",
     aka: ["information architecture", "IA", "card sorting", "tree testing", "navigation taxonomy"],
     domain: "ui-ux-design",
     short: "Organize navigation around user tasks — validated with card sorting and tree testing — not your internal org chart.",
@@ -1689,7 +1689,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mental-models-vs-implementation-model",
-    term: "Mental Models vs. Implementation Model",
+    term: "Mental models vs. implementation model",
     aka: ["mental model", "conceptual model", "implementation model", "system image", "UX abstraction leak"],
     domain: "ui-ux-design",
     short: "Design the interface around how users think about their work, not the database tables or microservices underneath.",
@@ -1772,7 +1772,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "breadcrumbs-wayfinding-scent",
-    term: "Breadcrumbs, Wayfinding & Information Scent",
+    term: "Breadcrumbs, wayfinding & information scent",
     aka: ["breadcrumbs", "wayfinding", "information scent", "active nav state", "navigation orientation"],
     domain: "ui-ux-design",
     short: "Always answer where am I, how did I get here, and where can I go next using clear location cues and strong link scent.",
@@ -1791,7 +1791,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "Render location-based hierarchy breadcrumbs (Workspace / Project / Settings) rather than session history, which duplicates the browser Back button unpredictably.",
       "Highlight the active route unmistakably in primary and secondary navigation using shape/weight plus color (not color alone).",
       "Write high-scent link text that names the exact destination or action ('View Q3 billing invoices' instead of 'Click here').",
-      "On narrow mobile viewports, collapse long breadcrumb trails into a single parent back-link ('← All Projects') to preserve horizontal space without losing orientation."
+      "On narrow mobile viewports, collapse long breadcrumb trails into a single parent back-link ('Back to All Projects') to preserve horizontal space without losing orientation."
     ],
     antiPatterns: [
       "Deep 4-level pages reachable via direct URL with no breadcrumb or active sidebar highlight, leaving recipients disoriented.",
@@ -1840,7 +1840,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
             children: [
               { label: "Active nav: Developers (accent bar + bold)", value: "Immediate section anchor", badge: "oriented" },
               { label: "Breadcrumb parent links (clickable)", value: "1-click jump to Payments Service or Acme Prod", badge: "wayfinding" },
-              { label: "Mobile collapse: '← Payments Service'", value: "Single-line parent back-link on small screens", badge: "responsive" },
+              { label: "Mobile collapse: 'Back to Payments Service'", value: "Single-line parent back-link on small screens", badge: "responsive" },
               { label: "High-scent link: 'Rotate webhook signing secret'", value: "Exact action known before clicking", badge: "high scent" }
             ]
           },
@@ -1851,8 +1851,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "search-filter-facet-ergonomics",
-    term: "Search, Filter & Facet Ergonomics",
-    aka: ["faceted search", "filter UX", "applied filter chips", "zero-results prevention", "search ergonomics"],
+    term: "Faceted search",
+    aka: ["filter UX", "applied filter chips", "zero-results prevention", "search ergonomics"],
     domain: "ui-ux-design",
     short: "Show live facet counts, surface active filter chips with one-click clear, and prevent dead-end zero-result states.",
     definition: "Search and filtering succeed when users can iteratively narrow large collections without losing track of what constraints are active or stumbling into empty dead ends. Good faceted UX shows live item counts beside each option before the user clicks, renders every active filter as a removable chip right above the results with a single 'Clear all' escape hatch, and preserves query and filter state in the URL so results can be refreshed, bookmarked or shared. Choosing between instant auto-apply filtering (fast desktop lists) and batch Apply drawers (mobile or expensive queries) prevents frustrating page reloads mid-selection.",
@@ -1921,7 +1921,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "responsive-breakpoints-content-first",
-    term: "Content-First Responsive Breakpoints",
+    term: "Content-first responsive breakpoints",
     aka: ["content-first breakpoints", "intrinsic responsive design", "fluid layout breakpoints", "device-agnostic breakpoints", "responsive reflow"],
     domain: "ui-ux-design",
     short: "Set responsive breakpoints where content and line measure actually break, not at arbitrary phone or tablet widths.",
@@ -2026,8 +2026,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mobile-thumb-zone-ergonomics",
-    term: "Mobile Thumb-Zone Ergonomics",
-    aka: ["thumb zone", "one-handed mobile UX", "bottom sheet navigation", "bottom tab bar", "mobile reachability"],
+    term: "Thumb zone",
+    aka: ["one-handed mobile UX", "bottom sheet navigation", "bottom tab bar", "mobile reachability"],
     domain: "ui-ux-design",
     short: "Put frequent mobile navigation and primary actions in the bottom thumb arc; keep destructive controls out of easy reach.",
     definition: "Observational studies of mobile grip show that most smartphone interactions happen one-handed with the thumb sweeping naturally across the bottom-center and lower edge of the screen, while the top corners require an awkward grip shift or second hand. Mobile thumb-zone ergonomics puts primary tab navigation, key floating or sticky actions, and dismissible action sheets in the comfortable bottom zone, while reserving the harder-to-reach top bar for read-only context, page titles and infrequent destructive or administrative actions. Designing for the bottom arc also pairs naturally with mobile browser chrome and safe-area insets.",
@@ -2121,7 +2121,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "component-api-composition-slots",
-    term: "Component API Composition & Slots",
+    term: "Component composition",
     aka: ["slot-based composition", "compound components", "boolean prop explosion", "component API design", "composable UI primitives"],
     domain: "ui-ux-design",
     short: "Compose flexible UI components from small sub-parts and slots instead of piling dozens of boolean flags onto one monolith.",
@@ -2157,7 +2157,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "how to keep flexible components consistent"
     ],
     companionTerms: ["design-tokens-semantic-theming", "progressive-disclosure-complexity"],
-    relatedTerms: ["css-container-queries-subgrid", "empty-loading-error-partial-states", "design-critique-heuristic-evaluation"],
+    relatedTerms: ["css-container-queries-subgrid", "empty-loading-error-partial-states", "design-critique-heuristic-evaluation", "web-components", "design-system"],
     promptRule: "Use explicit variant unions for visual modes and composable slots/compound subcomponents for multi-region layouts instead of accumulating boolean flags.",
     promptAvoid: "boolean prop explosion (`showX`, `hasY`), conflicting mutually exclusive booleans, or rigid monoliths that force teams to fork.",
     demoConfig: {
@@ -2200,7 +2200,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "wcag-contrast-non-color-cues",
-    term: "WCAG Contrast & Non-Color Cues",
+    term: "WCAG contrast & non-color cues",
     aka: ["WCAG contrast", "color accessibility", "use of color 1.4.1", "non-text contrast 1.4.11", "color-blind safe UI"],
     domain: "ui-ux-design",
     short: "Hit WCAG contrast floors for text (4.5:1) and UI controls (3:1), and never communicate status or errors by color alone.",
@@ -2271,7 +2271,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dark-patterns-deceptive-ux",
-    term: "Dark Patterns & Deceptive UX",
+    term: "Dark patterns & deceptive UX",
     aka: ["dark patterns", "deceptive design patterns", "roach motel", "confirmshaming", "asymmetric friction"],
     domain: "ui-ux-design",
     short: "Reject interfaces that trick or trap users via hidden fees, confirmshaming, pre-checked add-ons or asymmetric cancel flows.",
@@ -2342,7 +2342,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "micro-interaction-popover-origin",
-    term: "Micro-Interaction & Popover Origin",
+    term: "Micro-interaction & popover origin",
     aka: ["popover transform origin", "micro-interaction craft", "trigger-anchored motion", "spatial continuity", "UI motion restraint"],
     domain: "ui-ux-design",
     short: "Anchor popovers to their trigger with transform-origin, use fast ease-out motion (120–180 ms), and skip animation on repeats.",
@@ -2432,7 +2432,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "design-critique-heuristic-evaluation",
-    term: "Design Critique & Heuristic Evaluation",
+    term: "Design critique & heuristic evaluation",
     aka: ["heuristic evaluation", "Nielsen's 10 heuristics", "structured design critique", "usability severity rating", "design review rubric"],
     domain: "ui-ux-design",
     short: "Ground design reviews in user goals, concrete Nielsen heuristics and severity ratings rather than subjective taste opinions.",
@@ -2468,7 +2468,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "catching UX flaws before engineering builds"
     ],
     companionTerms: ["visual-hierarchy-squint-test", "dark-patterns-deceptive-ux"],
-    relatedTerms: ["affordances-signifiers-feedback", "usability-vs-value-risk", "session-replay-quant-qual"],
+    relatedTerms: ["affordances-signifiers-feedback", "usability-vs-value-risk", "session-replay-quant-qual", "user-flow"],
     promptRule: "Anchor design reviews to explicit user goals, Nielsen usability heuristics and 1–4 severity ratings across real interactive flows before polishing pixels.",
     promptAvoid: "taste-based critique ('make it pop'), polishing icons before flow validation, or reviewing only static happy-path mocks.",
     demoConfig: {
@@ -2499,6 +2499,755 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
         }
       ],
       strictModeToggleLabel: "Enforce per-criterion heuristic review checks"
+    }
+  },
+  {
+    slug: "call-to-action",
+    term: "Call to action (CTA)",
+    aka: ["CTA", "CTA button", "primary action", "action button", "call to action button"],
+    domain: "ui-ux-design",
+    short: "A call to action is a button or link that invites someone to take the next step.",
+    definition: "A call to action is a button or link that tells someone what they can do next, such as placing an order. Vague labels leave people guessing what a click will do, and equally prominent actions make the main choice harder to find. Choose the main action for the current task, name its immediate effect and give alternatives less emphasis.",
+    voiceLineage: {
+      primaryVoice: "Luke Wroblewski · Call to action",
+      voiceId: "norman-wroblewski-design",
+      traditionNote: "Task-centered interface design uses the wording and prominence of controls to help people predict the result of their next action."
+    },
+    typicalValues: [
+      "Use one prominent action when the screen has a single main task.",
+      "Use Review order when the next step is a review screen.",
+      "Use Place order when the action submits the order.",
+      "Give alternatives such as Save draft a secondary button style."
+    ],
+    implementationNotes: [
+      "Write down the main outcome the person is trying to reach on this screen.",
+      "Check what happens immediately after each button or link is activated.",
+      "Start the main label with a verb and name the object when it clarifies the outcome.",
+      "Give the main action a distinctive style and keep alternatives visible with less emphasis.",
+      "Ask someone what they expect each control to do before they activate it."
+    ],
+    antiPatterns: [
+      "Labeling the final purchase button Continue leaves the commitment unclear.",
+      "Giving Save draft and Submit application identical primary styling makes the intended next step harder to identify.",
+      "Using Place order for a link to a review screen makes shoppers expect an order to be submitted too soon.",
+      "Repeating a generic label such as Go across different actions forces people to infer the result from surrounding text."
+    ],
+    triggerPhrases: [
+      "what should the main button say",
+      "users don't know what to click next",
+      "two primary buttons on one screen",
+      "CTA button wording",
+      "continue or place order",
+      "make the main action clear"
+    ],
+    companionTerms: ["visual-hierarchy-squint-test", "affordances-signifiers-feedback", "usability-testing"],
+    relatedTerms: [
+      "hicks-law-choice-overload",
+      "fitts-law-target-ergonomics",
+      "screen-reader-accessible-names",
+      "destructive-action-friction-design",
+      "user-flow"
+    ],
+    promptRule: "Identify the main next step, give it a distinct primary control and label it with a verb that describes the immediate result. Keep alternatives visible with less emphasis.",
+    promptAvoid: "competing primary buttons, vague labels and wording that hides a commitment",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "An application is ready to submit. Compare the labels and emphasis of the same three controls before and after choosing a primary action.",
+      modes: [
+        {
+          id: "competing",
+          label: "Competing actions",
+          root: {
+            label: "Review application",
+            value: "3 primary buttons",
+            children: [
+              {
+                label: "Continue",
+                value: "Submits the application",
+                badge: "Primary"
+              },
+              {
+                label: "Save",
+                value: "Saves an unfinished draft",
+                badge: "Primary"
+              },
+              {
+                label: "Back",
+                value: "Opens the edit screen",
+                badge: "Primary"
+              }
+            ]
+          },
+          reconciliationNote: "All three buttons compete for attention. Continue gives no warning that the application will be submitted.",
+          rollup: "none"
+        },
+        {
+          id: "clear",
+          label: "One clear next step",
+          root: {
+            label: "Review application",
+            value: "1 primary button",
+            children: [
+              {
+                label: "Submit application",
+                value: "Submits the application",
+                badge: "Primary"
+              },
+              {
+                label: "Save draft",
+                value: "Saves an unfinished draft",
+                badge: "Secondary"
+              },
+              {
+                label: "Edit application",
+                value: "Opens the edit screen",
+                badge: "Link"
+              }
+            ]
+          },
+          reconciliationNote: "The primary label names the commitment. Saving and editing remain available without competing for the same emphasis.",
+          rollup: "none"
+        }
+      ]
+    }
+  },
+  {
+    slug: "design-system",
+    term: "Design system",
+    aka: ["UI design system", "design language system", "product design system", "design system guidelines"],
+    domain: "ui-ux-design",
+    short: "A design system gives teams shared interface parts and rules for using and maintaining them.",
+    definition: "A design system combines reusable interface components, named design values called tokens, patterns and guidance for building consistent screens. A component library alone can give teams the same text field while leaving each team to decide how to show an error. Document how the parts work together and assign responsibility for reviewing changes so teams can reuse decisions as well as code.",
+    voiceLineage: {
+      primaryVoice: "Luke Wroblewski · Design system",
+      voiceId: "norman-wroblewski-design",
+      traditionNote: "Interface design practice turns recurring user needs into shared patterns that teams can test, document and maintain together."
+    },
+    typicalValues: [
+      "A design token gives a reusable value a name, such as the color for error text.",
+      "A component provides a reusable control, such as a text field.",
+      "A pattern explains how controls work together, such as showing a form error beside its field and in a summary.",
+      "A named owner reviews proposed changes and keeps usage guidance current."
+    ],
+    implementationNotes: [
+      "Compare existing screens and identify recurring tasks that teams handle differently.",
+      "Choose a shared implementation for common controls and replace repeated style values with named tokens.",
+      "Document when to use each component, including examples of errors and other relevant states.",
+      "Combine components into task patterns and test them with users, including people who use assistive technology.",
+      "Name a maintainer and publish how teams can propose changes, get support and adopt updates."
+    ],
+    antiPatterns: [
+      "Publishing a component gallery without usage rules leaves teams to invent conflicting behavior.",
+      "Copying shared controls into individual projects makes fixes harder to distribute.",
+      "Documenting only the successful state leaves teams to improvise error handling.",
+      "Accepting a new variant for every request creates overlapping choices that are hard to maintain.",
+      "Leaving ownership unclear lets design files, documentation and shipped code drift apart."
+    ],
+    triggerPhrases: [
+      "make the UI consistent across products",
+      "design system vs component library",
+      "every team has a different form",
+      "keep Figma and code in sync",
+      "who owns shared components",
+      "how to document UI patterns"
+    ],
+    companionTerms: [
+      "design-tokens-semantic-theming",
+      "component-api-composition-slots",
+      "design-critique-heuristic-evaluation"
+    ],
+    relatedTerms: [
+      "inline-form-validation-timing",
+      "empty-loading-error-partial-states",
+      "wcag-contrast-non-color-cues",
+      "typographic-scale-measure-leading",
+      "usability-testing"
+    ],
+    promptRule: "Reuse shared tokens and components, follow the documented task pattern and cover relevant states. Give new patterns a maintainer, usage examples and a review process.",
+    promptAvoid: "treating a component gallery as the whole system, local copies of shared controls and undocumented variants",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Three forms use the same text field. Compare their validation behavior before and after adopting a shared rule that requires both an inline message and an error summary.",
+      rowLabels: ["Registration", "Delivery address", "Account settings"],
+      colLabels: ["Shared field", "Inline error", "Error summary"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "library",
+          label: "Component library alone",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Registration uses the shared text field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The email error appears beside the field.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Missing",
+                detail: "The form gives no overview of errors after submission.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Delivery address uses the shared text field.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Missing",
+                detail: "The postcode error appears only in the summary.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "A summary lists the invalid postcode.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Account settings uses the shared text field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The name error appears beside the field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "A summary also lists the name error.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Forms meeting all three checks",
+            value: "1 of 3"
+          }
+        },
+        {
+          id: "system",
+          label: "Shared validation pattern",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Registration retains the shared text field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The email error remains beside the field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Registration now includes the email error in a summary.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Delivery address retains the shared text field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The postcode error now appears beside the field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The summary still lists the postcode error.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Account settings retains the shared text field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The name error remains beside the field.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The summary still lists the name error.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Forms meeting all three checks",
+            value: "3 of 3"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "usability-testing",
+    term: "Usability testing",
+    aka: [
+      "user testing",
+      "moderated usability test",
+      "task-based usability testing",
+      "prototype testing",
+      "think-aloud testing"
+    ],
+    domain: "ui-ux-design",
+    short: "Usability testing means watching people try realistic tasks to find where a product is hard to use.",
+    definition: "Usability testing is a research method in which intended users attempt tasks with a product or prototype while researchers observe what happens. Asking whether a screen looks easy can miss problems that appear during use. Give people a goal without revealing the steps, then record where they hesitate, take a wrong turn or need help.",
+    voiceLineage: {
+      primaryVoice: "Luke Wroblewski · Usability testing",
+      voiceId: "norman-wroblewski-design",
+      traditionNote: "Human-centered design grounds interface decisions in observations of people trying to accomplish their own goals."
+    },
+    typicalValues: [
+      "Give a realistic goal such as finding a receipt for a recent purchase.",
+      "Define success as an observable result, such as opening the correct receipt.",
+      "Record independent completion, completion with help and failure separately.",
+      "Use an open follow-up such as What did you expect to happen?"
+    ],
+    implementationNotes: [
+      "Recruit people who use the product or are likely to need it.",
+      "Choose a task, prepare realistic starting data and define what counts as success.",
+      "Write a neutral prompt that omits button names and navigation instructions.",
+      "Observe the attempt, note wrong turns and record any help you give.",
+      "Ask about confusing moments, revise the design and test the task again."
+    ],
+    antiPatterns: [
+      "Naming the menu or button in the task hides whether participants can find it.",
+      "Asking only whether a feature seems easy leaves actual task completion unobserved.",
+      "Stepping in at the first pause prevents you from seeing whether participants can recover.",
+      "Counting assisted attempts as independent successes makes the interface appear easier to use.",
+      "Accepting a participant's claim of success without checking the result can hide an incomplete task."
+    ],
+    triggerPhrases: [
+      "how to run a usability test",
+      "watch users try a prototype",
+      "write neutral user testing tasks",
+      "users say it's easy but get stuck",
+      "how to stop leading participants",
+      "how to record task success",
+      "when should a moderator help"
+    ],
+    companionTerms: ["usability-vs-value-risk", "user-flow", "wireframe"],
+    relatedTerms: [
+      "customer-interview-mom-test",
+      "design-critique-heuristic-evaluation",
+      "mental-models-vs-implementation-model",
+      "information-architecture-card-sorting",
+      "session-replay-quant-qual"
+    ],
+    promptRule: "Give intended users a realistic goal without naming the route. Define observable success, watch the attempt and record independent completion, assistance and failure separately.",
+    promptAvoid: "leading task prompts, premature coaching, opinion-only questions and counting assisted attempts as independent successes",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "Three people try to find a receipt. Compare two ways of reporting the same fictional sessions, then inspect the help each person received.",
+      modes: [
+        {
+          id: "coached",
+          label: "Count every finish as success",
+          root: {
+            label: "Find the March receipt",
+            value: "3 reported successes",
+            children: [
+              {
+                label: "Participant A",
+                value: "Opened the correct receipt",
+                badge: "Success",
+                children: [
+                  {
+                    label: "Moderator",
+                    value: "Gave the goal only"
+                  },
+                  {
+                    label: "Observed behavior",
+                    value: "Found the receipt in order history"
+                  }
+                ]
+              },
+              {
+                label: "Participant B",
+                value: "Opened the correct receipt",
+                badge: "Success",
+                children: [
+                  {
+                    label: "Moderator",
+                    value: "Suggested opening order history"
+                  },
+                  {
+                    label: "Observed behavior",
+                    value: "Looked under payments until prompted"
+                  }
+                ]
+              },
+              {
+                label: "Participant C",
+                value: "Opened the correct receipt",
+                badge: "Success",
+                children: [
+                  {
+                    label: "Moderator",
+                    value: "Pointed out the receipt link"
+                  },
+                  {
+                    label: "Observed behavior",
+                    value: "Reached the order but missed the link"
+                  }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "All three people opened the receipt. Reporting every finish as independent success hides two different places where help was needed.",
+          rollup: "none"
+        },
+        {
+          id: "observed",
+          label: "Separate assisted attempts",
+          root: {
+            label: "Find the March receipt",
+            value: "1 independent, 2 assisted",
+            children: [
+              {
+                label: "Participant A",
+                value: "Opened the correct receipt",
+                badge: "Independent",
+                children: [
+                  {
+                    label: "Moderator",
+                    value: "Gave the goal only"
+                  },
+                  {
+                    label: "Observed behavior",
+                    value: "Found the receipt in order history"
+                  }
+                ]
+              },
+              {
+                label: "Participant B",
+                value: "Opened the correct receipt",
+                badge: "Assisted",
+                children: [
+                  {
+                    label: "Moderator",
+                    value: "Suggested opening order history"
+                  },
+                  {
+                    label: "Observed behavior",
+                    value: "Looked under payments until prompted"
+                  }
+                ]
+              },
+              {
+                label: "Participant C",
+                value: "Opened the correct receipt",
+                badge: "Assisted",
+                children: [
+                  {
+                    label: "Moderator",
+                    value: "Pointed out the receipt link"
+                  },
+                  {
+                    label: "Observed behavior",
+                    value: "Reached the order but missed the link"
+                  }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "Only A finished unaided. Investigate where people expect receipts to live and whether they can spot the link on an order.",
+          rollup: "none"
+        }
+      ]
+    }
+  },
+  {
+    slug: "user-flow",
+    term: "User flow",
+    aka: ["user flow diagram", "UX flowchart", "user flow map", "interaction flow"],
+    domain: "ui-ux-design",
+    short: "A user flow maps the screens, actions and choices someone goes through to complete a task.",
+    definition: "A user flow shows how someone gets from a starting point to a goal in a product. Designing screens separately can leave people stranded when a choice is unavailable or an action fails. Before building, trace the main route and decide where each alternative, error and exit leads.",
+    voiceLineage: {
+      primaryVoice: "Luke Wroblewski · User flow",
+      voiceId: "norman-wroblewski-design",
+      traditionNote: "Task-centered interaction design follows what a person is trying to accomplish across screens, including the moments when something goes wrong."
+    },
+    typicalValues: [
+      "Name the goal as an outcome, such as a confirmed booking.",
+      "Mark entry points such as a search result, an email link or a saved booking.",
+      "Label each branch with the choice or condition that sends someone down it.",
+      "Give each recoverable error a next action and each deliberate exit a destination."
+    ],
+    implementationNotes: [
+      "Write down who is doing the task, where they can start and what tells them they have finished.",
+      "Draw the main route and label each arrow with the action that changes the screen or its state.",
+      "Add branches wherever a choice or a system response changes what happens next.",
+      "Show where Back, Cancel and Retry lead and which inputs survive each transition.",
+      "Walk through each route before coding and turn its expected outcome into an acceptance test."
+    ],
+    antiPatterns: [
+      "Starting every route at the home page leaves direct links to later steps unaccounted for.",
+      "Drawing only the successful route leaves users without a next step when an option becomes unavailable.",
+      "Sending every error back to the start forces people to repeat valid work.",
+      "Ending the diagram at Submit leaves the team guessing how users learn whether the task succeeded."
+    ],
+    triggerPhrases: [
+      "map out the signup screens",
+      "what happens after the user clicks submit",
+      "draw the checkout flow with error paths",
+      "users get stuck when a booking fails",
+      "where should cancel take the user",
+      "plan the different ways into onboarding"
+    ],
+    companionTerms: ["wireframe", "empty-loading-error-partial-states", "user-stories-acceptance-criteria"],
+    relatedTerms: [
+      "design-critique-heuristic-evaluation",
+      "path-analysis-sankey",
+      "ui-state-machines",
+      "multi-step-wizard-vs-single-form",
+      "usability-testing"
+    ],
+    promptRule: "Map the task from each entry point to a visible outcome before building screens. Label decisions, recovery actions and exits, and specify what users keep when they go back or retry.",
+    promptAvoid: "isolated screens, success-only routes and errors with no way forward",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "A visitor opens a workshop link and tries to reserve a seat. Follow the full-session branch to see whether they can still book another time.",
+      modes: [
+        {
+          id: "dead-end",
+          label: "Booking with a dead end",
+          root: {
+            label: "Open workshop link",
+            value: "Choose the morning session",
+            children: [
+              {
+                label: "Seat available",
+                value: "Enter contact details",
+                children: [
+                  {
+                    label: "Reserve seat",
+                    value: "Morning booking confirmed"
+                  }
+                ]
+              },
+              {
+                label: "Session full",
+                value: "Show full-session notice",
+                badge: "Dead end"
+              },
+              {
+                label: "Cancel",
+                value: "Return to workshop list"
+              }
+            ]
+          },
+          reconciliationNote: "The notice explains why the booking stopped. It offers no route to the available afternoon session.",
+          rollup: "none"
+        },
+        {
+          id: "alternate-session",
+          label: "Offer another session",
+          root: {
+            label: "Open workshop link",
+            value: "Choose the morning session",
+            children: [
+              {
+                label: "Seat available",
+                value: "Enter contact details",
+                children: [
+                  {
+                    label: "Reserve seat",
+                    value: "Morning booking confirmed"
+                  }
+                ]
+              },
+              {
+                label: "Session full",
+                value: "Show available afternoon session",
+                badge: "Recovery",
+                children: [
+                  {
+                    label: "Choose afternoon",
+                    value: "Enter contact details, reserve seat and see afternoon confirmation"
+                  },
+                  {
+                    label: "Decline alternative",
+                    value: "Return to workshop list"
+                  }
+                ]
+              },
+              {
+                label: "Cancel",
+                value: "Return to workshop list"
+              }
+            ]
+          },
+          reconciliationNote: "The visitor can book the available session or leave deliberately. Both choices have a destination.",
+          rollup: "none"
+        }
+      ]
+    }
+  },
+  {
+    slug: "wireframe",
+    term: "Wireframe",
+    aka: ["low-fidelity wireframe", "lo-fi wireframe", "UI sketch", "website wireframe", "screen wireframe"],
+    domain: "ui-ux-design",
+    short: "A wireframe is a rough screen layout that shows where content and controls go before you settle the visual style.",
+    definition: "A wireframe is a sketch of a screen that shows what belongs on it, how items are grouped and where people can act. A polished design can draw feedback toward colors and fonts while a missing action or confusing layout goes unnoticed. Keep the sketch simple until people can find the information they need and point to their next step.",
+    voiceLineage: {
+      primaryVoice: "Luke Wroblewski · Wireframe",
+      voiceId: "norman-wroblewski-design",
+      traditionNote: "Early interface sketching makes it easy to rearrange content and compare ways of supporting a task before committing to visual details."
+    },
+    typicalValues: [
+      "Use plain boxes for images and simple outlines for controls.",
+      "Write realistic headings and action labels wherever the wording affects a choice.",
+      "Sketch alternative arrangements while the order and grouping of content are still open.",
+      "Add a short note for behavior that a static sketch cannot show."
+    ],
+    implementationNotes: [
+      "Name the task someone should be able to complete on the screen.",
+      "List the information they need to decide and the controls they need to act.",
+      "Sketch the layout in grayscale and place related information and actions together.",
+      "Give someone the task and ask them to point out what they would read and select.",
+      "Revise the grouping and labels where they hesitate, then add visual styling once the structure works."
+    ],
+    antiPatterns: [
+      "Adding brand colors and finished artwork immediately can steer feedback away from the layout.",
+      "Filling every block with placeholder text makes it hard to tell whether the screen answers the user's question.",
+      "Drawing identical unlabeled buttons leaves reviewers guessing what each action does.",
+      "Polishing the first arrangement before comparing alternatives makes a weak structure expensive to change."
+    ],
+    triggerPhrases: [
+      "sketch the page before coding it",
+      "show me a low fidelity layout",
+      "where should the main button go",
+      "review the screen without colors or fonts",
+      "mock up the content hierarchy",
+      "people can't tell which button goes with which item"
+    ],
+    companionTerms: ["user-flow", "visual-hierarchy-squint-test", "gestalt-proximity-common-region"],
+    relatedTerms: [
+      "design-critique-heuristic-evaluation",
+      "usability-testing",
+      "prototype-vs-mvp-trap",
+      "information-architecture-card-sorting",
+      "call-to-action"
+    ],
+    promptRule: "Sketch a low-fidelity layout with realistic headings, content groups and action labels. Check that someone can find what they need and identify the next action before styling the screen.",
+    promptAvoid: "premature visual polish, meaningless placeholders and controls detached from the content they affect",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "Try to book the afternoon pottery class. Compare a screen that separates times from buttons with a wireframe that groups each time with its own action.",
+      modes: [
+        {
+          id: "detached-actions",
+          label: "Separate times and buttons",
+          root: {
+            label: "Pottery workshop",
+            value: "Choose a session",
+            children: [
+              {
+                label: "Session times",
+                value: "Top of screen",
+                children: [
+                  {
+                    label: "Morning",
+                    value: "10:00 AM"
+                  },
+                  {
+                    label: "Afternoon",
+                    value: "2:00 PM"
+                  }
+                ]
+              },
+              {
+                label: "Booking buttons",
+                value: "Bottom of screen",
+                badge: "Unclear pairing",
+                children: [
+                  {
+                    label: "Button A",
+                    value: "Book"
+                  },
+                  {
+                    label: "Button B",
+                    value: "Book"
+                  }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "Both buttons say Book. The reader has to guess whether their order matches the session times.",
+          rollup: "none"
+        },
+        {
+          id: "grouped-actions",
+          label: "Group each time with its button",
+          root: {
+            label: "Pottery workshop",
+            value: "Choose a session",
+            children: [
+              {
+                label: "Morning session",
+                value: "10:00 AM",
+                children: [
+                  {
+                    label: "Button",
+                    value: "Book morning session"
+                  }
+                ]
+              },
+              {
+                label: "Afternoon session",
+                value: "2:00 PM",
+                children: [
+                  {
+                    label: "Button",
+                    value: "Book afternoon session"
+                  }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "Each session has its own labeled button. The reader can identify the afternoon action without relying on color or matching separate lists.",
+          rollup: "none"
+        }
+      ]
     }
   }
 ];

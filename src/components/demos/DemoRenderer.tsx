@@ -57,17 +57,14 @@ export function ArchetypeView({ config }: { config: DemoConfig }) {
   }
 }
 
-/**
- * The Tactile Instrument Panel: a recessed well holding the archetype, a Reset control in its
- * top-right corner (remounts the archetype with its config defaults) and the static caption.
- */
+/** The live demo on one raised panel, with a Reset that remounts it at its defaults and a caption underneath. */
 export function DemoRenderer({ config, title }: { config: DemoConfig; title?: string }) {
   const [resetKey, setResetKey] = useState(0);
   return (
     <div className="demo" data-archetype={config.archetype}>
       <div className="instrument-well">
         <div className="well-head">
-          <span className="well-title mono">{title ?? ARCHETYPE_LABELS[config.archetype]}</span>
+          <h2 className="well-title">{title ?? 'See it happen'}</h2>
           <button type="button" className="well-reset press" onClick={() => setResetKey((k) => k + 1)} aria-label="Reset demo to its defaults">
             <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

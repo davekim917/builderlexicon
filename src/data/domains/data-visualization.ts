@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   {
     slug: "cleveland-mcgill-encoding-hierarchy",
-    term: "Cleveland-McGill Visual Encoding Hierarchy",
+    term: "Cleveland-McGill visual encoding hierarchy",
     aka: ["Cleveland-McGill scale", "perceptual encoding ranking", "visual channel accuracy"],
     domain: "data-visualization",
     short: "Rank visual channels by human perceptual accuracy so the primary metric uses position or length, not area or color.",
@@ -79,7 +79,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "pre-attentive-visual-popout",
-    term: "Pre-Attentive Attributes & Visual Pop-Out",
+    term: "Pre-attentive attributes & visual pop-out",
     aka: ["pre-attentive processing", "visual pop-out", "attentional highlight", "gray plus accent"],
     domain: "data-visualization",
     short: "Use one high-contrast pre-attentive cue like accent color against muted gray so the key data point pops out in under 250 ms.",
@@ -137,8 +137,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "data-ink-ratio-chartjunk",
-    term: "Data-Ink Ratio & Chartjunk Elimination",
-    aka: ["data-ink ratio", "chartjunk", "decluttering charts", "non-data ink", "data-ink discipline", "editorial infographics", "direct chart labeling"],
+    term: "Data-ink ratio",
+    aka: ["chartjunk", "decluttering charts", "non-data ink", "data-ink discipline", "editorial infographics", "direct chart labeling"],
     domain: "data-visualization",
     short: "Give most of a chart's ink to data by removing 3D effects, heavy grids, extra borders and decorative clutter.",
     definition: "Edward Tufte defined the data-ink ratio as the share of a graphic's ink that shows non-redundant data, as opposed to frames, heavy gridlines, gradients and other decoration. Marks that neither show data nor clarify structure compete with the signal and slow reading. Decluttering removes enclosing boxes, fades gridlines into faint guides, drops redundant labels or axes and lets white space frame the data. On slides and in editorial charts it also means labeling series directly, coloring only the focal series and stating the takeaway in the title.",
@@ -187,8 +187,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "lie-factor-area-distortion",
-    term: "Lie Factor & Proportional Area Distortion",
-    aka: ["lie factor", "area scaling error", "radius vs area scaling", "graphical distortion"],
+    term: "Lie factor",
+    aka: ["area scaling error", "radius vs area scaling", "graphical distortion"],
     domain: "data-visualization",
     short: "Keep visual effect size proportional to data change (Lie Factor near 1.0) by scaling bubble and pictogram area, never radius.",
     definition: "Tufte's Lie Factor is the ratio of the size of an effect shown in a graphic to the true size of the effect in the data, with honest charts staying within 0.95 to 1.05. The most common violation scales a circle's radius or a pictogram's height linearly with a metric, which squares the rendered area so a 2x data increase (+100%) looks 4x larger (+300% area, Lie Factor = 300% / 100% = 3.0) and a 3D sphere cubes it to 8x (+700%, Lie Factor = 7.0). Always map data values to area by setting radius proportional to the square root of the value.",
@@ -272,7 +272,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "zero-baseline-truncated-axis",
-    term: "Zero-Baseline Rule (Bars vs. Line Charts)",
+    term: "Zero-baseline rule (bars vs. line charts)",
     aka: ["zero baseline rule", "truncated y-axis", "non-zero axis", "bar baseline integrity"],
     domain: "data-visualization",
     short: "Anchor magnitude bars and filled areas at zero for honest length; line and dot charts may zoom with clear range labels.",
@@ -308,7 +308,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "axis truncation",
     ],
     companionTerms: ["lie-factor-area-distortion", "dual-axis-distortion-indexed-scale", "aspect-ratio-banking-45-degrees"],
-    relatedTerms: ["cleveland-mcgill-encoding-hierarchy", "logarithmic-vs-linear-scales", "slopegraphs-dumbbell-connected-dots", "waterfall-bridge-decomposition"],
+    relatedTerms: ["cleveland-mcgill-encoding-hierarchy", "logarithmic-vs-linear-scales", "slopegraphs-dumbbell-connected-dots", "waterfall-bridge-decomposition", "stacked-bar-chart"],
     promptRule: "Anchor magnitude bars and filled areas at zero without clipping negative values, and switch to a clearly labeled line, dot, or zero-anchored delta chart when showing narrow non-zero ranges.",
     promptAvoid: "truncating the value axis of magnitude bars or flattening high-baseline line trends down to an uninformative zero.",
     demoConfig: {
@@ -330,7 +330,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "dual-axis-distortion-indexed-scale",
-    term: "Dual-Axis Chart Distortion & Indexed Normalization",
+    term: "Dual-axis chart",
     aka: ["dual y-axis chart", "spurious dual-axis correlation", "indexed base-100 chart", "two-axis trap"],
     domain: "data-visualization",
     short: "Avoid arbitrary dual y-axes that fake crossings; use base-100 indexing, stacked small multiples, or a scatterplot.",
@@ -418,7 +418,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "logarithmic-vs-linear-scales",
-    term: "Logarithmic vs. Linear Scales",
+    term: "Logarithmic vs. linear scales",
     aka: ["log scale", "multiplicative scale", "semi-log chart", "symlog transformation"],
     domain: "data-visualization",
     short: "Use log scales with lines or dots for multiplicative growth and multi-order spans; never draw bars or hide zeros.",
@@ -476,7 +476,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "aspect-ratio-banking-45-degrees",
-    term: "Aspect Ratio & Banking to 45 Degrees",
+    term: "Aspect ratio & banking to 45 degrees",
     aka: ["banking to 45 degrees", "chart aspect ratio", "slope perception distortion", "golden ratio chart"],
     domain: "data-visualization",
     short: "Bank line chart slopes near 45 degrees via aspect ratio so trends are neither flattened nor pinched into cliffs.",
@@ -547,7 +547,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "direct-labeling-vs-legends",
-    term: "Direct Labeling vs. Separate Legends",
+    term: "Direct labeling vs. separate legends",
     aka: ["direct labeling", "end-of-line labels", "legend eye movement", "integrated labels"],
     domain: "data-visualization",
     short: "Place series labels directly on lines or bars to eliminate eye-movement ping-pong back to a detached legend.",
@@ -622,7 +622,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "data-color-palettes-viridis",
-    term: "Color Palettes for Data (Sequential, Diverging & Viridis)",
+    term: "Color palettes for data (sequential, diverging & Viridis)",
     aka: ["viridis palette", "cividis colorblind palette", "sequential vs diverging color", "okabe-ito categorical"],
     domain: "data-visualization",
     short: "Match sequential, diverging, or categorical palettes to data semantics using Viridis, Cividis, or Okabe-Ito hues.",
@@ -658,7 +658,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "categorical color limit",
     ],
     companionTerms: ["pre-attentive-visual-popout", "accessible-data-visualization-a11y", "choropleth-area-bias-cartograms"],
-    relatedTerms: ["cleveland-mcgill-encoding-hierarchy", "oklch-perceptual-color-contrast", "wcag-contrast-non-color-cues", "high-contrast-forced-colors-mode"],
+    relatedTerms: ["cleveland-mcgill-encoding-hierarchy", "oklch-perceptual-color-contrast", "wcag-contrast-non-color-cues", "high-contrast-forced-colors-mode", "heatmap"],
     promptRule: "Match sequential, diverging, or categorical palettes to data semantics using Viridis/Cividis, zero-centered diverging ramps, or <= 6-8 Okabe-Ito hues.",
     promptAvoid: "using rainbow/jet colormaps, red-green-only encodings, off-center diverging scales, or > 8 categorical hues.",
     demoConfig: {
@@ -680,7 +680,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "small-multiples-vs-spaghetti",
-    term: "Small Multiples (Trellis / Faceting) vs. Spaghetti Charts",
+    term: "Small multiples (trellis / faceting) vs. spaghetti charts",
     aka: ["small multiples", "trellis chart", "faceted panels", "spaghetti line chart"],
     domain: "data-visualization",
     short: "Split tangled multi-series spaghetti lines into sorted small multiples sharing locked axes and gray peer context.",
@@ -751,7 +751,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "distribution-plots-bimodality",
-    term: "Distribution Plots (Histograms, Beeswarm, Violin & Raincloud)",
+    term: "Distribution plots (histograms, beeswarm, violin & raincloud)",
     aka: ["raincloud plot", "beeswarm plot", "violin plot", "boxplot hides bimodality", "strip plot"],
     domain: "data-visualization",
     short: "Reveal raw spread and bimodality with histograms, beeswarms, violins, or rainclouds instead of bare boxplots.",
@@ -787,7 +787,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "show raw data points",
     ],
     companionTerms: ["uncertainty-error-visualization", "aggregation-bias-binning-maup", "scatterplots-overplotting-mitigation"],
-    relatedTerms: ["logarithmic-vs-linear-scales", "power-user-curve-l7", "power-law-heavy-tail-clt", "bootstrap-confidence-interval"],
+    relatedTerms: ["logarithmic-vs-linear-scales", "power-user-curve-l7", "power-law-heavy-tail-clt", "bootstrap-confidence-interval", "histogram"],
     promptRule: "Expose multimodality, skew, and sample sizes using beeswarm, histogram, or raincloud plots rather than bare mean bars or unadorned boxplots.",
     promptAvoid: "summarizing skewed or bimodal groups with dynamite mean bars or bare boxplots that conceal underlying peaks and N.",
     demoConfig: {
@@ -809,8 +809,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "part-to-whole-encodings",
-    term: "Part-to-Whole Encodings (Stacked Bars, Marimekko & Treemaps)",
-    aka: ["part-to-whole chart", "pie chart vs bar chart", "marimekko mosaic plot", "treemap hierarchy"],
+    term: "Part-to-whole charts",
+    aka: ["part-to-whole chart", "pie chart vs bar chart", "marimekko mosaic plot", "treemap hierarchy", "pie chart"],
     domain: "data-visualization",
     short: "Use sorted horizontal bars, 100% stacked bars, Marimekko, or treemaps for shares instead of multi-slice pies.",
     definition: "Part-to-whole encodings show how individual categories sum to 100% of a total. Pie and donut charts rely on angle and arc-length perception, which works passably only for 2 to 3 slices anchored at 12 o'clock (such as a dominant 75% share) and breaks down rapidly when comparing similar slices or more than 4 categories. Sorted horizontal bar charts with percentage labels give exact aligned-length comparison, 100% stacked bars track 2 to 3 shares over time, Marimekko (mosaic) plots show joint two-variable composition, and treemaps handle nested hierarchies of 10 to 50 items.",
@@ -845,7 +845,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "composition breakdown chart",
     ],
     companionTerms: ["cleveland-mcgill-encoding-hierarchy", "waterfall-bridge-decomposition", "slopegraphs-dumbbell-connected-dots"],
-    relatedTerms: ["lie-factor-area-distortion", "data-color-palettes-viridis", "direct-labeling-vs-legends", "sankey-alluvial-flow-diagrams"],
+    relatedTerms: ["lie-factor-area-distortion", "data-color-palettes-viridis", "direct-labeling-vs-legends", "sankey-alluvial-flow-diagrams", "stacked-bar-chart"],
     promptRule: "Default part-to-whole comparisons to sorted horizontal bars (or treemaps for dense hierarchies), limiting pies and stacked bars to <= 3-4 clean segments.",
     promptAvoid: "building 8-slice pie/donut charts, side-by-side pie comparisons, or deep multi-segment stacked bars with floating middle baselines.",
     demoConfig: {
@@ -906,7 +906,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "slopegraphs-dumbbell-connected-dots",
-    term: "Slopegraphs, Dumbbell Charts & Connected Dot Plots",
+    term: "Slopegraphs, dumbbell charts & connected dot plots",
     aka: ["slopegraph", "dumbbell chart", "connected dot plot", "barbell chart", "before after chart"],
     domain: "data-visualization",
     short: "Compare before/after pairs cleanly with slopegraphs for rank shifts or sorted dumbbells for gap magnitude.",
@@ -981,7 +981,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "waterfall-bridge-decomposition",
-    term: "Waterfall & Bridge Charts (Additive Decomposition)",
+    term: "Waterfall & bridge charts (additive decomposition)",
     aka: ["waterfall chart", "bridge chart", "variance bridge", "arr bridge chart"],
     domain: "data-visualization",
     short: "Decompose how signed drivers move a starting total to an ending total using floating bars anchored to zero totals.",
@@ -1060,8 +1060,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "scatterplots-overplotting-mitigation",
-    term: "Scatterplots & Overplotting Mitigation (Alpha, Hexbin & Jitter)",
-    aka: ["overplotting", "hexbin plot", "2d density contour", "alpha blending jitter"],
+    term: "Overplotting",
+    aka: ["hexbin plot", "2d density contour", "alpha blending jitter"],
     domain: "data-visualization",
     short: "Fix dense scatterplot blobs with alpha opacity, hexbins, 2D density contours, or bounded jitter on discrete axes.",
     definition: "A raw scatterplot works cleanly for hundreds of points, but once thousands of observations stack onto identical pixels, solid opaque dots merge into an undifferentiated black blob that completely hides where the density peak sits. Overplotting mitigation matches the remedy to the cause: use small hollow marks or low alpha opacity (5-20%) for medium datasets, switch to hexagonal binning (hexbins) or 2D density contours for 10k to 10M points, and add bounded jitter only when discrete or rounded coordinates stack points identically on grid lines.",
@@ -1096,7 +1096,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "jitter discrete scatter",
     ],
     companionTerms: ["distribution-plots-bimodality", "svg-canvas-webgl-rendering-thresholds", "data-color-palettes-viridis"],
-    relatedTerms: ["logarithmic-vs-linear-scales", "aggregation-bias-binning-maup", "cleveland-mcgill-encoding-hierarchy", "interactive-brushing-cross-filtering"],
+    relatedTerms: ["logarithmic-vs-linear-scales", "aggregation-bias-binning-maup", "cleveland-mcgill-encoding-hierarchy", "interactive-brushing-cross-filtering", "scatter-plot"],
     promptRule: "Mitigate scatterplot overplotting via alpha transparency and bounded discrete jitter at medium N, and hexagonal binning or 2D contours with outlier pins above 10k points.",
     promptAvoid: "rendering tens of thousands of opaque circles into a solid blob or silently dropping tail outliers via naive subsampling.",
     demoConfig: {
@@ -1130,7 +1130,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "uncertainty-error-visualization",
-    term: "Uncertainty Visualization (Fan Charts, HOPs & Error Bars)",
+    term: "Uncertainty visualization (fan charts, HOPs & error bars)",
     aka: ["confidence bands", "fan chart", "hypothetical outcome plots", "error bar fallacy", "uncertainty intervals"],
     domain: "data-visualization",
     short: "Show forecast and estimate uncertainty with graded fan bands or Hypothetical Outcome Plots and labeled error bars.",
@@ -1166,7 +1166,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "within the bar bias",
     ],
     companionTerms: ["distribution-plots-bimodality", "prediction-interval", "bootstrap-confidence-interval"],
-    relatedTerms: ["conformal-prediction-intervals", "quantile-forecasting-pinball", "action-titles-callout-hierarchy", "executive-deck-narrative-sequencing"],
+    relatedTerms: ["conformal-prediction-intervals", "quantile-forecasting-pinball", "action-titles-callout-hierarchy", "executive-deck-narrative-sequencing", "standard-deviation"],
     promptRule: "Encode uncertainty with graded multi-level intervals (50%/80%/95%) or Hypothetical Outcome Plots on point/line marks, and explicitly label the interval type.",
     promptAvoid: "shipping unlabeled error bars, bare point forecasts, or error whiskers attached to solid bars.",
     demoConfig: {
@@ -1201,7 +1201,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "choropleth-area-bias-cartograms",
-    term: "Choropleth Map Area Bias (Normalization, Cartograms & Tile Grids)",
+    term: "Choropleth map area bias (normalization, cartograms & tile grids)",
     aka: ["choropleth bias", "land doesnt vote", "population normalized map", "tile grid map", "hex cartogram"],
     domain: "data-visualization",
     short: "Normalize choropleths by population rate and use tile-grid maps or cartograms so empty land area does not dominate.",
@@ -1289,7 +1289,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "sankey-alluvial-flow-diagrams",
-    term: "Sankey & Alluvial Flow Diagrams",
+    term: "Sankey & alluvial flow diagrams",
     aka: ["sankey diagram", "alluvial diagram", "flow conservation chart", "node-link flow"],
     domain: "data-visualization",
     short: "Show multi-stage flows with proportional ribbons, strict mass conservation, and top-N pruning to prevent hairballs.",
@@ -1359,7 +1359,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "bullet-graphs-sparklines-kpis",
-    term: "Bullet Graphs & Sparklines for Dense KPI Tables",
+    term: "Bullet graphs & sparklines for dense KPI tables",
     aka: ["bullet graph", "sparkline", "word-sized graphics", "stephen few bullet chart", "replace radial gauges"],
     domain: "data-visualization",
     short: "Replace radial gauges with bullet graphs and inline sparklines to pack actual, target, zone, and trend in one row.",
@@ -1420,9 +1420,9 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
           id: "bullet-sparkline",
           label: "Bullet Graph + Inline Sparkline",
           cells: [
-            [{ value: 94, display: "$14.2M / $13.5M", detail: "Dark bar exceeds perpendicular target marker by +5.2%" }, { value: 95, display: "Exceeds", detail: "Muted 3-shade gray band keeps bar crisp" }, { value: 92, display: "↗ +8% QoQ", detail: "Inline sparkline shows steady climb" }],
-            [{ value: 68, display: "71.4% / 74.0%", detail: "Bar stops visibly short of target tick (-2.6 pp)", state: "warn" }, { value: 65, display: "Watch", detail: "Sits in middle qualitative gray band", state: "warn" }, { value: 60, display: "↘ 4-wk dip", detail: "Sparkline flags recent COGS drift", state: "warn" }],
-            [{ value: 92, display: "118% / 115%", detail: "Clears target tick by +3 pp" }, { value: 90, display: "Strong", detail: "Upper band confirmed" }, { value: 78, display: "→ flattening", detail: "Sparkline reveals growth plateauing early" }],
+            [{ value: 94, display: "$14.2M / $13.5M", detail: "Dark bar exceeds perpendicular target marker by +5.2%" }, { value: 95, display: "Exceeds", detail: "Muted 3-shade gray band keeps bar crisp" }, { value: 92, display: "+8% QoQ", detail: "Inline sparkline shows steady climb" }],
+            [{ value: 68, display: "71.4% / 74.0%", detail: "Bar stops visibly short of target tick (-2.6 pp)", state: "warn" }, { value: 65, display: "Watch", detail: "Sits in middle qualitative gray band", state: "warn" }, { value: 60, display: "4-wk dip", detail: "Sparkline flags recent COGS drift", state: "warn" }],
+            [{ value: 92, display: "118% / 115%", detail: "Clears target tick by +3 pp" }, { value: 90, display: "Strong", detail: "Upper band confirmed" }, { value: 78, display: "to flattening", detail: "Sparkline reveals growth plateauing early" }],
             [{ value: 40, display: "410 / 250 ms", detail: "Bar crosses SLA threshold tick by +64%", state: "warn" }, { value: 35, display: "Breach", detail: "Icon + label + gray zone flag breach", state: "warn" }, { value: 45, display: "⤴ sharp spike", detail: "Sparkline isolates sudden release regression", state: "warn" }],
           ],
           summaryReadout: { label: "KPI dimensions shown", value: "4 of 4 in 1/5 height" },
@@ -1432,7 +1432,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "grammar-of-graphics-layers",
-    term: "Grammar of Graphics (Data, Aesthetics, Geoms, Scales & Facets)",
+    term: "Grammar of graphics (data, aesthetics, geoms, scales & facets)",
     aka: ["grammar of graphics", "ggplot2 layers", "vega-lite encoding spec", "declarative chart grammar"],
     domain: "data-visualization",
     short: "Compose charts from orthogonal layers—data, aesthetics, stats, geoms, scales, coords, facets—not rigid templates.",
@@ -1511,7 +1511,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "action-titles-callout-hierarchy",
-    term: "Action Titles, Annotations & Callout Hierarchy",
+    term: "Chart titles and annotations",
     aka: ["action title", "insight-first chart title", "chart annotations", "callout hierarchy", "kicker subtitle footnote"],
     domain: "data-visualization",
     short: "Lead charts with a declarative action title, backed by metric/unit subtitles, surgical callouts, and source notes.",
@@ -1582,7 +1582,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "dashboard-information-hierarchy",
-    term: "Dashboard Information Hierarchy (Overview, Filter & Details)",
+    term: "Visual information-seeking mantra",
     aka: ["shneiderman visual mantra", "overview first zoom filter details", "dashboard layout hierarchy", "f-pattern dashboard"],
     domain: "data-visualization",
     short: "Layer dashboards from top KPI overview to filtered diagnostics to on-demand detail tables, not a flat chart wall.",
@@ -1683,7 +1683,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "table-design-craft-tabular-numerals",
-    term: "Table Design Craft (Tabular Numerals, Alignment & Heatmaps)",
+    term: "Data table design",
     aka: ["tabular numerals", "tnum font variant", "analytical table design", "conditional heatmap cells", "few table design"],
     domain: "data-visualization",
     short: "Build scannable tables with right-aligned tabular numerals, left-aligned text, light horizontal rules, and tints.",
@@ -1719,7 +1719,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       "decimal alignment table",
     ],
     companionTerms: ["bullet-graphs-sparklines-kpis", "data-ink-ratio-chartjunk", "dashboard-information-hierarchy"],
-    relatedTerms: ["typographic-scale-measure-leading", "accessible-data-visualization-a11y", "waterfall-bridge-decomposition", "wcag-contrast-non-color-cues"],
+    relatedTerms: ["typographic-scale-measure-leading", "accessible-data-visualization-a11y", "waterfall-bridge-decomposition", "wcag-contrast-non-color-cues", "heatmap"],
     promptRule: "Format analytical tables with right-aligned tabular-nums, fixed decimal precision, left-aligned text, muted horizontal rules, and WCAG-safe conditional shading.",
     promptAvoid: "centering or left-aligning proportional numbers, mixing decimal precision within a column, or boxing cells in heavy vertical gridlines.",
     demoConfig: {
@@ -1762,8 +1762,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "interactive-brushing-cross-filtering",
-    term: "Interactive Brushing, Cross-Filtering & Linked Views",
-    aka: ["brushing and linking", "cross-filtering", "coordinated multiple views", "linked highlighting"],
+    term: "Brushing and linking",
+    aka: ["cross-filtering", "coordinated multiple views", "linked highlighting"],
     domain: "data-visualization",
     short: "Link multiple views so brushing highlights or filters siblings in under 100 ms while preserving total context.",
     definition: "Brushing and linking connects two or more views of the same dataset so selecting a region, time window, or category in one chart immediately updates every sibling view. Linked highlighting (dimming unselected marks while preserving the dimmed total baseline) is usually stronger than destructive cross-filtering because readers see both the selected subset and its share of the whole simultaneously. Keep interaction latency under 100 milliseconds via client-side indexed cross-filter structures (like DuckDB-Wasm, Crossfilter, or Mosaic) or debounced queries, and always surface an explicit active-filter pill with one-click reset.",
@@ -1837,7 +1837,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "responsive-visualization-mobile-reflow",
-    term: "Responsive Visualization (Mobile Reflow & Touch Tooltips)",
+    term: "Responsive visualization (mobile reflow & touch tooltips)",
     aka: ["responsive charts", "mobile data visualization", "touch tooltips", "label collision avoidance"],
     domain: "data-visualization",
     short: "Restructure mobile charts at native pixels—transposing bars, pruning colliding labels, and docking tap readouts.",
@@ -1915,7 +1915,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "svg-canvas-webgl-rendering-thresholds",
-    term: "SVG vs. Canvas vs. WebGL Rendering Thresholds",
+    term: "SVG vs. Canvas vs. WebGL",
     aka: ["svg vs canvas vs webgl", "chart rendering performance", "large dataset visualization", "dom node bottleneck"],
     domain: "data-visualization",
     short: "Use SVG under 3k marks, Canvas 2D up to 50k, and WebGL plus spatial hit-testing beyond 50k with an SVG overlay.",
@@ -1990,7 +1990,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "aggregation-bias-binning-maup",
-    term: "Aggregation Bias in Charts (Binning & MAUP)",
+    term: "Aggregation bias in charts (binning & MAUP)",
     aka: ["aggregation honesty", "binning sensitivity", "modifiable areal unit problem", "simpson's paradox in charts"],
     domain: "data-visualization",
     short: "Test bin widths, spatial units (MAUP), incomplete periods, and subgroup mix so aggregation never inverts truth.",
@@ -2019,7 +2019,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["histogram changes with bin width", "modifiable areal unit problem", "maup", "simpsons paradox in chart", "last month looks like a drop", "aggregate trend hides subgroups"],
     companionTerms: ["distribution-plots-bimodality", "choropleth-area-bias-cartograms", "simpsons-paradox"],
-    relatedTerms: ["ecological-fallacy", "avg-of-averages-simpson-sql", "temporal-aggregation-mta"],
+    relatedTerms: ["ecological-fallacy", "avg-of-averages-simpson-sql", "temporal-aggregation-mta", "histogram"],
     promptRule: "Verify chart patterns across alternative bin widths, spatial units, and mix-stratified small multiples, and dash or exclude incomplete trailing periods.",
     promptAvoid: "plotting partial current periods as full drops, cherry-picking histogram bin widths, or hiding Simpson's reversals inside unstratified aggregates.",
     demoConfig: {
@@ -2058,7 +2058,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "accessible-data-visualization-a11y",
-    term: "Accessible Data Visualization (Alt Text, Keyboard & Patterns)",
+    term: "Accessible data visualization (alt text, keyboard & patterns)",
     aka: ["accessible charts", "chart alt text formula", "dataviz a11y", "keyboard navigable chart", "pattern fill redundancy"],
     domain: "data-visualization",
     short: "Make charts accessible via 4-part alt text, WCAG contrast, non-color redundancy, keyboard navigation, and tables.",
@@ -2136,7 +2136,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "executive-deck-narrative-sequencing",
-    term: "Executive Deck & Narrative Sequencing (Setup to Decision)",
+    term: "Data storytelling for executives",
     aka: ["narrative sequencing", "data storytelling arc", "setup tension evidence decision", "pyramid principle deck", "executive chart deck"],
     domain: "data-visualization",
     short: "Sequence executive decks in a Setup -> Tension -> Evidence -> Decision arc with one chart per slide, not dumps.",
@@ -2204,6 +2204,630 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
       ],
     },
   },
+  {
+    slug: "heatmap",
+    term: "Heatmap",
+    aka: ["heat map", "matrix heatmap", "color-coded matrix", "heatmap chart"],
+    domain: "data-visualization",
+    short: "A heatmap uses color to show how large each value is across a grid or surface.",
+    definition: "A heatmap is a chart where color represents a numeric value at each location. In a grid, the row and column labels identify what each cell measures. Giving every row its own color scale can make very different amounts look identical. Use a shared scale to compare amounts across rows, or clearly label row scaling when comparing patterns within rows.",
+    voiceLineage: {
+      primaryVoice: "Edward Tufte · Heatmap",
+      voiceId: "tufte-munzner-viz",
+      traditionNote: "The visual comparison tradition treats color scales and the placement of neighboring values as part of the evidence a chart presents."
+    },
+    typicalValues: [
+      "Use a sequential palette that progresses from light to dark for ordered amounts such as ticket counts.",
+      "Use a diverging palette centered on zero for changes that can be positive or negative.",
+      "Use the same color limits across panels when readers need to compare absolute values.",
+      "Keep chronological columns in time order and place similar rows together when looking for shared patterns."
+    ],
+    implementationNotes: [
+      "Define what each row, column and cell represents, including the unit of measurement.",
+      "Choose whether the cells should show counts, rates or positions within each row's range.",
+      "Set the color limits and label the legend with the quantity the colors actually represent.",
+      "Order rows by a meaningful measure or group similar profiles together. Preserve any natural order on the other axis.",
+      "Mark missing observations separately from measured zeros and make the underlying values available."
+    ],
+    antiPatterns: [
+      "Rescaling each row independently while comparing volumes gives small and large peaks the same color.",
+      "Comparing raw failure counts across groups with different numbers of attempts can make the busiest group look least reliable.",
+      "Using unrelated hues for increasing amounts makes the order of values difficult to read.",
+      "Leaving rows in arbitrary import order can separate related patterns and hide clusters.",
+      "Filling missing cells with zero makes unavailable measurements look like observed results."
+    ],
+    triggerPhrases: [
+      "color a grid by value",
+      "heatmap colors look misleading",
+      "normalize heatmap by row or globally",
+      "compare counts across heatmap rows",
+      "how should I sort a heatmap",
+      "heatmap for positive and negative values"
+    ],
+    companionTerms: ["data-color-palettes-viridis", "table-design-craft-tabular-numerals"],
+    relatedTerms: [
+      "pre-attentive-visual-popout",
+      "cohort-triangle-retention-matrix",
+      "accessible-data-visualization-a11y",
+      "small-multiples-vs-spaghetti"
+    ],
+    promptRule: "Define the cell measure, use a labeled shared color scale for comparisons across rows and order rows deliberately. Disclose any normalization and distinguish missing values from zero.",
+    promptAvoid: "undisclosed row scaling, arbitrary row order and colors that obscure numeric order",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Compare ticket volumes across teams. Scaling each row from its minimum to its maximum gives 8 and 80 tickets the same peak color. A shared count scale preserves the difference.",
+      rowLabels: ["Billing", "Shipping"],
+      colLabels: ["Monday", "Tuesday", "Wednesday"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "row-scaled",
+          label: "Scale each team separately",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "2",
+                detail: "2 tickets is the Billing minimum, at 0% of its range."
+              },
+              {
+                value: 50,
+                display: "5",
+                detail: "5 tickets is halfway between 2 and 8."
+              },
+              {
+                value: 100,
+                display: "8",
+                detail: "8 tickets is the Billing maximum, at 100% of its range."
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "20",
+                detail: "20 tickets is the Shipping minimum, at 0% of its range."
+              },
+              {
+                value: 50,
+                display: "50",
+                detail: "50 tickets is halfway between 20 and 80."
+              },
+              {
+                value: 100,
+                display: "80",
+                detail: "80 tickets is the Shipping maximum, at 100% of its range."
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Peak color",
+            value: "Both teams reach 100% of their own range"
+          }
+        },
+        {
+          id: "shared-counts",
+          label: "Share one ticket scale",
+          cells: [
+            [
+              {
+                value: 2,
+                display: "2",
+                detail: "Billing received 2 tickets on Monday."
+              },
+              {
+                value: 5,
+                display: "5",
+                detail: "Billing received 5 tickets on Tuesday."
+              },
+              {
+                value: 8,
+                display: "8",
+                detail: "Billing received 8 tickets on Wednesday."
+              }
+            ],
+            [
+              {
+                value: 20,
+                display: "20",
+                detail: "Shipping received 20 tickets on Monday."
+              },
+              {
+                value: 50,
+                display: "50",
+                detail: "Shipping received 50 tickets on Tuesday."
+              },
+              {
+                value: 80,
+                display: "80",
+                detail: "Shipping received 80 tickets on Wednesday."
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Wednesday peak",
+            value: "80 tickets versus 8, a tenfold difference"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "histogram",
+    term: "Histogram",
+    aka: ["frequency histogram", "frequency distribution chart", "binned distribution", "density histogram"],
+    domain: "data-visualization",
+    short: "A histogram groups numeric values into intervals and uses bars to show how often values fall in each.",
+    definition: "A histogram shows the distribution of a numeric variable by grouping observations into intervals called bins. With equal-width bins, bar height can show the count in each interval. Wide bins can hide gaps, while narrow bins can make random variation look like separate peaks. Check several widths and boundary positions before drawing conclusions about the shape.",
+    voiceLineage: {
+      primaryVoice: "Edward Tufte · Histogram",
+      voiceId: "tufte-munzner-viz",
+      traditionNote: "Exploratory graphics asks the reader to check whether a visible pattern survives reasonable changes to how the observations are grouped."
+    },
+    typicalValues: [
+      "Use equal-width bins and counts when the question is how many observations fall in each interval.",
+      "For a bin spanning 10 to 20, one valid convention is to include 10 and exclude 20.",
+      "For unequal widths, use count divided by bin width so bar area represents count.",
+      "For probability density, use count divided by the product of sample size and bin width so total bar area is 1."
+    ],
+    implementationNotes: [
+      "Choose a numeric variable and label the horizontal axis with its unit.",
+      "Set a bin width and starting boundary that make sense for the measurement.",
+      "Assign every observation to exactly one bin and retain empty intervals between occupied bins.",
+      "Try narrower and wider bins, then shift the boundaries to see which gaps and peaks persist.",
+      "Label the vertical axis as count, proportion or density and verify that the counts reconcile to the sample size."
+    ],
+    antiPatterns: [
+      "Accepting the first automatic bin width without inspection can conceal a gap between groups.",
+      "Counting both endpoints in adjacent bins counts observations on shared boundaries twice.",
+      "Removing empty bins makes separated groups appear adjacent.",
+      "Using raw counts as heights for unequal-width bins gives wider intervals disproportionate visual area.",
+      "Changing bin boundaries between groups makes their apparent peaks difficult to compare."
+    ],
+    triggerPhrases: [
+      "show how my numbers are distributed",
+      "how many bins should a histogram have",
+      "histogram changes with bin width",
+      "which bin gets the boundary value",
+      "histogram count vs density",
+      "why did my histogram lose a peak"
+    ],
+    companionTerms: ["distribution-plots-bimodality", "aggregation-bias-binning-maup"],
+    relatedTerms: [
+      "mean-vs-median-skewed",
+      "zero-baseline-truncated-axis",
+      "lie-factor-area-distortion",
+      "standard-deviation"
+    ],
+    promptRule: "Choose explicit bin edges, retain empty bins and check the shape at several widths and starting points. Use density for unequal widths and label the vertical axis.",
+    promptAvoid: "unchecked bin defaults, overlapping boundaries, omitted empty bins and unequal-width bars with raw count heights",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Eight support calls lasted between 1 and 11 minutes. Six-minute bins hide the empty interval from 4 up to 8 minutes. Each block represents one call, and each bin excludes its upper edge.",
+      leftTable: {
+        name: "calls",
+        columns: ["call_id", "minutes"],
+        rows: [
+          [1, 1],
+          [2, 2],
+          [3, 2],
+          [4, 3],
+          [5, 8],
+          [6, 9],
+          [7, 10],
+          [8, 11]
+        ]
+      },
+      rightTable: {
+        name: "bins",
+        columns: ["width_min", "lo", "hi"],
+        rows: [
+          [6, 0, 6],
+          [6, 6, 12],
+          [2, 0, 2],
+          [2, 2, 4],
+          [2, 4, 6],
+          [2, 6, 8],
+          [2, 8, 10],
+          [2, 10, 12]
+        ]
+      },
+      modes: [
+        {
+          id: "wide-bins",
+          label: "Six-minute bins",
+          sqlSnippet: "SELECT b.lo, b.hi, COUNT(c.call_id) AS calls,\n       repeat('█', COUNT(c.call_id)::integer) AS bar\nFROM bins AS b\nLEFT JOIN calls AS c\n  ON c.minutes >= b.lo AND c.minutes < b.hi\nWHERE b.width_min = 6\nGROUP BY b.lo, b.hi\nORDER BY b.lo;",
+          outputColumns: ["lo", "hi", "calls", "bar"],
+          outputRows: [
+            [0, 6, 4, "████"],
+            [6, 12, 4, "████"]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Empty bins",
+            value: "0 of 2",
+            delta: "8 calls counted"
+          }
+        },
+        {
+          id: "narrow-bins",
+          label: "Two-minute bins",
+          sqlSnippet: "SELECT b.lo, b.hi, COUNT(c.call_id) AS calls,\n       repeat('█', COUNT(c.call_id)::integer) AS bar\nFROM bins AS b\nLEFT JOIN calls AS c\n  ON c.minutes >= b.lo AND c.minutes < b.hi\nWHERE b.width_min = 2\nGROUP BY b.lo, b.hi\nORDER BY b.lo;",
+          outputColumns: ["lo", "hi", "calls", "bar"],
+          outputRows: [
+            [0, 2, 1, "█"],
+            [2, 4, 3, "███"],
+            [4, 6, 0, ""],
+            [6, 8, 0, ""],
+            [8, 10, 2, "██"],
+            [10, 12, 2, "██"]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Empty bins",
+            value: "2 of 6",
+            delta: "Same 8 calls counted"
+          },
+          highlightRows: [2, 3]
+        }
+      ]
+    }
+  },
+  {
+    slug: "scatter-plot",
+    term: "Scatter plot",
+    aka: ["scatterplot", "scatter chart", "XY plot", "scatter diagram"],
+    domain: "data-visualization",
+    short: "A scatter plot places each observation on two numeric axes to show how two measurements relate.",
+    definition: "A scatter plot draws a point for each observation using one measurement for its horizontal position and another for its vertical position. Both measurements must come from the same observation, or the chart can show a relationship that never existed. Use it to look for trends, curves, clusters and unusual points. An upward or downward pattern alone cannot establish cause and effect.",
+    voiceLineage: {
+      primaryVoice: "Edward Tufte · Scatter plot",
+      voiceId: "tufte-munzner-viz",
+      traditionNote: "Exploratory data graphics preserves individual observations so readers can inspect the evidence behind a proposed relationship."
+    },
+    typicalValues: [
+      "Use one point per delivery with distance in kilometers on x and travel time in minutes on y.",
+      "Put the explanatory variable on x and the response on y when those roles are clear.",
+      "Use the same axis limits across panels when comparing the spread of different groups.",
+      "Keep points unconnected when the observations have no meaningful sequence."
+    ],
+    implementationNotes: [
+      "State what a single point represents and choose two numeric measurements for that observation.",
+      "Pair the measurements using the observation ID and any time period needed to identify the record.",
+      "Check for duplicate matches and report observations missing either coordinate.",
+      "Label both axes with measurement names and units, then inspect the points before adding a fitted line.",
+      "Describe the observed pattern and consider other explanations before making a causal claim."
+    ],
+    antiPatterns: [
+      "Sorting the two coordinate columns independently manufactures a rising pattern by pairing small values with small values.",
+      "Joining measurements on customer ID alone when each customer has several visits can pair values from different visits.",
+      "Plotting group averages and describing the result as an individual relationship can conceal variation within groups.",
+      "Drawing a straight trend line without inspecting the points can hide a curved relationship.",
+      "Calling a positive association proof of causation can lead to an intervention that has no effect."
+    ],
+    triggerPhrases: [
+      "plot two numeric columns against each other",
+      "show the relationship between two variables",
+      "what goes on the x and y axis",
+      "why does my scatter plot form a perfect line",
+      "how to pair data for a scatter plot",
+      "does a scatter plot prove causation"
+    ],
+    companionTerms: ["scatterplots-overplotting-mitigation", "correlation-vs-causation-aha"],
+    relatedTerms: [
+      "linear-regression",
+      "confounding-backdoor-criterion",
+      "ecological-fallacy",
+      "logarithmic-vs-linear-scales",
+      "small-multiples-vs-spaghetti"
+    ],
+    promptRule: "Plot paired numeric measurements from the same observation, label both axes with units and inspect the points before fitting a trend. Describe associations without claiming causation.",
+    promptAvoid: "independently sorted coordinates, mismatched observation IDs and causal claims based on a plotted trend",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Each dot represents a delivery. A traveled 1 km in 20 minutes, B traveled 2 km in 30 minutes and C traveled 3 km in 10 minutes. Sorting times separately invents a perfect rising line.",
+      rowLabels: ["30 min", "20 min", "10 min"],
+      colLabels: ["1 km", "2 km", "3 km"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "sorted-apart",
+          label: "Sort both measurements separately",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "",
+                detail: "No point at 1 km and 30 minutes.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "",
+                detail: "Delivery B belongs here, but its time was moved.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "●",
+                detail: "C's distance is incorrectly paired with B's time.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "",
+                detail: "Delivery A belongs here, but its time was moved.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "●",
+                detail: "B's distance is incorrectly paired with A's time.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "",
+                detail: "No point at 3 km and 20 minutes.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "●",
+                detail: "A's distance is incorrectly paired with C's time.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "",
+                detail: "No point at 2 km and 10 minutes.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "",
+                detail: "Delivery C belongs here, but its time was moved.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Correctly paired deliveries",
+            value: "0 of 3"
+          }
+        },
+        {
+          id: "paired-observations",
+          label: "Keep each delivery together",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "",
+                detail: "No delivery took 30 minutes to travel 1 km.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "● B",
+                detail: "Delivery B traveled 2 km in 30 minutes.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "",
+                detail: "No delivery took 30 minutes to travel 3 km.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "● A",
+                detail: "Delivery A traveled 1 km in 20 minutes.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "",
+                detail: "No delivery took 20 minutes to travel 2 km.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "",
+                detail: "No delivery took 20 minutes to travel 3 km.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "",
+                detail: "No delivery took 10 minutes to travel 1 km.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "",
+                detail: "No delivery took 10 minutes to travel 2 km.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "● C",
+                detail: "Delivery C traveled 3 km in 10 minutes.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Correctly paired deliveries",
+            value: "3 of 3"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "stacked-bar-chart",
+    term: "Stacked bar chart",
+    aka: ["stacked column chart", "segmented bar chart", "100% stacked bar chart", "percentage bar chart"],
+    domain: "data-visualization",
+    short: "A stacked bar chart splits each bar into segments that add up to its total.",
+    definition: "A stacked bar chart shows a total and its parts by placing segments end to end in each bar. Middle segments are hard to compare because they start at different positions. Use absolute stacks to compare totals and 100% stacks to compare shares. Put the category readers care about most against the zero baseline.",
+    voiceLineage: {
+      primaryVoice: "Edward Tufte · Stacked bar chart",
+      voiceId: "tufte-munzner-viz",
+      traditionNote: "The graphical perception tradition favors a shared baseline when readers need to judge small differences in size."
+    },
+    typicalValues: [
+      "Absolute stacks use the original units and start at zero.",
+      "For a 100% stack, divide each segment by its bar's positive total and format the result as a percentage.",
+      "Use grouped bars when readers need to compare every category across groups."
+    ],
+    implementationNotes: [
+      "Choose the groups for the bars and the categories for the segments.",
+      "Check that categories do not overlap and that their values sum to the intended total.",
+      "Choose counts or percentages based on the comparison readers need.",
+      "Keep category order and colors consistent across bars. Place the main category first.",
+      "Label the axis with the unit and show the original totals alongside percentage bars when volume matters."
+    ],
+    antiPatterns: [
+      "Stacking overlapping categories counts some observations twice and inflates the total.",
+      "Putting the main category in the middle makes changes in its size harder to see.",
+      "Normalizing every bar to 100% hides differences in total volume.",
+      "Sorting segments separately within each bar makes the same category change position across groups."
+    ],
+    triggerPhrases: [
+      "show totals and breakdown in one chart",
+      "stacked bars or grouped bars",
+      "why are the middle bars hard to compare",
+      "make every bar add up to 100 percent",
+      "compare category shares across stores"
+    ],
+    companionTerms: ["part-to-whole-encodings", "zero-baseline-truncated-axis", "cleveland-mcgill-encoding-hierarchy"],
+    relatedTerms: [
+      "small-multiples-vs-spaghetti",
+      "direct-labeling-vs-legends",
+      "data-color-palettes-viridis",
+      "accessible-data-visualization-a11y"
+    ],
+    promptRule: "Stack mutually exclusive parts in a consistent order. Use absolute values for totals or 100% stacks for shares, and align the main category at zero.",
+    promptAvoid: "floating baselines for the main comparison, overlapping categories, or percentage stacks that hide needed totals",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Which store sold more online orders? Each square represents 10 orders. Blue shows online sales, orange shows store sales and green shows phone sales.",
+      rowLabels: ["North", "South"],
+      colLabels: ["Orders by channel", "Online orders", "Total orders"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "floating",
+          label: "Online in the middle",
+          cells: [
+            [
+              {
+                value: 60,
+                display: "🟧🟧🟦🟦🟦🟩",
+                detail: "20 store orders, 30 online orders and 10 phone orders.",
+                state: "warn"
+              },
+              {
+                value: 30,
+                display: "30",
+                detail: "The blue segment starts at 20 and ends at 50.",
+                state: "warn"
+              },
+              {
+                value: 60,
+                display: "60",
+                detail: "Online orders account for 50% of the total.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 80,
+                display: "🟧🟧🟧🟧🟧🟦🟦🟩",
+                detail: "50 store orders, 20 online orders and 10 phone orders.",
+                state: "warn"
+              },
+              {
+                value: 20,
+                display: "20",
+                detail: "The blue segment ends farther right at 70 even though it is shorter.",
+                state: "warn"
+              },
+              {
+                value: 80,
+                display: "80",
+                detail: "Online orders account for 25% of the total.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Online segment starting points",
+            value: "20 and 50 orders"
+          }
+        },
+        {
+          id: "aligned",
+          label: "Online against zero",
+          cells: [
+            [
+              {
+                value: 60,
+                display: "🟦🟦🟦🟧🟧🟩",
+                detail: "30 online orders, 20 store orders and 10 phone orders.",
+                state: "active"
+              },
+              {
+                value: 30,
+                display: "30",
+                detail: "The blue segment runs from zero to 30.",
+                state: "active"
+              },
+              {
+                value: 60,
+                display: "60",
+                detail: "Changing the segment order preserves the total.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 80,
+                display: "🟦🟦🟧🟧🟧🟧🟧🟩",
+                detail: "20 online orders, 50 store orders and 10 phone orders.",
+                state: "active"
+              },
+              {
+                value: 20,
+                display: "20",
+                detail: "The blue segment runs from zero to 20.",
+                state: "active"
+              },
+              {
+                value: 80,
+                display: "80",
+                detail: "South has more orders overall but fewer online orders.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Online orders",
+            value: "North leads by 10"
+          }
+        }
+      ]
+    }
+  }
 ];
 
 

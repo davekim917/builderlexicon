@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   {
     slug: "table-grain",
-    term: "Table Grain",
+    term: "Table grain",
     aka: [
       "grain",
       "row grain",
@@ -61,7 +61,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "fanout-join",
       "metric-registry"
     ],
-    relatedTerms: ["semantic-layer", "scd-type-2", "header-line-allocation-grain", "data-profiling"],
+    relatedTerms: ["semantic-layer", "scd-type-2", "header-line-allocation-grain", "data-profiling", "data-mart"],
     promptRule: "One row per explicit entity; state the grain and enforce it with unique + not_null tests on the surrogate key.",
     promptAvoid: "joins that change the intended grain or lead to double-counting.",
     demoConfig: {
@@ -291,7 +291,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scd-type-2",
-    term: "Slowly Changing Dimension (SCD Type 2)",
+    term: "Slowly changing dimension (SCD Type 2)",
     aka: [
       "SCD2",
       "SCD Type 2",
@@ -535,8 +535,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "star-schema",
-    term: "Star Schema",
-    aka: ["star join schema", "dimensional star", "Kimball star", "fact and dimension model"],
+    term: "Star schema",
+    aka: ["star join schema", "dimensional star", "Kimball star", "fact and dimension model", "dimensional modeling"],
     domain: "data-modeling-architecture",
     short: "A central fact table joined one hop to flat, denormalized dimension tables for fast, simple analytics.",
     definition: "A star schema puts one business-process fact table at the center, holding foreign keys and numeric measures at a declared grain, surrounded by denormalized dimension tables that each join in a single hop. Every descriptive attribute a user filters or groups by lives on a dimension, so queries follow one predictable fact-to-dimension join pattern that BI tools and columnar engines handle well. It trades some redundancy in dimension rows for query simplicity and consistent drill paths.",
@@ -664,7 +664,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "snowflake-schema",
-    term: "Snowflake Schema",
+    term: "Snowflake schema",
     aka: ["snowflaked dimension", "normalized dimensions", "outrigger dimension", "snowflake model"],
     domain: "data-modeling-architecture",
     short: "A star whose dimensions are normalized into sub-tables, trading extra joins for less repeated dimension text.",
@@ -686,7 +686,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "Test that each flattened level is functionally dependent: every subcategory maps to exactly one category (`COUNT(DISTINCT category_name) = 1` grouped by subcategory).",
     ],
     antiPatterns: [
-      "Mirroring source normalization into the warehouse so product → subcategory → category → department costs four joins in every report.",
+      "Mirroring source normalization into the warehouse so product to subcategory to category to department costs four joins in every report.",
       "Snowflaking a dimension of a few thousand rows to save storage that was never a real cost.",
       "Chaining outriggers off outriggers until the semantic layer has to encode multi-hop join paths.",
       "Flattening a hierarchy without checking that each child maps to one parent, silently duplicating dimension rows.",
@@ -791,7 +791,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fact-vs-dimension-table",
-    term: "Fact vs. Dimension Tables",
+    term: "Fact vs. dimension tables",
     aka: ["facts and dimensions", "measures vs attributes", "fact table", "dimension table"],
     domain: "data-modeling-architecture",
     short: "Facts record measurable business events at a grain; dimensions hold the context you filter and group by.",
@@ -898,7 +898,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "transaction-fact-table",
-    term: "Transaction Fact Table",
+    term: "Transaction fact table",
     aka: ["transaction grain fact", "atomic fact table", "event fact table", "transactional fact"],
     domain: "data-modeling-architecture",
     short: "One row per business event at the finest grain, such as each sale line, payment or refund.",
@@ -982,7 +982,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "periodic-snapshot-fact",
-    term: "Periodic Snapshot Fact Table",
+    term: "Periodic snapshot fact table",
     aka: ["periodic snapshot", "daily snapshot fact", "balance snapshot", "end-of-period snapshot"],
     domain: "data-modeling-architecture",
     short: "One row per entity per period capturing a level or balance, written whether or not anything happened.",
@@ -1088,7 +1088,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "accumulating-snapshot-fact",
-    term: "Accumulating Snapshot Fact Table",
+    term: "Accumulating snapshot fact table",
     aka: ["accumulating snapshot", "pipeline fact table", "milestone fact", "workflow fact table"],
     domain: "data-modeling-architecture",
     short: "One row per process instance, such as an order, with milestone dates and lags filled in as it moves along.",
@@ -1195,7 +1195,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "factless-fact-table",
-    term: "Factless Fact Table",
+    term: "Factless fact table",
     aka: ["factless fact", "coverage table", "coverage fact", "event-only fact"],
     domain: "data-modeling-architecture",
     short: "A fact table of dimension keys with no numeric measures, recording that an event or eligibility occurred.",
@@ -1299,7 +1299,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "conformed-dimension",
-    term: "Conformed Dimensions",
+    term: "Conformed dimensions",
     aka: ["conformed dimension", "shared dimension", "conformed dims", "drill-across dimension"],
     domain: "data-modeling-architecture",
     short: "Dimensions with matching names and values for shared attributes let you compare facts across processes.",
@@ -1386,7 +1386,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "enterprise-bus-matrix",
-    term: "Enterprise Data Warehouse Bus Matrix",
+    term: "Enterprise data warehouse bus matrix",
     aka: ["bus matrix", "EDW bus matrix", "bus architecture", "process-dimension matrix"],
     domain: "data-modeling-architecture",
     short: "A grid of business processes against shared dimensions that plans which conformed dimensions each fact uses.",
@@ -1423,7 +1423,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "warehouse design grid of processes",
     ],
     companionTerms: ["conformed-dimension", "star-schema", "table-grain"],
-    relatedTerms: ["role-playing-dimension", "data-mesh-domain-ownership", "inmon-cif-3nf", "mixed-model-arts"],
+    relatedTerms: ["role-playing-dimension", "data-mesh-domain-ownership", "inmon-cif-3nf", "mixed-model-arts", "data-mart"],
     promptRule: "Map every business process against shared dimensions before building marts, and build the most-shared dimensions as conformed first.",
     promptAvoid: "building marts one dashboard at a time with private copies of shared dimensions.",
     demoConfig: {
@@ -1462,7 +1462,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "surrogate-vs-natural-key",
-    term: "Surrogate Key vs. Natural Key",
+    term: "Surrogate key vs. natural key",
     aka: ["surrogate key", "natural key", "business key", "warehouse key", "SK vs NK"],
     domain: "data-modeling-architecture",
     short: "Warehouse-assigned keys for dimension rows versus the source system's own identifiers, and when each belongs.",
@@ -1499,7 +1499,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "crm id versus warehouse id",
     ],
     companionTerms: ["surrogate-key-hashing", "scd-type-2", "star-schema"],
-    relatedTerms: ["entity-resolution-mdm", "fanout-join", "conformed-dimension", "unique-not-null-tests"],
+    relatedTerms: ["entity-resolution-mdm", "fanout-join", "conformed-dimension", "unique-not-null-tests", "primary-key"],
     promptRule: "Key every dimension row with a warehouse-owned surrogate, keep the source key as an attribute, and join facts on the surrogate.",
     promptAvoid: "joining facts to dimensions on source ids that can collide, change or repeat across versions.",
     demoConfig: {
@@ -1664,7 +1664,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bridge-table-many-to-many",
-    term: "Bridge Table (Many-to-Many Dimensions)",
+    term: "Bridge table (many-to-many dimensions)",
     aka: ["bridge table", "multivalued dimension", "many-to-many dimension", "group bridge", "allocation bridge", "bridge table weighting factor", "allocation weight", "split credit"],
     domain: "data-modeling-architecture",
     short: "A table linking one fact to several dimension members, with weights so allocated totals still add up.",
@@ -1751,7 +1751,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "junk-dimension",
-    term: "Junk Dimension",
+    term: "Junk dimension",
     aka: ["garbage dimension", "flag dimension", "profile dimension", "transaction indicator dimension"],
     domain: "data-modeling-architecture",
     short: "One small dimension of leftover low-cardinality flag combinations, replacing many flag columns or tiny dims.",
@@ -1876,7 +1876,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "degenerate-dimension",
-    term: "Degenerate Dimension",
+    term: "Degenerate dimension",
     aka: ["DD", "order number on fact", "transaction number dimension", "invoice number key"],
     domain: "data-modeling-architecture",
     short: "An identifier such as an order or invoice number kept on the fact with no dimension table behind it.",
@@ -1968,7 +1968,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "role-playing-dimension",
-    term: "Role-Playing Dimension",
+    term: "Role-playing dimension",
     aka: ["role playing date", "dimension roles", "aliased dimension", "multiple date roles"],
     domain: "data-modeling-architecture",
     short: "One physical dimension, usually date, joined to a fact several times under roles like order and ship date.",
@@ -2073,7 +2073,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "inmon-cif-3nf",
-    term: "Inmon Corporate Information Factory (3NF)",
+    term: "Inmon corporate information factory (3NF)",
     aka: ["Inmon EDW", "CIF", "3NF enterprise warehouse", "top-down data warehouse", "hub-and-spoke EDW"],
     domain: "data-modeling-architecture",
     short: "Integrate all sources into one normalized enterprise warehouse first, then feed departmental marts from it.",
@@ -2132,7 +2132,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-vault-hub-link-sat",
-    term: "Data Vault 2.0 (Hubs, Links, Satellites)",
+    term: "Data Vault 2.0 (hubs, links, satellites)",
     aka: ["Data Vault", "DV2", "raw vault", "hub link satellite", "business vault"],
     domain: "data-modeling-architecture",
     short: "Business-key hubs, relationship links and insert-only satellites, so new sources plug in without refactors.",
@@ -2240,7 +2240,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mixed-model-arts",
-    term: "Mixed Model Arts (Fit-for-Purpose Modeling)",
+    term: "Mixed model arts (fit-for-purpose modeling)",
     aka: ["fit-for-purpose modeling", "polyglot data modeling", "use-case-driven modeling", "MMA data modeling"],
     domain: "data-modeling-architecture",
     short: "Pick the modeling shape per use case (star, vault, wide table, event stream) instead of one dogma.",
@@ -2301,7 +2301,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "conceptual-logical-physical",
-    term: "Conceptual, Logical & Physical Models",
+    term: "Conceptual, logical & physical models",
     aka: ["conceptual model", "logical data model", "physical data model", "three levels of data modeling", "CDM LDM PDM"],
     domain: "data-modeling-architecture",
     short: "Agree on business entities first, then platform-neutral attributes and keys, then engine-specific tables.",
@@ -2408,7 +2408,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "one-big-table-obt",
-    term: "One Big Table (OBT) Denormalization",
+    term: "One big table (OBT) denormalization",
     aka: ["OBT", "wide table", "flat table", "denormalized table", "big wide table"],
     domain: "data-modeling-architecture",
     short: "Pre-join facts and dimension attributes into one wide table at one grain so consumers query without joins.",
@@ -2467,7 +2467,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "medallion-architecture",
-    term: "Medallion Architecture (Bronze / Silver / Gold)",
+    term: "Medallion architecture (bronze / silver / gold)",
     aka: ["medallion", "bronze silver gold", "multi-hop architecture", "raw cleaned curated layers"],
     domain: "data-modeling-architecture",
     short: "Land raw data untouched (bronze), clean and conform it (silver), then publish business-ready tables (gold).",
@@ -2557,7 +2557,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-mesh-domain-ownership",
-    term: "Data Mesh & Domain-Oriented Data Products",
+    term: "Data mesh & domain-oriented data products",
     aka: ["data mesh", "data products", "domain-owned data", "federated data ownership"],
     domain: "data-modeling-architecture",
     short: "Domain teams own and publish their data as products on a shared self-serve platform under federated governance.",
@@ -2616,7 +2616,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "oltp-vs-olap",
-    term: "OLTP vs. OLAP Workloads",
+    term: "OLTP vs. OLAP workloads",
     aka: ["OLTP vs OLAP", "transactional vs analytical", "operational vs analytical database", "row store vs warehouse"],
     domain: "data-modeling-architecture",
     short: "Transactional systems serve many small reads and writes; analytical systems scan and aggregate large history.",
@@ -2675,7 +2675,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "activity-schema",
-    term: "Activity Schema (Entity-Centric Event Stream)",
+    term: "Activity schema (entity-centric event stream)",
     aka: ["activity stream", "activity schema", "entity activity table", "single event stream model"],
     domain: "data-modeling-architecture",
     short: "Every customer action as rows in one time-ordered activity table; journeys become temporal self-joins.",
@@ -2767,7 +2767,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semi-additive-facts",
-    term: "Additive, Semi-Additive & Non-Additive Facts",
+    term: "Additive, semi-additive & non-additive facts",
     aka: ["semi-additive measure", "balance facts", "inventory balance fact", "last non-empty", "non-additive ratio"],
     domain: "data-modeling-architecture",
     short: "Which measures sum across which dimensions: balances never sum over time, ratios never sum at all.",
@@ -2867,7 +2867,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "entity-resolution-mdm",
-    term: "Entity Resolution & Golden Records",
+    term: "Entity resolution & golden records",
     aka: ["entity resolution", "master data management", "MDM", "identity resolution", "record linkage"],
     domain: "data-modeling-architecture",
     short: "Match records from many systems that describe the same real-world entity and merge them into one golden record.",
@@ -2981,7 +2981,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "graph-data-modeling",
-    term: "Property Graph Data Modeling",
+    term: "Property graph data modeling",
     aka: ["property graph", "graph data model", "nodes and edges model", "labeled property graph", "graph database modeling"],
     domain: "data-modeling-architecture",
     short: "Entities as nodes and relationships as typed edges, so variable-depth traversals are first-class queries.",
@@ -3020,7 +3020,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "variable depth hierarchy query"
     ],
     companionTerms: ["mixed-model-arts", "entity-resolution-mdm", "oltp-vs-olap"],
-    relatedTerms: ["conceptual-logical-physical", "bridge-table-many-to-many", "schema-on-read-vs-write", "orchestration-dag-scheduling"],
+    relatedTerms: ["conceptual-logical-physical", "bridge-table-many-to-many", "schema-on-read-vs-write", "orchestration-dag-scheduling", "graph-database"],
     promptRule: "Use a property graph when queries follow relationships to variable depth; bound traversals, type edges as verbs, and keep fixed-hop questions in SQL.",
     promptAvoid: "adopting a graph store for fixed-hop joins or writing unbounded traversals and recursive CTEs.",
     demoConfig: {
@@ -3073,7 +3073,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bi-temporal-modeling",
-    term: "Bi-Temporal Modeling (Valid Time vs. System Time)",
+    term: "Bi-temporal modeling (valid time vs. system time)",
     aka: ["bitemporal", "valid time and transaction time", "as-of-as-known", "system versioning", "temporal tables"],
     domain: "data-modeling-architecture",
     short: "Track when a fact was true and when the database knew it, so corrections never rewrite past reports.",
@@ -3163,7 +3163,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-on-read-vs-write",
-    term: "Schema-on-Read vs. Schema-on-Write",
+    term: "Schema-on-read vs. schema-on-write",
     aka: ["schema on read", "schema on write", "late binding schema", "raw JSON landing", "VARIANT columns"],
     domain: "data-modeling-architecture",
     short: "Enforce structure when data is loaded, or store it raw and impose structure when it is queried.",
@@ -3201,7 +3201,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "should we validate on load"
     ],
     companionTerms: ["data-contract", "medallion-architecture", "model-contracts-enforced"],
-    relatedTerms: ["lakehouse-architecture", "dead-letter-queue", "etl-vs-elt", "oltp-vs-olap"],
+    relatedTerms: ["lakehouse-architecture", "dead-letter-queue", "etl-vs-elt", "oltp-vs-olap", "data-lake"],
     promptRule: "Land raw payloads schema-on-read, then publish typed, contract-tested models schema-on-write for every consumer.",
     promptAvoid: "querying raw semi-structured data from dashboards or silently dropping unknown fields.",
     demoConfig: {
@@ -3222,7 +3222,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lakehouse-architecture",
-    term: "Data Lakehouse Architecture",
+    term: "Data lakehouse architecture",
     aka: ["lakehouse", "open table format architecture", "lake plus warehouse", "Iceberg lakehouse", "Delta lakehouse"],
     domain: "data-modeling-architecture",
     short: "One copy of data in open table formats on object storage, shared by SQL, ML and streaming engines.",
@@ -3282,7 +3282,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mini-dimension-scd-type-4",
-    term: "Mini-Dimension (SCD Type 4)",
+    term: "Mini-dimension (SCD Type 4)",
     aka: ["mini-dimension", "SCD Type 4", "profile dimension", "rapidly changing monster dimension"],
     domain: "data-modeling-architecture",
     short: "Split fast-churning bands (age band, credit tier) out of a big customer dimension so Type 2 history does not explode.",
@@ -3380,7 +3380,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scd-type-6-hybrid",
-    term: "SCD Type 6 (Hybrid Current + Historical)",
+    term: "SCD Type 6 (hybrid current + historical)",
     aka: ["SCD Type 6", "hybrid SCD", "Type 1+2+3 dimension", "current and historical attribute"],
     domain: "data-modeling-architecture",
     short: "Type 2 rows plus a current-value column overwritten on every version, so one join answers both as-was and as-is.",
@@ -3473,7 +3473,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "outrigger-dimension",
-    term: "Outrigger Dimension",
+    term: "Outrigger dimension",
     aka: ["outrigger", "secondary dimension reference", "dimension-to-dimension key"],
     domain: "data-modeling-architecture",
     short: "A dimension referenced by another dimension; fine for a reused calendar or demographic table, harmful as a snowflake chain.",
@@ -3524,8 +3524,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
             value: "2.1M rows",
             children: [
               { label: "Core attributes", value: "name, segment, region", badge: "in-dim", children: [{ label: "segment", value: "SMB" }, { label: "region", value: "West" }] },
-              { label: "first_purchase_date_key → dim_date", value: "shared calendar", badge: "outrigger", children: [{ label: "fiscal_quarter", value: "FY26-Q3" }, { label: "is_holiday_week", value: "Y" }] },
-              { label: "county_key → dim_county_demographics", value: "3,143 rows, refreshed yearly", badge: "outrigger", children: [{ label: "median_household_income", value: "71,200" }, { label: "urban_rural_code", value: "2" }] }
+              { label: "first_purchase_date_key to dim_date", value: "shared calendar", badge: "outrigger", children: [{ label: "fiscal_quarter", value: "FY26-Q3" }, { label: "is_holiday_week", value: "Y" }] },
+              { label: "county_key to dim_county_demographics", value: "3,143 rows, refreshed yearly", badge: "outrigger", children: [{ label: "median_household_income", value: "71,200" }, { label: "urban_rural_code", value: "2" }] }
             ]
           },
           reconciliationNote: "Both outriggers point at tables that are conformed or maintained on their own cadence, so referencing them beats copying them. The fact reaches these customer attributes through dim_customer and can still carry its own date key to dim_date."
@@ -3537,8 +3537,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
             label: "dim_product",
             value: "48K rows",
             children: [
-              { label: "brand_key → dim_brand", value: "+1 join", badge: "snowflake", children: [{ label: "manufacturer_key → dim_manufacturer", value: "+1 join" }, { label: "country_key → dim_country", value: "+1 join" }] },
-              { label: "category_key → dim_category", value: "+1 join", badge: "snowflake", children: [{ label: "department_key → dim_department", value: "+1 join" }] }
+              { label: "brand_key to dim_brand", value: "+1 join", badge: "snowflake", children: [{ label: "manufacturer_key to dim_manufacturer", value: "+1 join" }, { label: "country_key to dim_country", value: "+1 join" }] },
+              { label: "category_key to dim_category", value: "+1 join", badge: "snowflake", children: [{ label: "department_key to dim_department", value: "+1 join" }] }
             ]
           },
           reconciliationNote: "A brand-by-department chart now needs four joins (product, brand, category, department) for attributes that change a few times a year. BI tools and agents routinely miss a hop or join through the wrong path."
@@ -3561,7 +3561,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "late-arriving-dimension-inferred",
-    term: "Late-Arriving Dimension (Inferred Member)",
+    term: "Late-arriving dimension (inferred member)",
     aka: ["inferred member", "early-arriving fact", "placeholder dimension row", "late-arriving dimension"],
     domain: "data-modeling-architecture",
     short: "When a fact arrives before its customer or product exists, insert a flagged placeholder row instead of dropping the fact.",
@@ -3647,7 +3647,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ragged-variable-depth-hierarchy",
-    term: "Ragged / Variable-Depth Hierarchy Bridge",
+    term: "Hierarchy bridge table",
     aka: ["ragged hierarchy", "variable-depth hierarchy", "closure table", "hierarchy bridge", "parent-child hierarchy"],
     domain: "data-modeling-architecture",
     short: "Model uneven org charts or category trees with an ancestor-descendant bridge instead of a fixed number of self-joins.",
@@ -3736,7 +3736,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "header-line-allocation-grain",
-    term: "Header-to-Line Fact Allocation",
+    term: "Allocated facts",
     aka: ["header allocation", "order-level charge allocation", "allocated freight", "line-level allocation"],
     domain: "data-modeling-architecture",
     short: "Spread order-level shipping, tax and discounts down to lines by a stated rule instead of repeating them on every line.",
@@ -3820,7 +3820,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "non-additive-fact-ratio",
-    term: "Non-Additive Fact (Ratios & Unit Prices)",
+    term: "Non-additive fact (ratios & unit prices)",
     aka: ["non-additive fact", "ratio measure", "unit price measure"],
     domain: "data-modeling-architecture",
     short: "Store a ratio's numerator and denominator, not the ratio; AVG(margin_pct) and SUM(unit_price) are wrong at any roll-up.",
@@ -3913,7 +3913,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "consolidated-fact-table",
-    term: "Consolidated Fact Table",
+    term: "Consolidated fact table",
     aka: ["consolidated fact", "budget vs actual fact", "drill-across fact", "plan vs actual table"],
     domain: "data-modeling-architecture",
     short: "Pre-combine facts from two processes (budget and actuals) at a shared conformed grain instead of joining them in BI.",
@@ -3989,7 +3989,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "centipede-fact-table-antipattern",
-    term: "Centipede Fact Table Anti-Pattern",
+    term: "Centipede fact table anti-pattern",
     aka: ["centipede fact table", "over-normalized fact", "too many dimension keys"],
     domain: "data-modeling-architecture",
     short: "A fact table with 40+ keys to tiny dimensions; fold flags into junk dimensions and hierarchy levels into one dimension.",
@@ -4046,7 +4046,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "point-in-time-pit-table",
-    term: "Point-in-Time (PIT) Table",
+    term: "Point-in-time (PIT) table",
     aka: ["PIT table", "point-in-time table", "snapshot key table", "satellite PIT"],
     domain: "data-modeling-architecture",
     short: "Precompute the latest load per satellite as of each snapshot so history queries use equi-joins, not BETWEEN.",
@@ -4139,8 +4139,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fx-currency-conversion-grain",
-    term: "FX Currency Conversion Timing (Spot vs. Period-End)",
-    aka: ["FX conversion", "currency conversion", "spot vs closing FX", "multi-currency reporting", "exchange rate timing"],
+    term: "Currency conversion",
+    aka: ["FX conversion", "spot vs closing FX", "multi-currency reporting", "exchange rate timing"],
     domain: "data-modeling-architecture",
     short: "Convert P&L at the transaction-date spot or average FX and balances at period-end FX; never mix them or join rates loosely.",
     definition: "Multi-currency models need an explicit rule for which exchange rate applies to which measure: income-statement flows (revenue, cost) convert at the transaction-date spot or a period-average rate, while balance-sheet positions (receivables, inventory value) convert at the period-end closing rate. The FX table must be keyed by (rate_date, currency pair, rate_type) and joined on all three, or each transaction fans out across every rate in the period. Store both the original amount and currency so reports can be reconverted when the policy changes.",
@@ -4223,7 +4223,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fiscal-445-retail-calendar",
-    term: "4-4-5 / 4-5-4 Retail Fiscal Calendar",
+    term: "4-4-5 / 4-5-4 retail fiscal calendar",
     aka: ["4-5-4 calendar", "4-4-5 calendar", "retail calendar", "52/53-week fiscal year", "NRF calendar"],
     domain: "data-modeling-architecture",
     short: "Week-based fiscal months (4, 5, 4 weeks) keep the same weekday mix year over year; DATE_TRUNC('month') breaks retail comps.",
@@ -4265,19 +4265,19 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       archetype: "matrix-grid-explorer",
       caption: "Identical underlying demand in 2025 and 2026, with weekend days selling 1.6x a weekday. Calendar months show ±1.6-1.7% phantom YoY moves from the weekend mix alone; 4-5-4 fiscal months show none.",
       rowLabels: ["Feb", "Mar", "Apr", "May", "Jun", "Jul"],
-      colLabels: ["Days", "Weekend days 2025 → 2026", "Phantom YoY"],
+      colLabels: ["Days", "Weekend days 2025 to 2026", "Phantom YoY"],
       colorScale: "status",
       modes: [
         {
           id: "calendar",
           label: "Calendar months (DATE_TRUNC)",
           cells: [
-            [{ value: 28, display: "28", detail: "February 2025 and 2026 both have 28 days" }, { value: 0, display: "8 → 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change this month", state: "active" }],
-            [{ value: 31, display: "31", detail: "31 days both years" }, { value: -1, display: "10 → 9", detail: "One fewer weekend day in March 2026", state: "warn" }, { value: -1.6, display: "−1.6%", detail: "Looks like a decline with flat demand", state: "warn" }],
-            [{ value: 30, display: "30", detail: "30 days both years" }, { value: 0, display: "8 → 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change", state: "active" }],
-            [{ value: 31, display: "31", detail: "31 days both years" }, { value: 1, display: "9 → 10", detail: "One extra weekend day in May 2026", state: "warn" }, { value: 1.6, display: "+1.6%", detail: "Looks like growth with flat demand", state: "warn" }],
-            [{ value: 30, display: "30", detail: "30 days both years" }, { value: -1, display: "9 → 8", detail: "One fewer weekend day in June 2026", state: "warn" }, { value: -1.7, display: "−1.7%", detail: "Phantom decline", state: "warn" }],
-            [{ value: 31, display: "31", detail: "31 days both years" }, { value: 0, display: "8 → 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change", state: "active" }]
+            [{ value: 28, display: "28", detail: "February 2025 and 2026 both have 28 days" }, { value: 0, display: "8 to 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change this month", state: "active" }],
+            [{ value: 31, display: "31", detail: "31 days both years" }, { value: -1, display: "10 to 9", detail: "One fewer weekend day in March 2026", state: "warn" }, { value: -1.6, display: "−1.6%", detail: "Looks like a decline with flat demand", state: "warn" }],
+            [{ value: 30, display: "30", detail: "30 days both years" }, { value: 0, display: "8 to 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change", state: "active" }],
+            [{ value: 31, display: "31", detail: "31 days both years" }, { value: 1, display: "9 to 10", detail: "One extra weekend day in May 2026", state: "warn" }, { value: 1.6, display: "+1.6%", detail: "Looks like growth with flat demand", state: "warn" }],
+            [{ value: 30, display: "30", detail: "30 days both years" }, { value: -1, display: "9 to 8", detail: "One fewer weekend day in June 2026", state: "warn" }, { value: -1.7, display: "−1.7%", detail: "Phantom decline", state: "warn" }],
+            [{ value: 31, display: "31", detail: "31 days both years" }, { value: 0, display: "8 to 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change", state: "active" }]
           ],
           summaryReadout: { label: "Months with phantom YoY", value: "3 of 6" }
         },
@@ -4285,12 +4285,12 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
           id: "fiscal",
           label: "4-5-4 fiscal months",
           cells: [
-            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Feb is 4 whole weeks" }, { value: 0, display: "8 → 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 35, display: "35 (5 wks)", detail: "Fiscal Mar is 5 whole weeks" }, { value: 0, display: "10 → 10", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Apr is 4 whole weeks" }, { value: 0, display: "8 → 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal May is 4 whole weeks" }, { value: 0, display: "8 → 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 35, display: "35 (5 wks)", detail: "Fiscal Jun is 5 whole weeks" }, { value: 0, display: "10 → 10", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Jul is 4 whole weeks" }, { value: 0, display: "8 → 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }]
+            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Feb is 4 whole weeks" }, { value: 0, display: "8 to 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 35, display: "35 (5 wks)", detail: "Fiscal Mar is 5 whole weeks" }, { value: 0, display: "10 to 10", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Apr is 4 whole weeks" }, { value: 0, display: "8 to 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal May is 4 whole weeks" }, { value: 0, display: "8 to 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 35, display: "35 (5 wks)", detail: "Fiscal Jun is 5 whole weeks" }, { value: 0, display: "10 to 10", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Jul is 4 whole weeks" }, { value: 0, display: "8 to 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }]
           ],
           summaryReadout: { label: "Months with phantom YoY", value: "0 of 6" }
         }
@@ -4299,7 +4299,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "timezone-normalization-utc-local",
-    term: "UTC vs. Local Business-Day Alignment",
+    term: "Local business date",
     aka: ["business day timezone", "local date conversion", "UTC date boundary", "timezone normalization"],
     domain: "data-modeling-architecture",
     short: "Store timestamps in UTC but derive the reporting date in each store's or customer's local IANA time zone.",
@@ -4385,7 +4385,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "effective-date-gap-overlap",
-    term: "Effective-Date Gap & Overlap Invariant",
+    term: "Non-overlapping effective date ranges",
     aka: ["half-open interval", "contiguous validity ranges", "SCD2 gap and overlap test", "valid_to equals next valid_from"],
     domain: "data-modeling-architecture",
     short: "Use non-overlapping [valid_from, valid_to) ranges for single-valued histories. Allow gaps when coverage stops.",
@@ -4479,7 +4479,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "restatement-vs-immutable-ledger",
-    term: "Immutable Accounting Ledger vs. Mutable State",
+    term: "Immutable accounting ledger vs. mutable state",
     aka: ["immutable ledger", "reversing entries", "append-only ledger", "delta adjustments"],
     domain: "data-modeling-architecture",
     short: "Record financial changes as new reversing or delta entries; overwriting rows silently restates closed periods.",
@@ -4563,8 +4563,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "polymorphic-association-trap",
-    term: "Polymorphic Foreign Key Anti-Pattern",
-    aka: ["polymorphic association", "entity_type entity_id", "commentable_type", "generic foreign key"],
+    term: "Polymorphic association",
+    aka: ["entity_type entity_id", "commentable_type", "generic foreign key"],
     domain: "data-modeling-architecture",
     short: "A (type, id) pair pointing at different tables; joining on id without filtering type silently collides IDs across entities.",
     definition: "Application frameworks often store references as a polymorphic pair such as commentable_type + commentable_id, where the id points at orders, tickets or users depending on the type value. The database cannot enforce the foreign key, and the same numeric id exists in several target tables, so a join on id alone attaches a ticket's comment to the order with the same number. In the warehouse, split polymorphic references into one typed column per target (or always filter on the type column in the join), and test referential integrity per type.",
@@ -4648,7 +4648,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "golden-record-survivorship-rules",
-    term: "Golden Record Survivorship Rules",
+    term: "Golden record survivorship rules",
     aka: ["survivorship rules", "field-level survivorship", "golden record precedence", "merge precedence rules"],
     domain: "data-modeling-architecture",
     short: "Pick each golden-record field by an explicit rule (recency, source trust, completeness), not by whole-record latest wins.",
@@ -4725,7 +4725,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deterministic-vs-probabilistic-matching",
-    term: "Deterministic vs. Probabilistic Entity Matching",
+    term: "Deterministic vs. probabilistic entity matching",
     aka: ["fuzzy matching", "Fellegi-Sunter", "record linkage scoring", "match threshold", "householding"],
     domain: "data-modeling-architecture",
     short: "Exact-key rules versus weighted similarity scores with merge and review thresholds for customer deduplication.",
@@ -4780,7 +4780,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "eav-entity-attribute-value-trap",
-    term: "Entity-Attribute-Value (EAV) Modeling Trap",
+    term: "Entity-attribute-value model (EAV)",
     aka: ["EAV", "entity attribute value", "key-value attribute table", "open schema table"],
     domain: "data-modeling-architecture",
     short: "Narrow (entity, attribute, value) rows trade typed columns for flexibility; analytics then needs pivots, casts and guesswork.",
@@ -4837,8 +4837,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "nested-struct-array-modeling",
-    term: "Nested Structs & Repeated Arrays (OLAP)",
-    aka: ["nested and repeated fields", "ARRAY of STRUCT", "UNNEST modeling", "denormalized nested schema"],
+    term: "Nested and repeated fields",
+    aka: ["ARRAY of STRUCT", "UNNEST modeling", "denormalized nested schema"],
     domain: "data-modeling-architecture",
     short: "Store child rows as ARRAY<STRUCT> inside the parent to skip joins; aggregate each array separately to avoid cross products.",
     definition: "Columnar warehouses and table formats (BigQuery, Snowflake VARIANT, Iceberg and Parquet) can store an order's line items as a repeated array of structs inside the order row, so line-level aggregates need no join and the order grain is preserved. Queries use UNNEST (or LATERAL FLATTEN) to expand the array when needed. The classic failure is unnesting two sibling arrays in the same FROM clause, which produces a cross product of lines and shipments and inflates every sum.",
@@ -4924,7 +4924,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "json-variant-promotion",
-    term: "Semi-Structured JSON Schema Promotion",
+    term: "Promoting JSON fields",
     aka: ["VARIANT column promotion", "JSON path extraction", "promote JSON fields", "typed column from JSON"],
     domain: "data-modeling-architecture",
     short: "Promote hot JSON/VARIANT paths into typed, tested columns for pruning, governance and AI readability; keep the raw payload.",
@@ -5019,7 +5019,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-tenant-isolation-modeling",
-    term: "Multi-Tenant Data Isolation Patterns",
+    term: "Multi-tenant data isolation patterns",
     aka: ["multi-tenancy", "tenant isolation", "schema per tenant", "pooled vs siloed tenants"],
     domain: "data-modeling-architecture",
     short: "Shared tables with tenant_id + RLS, schema-per-tenant or database-per-tenant: trade cost and cross-tenant reach for safety.",
@@ -5075,8 +5075,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "soft-delete-tombstone-modeling",
-    term: "Soft-Delete & Active-Record Flagging",
-    aka: ["soft delete", "deleted_at", "tombstone record", "is_active flag"],
+    term: "Soft delete",
+    aka: ["deleted_at", "tombstone record", "is_active flag"],
     domain: "data-modeling-architecture",
     short: "Filter soft-deleted rows in current-state views, but keep them in history joins so past revenue does not vanish.",
     definition: "Applications often mark records deleted with a deleted_at timestamp or is_deleted flag instead of removing them, and CDC tools emit tombstones for hard deletes. Analytics models must apply two different rules: current-state outputs (active catalog, active users) filter deleted rows, while historical facts keep joining to them so revenue from a discontinued SKU or a closed account stays attributed. Agents commonly do the opposite, forgetting the filter on current lists and applying it to history joins.",
@@ -5169,7 +5169,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "canonical-domain-entity-model",
-    term: "Canonical Domain Entity Model",
+    term: "Canonical tables",
     aka: ["canonical model", "core entity layer", "shared domain entities", "single definition of customer"],
     domain: "data-modeling-architecture",
     short: "One shared, governed model per business entity (Customer, Order) that every mart filters instead of redefining it.",
@@ -5245,8 +5245,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "serving-layer-denormalization",
-    term: "Serving-Layer Denormalization Budget",
-    aka: ["denormalization budget", "wide serving marts", "serving layer design", "normalize upstream denormalize downstream"],
+    term: "Selective denormalization",
+    aka: ["denormalization budget", "wide serving marts", "serving layer design", "normalize upstream denormalize downstream", "denormalization"],
     domain: "data-modeling-architecture",
     short: "Keep upstream models normalized and denormalize only at the serving layer, sized to the BI and AI workloads that read it.",
     definition: "A denormalization budget is an explicit decision about where wide, pre-joined tables live and how many of them you are willing to maintain. The usual pattern is normalized or star-shaped core models upstream, then a limited number of wide marts or OBTs at the serving layer for latency-sensitive dashboards and Text-to-SQL agents, each derived from the core and never edited independently. Spending the budget everywhere creates dozens of overlapping wide tables whose definitions drift apart.",
@@ -5302,8 +5302,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-twin-ai-ready-schema",
-    term: "AI-Ready Table & Column Naming Discipline",
-    aka: ["AI-ready schema", "semantic naming", "self-describing columns", "LLM-readable schema"],
+    term: "AI-ready schema",
+    aka: ["semantic naming", "self-describing columns", "LLM-readable schema"],
     domain: "data-modeling-architecture",
     short: "Name columns with entity, meaning, unit and grain (net_revenue_usd) and describe them, so agents pick right first try.",
     definition: "Text-to-SQL agents choose tables and columns mostly from names, descriptions and a few sample values, so cryptic ERP names (c_amt_02), duplicate tables (orders, orders_final, orders_v2) and unitless measures make them guess. AI-ready naming encodes entity, meaning, unit or currency, and time zone in names (net_revenue_usd, ordered_at_utc), declares grain in the table description, and removes or deprecates near-duplicate tables from the agent's view. It is a cheap, high-leverage complement to a semantic layer, not a replacement for one.",
@@ -5388,7 +5388,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kappa-vs-lambda-architecture",
-    term: "Kappa vs. Lambda Architecture",
+    term: "Kappa vs. lambda architecture",
     aka: ["Lambda architecture", "Kappa architecture", "batch and speed layer", "stream-first architecture"],
     domain: "data-modeling-architecture",
     short: "Lambda runs separate batch and streaming code paths; Kappa uses one replayable stream path. Prefer one path unless forced.",
@@ -5444,7 +5444,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "zero-etl-federated-query",
-    term: "Zero-ETL & Federated Query Tradeoffs",
+    term: "Zero-ETL & federated query tradeoffs",
     aka: ["zero-ETL", "federated query", "query in place", "data virtualization"],
     domain: "data-modeling-architecture",
     short: "Querying operational databases or shared tables in place avoids pipelines but can hammer OLTP and slow large joins.",
@@ -5501,8 +5501,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "materialized-view-refresh-strategy",
-    term: "Materialized View Incremental Refresh",
-    aka: ["materialized view", "incremental MV refresh", "dynamic table refresh", "MV staleness"],
+    term: "Materialized view",
+    aka: ["incremental MV refresh", "dynamic table refresh", "MV staleness"],
     domain: "data-modeling-architecture",
     short: "Know whether an MV refreshes incrementally or fully, which operators break incremental refresh, and how stale it may be.",
     definition: "Materialized views precompute query results, but engines differ sharply in how they refresh: some apply only changed base rows (incremental), others recompute the full result on every refresh, and many silently fall back to full recompute when the definition uses unsupported operators such as window functions, outer joins, non-deterministic functions or certain aggregates. Base-table schema changes can also invalidate an MV. Choosing an MV therefore means checking the engine's incremental rules, the refresh trigger and the acceptable staleness, not just writing CREATE MATERIALIZED VIEW.",
@@ -5590,7 +5590,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pre-aggregation-rollup-cube",
-    term: "Pre-Aggregated Rollup / OLAP Cube",
+    term: "Aggregate fact table",
     aka: ["rollup table", "pre-aggregation", "summary table", "aggregate table", "OLAP cube"],
     domain: "data-modeling-architecture",
     short: "Summary tables at coarser grains make dashboards fast; additive measures roll up exactly, distinct counts need sketches.",
@@ -5670,8 +5670,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hyperloglog-distinct-sketch",
-    term: "HyperLogLog (HLL) Mergeable Distinct Sketch",
-    aka: ["HyperLogLog", "HLL sketch", "approximate distinct count", "APPROX_COUNT_DISTINCT"],
+    term: "HyperLogLog",
+    aka: ["HLL sketch", "approximate distinct count", "APPROX_COUNT_DISTINCT"],
     domain: "data-modeling-architecture",
     short: "A few-KB sketch estimating distinct counts with about 1.04/√m error that merges across days and segments exactly.",
     definition: "HyperLogLog hashes each value and keeps, in m registers, the longest run of leading zeros seen; the combined registers estimate cardinality with relative standard error of about 1.04/√m. Because two sketches merge by taking the register-wise maximum, a rollup can store one sketch per day and segment and answer distinct counts for any date range or segment union without rescanning raw rows. It trades exactness for mergeability and tiny storage, so it suits dashboards and trend metrics, not billing or compliance counts.",
@@ -5733,7 +5733,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-product-port-interface",
-    term: "Data Product Input/Output Ports",
+    term: "Data product input/output ports",
     aka: ["output port", "input port", "data product interface", "published dataset contract"],
     domain: "data-modeling-architecture",
     short: "Consumers read a data product only through versioned output ports with SLAs, never through its internal staging tables.",
@@ -5827,7 +5827,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "database-normalization-1nf-bcnf",
-    term: "Database Normalization (1NF to BCNF)",
+    term: "Database normalization (1NF to BCNF)",
     aka: [
       "normal forms",
       "third normal form (3NF)",
@@ -5955,6 +5955,797 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
             delta: "Product 30 exists before its first order"
           },
           highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-lake",
+    term: "Data lake",
+    aka: ["datalake", "raw data lake", "cloud data lake", "object storage data lake"],
+    domain: "data-modeling-architecture",
+    short: "A data lake stores large amounts of data in its original formats for later analysis.",
+    definition: "A data lake is a shared store for raw data from many sources, often built on object storage. It can hold database exports, application logs and images before anyone decides how to analyze them. Without a catalog and named owners, people struggle to find the right files or understand their contents. Choose a lake when keeping the original data will let you answer new questions or repeat earlier processing.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Data lake",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "The data warehousing tradition distinguishes preserving source records from preparing data that analysts can interpret and trust."
+    },
+    typicalValues: [
+      "Keep original files in a raw area and publish processed copies separately.",
+      "Organize raw paths by source, dataset and arrival date, such as raw/shop/orders/2026-04-15/.",
+      "Give each catalog entry an owner, storage location, file format and description of the contents."
+    ],
+    implementationNotes: [
+      "List the source datasets and identify who can explain each one.",
+      "Define a consistent path convention before loading files into object storage.",
+      "Preserve the original files and record when each batch arrived.",
+      "Register each dataset in a searchable catalog with its location, format and known schema.",
+      "Ask an analyst to find and read a sample using the catalog alone."
+    ],
+    antiPatterns: [
+      "Putting unrelated exports in a shared folder makes it hard to tell which files belong together.",
+      "Overwriting raw files with cleaned versions removes the original inputs needed to repeat processing.",
+      "Cataloging column names without their meanings leaves analysts guessing about units and business rules.",
+      "Leaving ownership blank gives readers nobody to contact when a source changes."
+    ],
+    triggerPhrases: [
+      "where should we store raw data",
+      "keep original files for future analysis",
+      "organize a data lake in object storage",
+      "nobody knows what is in our buckets",
+      "how to stop a data lake becoming a data swamp",
+      "data lake vs lakehouse"
+    ],
+    companionTerms: ["schema-on-read-vs-write", "data-catalog-vs-governance", "data-stewardship-ownership"],
+    relatedTerms: [
+      "lakehouse-architecture",
+      "data-warehouse",
+      "medallion-architecture",
+      "data-retention-lifecycle",
+      "partition-pruning"
+    ],
+    promptRule: "Keep original files under predictable source and dataset paths. Register each dataset with its owner, location, format and field meanings before publishing it for reuse.",
+    promptAvoid: "unlabeled file dumps, missing owners and overwriting raw inputs with transformed data",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "The same three exports arrive in both modes. Check which datasets have a known source, a documented format and someone who can explain them.",
+      rowLabels: ["orders.csv", "events.json", "refunds.csv"],
+      colLabels: ["Source", "Format documented", "Owner"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "file-dump",
+          label: "Files only",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Shop",
+                detail: "The shop export folder identifies the source.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Missing",
+                detail: "The file extension gives no explanation of the columns or amount units.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "No team is listed for order questions.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "The filename does not identify the application.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Missing",
+                detail: "Readers cannot tell how individual events are encoded without opening the file.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "No team is listed for event changes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "The export could come from the shop or the payment processor.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Missing",
+                detail: "The refund amount units are undocumented.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "No team is listed for refund questions.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Datasets with all three details",
+            value: "0 of 3"
+          }
+        },
+        {
+          id: "cataloged",
+          label: "Files with catalog entries",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Shop",
+                detail: "The catalog points to raw/shop/orders/.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "CSV",
+                detail: "Each row represents an order. Amounts are in cents.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Commerce",
+                detail: "The Commerce team maintains the order export.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Mobile app",
+                detail: "The catalog points to raw/mobile/events/.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "JSON",
+                detail: "Each file contains a JSON array of application events.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Mobile",
+                detail: "The Mobile team maintains the event descriptions.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Payments",
+                detail: "The catalog points to raw/payments/refunds/.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "CSV",
+                detail: "Each row represents a refund. Amounts are in cents.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Billing",
+                detail: "The Billing team maintains the refund export.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Datasets with all three details",
+            value: "3 of 3"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-mart",
+    term: "Data mart",
+    aka: ["datamart", "departmental data mart", "dependent data mart", "independent data mart"],
+    domain: "data-modeling-architecture",
+    short: "A data mart is a set of analytical tables for a particular team or business subject.",
+    definition: "A data mart gives people working on a subject such as sales or inventory a focused set of tables for reporting. It helps when a team repeatedly needs the same subset of a larger collection of data. If each team defines shared measures independently, reports can disagree even when they use the same orders. Keep the team's questions local and reuse common definitions for anything teams compare.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Data mart",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Dimensional modeling organizes reporting around business processes and connects them through shared dimensions and consistently defined measures."
+    },
+    typicalValues: [
+      "A sales mart might contain an order-line table with product, customer and date tables.",
+      "A dependent mart draws from an existing data warehouse.",
+      "An independent mart draws directly from source systems and needs explicit checks against other teams' definitions.",
+      "Give different names to measures with different inclusion rules, such as submitted orders and paid orders."
+    ],
+    implementationNotes: [
+      "Name the users, business subject and recurring questions the mart will serve.",
+      "Write down what each row represents before choosing columns or totals.",
+      "Identify the customer, product and date definitions already used by other teams.",
+      "Build the subject tables from shared inputs and reuse the agreed calculations for common measures.",
+      "Compare shared totals across marts for the same period and investigate every difference."
+    ],
+    antiPatterns: [
+      "Copying the entire warehouse into each mart makes the team's relevant tables harder to find.",
+      "Implementing paid orders separately in each mart lets different payment rules produce conflicting counts.",
+      "Mixing order totals and order lines in one table can count an order's value repeatedly.",
+      "Assigning different product categories in each mart makes category totals impossible to compare reliably."
+    ],
+    triggerPhrases: [
+      "build a sales data mart",
+      "give finance only the tables they need",
+      "data mart vs data warehouse",
+      "sales and finance order counts disagree",
+      "how to share metrics across departments",
+      "dependent vs independent data mart"
+    ],
+    companionTerms: ["conformed-dimension", "table-grain", "data-warehouse"],
+    relatedTerms: [
+      "inmon-cif-3nf",
+      "star-schema",
+      "enterprise-bus-matrix",
+      "metric-drift-bi-sprawl",
+      "staging-intermediate-marts"
+    ],
+    promptRule: "Scope the mart to named business questions and declare what each row represents. Reuse shared dimensions and metric definitions, then reconcile common totals with other marts.",
+    promptAvoid: "department-specific calculations under shared metric names and tables that mix levels of detail",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Finance counts only paid orders. The sales mart excludes cancellations but still counts a pending order, reporting 3 paid orders instead of 2.",
+      leftTable: {
+        name: "orders",
+        columns: ["order_id", "status"],
+        rows: [
+          [41, "paid"],
+          [42, "pending"],
+          [43, "paid"],
+          [44, "cancelled"]
+        ]
+      },
+      modes: [
+        {
+          id: "local-definition",
+          label: "Sales mart's local rule",
+          sqlSnippet: "SELECT COUNT(*) AS paid_orders\nFROM orders\nWHERE status <> 'cancelled';",
+          outputColumns: ["paid_orders"],
+          outputRows: [
+            [3]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Difference from finance",
+            value: "+1 order",
+            delta: "Pending order 42 counted"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "shared-definition",
+          label: "Shared paid-order rule",
+          sqlSnippet: "SELECT COUNT(*) AS paid_orders\nFROM orders\nWHERE status = 'paid';",
+          outputColumns: ["paid_orders"],
+          outputRows: [
+            [2]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Difference from finance",
+            value: "0 orders",
+            delta: "Both count orders 41 and 43"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-warehouse",
+    term: "Data warehouse",
+    aka: ["data warehousing", "DWH", "enterprise data warehouse", "EDW"],
+    domain: "data-modeling-architecture",
+    short: "A data warehouse combines data from multiple systems in a central database for reporting and analysis.",
+    definition: "A data warehouse is a central database that brings records from different systems together so people can analyze them over time. Running large reports on the database that handles customer transactions can slow the application. A warehouse earns its upkeep when reports need consistent history across systems or heavy queries need separate resources. If reports only read current data from one application, a read replica may be enough.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Data warehouse",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Data warehousing brings records from separate business processes into a consistent historical view for analysis."
+    },
+    typicalValues: [
+      "Consider a read replica for reports on one application when a delay in seeing updates is acceptable.",
+      "Consider a warehouse when reports repeatedly combine sources such as orders, payments and refunds.",
+      "Set the refresh schedule from the maximum delay report users can tolerate.",
+      "Keep historical records needed for comparisons that current application rows cannot answer."
+    ],
+    implementationNotes: [
+      "List the reports, source systems, history and freshness each report requires.",
+      "Measure whether reporting queries interfere with application transactions.",
+      "Choose a separate reporting store if the workload or integration needs justify maintaining it.",
+      "Load source records and reconcile identifiers, units and business definitions across systems.",
+      "Check totals against each source and show report users when the data was last refreshed."
+    ],
+    antiPatterns: [
+      "Running recurring full-history scans on the production database can slow customer transactions.",
+      "Building a warehouse for a single lightweight report adds a loading process that someone must maintain.",
+      "Copying tables without reconciling units can combine cents and dollars into meaningless totals.",
+      "Replacing historical records with current values makes earlier business states impossible to reconstruct from those records.",
+      "Hiding the last successful load time lets readers mistake stale results for current figures."
+    ],
+    triggerPhrases: [
+      "when do we need a data warehouse",
+      "dashboard queries slowing down production",
+      "combine billing and order data for reporting",
+      "read replica vs data warehouse",
+      "report on historical customer data",
+      "move analytics off the application database"
+    ],
+    companionTerms: ["oltp-vs-olap", "etl-vs-elt", "data-mart"],
+    relatedTerms: [
+      "inmon-cif-3nf",
+      "data-lake",
+      "read-replica-routing-staleness",
+      "freshness-sla",
+      "reconciliation-control-total"
+    ],
+    promptRule: "Check source count, history needs and reporting load before adding a warehouse. If justified, isolate analytical queries, reconcile source definitions and expose the last successful refresh.",
+    promptAvoid: "heavy reports on the transaction database or a warehouse with no clear integration, history or workload need",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "An application takes orders while analysts run two reports. Compare where each workload runs before and after loading order and payment history into a warehouse.",
+      rowLabels: ["Save a new order", "Analyze order history", "Compare orders and payments"],
+      colLabels: ["Orders database", "Payments database", "Warehouse"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "live-reports",
+          label: "Reports query live systems",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Write",
+                detail: "Checkout saves the order in the application database.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Idle",
+                detail: "This operation only saves the order.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Unused",
+                detail: "No warehouse is involved in checkout.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Scan",
+                detail: "The historical report reads the same database that handles checkout.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Idle",
+                detail: "This report only needs orders.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Unused",
+                detail: "The report reads the operational source directly.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Read",
+                detail: "The report retrieves orders from the live application.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "Read",
+                detail: "The same report retrieves payment records from the live billing system.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unused",
+                detail: "The reporting tool combines the source results itself.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Reports querying live systems",
+            value: "2 of 2"
+          }
+        },
+        {
+          id: "warehouse-reports",
+          label: "Reports query loaded history",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Write",
+                detail: "Checkout continues to save orders in the application database.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Idle",
+                detail: "This operation only saves the order.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Unused",
+                detail: "Checkout does not depend on the warehouse.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No report",
+                detail: "A separate loading process supplies order history to the warehouse.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Idle",
+                detail: "This report only needs orders.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Scan",
+                detail: "The historical report scans the loaded order records.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No report",
+                detail: "The report uses the order records from the latest load.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "No report",
+                detail: "The report uses the payment records from the latest load.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Join",
+                detail: "The warehouse matches loaded orders and payments using a reconciled order identifier.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Reports querying live systems",
+            value: "0 of 2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "foreign-key",
+    term: "Foreign key",
+    aka: ["FK", "foreign key constraint", "referential constraint", "SQL REFERENCES"],
+    domain: "data-modeling-architecture",
+    short: "A foreign key links a row to a matching key in a related table.",
+    definition: "A foreign key is a column or group of columns that refers to a key in a related table, such as an order's customer ID. An enforced foreign key stops an order from pointing to a customer who does not exist. Decide whether the link is required and what should happen to existing orders when someone deletes a customer.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Foreign key",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Relational modeling makes relationships explicit through keys, which dimensional models use to connect business events to their descriptive context."
+    },
+    typicalValues: [
+      "In PostgreSQL, use customer_id integer NOT NULL REFERENCES customers(id) when every order needs a customer.",
+      "Use ON DELETE RESTRICT to block deletion of a parent that still has dependent rows.",
+      "Use ON DELETE CASCADE when dependent rows should disappear with their parent.",
+      "Use ON DELETE SET NULL for an optional link when the child row should survive and the column accepts NULL."
+    ],
+    implementationNotes: [
+      "Choose a primary or unique key on the parent table and matching column types on the child table.",
+      "Check existing child rows for missing parents and resolve invalid references before adding the constraint.",
+      "Declare the foreign key with REFERENCES and add NOT NULL if the relationship is mandatory.",
+      "Choose the delete action explicitly and test it with a parent that has child rows.",
+      "In PostgreSQL, check for an index on the child key and add one when parent deletes or key updates would otherwise require costly scans."
+    ],
+    antiPatterns: [
+      "Naming a column customer_id without declaring a constraint lets invalid customer IDs enter the table.",
+      "Leaving a required foreign key nullable lets rows omit the relationship.",
+      "Applying ON DELETE CASCADE to customer orders can erase order history when a customer is deleted.",
+      "Assuming PostgreSQL automatically indexes the referencing columns can leave parent deletes scanning a large child table.",
+      "Choosing ON DELETE SET NULL for a NOT NULL column causes deletion to fail when a child row refers to the parent."
+    ],
+    triggerPhrases: [
+      "how to link two tables in SQL",
+      "prevent orders with missing customers",
+      "foreign key constraint violation",
+      "should I index a foreign key in PostgreSQL",
+      "cascade vs restrict on delete",
+      "can a foreign key be null",
+      "stop deleting customers with orders"
+    ],
+    companionTerms: ["primary-key", "referential-integrity-test", "referential-orphan-rate"],
+    relatedTerms: [
+      "polymorphic-association-trap",
+      "database-normalization-1nf-bcnf",
+      "surrogate-vs-natural-key",
+      "fact-vs-dimension-table",
+      "composite-index-leftmost-prefix"
+    ],
+    promptRule: "Declare an enforced foreign key to a unique parent key. Set nullability and delete behavior from the relationship, check child-side indexing and test missing parents and parent deletion.",
+    promptAvoid: "ID columns without constraints, accidental cascading deletes and assuming the child key is automatically indexed",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Customer 7 has order 41. Customer 9 does not exist. Each PostgreSQL operation starts from this same state, and the business requires every order to retain a valid customer.",
+      rowLabels: ["Insert order 42 for customer 7", "Insert order 43 for customer 9", "Delete customer 7"],
+      colLabels: ["Operation", "Orders left", "Orders missing a customer"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "no-constraint",
+          label: "Customer ID without a foreign key",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "Customer 7 exists, so the new reference is valid.",
+                state: "active"
+              },
+              {
+                value: 2,
+                display: "2",
+                detail: "Orders 41 and 42 both refer to customer 7.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Both orders have a matching customer.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "The database has no constraint checking whether customer 9 exists.",
+                state: "warn"
+              },
+              {
+                value: 2,
+                display: "2",
+                detail: "Orders 41 and 43 remain in the table.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Order 43 refers to missing customer 9.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "Nothing prevents the deletion of customer 7.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Order 41 remains after its customer is deleted.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Order 41 now points to a missing customer.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Operations leaving an invalid reference",
+            value: "2 of 3"
+          }
+        },
+        {
+          id: "restricted-foreign-key",
+          label: "Foreign key with ON DELETE RESTRICT",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "The foreign key finds customer 7.",
+                state: "active"
+              },
+              {
+                value: 2,
+                display: "2",
+                detail: "Orders 41 and 42 both refer to customer 7.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Both references are valid.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "REFERENCES customers(id) rejects the missing customer ID.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Only the original order 41 remains.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The invalid order was never inserted.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "ON DELETE RESTRICT prevents deletion while order 41 refers to customer 7.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Order 41 and customer 7 both remain.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Order 41 still has a matching customer.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Operations leaving an invalid reference",
+            value: "0 of 3"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "primary-key",
+    term: "Primary key",
+    aka: ["PK", "SQL primary key", "composite primary key", "row identifier"],
+    domain: "data-modeling-architecture",
+    short: "A primary key is the column or set of columns that uniquely identifies each row in a table.",
+    definition: "A primary key is the identifier a database table declares for its rows. Each key must be unique, and none of its columns may contain a null value. Without a reliable identifier, an update meant for one record can change several. Choose a key that stays the same when someone edits the record.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Primary key",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Relational data modeling gives each record a dependable identity so other tables can refer to it as its attributes change."
+    },
+    typicalValues: [
+      "Use a generated customer_id when customer names and email addresses can change.",
+      "Use PRIMARY KEY (order_id, line_no) when line numbers are permanent and unique within each order.",
+      "A PostgreSQL table can have one primary key and additional UNIQUE constraints for other identifiers."
+    ],
+    implementationNotes: [
+      "List the fields that could distinguish every record, including records the application may create later.",
+      "Reject candidates that can be missing, reused or edited during ordinary business operations.",
+      "Declare PRIMARY KEY on the chosen column or combination of columns in the table definition.",
+      "Use the complete key in single-record lookups, updates and references from other tables.",
+      "Test that duplicate keys and null key components are rejected and that a lookup returns the intended record."
+    ],
+    antiPatterns: [
+      "Using a customer's email address as the primary key makes an email change affect every reference to that key.",
+      "Checking uniqueness only in application code leaves other database writers free to insert duplicates.",
+      "Using only the line number from a composite order-line key can update lines belonging to other orders.",
+      "Adding a generated ID without enforcing a required business uniqueness rule allows duplicate business records with different IDs."
+    ],
+    triggerPhrases: [
+      "how do I identify a row in SQL",
+      "what should the primary key be",
+      "can a primary key have two columns",
+      "should I use email as a primary key",
+      "update changed more than one row",
+      "primary key vs unique constraint"
+    ],
+    companionTerms: ["table-grain", "surrogate-vs-natural-key", "foreign-key"],
+    relatedTerms: [
+      "unique-not-null-tests",
+      "referential-integrity-test",
+      "database-normalization-1nf-bcnf",
+      "composite-index-leftmost-prefix"
+    ],
+    promptRule: "Choose a stable identifier and enforce it with PRIMARY KEY in the database. Use every key column when reading or changing a single record.",
+    promptAvoid: "mutable identifiers, application-only uniqueness checks and lookups using part of a composite key",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Find line 1 of order 104. The primary key is (order_id, line_no), so searching by line number alone also returns a line from order 105.",
+      leftTable: {
+        name: "order_lines",
+        columns: ["order_id", "line_no", "item", "quantity"],
+        rows: [
+          [104, 1, "Notebook", 2],
+          [104, 2, "Pencil", 4],
+          [105, 1, "Envelope", 6]
+        ]
+      },
+      modes: [
+        {
+          id: "partial-key",
+          label: "Use the line number alone",
+          sqlSnippet: "SELECT order_id, line_no, item, quantity\nFROM order_lines\nWHERE line_no = 1\nORDER BY order_id;",
+          outputColumns: ["order_id", "line_no", "item", "quantity"],
+          outputRows: [
+            [104, 1, "Notebook", 2],
+            [105, 1, "Envelope", 6]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Matching rows",
+            value: "2",
+            delta: "1 unintended match"
+          },
+          highlightRows: [1]
+        },
+        {
+          id: "complete-key",
+          label: "Use the complete primary key",
+          sqlSnippet: "SELECT order_id, line_no, item, quantity\nFROM order_lines\nWHERE order_id = 104 AND line_no = 1\nORDER BY order_id;",
+          outputColumns: ["order_id", "line_no", "item", "quantity"],
+          outputRows: [
+            [104, 1, "Notebook", 2]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Matching rows",
+            value: "1",
+            delta: "Only the requested line"
+          }
         }
       ]
     }

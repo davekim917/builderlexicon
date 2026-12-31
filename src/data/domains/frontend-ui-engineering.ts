@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   {
     slug: "hydration-selective-hydration",
-    term: "Hydration & Selective Hydration",
+    term: "Hydration & selective hydration",
     aka: ["hydration", "selective hydration", "progressive hydration", "hydration mismatch", "partial hydration"],
     domain: "frontend-ui-engineering",
     short: "Attaching client JS to server-rendered HTML; selective hydration makes the parts users touch interactive first.",
@@ -191,7 +191,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "optimistic-ui-updates",
-    term: "Optimistic UI Updates",
+    term: "Optimistic UI updates",
     aka: ["optimistic update", "optimistic mutation", "useOptimistic", "latency compensation"],
     domain: "frontend-ui-engineering",
     short: "Show a mutation's expected result immediately, then confirm or roll back when the server responds.",
@@ -281,7 +281,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reconciliation-virtual-dom",
-    term: "Reconciliation & Virtual DOM",
+    term: "Reconciliation & virtual DOM",
     aka: ["reconciliation", "virtual DOM", "VDOM diffing", "key prop", "React keys"],
     domain: "frontend-ui-engineering",
     short: "How a UI library diffs the new element tree against the old one to decide which DOM nodes and state to keep.",
@@ -376,7 +376,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stacking-context-css-containment",
-    term: "Stacking Context & CSS Containment",
+    term: "Stacking context & CSS containment",
     aka: ["stacking context", "z-index", "isolation: isolate", "CSS containment", "contain property"],
     domain: "frontend-ui-engineering",
     short: "z-index only competes inside its stacking context; transforms, opacity and contain create new ones that trap layers.",
@@ -473,7 +473,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "layout-thrashing-reflow",
-    term: "Layout Thrashing & Forced Reflow",
+    term: "Layout thrashing & forced reflow",
     aka: ["layout thrashing", "forced synchronous layout", "forced reflow", "read/write interleaving"],
     domain: "frontend-ui-engineering",
     short: "Interleaving DOM reads and writes forces the browser to recompute layout repeatedly inside one frame.",
@@ -555,7 +555,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spring-physics-easing-curves",
-    term: "Spring Physics & Easing Curves",
+    term: "Spring physics & easing curves",
     aka: ["easing curve", "cubic-bezier", "spring animation", "ease-out", "damping ratio"],
     domain: "frontend-ui-engineering",
     short: "Easing shapes how motion accelerates; springs derive it from stiffness and damping and can inherit velocity.",
@@ -619,7 +619,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reduced-motion-accessible-focus",
-    term: "Reduced Motion & Accessible Focus",
+    term: "Reduced motion & accessible focus",
     aka: ["prefers-reduced-motion", "focus-visible", "focus ring", "vestibular accessibility"],
     domain: "frontend-ui-engineering",
     short: "Honor the reduced-motion preference and keep a visible, high-contrast focus indicator on every interactive element.",
@@ -705,7 +705,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "code-splitting-tree-shaking",
-    term: "Code Splitting & Tree Shaking",
+    term: "Code splitting & tree shaking",
     aka: ["code splitting", "tree shaking", "dynamic import", "dead code elimination", "bundle splitting"],
     domain: "frontend-ui-engineering",
     short: "Ship only the JavaScript a route needs: split by route or interaction and let the bundler drop unused exports.",
@@ -741,7 +741,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "reduce unused javascript"
     ],
     companionTerms: ["speculative-prefetching-preloading", "core-web-vitals-lcp-inp-cls"],
-    relatedTerms: ["hydration-selective-hydration", "react-server-components-boundary", "progressive-enhancement-html-first"],
+    relatedTerms: ["hydration-selective-hydration", "react-server-components-boundary", "progressive-enhancement-html-first", "lazy-loading"],
     promptRule: "Split JavaScript per route and heavy interaction with dynamic import, and keep imports tree-shakable under a CI budget.",
     promptAvoid: "whole-library imports and one monolithic bundle.",
     demoConfig: {
@@ -807,7 +807,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "speculative-prefetching-preloading",
-    term: "Speculative Prefetching & Resource Hints",
+    term: "Speculative loading",
     aka: ["prefetch", "preload", "resource hints", "speculation rules", "prerender"],
     domain: "frontend-ui-engineering",
     short: "Fetch what users need next before they ask: preload critical assets, prefetch or prerender likely navigations.",
@@ -866,7 +866,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ui-state-machines",
-    term: "Finite State Machines for UI",
+    term: "Finite state machines for UI",
     aka: ["finite state machine", "statechart", "impossible states", "discriminated union state", "XState"],
     domain: "frontend-ui-engineering",
     short: "Model UI as explicit states and allowed transitions so impossible combinations like loading-and-error cannot exist.",
@@ -948,28 +948,28 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "Explicit state machine",
           cells: [
             [
-              { value: 1, display: "→ loading", detail: "The only valid way out of idle." },
+              { value: 1, display: "to loading", detail: "The only valid way out of idle." },
               { value: 0, display: "ignored", detail: "No transition: late responses cannot write data.", state: "pruned" },
               { value: 0, display: "ignored", detail: "No transition.", state: "pruned" },
               { value: 0, display: "ignored", detail: "Nothing to retry.", state: "pruned" }
             ],
             [
               { value: 0, display: "ignored", detail: "Double submit is impossible: the event has no transition here.", state: "pruned" },
-              { value: 1, display: "→ success", detail: "Data enters with the success state." },
-              { value: 1, display: "→ error", detail: "Loading ends atomically as the error state begins." },
+              { value: 1, display: "to success", detail: "Data enters with the success state." },
+              { value: 1, display: "to error", detail: "Loading ends atomically as the error state begins." },
               { value: 0, display: "ignored", detail: "Already loading.", state: "pruned" }
             ],
             [
-              { value: 1, display: "→ loading", detail: "Explicit refetch." },
+              { value: 1, display: "to loading", detail: "Explicit refetch." },
               { value: 0, display: "ignored", detail: "Late responses cannot overwrite current data.", state: "pruned" },
               { value: 0, display: "ignored", detail: "No transition.", state: "pruned" },
               { value: 0, display: "ignored", detail: "Nothing failed.", state: "pruned" }
             ],
             [
-              { value: 1, display: "→ loading", detail: "The error clears as loading begins." },
+              { value: 1, display: "to loading", detail: "The error clears as loading begins." },
               { value: 0, display: "ignored", detail: "No request is in flight.", state: "pruned" },
               { value: 0, display: "ignored", detail: "Already in error.", state: "pruned" },
-              { value: 1, display: "→ loading", detail: "Retry is an explicit transition." }
+              { value: 1, display: "to loading", detail: "Retry is an explicit transition." }
             ]
           ],
           summaryReadout: { label: "Transitions producing racy or impossible states", value: "0 of 16 (10 events ignored)" }
@@ -979,8 +979,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "design-tokens-semantic-theming",
-    term: "Design Tokens & Semantic Theming",
-    aka: ["design tokens", "semantic tokens", "semantic vs. primitive tokens", "three-tier design tokens", "design system tokens", "dark mode tokens", "theming", "CSS custom properties"],
+    term: "Design tokens",
+    aka: ["semantic tokens", "semantic vs. primitive tokens", "three-tier design tokens", "design system tokens", "dark mode tokens", "theming", "CSS custom properties"],
     domain: "frontend-ui-engineering",
     short: "Name colors, spacing and motion by purpose, so themes and dark mode remap one layer instead of every component.",
     definition: "Design tokens are named, platform-agnostic design decisions (color, spacing, type, radius, motion) stored as data and compiled to CSS custom properties or native platform values. Primitive tokens hold raw values (violet-700), semantic tokens express intent (color-text-muted, color-surface-raised), and optional component tokens override a specific widget; components otherwise consume only the semantic names. Theming, dark mode, high-contrast modes and rebrands then remap the semantic layer to different primitives without touching component code. When screens bind straight to primitives like gray-100, each new theme means hunting down hundreds of raw references, and contrast breaks.",
@@ -994,7 +994,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     antiPatterns: ["Hardcoded hex values or primitives in components, so dark mode means rewriting every file.", "Semantic names that describe appearance (color-blue, bg-white) and become false in dark mode or after a rebrand.", "Dark mode built by inverting the light palette, producing low-contrast or garish pairs.", "A 1:1 semantic alias for every primitive (color-primary-500 wrapping blue-500), or hundreds of component tokens before the semantic roles settle.", "Overloading one semantic token (accent-primary) for links, primary buttons, charts and error highlights."],
     triggerPhrases: ["add dark mode", "hardcoded colors everywhere", "dark mode breaks because components use gray-100 directly", "rebrand the app colors", "css variables for theming", "naming convention for design system color tokens", "too many design tokens nobody knows which one to use", "designer and engineer token names don't match"],
     companionTerms: ["stacking-context-css-containment", "reduced-motion-accessible-focus"],
-    relatedTerms: ["spring-physics-easing-curves", "aria-landmarks-keyboard-roving", "interruptible-gesture-transitions", "component-api-composition-slots"],
+    relatedTerms: ["spring-physics-easing-curves", "aria-landmarks-keyboard-roving", "interruptible-gesture-transitions", "component-api-composition-slots", "design-system"],
     promptRule: "Reference only semantic design tokens in components, pair foreground and background roles, and remap them per theme with contrast checks.",
     promptAvoid: "raw hex or primitive tokens in components, appearance-named tokens and premature component-token tiers.",
     demoConfig: {
@@ -1051,8 +1051,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "progressive-enhancement-html-first",
-    term: "Progressive Enhancement",
-    aka: ["progressive enhancement", "HTML-first", "works without JavaScript", "resilient web design"],
+    term: "Progressive enhancement",
+    aka: ["HTML-first", "works without JavaScript", "resilient web design"],
     domain: "frontend-ui-engineering",
     short: "Build the core task on HTML that works before JavaScript loads, then layer enhancements on top.",
     definition: "Progressive enhancement starts from a baseline that works with server-rendered HTML, real links and native form submissions, then adds CSS and JavaScript as enhancements that improve the experience wherever they load and run. It protects the core task from the many ways scripts fail in the field: slow networks, blocked third parties, extension conflicts, runtime errors and the window before hydration completes. Modern frameworks support it directly through form actions that submit natively and are intercepted by JavaScript once it is available.",
@@ -1121,8 +1121,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "virtualized-list-windowing",
-    term: "Virtualized List Windowing",
-    aka: ["list virtualization", "windowing", "virtual scrolling", "react-window", "content-visibility"],
+    term: "List virtualization",
+    aka: ["windowing", "virtual scrolling", "react-window", "content-visibility"],
     domain: "frontend-ui-engineering",
     short: "Render only the rows near the viewport so a 10,000-item list costs about as much DOM as 30.",
     definition: "Windowing renders only the items inside and slightly around the visible viewport, recycling or replacing DOM nodes as the user scrolls, while spacer elements preserve the full scroll height. It keeps DOM size, memory, layout and paint cost proportional to the viewport instead of the dataset, which matters once lists reach thousands of rows. The trade-offs are real: variable-height items need measurement, browser find-in-page and screen readers only see rendered rows, and scroll restoration takes extra work.",
@@ -1179,8 +1179,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "client-cache-stale-while-revalidate",
-    term: "Client Cache & Stale-While-Revalidate",
-    aka: ["stale-while-revalidate", "SWR", "query cache", "TanStack Query", "cache invalidation"],
+    term: "Stale-while-revalidate",
+    aka: ["SWR", "query cache", "TanStack Query", "cache invalidation"],
     domain: "frontend-ui-engineering",
     short: "Serve cached data instantly, refetch in the background, and update when fresh data arrives.",
     definition: "Stale-while-revalidate is a caching strategy that returns the cached value immediately, even if it may be outdated, while a background request fetches the fresh value and updates the UI when it lands. In HTTP it is a Cache-Control directive; in client data libraries it is the default query behavior, keyed by request so components share one cache entry and duplicate requests are deduplicated. The hard part is invalidation: mutations must update or invalidate the affected keys, and staleness windows must match how quickly the underlying data actually changes.",
@@ -1260,7 +1260,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "react-server-components-boundary",
-    term: "Server vs. Client Component Boundaries",
+    term: "Server vs. client component boundaries",
     aka: ["React Server Components", "RSC", "use client", "server/client boundary", "serializable props"],
     domain: "frontend-ui-engineering",
     short: "Server Components render on the server and ship no JS; a 'use client' file marks where interactivity begins.",
@@ -1346,7 +1346,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "aria-landmarks-keyboard-roving",
-    term: "ARIA Semantics & Roving Tabindex",
+    term: "ARIA semantics & roving tabindex",
     aka: ["ARIA roles", "roving tabindex", "aria-activedescendant", "landmark regions", "keyboard navigation"],
     domain: "frontend-ui-engineering",
     short: "Native semantics first, ARIA only for gaps, and one Tab stop per composite widget with arrow-key focus inside.",
@@ -1433,7 +1433,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "interruptible-gesture-transitions",
-    term: "Interruptible Animations & Gesture Physics",
+    term: "Interruptible animations",
     aka: ["interruptible animation", "interruptible gesture-driven springs", "velocity inheritance", "velocity handoff", "gesture physics", "momentum projection", "rubber banding"],
     domain: "frontend-ui-engineering",
     short: "Motion should retarget mid-flight from its current position and velocity, so gestures never wait on animations.",
@@ -1470,7 +1470,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "streaming-ssr-suspense-boundaries",
-    term: "Streaming SSR & Suspense Boundaries",
+    term: "Streaming SSR & Suspense boundaries",
     aka: ["streaming SSR", "renderToPipeableStream", "out-of-order streaming", "HTML streaming", "Suspense SSR"],
     domain: "frontend-ui-engineering",
     short: "Flush the HTML shell immediately and stream slow subtrees out of order as their data resolves.",
@@ -1552,7 +1552,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "islands-architecture-partial-hydration",
-    term: "Islands Architecture & Partial Hydration",
+    term: "Islands architecture & partial hydration",
     aka: ["islands architecture", "partial hydration", "zero-JS by default", "Astro islands", "selective client widgets"],
     domain: "frontend-ui-engineering",
     short: "Ship static HTML for the page and hydrate only the small interactive islands that actually need client JavaScript.",
@@ -1610,7 +1610,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "compositor-only-transform-opacity",
-    term: "Compositor-Only Transform & Opacity",
+    term: "Composited animations",
     aka: ["compositor properties", "GPU-accelerated CSS", "transform and opacity", "layer promotion", "will-change"],
     domain: "frontend-ui-engineering",
     short: "Animate transform, opacity and clip-path on the compositor thread so frames stay smooth even during main-thread work.",
@@ -1731,8 +1731,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "main-thread-long-tasks-yielding",
-    term: "Main-Thread Long Tasks & Yielding",
-    aka: ["long tasks", "scheduler.yield", "main-thread yielding", "Long Animation Frames", "LoAF"],
+    term: "Long tasks",
+    aka: ["scheduler.yield", "main-thread yielding", "Long Animation Frames", "LoAF"],
     domain: "frontend-ui-engineering",
     short: "Break JavaScript tasks over 50 ms into chunks that yield so input events and paints never stall behind queued work.",
     definition: "The browser main thread executes JavaScript, handles user input and paints frames sequentially from one event loop, so any synchronous task exceeding 50 ms blocks clicks, taps and keystrokes until it finishes. Breaking heavy initialization, filtering or state updates into smaller slices and yielding via scheduler.yield() or a macrotask boundary lets the browser process pending input and paint the next frame before resuming. Unlike setTimeout(0), scheduler.yield() prioritizes continuation ahead of unrelated queued work while still allowing urgent user input to jump the line.",
@@ -1767,7 +1767,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "total blocking time too high"
     ],
     companionTerms: ["web-workers-off-main-thread", "core-web-vitals-lcp-inp-cls"],
-    relatedTerms: ["debouncing-throttling-input-scheduling", "layout-thrashing-reflow", "virtualized-list-windowing"],
+    relatedTerms: ["debouncing-throttling-input-scheduling", "layout-thrashing-reflow", "virtualized-list-windowing", "event-loop"],
     promptRule: "Keep main-thread slices under 50 ms, yield with scheduler.yield() between work chunks, and paint immediate feedback before running heavy follow-up work.",
     promptAvoid: "monolithic synchronous event handlers and microtask-only pseudo-yielding.",
     demoConfig: {
@@ -1798,7 +1798,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "web-workers-off-main-thread",
-    term: "Web Workers & Off-Main-Thread Architecture",
+    term: "Web workers & off-main-thread architecture",
     aka: ["Web Workers", "off-main-thread", "OMT", "Transferable objects", "Comlink"],
     domain: "frontend-ui-engineering",
     short: "Run CPU-heavy parsing, indexing and crypto in a Web Worker so the main thread stays free for input and paint.",
@@ -1834,7 +1834,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "offscreen canvas worker"
     ],
     companionTerms: ["main-thread-long-tasks-yielding", "offline-first-optimistic-sync-queue"],
-    relatedTerms: ["core-web-vitals-lcp-inp-cls", "debouncing-throttling-input-scheduling", "code-splitting-tree-shaking"],
+    relatedTerms: ["core-web-vitals-lcp-inp-cls", "debouncing-throttling-input-scheduling", "code-splitting-tree-shaking", "event-loop"],
     promptRule: "Offload > 50 ms pure compute to a long-lived Web Worker and pass large payloads via Transferable buffers rather than structured cloning.",
     promptAvoid: "spawning ephemeral workers per call or cloning huge object graphs across postMessage.",
     demoConfig: {
@@ -1856,7 +1856,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bfcache-back-forward-cache",
-    term: "Back/Forward Cache (bfcache)",
+    term: "Back/forward cache (bfcache)",
     aka: ["bfcache", "back-forward cache", "pageshow persisted", "pagehide lifecycle", "instant back navigation"],
     domain: "frontend-ui-engineering",
     short: "Preserve the full JS heap and DOM snapshot on history navigation so Back and Forward restore pages instantaneously.",
@@ -1942,7 +1942,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "view-transitions-api-morphing",
-    term: "View Transitions API & Shared-Element Morphing",
+    term: "View Transition API",
     aka: ["View Transitions API", "document.startViewTransition", "view-transition-name", "shared-element transition", "cross-document view transitions"],
     domain: "frontend-ui-engineering",
     short: "Capture before/after compositor snapshots to morph shared elements across DOM updates or multi-page navigations.",
@@ -2024,7 +2024,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shadow-dom-style-encapsulation",
-    term: "Shadow DOM & Style Encapsulation",
+    term: "Shadow DOM & style encapsulation",
     aka: ["Shadow DOM", "Web Components encapsulation", "CSS custom properties piercing", "::part", "declarative Shadow DOM"],
     domain: "frontend-ui-engineering",
     short: "Isolate a component's internal DOM and styles behind a shadow root while exposing explicit theming hooks.",
@@ -2060,7 +2060,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "shadow dom vs css modules"
     ],
     companionTerms: ["css-cascade-layers-specificity", "design-tokens-semantic-theming"],
-    relatedTerms: ["stacking-context-css-containment", "focus-trap-inert-modal-dialog", "xss-csp-trusted-types-sanitization"],
+    relatedTerms: ["stacking-context-css-containment", "focus-trap-inert-modal-dialog", "xss-csp-trusted-types-sanitization", "web-components"],
     promptRule: "Use Shadow DOM for genuine third-party or cross-framework style isolation, expose CSS custom properties and ::part() hooks, and keep ARIA ID references inside one root.",
     promptAvoid: "splitting ARIA ID references across shadow boundaries or shipping SSR Web Components without Declarative Shadow DOM.",
     demoConfig: {
@@ -2115,7 +2115,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "request-race-abort-controller",
-    term: "Request Race Conditions & AbortController",
+    term: "Request race conditions & AbortController",
     aka: ["AbortController", "stale request race", "out-of-order responses", "fetch cancellation", "request sequencing"],
     domain: "frontend-ui-engineering",
     short: "Cancel or discard superseded async requests so a slow earlier response never overwrites a newer user query.",
@@ -2195,7 +2195,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "normalized-client-cache",
-    term: "Normalized Client Cache",
+    term: "Normalized client cache",
     aka: ["normalized cache", "entity store", "byId lookup table", "Apollo InMemoryCache", "relational client state"],
     domain: "frontend-ui-engineering",
     short: "Store each server entity once by stable ID and let views reference IDs, so one update stays consistent everywhere.",
@@ -2273,8 +2273,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "url-as-source-of-truth-state",
-    term: "URL as Source of Truth State",
-    aka: ["URL state", "searchParams state", "deep-linkable UI", "shareable filter state", "router state"],
+    term: "URL state",
+    aka: ["searchParams state", "deep-linkable UI", "shareable filter state", "router state"],
     domain: "frontend-ui-engineering",
     short: "Keep shareable view state—filters, sort, pagination and tabs—in URL parameters instead of ephemeral memory.",
     definition: "Keeping navigation-relevant state—search queries, active filters, sort order, pagination cursors and selected tabs—in the URL makes every view bookmarkable, shareable across teammates, resilient to reloads and naturally integrated with browser Back and Forward history. Separating URL state from ephemeral local state (such as unsaved draft text, hover state or tooltip visibility) avoids both brittle reload resets and noisy history pollution. Schema-validating query parameters on read prevents broken bookmarks or malformed hand-edited links from crashing the view.",
@@ -2309,7 +2309,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "deep link into modal or tab"
     ],
     companionTerms: ["derived-state-vs-effect-sync", "bfcache-back-forward-cache"],
-    relatedTerms: ["progressive-enhancement-html-first", "request-race-abort-controller", "normalized-client-cache"],
+    relatedTerms: ["progressive-enhancement-html-first", "request-race-abort-controller", "normalized-client-cache", "state-management"],
     promptRule: "Keep shareable view state (filters, sort, page, tab) directly in validated URL searchParams, using replace for rapid edits and push for discrete steps.",
     promptAvoid: "duplicating URL params into local useState via effects, pushing history on every keystroke, or putting secrets in query strings.",
     demoConfig: {
@@ -2331,8 +2331,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "derived-state-vs-effect-sync",
-    term: "Derived State vs. Effect Synchronization",
-    aka: ["derived state", "You Might Not Need an Effect", "redundant state", "effect waterfall", "computed during render"],
+    term: "Derived state",
+    aka: ["You Might Not Need an Effect", "redundant state", "effect waterfall", "computed during render"],
     domain: "frontend-ui-engineering",
     short: "Compute values derivable from props or state directly during render instead of copying them into state via effects.",
     definition: "Whenever a value can be computed from existing props or state—such as a filtered list, full name, cart subtotal or validation summary—storing a separate copy in state and syncing it inside an effect guarantees an extra render with stale data on every change. Computing derived values directly during render (memoizing only when profiling proves an expensive computation) keeps state minimal, eliminates out-of-sync flashes and removes cascading effect chains. Effects belong strictly at the boundary with external systems such as network requests, DOM observers, timers or third-party widgets.",
@@ -2367,7 +2367,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "derived state in react"
     ],
     companionTerms: ["reconciliation-virtual-dom", "url-as-source-of-truth-state"],
-    relatedTerms: ["ui-state-machines", "request-race-abort-controller", "error-boundaries-graceful-recovery"],
+    relatedTerms: ["ui-state-machines", "request-race-abort-controller", "error-boundaries-graceful-recovery", "state-management"],
     promptRule: "Compute every derivable value during render, trigger action side effects in event handlers, and reserve effects solely for external system synchronization.",
     promptAvoid: "copying props or filtered lists into state via useEffect, or chaining state-sync effects.",
     demoConfig: {
@@ -2444,8 +2444,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "suspense-waterfall-elimination",
-    term: "Suspense & Request Waterfall Elimination",
-    aka: ["request waterfall", "render-as-you-fetch", "fetch-on-render", "parallel data prefetching", "route loaders"],
+    term: "Request waterfall",
+    aka: ["render-as-you-fetch", "fetch-on-render", "parallel data prefetching", "route loaders"],
     domain: "frontend-ui-engineering",
     short: "Start independent data and code fetches in parallel at the route boundary instead of chaining them component by component.",
     definition: "A frontend request waterfall happens when a parent component fetches data, mounts a child only after resolving, and the child then initiates its own fetch—turning three independent 250 ms requests into a 750 ms serial chain. The same trap occurs with sequential awaits in Server Components or nested Suspense boundaries whose child queries are only triggered when the child renders. Eliminating waterfalls means hoisting data requirements to route loaders, kicking off promises in parallel via Promise.all or preloading before rendering, and adopting render-as-you-fetch so code and data download concurrently.",
@@ -2521,7 +2521,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "websocket-sse-client-reconnection",
-    term: "WebSocket & SSE Client Reconnection",
+    term: "WebSocket & SSE client reconnection",
     aka: ["WebSocket reconnect", "SSE Last-Event-ID", "realtime client recovery", "heartbeat ping-pong", "thundering herd reconnect"],
     domain: "frontend-ui-engineering",
     short: "Reconnect dropped streams with jittered backoff, heartbeats and cursor replay, plus a snapshot when the gap is too old.",
@@ -2595,7 +2595,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           id: "gap-fallback",
           label: "Long offline gap (> replay buffer)",
           nodeStates: { drop: "degraded", detect: "healthy", backoff: "healthy", replay: "degraded", ui: "healthy" },
-          summaryMetric: { label: "Recovery result", value: "Cursor-expired event → full snapshot resync" },
+          summaryMetric: { label: "Recovery result", value: "Cursor-expired event leads to full snapshot resync" },
           explanation: "The server signals the cursor fell off the replay window, so the client cleanly replaces state from a fresh GET snapshot."
         }
       ]
@@ -2603,7 +2603,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "offline-first-optimistic-sync-queue",
-    term: "Offline-First & Optimistic Sync Queue",
+    term: "Offline-first sync",
     aka: ["offline-first", "mutation outbox queue", "IndexedDB sync", "local-first", "offline mutation queue"],
     domain: "frontend-ui-engineering",
     short: "Persist user mutations into a durable local queue with idempotency keys and drain them in order when connectivity returns.",
@@ -2685,7 +2685,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "debouncing-throttling-input-scheduling",
-    term: "Debouncing, Throttling & Input Scheduling",
+    term: "Debouncing and throttling",
     aka: ["debounce", "throttle", "useDeferredValue", "startTransition", "input scheduling"],
     domain: "frontend-ui-engineering",
     short: "Match rate-limiting to intent: debounce trailing queries, throttle continuous gestures, and keep typed input unblocked.",
@@ -2798,8 +2798,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "focus-trap-inert-modal-dialog",
-    term: "Focus Trap, Inert & Native Modal Dialog",
-    aka: ["focus trap", "inert attribute", "native dialog showModal", "modal focus management", "focus restoration"],
+    term: "Modal focus management",
+    aka: ["focus trap", "inert attribute", "native dialog showModal", "focus restoration"],
     domain: "frontend-ui-engineering",
     short: "Contain keyboard and screen-reader focus inside modals via showModal() or inert, and restore focus on close.",
     definition: "When a modal dialog opens, keyboard Tab navigation and screen-reader virtual cursors must be confined to the dialog while the background document becomes non-interactive, or users silently tab into hidden controls behind the backdrop. Opening a native HTML `<dialog>` via `showModal()` gives you the browser top layer, Escape dismissal, automatic inertness for background content and focus containment out of the box; custom dialogs must apply the HTML `inert` attribute to sibling roots and implement explicit focus trapping. On close, focus must always return to the triggering control (or a sensible fallback if that trigger was unmounted), and Escape should dismiss without breaking nested popovers.",
@@ -2884,7 +2884,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "aria-live-polite-vs-assertive",
-    term: "ARIA Live Regions: Polite vs. Assertive",
+    term: "ARIA live regions: polite vs. assertive",
     aka: ["aria-live", "role=status", "role=alert", "live region announcements", "screen reader toasts"],
     domain: "frontend-ui-engineering",
     short: "Announce dynamic status updates without stealing focus by mounting persistent polite or assertive live regions.",
@@ -2926,7 +2926,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     demoConfig: {
       archetype: "matrix-grid-explorer",
       caption: "How four dynamic UI updates behave when wired with naive conditional alerts versus persistent, properly prioritized ARIA live regions.",
-      rowLabels: ["Filter matches updated (14 items)", "Draft auto-saved toast", "Payment card declined", "Upload progress (0→100%)"],
+      rowLabels: ["Filter matches updated (14 items)", "Draft auto-saved toast", "Payment card declined", "Upload progress (0 to 100%)"],
       colLabels: ["Region role", "Mounted early?", "Screen-reader behavior", "UX quality"],
       colorScale: "status",
       modes: [
@@ -2997,7 +2997,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ime-composition-keyboard-handling",
-    term: "IME Composition & Keyboard Event Handling",
+    term: "IME composition & keyboard event handling",
     aka: ["IME composition", "isComposing", "compositionstart compositionend", "CJK keyboard bug", "Enter key IME"],
     domain: "frontend-ui-engineering",
     short: "Guard Enter, Escape and search shortcuts against active IME composition so CJK and accent input never prematurely submits.",
@@ -3110,8 +3110,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pointer-events-touch-hit-targets",
-    term: "Pointer Events, Touch Action & Hit Targets",
-    aka: ["Pointer Events", "touch-action", "setPointerCapture", "hit target size", "hover media query"],
+    term: "Pointer events",
+    aka: ["touch-action", "setPointerCapture", "hit target size", "hover media query"],
     domain: "frontend-ui-engineering",
     short: "Unify mouse, touch and pen via Pointer Events, size touch targets generously, and never gate essential actions behind hover.",
     definition: "Pointer Events unify mouse, touch and stylus input into one model (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) with `setPointerCapture` so drags never break when a pointer leaves the element, and `touch-action` tells the browser compositor which gestures it may scroll natively without waiting on JS listeners. On touchscreens there is no reliable hover state and finger tips obscure pixels, so interactive targets need generous hit areas (at least 44x44 CSS px on touch or expanded invisible hit padding around compact icons) and hover-only actions must remain accessible via tap and keyboard. Gating hover polish behind `@media (hover: hover) and (pointer: fine)` prevents sticky phantom hover states after tapping on mobile.",
@@ -3196,8 +3196,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "screen-reader-accessible-names",
-    term: "Accessible Names & Descriptions Computation",
-    aka: ["accessible name", "AccName", "aria-label vs aria-labelledby", "aria-describedby", "visually hidden label"],
+    term: "Accessible name",
+    aka: ["AccName", "aria-label vs aria-labelledby", "aria-describedby", "visually hidden label"],
     domain: "frontend-ui-engineering",
     short: "Give every control a concise accessible name computed in priority order, separate from longer helper descriptions.",
     definition: "Assistive technologies read controls from the browser accessibility tree, where each element's Accessible Name is computed by a deterministic algorithm (AccName): `aria-labelledby` wins first, followed by `aria-label`, then native host labels (`<label for>`, `alt`, button text), and finally fallback attributes like `title`. An accessible name must be short, unique among sibling controls and match any visible text label (so voice-control users can speak what they see), while secondary hints, formatting rules or validation errors belong in `aria-describedby`. Decorative icons must be hidden with `aria-hidden=\"true\"` so icon buttons announce clean intent instead of raw SVG filenames or silence.",
@@ -3300,7 +3300,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "high-contrast-forced-colors-mode",
-    term: "Forced Colors & High-Contrast Mode",
+    term: "Forced colors & high-contrast mode",
     aka: ["forced-colors", "Windows High Contrast Mode", "WHCM", "CSS system colors", "prefers-contrast"],
     domain: "frontend-ui-engineering",
     short: "Keep borders, focus rings, SVGs and selected states visible when OS forced-colors mode strips custom backgrounds and shadows.",
@@ -3386,7 +3386,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "css-container-queries-subgrid",
-    term: "CSS Container Queries & Subgrid",
+    term: "CSS container queries & subgrid",
     aka: ["container queries", "@container", "container-type: inline-size", "CSS subgrid", "component-driven responsive layout"],
     domain: "frontend-ui-engineering",
     short: "Let components adapt to their own parent container's width via @container and align nested tracks cleanly with CSS subgrid.",
@@ -3444,7 +3444,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "css-cascade-layers-specificity",
-    term: "CSS Cascade Layers (`@layer`) & Specificity",
+    term: "CSS cascade layers (`@layer`) & specificity",
     aka: ["CSS cascade layers", "@layer", "CSS specificity wars", "selector specificity", "unlayered overrides"],
     domain: "frontend-ui-engineering",
     short: "Order resets, vendor CSS, components and utilities with @layer so architecture—not specificity—decides overrides.",
@@ -3521,7 +3521,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "intrinsic-sizing-min-max-clamp",
-    term: "Intrinsic Sizing: `min()`, `max()`, `clamp()` & `minmax()`",
+    term: "Intrinsic sizing: `min()`, `max()`, `clamp()` & `minmax()`",
     aka: ["intrinsic web design", "CSS clamp min max", "grid auto-fit minmax", "min-width: 0 flex overflow", "fit-content"],
     domain: "frontend-ui-engineering",
     short: "Size layouts from content and space via CSS math functions and intrinsic grid tracks instead of rigid pixel breakpoints.",
@@ -3634,8 +3634,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scroll-driven-overscroll-containment",
-    term: "Scroll-Driven Animations & Overscroll Containment",
-    aka: ["scroll-driven animations", "animation-timeline: scroll()", "overscroll-behavior: contain", "scroll chaining", "scroll-snap"],
+    term: "Scroll-driven animations",
+    aka: ["animation-timeline: scroll()", "overscroll-behavior: contain", "scroll chaining", "scroll-snap"],
     domain: "frontend-ui-engineering",
     short: "Bind scroll motion to compositor timelines and use overscroll-behavior: contain to stop nested scroll chaining.",
     definition: "Traditional scroll-linked effects attach JavaScript `scroll` listeners on the main thread, causing one-frame lag, jitter and dropped frames on mobile browsers because scrolling runs on the compositor thread. CSS Scroll-Driven Animations (`animation-timeline: scroll()` and `view()`) bind compositor-only keyframe animations directly to scroll progress with zero JavaScript execution per frame, eliminating jank and main-thread wakeups. Separately, `overscroll-behavior: contain` (and `scrollbar-gutter: stable`) stops scroll gestures inside modals, sidebars and chat panes from chaining into the underlying page or triggering accidental pull-to-refresh.",
@@ -3692,8 +3692,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fluid-responsive-type-scale",
-    term: "Fluid Typography & Accessible Zoom Scaling",
-    aka: ["fluid typography", "clamp() font-size", "WCAG 1.4.4 resize text", "rem + vw formula", "accessible type scale"],
+    term: "Fluid typography",
+    aka: ["clamp() font-size", "WCAG 1.4.4 resize text", "rem + vw formula", "accessible type scale"],
     domain: "frontend-ui-engineering",
     short: "Scale type smoothly with clamp() and test that users can double text size without losing content or functionality.",
     definition: "Fluid typography uses `clamp(min, preferred, max)` to interpolate heading and body sizes smoothly between mobile and desktop viewports instead of jumping abruptly at media-query breakpoints. With `font-size: clamp(1rem, 4vw, 3rem)`, the narrowing CSS viewport can cancel out page zoom while `4vw` controls the size. Mixing in `rem`, as in `clamp(1.5rem, 1rem + 2vw, 2.75rem)`, helps text grow, but `vw` can still offset part of the zoom. For WCAG 1.4.4, verify that text can double without loss of content or functionality.",
@@ -3778,7 +3778,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "layout-shift-aspect-ratio-reservation",
-    term: "Layout Shift Prevention & Aspect-Ratio Reservation",
+    term: "Cumulative layout shift (CLS)",
     aka: ["CLS prevention", "aspect-ratio reservation", "intrinsic image dimensions", "skeleton geometry matching", "layout stability"],
     domain: "frontend-ui-engineering",
     short: "Reserve exact geometry up front for images, embeds, ads and async slots so late-arriving content never pushes the page down.",
@@ -3891,7 +3891,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "module-preload-critical-rendering-path",
-    term: "Critical Rendering Path & `modulepreload`",
+    term: "Critical rendering path & `modulepreload`",
     aka: ["critical rendering path", "CRP", "modulepreload", "fetchpriority", "render-blocking resources"],
     domain: "frontend-ui-engineering",
     short: "Eliminate render-blocking discovery chains so HTML, critical CSS, LCP media and deep ES module graphs download in parallel.",
@@ -3907,7 +3907,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "Make the LCP image URL visible to the HTML preload scanner with `fetchpriority=\"high\"` and never `loading=\"lazy\"`."
     ],
     implementationNotes: [
-      "Audit the browser Network waterfall for serial chains: HTML → CSS → `@import` font/CSS, or `entry.js` → `router.js` → `chunk.js`.",
+      "Audit the browser Network waterfall for serial chains: HTML, then CSS, then `@import` font/CSS, or `entry.js`, then `router.js`, then `chunk.js`.",
       "Configure your bundler (Vite, Rollup, webpack) to emit `<link rel=\"modulepreload\">` tags for direct critical route dependencies.",
       "Remove synchronous `<script>` tags in `<head>`; use `type=\"module\"` (deferred by default) or `defer`/`async` for third-party scripts.",
       "Avoid hiding the LCP image inside CSS `background-image` in an external stylesheet or client-side JS state; emit a real `<img>` in the initial HTML."
@@ -3937,7 +3937,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
         { id: "html", label: "HTML document", layer: "RTT 1", defaultLatencyMs: 180 },
         { id: "css", label: "critical CSS", layer: "Asset", defaultLatencyMs: 160 },
         { id: "lcp", label: "hero LCP image", layer: "Asset", defaultLatencyMs: 220 },
-        { id: "mod1", label: "entry.js → app.js → ui.js", layer: "Modules", defaultLatencyMs: 450 },
+        { id: "mod1", label: "entry.js, then app.js, then ui.js", layer: "Modules", defaultLatencyMs: 450 },
         { id: "paint", label: "LCP + interactive", layer: "Browser" }
       ],
       edges: [
@@ -3968,7 +3968,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "font-loading-display-swap-fallback",
-    term: "Web Font Loading, `font-display` & Metric Overrides",
+    term: "Web font loading, `font-display` & metric overrides",
     aka: ["font-display swap", "FOIT vs FOUT", "size-adjust fallback font", "WOFF2 subsetting", "font layout shift"],
     domain: "frontend-ui-engineering",
     short: "Subset WOFF2 fonts, pick font-display deliberately, and metric-match fallbacks so text paints fast without shifting.",
@@ -4027,7 +4027,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "xss-csp-trusted-types-sanitization",
-    term: "XSS Defense: Strict CSP, Sanitization & Trusted Types",
+    term: "Cross-site scripting (XSS)",
     aka: ["XSS prevention", "Strict CSP", "Trusted Types", "DOMPurify sanitization", "DOM XSS sinks"],
     domain: "frontend-ui-engineering",
     short: "Eliminate XSS by avoiding unsafe DOM sinks, sanitizing rich HTML strictly, and enforcing nonce-based CSP plus Trusted Types.",
@@ -4113,8 +4113,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "error-boundaries-graceful-recovery",
-    term: "Error Boundaries & Graceful UI Recovery",
-    aka: ["Error Boundary", "fault isolation UI", "React componentDidCatch", "resetKeys recovery", "graceful degradation"],
+    term: "Error boundary",
+    aka: ["fault isolation UI", "React componentDidCatch", "resetKeys recovery", "graceful degradation"],
     domain: "frontend-ui-engineering",
     short: "Isolate widget crashes behind granular error boundaries with retry and telemetry so one fault never white-screens.",
     definition: "Without error boundaries, a single uncaught runtime exception inside a secondary widget—such as a malformed chart datum or missing optional field—unmounts the entire client component tree and leaves the user staring at a blank white screen. Placing granular error boundaries around independent regions (navigation shell, primary workspace, secondary widgets) acts as a frontend bulkhead: the crashing panel swaps to a localized fallback with a retry or reset action (`resetKeys` tied to route or selection changes) while the rest of the page stays usable. Because React error boundaries only catch render and lifecycle errors—not async promises or event handlers—complete frontend resilience pairs them with explicit async error states, chunk-load reload recovery and structured error reporting.",
@@ -4183,7 +4183,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rendering-strategies-csr-ssr-ssg-isr",
-    term: "Rendering Strategies: CSR, SSR, SSG & ISR",
+    term: "Rendering strategies: CSR, SSR, SSG & ISR",
     aka: [
       "ssr vs csr",
       "ssg vs ssr",
@@ -4313,7 +4313,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "responsive-images-srcset-sizes",
-    term: "Responsive Images (srcset & sizes)",
+    term: "Responsive images (srcset & sizes)",
     aka: ["srcset w descriptor", "img sizes attribute", "resolution switching", "retina images"],
     domain: "frontend-ui-engineering",
     short: "Offer image files at several widths and tell the browser how wide the image will be on the page.",
@@ -4357,12 +4357,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "core-web-vitals-lcp-inp-cls",
       "speculative-prefetching-preloading"
     ],
-    relatedTerms: [
-      "responsive-breakpoints-content-first",
-      "css-container-queries-subgrid",
-      "vector-vs-raster-bleed-trim",
-      "edge-cdn-stale-while-revalidate"
-    ],
+    relatedTerms: ["responsive-breakpoints-content-first", "css-container-queries-subgrid", "vector-vs-raster-bleed-trim", "edge-cdn-stale-while-revalidate", "lazy-loading"],
     promptRule: "Give content images a srcset with real w widths and a sizes value matching the displayed width at each breakpoint. Keep src, width and height, then check currentSrc at 1x and 2x.",
     promptAvoid: "w descriptors without sizes, 100vw on grid cards, or one large file for every screen.",
     demoConfig: {
@@ -4527,6 +4522,562 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
             label: "Cases loading a larger file than necessary",
             value: "0 of 6"
           }
+        }
+      ]
+    }
+  },
+  {
+    slug: "event-loop",
+    term: "Event loop",
+    aka: [
+      "JavaScript event loop",
+      "browser event loop",
+      "task queue",
+      "microtask queue",
+      "macrotasks and microtasks"
+    ],
+    domain: "frontend-ui-engineering",
+    short: "The event loop decides when the browser runs JavaScript callbacks, handles input and updates the screen.",
+    definition: "The browser's event loop runs tasks one at a time and coordinates them with rendering. After a task finishes, the browser drains the microtask queue, including promise callbacks and any new microtasks they schedule. A chain of microtasks can keep the page frozen even though the code is asynchronous. Schedule work in a later task when input or rendering needs a chance to run.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · Event loop",
+      voiceId: "addy-osmani",
+      traditionNote: "Browser performance engineering traces the order of scheduled work to explain when a page can respond to its users."
+    },
+    typicalValues: [
+      "Use queueMicrotask() for a small update that must follow the current synchronous code and precede the next task.",
+      "A callback passed to setTimeout(fn, 0) runs in a later task and may wait longer than the requested delay.",
+      "The browser can render between tasks, but a task boundary does not guarantee a paint."
+    ],
+    implementationNotes: [
+      "Trace the synchronous work in the input handler before examining its callbacks.",
+      "Mark promise reactions and queueMicrotask() callbacks as microtasks.",
+      "Check whether each microtask schedules more work before the queue can empty.",
+      "Move independent batches of expensive work into separate tasks.",
+      "Record the interaction in browser performance tools and check when input and rendering actually run."
+    ],
+    antiPatterns: [
+      "Splitting a calculation into a chain of resolved promises keeps the microtask queue busy and delays input.",
+      "Putting expensive synchronous work at the start of an async function still blocks the caller.",
+      "Treating a zero-delay timer as an immediate callback produces incorrect execution-order assumptions.",
+      "Assuming every task boundary paints a frame can leave a loading indicator invisible during processing."
+    ],
+    triggerPhrases: [
+      "why does async code freeze the browser",
+      "promise then runs before setTimeout",
+      "microtask vs macrotask order",
+      "why doesn't my spinner appear",
+      "queueMicrotask blocks rendering",
+      "when does the browser paint"
+    ],
+    companionTerms: ["main-thread-long-tasks-yielding", "web-workers-off-main-thread"],
+    relatedTerms: [
+      "core-web-vitals-lcp-inp-cls",
+      "debouncing-throttling-input-scheduling",
+      "layout-thrashing-reflow"
+    ],
+    promptRule: "Trace synchronous code, microtasks and later tasks in execution order. Schedule expensive batches in separate tasks so the browser can handle input and render.",
+    promptAvoid: "using resolved promises to yield for rendering or assuming a timer guarantees a paint",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A click schedules a zero-delay status timer, then starts two batches. Compare chained microtasks with zero-delay timers scheduled in the same window. The numbers show callback order.",
+      rowLabels: ["Status timer", "Batch A", "Batch B"],
+      colLabels: ["Run order", "Queue"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "microtasks",
+          label: "Chain microtasks",
+          cells: [
+            [
+              {
+                value: 3,
+                display: "3rd",
+                detail: "The status callback waits until both microtasks finish.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "Task",
+                detail: "The click handler called setTimeout(showStatus, 0) first.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1st",
+                detail: "The first microtask runs after the click handler returns.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Microtask",
+                detail: "The handler called queueMicrotask(batchA).",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 2,
+                display: "2nd",
+                detail: "The browser drains this newly queued microtask before selecting another task.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Microtask",
+                detail: "Batch A called queueMicrotask(batchB).",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Batches before status callback",
+            value: "2 of 2"
+          }
+        },
+        {
+          id: "tasks",
+          label: "Schedule separate tasks",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1st",
+                detail: "The first zero-delay timer updates the status before either batch runs.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Task",
+                detail: "The handler called setTimeout(showStatus, 0) before scheduling batch A.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 2,
+                display: "2nd",
+                detail: "The second timer runs after the status callback.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Task",
+                detail: "The handler called setTimeout(batchA, 0).",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 3,
+                display: "3rd",
+                detail: "Batch B runs in a separate task, giving the browser another chance to handle other work.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Task",
+                detail: "Batch A called setTimeout(batchB, 0).",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Batches before status callback",
+            value: "0 of 2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "lazy-loading",
+    term: "Lazy loading",
+    aka: ["on-demand loading", "deferred loading", "image lazy loading", "loading=lazy"],
+    domain: "frontend-ui-engineering",
+    short: "Lazy loading waits to fetch or initialize a resource until the user is likely to need it.",
+    definition: "Lazy loading postpones work until a trigger, such as an image approaching the visible part of a page or a user opening a tool. Loading everything immediately can waste bandwidth on content the user never sees. Deferring the main visible image can delay the page's largest contentful paint. Load essential content early and choose a trigger that gives each remaining resource time to arrive.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · Lazy loading",
+      voiceId: "addy-osmani",
+      traditionNote: "Web performance engineering prioritizes resources according to when people need them on screen."
+    },
+    typicalValues: [
+      "Use loading=\"lazy\" on images well below the initial viewport.",
+      "For an initially visible image, omit loading or set loading=\"eager\", the default behavior for HTML images.",
+      "Include the main image's src or srcset in the initial HTML so the browser can discover it early.",
+      "Set image width and height to reserve space while the file loads."
+    ],
+    implementationNotes: [
+      "Identify which images appear on the first screen at common mobile and desktop sizes.",
+      "Keep the main visible image in the initial HTML and remove any automatic lazy-loading flag from it.",
+      "Apply native lazy loading to distant images and reserve their display space.",
+      "For optional features, choose a trigger such as opening a panel and identify the resources it needs together.",
+      "Inspect the network waterfall on a slow connection and check both initial display and scrolling."
+    ],
+    antiPatterns: [
+      "Adding loading=\"lazy\" to every image can delay the main visible image.",
+      "Hiding the main image URL in JavaScript makes discovery wait for script execution.",
+      "Omitting image dimensions can move surrounding content when the image arrives.",
+      "Starting each independent request only after the previous one finishes makes users wait through a request waterfall."
+    ],
+    triggerPhrases: [
+      "load images only when scrolling",
+      "should I lazy load the hero image",
+      "loading lazy hurts LCP",
+      "page downloads the entire gallery",
+      "load a widget when opened",
+      "images pop in and move the page"
+    ],
+    companionTerms: [
+      "code-splitting-tree-shaking",
+      "responsive-images-srcset-sizes",
+      "layout-shift-aspect-ratio-reservation"
+    ],
+    relatedTerms: [
+      "core-web-vitals-lcp-inp-cls",
+      "speculative-prefetching-preloading",
+      "suspense-waterfall-elimination",
+      "module-preload-critical-rendering-path"
+    ],
+    promptRule: "Keep initially visible images discoverable in the initial HTML and load them eagerly. Defer distant images or optional features behind a clear trigger and reserve their layout space.",
+    promptAvoid: "blanket lazy loading, delaying the main image behind JavaScript or chaining independent requests",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A product page opens with one main photo visible and two gallery photos far below it. Compare the loading instructions sent to the browser. Actual request timing depends on the browser.",
+      rowLabels: ["Main photo", "Gallery photo A", "Gallery photo B"],
+      colLabels: ["Initial position", "Loading instruction"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "lazy-all",
+          label: "Defer every image",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Visible",
+                detail: "The main product photo is on the first screen.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "The browser must determine proximity before starting this important image.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Offscreen",
+                detail: "The first gallery photo is far below the product description.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "The browser can defer this photo until it approaches the viewport.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Offscreen",
+                detail: "The second gallery photo appears farther down the page.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "This photo can wait until the user approaches the gallery.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Visible images marked lazy",
+            value: "1 of 1"
+          }
+        },
+        {
+          id: "selective",
+          label: "Defer distant images",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Visible",
+                detail: "The same main product photo appears on the first screen.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "eager",
+                detail: "The initial HTML exposes the image URL without a lazy-loading delay.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Offscreen",
+                detail: "The first gallery photo remains below the description.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "The browser decides when the photo is close enough to fetch.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Offscreen",
+                detail: "The second gallery photo remains farther down the page.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "The second photo remains eligible for deferred loading.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Visible images marked lazy",
+            value: "0 of 1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "state-management",
+    term: "State management",
+    aka: ["UI state", "application state", "local vs global state", "shared state", "lifting state up"],
+    domain: "frontend-ui-engineering",
+    short: "State management decides where an app keeps changing data, who can update it and which views use it.",
+    definition: "State management is how an application stores, shares and updates the data that determines what its interface shows. When two components keep separate copies of the same fact, an update can leave them showing different answers. Keep private state close to the component that uses it and give shared state one owner that all its readers can reach. Calculate values that follow from existing state when rendering.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · State management",
+      voiceId: "addy-osmani",
+      traditionNote: "Component-based interface design makes data ownership explicit so changes reach every view that depends on them."
+    },
+    typicalValues: [
+      "Keep a private draft in its editor when no other component needs to read or change it.",
+      "In React, move a shared selection to the closest common parent of the components that need it.",
+      "Store a selected item's ID and look up the current item in the collection.",
+      "Calculate a cart's item count from its quantities whenever the cart renders."
+    ],
+    implementationNotes: [
+      "List the facts the interface needs and identify which ones can be calculated.",
+      "For each remaining fact, name the components that read it and the actions that change it.",
+      "Choose the narrowest owner that can serve all those readers and handle the updates.",
+      "Pass the current value and update handlers to components that need them.",
+      "Test a change from each control and check every view that displays the result."
+    ],
+    antiPatterns: [
+      "Giving sibling components independent copies of a shared selection lets them disagree.",
+      "Copying an incoming React prop into local state without handling later changes leaves the display stale.",
+      "Storing a calculated total separately makes every edit responsible for keeping it accurate.",
+      "Sharing one draft value across independent editors lets typing in one editor overwrite the other."
+    ],
+    triggerPhrases: [
+      "where should state live",
+      "local state or global store",
+      "two components show different values",
+      "how to share state between siblings",
+      "cart badge does not update",
+      "do I need to lift state up"
+    ],
+    companionTerms: ["derived-state-vs-effect-sync", "url-as-source-of-truth-state", "normalized-client-cache"],
+    relatedTerms: [
+      "ui-state-machines",
+      "optimistic-ui-updates",
+      "client-cache-stale-while-revalidate",
+      "reconciliation-virtual-dom"
+    ],
+    promptRule: "Give each changing fact one owner accessible to its readers. Keep private state local, route shared edits through the owner and calculate dependent values from current state.",
+    promptAvoid: "independent writable copies of shared facts, stored calculated totals or global state for private drafts",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "A cart contains two mugs and one notebook. The shopper adds one mug. Compare a header that stores its own count with a header that reads the cart's current quantities.",
+      modes: [
+        {
+          id: "copied-count",
+          label: "Independent copies",
+          root: {
+            label: "Storefront",
+            value: "After adding a mug",
+            children: [
+              {
+                label: "Header badge",
+                value: "3 items",
+                badge: "Stale",
+                children: [
+                  {
+                    label: "Saved count",
+                    value: "3"
+                  }
+                ]
+              },
+              {
+                label: "Cart editor",
+                value: "4 items",
+                badge: "Updated",
+                children: [
+                  {
+                    label: "Mugs",
+                    value: "3"
+                  },
+                  {
+                    label: "Notebooks",
+                    value: "1"
+                  }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "The cart editor changed the mug quantity from 2 to 3. The header kept its original count of 3 and underreports the cart by 1 item.",
+          rollup: "none"
+        },
+        {
+          id: "shared-owner",
+          label: "One cart owner",
+          root: {
+            label: "Cart owner",
+            value: "3 mugs + 1 notebook",
+            children: [
+              {
+                label: "Header badge",
+                value: "4 items",
+                badge: "Calculated",
+                children: [
+                  {
+                    label: "Sum of shared quantities",
+                    value: "4"
+                  }
+                ]
+              },
+              {
+                label: "Cart editor",
+                value: "4 items",
+                badge: "Shared quantities",
+                children: [
+                  {
+                    label: "Mugs",
+                    value: "3"
+                  },
+                  {
+                    label: "Notebooks",
+                    value: "1"
+                  }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "The editor sends the change to the cart owner. Both views read the same quantities and show 4 items. The views describe the same cart, so their counts are not added together.",
+          rollup: "none"
+        }
+      ]
+    }
+  },
+  {
+    slug: "web-components",
+    term: "Web Components",
+    aka: ["custom elements", "custom HTML elements", "native web components", "autonomous custom elements"],
+    domain: "frontend-ui-engineering",
+    short: "Web Components are browser standards for building reusable HTML elements with their own behavior and interfaces.",
+    definition: "Web Components are browser standards that let developers define reusable HTML elements with custom behavior and optional encapsulated markup. A custom tag can look like a native control while missing expected behavior such as submitting a value with a form. Choose a custom element when different applications need to use the same HTML interface. For a component used within one framework, weigh that benefit against the work of integrating forms, rendering and themes.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · Web Components",
+      voiceId: "addy-osmani",
+      traditionNote: "Web platform engineering builds reusable controls around HTML conventions and the browser's element lifecycle."
+    },
+    typicalValues: [
+      "Use a valid hyphenated custom element name such as delivery-picker.",
+      "Expose simple configuration through attributes and pass objects or arrays through JavaScript properties.",
+      "Dispatch an event when a user changes the component's value so the host can respond.",
+      "Use a native form control where it meets the need, or explicitly implement form participation for an autonomous custom element."
+    ],
+    implementationNotes: [
+      "Define the element's attributes, properties, events and styling hooks before building its internal markup.",
+      "Extend HTMLElement and register the class with customElements.define().",
+      "Set up document-dependent behavior in connectedCallback() and release external subscriptions in disconnectedCallback().",
+      "For a form-associated custom control, declare static formAssociated = true, call this.attachInternals() and update the submission value with setFormValue().",
+      "Test the element in each host application, including removal, reconnection, theming and form submission where applicable."
+    ],
+    antiPatterns: [
+      "Reading child markup in the constructor can fail because the HTML parser may not have created the children yet.",
+      "Adding a fresh external listener on each connection without cleanup can make one action trigger several callbacks.",
+      "Passing an object through a plain HTML attribute loses its JavaScript object structure unless the component explicitly serializes and parses it.",
+      "Adding a name attribute to an ordinary autonomous custom element leaves its value out of native form submission.",
+      "Requiring host applications to reach into private markup makes internal rendering changes break those applications."
+    ],
+    triggerPhrases: [
+      "how to create my own HTML tag",
+      "reuse a component across frameworks",
+      "custom element value missing from form",
+      "connectedCallback runs more than once",
+      "web components vs framework components",
+      "pass an object to a custom element"
+    ],
+    companionTerms: [
+      "shadow-dom-style-encapsulation",
+      "component-api-composition-slots",
+      "progressive-enhancement-html-first"
+    ],
+    relatedTerms: [
+      "design-system",
+      "design-tokens-semantic-theming",
+      "screen-reader-accessible-names",
+      "hydration-selective-hydration"
+    ],
+    promptRule: "Define a custom element's public attributes, properties and events. Pair connection setup with cleanup and verify native form submission for any control that must submit a value.",
+    promptAvoid: "assuming a custom tag inherits native control behavior or making host code depend on private markup",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "A checkout form has a native postcode input and a delivery-picker custom element named delivery. The shopper selects pickup. Compare what the browser includes in the submitted form.",
+      baselineSchema: [
+        {
+          field: "postcode",
+          type: "string",
+          required: true,
+          constraint: "Expected submitted value is 02139."
+        },
+        {
+          field: "delivery",
+          type: "string",
+          required: true,
+          constraint: "Expected submitted value is pickup."
+        }
+      ],
+      mutations: [
+        {
+          id: "ordinary-element",
+          label: "Custom tag with a name",
+          diffSummary: "The picker displays pickup and has name=\"delivery\". It has no native input and does not opt into form association.",
+          severity: "breaking",
+          failingChecks: [
+            "The submitted form contains postcode=02139 but has no delivery field.",
+            "The selected pickup value never reaches checkout."
+          ],
+          downstreamImpact: "Checkout receives 1 of the 2 required fields and cannot determine the delivery choice."
+        },
+        {
+          id: "associated-element",
+          label: "Form-associated custom element",
+          diffSummary: "The picker declares static formAssociated = true, obtains ElementInternals through attachInternals() and calls setFormValue('pickup') when selected.",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Checkout receives both required fields, postcode=02139 and delivery=pickup."
         }
       ]
     }

@@ -56,10 +56,10 @@ export default function AgentLoopTracer({ config }: { config: AgentLoopTracerCon
         />
         <div className="btn-row">
           <Btn variant="ghost" onClick={() => { setPlaying(false); setCursor((c) => Math.max(0, c - 1)); }} disabled={cursor === 0} ariaLabel="Previous step">
-            ← Step
+            Back
           </Btn>
           <Btn variant="ghost" onClick={() => { setPlaying(false); setCursor((c) => Math.min(total, c + 1)); }} disabled={done} ariaLabel="Next step">
-            Step →
+            Next
           </Btn>
           <Btn onClick={playing ? () => setPlaying(false) : play}>{playing ? 'Pause' : done ? 'Replay' : 'Play'}</Btn>
         </div>
