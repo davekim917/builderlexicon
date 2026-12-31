@@ -12,7 +12,12 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 let queue: string[] = [];
 
+/**
+ * Cards that arrived with the page. The Worker renders many pages from one copy of this module, so there each page
+ * starts empty: a card left over from another page would not match what the browser draws first.
+ */
 export function seedCards(cards: Readonly<Record<string, CardData>> | undefined) {
+  if (typeof window === 'undefined') cache.clear();
   for (const [slug, c] of Object.entries(cards ?? {})) if (!cache.has(slug)) cache.set(slug, c);
 }
 

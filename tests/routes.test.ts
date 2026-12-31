@@ -146,6 +146,14 @@ describe('HTTP routes', () => {
     for (const p of ['/?studio=nope', '/?domain=nope&voice=nobody', '/?voice=joe-reis']) expect(await (await get(p)).text(), p).toContain('"route":{"kind":"home"}');
   });
 
+  it('a page draws only the cards it ships, whatever pages the same Worker rendered before it', async () => {
+    // context-rot opens the homepage's AI topic and is a related term of agent-skills.
+    expect(await (await get('/')).text()).toMatch(/data-slug="context-rot"[\s\S]*?data-state="ready"/);
+    const html = await (await get('/terms/agent-skills')).text();
+    expect(html).toContain('data-slug="context-rot"');
+    expect(html).not.toContain('data-state="ready"');
+  });
+
   it('/letters/:letter lists only that letter A to Z, and numbers live under 0-9', async () => {
     const names = async (path: string) => [...(await (await get(path)).text()).matchAll(/data-slug="([^"]+)"/g)].map((m) => getTerm(m[1])!.term);
     const f = await names('/letters/f');

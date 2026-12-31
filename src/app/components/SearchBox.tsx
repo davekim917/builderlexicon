@@ -37,13 +37,13 @@ export function SearchBox({ initial = '' }: { initial?: string }) {
   }, []);
 
   const q = query.trim();
-  const hits = open && q ? clientSearch(q) : [];
+  const hits = open && q.length > 1 ? clientSearch(q) : [];
   const shown = hits.slice(0, MAX);
   const all = `/?q=${encodeURIComponent(q)}`;
   const ask = `/?ask=${encodeURIComponent(q)}#ask`;
   // Terms, then "every result" (when there are more), then the plain-words box.
   const rows = [...shown.map((h) => `/terms/${h.s}`), ...(hits.length > MAX ? [all] : []), ask];
-  const showing = open && Boolean(q);
+  const showing = open && q.length > 1;
 
   return (
     <form
@@ -77,7 +77,7 @@ export function SearchBox({ initial = '' }: { initial?: string }) {
           setActive(-1);
           setOpen(true);
         }}
-        onFocus={() => setOpen(true)}
+        onPointerDown={() => setOpen(true)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             if (!showing) return input.current?.blur();

@@ -21,16 +21,19 @@ function getClientRuntime() {
 const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
- * Ranked entries for `query`; empty query → []. Names that match once spaces and hyphens are ignored come first, so
- * "fan out" finds Fanout Join.
+ * Ranked entries for `query`; empty query → []. Names that start with the text come first, spaces and hyphens aside and
+ * shortest name leading, so "fan out" and "idempot" open on Fanout Join and Idempotency.
  */
 export function clientSearch(query: string): CompactEntry[] {
   if (!query.trim()) return [];
   const { index, names } = getClientRuntime();
   const ranked = searchIndex(index, query, { names }).map((h) => index.entries[h.doc]);
   const q = flat(query);
+  // Three letters are usually an acronym, which the ranking already puts first.
   if (q.length < 4) return ranked;
-  const starts = (e: CompactEntry) => [e.t, ...e.a].some((n) => flat(n).startsWith(q));
-  const first = [...ranked.filter(starts), ...index.entries.filter((e) => starts(e) && !ranked.includes(e))];
-  return first.length ? [...new Set([...first, ...ranked])] : ranked;
+  const lead = index.entries.filter((e) => flat(e.t).startsWith(q)).sort((a, b) => a.t.length - b.t.length);
+  const alias = ranked.filter((e) => e.a.some((n) => flat(n).startsWith(q)));
+  // An exact name or alias already leads the ranking and stays there.
+  const exact = ranked.slice(0, 1).filter((e) => [e.t, ...e.a].some((n) => flat(n) === q));
+  return [...new Set([...exact, ...lead, ...alias, ...ranked])];
 }
