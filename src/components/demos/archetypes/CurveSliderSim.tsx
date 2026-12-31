@@ -7,7 +7,7 @@ import { Controls, Readout, Readouts, Slider, Summary, Svg, labelWidth, linePath
 const defaults = (c: CurveSliderSimConfig) => Object.fromEntries(c.sliders.map((s) => [s.id, s.defaultValue]));
 export const fmtVal = (v: number, unit?: string) => {
   if (!Number.isFinite(v)) return Number.isNaN(v) ? '—' : v < 0 ? '-∞' : '∞';
-  return `${fmtSmart(v)}${unit ? (unit === '%' || unit === 'x' || unit === 'k' ? unit : ` ${unit}`) : ''}`;
+  return `${v === 0 ? '0' : fmtSmart(v)}${unit ? (unit === '%' || unit === 'x' || unit === 'k' ? unit : ` ${unit}`) : ''}`;
 };
 
 /** Axis ends are round numbers: no trailing zeros. */
