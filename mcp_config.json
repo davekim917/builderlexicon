@@ -1,7 +1,12 @@
 {
   "mcpServers": {
     "builderlexicon": {
-      "url": "https://builderlexicon.com/mcp"
+      "url": "https://builderlexicon.com/mcp",
+      "tools": {
+        "ground_prompt": {
+          "eager": true
+        }
+      }
     }
   }
 }
