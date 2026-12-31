@@ -16,6 +16,10 @@ export function SearchBox({ initial = '' }: { initial?: string }) {
   const listId = useId();
 
   useEffect(() => setQuery(initial), [initial]);
+  // Focus stays in the field, so the browser will not scroll the list to the chosen row by itself.
+  useEffect(() => {
+    if (active >= 0) box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [active]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;

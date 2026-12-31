@@ -176,8 +176,11 @@ describe('search in the header', () => {
     await key(document.body, '/');
     expect(document.activeElement).toBe(field());
     await type(field(), 'drift');
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = function () { scrolled(this.id); };
     await key(field(), 'ArrowDown');
     expect(field().getAttribute('aria-activedescendant')).toBe(options()[0].id);
+    expect(scrolled).toHaveBeenLastCalledWith(options()[0].id);
     await key(field(), 'ArrowUp');
     await key(field(), 'ArrowUp');
     expect(field().getAttribute('aria-activedescendant')).toBe(options().at(-1)!.id);
@@ -231,6 +234,25 @@ describe('saved terms', () => {
     expect($('.empty')!.textContent).toContain('Nothing saved yet');
     await click($('.toast button'));
     expect(listed()).toHaveLength(2);
+  });
+
+  it('undo adds back what was removed and keeps what another tab saved since', async () => {
+    const elsewhere = (slugs: string[]) =>
+      act(async () => {
+        localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(slugs));
+        window.dispatchEvent(new StorageEvent('storage', { key: BRAND.heartsStorageKey }));
+      });
+    localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(['fanout-join', 'data-leakage']));
+    await open({ kind: 'saved' });
+    await until(() => listed().length === 2);
+    await click($$<HTMLButtonElement>('.saved-act button').find((b) => b.textContent === 'Remove all')!);
+    await elsewhere(['idempotency']);
+    await click($('.toast button'));
+    expect([...stored()].sort()).toEqual(['data-leakage', 'fanout-join', 'idempotency']);
+    await click($('main li[data-slug="idempotency"] .save'));
+    await elsewhere(['idempotency']);
+    await click($('.toast button'));
+    expect(stored()).toEqual(['idempotency']);
   });
 
   it('will not copy a prompt while a saved term has failed to load, and can once it has', async () => {

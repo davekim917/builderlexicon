@@ -66,6 +66,11 @@ export function toggleHeart(slug: string): boolean {
   return saved;
 }
 
+/** Undo for a removal. Another tab may have changed the list since, so this adds to it and never replaces it. */
+export function restoreHearts(slugs: readonly string[]) {
+  setHearts([...new Set([...readHearts(), ...slugs])]);
+}
+
 /**
  * Saved slugs, newest last, kept in localStorage (`builderlexicon:hearted:v1`). Empty on the server and for the first
  * client render so hydration matches; the stored list follows right after.

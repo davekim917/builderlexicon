@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { toggleHeart, useCopy, useHearts } from '../hooks';
+import { restoreHearts, toggleHeart, useCopy, useHearts } from '../hooks';
 import { notify } from '../toast';
 
 export function BookmarkIcon({ filled }: { filled: boolean }) {
@@ -22,7 +22,7 @@ export function SaveButton({ slug, term, compact = false }: { slug: string; term
       title={saved ? 'Remove from saved terms' : 'Save this term'}
       onClick={() => {
         const now = toggleHeart(slug);
-        notify(now ? { text: `Saved ${term}.`, href: '/saved', link: 'See saved terms' } : { text: `Removed ${term}.`, undo: () => void toggleHeart(slug) });
+        notify(now ? { text: `Saved ${term}.`, href: '/saved', link: 'See saved terms' } : { text: `Removed ${term}.`, undo: () => restoreHearts([slug]) });
       }}
     >
       <BookmarkIcon filled={saved} />

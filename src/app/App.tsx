@@ -12,7 +12,7 @@ import { Connect } from './components/Connect';
 import { TermDetail } from './components/TermDetail';
 import { TermRows, TermTiles, TopicTiles, type Tiles } from './components/Tiles';
 import { CopyButton, useMounted } from './components/ui';
-import { setHearts, useHearts } from './hooks';
+import { restoreHearts, setHearts, useHearts } from './hooks';
 import { LEADS } from './leads';
 import { LETTERS, byTitle, letterOf } from './order';
 import { clientSearch } from './search';
@@ -233,7 +233,7 @@ function SavedPage({ origin }: { origin: string }) {
                   onClick={() => {
                     const before = saved;
                     setHearts([]);
-                    notify({ text: 'Removed every saved term.', undo: () => setHearts(before) });
+                    notify({ text: 'Removed every saved term.', undo: () => restoreHearts(before) });
                   }}
                 >
                   Remove all
