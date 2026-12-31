@@ -5,6 +5,7 @@
  * as an entrypoint.)
  */
 import { leadAt } from './app/leads';
+import { CREDITS } from './data/credits';
 import { BRAND, originUrls } from './config/brand';
 import { DOMAINS, getDomain, isDomainId } from './data/domains';
 import type { DomainSlug } from './data/types';
@@ -180,6 +181,14 @@ function browserPageHtml(origin: string, kind: 'search' | 'saved') {
   );
 }
 
+function creditsHtml(origin: string) {
+  const u = originUrls(origin);
+  return renderPage(
+    { route: { kind: 'credits' }, origin, credits: CREDITS },
+    { title: `Credits and thanks | ${BRAND.name}`, description: 'Books, papers and guides that teach the ideas in this dictionary, by topic, and what the site is made with.', canonical: `${u.origin}/credits`, jsonLd: [] },
+  );
+}
+
 function letterHtml(origin: string, letter: string, path: string) {
   const u = originUrls(origin);
   const name = letter === '#' ? 'a number' : letter;
@@ -250,7 +259,7 @@ const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><re
 
 function sitemap(origin: string) {
   const u = originUrls(origin);
-  const urls = [`${u.origin}/`, ...DOMAINS.map((d) => `${u.origin}/domains/${d.id}`), ...TERMS.map((t) => u.term(t.slug))];
+  const urls = [`${u.origin}/`, `${u.origin}/credits`, ...DOMAINS.map((d) => `${u.origin}/domains/${d.id}`), ...TERMS.map((t) => u.term(t.slug))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((l) => `  <url><loc>${l}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 
@@ -469,6 +478,7 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
     return respond(html, { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
   if (path === '/saved') return respond(memoPage(`${origin}|saved`, () => browserPageHtml(origin, 'saved')), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
+  if (path === '/credits') return respond(memoPage(`${origin}|credits`, () => creditsHtml(origin)), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   const letterMatch = path.match(/^\/letters\/(0-9|[a-z])$/);
   if (letterMatch) {
     const letter = letterMatch[1] === '0-9' ? '#' : letterMatch[1].toUpperCase();

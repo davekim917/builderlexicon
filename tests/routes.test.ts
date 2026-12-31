@@ -169,6 +169,21 @@ describe('HTTP routes', () => {
     }
   });
 
+  it('/credits thanks someone for every topic, links each work once per topic, and claims no endorsement', async () => {
+    const page = await (await get('/credits')).text();
+    const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
+    for (const d of DOMAINS) {
+      const from = main.indexOf(`<section id="${d.id}"`);
+      expect(from, d.id).toBeGreaterThan(-1);
+      const links = [...main.slice(from, main.indexOf('</section>', from)).matchAll(/<li><a href="(https:[^"]+)">/g)].map((m) => m[1]);
+      expect(links.length, d.id).toBeGreaterThanOrEqual(3);
+      expect(new Set(links).size, d.id).toBe(links.length);
+    }
+    expect(main).toMatch(/Nobody listed here took part in (<!-- -->)?BuilderLexicon(<!-- -->)? or endorses it/);
+    expect(await (await get('/')).text()).toContain('<a href="/credits">');
+    expect(await (await get('/terms/fanout-join')).text()).not.toContain('Kleppmann","url"');
+  });
+
   it('/letters/:letter lists only that letter A to Z, and numbers live under 0-9', async () => {
     const names = async (path: string) => [...(await (await get(path)).text()).matchAll(/data-slug="([^"]+)"/g)].map((m) => getTerm(m[1])!.term);
     const f = await names('/letters/f');
@@ -275,7 +290,8 @@ describe('HTTP routes', () => {
   it('sitemap lists /, all 25 domain pages and every term page', async () => {
     const xml = await (await get('/sitemap.xml')).text();
     const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toHaveLength(1 + 25 + 1324);
+    expect(locs).toHaveLength(1 + 25 + 1324 + 1);
+    expect(locs).toContain(`${ORIGIN}/credits`);
     expect(locs[0]).toBe(`${ORIGIN}/`);
     expect(locs.filter((l) => l.includes('/domains/'))).toHaveLength(25);
     expect(locs).toContain(`${ORIGIN}/terms/fanout-join`);

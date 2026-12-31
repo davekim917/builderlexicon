@@ -75,6 +75,7 @@ function Footer({ origin }: { origin: string }) {
         Built by <a href="https://davekim.dev">Dave</a>
       </p>
       <p>
+        <a href="/credits">Credits and thanks</a>
         <a href="/#connect">MCP &amp; API</a>
         <a href="/SKILL.md">SKILL.md</a>
         <a href="/api/terms.json">/api/terms.json</a>
