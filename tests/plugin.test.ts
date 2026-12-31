@@ -71,7 +71,17 @@ describe('plugin manifests', () => {
     expect(json(codex.mcpServers).mcpServers[NAME].url).toBe(MCP_URL);
     const agyMcp = json('mcp_config.json').mcpServers;
     expect(Object.keys(agyMcp)).toEqual([NAME]);
-    expect(agyMcp[NAME]).toEqual({ url: MCP_URL });
+    // agy loads tools lazily unless told otherwise, and then has to read files before it can call one.
+    expect(agyMcp[NAME]).toEqual({ url: MCP_URL, tools: { ground_prompt: { eager: true } } });
+  });
+
+  it('agy gets a rule in every session that names the server and the tool it loads up front', () => {
+    const rule = read('rules/AGENTS.md');
+    const [[server, { tools }]] = Object.entries(json('mcp_config.json').mcpServers as Record<string, { tools: object }>);
+    expect(rule).toContain(`\`${server}\` MCP server`);
+    for (const tool of Object.keys(tools)) expect(rule).toContain(`\`${tool}\``);
+    // agy reads frontmatter as a trigger condition; without any, the file is always on.
+    expect(rule.startsWith('---')).toBe(false);
   });
 
   it('OpenCode package resolves its entry point to index.js', () => {
