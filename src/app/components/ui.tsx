@@ -26,7 +26,7 @@ export function SaveButton({ slug, term, compact = false }: { slug: string; term
       }}
     >
       <BookmarkIcon filled={saved} />
-      {!compact && <span>{saved ? 'Saved' : 'Save term'}</span>}
+      {!compact && <span>{saved ? 'Saved' : 'Save'}</span>}
     </button>
   );
 }

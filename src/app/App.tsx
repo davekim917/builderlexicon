@@ -195,7 +195,7 @@ function SavedPage({ origin }: { origin: string }) {
         {ready && !entries.length && (
           <div className="empty">
             <p>
-              Nothing saved yet. Press <b>Save term</b> on a term’s page, or the bookmark on any card, and it shows up here.
+              Nothing saved yet. Press <b>Save</b> on a term’s page, or the bookmark on any card, and it shows up here.
             </p>
             <a href="/#terms" className="btn">
               Browse the terms
