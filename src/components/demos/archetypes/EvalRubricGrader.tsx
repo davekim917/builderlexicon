@@ -38,7 +38,7 @@ export default function EvalRubricGrader({ config }: { config: EvalRubricGraderC
         {config.cases.length > 1 && <Segmented label="Sample case" value={c.id} onChange={setCaseId} options={config.cases.map((x) => ({ value: x.id, label: x.id }))} />}
         <Toggle label={config.strictModeToggleLabel} checked={binary} onChange={setBinary} />
       </Controls>
-      <Panel title="case">
+      <Panel title="Case">
         <p className="small">
           <b>Prompt:</b> {c.prompt}
         </p>
@@ -65,7 +65,7 @@ export default function EvalRubricGrader({ config }: { config: EvalRubricGraderC
           })}
         </ul>
       ) : isLikertToggle ? (
-        <Panel title="judge · 1–5 Likert" tone="warn">
+        <Panel title="Judge, 1 to 5 scale" tone="warn">
           <p className="small">
             Judge score <b className="mono tabular">{score} / 5</b>. A single scale hides which criterion failed, so agreement with a human cannot be measured per check.
           </p>

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { AbStatCalculatorConfig } from '../../../data/types';
 import { STAT_CALCULATORS } from '../engines/calculators';
-import { fmtSmart } from '../engines/math';
-import { Badge, Controls, Meter, Readout, Readouts, Slider, Summary, Toggle } from '../kit';
+import { Badge, Controls, Meter, Readout, Readouts, Slider, Summary, Toggle, fmtSetting } from '../kit';
 
 /** Experimentation / causal calculator: sliders + toggles feed a named statistical engine. */
 export default function AbStatCalculator({ config }: { config: AbStatCalculatorConfig }) {
@@ -47,7 +46,7 @@ export default function AbStatCalculator({ config }: { config: AbStatCalculatorC
               step={s.step}
               value={val}
               onChange={(v) => updateSlider(s.id, v)}
-              format={(v) => `${fmtSmart(v)}${s.unit ? ` ${s.unit}` : ''}`}
+              format={(v) => `${fmtSetting(v)}${s.unit ? ` ${s.unit}` : ''}`}
             />
           );
         })}

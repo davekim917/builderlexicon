@@ -1,453 +1,282 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getDomain } from '../data/domains';
-import type { DomainSlug, TermRecord, VoiceId } from '../data/types';
-import { applyDomainChange, filterQuery } from '../lib/voiceFilter';
-import { ENTRIES, MATRIX, getEntry, type CompactEntry } from './catalog';
-import { clientSearch } from './search';
-import { useHearts } from './hooks';
-import { cachedTerm, seedTerms, useFullTerm } from './termStore';
-import { Footer, Header } from './components/Chrome';
-import { Hero } from './components/Hero';
-import { SearchBar, TermGrid, TopicIndex, type Filter, type VoiceFilter } from './components/Lexicon';
-import { Sheet } from './components/Sheet';
+import { useEffect, useState } from 'react';
+import { BRAND } from '../config/brand';
+import { DOMAINS_BY_DISCIPLINE, getDomain } from '../data/domains';
+import type { DomainSlug, TermRecord } from '../data/types';
+import type { CardData } from '../lib/cardTypes';
+import { formatPrompt, promptAvoid, promptRule, type PromptMode } from '../lib/promptCore';
+import { seedCards } from './cardStore';
+import { ENTRIES, getEntry, type CompactEntry } from './catalog';
+import { Ask } from './components/Ask';
+import { Frame } from './components/Chrome';
+import { Connect } from './components/Connect';
+import { FanoutLive } from './components/FanoutLive';
+import { TermCard } from './components/TermCard';
 import { TermDetail } from './components/TermDetail';
-import { HeartTray } from './components/HeartTray';
-import { CommandPalette } from './components/CommandPalette';
-import { DomainPill, domainStyle } from './components/ui';
+import { TermList } from './components/TermList';
+import { CopyButton, useMounted } from './components/ui';
+import { setHearts, useHearts } from './hooks';
+import { LETTERS, byTitle, letterOf } from './order';
+import { clientSearch } from './search';
+import { cachedTerm, seedTerms, useFullTerms } from './termStore';
+import { notify } from './toast';
+import { TOPIC_PICKS } from './topicPicks';
 
 export type Route =
-  | { kind: 'home'; studio?: string; domain?: DomainSlug; voice?: VoiceId }
-  | { kind: 'term'; slug: string }
-  | { kind: 'domain'; domain: DomainSlug; voice?: VoiceId };
+  | { kind: 'home' }
+  | { kind: 'letter'; letter: string }
+  /** The browser reads ?q= itself, so the server keeps one copy of this page for every search. */
+  | { kind: 'search' }
+  | { kind: 'saved' }
+  | { kind: 'domain'; domain: DomainSlug }
+  | { kind: 'term'; slug: string };
 
 export interface AppProps {
   route: Route;
   origin: string;
-  /** Full records shipped with the page (/terms/:slug, ?studio=); every other term loads per slug. */
+  /** The full record on a term's page; saved terms load theirs when a prompt needs them. */
   seed?: TermRecord[];
+  /** Drawings for the first cards on the page. */
+  cards?: Record<string, CardData>;
 }
 
-function CloseButton({ onClose }: { onClose: () => void }) {
+export function App({ route, origin, seed, cards }: AppProps) {
+  seedTerms(seed);
+  seedCards(cards);
+  switch (route.kind) {
+    case 'home':
+      return <HomePage origin={origin} />;
+    case 'letter':
+      return <LetterPage letter={route.letter} origin={origin} />;
+    case 'search':
+      return <SearchPage origin={origin} />;
+    case 'saved':
+      return <SavedPage origin={origin} />;
+    case 'domain':
+      return <TopicPage domain={route.domain} origin={origin} />;
+    case 'term':
+      return <TermPage slug={route.slug} origin={origin} />;
+  }
+}
+
+/** What the topic covers, without the aside after the dash. */
+const topicLine = (s: string) => `${s.split(' — ')[0].replace(/\.$/, '')}.`;
+
+function Letters({ current }: { current?: string }) {
   return (
-    <button type="button" className="icon-btn press" aria-label="Close (Esc)" title="Close (Esc)" onClick={onClose}>
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    </button>
+    <nav className="az" aria-label="Terms by first letter">
+      <a href="/#terms" aria-current={current === undefined ? 'page' : undefined}>
+        All
+      </a>
+      {LETTERS.map((l) => (
+        <a key={l} href={`/letters/${l === '#' ? '0-9' : l.toLowerCase()}`} aria-current={current === l ? 'page' : undefined} aria-label={l === '#' ? 'Numbers' : l}>
+          {l}
+        </a>
+      ))}
+    </nav>
   );
 }
 
-const isTyping = (el: HTMLElement) => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable;
+function HomePage({ origin }: { origin: string }) {
+  return (
+    <Frame origin={origin} topics={{ current: 'all' }}>
+      <section className="top" aria-labelledby="tagline">
+        <div className="top-copy">
+          <h1 id="tagline">
+            {BRAND.tagline.split('. ').map((s, i, all) => (
+              <span key={s}>{i < all.length - 1 ? `${s}. ` : s}</span>
+            ))}
+          </h1>
+          <p className="lede">Once you know the word, you can name the problem and ask for the right fix.</p>
+        </div>
+        <Ask aside={<FanoutLive />} />
+        <Connect origin={origin} />
+      </section>
+      <div id="terms">
+        <Letters />
+        {DOMAINS_BY_DISCIPLINE.map((d) => (
+          <section key={d.id} className="sec" aria-labelledby={`t-${d.id}`}>
+            <header>
+              <h2 id={`t-${d.id}`}>
+                <a href={`/domains/${d.id}`}>{d.name}</a>
+              </h2>
+              <p>{topicLine(d.description)}</p>
+              <a href={`/domains/${d.id}`} className="sec-all">
+                All {d.shortName} terms
+              </a>
+            </header>
+            <div className="grid">
+              {TOPIC_PICKS[d.id].map((s) => (
+                <TermCard key={s} entry={getEntry(s)!} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </Frame>
+  );
+}
 
-/** ⌘K / Ctrl+K opens the quick-search palette (0ms) unless another modal owns the keyboard. */
-function usePaletteHotkey(open: () => void) {
+function LetterPage({ letter, origin }: { letter: string; origin: string }) {
+  const list = ENTRIES.filter((e) => letterOf(e) === letter).sort(byTitle);
+  return (
+    <Frame origin={origin}>
+      <Letters current={letter} />
+      <section className="sec">
+        <header>
+          <h1>{letter === '#' ? 'Terms starting with a number' : `Terms starting with ${letter}`}</h1>
+        </header>
+        <TermList key={letter} entries={list} />
+      </section>
+    </Frame>
+  );
+}
+
+function TopicPage({ domain, origin }: { domain: DomainSlug; origin: string }) {
+  const d = getDomain(domain)!;
+  const list = ENTRIES.filter((e) => e.d === domain).sort(byTitle);
+  return (
+    <Frame origin={origin} topics={{ current: domain }}>
+      <section className="sec sec-first">
+        <header>
+          <h1>{d.name}</h1>
+          <p>{topicLine(d.description)}</p>
+        </header>
+        <TermList entries={list} />
+      </section>
+    </Frame>
+  );
+}
+
+function SearchPage({ origin }: { origin: string }) {
+  const [q, setQ] = useState<string | null>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
-        if (document.querySelector('[data-testid="command-palette"]')) return;
-        e.preventDefault();
-        open();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+    const read = () => setQ(new URLSearchParams(window.location.search).get('q')?.trim() ?? '');
+    read();
+    window.addEventListener('popstate', read);
+    return () => window.removeEventListener('popstate', read);
+  }, []);
+  const hits = q ? clientSearch(q) : [];
+  const low = q?.toLowerCase() ?? '';
+  return (
+    <Frame origin={origin} query={q ?? ''}>
+      <section className="sec sec-first">
+        <header>
+          <h1>{q === null ? 'Searching' : hits.length ? `${hits.length} ${hits.length === 1 ? 'term' : 'terms'} for “${q}”` : `No term matches “${q}”`}</h1>
+          {q !== null && (
+            <p>
+              {hits.length ? 'Closest first. Not what you meant? ' : ''}
+              <a href={`/?ask=${encodeURIComponent(q)}#ask`}>Describe the problem in your own words</a> and get the terms that fit.
+            </p>
+          )}
+        </header>
+        <TermList key={q ?? ''} entries={hits} said={(e) => e.a.find((a) => a.toLowerCase().includes(low))} />
+      </section>
+    </Frame>
+  );
 }
 
-export function App({ route, origin, seed }: AppProps) {
-  seedTerms(seed);
-  const heartsApi = useHearts();
-  if (route.kind === 'term') return <TermPage slug={route.slug} origin={origin} heartsApi={heartsApi} />;
-  if (route.kind === 'domain') return <Catalog origin={origin} heartsApi={heartsApi} domainPage={route.domain} initialVoice={route.voice} />;
-  return <Catalog origin={origin} initialStudio={route.studio} heartsApi={heartsApi} initialDomain={route.domain} initialVoice={route.voice} />;
+function SavedPage({ origin }: { origin: string }) {
+  const ready = useMounted();
+  const saved = useHearts();
+  const [mode, setMode] = useState<PromptMode>('build');
+  // Newest first: the last thing saved is the likeliest to be wanted.
+  const slugs = [...saved].reverse();
+  const entries = slugs.map(getEntry).filter((e): e is CompactEntry => Boolean(e));
+  const full = useFullTerms(slugs);
+  const waiting = full.pending.length > 0;
+  const prompt = formatPrompt(full.terms, mode, origin);
+  return (
+    <Frame origin={origin} saved>
+      <section className="sec sec-first">
+        <header>
+          <h1>Saved terms</h1>
+          <p>{entries.length ? 'Kept in this browser. Copy them as one prompt, and your coding agent works to every rule below.' : 'Kept in this browser, so they are here when you come back.'}</p>
+        </header>
+        {ready && !entries.length && (
+          <div className="empty">
+            <p>
+              Nothing saved yet. Press <b>Save term</b> on a term’s page, or the bookmark on any card, and it shows up here.
+            </p>
+            <a href="/#terms" className="btn">
+              Browse the terms
+            </a>
+          </div>
+        )}
+        {entries.length > 0 && (
+          <>
+            <div className="saved-bar">
+              <fieldset>
+                <legend>What should your agent do with them?</legend>
+                <div className="pair pair-plain">
+                  <button type="button" aria-pressed={mode === 'build'} onClick={() => setMode('build')}>
+                    <span>Build to them</span>
+                    <small>Follow each rule while writing new work</small>
+                  </button>
+                  <button type="button" aria-pressed={mode === 'review'} onClick={() => setMode('review')}>
+                    <span>Check against them</span>
+                    <small>Audit work that already exists</small>
+                  </button>
+                </div>
+              </fieldset>
+              <div className="saved-act">
+                <CopyButton text={prompt} disabled={waiting} label={waiting ? 'Loading terms…' : 'Copy for your agent'} />
+                <button
+                  type="button"
+                  className="btn btn-line"
+                  onClick={() => {
+                    const before = saved;
+                    setHearts([]);
+                    notify({ text: 'Removed every saved term.', undo: () => setHearts(before) });
+                  }}
+                >
+                  Remove all
+                </button>
+              </div>
+              {full.failed.length > 0 && (
+                <p className="ask-err" role="alert">
+                  {full.failed.map((s) => getEntry(s)?.t ?? s).join(', ')} did not load, so the prompt leaves {full.failed.length === 1 ? 'it' : 'them'} out.{' '}
+                  <button type="button" className="text-btn" onClick={full.retry}>
+                    Try again
+                  </button>
+                </p>
+              )}
+              <details>
+                <summary>See the prompt</summary>
+                <pre tabIndex={0}>{prompt}</pre>
+              </details>
+            </div>
+            <TermList entries={entries} />
+          </>
+        )}
+      </section>
+    </Frame>
+  );
 }
 
-function TermPage({ slug, origin, heartsApi }: { slug: string; origin: string; heartsApi: ReturnType<typeof useHearts> }) {
-  const { hearts } = heartsApi;
-  const [palette, setPalette] = useState(false);
-  const openPalette = useCallback(() => setPalette(true), []);
-  usePaletteHotkey(openPalette);
+function TermPage({ slug, origin }: { slug: string; origin: string }) {
   const term = cachedTerm(slug);
   if (!term) throw new Error(`[builderlexicon] term page ${slug} rendered without its seeded record`);
   const d = getDomain(term.domain)!;
+  const siblings = ENTRIES.filter((e) => e.d === term.domain).sort(byTitle);
+  const related = [...new Set([...term.companionTerms, ...term.relatedTerms])].map(getEntry).filter((e): e is CompactEntry => Boolean(e));
   return (
-    <>
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
-      <Header />
-      <main id="main" className="term-page wrap-narrow">
-        <nav className="breadcrumb small" aria-label="Breadcrumb">
-          <a href="/">Lexicon</a> <span aria-hidden="true">/</span>{' '}
-          <a href={`/domains/${term.domain}`} aria-label={d.name}>
-            <DomainPill domain={term.domain} short />
-          </a>
-        </nav>
-        <article className="card-surface">
-          <TermDetail term={term} origin={origin} hearted={hearts.includes(term.slug)} onToggleHeart={() => heartsApi.toggle(term.slug)} variant="page" headingId="term-title" />
-        </article>
-      </main>
-      <Footer origin={origin} />
-      <HeartTray hearts={hearts} origin={origin} onRemove={heartsApi.remove} onClear={heartsApi.clear} />
-      <CommandPalette open={palette} onClose={() => setPalette(false)} onPick={(s) => window.location.assign(`/terms/${s}`)} />
-    </>
-  );
-}
-
-function DomainHero({ domain }: { domain: DomainSlug }) {
-  const d = getDomain(domain)!;
-  return (
-    <section className="domain-hero wrap" style={domainStyle(domain)} aria-labelledby="domain-title">
-      <nav className="breadcrumb small" aria-label="Breadcrumb">
-        <a href="/">Lexicon</a> <span aria-hidden="true">/</span> <span>{d.shortName}</span>
+    <Frame origin={origin} topics={{ current: term.domain, siblings, slug }}>
+      <nav className="crumb" aria-label="Breadcrumb">
+        <a href="/#terms">All terms</a> <span aria-hidden="true">/</span> <a href={`/domains/${d.id}`}>{d.name}</a>
       </nav>
-      <h1 id="domain-title">
-        <span className="dot" aria-hidden="true" />
-        {d.name}
-      </h1>
-      <p className="hero-sub">{d.description}</p>
-    </section>
-  );
-}
-
-function Catalog({
-  origin,
-  initialStudio,
-  heartsApi,
-  domainPage,
-  initialDomain,
-  initialVoice,
-}: {
-  origin: string;
-  initialStudio?: string;
-  heartsApi: ReturnType<typeof useHearts>;
-  domainPage?: DomainSlug;
-  /** Validated by the router from ?domain= / ?voice= (never a 0-result pair). */
-  initialDomain?: DomainSlug;
-  initialVoice?: VoiceId;
-}) {
-  const { hearts } = heartsApi;
-  const basePath = domainPage ? `/domains/${domainPage}` : '/';
-  const [query, setQuery] = useState('');
-  const queryHydrated = useRef(false);
-  const [filter, setFilter] = useState<Filter>(domainPage ?? initialDomain ?? 'all');
-  const [voice, setVoice] = useState<VoiceFilter>(initialVoice ?? 'all');
-  const [studio, setStudio] = useState<string | null>(initialStudio ?? null);
-  const [palette, setPalette] = useState(false);
-  /** Last open/close was keyboard-initiated → the drawer skips its animation. */
-  const [studioInstant, setStudioInstant] = useState(false);
-  const [isMac, setIsMac] = useState(true);
-  const searchRef = useRef<HTMLInputElement>(null);
-  /** How the drawer's URL entry was created, so closing restores the right history state. */
-  const studioEntry = useRef<'push' | 'replace' | null>(initialStudio ? 'replace' : null);
-
-  // Deep links: ?studio=<slug> (SSR-open) → canonical /terms/<slug> URL. ?domain= / ?voice= arrive
-  // pre-validated in the SSR props, so the first client render already matches the server.
-  // ?q= is read on mount (client-side) so SSR cache keys stay bounded and hydration never mismatches.
-  useEffect(() => {
-    setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
-    const urlQ = new URLSearchParams(window.location.search).get('q')?.trim() ?? '';
-    if (urlQ) setQuery(urlQ);
-    queryHydrated.current = true;
-    if (initialStudio) window.history.replaceState({ studio: initialStudio }, '', `/terms/${initialStudio}`);
-  }, [initialStudio]);
-
-  /** Shareable URL for the current filters (?domain=&voice=&q=); the domain lives in the path on /domains/:slug. */
-  const listUrl = (() => {
-    const baseQs = filterQuery({ domain: filter, voice }, !domainPage);
-    const trimmedQ = query.trim();
-    if (!trimmedQ) return basePath + baseQs;
-    const params = new URLSearchParams(baseQs.startsWith('?') ? baseQs.slice(1) : '');
-    params.set('q', trimmedQ);
-    return `${basePath}?${params.toString()}`;
-  })();
-  const listUrlRef = useRef(listUrl);
-  listUrlRef.current = listUrl;
-
-  const openStudio = useCallback((slug: string, _trigger?: HTMLElement, viaKeyboard = false) => {
-    setStudioInstant(viaKeyboard);
-    setStudio((cur) => {
-      if (cur) {
-        window.history.replaceState({ studio: slug }, '', `/terms/${slug}`);
-      } else {
-        window.history.pushState({ studio: slug }, '', `/terms/${slug}`);
-        studioEntry.current = 'push';
-      }
-      return slug;
-    });
-  }, []);
-
-  const studioOpen = useRef(Boolean(initialStudio));
-  studioOpen.current = Boolean(studio);
-  const closeStudio = useCallback(
-    (viaKeyboard = false) => {
-      // Idempotent: a second backdrop click during the exit transition must not touch history again.
-      if (!studioOpen.current) return;
-      studioOpen.current = false;
-      setStudioInstant(viaKeyboard);
-      setStudio(null);
-      if (studioEntry.current === 'push') {
-        studioEntry.current = null;
-        window.history.back();
-      } else {
-        studioEntry.current = null;
-        window.history.replaceState(null, '', listUrlRef.current);
-      }
-    },
-    [],
-  );
-  const closeStudioFromSheet = useCallback(() => closeStudio(false), [closeStudio]);
-
-  // Keep ?domain=&voice=&q= in sync for shareable links (never while the drawer owns the URL). Runs on
-  // load too, so dropped (invalid / 0-result) params leave the address bar; other params (utm…) stay.
-  useEffect(() => {
-    if (studioOpen.current || !queryHydrated.current) return;
-    const current = new URLSearchParams(window.location.search);
-    const next = new URLSearchParams();
-    if (!domainPage && filter !== 'all' && filter !== 'saved') next.set('domain', filter);
-    if (voice !== 'all') next.set('voice', voice);
-    const trimmedQ = query.trim();
-    if (trimmedQ) next.set('q', trimmedQ);
-    for (const [k, v] of current) if (k !== 'domain' && k !== 'voice' && k !== 'q') next.append(k, v);
-    const qs = next.toString();
-    if (qs === current.toString()) return;
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
-  }, [filter, voice, query, domainPage]);
-
-  const changeDomain = useCallback(
-    (f: Filter) => {
-      if (f === 'saved') {
-        setFilter('saved');
-        return;
-      }
-      const next = applyDomainChange(MATRIX, { domain: filter === 'saved' ? 'all' : filter, voice }, f);
-      setFilter(next.domain);
-      if (next.voiceReset) setVoice('all');
-    },
-    [filter, voice],
-  );
-
-  /** A topic picked deep in a long list starts the new list at its top. */
-  const changeTopic = useCallback(
-    (f: Filter) => {
-      changeDomain(f);
-      const top = document.getElementById('lexicon');
-      if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView();
-    },
-    [changeDomain],
-  );
-
-  const clearVoice = useCallback(() => setVoice('all'), []);
-
-  const resetFilters = useCallback(() => {
-    setQuery('');
-    setVoice('all');
-    if (!domainPage) setFilter('all');
-  }, [domainPage]);
-
-  const openPalette = useCallback(() => {
-    if (studioOpen.current) closeStudio(true);
-    setPalette(true);
-  }, [closeStudio]);
-  usePaletteHotkey(openPalette);
-
-  // Back/forward keep the drawer in sync with the URL.
-  useEffect(() => {
-    const onPop = () => {
-      const m = window.location.pathname.match(/^\/terms\/([^/]+)\/?$/);
-      const raw = m ? decodeURIComponent(m[1]) : undefined;
-      const slug = raw && getEntry(raw) ? raw : undefined;
-      setStudioInstant(false);
-      if (slug) {
-        studioEntry.current = 'push';
-        setStudio(slug);
-      } else {
-        studioEntry.current = null;
-        setStudio(null);
-      }
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  // Keyboard: "/" focuses the filter box; Esc clears or leaves it; arrows move between cards. All 0ms.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // Another modal (Prompt Builder, palette) owns the keyboard while it is open.
-      if (!studio && document.querySelector('[aria-modal="true"]')) return;
-      const target = e.target as HTMLElement;
-      if (e.key === '/' && !isTyping(target) && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        if (studio) closeStudio(true);
-        searchRef.current?.focus();
-        return;
-      }
-      if (e.key === 'Escape') {
-        // Open sheets handle their own Esc (0ms close); here Esc only clears or leaves search.
-        if (studio || e.defaultPrevented) return;
-        if (target === searchRef.current) {
-          if (query) setQuery('');
-          else searchRef.current?.blur();
-        }
-        return;
-      }
-      if (studio) return;
-      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-      const links = Array.from(document.querySelectorAll<HTMLElement>('[data-card-link]'));
-      if (!links.length) return;
-      if (target === searchRef.current && e.key === 'ArrowDown') {
-        e.preventDefault();
-        links[0].focus();
-        return;
-      }
-      const idx = links.indexOf(target);
-      if (idx === -1) return;
-      e.preventDefault();
-      const next = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? idx + 1 : idx - 1;
-      if (next < 0) searchRef.current?.focus();
-      else links[Math.min(next, links.length - 1)].focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [studio, query, closeStudio]);
-
-  const visible = useMemo<readonly CompactEntry[]>(() => {
-    const domain = filter !== 'all' && filter !== 'saved' ? filter : undefined;
-    const voiceId = voice !== 'all' ? voice : undefined;
-    let list: readonly CompactEntry[];
-    if (query.trim()) list = clientSearch(query, { domain, voiceId });
-    else list = ENTRIES.filter((e) => (!domain || e.d === domain) && (!voiceId || e.v === voiceId));
-    if (filter === 'saved') list = list.filter((e) => hearts.includes(e.s));
-    return list;
-  }, [query, filter, voice, hearts]);
-
-  const studioState = useFullTerm(studio);
-  // Keep rendering the last slug while the drawer plays its exit transition.
-  const lastStudio = useRef(studio);
-  if (studio) lastStudio.current = studio;
-  const shownSlug = studio ?? lastStudio.current;
-  const shownTerm = shownSlug ? (studioState.term ?? cachedTerm(shownSlug)) : undefined;
-  const countVisible = Boolean(query.trim()) || voice !== 'all' || filter === 'saved';
-  const activeFilters = Number(filter !== 'all' && !domainPage) + Number(voice !== 'all') + Number(Boolean(query.trim()));
-  const topic = filter !== 'all' && filter !== 'saved' ? getDomain(filter) : undefined;
-  const emptyMessage =
-    filter === 'saved' && !hearts.length
-      ? 'No saved terms yet — tap ♥ on any term to add it to your prompt.'
-      : query.trim()
-        ? `No terms match “${query}”. Try a symptom like “double count”, “late events” or “agent loops”.`
-        : 'No live terms match these filters yet — more terms land in later batches.';
-
-  return (
-    <>
-      <a href="#lexicon" className="skip-link">
-        Skip to lexicon
-      </a>
-      <Header />
-      <main id="main">
-        {domainPage ? <DomainHero domain={domainPage} /> : <Hero origin={origin} hearts={hearts} onOpenTerm={openStudio} />}
-        <div id="lexicon" className="browse-band">
-          <div className="wrap browse">
-          <TopicIndex filter={filter} onFilter={changeTopic} voice={voice} savedCount={hearts.length} domainPage={domainPage} />
-          <section className="browse-main" aria-label="Terms">
-            <SearchBar ref={searchRef} query={query} onQuery={setQuery} voice={voice} onClearVoice={clearVoice} resultCount={visible.length} isMac={isMac} onOpenPalette={openPalette} />
-            {!domainPage && (
-              <header className="browse-head">
-                <h2>{topic ? topic.name : filter === 'saved' ? 'Saved terms' : 'All terms'}</h2>
-                {topic && <p>{topic.description}</p>}
-              </header>
-            )}
-            {(countVisible || activeFilters >= 2) && (
-              <div className="result-bar" data-testid="result-bar">
-                <p className="result-count small tabular" aria-live="polite">
-                  {countVisible && (
-                    <>
-                      <strong>{visible.length}</strong> {visible.length === 1 ? 'term' : 'terms'}
-                    </>
-                  )}
-                </p>
-                {activeFilters >= 2 && (
-                  <button type="button" className="link-btn reset-filters press" onClick={resetFilters}>
-                    Reset filters
-                  </button>
-                )}
-              </div>
-            )}
-            <TermGrid
-              key={`${query}|${filter}|${voice}`}
-              entries={visible}
-              hearts={hearts}
-              onToggleHeart={heartsApi.toggle}
-              onOpen={openStudio}
-              emptyMessage={emptyMessage}
-              ranked={Boolean(query.trim())}
-              letterBar={filter === 'all' && !query.trim()}
-            />
-          </section>
+      <TermDetail term={term} rule={promptRule(term)} avoid={promptAvoid(term)} prompt={formatPrompt([term], 'build', origin)} />
+      {related.length > 0 && (
+        <section className="sec related" aria-labelledby="related">
+          <header>
+            <h2 id="related">Related terms</h2>
+          </header>
+          <div className="grid">
+            {related.map((e) => (
+              <TermCard key={e.s} entry={e} />
+            ))}
           </div>
-        </div>
-      </main>
-      <Footer origin={origin} />
-      <HeartTray hearts={hearts} origin={origin} onRemove={heartsApi.remove} onClear={heartsApi.clear} />
-      <Sheet open={Boolean(studio)} onClose={closeStudioFromSheet} labelledBy="studio-title" kind="studio" initiallyOpen={Boolean(initialStudio)} instant={studioInstant}>
-        {shownSlug && !shownTerm && (
-          <StudioPlaceholder slug={shownSlug} error={studio ? studioState.error : undefined} onRetry={studioState.retry} closeButton={<CloseButton onClose={closeStudioFromSheet} />} />
-        )}
-        {shownTerm && (
-          <div className="studio-scroll" key={shownTerm.slug}>
-            <TermDetail
-              term={shownTerm}
-              origin={origin}
-              hearted={hearts.includes(shownTerm.slug)}
-              onToggleHeart={() => heartsApi.toggle(shownTerm.slug)}
-              variant="drawer"
-              onRelated={openStudio}
-              closeButton={<CloseButton onClose={closeStudioFromSheet} />}
-              headingId="studio-title"
-            />
-            <p className="studio-permalink small muted">
-              Permalink:{' '}
-              <a href={`/terms/${shownTerm.slug}`} className="mono">
-                /terms/{shownTerm.slug}
-              </a>
-            </p>
-          </div>
-        )}
-      </Sheet>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} onPick={(s) => openStudio(s, undefined, true)} />
-    </>
-  );
-}
-
-/** Drawer body while a term's full record loads (or failed to): the heading comes from the compact index. */
-function StudioPlaceholder({ slug, error, onRetry, closeButton }: { slug: string; error?: string; onRetry: () => void; closeButton: React.ReactNode }) {
-  const e = getEntry(slug);
-  return (
-    <div className="studio-scroll" style={e ? domainStyle(e.d) : undefined}>
-      <div className="term-detail" data-variant="drawer">
-        <header className="detail-head">
-          <div className="detail-head-row">
-            {e && <DomainPill domain={e.d} />}
-            <div className="detail-actions">{closeButton}</div>
-          </div>
-          <h2 id="studio-title" className="detail-title">
-            {e?.t ?? slug}
-          </h2>
-          {e && <p className="detail-def">{e.sh}</p>}
-        </header>
-        {error ? (
-          <p className="studio-status" role="alert">
-            Couldn’t load the live demo ({error}).{' '}
-            <button type="button" className="link-btn" onClick={onRetry}>
-              Retry
-            </button>{' '}
-            or open the <a href={`/terms/${slug}`}>full page</a>.
-          </p>
-        ) : (
-          <p className="studio-status muted" aria-live="polite">
-            Loading live demo…
-          </p>
-        )}
-      </div>
-    </div>
+        </section>
+      )}
+    </Frame>
   );
 }

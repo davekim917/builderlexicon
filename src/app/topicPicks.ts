@@ -1,0 +1,30 @@
+import type { DomainSlug } from '../data/types';
+
+/** Three terms that open each topic on the homepage: different kinds of drawing, the clearest first. */
+export const TOPIC_PICKS: Readonly<Record<DomainSlug, readonly string[]>> = {
+  'machine-learning-deep-learning': ['data-leakage', 'concept-drift', 'confusion-matrix-cost-sensitive'],
+  'ai-engineering-llms': ['reciprocal-rank-fusion-rrf', 'context-rot', 'hallucination-faithfulness-vs-factuality'],
+  'agentic-systems-evals': ['tool-calling-schema', 'parallel-fanout-conflict-isolation', 'doom-loop-repetition-detector'],
+  'ontology-knowledge-graphs': ['canonical-uri-entity-resolution', 'operational-ontology-objects-actions', 'shortest-path-reachability-impact-graph'],
+  'frontend-ui-engineering': ['optimistic-ui-updates', 'spring-physics-easing-curves', 'core-web-vitals-lcp-inp-cls'],
+  'backend-apis-architecture': ['n-plus-one-query-problem', 'api-idempotency-keys', 'load-shedding-admission-control'],
+  'systems-design-infra': ['retry-storm-adaptive-concurrency', 'database-sharding-shard-key', 'service-circuit-breaker-bulkhead'],
+  'security-appsec': ['parameterized-queries-sql-injection', 'session-fixation-cookie-flags', 'csrf-samesite-origin-checks'],
+  'product-management': ['opportunity-solution-tree', 'rice-ice-scoring-traps', 'fake-door-test'],
+  'ui-ux-design': ['wcag-contrast-non-color-cues', 'hicks-law-choice-overload', 'fitts-law-target-ergonomics'],
+  'ai-image-video-generation': ['noise-schedule-denoising-strength', 'i2v-keyframe-first-last-bridging', 'controlnet-spatial-conditioning'],
+  'motion-visual-design': ['squash-stretch-volume-preservation', 'slow-in-slow-out-bezier-curves', 'anticipation-follow-through-overlap'],
+  'data-engineering': ['data-skew-hot-partition', 'idempotency', 'partition-pruning'],
+  'data-modeling-architecture': ['star-schema', 'pre-aggregation-rollup-cube', 'scd-type-2'],
+  'analytics-engineering': ['fanout-join', 'semantic-layer', 'golden-queries'],
+  'data-governance-contracts-quality': ['volume-anomaly-detection', 'data-contract', 'column-level-lineage'],
+  'statistics-experimentation-causal': ['peeking-problem-p-hacking', 'regression-to-the-mean', 'collider-bias'],
+  'forecasting-time-series': ['arima-sarima', 'hierarchical-reconciliation', 'walk-forward-validation'],
+  'product-behavior-analytics': ['funnel-conversion-window', 'dau-wau-mau-stickiness', 'power-user-curve-l7'],
+  'customer-segmentation-churn-clv': ['cohort-triangle-retention-matrix', 'cohort-retention', 'grr-vs-nrr-decomposition'],
+  'ecommerce-retail-marketing-analytics': ['price-elasticity-of-demand', 'cart-abandonment-checkout-funnel', 'comparable-store-sales-comp'],
+  'data-visualization': ['lie-factor-area-distortion', 'small-multiples-vs-spaghetti', 'zero-baseline-truncated-axis'],
+  'financial-analysis-investing': ['ebitda-vs-free-cash-flow', 'net-present-value-vs-irr', 'enterprise-value-vs-equity-value'],
+  'algorithmic-quant-trading': ['limit-order-book-bid-ask-spread', 'slippage-implementation-shortfall', 'purged-embargoed-kfold-cv'],
+  'game-dev-graphics': ['fixed-timestep-frame-interpolation', 'lod-frustum-occlusion-culling', 'lag-compensation-hitbox-rewind'],
+};

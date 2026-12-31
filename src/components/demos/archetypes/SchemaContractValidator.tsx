@@ -18,25 +18,25 @@ export default function SchemaContractValidator({ config }: { config: SchemaCont
         <Toggle label="Strict mode" hint="warnings block the merge" checked={strict} onChange={setStrict} />
       </Controls>
       <div className="demo-cols2">
-        <Panel title={`contract · ${config.baselineSchema.length} fields`}>
+        <Panel title={`Contract · ${config.baselineSchema.length} fields`}>
           <Table
             head={['field', 'type', 'required', 'constraint']}
             rows={config.baselineSchema.map((f) => [f.field, f.type, f.required ? 'yes' : 'no', f.constraint ?? '—'])}
           />
         </Panel>
-        <Panel title={<>diff <Badge tone={SEV_TONE[m.severity]}>{m.severity.toUpperCase()}</Badge></>} tone={SEV_TONE[m.severity]}>
+        <Panel title={<>Change <Badge tone={SEV_TONE[m.severity]}>{m.severity.toUpperCase()}</Badge></>} tone={SEV_TONE[m.severity]}>
           <Code label="Schema diff">{m.diffSummary}</Code>
           {m.failingChecks.length > 0 ? (
             <ul className="check-list">
               {m.failingChecks.map((c) => (
                 <li key={c} data-tone="bad">
-                  ✕ {c}
+                  {c}
                 </li>
               ))}
             </ul>
           ) : (
             <p className="small" data-tone="ok">
-              ✓ All contract checks pass
+              All contract checks pass
             </p>
           )}
         </Panel>

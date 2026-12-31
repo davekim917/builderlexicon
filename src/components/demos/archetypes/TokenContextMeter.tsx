@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { TokenContextMeterConfig } from '../../../data/types';
 import { applyContextSliders, contextStats } from '../engines/context';
-import { fmtSmart } from '../engines/math';
-import { Controls, Readout, Readouts, Segmented, Slider, Summary } from '../kit';
+import { Controls, Readout, Readouts, Segmented, Slider, Summary, fmtSetting } from '../kit';
 
 const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
@@ -19,7 +18,7 @@ export default function TokenContextMeter({ config }: { config: TokenContextMete
       <Controls>
         <Segmented label="Context state" value={preset.id} onChange={setPresetId} options={config.presets.map((p) => ({ value: p.id, label: p.label }))} />
         {(config.sliders ?? []).map((s) => (
-          <Slider key={s.id} label={s.label} min={s.min} max={s.max} step={s.step} value={values[s.id]} onChange={(v) => setValues((c) => ({ ...c, [s.id]: v }))} format={(v) => `${fmtSmart(v)}${s.unit ? ` ${s.unit}` : ''}`} />
+          <Slider key={s.id} label={s.label} min={s.min} max={s.max} step={s.step} value={values[s.id]} onChange={(v) => setValues((c) => ({ ...c, [s.id]: v }))} format={(v) => `${fmtSetting(v)}${s.unit ? ` ${s.unit}` : ''}`} />
         ))}
       </Controls>
       <div className="ctx-meter" role="img" aria-label={`${st.total.toLocaleString('en-US')} of ${config.maxTokens.toLocaleString('en-US')} tokens used`}>

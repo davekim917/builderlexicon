@@ -29,6 +29,15 @@ export function rollup(
   };
 }
 
+/** Points right when closed, down when open; a dot when there is nothing to open. */
+function Caret({ open }: { open?: boolean }) {
+  return (
+    <svg className="tree-caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+      {open === undefined ? <circle cx="6" cy="6" r="1.8" fill="currentColor" /> : <path d={open ? 'M2.5 4.5L6 8l3.5-3.5' : 'M4.5 2.5L8 6l-3.5 3.5'} fill="none" stroke="currentColor" strokeWidth="1.5" />}
+    </svg>
+  );
+}
+
 /** Expandable hierarchy (reconciliation, schema shape, metric tree) with a roll-up sum check. */
 export default function TreeHierarchySplit({ config }: { config: TreeHierarchySplitConfig }) {
   const [modeId, setModeId] = useState(config.modes[0].id);
@@ -45,7 +54,7 @@ export default function TreeHierarchySplit({ config }: { config: TreeHierarchySp
       <div className="tree" role="tree" aria-label={mode.label}>
         <div className="tree-node tree-root" role="treeitem" aria-expanded={!collapsed.root} aria-selected={false}>
           <button type="button" className="tree-btn press" onClick={() => toggle('root')} aria-label={`${collapsed.root ? 'Expand' : 'Collapse'} ${mode.root.label}`}>
-            <span className="tree-caret" aria-hidden="true">{kids.length ? (collapsed.root ? '▸' : '▾') : '•'}</span>
+            <Caret open={kids.length ? !collapsed.root : undefined} />
             <span className="tree-label">{mode.root.label}</span>
             <span className="tree-value mono tabular">{mode.root.value}</span>
           </button>
@@ -57,7 +66,7 @@ export default function TreeHierarchySplit({ config }: { config: TreeHierarchySp
                 return (
                   <li key={c.label} className="tree-node" role="treeitem" aria-expanded={grand.length ? !collapsed[key] : undefined} aria-selected={false}>
                     <button type="button" className="tree-btn press" onClick={() => grand.length && toggle(key)} aria-label={grand.length ? `${collapsed[key] ? 'Expand' : 'Collapse'} ${c.label}` : c.label}>
-                      <span className="tree-caret" aria-hidden="true">{grand.length ? (collapsed[key] ? '▸' : '▾') : '•'}</span>
+                      <Caret open={grand.length ? !collapsed[key] : undefined} />
                       <span className="tree-label">{c.label}</span>
                       <span className="tree-value mono tabular">{c.value}</span>
                       {c.badge && <Badge tone={/coherent|ok|✓|pass/i.test(c.badge) && !/!=|≠|incoherent/i.test(c.badge) ? 'ok' : 'warn'}>{c.badge}</Badge>}
@@ -66,7 +75,7 @@ export default function TreeHierarchySplit({ config }: { config: TreeHierarchySp
                       <ul role="group">
                         {grand.map((g) => (
                           <li key={g.label} className="tree-node tree-leaf" role="treeitem" aria-selected={false}>
-                            <span className="tree-caret" aria-hidden="true">•</span>
+                            <Caret />
                             <span className="tree-label">{g.label}</span>
                             <span className="tree-value mono tabular">{g.value}</span>
                           </li>
