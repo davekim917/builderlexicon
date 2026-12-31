@@ -18,9 +18,19 @@ function getClientRuntime() {
   return { index: cachedIndex, names: cachedNames! };
 }
 
-/** Ranked entries for `query`. Empty query → []. */
+const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Ranked entries for `query`; empty query → []. Names that match once spaces and hyphens are ignored come first, so
+ * "fan out" finds Fanout Join.
+ */
 export function clientSearch(query: string): CompactEntry[] {
   if (!query.trim()) return [];
   const { index, names } = getClientRuntime();
-  return searchIndex(index, query, { names }).map((h) => index.entries[h.doc]);
+  const ranked = searchIndex(index, query, { names }).map((h) => index.entries[h.doc]);
+  const q = flat(query);
+  if (q.length < 4) return ranked;
+  const starts = (e: CompactEntry) => [e.t, ...e.a].some((n) => flat(n).startsWith(q));
+  const first = [...ranked.filter(starts), ...index.entries.filter((e) => starts(e) && !ranked.includes(e))];
+  return first.length ? [...new Set([...first, ...ranked])] : ranked;
 }

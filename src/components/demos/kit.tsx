@@ -209,6 +209,12 @@ export function Code({ children, label }: { children: string; label?: string }) 
   );
 }
 
+/** Lets a long name break after an underscore, dot, slash or comma, so a wide table still fits a phone. */
+function breakable(s: string): ReactNode {
+  const parts = s.split(/(?<=[_./,:@-])(?=\S)/);
+  return parts.length === 1 ? s : parts.flatMap((p, i) => (i ? [<wbr key={i} />, p] : [p]));
+}
+
 export function Table({ head, rows, highlightCols = [], rowTone }: { head: string[]; rows: (string | number)[][]; highlightCols?: number[]; rowTone?: (i: number) => Tone | undefined }) {
   return (
     <div className="demo-table-wrap">
@@ -217,7 +223,7 @@ export function Table({ head, rows, highlightCols = [], rowTone }: { head: strin
           <tr>
             {head.map((h, i) => (
               <th key={h} data-key={highlightCols.includes(i) || undefined} scope="col">
-                {h}
+                {breakable(h)}
               </th>
             ))}
           </tr>
@@ -227,7 +233,7 @@ export function Table({ head, rows, highlightCols = [], rowTone }: { head: strin
             <tr key={i} data-tone={rowTone?.(i)}>
               {r.map((c, j) => (
                 <td key={j} data-key={highlightCols.includes(j) || undefined} data-short={String(c).length <= 14 || undefined} className="tabular">
-                  {c}
+                  {typeof c === 'string' ? breakable(c) : c}
                 </td>
               ))}
             </tr>

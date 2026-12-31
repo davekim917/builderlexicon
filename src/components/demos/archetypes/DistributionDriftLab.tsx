@@ -22,7 +22,7 @@ export default function DistributionDriftLab({ config }: { config: DistributionD
   const maxP = Math.max(...ref, ...cur, 0.01);
   const widest = Math.max(...config.binLabels.map(labelWidth));
   // Labels that do not fit under their bars go beside them instead.
-  const sideways = widest > W / n - 6;
+  const sideways = widest * 1.2 > W / n;
   const row = 34;
   const H = sideways ? n * row + 4 : W < 520 ? 200 : 240;
   const bw = W / n;

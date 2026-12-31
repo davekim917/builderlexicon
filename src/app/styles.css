@@ -232,7 +232,7 @@ h1 { font-size: 34px; line-height: 1.15; text-wrap: balance; }
 .spec i { width: 12px; height: 12px; border: 1.4px solid var(--edge); border-radius: 50%; transform: translateY(1px); }
 .spec [aria-pressed='true'] i { border: 3.5px solid var(--ink); }
 .spec [aria-pressed='true'] span { color: var(--ink); font-weight: 600; }
-.spec b { max-width: 160px; font-weight: 600; text-align: right; color: var(--ink); }
+.spec b { max-width: 168px; text-wrap: balance; font-weight: 600; text-align: right; color: var(--ink); }
 .spec [data-tone='bad'] b { color: var(--badt); }
 .spec [data-tone='ok'] b { color: var(--okt); }
 
@@ -619,7 +619,11 @@ input[type='range']::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
   .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
   .readout-value { font-size: 21px; }
   .demo-table { font-size: 14px; }
-  .demo-table th { font-size: 13px; }
+  .demo-table th { font-size: 13px; white-space: normal; vertical-align: bottom; }
+  .demo-table:has(th:nth-child(5)) { font-size: 13px; }
+  .demo-table:has(th:nth-child(5)) [data-short] { white-space: normal; }
+  .demo-table:has(th:nth-child(5)) :is(th, td) { padding-right: 7px; }
+  .demo-table:has(th:nth-child(5)) td { overflow-wrap: anywhere; min-width: 34px; }
   .demo-table th, .demo-table td { padding-right: 10px; }
   .demo-table th:first-child, .demo-table td:first-child { padding-left: 6px; }
   .demo-code { font-size: 14px; line-height: 21px; }
