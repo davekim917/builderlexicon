@@ -623,7 +623,14 @@ input[type='range']::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
   .demo-table:has(th:nth-child(5)) { font-size: 13px; }
   .demo-table:has(th:nth-child(5)) [data-short] { white-space: normal; }
   .demo-table:has(th:nth-child(5)) :is(th, td) { padding-right: 7px; }
-  .demo-table:has(th:nth-child(5)) td { overflow-wrap: anywhere; min-width: 34px; }
+  /* A table still too wide scrolls sideways, with a shadow on the side that has more. */
+  .demo-table-wrap, .matrix-wrap {
+    background:
+      linear-gradient(to right, var(--plate) 40%, transparent) left / 36px 100% no-repeat local,
+      linear-gradient(to left, var(--plate) 40%, transparent) right / 36px 100% no-repeat local,
+      linear-gradient(to right, rgb(0 0 0 / 0.42), transparent) left / 12px 100% no-repeat scroll,
+      linear-gradient(to left, rgb(0 0 0 / 0.42), transparent) right / 12px 100% no-repeat scroll;
+  }
   .demo-table th, .demo-table td { padding-right: 10px; }
   .demo-table th:first-child, .demo-table td:first-child { padding-left: 6px; }
   .demo-code { font-size: 14px; line-height: 21px; }
