@@ -1,234 +1,142 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CONNECTIONS, END, REQUESTS, SERVERS, STAGE, START, layout, place, readout, slotBox, slots, type Mode, type Tone } from './stampede';
+import { Story } from './Story';
+import { END, PEOPLE, SLOTS, STEPS, askOf, hasPage, now, place } from './stampede';
 
-/** Real milliseconds per millisecond on the clock: slow enough to follow 5,000 requests arriving in 0.6 s. */
-const SLOW = 5.6;
+const H = 268;
+const TOP = 62;
+const BOX = 150;
 
-export const MODES: readonly { id: Mode; label: string; queries: number; after: string }[] = [
-  {
-    id: 'none',
-    label: 'No protection',
-    queries: REQUESTS,
-    after: `Every request finds the cache empty and asks the database. ${CONNECTIONS} queries run at once and slow each other down, so none has finished. The other ${(REQUESTS - CONNECTIONS).toLocaleString('en-US')} wait.`,
-  },
-  { id: 'server', label: 'One per server', queries: SERVERS, after: 'The first request on each server asks the database. The others on that server wait about 0.8 s and share its answer.' },
-  { id: 'lease', label: 'One in total', queries: 1, after: 'One request refreshes the feed in the background. Everyone else gets the old copy straight away, about 0.8 s out of date.' },
-];
+function shape(w: number) {
+  const tight = w < 520;
+  const pitch = tight ? 12.5 : 17;
+  const people = pitch * 6;
+  const cw = tight ? 62 : 132;
+  const dw = tight ? 74 : 148;
+  const cx = Math.round((people + (w - dw)) / 2 - cw / 2);
+  return { tight, pitch, people, r: tight ? 4.2 : 5.6, dot: tight ? 2.9 : 3.8, gap: tight ? 7.4 : 10, cx, cw, dx: w - dw, dw };
+}
+type Shape = ReturnType<typeof shape>;
 
-const CACHE = { fresh: 'has the feed', expired: 'feed expired', stale: 'serves the old copy' } as const;
-const fmt = (n: number) => n.toLocaleString('en-US');
-const calm = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seat = (i: number, s: Shape) => ({ x: (i % 6) * s.pitch + s.pitch / 2, y: TOP + BOX / 2 + (Math.floor(i / 6) - 3.5) * (BOX / 8) });
+/** A crowd standing in front of a box, nearest first. */
+const crowd = (n: number, right: number, s: Shape) => ({ x: right - 8 - (n % 5) * s.gap, y: TOP + BOX / 2 + (Math.floor(n / 5) - 4.5) * s.gap });
+const slotY = (n: number) => TOP + 14 + n * ((BOX - 28) / SLOTS) + (BOX - 28) / SLOTS / 2;
 
-function paint(canvas: HTMLCanvasElement, mode: Mode, t: number, l: ReturnType<typeof layout>) {
-  const g = canvas.getContext('2d');
-  if (!g) return;
-  const dpr = Math.min(3, window.devicePixelRatio || 1);
-  const [w, h] = [Math.round(l.w * dpr), Math.round(STAGE.h * dpr)];
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
+function at(i: number, t: number, s: Shape) {
+  const ask = askOf(i, t);
+  if (!ask) return undefined;
+  const home = seat(i, s);
+  const cache = crowd(place(i), s.cx, s);
+  const n = place(i);
+  const db = n < SLOTS ? { x: s.dx + 10, y: slotY(n) } : crowd(n - SLOTS, s.dx, s);
+  const door = { x: s.cx + s.cw / 2, y: TOP + BOX / 2 };
+  const mix = (a: { x: number; y: number }, b: { x: number; y: number }) => ({ x: a.x + (b.x - a.x) * ask.k, y: a.y + (b.y - a.y) * ask.k });
+  switch (ask.where) {
+    case 'to-cache':
+      return { ...mix(home, cache), tone: 'var(--ink)' };
+    case 'at-cache':
+      return { ...cache, tone: 'var(--ink)' };
+    case 'to-db':
+      return { ...mix(cache, db), tone: 'var(--ink)' };
+    case 'queued':
+    case 'in-db':
+      return { ...db, tone: t < STEPS[3].at ? 'var(--bad)' : 'var(--ink)', hide: ask.where === 'in-db' };
+    case 'from-db':
+      return { ...mix(db, door), tone: 'var(--ok)', page: true };
+    case 'home':
+      return { ...mix(door, home), tone: t < STEPS[3].at ? 'var(--ink)' : 'var(--ok)', page: true };
   }
-  const css = getComputedStyle(canvas);
-  const color = (v: string) => css.getPropertyValue(v).trim();
-  const tones: Record<Tone, string> = { ink: color('--ink'), bad: color('--bad'), ok: color('--ok') };
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, l.w, STAGE.h);
-
-  g.fillStyle = color('--edge');
-  for (let i = 0; i < SERVERS; i++) g.fillRect((i * l.w) / SERVERS + 1, 0, l.w / SERVERS - 2, 8);
-
-  // The cache is a floor: full while it can answer, an empty outline that requests fall through while it cannot.
-  const { cache } = readout(mode, t);
-  if (cache === 'expired') {
-    g.strokeStyle = color('--mid');
-    g.lineWidth = 1;
-    g.setLineDash([3, 4]);
-    g.strokeRect(0.5, STAGE.line + 0.5, l.w - 1, STAGE.cacheH - 1);
-    g.setLineDash([]);
-  } else {
-    g.fillStyle = cache === 'fresh' ? tones.ink : color('--edge');
-    g.fillRect(0, STAGE.line, l.w, STAGE.cacheH);
-  }
-
-  slots(mode, t).forEach((s, i) => {
-    const b = slotBox(i, l.w);
-    g.fillStyle = color('--lift');
-    g.fillRect(b.x, b.y, b.w, b.h);
-    if (!s) return;
-    g.globalAlpha = s.tone === 'ink' ? 0.35 : 0.45;
-    g.fillStyle = tones[s.tone];
-    g.fillRect(b.x, b.y, b.w, b.h);
-    g.globalAlpha = 1;
-    g.fillRect(b.x, b.y, b.w * s.done, b.h);
-  });
-
-  const size = Math.max(1.3, l.pitch * 0.78);
-  place(mode, t, l, (p) => {
-    g.globalAlpha = p.a;
-    g.fillStyle = tones[p.tone];
-    if (p.big) {
-      g.beginPath();
-      g.arc(p.x, p.y, 3.4, 0, 7);
-      g.fill();
-    } else g.fillRect(p.x, p.y, size, size);
-  });
-  g.globalAlpha = 1;
 }
 
-/** 5,000 requests, a cache key that expires, and what reaches the database. Plays once when it comes into view. */
-export function CacheStampede() {
-  const [mode, setMode] = useState<Mode>('none');
-  const [t, setT] = useState<number>(START);
-  const [playing, setPlaying] = useState(false);
-  const [width, setWidth] = useState(0);
-  const [theme, setTheme] = useState(0);
-  const stage = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const clock = useRef<number>(START);
-  const go = (v: number) => {
-    clock.current = v;
-    setT(v);
-  };
+/** A ready-made page, the thing everyone is asking for. */
+const Page = ({ x, y, s, fill, lines }: { x: number; y: number; s: number; fill: string; lines?: boolean }) => (
+  <>
+    <rect x={x - s * 0.4} y={y - s / 2} width={s * 0.8} height={s} rx={s * 0.1} fill={fill} />
+    {lines && [0, 1, 2, 3].map((i) => <rect key={i} x={x - s * 0.27} y={y - s * 0.32 + i * s * 0.18} width={s * (i === 3 ? 0.3 : 0.54)} height={s * 0.07} fill="var(--lift)" />)}
+  </>
+);
 
-  useEffect(() => {
-    const el = stage.current;
-    if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
-    measure();
-    const watch = new MutationObserver(() => setTheme((n) => n + 1));
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    const size = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
-    size?.observe(el);
-    let view: IntersectionObserver | undefined;
-    if (calm()) go(END);
-    else if (typeof IntersectionObserver !== 'undefined') {
-      view = new IntersectionObserver(
-        ([e]) => {
-          if (!e.isIntersecting) return;
-          setPlaying(true);
-          view?.disconnect();
-        },
-        { threshold: 0.6 },
-      );
-      view.observe(el);
-    }
-    return () => {
-      watch.disconnect();
-      size?.disconnect();
-      view?.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!playing) return;
-    let last: number | undefined;
-    let raf = requestAnimationFrame(function step(now) {
-      // A tab that slept resumes where it was.
-      const dt = Math.min(64, now - (last ?? now));
-      last = now;
-      const next = Math.min(END, clock.current + dt / SLOW);
-      go(next);
-      if (next >= END) setPlaying(false);
-      else raf = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [playing]);
-
-  const shape = useMemo(() => (width > 0 ? layout(width) : undefined), [width]);
-  useEffect(() => {
-    if (canvas.current && shape) paint(canvas.current, mode, t, shape);
-  }, [mode, t, shape, theme]);
-
-  const now = readout(mode, t);
-  const over = t >= END;
-  const m = MODES.find((x) => x.id === mode)!;
-  const pick = (id: Mode) => {
-    setMode(id);
-    if (calm()) return go(END);
-    go(-90);
-    setPlaying(true);
-  };
-
+function Frame({ t, w }: { t: number; w: number }) {
+  const s = shape(w);
+  const n = now(t);
+  const fixing = t >= STEPS[3].at;
+  const stuck = n.asked > SLOTS;
+  const midC = s.cx + s.cw / 2;
+  const barX = s.dx + 10;
+  const barW = s.dw - 20;
   return (
-    <div className="scene">
-      <div className="scene-modes" role="group" aria-label="How the cache is protected">
-        {MODES.map((x) => (
-          <button key={x.id} type="button" aria-pressed={mode === x.id} onClick={() => pick(x.id)}>
-            <b>{x.label}</b>
-            <span>
-              {fmt(x.queries)} {x.queries === 1 ? 'query' : 'queries'}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="scene-stage" style={{ height: STAGE.h }}>
-        <div className="scene-labels" aria-hidden="true">
-          <p style={{ top: -5 }}>
-            <b>{SERVERS} servers</b>
-            <span>each dot is one request</span>
-          </p>
-          <p style={{ top: STAGE.line - 6 }}>
-            <b>Cache</b>
-            <span>{CACHE[now.cache]}</span>
-          </p>
-          {now.waiting > 0 && (
-            <p style={{ top: STAGE.pool - 66 }} data-tone="bad">
-              <b>{fmt(now.waiting)} waiting</b>
-              <span>for a connection</span>
-            </p>
+    <>
+      <g className="story-name">
+        <text x={0} y={16}>{PEOPLE} people</text>
+        <text x={midC} y={16} textAnchor="middle">Cache</text>
+        <text x={w} y={16} textAnchor="end">Database</text>
+      </g>
+      <g className="story-sub">
+        <text x={0} y={36}>{s.tight ? 'want a page' : 'want the same page'}</text>
+        <text x={midC} y={36} textAnchor="middle">{n.copy ? (s.tight ? 'has a copy' : 'has a copy ready') : s.tight ? 'has none' : 'has no copy'}</text>
+        <text x={w} y={36} textAnchor="end">{s.tight ? 'builds it' : 'builds the page, slowly'}</text>
+      </g>
+
+      <rect x={s.cx} y={TOP} width={s.cw} height={BOX} rx={6} fill="var(--lift)" fillOpacity={n.copy ? 1 : 0} stroke={n.copy ? 'none' : 'var(--mid)'} strokeDasharray="4 5" />
+      {n.copy > 0 ? (
+        <>
+          <Page x={midC} y={TOP + BOX / 2 - 8} s={s.tight ? 46 : 64} fill={fixing ? 'var(--ok)' : 'var(--ink)'} lines />
+          {!fixing && (
+            <>
+              <rect x={s.cx + 10} y={TOP + BOX - 18} width={s.cw - 20} height={5} rx={2.5} fill="var(--edge)" />
+              <rect x={s.cx + 10} y={TOP + BOX - 18} width={(s.cw - 20) * n.copy} height={5} rx={2.5} fill="var(--ink)" />
+            </>
           )}
-          <p style={{ top: STAGE.pool - 5 }}>
-            <b>Database</b>
-            <span>{CONNECTIONS} connections</span>
-          </p>
-        </div>
-        <div className="scene-view" ref={stage}>
-          <canvas ref={canvas} role="img" aria-label={`${fmt(REQUESTS)} requests arrive as the cached feed expires. ${m.label}: ${m.after}`} />
-        </div>
-      </div>
-      <div className="scene-bar">
-        <button
-          type="button"
-          className="scene-play"
-          aria-label={playing ? 'Pause' : over ? 'Play again' : 'Play'}
-          onClick={() => {
-            if (over) go(START);
-            setPlaying((p) => !p);
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path d={playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M2.5 1l10 6-10 6z'} fill="currentColor" />
-          </svg>
-        </button>
-        <input
-          type="range"
-          min={START}
-          max={END}
-          step={5}
-          value={Math.round(t)}
-          aria-label="Time since the cached feed expired"
-          aria-valuetext={`${(t / 1000).toFixed(2)} seconds`}
-          style={{ ['--at' as string]: `${((t - START) / (END - START)) * 100}%` }}
-          onChange={(e) => {
-            setPlaying(false);
-            go(Number(e.target.value));
-          }}
-        />
-        <span aria-hidden="true">{t < 0 ? 'before expiry' : `${(t / 1000).toFixed(2)} s after`}</span>
-      </div>
-      <dl className="scene-read">
-        <div data-tone={mode === 'none' && now.queries > CONNECTIONS ? 'bad' : undefined}>
-          <dt>Database queries</dt>
-          <dd>{fmt(now.queries)}</dd>
-        </div>
-        <div data-tone={now.served ? 'ok' : undefined}>
-          <dt>People who got their feed</dt>
-          <dd>
-            {fmt(now.served)} <small>of {fmt(REQUESTS)}</small>
-          </dd>
-        </div>
-      </dl>
-      <p className="scene-say">{m.after}</p>
-    </div>
+        </>
+      ) : (
+        <text className="story-sub" x={midC} y={TOP + BOX / 2 + 5} textAnchor="middle">empty</text>
+      )}
+
+      <rect x={s.dx} y={TOP} width={s.dw} height={BOX} rx={6} fill="var(--lift)" stroke={stuck ? 'var(--bad)' : 'none'} strokeWidth={2} />
+      {Array.from({ length: SLOTS }, (_, i) => {
+        const k = n.building[i];
+        return (
+          <g key={i}>
+            <rect x={barX} y={slotY(i) - 5} width={barW} height={10} rx={5} fill="var(--edge)" />
+            {k !== undefined && (k < 1 || !fixing) && <rect x={barX} y={slotY(i) - 5} width={Math.max(10, barW * k)} height={10} rx={5} fill={stuck ? 'var(--bad)' : 'var(--ink)'} />}
+          </g>
+        );
+      })}
+
+      {Array.from({ length: PEOPLE }, (_, i) => {
+        const p = seat(i, s);
+        const has = hasPage(i, t);
+        return <circle key={i} cx={p.x} cy={p.y} r={s.r} fill={has ? (fixing ? 'var(--ok)' : 'var(--ink)') : 'none'} stroke={has ? 'none' : 'var(--mid)'} strokeWidth={1.5} />;
+      })}
+      {Array.from({ length: PEOPLE }, (_, i) => {
+        const p = at(i, t, s);
+        if (!p || ('hide' in p && p.hide)) return null;
+        return 'page' in p ? <Page key={i} x={p.x} y={p.y} s={s.dot * 3.2} fill={p.tone} /> : <circle key={i} cx={p.x} cy={p.y} r={s.dot} fill={p.tone} />;
+      })}
+
+      <g className="story-count">
+        <text x={0} y={H - 14} style={{ fill: fixing && n.served ? 'var(--okt)' : undefined }}>
+          {n.served}
+          <tspan className="story-sub"> {s.tight ? 'got it' : 'got the page'}</tspan>
+        </text>
+        <text x={w} y={H - 14} textAnchor="end" style={{ fill: stuck ? 'var(--badt)' : undefined }}>
+          <tspan className="story-sub">asked </tspan>
+          {n.asked}
+          <tspan className="story-sub"> {n.asked === 1 ? 'time' : 'times'}</tspan>
+        </text>
+      </g>
+    </>
+  );
+}
+
+export function CacheStampede() {
+  return (
+    <Story
+      steps={STEPS}
+      end={END}
+      height={H}
+      about={`${PEOPLE} people ask for the same page. While the cache has a copy the database is idle. When the copy expires, all ${PEOPLE} requests reach the database at once and none is answered. With the fix the database is asked once and everyone gets the page.`}
+    >
+      {(t, w) => <Frame t={t} w={w} />}
+    </Story>
   );
 }

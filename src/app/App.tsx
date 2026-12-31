@@ -87,7 +87,7 @@ function HomePage({ origin }: { origin: string }) {
               <h2 id="lead">
                 <a href="/terms/cache-stampede-singleflight">Cache stampede</a>
               </h2>
-              <p>A cached feed expires at peak, and 5,000 people ask for it at once.</p>
+              <p>What happens when a busy page loses its saved copy.</p>
               <CacheStampede />
             </section>
           }

@@ -6,7 +6,7 @@ import { App, type Route } from '../src/app/App';
 import { ENTRIES } from '../src/app/catalog';
 import { useHearts } from '../src/app/hooks';
 import { breakSql } from '../src/components/demos/archetypes/SqlTableDiff';
-import { END, STAGE, layout, place, readout, slots } from '../src/components/demos/scenes/stampede';
+import { END, PEOPLE, REFILLED, STEPS, askOf, now } from '../src/components/demos/scenes/stampede';
 import { BRAND } from '../src/config/brand';
 import { DOMAINS } from '../src/data/domains';
 import { TERMS, getTerm } from '../src/data/terms';
@@ -288,37 +288,28 @@ describe('small drawings', () => {
 });
 
 describe('the cache stampede demo', () => {
-  it('sends the database exactly as many queries as the entry says, and serves everyone only when protected', () => {
-    const demo = getTerm('cache-stampede-singleflight')!.demoConfig;
-    if (demo.archetype !== 'dag-pipeline-flow') throw new Error('the entry changed its demo');
-    const says = demo.scenarios.map((s) => Number.parseInt(s.summaryMetric.value.replace(',', ''), 10));
-    expect(says).toEqual([5000, 40, 1]);
-    const end = (['none', 'server', 'lease'] as const).map((m) => readout(m, END));
-    expect(end.map((r) => r.queries)).toEqual(says);
-    expect(end.map((r) => r.served)).toEqual([0, 5000, 5000]);
-    expect(end.map((r) => r.cache)).toEqual(['expired', 'fresh', 'fresh']);
+  it('tells the story its captions tell: idle, empty, everyone at the database, then one request for all', () => {
+    const atEndOf = STEPS.map((_, i) => now((STEPS[i + 1]?.at ?? END) - 1));
+    expect(atEndOf.map((n) => n.asked)).toEqual([0, 0, 48, 1]);
+    expect(atEndOf.map((n) => n.served)).toEqual([48, 48, 0, 48]);
+    expect(atEndOf.map((n) => n.copy > 0)).toEqual([true, false, false, true]);
   });
 
-  it('draws every one of the 5,000 requests, inside the stage', () => {
-    const l = layout(560);
-    const out: string[] = [];
-    let drawn = 0;
-    place('none', END, l, (p) => {
-      drawn++;
-      if (!(p.x >= 0 && p.x <= l.w && p.y > 0 && p.y < STAGE.pool)) out.push(`${p.x},${p.y}`);
-    });
-    expect(out).toEqual([]);
-    expect(drawn + slots('none', END).filter(Boolean).length).toBe(5000);
+  it('keeps everyone but the first person waiting at the cache until the new copy is there', () => {
+    const others = Array.from({ length: PEOPLE - 1 }, (_, i) => askOf(i + 1, REFILLED - 1)?.where);
+    expect(others).toEqual(Array(47).fill('at-cache'));
   });
 
-  it('does not play for someone who asked for less motion: each choice shows its result straight away', async () => {
+  it('does not play for someone who asked for less motion: a step opens on how it ends', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     await open({ kind: 'term', slug: 'cache-stampede-singleflight' });
-    const read = () => $$('.scene-read dd').map((d) => d.textContent);
-    expect(read()).toEqual(['5,000', '0 of 5,000']);
-    await click($$('.scene-modes button')[2]);
-    expect(read()).toEqual(['1', '5,000 of 5,000']);
-    expect($('.scene-play')!.getAttribute('aria-label')).toBe('Play again');
+    const counts = () => $$('.story-count > text').map((d) => d.textContent);
+    await click($$('.story-steps button')[2]);
+    expect(counts()).toEqual(['0 got the page', 'asked 48 times']);
+    await click($$('.story-steps button')[3]);
+    expect(counts()).toEqual(['48 got the page', 'asked 1 time']);
+    expect($('.story-say [data-on]')!.textContent).toContain('Let the first request through');
+    expect($('.story-play')!.getAttribute('aria-label')).toBe('Play');
   });
 });
 

@@ -41,7 +41,7 @@ rounded:
 Browsing and explaining are separate jobs.
 
 - **Browse with small drawings** (`src/lib/tiles.ts`). One idea each, hand-drawn on a 96 by 96 grid, with no words or colour inside. The homepage has one per topic, a topic page one per term. A topic without a full set shows names and one-liners instead, never a half-filled grid. Reference: Easing Graphs.
-- **Explain with a demo you can play** (`src/components/demos/scenes/`). A scene is made for its term, and what moves is the thing being explained: in Cache Stampede every dot is one of the 5,000 requests. Terms without a scene use the shared layouts. Reference: samwho.dev.
+- **Explain with a demo you can play** (`src/components/demos/scenes/`). A scene is made for its term and told as a short story: how it normally goes, what changes, what goes wrong, what fixes it. In Cache Stampede every dot is one person's request, few enough to follow. Terms without a scene use the shared layouts. Reference: samwho.dev.
 
 A term's page runs: one line, the demo, the full meaning, what to do.
 
@@ -53,9 +53,14 @@ A term's page runs: one line, the demo, the full meaning, what to do.
 
 ## Scenes
 
-- Position is a function of the mode and the clock, so a scene can be played, scrubbed or shown as a still.
-- It plays once when it comes into view. With reduced motion on, it opens on the result.
-- Numbers come from the term's entry, and a test holds the two together.
+`Story.tsx` plays them: numbered steps, one or two sentences on what is happening, the drawing, then play and scrub.
+
+- **Someone who has never heard the word should be able to say what it means after watching once.** Start with things going right, so there is something to compare the trouble with. Say the name on screen at the moment it happens.
+- Check that before shipping: hide the name, show stills to readers who have not seen the page, and ask them for the problem, the cause and the fix. If one is missing or wrong, change the scene.
+- Three things on stage at most, each with its name and what it does. One count for each side of the story.
+- Use numbers small enough to see. Forty-eight dots explain a stampede better than 5,000.
+- Position is a function of the clock alone, so a scene can be played, scrubbed or shown as a still.
+- It plays once when it comes into view. With reduced motion on, nothing plays and each step opens on how it ends.
 
 ## Rules
 

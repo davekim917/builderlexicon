@@ -138,7 +138,6 @@ main { min-width: 0; background: var(--paper); min-height: calc(100vh - var(--he
 
 .lead h2 { font-size: 20px; line-height: 1.25; }
 .lead > p { margin-top: 3px; color: var(--text); }
-.lead .scene { margin-top: 16px; }
 h1 { font-size: 34px; line-height: 1.15; text-wrap: balance; }
 #tagline span { display: block; }
 .lede { margin-top: 12px; color: var(--text); font-size: 17px; max-width: 44ch; }
@@ -576,38 +575,32 @@ input[type='range']::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
   .az a:hover, .connect [role='tab']:hover, .theme:hover, .well-reset:hover { color: var(--ink); }
 }
 
-.scene { margin-top: 32px; max-width: 860px; padding: 20px 24px 24px; background: var(--plate); border-radius: var(--r); }
-.scene-modes { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 32px; margin-bottom: 26px; }
-.scene-modes button { padding: 0 0 7px; color: var(--mute); border-bottom: 2px solid var(--rule); }
-.scene-modes b { display: block; font-size: 16px; line-height: 1.35; font-weight: 600; }
-.scene-modes span { display: block; font-size: 14px; line-height: 1.35; }
-.scene-modes [aria-pressed='true'] { color: var(--ink); border-color: var(--ink); }
-.scene-stage { position: relative; display: grid; grid-template-columns: 148px minmax(0, 1fr); }
-.scene-view { position: relative; min-width: 0; }
-.scene-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.scene-labels p { position: absolute; left: 0; width: 136px; font-size: 14px; line-height: 18px; color: var(--mute); }
-.scene-labels b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
-.scene-labels p[data-tone='bad'] b { color: var(--badt); }
-.scene-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 92px; gap: 14px; align-items: center; margin-top: 18px; }
-.scene-play { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r); background: var(--ink); color: var(--paper); transition: transform 140ms var(--ease); }
-.scene-play:active { transform: scale(0.96); }
-.scene-bar input { --fill: var(--at); }
-.scene-bar > span { font-size: 14px; color: var(--mute); text-align: right; }
-.scene-read { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 14px; }
-.scene-read dt { font-size: 14px; color: var(--mute); }
-.scene-read dd { font-size: 26px; line-height: 1.25; font-weight: 600; }
-.scene-read small { font-size: 15px; font-weight: 400; color: var(--mute); }
-.scene-read [data-tone='bad'] dd { color: var(--badt); }
-.scene-read [data-tone='ok'] dd { color: var(--okt); }
-.scene-say { margin-top: 12px; max-width: 68ch; min-height: 3em; color: var(--text); text-wrap: pretty; }
+.story { margin-top: 32px; max-width: 860px; padding: 18px 24px 22px; background: var(--plate); border-radius: var(--r); }
+.lead .story { margin-top: 16px; }
+.story-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; margin: 0; padding: 0; list-style: none; }
+.story-steps button { width: 100%; padding: 6px 0 9px; font-size: 16px; line-height: 1.3; font-weight: 600; text-align: left; color: var(--mute); border-bottom: 2px solid var(--rule); }
+.story-steps span { font-weight: 400; }
+.story-steps [aria-current] { color: var(--ink); border-color: var(--ink); }
+.story-say { display: grid; margin: 16px 0 20px; }
+.story-say p { grid-area: 1 / 1; max-width: 62ch; font-size: 18px; line-height: 1.45; color: var(--text); text-wrap: pretty; visibility: hidden; }
+.story-say p[data-on] { visibility: visible; }
+.story-say b { color: var(--ink); }
+.story-stage svg { display: block; overflow: visible; }
+.story-stage text { fill: var(--ink); font-size: 16px; }
+.story-stage .story-name text { font-weight: 600; }
+.story-stage .story-sub, .story-stage .story-sub text { fill: var(--mute); font-size: 14px; font-weight: 400; }
+.story-stage .story-count > text { font-size: 26px; font-weight: 600; }
+.story-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 14px; }
+.story-bar input { --fill: var(--at); }
+.story-play { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r); background: var(--ink); color: var(--paper); transition: transform 140ms var(--ease); }
+.story-play:active { transform: scale(0.96); }
 @media (max-width: 720px) {
-  .scene { margin-inline: calc(var(--pad) * -1); padding: 14px var(--pad) 22px; border-radius: 0; }
-  .scene-modes { grid-template-columns: repeat(3, 1fr); justify-content: stretch; gap: 0 12px; }
-  .scene-modes b { font-size: 15px; }
-  .scene-stage { grid-template-columns: 82px minmax(0, 1fr); }
-  .scene-labels p { width: 74px; font-size: 13px; line-height: 16px; font-stretch: 85%; }
-  .scene-labels b { font-size: 14px; }
-  .scene-bar { grid-template-columns: 44px minmax(0, 1fr) 84px; gap: 10px; }
+  .story { margin-inline: calc(var(--pad) * -1); padding: 12px var(--pad) 20px; border-radius: 0; }
+  .story-steps { grid-template-columns: auto auto auto auto; justify-content: space-between; gap: 0 10px; }
+  .story-steps button { font-size: 15px; font-stretch: 85%; }
+  .story-say p { font-size: 17px; }
+  .story-stage .story-name text { font-size: 15px; }
+  .story-stage .story-sub, .story-stage .story-sub text { font-stretch: 85%; }
 }
 
 /* ───────── narrower ───────── */
