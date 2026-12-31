@@ -65,7 +65,7 @@ export default function EvalRubricGrader({ config }: { config: EvalRubricGraderC
           })}
         </ul>
       ) : isLikertToggle ? (
-        <Panel title="Judge, 1 to 5 scale" tone="warn">
+        <Panel title="Judge, 1–5 Likert" tone="warn">
           <p className="small">
             Judge score <b className="mono tabular">{score} / 5</b>. A single scale hides which criterion failed, so agreement with a human cannot be measured per check.
           </p>

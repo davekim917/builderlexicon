@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { handle } from '../src/router';
 import { CATALOG } from '../src/data/catalog';
+import { DOMAINS } from '../src/data/domains';
 import { toTermRecord } from '../src/lib/lexicon';
 import { TERMS, getTerm, promptAvoid, promptRule } from '../src/data/terms';
 import { PACKED_SEARCH_INDEX } from '../src/generated/searchIndex';
@@ -108,9 +109,10 @@ describe('HTTP routes', () => {
     const [set] = jsonLd(html);
     expect(set['@type']).toBe('DefinedTermSet');
     expect(set.hasDefinedTerm).toHaveLength(1261);
-    expect(html).toContain('family=JetBrains+Mono');
-    expect(html).toContain('Plus+Jakarta+Sans');
-    expect(html).toContain('<h1 id="hero-title">Builder terms, shown live. For you and your agent.</h1>');
+    // Contract change (redesign): the site serves its own fonts, and the page asks no third party for anything.
+    expect(html).toContain('href="/fonts/special-gothic.woff2"');
+    expect(html).not.toMatch(/<(link|script)[^>]+(href|src)="https?:\/\/(?!builderlexicon\.com)/);
+    expect(html).toMatch(/<h1 id="tagline"><span>Builder terms, shown live\. <\/span><span>For you and your agent\.<\/span><\/h1>/);
     expect(html).toContain('id="__BUILDERLEXICON__"');
     expect(html).toMatch(/<script type="module" src="\/assets\/app\.js\?v=/);
     expect(html).not.toContain('data-testid="consulting-block"');
@@ -126,24 +128,49 @@ describe('HTTP routes', () => {
     expect(html).not.toContain('David');
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)![0];
     // Footer credit is exactly "Built by Dave", only "Dave" linked, homepage URL, same tab, no arrow.
-    expect(footer).toMatch(/<p class="footer-credit" data-testid="footer-badge">Built by(<!-- -->)? <a href="https:\/\/davekim\.dev">Dave<\/a><\/p>/);
+    expect(footer).toMatch(/<p data-testid="footer-badge">Built by(<!-- -->)? <a href="https:\/\/davekim\.dev">Dave<\/a><\/p>/);
     expect(footer).not.toContain('target="_blank"');
     expect(footer).not.toContain('→');
     expect(html).not.toMatch(/see it live/i);
-    // Contract change (v3 spec §4.1): the home grid is paginated to 36 cards (PAGE_SIZE), A to Z.
-    const slugs = [...html.matchAll(/class="term-card"[^>]*data-slug="([^"]+)"/g)].map((m) => m[1]);
-    expect(slugs).toHaveLength(36);
-    expect(html).toContain('Showing <!-- -->36');
-    expect(html).toContain('Show more terms');
+    // Contract change (redesign): the homepage opens each topic with three terms instead of the first 36 A to Z.
+    const slugs = [...html.matchAll(/<article class="card"[^>]*data-slug="([^"]+)"/g)].map((m) => m[1]);
+    expect(slugs).toHaveLength(25 * 3);
+    expect(new Set(slugs).size).toBe(75);
+    for (const d of DOMAINS) expect(slugs.filter((x) => getTerm(x)!.domain === d.id), d.id).toHaveLength(3);
   });
 
-  it('/?studio=<slug> server-renders the Studio drawer open', async () => {
-    const html = await (await get('/?studio=scd-type-2')).text();
-    expect(html).toContain('role="dialog"');
-    expect(html).toContain('id="studio-title"');
-    expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/terms/scd-type-2">`);
-    expect(html).not.toContain('data-testid="consulting-block"');
-    expect(await (await get('/?studio=nope')).text()).not.toContain('role="dialog"');
+  it('links shared before topics and terms had their own pages still lead to them', async () => {
+    const to = async (path: string) => [(await get(path)).status, (await get(path)).headers.get('location')];
+    expect(await to('/?studio=scd-type-2')).toEqual([302, '/terms/scd-type-2']);
+    expect(await to('/?domain=data-engineering&voice=joe-reis')).toEqual([302, '/domains/data-engineering']);
+    for (const p of ['/?studio=nope', '/?domain=nope&voice=nobody', '/?voice=joe-reis']) expect(await (await get(p)).text(), p).toContain('"route":{"kind":"home"}');
+  });
+
+  it('/letters/:letter lists only that letter A to Z, and numbers live under 0-9', async () => {
+    const names = async (path: string) => [...(await (await get(path)).text()).matchAll(/data-slug="([^"]+)"/g)].map((m) => getTerm(m[1])!.term);
+    const f = await names('/letters/f');
+    expect(f.length).toBeGreaterThan(5);
+    expect(f.filter((t) => !/^[^a-z0-9]*f/i.test(t))).toEqual([]);
+    expect(f.map((t) => t.toLowerCase())).toEqual(f.map((t) => t.toLowerCase()).sort());
+    expect((await names('/letters/0-9')).every((t) => /^[^a-z0-9]*\d/i.test(t))).toBe(true);
+    expect((await get('/letters/zz')).status).toBe(404);
+  });
+
+  it('search and saved pages carry no visitor data from the server and stay out of search engines', async () => {
+    const [a, b] = [await (await get('/?q=fanout')).text(), await (await get('/?q=something+private')).text()];
+    expect(a).toBe(b);
+    expect(a).toContain('"route":{"kind":"search"}');
+    for (const html of [a, await (await get('/saved')).text()]) expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(await (await get('/')).text()).not.toContain('noindex');
+  });
+
+  it('/api/cards.json answers the asked terms, names unknown ones, and refuses empty or oversized lists', async () => {
+    const body = await (await get('/api/cards.json?s=fanout-join,nope')).json();
+    expect(body.missing).toEqual(['nope']);
+    expect(Object.keys(body.cards)).toEqual(['fanout-join']);
+    expect(body.cards['fanout-join'].s.map((x: { v: string; t: string }) => [x.v, x.t])).toEqual([['$360', 'bad'], ['$160', 'ok']]);
+    const many = TERMS.slice(0, 41).map((t) => t.slug).join(',');
+    for (const s of ['', many]) expect((await get(`/api/cards.json?s=${s}`)).status, s.slice(0, 20)).toBe(400);
   });
 
   it('/terms/:slug renders the full term page with DefinedTerm JSON-LD, live demo and no block after the entry', async () => {
@@ -155,19 +182,14 @@ describe('HTTP routes', () => {
     expect(html).toContain(`<meta property="og:image" content="${ORIGIN}/og.png">`);
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
     expect(html).toContain('What you’re seeing:');
-    expect(html).toContain('Common agent anti-patterns');
+    expect(html).toContain('What agents get wrong');
     expect(html).not.toContain('data-testid="consulting-block"');
-    // The entry is the last thing in <main>: between the last </article> and the footer there are only
-    // closing tags and whitespace — no links, no text, no replacement block.
-    const footer = html.indexOf('<footer');
-    const articleEnd = html.lastIndexOf('</article>', footer);
-    expect(articleEnd).toBeGreaterThan(0);
-    const tail = html.slice(articleEnd + '</article>'.length, footer);
-    expect(tail).not.toContain('<a');
-    expect(tail.replace(/<\/[a-z]+>/g, '').trim()).toBe('');
-    // The in-panel demo label is the archetype label alone (no retired "SEE IT LIVE ·" prefix).
+    // Contract change (redesign): related terms follow the entry, as links into the lexicon and nothing else.
+    const tail = html.slice(html.indexOf('</article>'), html.indexOf('<footer'));
+    const links = [...tail.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.filter((l) => !l.startsWith('/terms/'))).toEqual([]);
     expect(html).not.toMatch(/see it live/i);
-    expect(html).toMatch(/<span class="live-dot" aria-hidden="true"><\/span><span class="mono small">SQL Table Diff<\/span>/);
   });
 
   it('term aliases and trailing slashes 301 to the canonical page; unknown terms 404 with suggestions', async () => {
@@ -195,7 +217,7 @@ describe('HTTP routes', () => {
     expect(http).toContain('<link rel="canonical" href="https://builderlexicon.com/terms/fanout-join">');
     // Truncated percent-escape: bad input, so not found rather than a server error.
     for (const p of ['/terms/%E0%A4%A', '/domains/%E0%A4%A', '/api/terms/%E0%A4%A.json']) expect((await get(p)).status, p).toBe(404);
-    for (const p of ['/terms', '/terms/', '/domains']) expect((await get(p)).headers.get('location'), p).toBe('/#lexicon');
+    for (const p of ['/terms', '/terms/', '/domains']) expect((await get(p)).headers.get('location'), p).toBe('/#terms');
     expect((await get('/api/nope')).status).toBe(404);
     expect((await get('/api/terms.json', { method: 'POST' })).status).toBe(405);
     const pre = await get('/api/terms.json', { method: 'OPTIONS' });
@@ -225,12 +247,12 @@ describe('HTTP routes', () => {
     expect(set).toMatchObject({ '@type': 'DefinedTermSet', url: `${ORIGIN}/domains/analytics-engineering`, isPartOf: { '@id': `${ORIGIN}/#lexicon` } });
     expect(set.hasDefinedTerm.map((t: { termCode: string }) => t.termCode)).toEqual(CATALOG.filter((e) => e.domain === 'analytics-engineering').map((e) => e.slug)); // v3 PR 2: all 80 catalog rows, in order
     expect(crumbs['@type']).toBe('BreadcrumbList');
-    expect(html).toContain('<h1 id="domain-title">');
+    expect(html).toContain('<h1>Analytics Engineering</h1>');
     // Contract change: a topic no longer credits one person for all of its terms.
     expect(html).not.toContain('Tristan Handy');
-    // 80 terms: the first page of 36 cards is server-rendered, the rest load on "Show more terms".
-    expect((html.match(/class="term-card"/g) ?? []).length).toBe(36);
-    expect(html).toContain('Showing <!-- -->36');
+    // The first 36 cards are server-rendered; the rest come with "Show more".
+    expect((html.match(/<article class="card"/g) ?? []).length).toBe(36);
+    expect(html).toMatch(/Show (<!-- -->)?36(<!-- -->)? more/);
     expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/domains/analytics-engineering">`);
     expect(html).not.toContain('data-testid="consulting-block"');
     expect((await get('/domains/nope')).status).toBe(404);
@@ -311,21 +333,6 @@ describe('HTTP routes', () => {
     expect(body.demoConfig).toEqual(t.demoConfig);
     expect(termFromApi('scd-type-2', body)).toEqual({ ...toTermRecord(t), promptRule: promptRule(t), promptAvoid: promptAvoid(t) });
     expect(() => termFromApi('fanout-join', body)).toThrow(/malformed/);
-  });
-
-  it('?domain= / ?voice= deep links server-render the filtered grid; invalid or 0-result params are dropped', async () => {
-    const html = await (await get('/?domain=data-engineering&voice=joe-reis')).text();
-    // Joe Reis has 44 Data Engineering terms: one 36-card page of the 44.
-    expect((html.match(/class="term-card"/g) ?? []).length).toBe(36);
-    expect(html).toContain('Showing <!-- -->36');
-    expect(html).toMatch(/Source: (<!-- -->)?Joe Reis/);
-    expect(html).toContain('"route":{"kind":"home","domain":"data-engineering","voice":"joe-reis"}');
-    const dead = await (await get('/?domain=forecasting-time-series&voice=chad-sanderson')).text();
-    expect(dead).toContain('"route":{"kind":"home","domain":"forecasting-time-series"}');
-    expect((dead.match(/class="term-card"/g) ?? []).length).toBe(36); // first 36-card page
-    expect(await (await get('/?domain=nope&voice=nobody')).text()).toContain('"route":{"kind":"home"}');
-    const dom = await (await get('/domains/data-governance-contracts-quality?voice=chad-sanderson')).text();
-    expect((dom.match(/class="term-card"/g) ?? []).length).toBe(18); // Chad Sanderson × Governance = 18
   });
 
   it('homepage SSR stays far under 150 KB gzip: cards from the compact index, slim DefinedTermSet nodes, no full records', async () => {

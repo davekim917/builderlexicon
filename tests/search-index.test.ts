@@ -32,7 +32,7 @@ describe('build-time search index', () => {
     expect(LEXICON_INDEX.idf.fanout).toBeGreaterThan(LEXICON_INDEX.idf.data);
   });
 
-  it('client Cmd+K search ranks like the server and filters by domain / voice', () => {
+  it('client search ranks like the server', () => {
     // Name, alias and prefix queries: identical top hit.
     for (const q of ['chasm trap', 'fano', 'lookahead']) {
       expect(clientSearch(q)[0]?.s, q).toBe(searchTerms(q)[0]?.term.slug);
@@ -46,11 +46,6 @@ describe('build-time search index', () => {
       expect(client, q).toContain(server[0]);
       expect(server, q).toContain(client[0]);
     }
-    expect(clientSearch('churn', { domain: 'customer-segmentation-churn-clv' }).every((h) => h.d === 'customer-segmentation-churn-clv')).toBe(true);
-    const harnessHits = clientSearch('agent', { voiceId: 'harness-engineering' });
-    expect(harnessHits.length).toBeGreaterThanOrEqual(5);
-    expect(harnessHits.every((h) => h.v === 'harness-engineering')).toBe(true);
-    expect(harnessHits.map((h) => h.s)).toContain('agent-loop-budget');
     expect(clientSearch('')).toEqual([]);
   });
 

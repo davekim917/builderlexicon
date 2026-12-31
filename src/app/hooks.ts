@@ -39,8 +39,8 @@ function subscribeHearts(listener: () => void) {
     window.addEventListener('storage', (e) => e.key === BRAND.heartsStorageKey && syncHearts());
     // Back to a page the browser kept in memory: another page may have changed the list since.
     window.addEventListener('pageshow', (e) => e.persisted && syncHearts());
-    queueMicrotask(syncHearts);
   }
+  if (heartListeners.size === 1) queueMicrotask(syncHearts);
   return () => {
     heartListeners.delete(listener);
   };

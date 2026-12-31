@@ -13,7 +13,7 @@ const ORIGIN = 'https://builderlexicon.com';
 // indexGz: raised to 185 KiB as the catalog expands to 25 domains (1,200+ terms across
 // data, AI, software, security, product/design, creative, game dev, finance and quant); packed format 2 keeps per-term
 // gzip cost ~0.10 KiB/term.
-const BUDGET = { indexGz: 185 * 1024, ssrGz: 150 * 1024, homeCards: 36, skillLines: 60 };
+const BUDGET = { indexGz: 185 * 1024, ssrGz: 150 * 1024, homeCards: 75, skillLines: 60 };
 /** v3 spec §1.3 taxonomy, verbatim — the independent contract src/data/voices.ts must match. */
 const SPEC_TAXONOMY = {
   'joe-reis': ['data-engineering', 'Data lifecycle & pipelines'],
@@ -222,8 +222,8 @@ check('/api/search-index.json packed format decodes to the compact schema + gzip
 });
 
 const home = await (await get('/')).text();
-check('homepage SSR: ≤ 36 cards, < 150 KB gzip', (fail) => {
-  const cards = (home.match(/class="term-card"/g) ?? []).length;
+check('homepage SSR: three cards per topic, < 150 KB gzip', (fail) => {
+  const cards = (home.match(/<article class="card"/g) ?? []).length;
   if (cards > BUDGET.homeCards || cards === 0) fail(`${cards} cards`);
   const g = gz(home);
   if (g >= BUDGET.ssrGz) fail(`${kb(g)} gzip`);
@@ -252,12 +252,12 @@ for (const t of TERMS) {
   if (j.status !== 200) deep.push(`/api/terms/${t.slug}.json → ${j.status}`);
   else if (!(await j.json()).demoConfig) deep.push(`/api/terms/${t.slug}.json lacks demoConfig`);
 }
-const filtered = await (await get('/?domain=forecasting-time-series&voice=rob-hyndman')).text();
+const oldTopicLink = (await get('/?domain=forecasting-time-series')).headers.get('location');
 const sitemap = await (await get('/sitemap.xml')).text();
 const pageRes = await get('/api/terms?limit=50&offset=0');
-check('deep links, filtered SSR, sitemap, /api/terms pagination', (fail) => {
+check('deep links, old topic links, sitemap, /api/terms pagination', (fail) => {
   for (const d of deep) fail(d);
-  if (!/"voice":"rob-hyndman"/.test(filtered) || !/Source: (<!-- -->)?Rob Hyndman/.test(filtered)) fail('?domain=&voice= deep link not server-rendered');
+  if (oldTopicLink !== '/domains/forecasting-time-series') fail(`?domain= link leads to ${oldTopicLink}`);
   const locs = (sitemap.match(/<loc>/g) ?? []).length;
   if (locs !== 1 + DOMAINS.length + TERMS.length) fail(`sitemap has ${locs} URLs`);
   if (pageRes.status !== 200) fail(`/api/terms → ${pageRes.status}`);
