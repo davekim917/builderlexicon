@@ -1,6 +1,6 @@
 ---
 name: BuilderLexicon
-description: A quiet reference where the drawings carry the page. Ink on a cool ground, dark by default; red and green mean wrong and fixed, and appear nowhere else.
+description: A quiet reference: small drawings to browse by, and demos that play. Ink on a cool ground, dark by default; red and green mean wrong and fixed, and appear nowhere else.
 colors:
   ground-dark: "#121416"
   paper-dark: "#181b1d"
@@ -38,7 +38,24 @@ rounded:
 
 ## The idea
 
-Every term has a live demo, so every term can have a drawing made from that demo's own data (`src/lib/figures.ts`). The page around the drawings stays quiet so they can be read. Three earlier directions were turned down for being too loud for a reference people come back to.
+Browsing and explaining are separate jobs.
+
+- **Browse with small drawings** (`src/lib/tiles.ts`). One idea each, hand-drawn on a 96 by 96 grid, with no words or colour inside. The homepage has one per topic, a topic page one per term. A topic without a full set shows names and one-liners instead, never a half-filled grid. Reference: Easing Graphs.
+- **Explain with a demo you can play** (`src/components/demos/scenes/`). A scene is made for its term, and what moves is the thing being explained: in Cache Stampede every dot is one of the 5,000 requests. Terms without a scene use the shared layouts. Reference: samwho.dev.
+
+A term's page runs: one line, the demo, the full meaning, what to do.
+
+## Drawings
+
+- Ink for the point being made, grey for what surrounds it, dashes for what is missing or expected.
+- Two weights only: a 2 unit line and a 7 unit bar. Round corners and ends.
+- It has to say something about its own term. If it would suit the term next to it as well, redraw it.
+
+## Scenes
+
+- Position is a function of the mode and the clock, so a scene can be played, scrubbed or shown as a still.
+- It plays once when it comes into view. With reduced motion on, it opens on the result.
+- Numbers come from the term's entry, and a test holds the two together.
 
 ## Rules
 
@@ -52,10 +69,11 @@ Every term has a live demo, so every term can have a drawing made from that demo
 ## Phone
 
 - The search row stays at the top; the row with the name scrolls away.
+- A topic shows one term a row, the drawing beside its name.
 - Live panels run edge to edge.
 - Charts measure their own width (`useChartWidth`) and draw at real pixels, so labels keep their size. A pipeline turns to run top to bottom, and bars turn on their side, when the labels would not fit.
 - Tables wrap at underscores first. One still too wide scrolls, with a shadow on the side that has more.
 
 ## Words
 
-Plain and specific. No labels above headings, no dashes as a tic (`src/lib/prose.ts`), no claims about results. Each card quotes something a person says when they hit the problem (`src/data/cardPhrases.ts`).
+Plain and specific. No labels above headings, no dashes as a tic (`src/lib/prose.ts`), no claims about results. Under each drawing is something a person says when they hit the problem (`src/data/cardPhrases.ts`). No thin arrows in the wording or on buttons.

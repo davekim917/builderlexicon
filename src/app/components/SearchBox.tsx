@@ -67,8 +67,8 @@ export function SearchBox({ initial = '' }: { initial?: string }) {
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={showing && active >= 0 ? `${listId}-${active}` : undefined}
-        aria-label="Find a term or symptom"
-        placeholder="Find a term or symptom"
+        aria-label="Find a term"
+        placeholder="Find a term"
         value={query}
         autoComplete="off"
         spellCheck={false}

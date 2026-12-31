@@ -845,7 +845,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       traditionNote: "Follows the platform view that deploys should be boring, reversible events driven by declarative config and health signals rather than heroic manual cutovers."
     },
     typicalValues: [
-      "Canary steps of 1% → 5% → 25% → 50% → 100%, with 10–30 minutes of bake time per step and longer for slow-burn signals.",
+      "Canary steps of 1%, 5%, 25%, 50%, then 100%, with 10–30 minutes of bake time per step and longer for slow-burn signals.",
       "Rollback when the canary's error rate exceeds 2× baseline, its p99 latency exceeds 1.2× baseline, or any SLO burn alert fires.",
       "Blue-green keeps the previous stack warm for at least one bake period so rollback is a router flip."
     ],
@@ -1119,7 +1119,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
         {
           id: "scoped-identity",
           label: "Orders API granted payments.charges.create via workload identity",
-          diffSummary: "+ allow spiffe://prod/ns/orders/sa/api → payments.charges.create",
+          diffSummary: "+ allow spiffe://prod/ns/orders/sa/api to call payments.charges.create",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "A compromised orders pod can create charges but cannot issue refunds, read stored cards or reach other services."
@@ -1127,7 +1127,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
         {
           id: "cidr-trust",
           label: "Allow all traffic from 10.0.0.0/8",
-          diffSummary: "+ allow source 10.0.0.0/8 → payments:*",
+          diffSummary: "+ allow source 10.0.0.0/8 to call payments:*",
           severity: "breaking",
           failingChecks: ["authorization by network location", "no caller identity checked"],
           downstreamImpact: "Any pod in the cluster, including a compromised build agent, can call every payments endpoint."
@@ -1698,7 +1698,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
               },
               { label: "Zone B", value: "4 instances" },
               { label: "Zone C", value: "4 instances" },
-              { label: "Change path", value: "PR → image build → rolling replace", badge: "reviewed" }
+              { label: "Change path", value: "PR, image build, rolling replace", badge: "reviewed" }
             ]
           },
           reconciliationNote: "Every instance runs the same artifact built from a reviewed commit; a patch is a new image rolled across the fleet, and rollback redeploys the previous digest."
@@ -2226,7 +2226,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
                 badge: "mismatch",
                 children: [
                   { label: "Bucket [0x8000..0xBFFF] (2.5M keys)", value: "match · skipped" },
-                  { label: "Bucket [0xC000..0xFFFF] → leaf 0xE410", value: "1 key streamed (4 KB)" }
+                  { label: "Bucket [0xC000..0xFFFF], leaf 0xE410", value: "1 key streamed (4 KB)" }
                 ]
               }
             ]
@@ -2706,7 +2706,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
               { value: 142800, display: "142,800 reads/s", detail: "Resize or rotate filters before capacity doubles.", state: "warn" }
             ]
           ],
-          summaryReadout: { label: "FPR penalty of 3× overfill at 10 bits/key", value: "0.82% → 40.3% (50× degradation)" }
+          summaryReadout: { label: "FPR penalty of 3× overfill at 10 bits/key", value: "from 0.82% to 40.3% (50× worse)" }
         }
       ]
     }
@@ -2814,7 +2814,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       archetype: "matrix-grid-explorer",
       caption: "Comparing HTTP/1.1, HTTP/2 over TCP, and HTTP/3 over QUIC across lossless broadband and lossy mobile networks.",
       rowLabels: ["HTTP/1.1 (6 TCP conns)", "HTTP/2 (1 TCP conn)", "HTTP/3 (QUIC / UDP)"],
-      colLabels: ["New handshake RTTs", "Streams stalled by 1 lost packet", "Wi-Fi → 5G handoff"],
+      colLabels: ["New handshake RTTs", "Streams stalled by 1 lost packet", "Wi-Fi to 5G handoff"],
       colorScale: "status",
       modes: [
         {
@@ -2854,7 +2854,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
               { value: 1, display: "Wired (no handoff)", detail: "Single persistent connection stays stable." }
             ],
             [
-              { value: 0, display: "Blocked → fallback", detail: "UDP 443 drops; Happy Eyeballs races and falls back to HTTP/2.", state: "warn" },
+              { value: 0, display: "Blocked, falls back", detail: "UDP 443 drops; Happy Eyeballs races and falls back to HTTP/2.", state: "warn" },
               { value: 0, display: "Served via HTTP/2", detail: "Automatic fallback keeps connectivity seamless." },
               { value: 0, display: "Needs HTTP/2 enabled", detail: "Never ship HTTP/3-only without TCP fallback.", state: "warn" }
             ]
@@ -3525,7 +3525,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
         { id: "recreate", label: "In-place recreate (stop old, start new)", scores: [25, 100, 100, 10, 20], bestFor: "Internal batch workers or dev clusters where brief downtime is acceptable and single-version exclusivity is mandatory.", avoidWhen: "Any user-facing production service requiring zero-downtime deploys." },
         { id: "rolling", label: "Rolling update (maxSurge 25%, maxUnavailable 0)", scores: [55, 35, 90, 55, 85], bestFor: "Standard stateless services with N−1 schema compatibility and tight compute budgets.", avoidWhen: "Instant 1-second rollback or strict zero version skew is required." },
         { id: "blue-green", label: "Blue-green twin stack", scores: [100, 95, 35, 30, 50], bestFor: "Stateless apps needing instant router-flip rollback and clean single-version verification before cutover.", avoidWhen: "Running 2× compute or warming a cold twin fleet is prohibitively expensive." },
-        { id: "canary", label: "Progressive canary (1% → 10% → 50% → 100%)", scores: [90, 35, 80, 100, 85], bestFor: "High-traffic consumer and payment APIs where limiting bad-build blast radius to 1–5% is paramount.", avoidWhen: "Low-traffic internal tools lack enough requests for meaningful canary metrics." }
+        { id: "canary", label: "Progressive canary (1%, 10%, 50%, 100%)", scores: [90, 35, 80, 100, 85], bestFor: "High-traffic consumer and payment APIs where limiting bad-build blast radius to 1–5% is paramount.", avoidWhen: "Low-traffic internal tools lack enough requests for meaningful canary metrics." }
       ],
       presets: [
         { id: "high-traffic-api", label: "High-traffic checkout API", recommendedOptionId: "canary", rationale: "Exposes only 1–5% of traffic first with automated SLI rollback while keeping caches warm." },
@@ -3783,7 +3783,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
             value: "100%",
             children: [
               {
-                label: "parsePayload() → regex + unbuffered JSON",
+                label: "parsePayload(): regex + unbuffered JSON",
                 value: "54%",
                 badge: "hot plateau",
                 children: [

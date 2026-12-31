@@ -95,7 +95,7 @@ Links are built from the request origin, except that `*.workers.dev` previews li
 - `src/data/catalog.ts`: the slug plan (v2 spec §6 + v3 spec §3.3 rows, then hand-authored rows for post-v3 domains: domain, voice tag, archetype) every live term must match
 - `src/data/synonyms.ts`, `src/data/auditRules.ts`: symptom map, concept rules and anti-pattern signatures
 - `scripts/build-index.ts`: validates all terms, compiles the BM25F index (`src/generated/lexiconIndex.ts`) and the compact client index (`src/generated/searchIndex.ts`, served at `/api/search-index.json`)
-- Browser data flow: `src/app/catalog.ts` (compact index → lists and search), `src/app/cardStore.ts` (card drawings, seeded by SSR or fetched as cards come near the screen), `src/app/termStore.ts` (full records for a term's page and for prompts built from saved terms); `src/client.tsx` must never import `src/data/terms.ts` (test + CI guarded)
+- Browser data flow: `src/app/catalog.ts` (compact index → lists and search), `src/app/termStore.ts` (full records for a term's page and for prompts built from saved terms); `src/client.tsx` must never import `src/data/terms.ts` (test + CI guarded)
 - `src/components/demos/`: `DemoRenderer` + 14 archetypes (`archetypes/`) over pure engines (`engines/`); `fixtures.ts` holds the spec §3 sample configs
 - `src/lib/lexicon.ts` (search, reframe, sharpen, JSON-LD, SKILL.md, CLI), `src/router.ts`, `src/worker.ts`, `src/mcp/server.ts`
 

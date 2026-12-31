@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { domainsByDiscipline } from '../../data/domains';
 import type { DomainSlug } from '../../data/types';
+import { SHORT_NAMES } from '../../data/shortNames';
 import { useScrollLock } from '../hooks';
 import type { CompactEntry } from '../catalog';
 
@@ -63,7 +64,7 @@ export function Topics({ current, siblings, slug, open, onClose }: TopicsProps &
                       {siblings.map((e) => (
                         <li key={e.s}>
                           <a href={`/terms/${e.s}`} aria-current={e.s === slug ? 'page' : undefined}>
-                            {e.t}
+                            {SHORT_NAMES[e.s] ?? e.t}
                           </a>
                         </li>
                       ))}

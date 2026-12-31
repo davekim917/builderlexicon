@@ -13,7 +13,7 @@ const ORIGIN = 'https://builderlexicon.com';
 // indexGz: raised to 185 KiB as the catalog expands to 25 domains (1,200+ terms across
 // data, AI, software, security, product/design, creative, game dev, finance and quant); packed format 2 keeps per-term
 // gzip cost ~0.10 KiB/term.
-const BUDGET = { indexGz: 185 * 1024, ssrGz: 150 * 1024, homeCards: 75, skillLines: 60 };
+const BUDGET = { indexGz: 185 * 1024, ssrGz: 150 * 1024, skillLines: 60 };
 /** v3 spec §1.3 taxonomy, verbatim — the independent contract src/data/voices.ts must match. */
 const SPEC_TAXONOMY = {
   'joe-reis': ['data-engineering', 'Data lifecycle & pipelines'],
@@ -222,13 +222,13 @@ check('/api/search-index.json packed format decodes to the compact schema + gzip
 });
 
 const home = await (await get('/')).text();
-check('homepage SSR: three cards per topic, < 150 KB gzip', (fail) => {
-  const cards = (home.match(/<article class="card"/g) ?? []).length;
-  if (cards > BUDGET.homeCards || cards === 0) fail(`${cards} cards`);
+check('homepage SSR: one drawing per topic, < 150 KB gzip', (fail) => {
+  const drawn = [...home.matchAll(/<a href="\/domains\/([^"]+)"><svg class="tile-art"/g)].map((m) => m[1]);
+  if (drawn.length !== DOMAINS.length || new Set(drawn).size !== DOMAINS.length) fail(`${drawn.length} topic drawings for ${DOMAINS.length} topics`);
   const g = gz(home);
   if (g >= BUDGET.ssrGz) fail(`${kb(g)} gzip`);
   if (/"definition"/.test(home)) fail('home HTML embeds full term records');
-  return `${cards} cards · ${kb(Buffer.byteLength(home))} raw · ${kb(g)} gzip`;
+  return `${drawn.length} topics · ${kb(Buffer.byteLength(home))} raw · ${kb(g)} gzip`;
 });
 
 // Product-first cleanup: no consulting funnel, header byline, or retired generic card CTA on rendered pages.

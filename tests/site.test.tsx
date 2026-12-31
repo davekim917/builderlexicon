@@ -6,11 +6,13 @@ import { App, type Route } from '../src/app/App';
 import { ENTRIES } from '../src/app/catalog';
 import { useHearts } from '../src/app/hooks';
 import { breakSql } from '../src/components/demos/archetypes/SqlTableDiff';
+import { END, STAGE, layout, place, readout, slots } from '../src/components/demos/scenes/stampede';
 import { BRAND } from '../src/config/brand';
 import { DOMAINS } from '../src/data/domains';
 import { TERMS, getTerm } from '../src/data/terms';
 import { cardData } from '../src/lib/cards';
 import { toTermRecord } from '../src/lib/lexicon';
+import { TERM_TILES } from '../src/lib/tiles';
 import { undash } from '../src/lib/prose';
 import { handle } from '../src/router';
 
@@ -21,13 +23,13 @@ const MODEL_HOST = /"MATCH_MODEL": "([^/"]+)\//.exec(readFileSync('wrangler.json
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
-async function open(route: Route, url = '/') {
+async function open(route: Route, url = '/', says?: Record<string, string>) {
   window.history.replaceState(null, '', url);
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   const seed = route.kind === 'term' ? [toTermRecord(getTerm(route.slug)!)] : undefined;
-  await act(async () => root!.render(<App route={route} origin={ORIGIN} seed={seed} />));
+  await act(async () => root!.render(<App route={route} origin={ORIGIN} seed={seed} says={says} />));
 }
 async function close() {
   if (root) await act(async () => root!.unmount());
@@ -48,7 +50,7 @@ async function until(ok: () => unknown) {
   for (let i = 0; i < 40 && !ok(); i++) await act(async () => void (await new Promise((r) => setTimeout(r, 5))));
   expect(ok()).toBeTruthy();
 }
-const cards = () => $$('.card').map((c) => c.dataset.slug!);
+const listed = () => $$('main li[data-slug]').map((c) => c.dataset.slug!);
 
 beforeEach(() => {
   vi.stubGlobal('fetch', (input: string, init?: RequestInit) => handle(new Request(`${ORIGIN}${input}`, init)));
@@ -180,12 +182,12 @@ describe('search in the header', () => {
 
   it('the results page reads ?q=, keeps relevance order, and hands a miss to the plain-words box', async () => {
     await open({ kind: 'search' }, '/?q=fanout');
-    expect(cards()[0]).toBe('fanout-join');
+    expect(listed()[0]).toBe('fanout-join');
     expect(field().value).toBe('fanout');
     expect($('h1')!.textContent).toMatch(/^\d+ terms for “fanout”$/);
     await close();
     await open({ kind: 'search' }, '/?q=qqzzxx');
-    expect(cards()).toEqual([]);
+    expect(listed()).toEqual([]);
     expect($('h1')!.textContent).toBe('No term matches “qqzzxx”');
     expect($('main a[href="/?ask=qqzzxx#ask"]')).not.toBeNull();
   });
@@ -194,11 +196,11 @@ describe('search in the header', () => {
 describe('saved terms', () => {
   const stored = () => JSON.parse(localStorage.getItem(BRAND.heartsStorageKey) ?? '[]');
 
-  it('saving a card counts it in the header and says where it went', async () => {
+  it('saving from a list counts it in the header and says where it went', async () => {
     await open({ kind: 'domain', domain: 'analytics-engineering' });
     expect($('.nav-saved')!.textContent).toBe('Saved');
-    await click($('.card[data-slug="fanout-join"] .save, .card .save'));
-    expect(stored()).toEqual([cards()[0]]);
+    await click($('main li[data-slug] .save'));
+    expect(stored()).toEqual([listed()[0]]);
     expect($('.nav-saved')!.textContent).toBe('Saved1');
     expect($<HTMLAnchorElement>('.toast a')!.getAttribute('href')).toBe('/saved');
   });
@@ -206,19 +208,19 @@ describe('saved terms', () => {
   it('the saved page lists them newest first, builds one prompt from all of them, and can undo a removal', async () => {
     localStorage.setItem(BRAND.heartsStorageKey, JSON.stringify(['idempotency', 'fanout-join']));
     await open({ kind: 'saved' });
-    await until(() => cards().length === 2);
-    expect(cards()).toEqual(['fanout-join', 'idempotency']);
+    await until(() => listed().length === 2);
+    expect(listed()).toEqual(['fanout-join', 'idempotency']);
     await until(() => $('.saved-bar pre')!.textContent!.includes('`idempotency`'));
     expect($('.saved-bar pre')!.textContent).toContain('`fanout-join`');
-    await click($('.card .save'));
-    expect(cards()).toEqual(['idempotency']);
+    await click($('main li[data-slug] .save'));
+    expect(listed()).toEqual(['idempotency']);
     await click($('.toast button'));
-    expect([...cards()].sort()).toEqual(['fanout-join', 'idempotency']);
+    expect([...listed()].sort()).toEqual(['fanout-join', 'idempotency']);
     await click($$<HTMLButtonElement>('.saved-act button').find((b) => b.textContent === 'Remove all')!);
     expect(stored()).toEqual([]);
     expect($('.empty')!.textContent).toContain('Nothing saved yet');
     await click($('.toast button'));
-    expect(cards()).toHaveLength(2);
+    expect(listed()).toHaveLength(2);
   });
 
   it('keeps a saved term after it is merged into another entry or renamed, without listing the target twice', async () => {
@@ -242,14 +244,12 @@ describe('topics', () => {
     expect($$('.topics [aria-current="page"]').map((a) => a.textContent)).toEqual(['Fanout Join']);
   });
 
-  it('a long topic shows 36 terms and adds the rest on request', async () => {
+  it('a long topic shows 60 terms and adds the rest on request', async () => {
     await open({ kind: 'domain', domain: 'data-engineering' });
     const all = TERMS.filter((t) => t.domain === 'data-engineering').length;
-    expect(cards()).toHaveLength(36);
+    expect(listed()).toHaveLength(60);
     await click($('.more'));
-    expect(cards()).toHaveLength(72);
-    await click($('.more'));
-    expect(cards()).toHaveLength(all);
+    expect(listed()).toHaveLength(all);
     expect($('.more')).toBeNull();
   });
 });
@@ -274,14 +274,51 @@ describe('card drawings', () => {
     // This demo's second state also fails; the card has to skip ahead to the one that works.
     expect(cardData(getTerm('scd-type-2')!).s.map((s) => [s.v, s.t])).toEqual([['$2,000', 'bad'], ['$1,000', 'ok']]);
   });
+});
 
-  it('a card says so when its drawing does not load, and still links to the term', async () => {
-    vi.stubGlobal('fetch', async () => new Response('', { status: 500 }));
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await open({ kind: 'letter', letter: 'Q' });
-    await until(() => $('.figs[data-state="failed"]'));
-    expect($('.figs[data-state="failed"]')!.textContent).toContain('did not load');
-    expect($('.card h3 a')!.getAttribute('href')).toMatch(/^\/terms\//);
+describe('small drawings', () => {
+  it('a drawn topic shows one for every term, each different, with what people say under it', async () => {
+    const slugs = ENTRIES.filter((e) => e.d === 'systems-design-infra').map((e) => e.s);
+    expect(Object.keys(TERM_TILES).sort()).toEqual([...slugs].sort());
+    expect(new Set(Object.values(TERM_TILES)).size).toBe(slugs.length);
+    await open({ kind: 'domain', domain: 'systems-design-infra' }, '/', { 'cache-stampede-singleflight': 'database spikes when cdn cache expires' });
+    expect($$('main .tile-art')).toHaveLength(slugs.length);
+    expect($('li[data-slug="cache-stampede-singleflight"] a span')!.textContent).toBe('Database spikes when CDN cache expires');
+  });
+});
+
+describe('the cache stampede demo', () => {
+  it('sends the database exactly as many queries as the entry says, and serves everyone only when protected', () => {
+    const demo = getTerm('cache-stampede-singleflight')!.demoConfig;
+    if (demo.archetype !== 'dag-pipeline-flow') throw new Error('the entry changed its demo');
+    const says = demo.scenarios.map((s) => Number.parseInt(s.summaryMetric.value.replace(',', ''), 10));
+    expect(says).toEqual([5000, 40, 1]);
+    const end = (['none', 'server', 'lease'] as const).map((m) => readout(m, END));
+    expect(end.map((r) => r.queries)).toEqual(says);
+    expect(end.map((r) => r.served)).toEqual([0, 5000, 5000]);
+    expect(end.map((r) => r.cache)).toEqual(['expired', 'fresh', 'fresh']);
+  });
+
+  it('draws every one of the 5,000 requests, inside the stage', () => {
+    const l = layout(560);
+    const out: string[] = [];
+    let drawn = 0;
+    place('none', END, l, (p) => {
+      drawn++;
+      if (!(p.x >= 0 && p.x <= l.w && p.y > 0 && p.y < STAGE.pool)) out.push(`${p.x},${p.y}`);
+    });
+    expect(out).toEqual([]);
+    expect(drawn + slots('none', END).filter(Boolean).length).toBe(5000);
+  });
+
+  it('does not play for someone who asked for less motion: each choice shows its result straight away', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    await open({ kind: 'term', slug: 'cache-stampede-singleflight' });
+    const read = () => $$('.scene-read dd').map((d) => d.textContent);
+    expect(read()).toEqual(['5,000', '0 of 5,000']);
+    await click($$('.scene-modes button')[2]);
+    expect(read()).toEqual(['1', '5,000 of 5,000']);
+    expect($('.scene-play')!.getAttribute('aria-label')).toBe('Play again');
   });
 });
 

@@ -132,11 +132,10 @@ describe('HTTP routes', () => {
     expect(footer).not.toContain('target="_blank"');
     expect(footer).not.toContain('→');
     expect(html).not.toMatch(/see it live/i);
-    // Contract change (redesign): the homepage opens each topic with three terms instead of the first 36 A to Z.
-    const slugs = [...html.matchAll(/<article class="card"[^>]*data-slug="([^"]+)"/g)].map((m) => m[1]);
-    expect(slugs).toHaveLength(25 * 3);
-    expect(new Set(slugs).size).toBe(75);
-    for (const d of DOMAINS) expect(slugs.filter((x) => getTerm(x)!.domain === d.id), d.id).toHaveLength(3);
+    // Contract change (redesign): the homepage lists the topics, each with how many terms it holds, and no terms.
+    const topics = [...html.matchAll(/<li><a href="\/domains\/([^"]+)"><svg class="tile-art"[\s\S]*?<span>(\d+)(?:<!-- -->)? terms/g)].map((m) => [m[1], Number(m[2])]);
+    expect(Object.fromEntries(topics)).toEqual(Object.fromEntries(DOMAINS.map((d) => [d.id, CATALOG.filter((e) => e.domain === d.id).length])));
+    expect(topics).toHaveLength(25);
   });
 
   it('links shared before topics and terms had their own pages still lead to them', async () => {
@@ -146,12 +145,13 @@ describe('HTTP routes', () => {
     for (const p of ['/?studio=nope', '/?domain=nope&voice=nobody', '/?voice=joe-reis']) expect(await (await get(p)).text(), p).toContain('"route":{"kind":"home"}');
   });
 
-  it('a page draws only the cards it ships, whatever pages the same Worker rendered before it', async () => {
-    // context-rot opens the homepage's AI topic and is a related term of agent-skills.
-    expect(await (await get('/')).text()).toMatch(/data-slug="context-rot"[\s\S]*?data-state="ready"/);
-    const html = await (await get('/terms/agent-skills')).text();
-    expect(html).toContain('data-slug="context-rot"');
-    expect(html).not.toContain('data-state="ready"');
+  it('a topic with drawings ships what people say about its terms, and a topic without them ships nothing extra', async () => {
+    const drawn = await (await get('/domains/systems-design-infra')).text();
+    expect((drawn.match(/class="tile-art"/g) ?? []).length).toBe(CATALOG.filter((e) => e.domain === 'systems-design-infra').length);
+    expect(drawn).toContain('<span>Database spikes when cache expires</span>');
+    const plain = await (await get('/domains/data-engineering')).text();
+    expect(plain).not.toContain('class="tile-art"');
+    expect(plain).toContain('"says":{}');
   });
 
   it('/letters/:letter lists only that letter A to Z, and numbers live under 0-9', async () => {
@@ -258,9 +258,9 @@ describe('HTTP routes', () => {
     expect(html).toContain('<h1>Analytics Engineering</h1>');
     // Contract change: a topic no longer credits one person for all of its terms.
     expect(html).not.toContain('Tristan Handy');
-    // The first 36 cards are server-rendered; the rest come with "Show more".
-    expect((html.match(/<article class="card"/g) ?? []).length).toBe(36);
-    expect(html).toMatch(/Show (<!-- -->)?36(<!-- -->)? more/);
+    // The first 60 terms are server-rendered; the rest come with "Show more".
+    expect((html.match(/<li data-slug=/g) ?? []).length).toBe(60);
+    expect(html).toMatch(/Show (<!-- -->)?15(<!-- -->)? more/);
     expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/domains/analytics-engineering">`);
     expect(html).not.toContain('data-testid="consulting-block"');
     expect((await get('/domains/nope')).status).toBe(404);

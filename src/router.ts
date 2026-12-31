@@ -5,12 +5,13 @@
  * as an entrypoint.)
  */
 import { BRAND, originUrls } from './config/brand';
-import { DOMAINS, DOMAINS_BY_DISCIPLINE, getDomain, isDomainId } from './data/domains';
+import { DOMAINS, getDomain, isDomainId } from './data/domains';
 import type { DomainSlug, LexiconTerm } from './data/types';
 import { ENTRIES } from './app/catalog';
-import { LETTERS, byTitle, letterOf } from './app/order';
-import { TOPIC_PICKS } from './app/topicPicks';
+import { LETTERS } from './app/order';
+import { CARD_PHRASES } from './data/cardPhrases';
 import { cardData } from './lib/cards';
+import { TERM_TILES } from './lib/tiles';
 import { CARDS_MAX, type CardData } from './lib/cardTypes';
 import { getPackedSearchIndex } from './generated/searchIndex';
 import { TERMS, getTerm, promptAvoid, resolveSlug } from './data/terms';
@@ -164,16 +165,14 @@ function memoPage(key: string, render: () => string): string {
 /** GET /api/search-index.json body: the compact client index, serialized once per isolate (no pretty-printing). */
 let searchIndexBody: string | undefined;
 
-/** Drawings sent with the page: enough for the first screens. The rest load as they come near. */
-const CARDS_IN_PAGE = 9;
 const cardsFor = (slugs: readonly string[]): Record<string, CardData> => Object.fromEntries(slugs.map((s) => [s, cardData(getTerm(s) as LexiconTerm)]));
-const firstCards = (match: (e: (typeof ENTRIES)[number]) => boolean) => cardsFor(ENTRIES.filter(match).sort(byTitle).slice(0, CARDS_IN_PAGE).map((e) => e.s));
+/** What people say when they hit each term, for a topic whose page shows tiles. */
+const saysFor = (id: string): Record<string, string> => Object.fromEntries(ENTRIES.filter((e) => e.d === id && TERM_TILES[e.s]).map((e) => [e.s, CARD_PHRASES[e.s] ?? '']));
 
 function homeHtml(origin: string) {
   const u = originUrls(origin);
-  const lead = DOMAINS_BY_DISCIPLINE.flatMap((d) => TOPIC_PICKS[d.id]).slice(0, CARDS_IN_PAGE);
   return renderPage(
-    { route: { kind: 'home' }, origin, cards: cardsFor(lead) },
+    { route: { kind: 'home' }, origin },
     { title: `${BRAND.name}: ${BRAND.tagline}`, description: BRAND.description, canonical: `${u.origin}/`, jsonLd: [definedTermSetJsonLd(origin)] },
   );
 }
@@ -191,7 +190,7 @@ function letterHtml(origin: string, letter: string, path: string) {
   const u = originUrls(origin);
   const name = letter === '#' ? 'a number' : letter;
   return renderPage(
-    { route: { kind: 'letter', letter }, origin, cards: firstCards((e) => letterOf(e) === letter) },
+    { route: { kind: 'letter', letter }, origin },
     { title: `Terms starting with ${name} | ${BRAND.name}`, description: `Every ${BRAND.name} term that starts with ${name}, each with a live demo.`, canonical: `${u.origin}${path}`, jsonLd: [] },
   );
 }
@@ -226,7 +225,7 @@ function domainHtml(origin: string, id: string) {
   const d = getDomain(id)!;
   const u = originUrls(origin);
   return renderPage(
-    { route: { kind: 'domain', domain: d.id }, origin, cards: firstCards((e) => e.d === d.id) },
+    { route: { kind: 'domain', domain: d.id }, origin, says: saysFor(d.id) },
     {
       title: `${d.name} | ${BRAND.name}`,
       description: `${d.description} Live demos, typical values and agent anti-patterns for every term.`,

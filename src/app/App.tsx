@@ -1,25 +1,22 @@
 import { useEffect, useState } from 'react';
+import { CacheStampede } from '../components/demos/scenes/CacheStampede';
 import { BRAND } from '../config/brand';
-import { DOMAINS_BY_DISCIPLINE, getDomain } from '../data/domains';
+import { getDomain } from '../data/domains';
+import { SHORT_NAMES } from '../data/shortNames';
 import type { DomainSlug, TermRecord } from '../data/types';
-import type { CardData } from '../lib/cardTypes';
 import { formatPrompt, promptAvoid, promptRule, type PromptMode } from '../lib/promptCore';
-import { seedCards } from './cardStore';
 import { ENTRIES, getEntry, type CompactEntry } from './catalog';
 import { Ask } from './components/Ask';
 import { Frame } from './components/Chrome';
 import { Connect } from './components/Connect';
-import { FanoutLive } from './components/FanoutLive';
-import { TermCard } from './components/TermCard';
 import { TermDetail } from './components/TermDetail';
-import { TermList } from './components/TermList';
+import { TermRows, TermTiles, TopicTiles, hasTiles } from './components/Tiles';
 import { CopyButton, useMounted } from './components/ui';
 import { setHearts, useHearts } from './hooks';
 import { LETTERS, byTitle, letterOf } from './order';
 import { clientSearch } from './search';
 import { cachedTerm, seedTerms, useFullTerms } from './termStore';
 import { notify } from './toast';
-import { TOPIC_PICKS } from './topicPicks';
 
 export type Route =
   | { kind: 'home' }
@@ -35,13 +32,12 @@ export interface AppProps {
   origin: string;
   /** The full record on a term's page; saved terms load theirs when a prompt needs them. */
   seed?: TermRecord[];
-  /** Drawings for the first cards on the page. */
-  cards?: Record<string, CardData>;
+  /** On a topic's page: what a person says when they hit each term. */
+  says?: Record<string, string>;
 }
 
-export function App({ route, origin, seed, cards }: AppProps) {
+export function App({ route, origin, seed, says }: AppProps) {
   seedTerms(seed);
-  seedCards(cards);
   switch (route.kind) {
     case 'home':
       return <HomePage origin={origin} />;
@@ -52,7 +48,7 @@ export function App({ route, origin, seed, cards }: AppProps) {
     case 'saved':
       return <SavedPage origin={origin} />;
     case 'domain':
-      return <TopicPage domain={route.domain} origin={origin} />;
+      return <TopicPage domain={route.domain} origin={origin} says={says ?? {}} />;
     case 'term':
       return <TermPage slug={route.slug} origin={origin} />;
   }
@@ -64,9 +60,6 @@ const topicLine = (s: string) => `${s.split(' — ')[0].replace(/\.$/, '')}.`;
 function Letters({ current }: { current?: string }) {
   return (
     <nav className="az" aria-label="Terms by first letter">
-      <a href="/#terms" aria-current={current === undefined ? 'page' : undefined}>
-        All
-      </a>
       {LETTERS.map((l) => (
         <a key={l} href={`/letters/${l === '#' ? '0-9' : l.toLowerCase()}`} aria-current={current === l ? 'page' : undefined} aria-label={l === '#' ? 'Numbers' : l}>
           {l}
@@ -78,7 +71,7 @@ function Letters({ current }: { current?: string }) {
 
 function HomePage({ origin }: { origin: string }) {
   return (
-    <Frame origin={origin} topics={{ current: 'all' }}>
+    <Frame origin={origin} topics={{ current: 'all' }} solo>
       <section className="top" aria-labelledby="tagline">
         <div className="top-copy">
           <h1 id="tagline">
@@ -88,30 +81,26 @@ function HomePage({ origin }: { origin: string }) {
           </h1>
           <p className="lede">Once you know the word, you can name the problem and ask for the right fix.</p>
         </div>
-        <Ask aside={<FanoutLive />} />
+        <Ask
+          aside={
+            <section className="lead" aria-labelledby="lead">
+              <h2 id="lead">
+                <a href="/terms/cache-stampede-singleflight">Cache stampede</a>
+              </h2>
+              <p>A cached feed expires at peak, and 5,000 people ask for it at once.</p>
+              <CacheStampede />
+            </section>
+          }
+        />
         <Connect origin={origin} />
       </section>
-      <div id="terms">
+      <section className="sec" id="terms" aria-labelledby="topics-title">
+        <header>
+          <h2 id="topics-title">Browse {ENTRIES.length.toLocaleString('en-US')} terms by topic</h2>
+        </header>
+        <TopicTiles />
         <Letters />
-        {DOMAINS_BY_DISCIPLINE.map((d) => (
-          <section key={d.id} className="sec" aria-labelledby={`t-${d.id}`}>
-            <header>
-              <h2 id={`t-${d.id}`}>
-                <a href={`/domains/${d.id}`}>{d.name}</a>
-              </h2>
-              <p>{topicLine(d.description)}</p>
-              <a href={`/domains/${d.id}`} className="sec-all">
-                All {d.shortName} terms
-              </a>
-            </header>
-            <div className="grid">
-              {TOPIC_PICKS[d.id].map((s) => (
-                <TermCard key={s} entry={getEntry(s)!} />
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+      </section>
     </Frame>
   );
 }
@@ -125,15 +114,16 @@ function LetterPage({ letter, origin }: { letter: string; origin: string }) {
         <header>
           <h1>{letter === '#' ? 'Terms starting with a number' : `Terms starting with ${letter}`}</h1>
         </header>
-        <TermList key={letter} entries={list} />
+        <TermRows key={letter} entries={list} />
       </section>
     </Frame>
   );
 }
 
-function TopicPage({ domain, origin }: { domain: DomainSlug; origin: string }) {
+function TopicPage({ domain, origin, says }: { domain: DomainSlug; origin: string; says: Readonly<Record<string, string>> }) {
   const d = getDomain(domain)!;
-  const list = ENTRIES.filter((e) => e.d === domain).sort(byTitle);
+  const shown = (e: CompactEntry) => SHORT_NAMES[e.s] ?? e.t;
+  const list = ENTRIES.filter((e) => e.d === domain).sort((a, b) => shown(a).localeCompare(shown(b), 'en', { sensitivity: 'base' }));
   return (
     <Frame origin={origin} topics={{ current: domain }}>
       <section className="sec sec-first">
@@ -141,7 +131,7 @@ function TopicPage({ domain, origin }: { domain: DomainSlug; origin: string }) {
           <h1>{d.name}</h1>
           <p>{topicLine(d.description)}</p>
         </header>
-        <TermList entries={list} />
+        {hasTiles(list) ? <TermTiles entries={list} says={says} /> : <TermRows entries={list} />}
       </section>
     </Frame>
   );
@@ -169,7 +159,7 @@ function SearchPage({ origin }: { origin: string }) {
             </p>
           )}
         </header>
-        <TermList key={q ?? ''} entries={hits} said={(e) => e.a.find((a) => a.toLowerCase().includes(low))} />
+        <TermRows key={q ?? ''} entries={hits} said={(e) => e.a.find((a) => a.toLowerCase().includes(low))} />
       </section>
     </Frame>
   );
@@ -195,7 +185,7 @@ function SavedPage({ origin }: { origin: string }) {
         {ready && !entries.length && (
           <div className="empty">
             <p>
-              Nothing saved yet. Press <b>Save</b> on a term’s page, or the bookmark on any card, and it shows up here.
+              Nothing saved yet. Press <b>Save</b> on a term’s page, or the bookmark beside its name in a list, and it shows up here.
             </p>
             <a href="/#terms" className="btn">
               Browse the terms
@@ -245,7 +235,7 @@ function SavedPage({ origin }: { origin: string }) {
                 <pre tabIndex={0}>{prompt}</pre>
               </details>
             </div>
-            <TermList entries={entries} />
+            <TermRows entries={entries} />
           </>
         )}
       </section>
@@ -257,12 +247,16 @@ function TermPage({ slug, origin }: { slug: string; origin: string }) {
   const term = cachedTerm(slug);
   if (!term) throw new Error(`[builderlexicon] term page ${slug} rendered without its seeded record`);
   const d = getDomain(term.domain)!;
-  const siblings = ENTRIES.filter((e) => e.d === term.domain).sort(byTitle);
+  const shown = (e: CompactEntry) => SHORT_NAMES[e.s] ?? e.t;
+  const siblings = ENTRIES.filter((e) => e.d === term.domain).sort((a, b) => shown(a).localeCompare(shown(b), 'en', { sensitivity: 'base' }));
   const related = [...new Set([...term.companionTerms, ...term.relatedTerms])].map(getEntry).filter((e): e is CompactEntry => Boolean(e));
   return (
     <Frame origin={origin} topics={{ current: term.domain, siblings, slug }}>
       <nav className="crumb" aria-label="Breadcrumb">
-        <a href="/#terms">All terms</a> <span aria-hidden="true">/</span> <a href={`/domains/${d.id}`}>{d.name}</a>
+        <span className="crumb-top">
+          <a href="/#terms">All terms</a> <span aria-hidden="true">/</span>
+        </span>{' '}
+        <a href={`/domains/${d.id}`}>{d.name}</a>
       </nav>
       <TermDetail term={term} rule={promptRule(term)} avoid={promptAvoid(term)} prompt={formatPrompt([term], 'build', origin)} />
       {related.length > 0 && (
@@ -270,11 +264,7 @@ function TermPage({ slug, origin }: { slug: string; origin: string }) {
           <header>
             <h2 id="related">Related terms</h2>
           </header>
-          <div className="grid">
-            {related.map((e) => (
-              <TermCard key={e.s} entry={e} />
-            ))}
-          </div>
+          <TermRows entries={related} />
         </section>
       )}
     </Frame>

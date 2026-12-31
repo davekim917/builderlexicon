@@ -88,7 +88,7 @@ function Footer({ origin }: { origin: string }) {
 }
 
 /** Header, topic column, page and footer. */
-export function Frame({ origin, topics = {}, query, saved, children }: { origin: string; topics?: TopicsProps; query?: string; saved?: boolean; children: ReactNode }) {
+export function Frame({ origin, topics = {}, query, saved, solo = false, children }: { origin: string; topics?: TopicsProps; query?: string; saved?: boolean; /** No topic column on wide screens: the page itself lists the topics. */ solo?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
@@ -109,7 +109,7 @@ export function Frame({ origin, topics = {}, query, saved, children }: { origin:
           </button>
         }
       />
-      <div className="frame">
+      <div className={solo ? 'frame solo' : 'frame'}>
         <Topics {...topics} open={open} onClose={close} />
         <main id="main" tabIndex={-1}>
           {children}

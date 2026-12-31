@@ -182,7 +182,9 @@ export function Ask({ aside }: { aside: React.ReactNode }) {
           Finds the terms that match your problem. We may send your text to OpenAI, where an AI model finds terms. Leave out secrets and customer data.
         </p>
       </form>
-      <div className="ask-side" aria-live="polite">
+      <div className="ask-side">
+        {!busy && !answer && aside}
+        <div aria-live="polite">
         {busy ? (
           <section className="answer answer-wait" ref={out}>
             <h2>Finding terms for your text</h2>
@@ -227,9 +229,8 @@ export function Ask({ aside }: { aside: React.ReactNode }) {
               </p>
             )}
           </section>
-        ) : (
-          aside
-        )}
+        ) : null}
+        </div>
       </div>
     </>
   );
