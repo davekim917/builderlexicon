@@ -30,4 +30,18 @@ export const SOURCES: Readonly<Record<string, readonly Source[]>> = {
       about: 'The small library that makes duplicate calls share one result.',
     },
   ],
+  'shift-left': [
+    {
+      title: 'Shift-left testing',
+      by: 'Wikipedia',
+      url: 'https://en.wikipedia.org/wiki/Shift-left_testing',
+      about: 'Where the name comes from, and four ways teams test earlier.',
+    },
+    {
+      title: 'What Is Shifting Left?',
+      by: 'Confluent',
+      url: 'https://www.confluent.io/learn/what-is-shift-left/',
+      about: 'The same idea for data: check and clean it close to where it is made.',
+    },
+  ],
 };

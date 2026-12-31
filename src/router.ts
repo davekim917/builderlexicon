@@ -4,6 +4,7 @@
  * (Kept separate from src/worker.ts because workerd treats every named export of the entry module
  * as an entrypoint.)
  */
+import { leadAt } from './app/leads';
 import { BRAND, originUrls } from './config/brand';
 import { DOMAINS, getDomain, isDomainId } from './data/domains';
 import type { DomainSlug, LexiconTerm } from './data/types';
@@ -169,10 +170,10 @@ const cardsFor = (slugs: readonly string[]): Record<string, CardData> => Object.
 /** What people say when they hit each term, for a topic whose page shows tiles. */
 const saysFor = (id: string): Record<string, string> => Object.fromEntries(ENTRIES.filter((e) => e.d === id && TERM_TILES[e.s]).map((e) => [e.s, CARD_PHRASES[e.s] ?? '']));
 
-function homeHtml(origin: string) {
+function homeHtml(origin: string, lead: string) {
   const u = originUrls(origin);
   return renderPage(
-    { route: { kind: 'home' }, origin },
+    { route: { kind: 'home', lead }, origin },
     { title: `${BRAND.name}: ${BRAND.tagline}`, description: BRAND.description, canonical: `${u.origin}/`, jsonLd: [definedTermSetJsonLd(origin)] },
   );
 }
@@ -467,9 +468,10 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
     if (studioSlug) return redirect(`/terms/${studioSlug}`, 302);
     const topic = url.searchParams.get('domain');
     if (topic && isDomainId(topic)) return redirect(`/domains/${topic}`, 302);
+    const lead = leadAt(Date.now());
     const html = url.searchParams.get('q')?.trim()
       ? memoPage(`${origin}|search`, () => browserPageHtml(origin, 'search'))
-      : memoPage(`${origin}|home`, () => homeHtml(origin));
+      : memoPage(`${origin}|home|${lead}`, () => homeHtml(origin, lead));
     return respond(html, { type: 'text/html; charset=utf-8', cache: CACHE_HTML });
   }
   if (path === '/saved') return respond(memoPage(`${origin}|saved`, () => browserPageHtml(origin, 'saved')), { type: 'text/html; charset=utf-8', cache: CACHE_HTML });

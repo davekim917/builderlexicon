@@ -1010,6 +1010,7 @@ const ROWS: ReadonlyArray<readonly [string, string, DomainSlug, string, DemoArch
   ["cloud-finops-egress-unit-economics","Cloud FinOps, Data Egress & Unit Economics","systems-design-infra","Kelsey Hightower · Cloud Economics","tree-hierarchy-split"],
   ["secret-rotation-short-lived-credentials","Secret Rotation, OIDC Federation & Short-Lived Credentials","systems-design-infra","Simon Willison · Credential Hygiene","schema-contract-validator"],
   ["database-sharding-shard-key", "Database Sharding & Shard Key Selection", "systems-design-infra", "Martin Kleppmann · Partitioning", "matrix-grid-explorer"],
+  ["shift-left", "Shift Left", "systems-design-infra", "Kelsey Hightower · Delivery Practice", "dag-pipeline-flow"],
   ["idor-bola-object-level-authz","IDOR & Broken Object Level Authorization (BOLA)","security-appsec","OWASP · API Security Top 10","sql-table-diff"],
   ["csrf-samesite-origin-checks","CSRF Defense: SameSite Cookies & Origin Checks","security-appsec","OWASP · Web Application Defense","dag-pipeline-flow"],
   ["session-fixation-cookie-flags","Session Fixation & Hardened Cookie Flags","security-appsec","OWASP · Session Management","schema-contract-validator"],

@@ -952,6 +952,7 @@ export const CARD_PHRASES: Readonly<Record<string, string>> = {
   'replication-lag-read-your-writes': "user saves profile but sees old data after refresh",
   'consistent-hashing-ring': "adding a cache node invalidated everything",
   'distributed-tracing-context-propagation': "traces are broken across the queue",
+  'shift-left': "we keep finding bugs right before release",
   'canary-blue-green-rollout': "bad deploy took down everyone",
   'chaos-engineering-blast-radius': "test what happens if a zone goes down",
   'cap-pacelc-tradeoffs': "lost updates across regions",

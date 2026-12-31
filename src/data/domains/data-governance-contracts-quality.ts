@@ -143,7 +143,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "stop app releases from breaking analytics",
       "move data quality checks upstream"
     ],
-    companionTerms: ["data-contract", "schema-registry-enforcement", "breaking-vs-non-breaking-change"],
+    companionTerms: ["shift-left", "data-contract", "schema-registry-enforcement", "breaking-vs-non-breaking-change"],
     relatedTerms: ["impact-analysis-blast-radius", "circuit-breaker-data-pipeline", "producer-consumer-sla", "model-contracts-enforced", "outbox-pattern"],
     promptRule: "Enforce data contracts in the producer's pull-request CI first, and treat warehouse tests and monitors as a second layer that routes failures back to the producing team.",
     promptAvoid: "relying on downstream warehouse tests as the only gate for producer changes.",

@@ -4687,5 +4687,79 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
         }
       ]
     }
+  },
+  {
+    slug: "shift-left",
+    term: "Shift Left",
+    aka: ["shift-left testing", "shifting left", "test early", "shift-left security", "early feedback"],
+    domain: "systems-design-infra",
+    short: "Move checks to an earlier step, close to where mistakes are made, so a problem is caught before more work is built on it.",
+    definition: "Picture the path from idea to release as a line running left to right. Shifting left means moving a check, such as testing, a security review or a data check, from near the end of that line to an earlier step. A mistake caught while the code is being written is fixed by the person who made it, before anyone reviews, tests or builds on it; the same mistake caught at release sends the work back through every step. It adds early checks and does not replace the later ones, because some problems, such as load and real user behavior, only show up in production.",
+    voiceLineage: {
+      primaryVoice: "Kelsey Hightower · Delivery Practice",
+      voiceId: "hightower-google-sre",
+      traditionNote: "The name comes from software testing, where Larry Smith used it in a 2001 magazine article called Shift-Left Testing, and security and data teams later borrowed it for their own checks."
+    },
+    typicalValues: [
+      "In the editor or before a commit: formatting, types, linting and secret scanning, in seconds.",
+      "On every pull request: unit tests, contract checks, dependency and security scans, in minutes.",
+      "Left where they are: load tests, canary releases and production monitoring, which need a running system."
+    ],
+    implementationNotes: [
+      "List the last few problems that reached release or production, and ask for each one what the earliest step was where a check could have caught it.",
+      "Run the cheap, reliable checks first and make them block; a slow or flaky check moved early gets skipped.",
+      "Let people run the same check on their own machine that the pipeline runs, so a failure is no surprise.",
+      "Write the failure message for the person who made the change: what broke, where, and how to fix it.",
+      "Keep the later checks until the early one has shown it catches the same problems."
+    ],
+    antiPatterns: [
+      "Shifting the work instead of the check: telling developers they now own security or quality without giving them tools or time.",
+      "Dropping production monitoring because everything is tested earlier.",
+      "Putting a 40-minute test suite in a pre-commit hook, so everyone learns to bypass it.",
+      "Early checks that only warn, so nothing stops and the problem still turns up at release."
+    ],
+    triggerPhrases: [
+      "we keep finding bugs right before release",
+      "security review blocks the launch at the last minute",
+      "catch this before it gets to QA",
+      "test earlier in the process",
+      "why did nobody catch this sooner",
+      "move checks into the pull request"
+    ],
+    companionTerms: ["canary-blue-green-rollout", "shift-left-governance"],
+    relatedTerms: ["structured-api-contract-testing", "stride-threat-modeling", "verification-loops", "ci-eval-regression-gate"],
+    promptRule: "Put each check at the earliest step that can run it reliably, make it block there with a clear message, and keep the later checks that need a running system.",
+    promptAvoid: "saving testing or security review for just before release, and slow or warn-only early checks.",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "The same mistake is made while writing the code. Compare what has to be done again when the check sits before the release with a check right after writing.",
+      nodes: [
+        { id: "write", label: "write the change", layer: "Developer" },
+        { id: "review", label: "code review", layer: "Team" },
+        { id: "test", label: "test", layer: "QA" },
+        { id: "release", label: "release", layer: "Production" }
+      ],
+      edges: [
+        { from: "write", to: "review" },
+        { from: "review", to: "test" },
+        { from: "test", to: "release" }
+      ],
+      scenarios: [
+        {
+          id: "late",
+          label: "Check before the release",
+          nodeStates: { write: "replaying", review: "replaying", test: "replaying", release: "skipped" },
+          summaryMetric: { label: "Steps done twice", value: "3" },
+          explanation: "The check stops the change just before release, so it is written, reviewed and tested again."
+        },
+        {
+          id: "early",
+          label: "Check right after writing",
+          nodeStates: { write: "replaying", review: "healthy", test: "healthy", release: "healthy" },
+          summaryMetric: { label: "Steps done twice", value: "1" },
+          explanation: "The mistake is caught before review, so only the writing is done again."
+        }
+      ]
+    }
   }
 ];

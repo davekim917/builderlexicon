@@ -23,6 +23,8 @@ const ring = [20, 75, 118, 200, 262, 318].map((a) => polar(a, 31));
 const penta = [270, 342, 54, 126, 198].map((a) => polar(a, 31));
 
 export const TERM_TILES: Readonly<Record<string, string>> = {
+  // The check that stood at the far end now stands next to the first step.
+  'shift-left': P('M12 60H84', 'm') + each([18, 38, 58, 78], (x, i) => C(x, 60, 4, i ? 'g' : 'f')) + P('M68 34V78', 'd') + `<rect x="24.5" y="34" width="7" height="44" rx="3.5" class="f"/>` + P('M68 22C58 12 38 12 28 22', 'd'),
   'service-slo-error-budget': P('M14 20L82 76', 'd') + P('M14 20H28L38 44H46L58 76H82') + C(58, 76),
   'high-cardinality-wide-events': times(5, (r) => times(9, (c) => (r === 2 ? R(13 + c * 8, 44, 5.5, 8, 'f') : c < 3 ? R(13 + c * 8, 14 + r * 15, 5.5, 8, 'g') : ''))),
   'service-circuit-breaker-bulkhead': P('M12 54H34M62 54H84') + P('M34 54L57 32') + C(34, 54) + C(62, 54),

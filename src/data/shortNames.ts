@@ -3,6 +3,10 @@
  * term's page. Agents, search and links keep the full name.
  */
 export const SHORT_NAMES: Readonly<Record<string, string>> = {
+  'shift-left': 'Shift left',
+  'api-idempotency-keys': 'Idempotency key',
+  'prompt-injection-boundaries': 'Prompt injection',
+  'n-plus-one-query-problem': 'N+1 queries',
   'service-slo-error-budget': 'Error budget',
   'high-cardinality-wide-events': 'Wide events',
   'service-circuit-breaker-bulkhead': 'Circuit breaker',

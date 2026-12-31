@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CacheStampede } from '../components/demos/scenes/CacheStampede';
+import { SCENES } from '../components/demos/scenes';
 import { BRAND } from '../config/brand';
 import { getDomain } from '../data/domains';
 import { SHORT_NAMES } from '../data/shortNames';
@@ -13,13 +13,15 @@ import { TermDetail } from './components/TermDetail';
 import { TermRows, TermTiles, TopicTiles, hasTiles } from './components/Tiles';
 import { CopyButton, useMounted } from './components/ui';
 import { setHearts, useHearts } from './hooks';
+import { LEADS } from './leads';
 import { LETTERS, byTitle, letterOf } from './order';
 import { clientSearch } from './search';
 import { cachedTerm, seedTerms, useFullTerms } from './termStore';
 import { notify } from './toast';
 
 export type Route =
-  | { kind: 'home' }
+  /** `lead` is the slug of the day's demo; the server picks it, so the browser draws the same one. */
+  | { kind: 'home'; lead?: string }
   | { kind: 'letter'; letter: string }
   /** The browser reads ?q= itself, so the server keeps one copy of this page for every search. */
   | { kind: 'search' }
@@ -40,7 +42,7 @@ export function App({ route, origin, seed, says }: AppProps) {
   seedTerms(seed);
   switch (route.kind) {
     case 'home':
-      return <HomePage origin={origin} />;
+      return <HomePage origin={origin} lead={route.lead} />;
     case 'letter':
       return <LetterPage letter={route.letter} origin={origin} />;
     case 'search':
@@ -69,7 +71,11 @@ function Letters({ current }: { current?: string }) {
   );
 }
 
-function HomePage({ origin }: { origin: string }) {
+const nameOf = (slug: string) => SHORT_NAMES[slug] ?? getEntry(slug)!.t;
+
+function HomePage({ origin, lead }: { origin: string; lead?: string }) {
+  const today = LEADS.find((l) => l.slug === lead) ?? LEADS[0];
+  const Scene = SCENES[today.slug];
   return (
     <Frame origin={origin} topics={{ current: 'all' }} solo>
       <section className="top" aria-labelledby="tagline">
@@ -85,10 +91,19 @@ function HomePage({ origin }: { origin: string }) {
           aside={
             <section className="lead" aria-labelledby="lead">
               <h2 id="lead">
-                <a href="/terms/cache-stampede-singleflight">Cache stampede</a>
+                <a href={`/terms/${today.slug}`}>{nameOf(today.slug)}</a>
               </h2>
-              <p>What happens when a busy page loses its saved copy.</p>
-              <CacheStampede />
+              <p>{today.line}</p>
+              <Scene />
+              <p className="lead-more">
+                Other demos:{' '}
+                {LEADS.filter((l) => l !== today).map((l, i) => (
+                  <span key={l.slug}>
+                    {i > 0 && ', '}
+                    <a href={`/terms/${l.slug}`}>{nameOf(l.slug)}</a>
+                  </span>
+                ))}
+              </p>
             </section>
           }
         />

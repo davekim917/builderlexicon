@@ -33,3 +33,31 @@ export const ease = (k: number) => {
   const c = clamp(k);
   return c * c * (3 - 2 * c);
 };
+
+/** Something that travels from one place on stage to another. */
+export interface Move<P extends string> {
+  from: P;
+  to: P;
+  at: number;
+  ms?: number;
+  tone?: 'ink' | 'bad' | 'ok';
+  /** A finished page rather than a request. */
+  page?: boolean;
+  /** Written beside it. */
+  tag?: string;
+  /** Gets this far along the way and vanishes: a message that never arrives. */
+  lost?: number;
+}
+export const HOP = 650;
+export const arrives = (m: { at: number; ms?: number }): number => m.at + (m.ms ?? HOP);
+
+/** What is on its way right now, with how far it has got. */
+export function moving<P extends string>(moves: readonly Move<P>[], t: number): { m: Move<P>; k: number; fade: number }[] {
+  return moves
+    .filter((m) => t >= m.at && t < arrives(m))
+    .map((m) => {
+      const k = ease((t - m.at) / (m.ms ?? HOP));
+      const fade = m.lost === undefined ? 1 : clamp((m.lost - k * m.lost) / 0.12);
+      return { m, k: m.lost === undefined ? k : k * m.lost, fade };
+    });
+}

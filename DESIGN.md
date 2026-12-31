@@ -59,6 +59,8 @@ A term's page runs: one line, the demo, the full meaning, what to do.
 - Check that before shipping: hide the name, show stills to readers who have not seen the page, and ask them for the problem, the cause and the fix. If one is missing or wrong, change the scene.
 - Three things on stage at most, each with its name and what it does. One count for each side of the story.
 - Use numbers small enough to see. Forty-eight dots explain a stampede better than 5,000.
+- Boxes, names, counts and things in flight come from `kit.tsx`, so every scene reads the same way.
+- `src/app/leads.ts` lists the scenes good enough to open the homepage. They take turns, one a day, changing at midnight UTC.
 - Position is a function of the clock alone, so a scene can be played, scrubbed or shown as a still.
 - It plays once when it comes into view. With reduced motion on, nothing plays and each step opens on how it ends.
 

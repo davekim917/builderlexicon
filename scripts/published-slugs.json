@@ -1322,5 +1322,6 @@
  "user-stories-acceptance-criteria",
  "confidence-interval",
  "ab-test-randomized-experiment",
- "type-i-vs-type-ii-error"
+ "type-i-vs-type-ii-error",
+ "shift-left"
 ]

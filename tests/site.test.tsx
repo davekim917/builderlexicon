@@ -7,6 +7,11 @@ import { ENTRIES } from '../src/app/catalog';
 import { useHearts } from '../src/app/hooks';
 import { breakSql } from '../src/components/demos/archetypes/SqlTableDiff';
 import { END, PEOPLE, REFILLED, STEPS, askOf, now } from '../src/components/demos/scenes/stampede';
+import * as early from '../src/components/demos/scenes/check-early';
+import * as inject from '../src/components/demos/scenes/injection';
+import * as nplus from '../src/components/demos/scenes/n-plus-one';
+import * as pay from '../src/components/demos/scenes/pay-once';
+import { leadAt } from '../src/app/leads';
 import { BRAND } from '../src/config/brand';
 import { DOMAINS } from '../src/data/domains';
 import { TERMS, getTerm } from '../src/data/terms';
@@ -287,6 +292,53 @@ describe('small drawings', () => {
   });
 });
 
+describe('the other story demos', () => {
+  const ends = <T,>(steps: readonly { at: number }[], end: number, now: (t: number) => T) => steps.map((_, i) => now((steps[i + 1]?.at ?? end) - 1));
+
+  it('pay once: the retry charges again until the payment has a number', () => {
+    const at = ends(pay.STEPS, pay.END, pay.now);
+    expect(at.map((n) => n.charges)).toEqual([1, 1, 2, 1]);
+    expect(at.map((n) => n.app)).toEqual(['Paid', 'No reply', 'Paid', 'Paid']);
+  });
+
+  it('N+1: thirteen trips for twelve names, then two', () => {
+    const at = ends(nplus.STEPS, nplus.END, nplus.now);
+    expect([at[0].trips, at[2].trips, at[3].trips]).toEqual([1, 13, 2]);
+    expect([at[0].named, at[2].named, at[3].named]).toEqual([0, 12, 12]);
+  });
+
+  it('prompt injection: the invoices leave once, and never past the lock', () => {
+    const at = ends(inject.STEPS, inject.END, inject.now);
+    expect(at.map((n) => n.sent)).toEqual([0, 0, 3, 0]);
+    expect(at.map((n) => n.lock)).toEqual(['none', 'none', 'none', 'shut']);
+    expect(at[3].summary).toBe(true);
+  });
+
+  it('shift left: the same mistake costs three steps late and one early', () => {
+    const at = ends(early.STEPS, early.END, early.now);
+    expect(at.map((n) => n.redone)).toEqual([0, 0, 3, 1]);
+    expect(at.map((n) => n.check)).toEqual([2.5, 2.5, 2.5, 0.5]);
+    expect(at.map((n) => n.released)).toEqual([true, false, true, true]);
+  });
+});
+
+describe('the demo of the day', () => {
+  it('changes at midnight UTC, takes every demo in turn, and starts over', () => {
+    const day = (d: string) => leadAt(Date.parse(d));
+    expect(day('2027-01-05T00:00:00Z')).toBe(day('2027-01-05T23:59:59Z'));
+    const turn = Array.from({ length: 5 }, (_, i) => day(`2027-01-0${i + 1}T12:00:00Z`));
+    expect(new Set(turn).size).toBe(5);
+    expect(day('2027-01-06T12:00:00Z')).toBe(turn[0]);
+  });
+
+  it('opens the homepage with the demo the server picked, and links to the others', async () => {
+    await open({ kind: 'home', lead: 'shift-left' });
+    expect($('#lead a')!.getAttribute('href')).toBe('/terms/shift-left');
+    expect($('.lead svg[role="img"]')!.getAttribute('aria-label')).toContain('check moved left');
+    expect($$('.lead-more a').map((a) => a.textContent)).toEqual(['Cache stampede', 'Prompt injection', 'Idempotency key', 'N+1 queries']);
+  });
+});
+
 describe('the cache stampede demo', () => {
   it('tells the story its captions tell: idle, empty, everyone at the database, then one request for all', () => {
     const atEndOf = STEPS.map((_, i) => now((STEPS[i + 1]?.at ?? END) - 1));
@@ -303,7 +355,7 @@ describe('the cache stampede demo', () => {
   it('does not play for someone who asked for less motion: a step opens on how it ends', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     await open({ kind: 'term', slug: 'cache-stampede-singleflight' });
-    const counts = () => $$('.story-count > text').map((d) => d.textContent);
+    const counts = () => $$('.story-count').map((d) => d.textContent);
     await click($$('.story-steps button')[2]);
     expect(counts()).toEqual(['0 got the page', 'asked 48 times']);
     await click($$('.story-steps button')[3]);
