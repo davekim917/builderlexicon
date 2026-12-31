@@ -184,7 +184,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "modifying order size loses queue priority"
     ],
     companionTerms: ["limit-order-book-bid-ask-spread", "tick-size-latency-arbitrage"],
-    relatedTerms: ["adverse-selection-toxic-flow", "vwap-twap-pov-execution-algos", "market-making-inventory-skew", "transaction-cost-borrow-fee-modeling"],
+    relatedTerms: ["adverse-selection-toxic-flow", "vwap-twap-pov-execution-algos", "market-making-inventory-skew", "transaction-cost-borrow-fee-modeling", "paper-trading"],
     promptRule: "Evaluate venue routing on fee-adjusted realized spread and estimated queue position rather than headline maker rebates.",
     promptAvoid: "routing passive orders solely by highest rebate or increasing order size in place and losing FIFO priority.",
     demoConfig: {
@@ -240,7 +240,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "strategy capacity market impact"
     ],
     companionTerms: ["slippage-implementation-shortfall", "vwap-twap-pov-execution-algos"],
-    relatedTerms: ["limit-order-book-bid-ask-spread", "alpha-decay-signal-crowding", "transaction-cost-borrow-fee-modeling", "volatility-targeting-position-scaling"],
+    relatedTerms: ["limit-order-book-bid-ask-spread", "alpha-decay-signal-crowding", "transaction-cost-borrow-fee-modeling", "volatility-targeting-position-scaling", "liquidity"],
     promptRule: "Model nonlinear market impact as a function of volatility and Q/ADV, and balance impact cost against timing risk and alpha decay.",
     promptAvoid: "using flat per-share cost assumptions for large orders or ignoring ADV capacity limits.",
     demoConfig: {
@@ -703,7 +703,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "quarterly report date vs filing date"
     ],
     companionTerms: ["survivorship-bias", "corporate-actions-split-dividend-adjust"],
-    relatedTerms: ["data-leakage", "asof-join", "vintage-data-point-in-time-ts", "purged-embargoed-kfold-cv"],
+    relatedTerms: ["data-leakage", "asof-join", "vintage-data-point-in-time-ts", "purged-embargoed-kfold-cv", "backtesting"],
     promptRule: "Join fundamentals and macro releases strictly by public announcement timestamp and include historical constituents and delisting returns.",
     promptAvoid: "backtesting on today's surviving ticker list or joining financial statements on fiscal period-end dates.",
     demoConfig: {
@@ -865,7 +865,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "gross Sharpe vs net Sharpe after costs"
     ],
     companionTerms: ["slippage-implementation-shortfall", "market-impact-almgren-chriss"],
-    relatedTerms: ["alpha-decay-signal-crowding", "corporate-actions-split-dividend-adjust", "leverage-margin-call-liquidation", "statistical-arbitrage-cointegration"],
+    relatedTerms: ["alpha-decay-signal-crowding", "corporate-actions-split-dividend-adjust", "leverage-margin-call-liquidation", "statistical-arbitrage-cointegration", "backtesting"],
     promptRule: "Model commissions, spread, market impact, financing, and historical short-borrow fees explicitly, and verify net Sharpe survives a 2x cost stress test.",
     promptAvoid: "zero-cost shorting of hard-to-borrow names or ignoring turnover-scaled friction in backtests.",
     demoConfig: {
@@ -1077,7 +1077,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "estimation error in Kelly fraction"
     ],
     companionTerms: ["volatility-targeting-position-scaling", "drawdown-circuit-breaker-kill-switch"],
-    relatedTerms: ["leverage-margin-call-liquidation", "sharpe-sortino-calmar-ratios", "triple-barrier-meta-labeling", "value-at-risk-expected-shortfall"],
+    relatedTerms: ["leverage-margin-call-liquidation", "sharpe-sortino-calmar-ratios", "triple-barrier-meta-labeling", "value-at-risk-expected-shortfall", "position-sizing"],
     promptRule: "Use fractional Kelly (0.25x–0.5x) with shrinkage-adjusted return estimates, covariance regularization, and a hard leverage ceiling.",
     promptAvoid: "applying unshrunk full Kelly from backtest metrics or summing independent Kelly fractions across correlated assets.",
     demoConfig: {
@@ -1294,7 +1294,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "annualized Sharpe standard error"
     ],
     companionTerms: ["deflated-sharpe-multiple-testing", "information-ratio-factor-neutrality"],
-    relatedTerms: ["value-at-risk-expected-shortfall", "drawdown-circuit-breaker-kill-switch", "kelly-criterion-fractional-sizing", "power-law-heavy-tail-clt"],
+    relatedTerms: ["value-at-risk-expected-shortfall", "drawdown-circuit-breaker-kill-switch", "kelly-criterion-fractional-sizing", "power-law-heavy-tail-clt", "maximum-drawdown"],
     promptRule: "Report excess-over-risk-free Sharpe with autocorrelation adjustment alongside Sortino, Calmar, skewness, kurtosis, and max drawdown duration.",
     promptAvoid: "judging short-vol or short-window strategies by raw unadjusted Sharpe alone.",
     demoConfig: {
@@ -1509,7 +1509,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "how to prevent trading algo blowup"
     ],
     companionTerms: ["leverage-margin-call-liquidation", "value-at-risk-expected-shortfall"],
-    relatedTerms: ["kelly-criterion-fractional-sizing", "volatility-targeting-position-scaling", "service-circuit-breaker-bulkhead", "vwap-twap-pov-execution-algos"],
+    relatedTerms: ["kelly-criterion-fractional-sizing", "volatility-targeting-position-scaling", "service-circuit-breaker-bulkhead", "vwap-twap-pov-execution-algos", "maximum-drawdown"],
     promptRule: "Place deterministic pre-trade caps, price collars, stale-feed checks, and a cancel-all drawdown kill switch in an independent risk layer outside strategy code.",
     promptAvoid: "relying on in-strategy checks alone, uncollared market orders, or auto-restarting halted algos without broker reconciliation.",
     demoConfig: {
@@ -1580,7 +1580,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "backtest ignored margin requirements"
     ],
     companionTerms: ["drawdown-circuit-breaker-kill-switch", "kelly-criterion-fractional-sizing"],
-    relatedTerms: ["value-at-risk-expected-shortfall", "volatility-targeting-position-scaling", "risk-parity-inverse-volatility", "realized-vs-implied-volatility-vrp"],
+    relatedTerms: ["value-at-risk-expected-shortfall", "volatility-targeting-position-scaling", "risk-parity-inverse-volatility", "realized-vs-implied-volatility-vrp", "position-sizing"],
     promptRule: "Model maintenance margin, financing costs, and crisis haircut hikes in backtests, and trigger automated deleveraging well before broker liquidation thresholds.",
     promptAvoid: "running near maximum portfolio-margin limits or backtesting leveraged strategies without modeling margin calls and forced sales.",
     demoConfig: {
@@ -2182,12 +2182,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
       "slippage-implementation-shortfall",
       "drawdown-circuit-breaker-kill-switch"
     ],
-    relatedTerms: [
-      "vwap-twap-pov-execution-algos",
-      "adverse-selection-toxic-flow",
-      "maker-taker-queue-priority",
-      "transaction-cost-borrow-fee-modeling"
-    ],
+    relatedTerms: ["vwap-twap-pov-execution-algos", "adverse-selection-toxic-flow", "maker-taker-queue-priority", "transaction-cost-borrow-fee-modeling", "liquidity"],
     promptRule: "Use a stop when the exit matters most and a stop-limit when price does, and handle the unfilled case. Set time in force on every order: day, GTC, IOC or FOK.",
     promptAvoid: "treating a stop price as a guaranteed fill price, or relying on the broker's default time in force",
     demoConfig: {
@@ -2339,6 +2334,1142 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
           summaryReadout: {
             label: "Modeled result",
             value: "6 of 9 filled, from $44.00 to $47.98"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "backtesting",
+    term: "Backtesting",
+    aka: ["backtest", "strategy backtesting", "historical trading simulation", "trading strategy testing"],
+    domain: "algorithmic-quant-trading",
+    short: "Backtesting runs trading rules on historical data to estimate how a strategy would have performed.",
+    definition: "Backtesting simulates the trades a strategy would have made in past markets. A simulation can show false profits if it uses information before it was available or assumes trades at prices the strategy could not obtain. Specify when orders could execute, account for trading costs and reserve later data for testing the finished rules.",
+    voiceLineage: {
+      primaryVoice: "Robert Almgren · Backtesting",
+      voiceId: "lopez-de-prado-thorp",
+      traditionNote: "Quantitative trading research connects historical signals to the prices, costs and execution constraints a trader would have faced."
+    },
+    typicalValues: [
+      "For a signal calculated after the daily close, the next session's open is one possible entry assumption.",
+      "Report gross profit and net profit after trading costs separately.",
+      "Choose a later test period before tuning the strategy and keep it out of parameter selection.",
+      "Compare results under several plausible slippage assumptions."
+    ],
+    implementationNotes: [
+      "Write down the entry, exit and position sizing rules before running the simulation.",
+      "Replay historical data in time order and expose each observation only when it became available.",
+      "Record the signal time, order submission time, simulated execution price and quantity for each trade.",
+      "Model commissions, spread and slippage without charging the same cost twice.",
+      "Freeze the rules and evaluate them on the reserved period. Report net returns, maximum drawdown and the assumptions used."
+    ],
+    antiPatterns: [
+      "Buying at the closing price after using that final price to generate the order gives the strategy an unavailable trade.",
+      "Testing only today's index members excludes former members and can inflate historical performance.",
+      "Omitting fees and slippage can turn an unprofitable strategy into an apparent winner.",
+      "Choosing parameters repeatedly on the reserved test period makes its results part of the tuning process.",
+      "Filling large orders entirely at the best quote can overstate the quantity available at that price."
+    ],
+    triggerPhrases: [
+      "how to backtest a trading strategy",
+      "simulate trades on historical prices",
+      "backtest profitable but live trading loses",
+      "can I buy at the same close as my signal",
+      "add commissions and slippage to a backtest",
+      "how to spot lookahead bias",
+      "strategy overfit to historical data"
+    ],
+    companionTerms: [
+      "point-in-time-survivorship-free-data",
+      "transaction-cost-borrow-fee-modeling",
+      "combinatorial-purged-cv-backtest"
+    ],
+    relatedTerms: [
+      "walk-forward-validation",
+      "deflated-sharpe-multiple-testing",
+      "maximum-drawdown",
+      "paper-trading",
+      "slippage-implementation-shortfall"
+    ],
+    promptRule: "Replay only information available at each decision. Simulate executable orders and costs, log each fill and evaluate frozen rules on an untouched later period.",
+    promptAvoid: "future data, impossible same-close fills, cost-free execution or tuning on the final test period",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A buy signal arrives after the 50.00 close. Buy 100 shares at the next open of 50.20 and sell later at 50.24. With 6.00 in total fees, the apparent 24.00 gain becomes a 2.00 loss.",
+      rowLabels: ["Buy 100 shares", "Sell 100 shares", "Round-trip fees"],
+      colLabels: ["Price", "Cash flow"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "same-close",
+          label: "Use the signal close and skip fees",
+          cells: [
+            [
+              {
+                value: 50,
+                display: "50.00",
+                detail: "The closing price was already final when the signal arrived.",
+                state: "warn"
+              },
+              {
+                value: -5000,
+                display: "-5,000.00",
+                detail: "The simulation buys 100 shares at an unavailable price.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 50.24,
+                display: "50.24",
+                detail: "The assumed later sale price is the same in every mode."
+              },
+              {
+                value: 5024,
+                display: "+5,024.00",
+                detail: "100 × 50.24 = 5,024.00."
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "N/A",
+                detail: "Fees are a cash charge, separate from the share price."
+              },
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The simulation omits the assumed trading fees.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Simulated profit",
+            value: "+24.00"
+          }
+        },
+        {
+          id: "next-open",
+          label: "Use the next open before fees",
+          cells: [
+            [
+              {
+                value: 50.2,
+                display: "50.20",
+                detail: "The simulation assumes execution at the next opening price.",
+                state: "active"
+              },
+              {
+                value: -5020,
+                display: "-5,020.00",
+                detail: "100 × 50.20 = 5,020.00.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 50.24,
+                display: "50.24",
+                detail: "The assumed later sale price remains unchanged."
+              },
+              {
+                value: 5024,
+                display: "+5,024.00",
+                detail: "The sale brings in 5,024.00."
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "N/A",
+                detail: "Fees are separate from the share price."
+              },
+              {
+                value: 0,
+                display: "0.00",
+                detail: "This intermediate result still excludes fees.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Gross profit",
+            value: "+4.00"
+          }
+        },
+        {
+          id: "net-result",
+          label: "Use the next open and include fees",
+          cells: [
+            [
+              {
+                value: 50.2,
+                display: "50.20",
+                detail: "The buy occurs after the signal.",
+                state: "active"
+              },
+              {
+                value: -5020,
+                display: "-5,020.00",
+                detail: "The purchase costs 5,020.00.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 50.24,
+                display: "50.24",
+                detail: "The assumed later sale price remains unchanged."
+              },
+              {
+                value: 5024,
+                display: "+5,024.00",
+                detail: "The sale brings in 5,024.00."
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "N/A",
+                detail: "Fees are separate from the share price."
+              },
+              {
+                value: -6,
+                display: "-6.00",
+                detail: "The example assumes combined entry and exit fees of 6.00.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Net profit",
+            value: "-2.00"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "liquidity",
+    term: "Liquidity",
+    aka: ["market liquidity", "trading liquidity", "asset liquidity", "order book liquidity"],
+    domain: "algorithmic-quant-trading",
+    short: "Liquidity is how easily you can buy or sell an asset quickly without moving its price much.",
+    definition: "Liquidity describes how readily a market can absorb a trade of a given size at prices close to the current quote. High trading volume can coexist with few shares available at the best price right now. Estimate how much you can trade at each price and how long you can wait for the rest.",
+    voiceLineage: {
+      primaryVoice: "Robert Almgren · Liquidity",
+      voiceId: "lopez-de-prado-thorp",
+      traditionNote: "Market microstructure studies how available orders and the urgency of a trade shape the price a trader receives."
+    },
+    typicalValues: [
+      "For an immediate sale, inspect bids from highest to lowest. For an immediate purchase, inspect asks from lowest to highest.",
+      "Compare the order quantity with the cumulative quantity available within your acceptable price range.",
+      "Estimate the average execution price by dividing total traded value by total quantity filled.",
+      "Treat displayed depth as a snapshot that can change before an order arrives."
+    ],
+    implementationNotes: [
+      "Specify the trade direction, quantity, deadline and least favorable acceptable price.",
+      "Collect bid and ask prices with their available quantities at the intended trading time.",
+      "Simulate an immediate order by consuming available quantities across successive price levels.",
+      "Report the average execution price, difference from the best quote and any unfilled quantity.",
+      "Repeat the estimate at different times and order sizes to see when execution becomes difficult."
+    ],
+    antiPatterns: [
+      "Using daily volume as the quantity available now can overstate how quickly a position can be sold.",
+      "Pricing the entire order at the best bid ignores limited depth and can overstate sale proceeds.",
+      "Checking only the spread misses the cost of reaching less favorable prices on large trades.",
+      "Treating a limit order as a guaranteed fill hides the risk of leaving part of a position unsold.",
+      "Reusing an old order book snapshot can count orders that have already traded or been canceled."
+    ],
+    triggerPhrases: [
+      "what does liquidity mean in trading",
+      "high volume but hard to sell",
+      "can I sell my whole position at the bid",
+      "how much can I trade without moving price",
+      "estimate fill price from order book depth",
+      "why did my order fill at several prices",
+      "how long will it take to exit a position"
+    ],
+    companionTerms: [
+      "limit-order-book-bid-ask-spread",
+      "market-impact-almgren-chriss",
+      "slippage-implementation-shortfall"
+    ],
+    relatedTerms: [
+      "order-types-time-in-force",
+      "vwap-twap-pov-execution-algos",
+      "maker-taker-queue-priority",
+      "position-sizing",
+      "backtesting"
+    ],
+    promptRule: "Estimate execution for the requested side, size and deadline using available depth across price levels. Report the average fill price and any quantity left unfilled.",
+    promptAvoid: "equating historical volume with available depth or assuming the entire order fills at the best quote",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Sell 300 shares against an unchanged book with 100 shares bid at 20.00 and 200 at 19.97. Using both levels gives an average of 19.98 and proceeds of 5,994.00 before fees.",
+      rowLabels: ["Bid at 20.00", "Bid at 19.97"],
+      colLabels: ["Available shares", "Shares sold", "Proceeds"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "quote-only",
+          label: "Assume the best bid covers everything",
+          cells: [
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "Only 100 shares are bid at the best price."
+              },
+              {
+                value: 300,
+                display: "300",
+                detail: "The assumed fill exceeds displayed quantity by 200 shares.",
+                state: "warn"
+              },
+              {
+                value: 6000,
+                display: "6,000.00",
+                detail: "300 × 20.00 assumes more buyers at this price than the book shows.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 200,
+                display: "200",
+                detail: "The next bid offers to buy 200 shares."
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The simulation ignores the second price level.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "0.00",
+                detail: "No sale is assigned to this level.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Assumed average price",
+            value: "20.00, proceeds overstated by 6.00"
+          }
+        },
+        {
+          id: "use-depth",
+          label: "Sell into available bids",
+          cells: [
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The best bid covers 100 shares."
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "Sell the available quantity at the best bid.",
+                state: "active"
+              },
+              {
+                value: 2000,
+                display: "2,000.00",
+                detail: "100 × 20.00 = 2,000.00.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 200,
+                display: "200",
+                detail: "The next level covers the remaining shares."
+              },
+              {
+                value: 200,
+                display: "200",
+                detail: "Sell the remaining 200 shares at 19.97.",
+                state: "active"
+              },
+              {
+                value: 3994,
+                display: "3,994.00",
+                detail: "200 × 19.97 = 3,994.00.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Average price",
+            value: "19.98 across 300 shares"
+          }
+        },
+        {
+          id: "limit-price",
+          label: "Require at least 20.00",
+          cells: [
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The best bid meets the sell limit."
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "Only these shares can sell immediately at the stated limit.",
+                state: "active"
+              },
+              {
+                value: 2000,
+                display: "2,000.00",
+                detail: "100 × 20.00 = 2,000.00.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 200,
+                display: "200",
+                detail: "Buyers are available below the sell limit."
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The bid of 19.97 is below the minimum acceptable price.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The remaining shares generate no immediate proceeds.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Immediate execution",
+            value: "100 sold, 200 unfilled"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "maximum-drawdown",
+    term: "Maximum drawdown",
+    aka: ["max drawdown", "MDD", "maximum peak-to-trough decline", "max DD"],
+    domain: "algorithmic-quant-trading",
+    short: "Maximum drawdown is the largest fall from a previous peak in account value during a given period.",
+    definition: "Maximum drawdown measures the deepest decline from a peak in portfolio value to a later low during the period studied. Pairing the highest and lowest values without checking their dates can count a decline that never happened. Track the highest value reached so far and report the largest percentage fall from it. A future loss can exceed the historical maximum.",
+    voiceLineage: {
+      primaryVoice: "Robert Almgren · Maximum drawdown",
+      voiceId: "lopez-de-prado-thorp",
+      traditionNote: "Portfolio risk analysis follows the path of account value to reveal losses that a final return can conceal."
+    },
+    typicalValues: [
+      "Running peak is the highest account value observed through the current time.",
+      "With a positive running peak, drawdown as a positive percentage is 100 × (running peak − current value) / running peak.",
+      "Maximum drawdown is the largest of those percentages over the chosen period.",
+      "A series that never declines has a maximum drawdown of 0%."
+    ],
+    implementationNotes: [
+      "Choose the reporting period and observation frequency, then sort portfolio values from earliest to latest.",
+      "Include the starting portfolio value and initialize the running peak with it.",
+      "At each observation, update the peak if the current value is higher and calculate the percentage decline from that peak.",
+      "Whenever the decline exceeds the previous maximum, save the percentage and the dates of its peak and trough.",
+      "Report the observation frequency alongside the result so readers know which price movements the series captures."
+    ],
+    antiPatterns: [
+      "Pairing the overall high with an earlier low invents a decline that could never have occurred.",
+      "Measuring every loss from the starting balance misses declines from gains made later.",
+      "Reporting the worst single trading day misses losses that accumulate across several days.",
+      "Calculating from closing values and labeling the result intraday drawdown can conceal losses between closes.",
+      "Treating the worst historical decline as a future loss limit understates the risk of a deeper decline."
+    ],
+    triggerPhrases: [
+      "how to calculate maximum drawdown",
+      "largest loss from portfolio peak",
+      "find peak and trough dates in equity curve",
+      "max drawdown vs worst trading day",
+      "why is my drawdown calculation wrong",
+      "can losses exceed backtest drawdown",
+      "calculate running high water mark"
+    ],
+    companionTerms: ["sharpe-sortino-calmar-ratios", "backtesting", "drawdown-circuit-breaker-kill-switch"],
+    relatedTerms: [
+      "value-at-risk-expected-shortfall",
+      "position-sizing",
+      "sequence-of-returns-drawdown-risk",
+      "volatility-targeting-position-scaling"
+    ],
+    promptRule: "Process portfolio values chronologically, track the running peak and report the largest percentage decline with its peak date, trough date and sampling frequency.",
+    promptAvoid: "pairing a low with a later peak or treating historical maximum drawdown as a guaranteed loss limit",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "The account falls from 100 to 90, rises to 125 and falls to 100. The low of 90 came before the peak of 125, so the largest actual decline is 20%, not 28%.",
+      rowLabels: ["Day 1", "Day 2", "Day 3", "Day 4"],
+      colLabels: ["Account value", "Peak used", "Drawdown"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "global-peak",
+          label: "Use the entire period's high",
+          cells: [
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The account starts at 100."
+              },
+              {
+                value: 125,
+                display: "125",
+                detail: "The calculation uses a peak that occurs on Day 3.",
+                state: "warn"
+              },
+              {
+                value: 20,
+                display: "20%",
+                detail: "The account appears to start in a drawdown from a future peak.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 90,
+                display: "90",
+                detail: "The lowest value occurs on Day 2."
+              },
+              {
+                value: 125,
+                display: "125",
+                detail: "The account has yet to reach 125.",
+                state: "warn"
+              },
+              {
+                value: 28,
+                display: "28%",
+                detail: "100 × (125 − 90) / 125 = 28%, but the peak comes after this low.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 125,
+                display: "125",
+                detail: "The account reaches its highest value."
+              },
+              {
+                value: 125,
+                display: "125",
+                detail: "The overall high is now observable."
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "The account is at its peak."
+              }
+            ],
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The account ends at its starting value."
+              },
+              {
+                value: 125,
+                display: "125",
+                detail: "The peak occurred on Day 3."
+              },
+              {
+                value: 20,
+                display: "20%",
+                detail: "The decline from 125 to 100 is 20%."
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Reported maximum drawdown",
+            value: "28%, invalid date order"
+          }
+        },
+        {
+          id: "running-peak",
+          label: "Use the highest value reached so far",
+          cells: [
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The account starts at 100."
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "Initialize the running peak with the starting value.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "The account starts at its peak.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 90,
+                display: "90",
+                detail: "The account loses 10 from its starting value."
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "Day 1 remains the highest observation so far.",
+                state: "active"
+              },
+              {
+                value: 10,
+                display: "10%",
+                detail: "100 × (100 − 90) / 100 = 10%.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 125,
+                display: "125",
+                detail: "The account reaches a new high."
+              },
+              {
+                value: 125,
+                display: "125",
+                detail: "Update the running peak to 125.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "Drawdown returns to zero at the new peak.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The account loses 25 from the latest peak."
+              },
+              {
+                value: 125,
+                display: "125",
+                detail: "Day 3 remains the highest observation so far.",
+                state: "active"
+              },
+              {
+                value: 20,
+                display: "20%",
+                detail: "100 × (125 − 100) / 125 = 20%, the largest observed decline.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Maximum drawdown",
+            value: "20%, Day 3 to Day 4"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "mean-reversion",
+    term: "Mean reversion",
+    aka: [
+      "reversion to the mean in trading",
+      "mean reverting process",
+      "mean reversion strategy",
+      "price reversion"
+    ],
+    domain: "algorithmic-quant-trading",
+    short: "Mean reversion is the tendency of a price or spread to move back toward its long-run average.",
+    definition: "Mean reversion means that a price or the gap between two prices tends to move back toward a stable level after drifting away. A trading strategy can try to profit from that return. If the normal level has changed, buying every dip can leave the strategy holding a growing loss. Check whether past deviations closed within the intended holding period and whether that behavior still holds.",
+    voiceLineage: {
+      primaryVoice: "Robert Almgren · Mean reversion",
+      voiceId: "lopez-de-prado-thorp",
+      traditionNote: "Quantitative trading treats the level a price returns to and the time it takes to get there as separate questions to test."
+    },
+    typicalValues: [
+      "Use a reference level with an economic explanation, such as the usual price gap between closely linked assets.",
+      "Measure deviations from a reference estimated using only information available at the time.",
+      "Compare the estimated half-life of a deviation with the planned holding period.",
+      "Pause new entries when recent observations cast doubt on the old reference level."
+    ],
+    implementationNotes: [
+      "Specify the price or spread, explain why it might return to a stable level and choose a holding period.",
+      "Estimate the reference level on an initial history and plot the deviations around it.",
+      "Run an augmented Dickey-Fuller test on the series with a specification that matches the proposed equilibrium. Its null hypothesis is a unit root.",
+      "On later data, measure how often deviations shrink and how long they take to do so. Include episodes that never close within the holding period.",
+      "Define when to suspend trading and reassess the reference level if deviations persist."
+    ],
+    antiPatterns: [
+      "Treating a large gap from a moving average as proof of reversion can trigger repeated buys in a downtrend.",
+      "Estimating the historical reference with future prices makes earlier signals depend on information unavailable at the time.",
+      "Counting only completed reversals hides the trades that stayed underwater.",
+      "Keeping the old average after a lasting shift can turn a new normal into a permanent trading signal."
+    ],
+    triggerPhrases: [
+      "how do I know if a price is mean reverting",
+      "is this a dip or a new trend",
+      "test whether a spread returns to its average",
+      "how long does mean reversion take",
+      "my bot keeps buying a falling stock",
+      "mean reversion stopped working"
+    ],
+    companionTerms: ["stationarity-differencing", "structural-breaks-regime-shift", "walk-forward-validation"],
+    relatedTerms: [
+      "cross-sectional-momentum-mean-reversion",
+      "statistical-arbitrage-cointegration",
+      "moving-average",
+      "autocorrelation-acf-pacf",
+      "backtesting"
+    ],
+    promptRule: "Justify the equilibrium and estimate it from past data. Test whether deviations shrink within the holding period on later data, and define when to pause for a possible regime change.",
+    promptAvoid: "assuming every large deviation from a moving average will reverse",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Both spreads start 4 points above a historical mean of 10. Compare an entry rule based on that gap alone with a review of what happened over the next two observations.",
+      rowLabels: ["Spread A", "Spread B"],
+      colLabels: ["At signal", "Next observation", "Second observation"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "gap-only",
+          label: "Assume both will revert",
+          cells: [
+            [
+              {
+                value: 14,
+                display: "14",
+                detail: "The spread is 4 points above 10. The rule predicts a decline.",
+                state: "active"
+              },
+              {
+                value: 12,
+                display: "12",
+                detail: "The gap shrinks to 2 points.",
+                state: "active"
+              },
+              {
+                value: 10,
+                display: "10",
+                detail: "The spread reaches the old mean.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 14,
+                display: "14",
+                detail: "The same 4-point gap triggers the same prediction.",
+                state: "active"
+              },
+              {
+                value: 15,
+                display: "15",
+                detail: "The gap widens to 5 points.",
+                state: "warn"
+              },
+              {
+                value: 16,
+                display: "16",
+                detail: "The gap reaches 6 points. The predicted decline never arrives in this window.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Predicted returns to 10",
+            value: "2 of 2"
+          }
+        },
+        {
+          id: "review-outcomes",
+          label: "Check the holding period",
+          cells: [
+            [
+              {
+                value: 4,
+                display: "+4",
+                detail: "Record the starting gap against the original reference.",
+                state: "active"
+              },
+              {
+                value: 2,
+                display: "+2",
+                detail: "Half of the starting gap remains.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Count this episode as a return within the window.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 4,
+                display: "+4",
+                detail: "Use the same reference and observation window.",
+                state: "active"
+              },
+              {
+                value: 5,
+                display: "+5",
+                detail: "Keep the widening gap in the evaluation.",
+                state: "warn"
+              },
+              {
+                value: 6,
+                display: "+6",
+                detail: "Count this as a missed return and review the reference before another entry. One episode cannot establish a regime change.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Observed returns to 10",
+            value: "1 of 2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "paper-trading",
+    term: "Paper trading",
+    aka: ["simulated trading", "virtual trading", "demo trading account", "trading simulator"],
+    domain: "algorithmic-quant-trading",
+    short: "Paper trading runs a strategy on incoming market data with simulated orders and money.",
+    definition: "Paper trading lets a strategy place simulated orders as market data arrives without risking real money. It can reveal missed signals, duplicate orders and mistakes in position tracking. A simulator may fill an order that would have waited behind other traders or received a worse price. Use the run to check how the software behaves and test how sensitive its results are to less favorable fills.",
+    voiceLineage: {
+      primaryVoice: "Robert Almgren · Paper trading",
+      voiceId: "lopez-de-prado-thorp",
+      traditionNote: "Execution research separates the price a strategy observes from the price and quantity it could actually trade."
+    },
+    typicalValues: [
+      "Keep paper credentials and order destinations separate from live ones.",
+      "Track requested quantity, filled quantity and remaining quantity separately.",
+      "Test full fills, partial fills and orders that receive no fill.",
+      "Alpaca paper trading omits latency-related slippage and queue position for non-marketable limit orders."
+    ],
+    implementationNotes: [
+      "Connect the strategy to the paper account and verify the order destination before enabling submissions.",
+      "Record each signal, market quote, order identifier, requested quantity and submission time.",
+      "Update positions from reported fills and reconcile them with the paper account after reconnecting.",
+      "Replay representative trades with delayed, partial and missed fills. Recalculate results using the quantities actually filled in each scenario.",
+      "Review order handling failures separately from simulated profit and loss."
+    ],
+    antiPatterns: [
+      "Sharing live and paper order settings can send a test order to a real account.",
+      "Recording the requested quantity as soon as an order is accepted creates positions the account may never acquire.",
+      "Assuming every limit order fills when the market touches its price can overstate how much the strategy trades.",
+      "Treating paper profits as a live forecast hides the cost of delays, limited liquidity and market impact."
+    ],
+    triggerPhrases: [
+      "test my trading bot without real money",
+      "run a strategy on live data with fake money",
+      "paper trading vs backtesting",
+      "paper fills are too good",
+      "why does my bot lose money when it goes live",
+      "simulate partial fills in a trading bot"
+    ],
+    companionTerms: ["backtesting", "slippage-implementation-shortfall", "order-types-time-in-force"],
+    relatedTerms: [
+      "maker-taker-queue-priority",
+      "limit-order-book-bid-ask-spread",
+      "market-impact-almgren-chriss",
+      "transaction-cost-borrow-fee-modeling",
+      "drawdown-circuit-breaker-kill-switch"
+    ],
+    promptRule: "Isolate paper credentials and order routing. Reconcile positions from fills, log order events and retest results with delayed, partial and missed fills.",
+    promptAvoid: "booking submitted orders as filled or treating simulated profits as achievable live returns",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A simulated buy requests 100 shares at a limit of 20.00. Compare a full fill with a stress case where only 40 shares fill before cancellation, then both positions sell at 20.10 with no fees.",
+      rowLabels: ["Buy order", "Exit order"],
+      colLabels: ["Requested shares", "Filled shares", "Cash change"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "assume-full",
+          label: "Trust the full paper fill",
+          cells: [
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The strategy submits a limit buy for 100 shares.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "The simulator fills the entire order at 20.00. The strategy assumes the same quantity would fill live.",
+                state: "warn"
+              },
+              {
+                value: -2000,
+                display: "-2,000.00",
+                detail: "Buying 100 shares at 20.00 uses 2,000.00 in simulated cash.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The simulated position contains 100 shares.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "All 100 shares sell at 20.10.",
+                state: "active"
+              },
+              {
+                value: 2010,
+                display: "+2,010.00",
+                detail: "The sale brings in 2,010.00 before fees.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Simulated gross profit",
+            value: "10.00"
+          }
+        },
+        {
+          id: "partial-fill",
+          label: "Stress-test a partial fill",
+          cells: [
+            [
+              {
+                value: 100,
+                display: "100",
+                detail: "The requested quantity stays the same.",
+                state: "active"
+              },
+              {
+                value: 40,
+                display: "40",
+                detail: "This scenario fills 40 shares at 20.00 and cancels the remaining 60.",
+                state: "warn"
+              },
+              {
+                value: -800,
+                display: "-800.00",
+                detail: "Only the 40 filled shares use cash.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 40,
+                display: "40",
+                detail: "The exit uses the confirmed position of 40 shares.",
+                state: "active"
+              },
+              {
+                value: 40,
+                display: "40",
+                detail: "All 40 held shares sell at 20.10.",
+                state: "active"
+              },
+              {
+                value: 804,
+                display: "+804.00",
+                detail: "The sale brings in 804.00 before fees.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Simulated gross profit",
+            value: "4.00"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "position-sizing",
+    term: "Position sizing",
+    aka: ["trade sizing", "position size calculator", "risk per trade", "fixed fractional sizing"],
+    domain: "algorithmic-quant-trading",
+    short: "Position sizing decides how many shares or contracts to trade for a chosen level of risk.",
+    definition: "Position sizing converts a capital or risk budget into the number of shares or contracts to trade. Two trades with the same purchase value can lose very different amounts before reaching their planned exits. For a stop-based strategy, choose the exit that would invalidate the trade, then size the position from the loss that exit implies. A stop can execute at a worse price, so the planned loss is an estimate.",
+    voiceLineage: {
+      primaryVoice: "Robert Almgren · Position sizing",
+      voiceId: "lopez-de-prado-thorp",
+      traditionNote: "Quantitative risk management makes the amount exposed to a trading idea an explicit decision separate from the entry signal."
+    },
+    typicalValues: [
+      "Trade risk budget = account equity × chosen risk fraction.",
+      "For a long stock position, planned loss on one share = entry price − lower stop price, before costs.",
+      "For whole shares, divide the risk budget by the planned loss on one share and round down.",
+      "For futures, multiply the stop distance in ticks by the contract's tick value to get the planned loss on one contract."
+    ],
+    implementationNotes: [
+      "Set the trade risk budget in account currency and check how much buying power is available.",
+      "Choose the entry and the price at which the trade idea would fail.",
+      "Calculate the loss on one share or contract at that exit. Include estimated trading costs and reject a zero or negative risk estimate.",
+      "Round the quantity down to a permitted increment and reduce it further if it exceeds buying power or portfolio limits.",
+      "Recalculate the loss at a worse exit price and show both outcomes before submitting the order."
+    ],
+    antiPatterns: [
+      "Buying the same quantity on every signal makes wider stops expose more money.",
+      "Dividing the loss budget by the entry price confuses the purchase value with the planned loss.",
+      "Ignoring a futures contract's tick value produces a position measured in the wrong units.",
+      "Rounding up to the next whole contract can exceed the risk budget.",
+      "Treating a stop price as a guaranteed exit understates losses when the market moves through it."
+    ],
+    triggerPhrases: [
+      "how many shares should my bot buy",
+      "calculate position size from stop loss",
+      "risk the same amount on every trade",
+      "how many futures contracts can I trade",
+      "wider stop smaller position",
+      "position size vs money at risk"
+    ],
+    companionTerms: [
+      "order-types-time-in-force",
+      "leverage-margin-call-liquidation",
+      "drawdown-circuit-breaker-kill-switch"
+    ],
+    relatedTerms: [
+      "kelly-criterion-fractional-sizing",
+      "volatility-targeting-position-scaling",
+      "risk-parity-inverse-volatility",
+      "slippage-implementation-shortfall",
+      "maximum-drawdown"
+    ],
+    promptRule: "Set a trade risk budget, calculate the loss on one unit at the planned exit and round the quantity down. Enforce buying power and portfolio limits, then stress-test a worse exit.",
+    promptAvoid: "fixed quantities across different stop distances or treating the stop as a guaranteed loss cap",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Each example buys at 50 with a planned loss budget of 100. Compare a fixed share count with sizing by stop distance, assuming execution at the stop and no fees.",
+      rowLabels: ["Stop at 49", "Stop at 46"],
+      colLabels: ["Stop distance", "Shares", "Planned loss"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "fixed-shares",
+          label: "Buy 100 shares each time",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1",
+                detail: "The entry of 50 is 1 above the stop of 49.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "The fixed order buys 100 shares.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "A loss of 1 on each of 100 shares uses the full budget.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 4,
+                display: "4",
+                detail: "The entry of 50 is 4 above the stop of 46.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "The order keeps the same quantity despite the wider stop.",
+                state: "warn"
+              },
+              {
+                value: 400,
+                display: "400",
+                detail: "A loss of 4 on each of 100 shares exceeds the budget by 300.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Trades within budget",
+            value: "1 of 2"
+          }
+        },
+        {
+          id: "risk-budget",
+          label: "Size from planned loss",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1",
+                detail: "The stop stays at 49.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "Dividing 100 by 1 gives 100 shares.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "The planned loss is 100 × 1 = 100.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 4,
+                display: "4",
+                detail: "The stop stays at 46.",
+                state: "active"
+              },
+              {
+                value: 25,
+                display: "25",
+                detail: "Dividing 100 by 4 gives 25 shares.",
+                state: "active"
+              },
+              {
+                value: 100,
+                display: "100",
+                detail: "The planned loss is 25 × 4 = 100.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Trades within budget",
+            value: "2 of 2"
           }
         }
       ]

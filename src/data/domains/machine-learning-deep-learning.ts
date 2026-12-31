@@ -839,7 +839,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "we doubled the batch size and training got worse"
     ],
     companionTerms: ["walk-forward-validation", "concept-drift"],
-    relatedTerms: ["calibration-curve", "data-leakage", "statistical-power-mde"],
+    relatedTerms: ["calibration-curve", "data-leakage", "statistical-power-mde", "loss-function"],
     promptRule: "Tune the peak learning rate on a log grid for the actual batch size, warm up then decay it, and clip gradient norms.",
     promptAvoid: "copied learning rates and single-run conclusions.",
     demoConfig: {
@@ -1478,7 +1478,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "match meaning not keywords"
     ],
     companionTerms: ["rag-chunking-hybrid-search", "concept-drift"],
-    relatedTerms: ["entity-resolution-mdm", "data-leakage", "calibration-curve"],
+    relatedTerms: ["entity-resolution-mdm", "data-leakage", "calibration-curve", "vector-database"],
     promptRule: "Evaluate embeddings on your own relevance pairs, version vectors by encoder, and combine dense retrieval with lexical matching for exact identifiers.",
     promptAvoid: "dense-only retrieval for codes and mixed-encoder indexes.",
     demoConfig: {
@@ -3102,7 +3102,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "compare probabilistic models"
     ],
     companionTerms: ["calibration-curve", "smote-calibration-distortion"],
-    relatedTerms: ["crps-probabilistic-scoring", "precision-recall-threshold", "confusion-matrix-cost-sensitive", "class-imbalance-pr-auc"],
+    relatedTerms: ["crps-probabilistic-scoring", "precision-recall-threshold", "confusion-matrix-cost-sensitive", "class-imbalance-pr-auc", "loss-function"],
     promptRule: "Score probability models with log-loss or Brier (plus a base-rate skill score) and use ECE only as a diagnostic.",
     promptAvoid: "accuracy or F1 at 0.5 as the selection metric for probability outputs.",
     demoConfig: {
@@ -5040,6 +5040,185 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
         { id: "utilization", label: "GPU utilization", unit: "%" },
         { id: "latencyAtRate", label: "Latency at current traffic", unit: "ms" },
         { id: "maxRateAtSlo", label: "Max traffic within SLA", unit: "req/s" }
+      ]
+    }
+  },
+  {
+    slug: "loss-function",
+    term: "Loss function",
+    aka: ["training loss", "cost function", "prediction loss", "loss criterion"],
+    domain: "machine-learning-deep-learning",
+    short: "A loss function assigns a numerical penalty to a model's predictions that training tries to minimize.",
+    definition: "A loss function measures how far a model's predictions are from the desired answers. Its formula determines how much each mistake counts during training. If large misses are especially costly, squared error gives them extra weight. If each additional unit of error costs the same, absolute error matches that goal.",
+    voiceLineage: {
+      primaryVoice: "Andrew Ng · Loss function",
+      voiceId: "andrew-ng",
+      traditionNote: "Applied machine learning starts by translating the mistakes that matter in a task into a numerical objective the training algorithm can minimize."
+    },
+    typicalValues: [
+      "Mean absolute error (MAE) averages the absolute differences between predictions and targets.",
+      "Mean squared error (MSE) averages the squared differences between predictions and targets.",
+      "Binary log loss penalizes a classifier according to the probability it assigns to the correct class.",
+      "Doubling a prediction error doubles its absolute penalty and quadruples its squared penalty."
+    ],
+    implementationNotes: [
+      "Identify what the model predicts and write down which kinds of mistakes matter most.",
+      "Choose a loss that fits the output and the cost of those mistakes.",
+      "Calculate the penalty by hand for a correct prediction, a small miss and a large miss.",
+      "Specify how to combine individual penalties across the training batch, such as taking their mean.",
+      "Check the trained model on held-out examples using a metric that reflects the intended use."
+    ],
+    antiPatterns: [
+      "Choosing squared error automatically can let a few extreme observations dominate training.",
+      "Using absolute error when severe misses deserve extra weight can favor a model with occasional large errors.",
+      "Comparing raw MAE and MSE values as if they shared units can lead to a meaningless model ranking.",
+      "Judging a model only by training loss can hide poor performance on unseen examples."
+    ],
+    triggerPhrases: [
+      "what does loss mean in machine learning",
+      "which loss function should I use",
+      "MAE or MSE for regression",
+      "model ignores large prediction errors",
+      "outliers dominate training loss",
+      "training loss goes down but predictions are bad"
+    ],
+    companionTerms: ["gradient-descent-lr-schedule", "brier-score-log-loss-ece"],
+    relatedTerms: [
+      "regularization-l1-l2-dropout",
+      "systematic-error-analysis",
+      "train-val-test-split-hygiene",
+      "quantile-forecasting-pinball",
+      "class-imbalance-pr-auc"
+    ],
+    promptRule: "Choose a loss that matches the prediction type and the relative cost of mistakes. Verify its penalties on small and large errors, then evaluate the intended outcome on held-out data.",
+    promptAvoid: "choosing a loss by habit, comparing losses with different units, or treating low training loss as proof of success",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Two models predict delivery times of 10, 10 and 16 minutes. The team wants a 6-minute miss to cost more than two 3-minute misses. Switch losses to see which model wins.",
+      rowLabels: ["Model A · 10, 10, 10", "Model B · 13, 13, 13"],
+      colLabels: ["Trip 1 · actual 10", "Trip 2 · actual 10", "Trip 3 · actual 16", "Mean loss"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "absolute",
+          label: "Equal cost per minute (MAE)",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "0",
+                detail: "The prediction matches 10 minutes exactly.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The prediction matches 10 minutes exactly.",
+                state: "active"
+              },
+              {
+                value: 6,
+                display: "6",
+                detail: "The absolute difference between 10 and 16 is 6 minutes.",
+                state: "warn"
+              },
+              {
+                value: 2,
+                display: "2 min",
+                detail: "The mean absolute error is (0 + 0 + 6) / 3 = 2 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 3,
+                display: "3",
+                detail: "The prediction is 3 minutes too high."
+              },
+              {
+                value: 3,
+                display: "3",
+                detail: "The prediction is 3 minutes too high."
+              },
+              {
+                value: 3,
+                display: "3",
+                detail: "The prediction is 3 minutes too low."
+              },
+              {
+                value: 3,
+                display: "3 min",
+                detail: "The mean absolute error is (3 + 3 + 3) / 3 = 3 minutes."
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Lower MAE",
+            value: "Model A, despite a 6-minute miss"
+          }
+        },
+        {
+          id: "squared",
+          label: "Give large misses extra weight (MSE)",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "0",
+                detail: "An exact prediction has zero squared error.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "An exact prediction has zero squared error.",
+                state: "active"
+              },
+              {
+                value: 36,
+                display: "36",
+                detail: "A 6-minute miss contributes 6² = 36 squared minutes.",
+                state: "warn"
+              },
+              {
+                value: 12,
+                display: "12 min²",
+                detail: "The mean squared error is (0 + 0 + 36) / 3 = 12 squared minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 9,
+                display: "9",
+                detail: "A 3-minute overestimate contributes 3² = 9 squared minutes.",
+                state: "active"
+              },
+              {
+                value: 9,
+                display: "9",
+                detail: "A 3-minute overestimate contributes 3² = 9 squared minutes.",
+                state: "active"
+              },
+              {
+                value: 9,
+                display: "9",
+                detail: "A 3-minute underestimate contributes 3² = 9 squared minutes.",
+                state: "active"
+              },
+              {
+                value: 9,
+                display: "9 min²",
+                detail: "The mean squared error is (9 + 9 + 9) / 3 = 9 squared minutes.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Lower MSE",
+            value: "Model B, with no miss over 3 minutes"
+          }
+        }
       ]
     }
   }

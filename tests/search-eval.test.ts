@@ -29,7 +29,7 @@ describe('50-query golden IR eval (Track 2)', () => {
       ['MER', 'mer-marketing-efficiency-ratio'],
       ['SCD2', 'scd-type-2'],
       ['MDE', 'statistical-power-mde'],
-      ['RAG', 'rag-chunking-hybrid-search'],
+      ['RAG', 'retrieval-augmented-generation'],
       ['CDC', 'change-data-capture'],
       ['RRF', 'reciprocal-rank-fusion-rrf'],
       ['RFM', 'rfm-segmentation'],

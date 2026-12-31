@@ -33,7 +33,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["fixed timestep", "variable delta time", "physics accumulator", "spiral of death", "frame rate independent", "simulation jitter", "render state interpolation"],
     companionTerms: ["deterministic-simulation-float-drift", "frame-pacing-vsync-vrr-latency"],
-    relatedTerms: ["broad-narrow-phase-collision-swept", "event-queues-command-input-buffering", "client-side-prediction-reconciliation", "frame-time-profiling-cpu-gpu-budgets"],
+    relatedTerms: ["broad-narrow-phase-collision-swept", "event-queues-command-input-buffering", "client-side-prediction-reconciliation", "frame-time-profiling-cpu-gpu-budgets", "delta-time"],
     promptRule: "Step simulation with a fixed dt accumulator, clamp incoming frame deltas against the Spiral of Death, and interpolate previous and current states for rendering.",
     promptAvoid: "integrating physics directly with raw variable frame deltaTime or leaving the accumulator loop unclamped.",
     demoConfig: {
@@ -236,7 +236,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["spatial partitioning", "spatial hash grid", "bounding volume hierarchy", "quadtree octree", "proximity query", "o n squared collision", "broad phase acceleration"],
     companionTerms: ["broad-narrow-phase-collision-swept", "lod-frustum-occlusion-culling"],
-    relatedTerms: ["ecs-data-oriented-design", "object-pooling-arena-allocators", "behavior-trees-utility-ai-navmesh", "frame-time-profiling-cpu-gpu-budgets"],
+    relatedTerms: ["ecs-data-oriented-design", "object-pooling-arena-allocators", "behavior-trees-utility-ai-navmesh", "frame-time-profiling-cpu-gpu-budgets", "raycasting"],
     promptRule: "Index dynamic and static geometry separately using a spatial hash grid for uniform moving agents or a fat-AABB BVH for mixed-size raycasts and physics.",
     promptAvoid: "running O(n^2) all-pairs proximity checks or rebuilding pointer-heavy spatial trees on the heap every tick.",
     demoConfig: {
@@ -286,7 +286,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["broad phase narrow phase", "collision tunneling", "continuous collision detection", "gjk sat collision", "bullets pass through walls", "swept collision test", "aabb pruning"],
     companionTerms: ["spatial-partitioning-bvh-grids", "fixed-timestep-frame-interpolation"],
-    relatedTerms: ["deterministic-simulation-float-drift", "lag-compensation-hitbox-rewind", "ecs-data-oriented-design", "game-feel-juice-coyote-hitstop"],
+    relatedTerms: ["deterministic-simulation-float-drift", "lag-compensation-hitbox-rewind", "ecs-data-oriented-design", "game-feel-juice-coyote-hitstop", "raycasting"],
     promptRule: "Split collision into a layer-filtered AABB broad phase and an exact SAT/GJK narrow phase, and apply swept CCD whenever single-tick travel exceeds half the collider thickness.",
     promptAvoid: "running discrete overlap checks on fast-moving bodies or skipping broad-phase AABB pruning.",
     demoConfig: {
@@ -566,7 +566,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["behavior tree ai", "utility ai scoring", "navmesh pathfinding", "a star pathfinding", "npc decision thrashing", "funnel path smoothing", "finite state machine spaghetti"],
     companionTerms: ["spatial-partitioning-bvh-grids", "animation-state-machines-blend-ik"],
-    relatedTerms: ["event-queues-command-input-buffering", "ecs-data-oriented-design", "frame-time-profiling-cpu-gpu-budgets", "state-machine-bounded-autonomy"],
+    relatedTerms: ["event-queues-command-input-buffering", "ecs-data-oriented-design", "frame-time-profiling-cpu-gpu-budgets", "state-machine-bounded-autonomy", "pathfinding"],
     promptRule: "Choose Behavior Trees for authored priority choreography or Utility AI with hysteresis for dynamic trade-offs, and time-slice NavMesh A* pathfinding with funnel smoothing.",
     promptAvoid: "recomputing full grid A* paths every frame per agent or wiring deeply entangled all-to-all FSMs.",
     demoConfig: {
@@ -1023,7 +1023,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["frame pacing", "vsync input lag", "screen tearing", "variable refresh rate", "triple buffering latency", "swapchain queue", "microstutter judder"],
     companionTerms: ["frame-time-profiling-cpu-gpu-budgets", "fixed-timestep-frame-interpolation"],
-    relatedTerms: ["shader-compilation-stutter-pso-warmup", "game-feel-juice-coyote-hitstop", "graphics-pipeline-shaders-compute", "webgl-webgpu-browser-context-loss"],
+    relatedTerms: ["shader-compilation-stutter-pso-warmup", "game-feel-juice-coyote-hitstop", "graphics-pipeline-shaders-compute", "webgl-webgpu-browser-context-loss", "delta-time"],
     promptRule: "Bound swapchain frames-in-flight to 1–2, synchronize input sampling to waitable present fences, prefer VRR with a sub-max-Hz frame cap, and verify p99 frame-pacing consistency.",
     promptAvoid: "allowing deep GPU command queues that inflate input lag or judging smoothness by average FPS alone.",
     demoConfig: {
@@ -2292,6 +2292,549 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
           summaryReadout: {
             label: "Near bias at 45°",
             value: "0.69 cm, down from 15 cm"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "delta-time",
+    term: "Delta time",
+    aka: ["deltaTime", "frame delta", "dt", "elapsed frame time", "frame rate independent movement"],
+    domain: "game-dev-graphics",
+    short: "Delta time is the time since the last frame, used to keep movement speeds steady as frame rates change.",
+    definition: "Delta time is the elapsed time between consecutive updates of a game. Moving a fixed distance each frame makes a character faster on a machine that draws more frames. Multiply velocity by elapsed seconds once to get the distance to move, unless the movement function already does that calculation.",
+    voiceLineage: {
+      primaryVoice: "John Carmack · Delta time",
+      voiceId: "carmack-nystrom-gamedev",
+      traditionNote: "Real-time game programming expresses motion in physical units so that rendering speed does not dictate how fast the world moves."
+    },
+    typicalValues: [
+      "At a steady 30 frames per second, each frame lasts 1/30 of a second.",
+      "At a steady 60 frames per second, each frame lasts 1/60 of a second.",
+      "A sprite moving at 120 pixels per second travels 4 pixels per frame at 30 FPS and 2 at 60 FPS."
+    ],
+    implementationNotes: [
+      "Store velocity in world units or pixels per second.",
+      "Read the elapsed time for the update you are running. Godot supplies seconds through the delta argument of _process().",
+      "For direct position updates, add velocity multiplied by delta to the current position.",
+      "For Godot CharacterBody2D.move_and_slide(), call it in _physics_process(), set velocity in pixels per second and let the engine handle elapsed time.",
+      "Run the same constant-speed movement for one second at different frame rates and compare the distances."
+    ],
+    antiPatterns: [
+      "Adding a fixed distance every frame makes movement faster at higher frame rates.",
+      "Multiplying velocity by delta before passing it to a function that already applies delta makes movement too slow and dependent on the update rate.",
+      "Using milliseconds as seconds makes each calculated displacement 1,000 times too large.",
+      "Hardcoding a frame duration in a variable-rate update makes motion slow down when frames take longer."
+    ],
+    triggerPhrases: [
+      "player moves faster at higher fps",
+      "game slows down when fps drops",
+      "how to use delta time",
+      "movement too slow after multiplying by delta",
+      "should I multiply velocity by delta",
+      "make movement frame rate independent"
+    ],
+    companionTerms: ["fixed-timestep-frame-interpolation", "frame-pacing-vsync-vrr-latency"],
+    relatedTerms: [
+      "deterministic-simulation-float-drift",
+      "frame-time-profiling-cpu-gpu-budgets",
+      "timing-spacing-frame-rate-cadence",
+      "broad-narrow-phase-collision-swept"
+    ],
+    promptRule: "Express velocity in units per second and apply elapsed seconds exactly once when converting velocity to displacement. Check equal travel over equal time at different frame rates.",
+    promptAvoid: "fixed movement per frame, mixed time units, or applying delta twice",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A sprite should travel 120 pixels in one second. Compare a fixed step, double scaling and a single multiplication by elapsed seconds at two steady frame rates.",
+      rowLabels: ["30 FPS", "60 FPS"],
+      colLabels: ["Pixels per frame", "Pixels in one second"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "fixed-distance",
+          label: "Move 2 pixels per frame",
+          cells: [
+            [
+              {
+                value: 2,
+                display: "2",
+                detail: "Every frame adds the same 2 pixels.",
+                state: "warn"
+              },
+              {
+                value: 60,
+                display: "60",
+                detail: "30 frames × 2 pixels = 60 pixels.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 2,
+                display: "2",
+                detail: "The fixed step happens to match the intended speed here.",
+                state: "active"
+              },
+              {
+                value: 120,
+                display: "120",
+                detail: "60 frames × 2 pixels = 120 pixels.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distance at 30 vs 60 FPS",
+            value: "60 vs 120 pixels"
+          }
+        },
+        {
+          id: "double-delta",
+          label: "Apply delta twice",
+          cells: [
+            [
+              {
+                value: 0.13333333333333333,
+                display: "2/15",
+                detail: "120 × 1/30 × 1/30 = 2/15 pixels per frame.",
+                state: "warn"
+              },
+              {
+                value: 4,
+                display: "4",
+                detail: "30 frames × 2/15 pixels = 4 pixels.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0.03333333333333333,
+                display: "1/30",
+                detail: "120 × 1/60 × 1/60 = 1/30 pixel per frame.",
+                state: "warn"
+              },
+              {
+                value: 2,
+                display: "2",
+                detail: "60 frames × 1/30 pixel = 2 pixels.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distance at 30 vs 60 FPS",
+            value: "4 vs 2 pixels"
+          }
+        },
+        {
+          id: "single-delta",
+          label: "Multiply speed by delta once",
+          cells: [
+            [
+              {
+                value: 4,
+                display: "4",
+                detail: "120 × 1/30 = 4 pixels per frame.",
+                state: "active"
+              },
+              {
+                value: 120,
+                display: "120",
+                detail: "30 frames × 4 pixels = 120 pixels.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 2,
+                display: "2",
+                detail: "120 × 1/60 = 2 pixels per frame.",
+                state: "active"
+              },
+              {
+                value: 120,
+                display: "120",
+                detail: "60 frames × 2 pixels = 120 pixels.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distance at 30 vs 60 FPS",
+            value: "120 vs 120 pixels"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "pathfinding",
+    term: "Pathfinding",
+    aka: ["path finding", "A* search", "A-star pathfinding", "NPC navigation", "route planning"],
+    domain: "game-dev-graphics",
+    short: "Pathfinding finds a route that a game character can follow from its starting point to a destination.",
+    definition: "Pathfinding searches the places a character can move through to find a route to a goal. A route with the fewest steps can take longer if it crosses slow terrain. Use a grid for movement between tiles or a navigation mesh for movement across open surfaces, and assign costs that reflect what the character should minimize.",
+    voiceLineage: {
+      primaryVoice: "John Carmack · Pathfinding",
+      voiceId: "carmack-nystrom-gamedev",
+      traditionNote: "Game navigation turns the rules of movement into a searchable map whose connections describe where an actor can actually go."
+    },
+    typicalValues: [
+      "Use a four-neighbor grid when characters can move only north, south, east and west.",
+      "For four-way A* search, estimate remaining cost with Manhattan distance times the minimum cost of a step.",
+      "Use a zero heuristic to get Dijkstra's search when no useful lower bound is available and movement costs are nonnegative.",
+      "Request a new route when the current one becomes blocked or the destination moves far enough to matter."
+    ],
+    implementationNotes: [
+      "Represent reachable tiles or connected walkable surfaces and remove passages the character cannot fit through.",
+      "Choose a cost unit such as travel time and assign a nonnegative cost to each allowed move.",
+      "Run A* using the cost already paid plus an estimate of the remaining cost. Keep the estimate at or below the cheapest possible remaining cost when an optimal route matters.",
+      "Follow the returned waypoints and handle an unreachable goal explicitly.",
+      "Reuse a valid path and test when a moving target or a newly blocked passage should trigger another search."
+    ],
+    antiPatterns: [
+      "Counting every tile equally sends characters through slow terrain when a quicker detour exists.",
+      "Giving an impassable wall a large finite cost lets the search choose it when other routes cost more.",
+      "Using an estimate that can exceed the true remaining cost can make A* return a more expensive route.",
+      "Requesting a fresh path every frame can make a Godot navigation agent alternate between nearby waypoints and jitter."
+    ],
+    triggerPhrases: [
+      "enemy walks straight into walls",
+      "how to make NPC find a path",
+      "A star grid or navmesh",
+      "AI takes the shortest but slowest route",
+      "how often should NPC recalculate path",
+      "navigation agent keeps changing direction"
+    ],
+    companionTerms: ["behavior-trees-utility-ai-navmesh", "shortest-path-reachability-impact-graph"],
+    relatedTerms: [
+      "spatial-partitioning-bvh-grids",
+      "broad-narrow-phase-collision-swept",
+      "raycasting",
+      "procedural-generation-noise-wfc-rng"
+    ],
+    promptRule: "Model legal moves and their travel costs. Use an A* heuristic that cannot overestimate remaining cost, handle unreachable goals, and replan when the route or destination changes materially.",
+    promptAvoid: "treating blocked cells as costly shortcuts, ignoring terrain costs, or requesting a new path every frame",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Move from Start to Goal without diagonals. Entering mud takes 5 seconds and entering any other tile takes 1 second. The starting tile costs nothing.",
+      rowLabels: ["North", "South"],
+      colLabels: ["West", "Center", "East"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "fewest-steps",
+          label: "Minimize step count",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Start",
+                detail: "The character starts here at 0 seconds.",
+                state: "active"
+              },
+              {
+                value: 5,
+                display: "Mud +5",
+                detail: "Step 1 enters mud and takes 5 seconds.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "Goal +1",
+                detail: "Step 2 reaches the goal after 6 seconds.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Grass",
+                detail: "The detour starts here but requires more steps.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Grass",
+                detail: "Entering this tile would take 1 second.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Grass",
+                detail: "This tile connects the detour to the goal.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Chosen route",
+            value: "2 steps, 6 seconds"
+          }
+        },
+        {
+          id: "lowest-time",
+          label: "Minimize travel time",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Start",
+                detail: "The search starts with no travel cost.",
+                state: "active"
+              },
+              {
+                value: 5,
+                display: "Mud",
+                detail: "Entering this tile alone takes longer than the entire detour.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Goal +1",
+                detail: "Step 4 moves north into the goal at 4 seconds.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1 ↓ +1",
+                detail: "Step 1 moves south onto grass at 1 second.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "2 → +1",
+                detail: "Step 2 moves east at 2 seconds.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "3 → +1",
+                detail: "Step 3 moves east at 3 seconds.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Chosen route",
+            value: "4 steps, 4 seconds"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "raycasting",
+    term: "Raycasting",
+    aka: ["raycast", "ray casting", "line trace", "ray intersection test", "physics ray query"],
+    domain: "game-dev-graphics",
+    short: "Raycasting tests a straight line through a game scene to find what it hits.",
+    definition: "Raycasting sends an imaginary line from a starting point in a chosen direction and tests which objects it intersects. Games use it to aim shots, pick objects under a cursor and check whether a character can see a target. Choose the range and collision filters carefully or the ray may hit the character casting it, pass through a wall or reach beyond the intended target.",
+    voiceLineage: {
+      primaryVoice: "John Carmack · Raycasting",
+      voiceId: "carmack-nystrom-gamedev",
+      traditionNote: "Real-time collision programming reduces questions about aim and visibility to geometric tests with explicit starting points and boundaries."
+    },
+    typicalValues: [
+      "For a sight check, cast from the observer's eye position to the point being tested on the target.",
+      "For a fixed reach, calculate the endpoint as origin plus a unit direction vector multiplied by the maximum distance.",
+      "For a first-hit interaction, include both eligible targets and objects that should block the interaction.",
+      "Exclude the casting character's own collision objects when they should never count as hits."
+    ],
+    implementationNotes: [
+      "Choose an origin that matches the action, such as a camera for cursor picking or a muzzle for a shot.",
+      "Calculate the endpoint in the coordinate space expected by the query. Godot's direct physics ray queries use global coordinates.",
+      "Set the collision mask to include the relevant target and obstacle layers.",
+      "Add the caster's collision objects to the query's exclusion list.",
+      "Check for a hit before reading its details. For line of sight, verify that the closest eligible hit is the intended target."
+    ],
+    antiPatterns: [
+      "Filtering for targets alone lets a sight check see enemies through walls.",
+      "Including the caster's own collider can make the ray stop before it reaches the intended object.",
+      "Casting farther than the interaction's reach lets players select distant objects.",
+      "Mixing local and global coordinates can send the ray toward the wrong point when the caster moves."
+    ],
+    triggerPhrases: [
+      "raycast hits my own player",
+      "enemy can see through walls",
+      "how to detect what the camera is pointing at",
+      "click to select a 3D object",
+      "raycast ignores collision layer",
+      "interaction works from too far away"
+    ],
+    companionTerms: ["spatial-partitioning-bvh-grids", "broad-narrow-phase-collision-swept"],
+    relatedTerms: [
+      "behavior-trees-utility-ai-navmesh",
+      "lag-compensation-hitbox-rewind",
+      "pathfinding",
+      "lod-frustum-occlusion-culling"
+    ],
+    promptRule: "Specify the ray origin, direction, maximum range and collision mask. Exclude the caster, include blocking surfaces and check the closest eligible hit before accepting a target.",
+    promptAvoid: "target-only sight checks, self-hits, mixed coordinate spaces or rays longer than the interaction range",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A guard casts a 6 m sight ray toward a player. The ray crosses the guard's shield at 0.5 m, a wall at 3 m and the player at 6 m. Change the filters to see which object wins.",
+      rowLabels: ["Own shield · 0.5 m", "Wall · 3 m", "Player · 6 m"],
+      colLabels: ["Filter", "First-hit result"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "targets-only",
+          label: "Include players only",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Ignored",
+                detail: "The shield is outside the player layer.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "The shield cannot win this query.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Ignored",
+                detail: "The mask leaves out the wall layer.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "The wall cannot block this query.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The player is the only eligible object.",
+                state: "active"
+              },
+              {
+                value: 6,
+                display: "Hit at 6 m",
+                detail: "The guard incorrectly sees the player through the wall.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Sight check",
+            value: "Player visible through wall"
+          }
+        },
+        {
+          id: "all-colliders",
+          label: "Include everything",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The guard's own shield is eligible.",
+                state: "warn"
+              },
+              {
+                value: 0.5,
+                display: "Hit at 0.5 m",
+                detail: "The shield is the nearest eligible object.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The wall is now in the mask.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Behind hit",
+                detail: "The shield is closer than the wall.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The player is within range.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Behind hit",
+                detail: "The shield stops the query before the player.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Sight check",
+            value: "Blocked by own shield"
+          }
+        },
+        {
+          id: "exclude-self",
+          label: "Include walls and players, exclude self",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Excluded",
+                detail: "The guard's shield is on the exclusion list.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Skipped",
+                detail: "The shield cannot interfere with the sight check.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "Walls are eligible sight blockers.",
+                state: "active"
+              },
+              {
+                value: 3,
+                display: "Hit at 3 m",
+                detail: "The wall is the closest eligible intersection.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Included",
+                detail: "The player remains eligible and within range.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Behind hit",
+                detail: "The wall blocks the player from view.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Sight check",
+            value: "Blocked by wall at 3 m"
           }
         }
       ]

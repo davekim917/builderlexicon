@@ -17,7 +17,8 @@ import { DOMAINS } from '../src/data/domains';
 import { TERMS, getTerm } from '../src/data/terms';
 import { cardData } from '../src/lib/cards';
 import { toTermRecord } from '../src/lib/lexicon';
-import { TERM_TILES } from '../src/lib/tiles';
+import { TILES } from '../src/data/tiles';
+import { sentence, topicTiles } from '../src/lib/termTiles';
 import { undash } from '../src/lib/prose';
 import { handle } from '../src/router';
 
@@ -28,13 +29,13 @@ const MODEL_HOST = /"MATCH_MODEL": "([^/"]+)\//.exec(readFileSync('wrangler.json
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
-async function open(route: Route, url = '/', says?: Record<string, string>) {
+async function open(route: Route, url = '/') {
   window.history.replaceState(null, '', url);
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   const seed = route.kind === 'term' ? [toTermRecord(getTerm(route.slug)!)] : undefined;
-  await act(async () => root!.render(<App route={route} origin={ORIGIN} seed={seed} says={says} />));
+  await act(async () => root!.render(<App route={route} origin={ORIGIN} seed={seed} tiles={route.kind === 'domain' ? topicTiles(route.domain) : undefined} />));
 }
 async function close() {
   if (root) await act(async () => root!.unmount());
@@ -249,9 +250,14 @@ describe('topics', () => {
     expect($$('.topics [aria-current="page"]').map((a) => a.textContent)).toEqual(['Fanout join']);
   });
 
-  it('a long topic shows 60 terms and adds the rest on request', async () => {
+  // Contract change: a topic's page is a grid of drawings and shows all of them. Lists still come 60 at a time.
+  it('a topic shows every term at once; a long list shows 60 and adds the rest on request', async () => {
     await open({ kind: 'domain', domain: 'data-engineering' });
-    const all = TERMS.filter((t) => t.domain === 'data-engineering').length;
+    expect(listed()).toHaveLength(76);
+    await close();
+    await open({ kind: 'letter', letter: 'M' });
+    const all = ENTRIES.filter((e) => /^[^a-z]*m/i.test(e.t)).length;
+    expect(all).toBeGreaterThan(60);
     expect(listed()).toHaveLength(60);
     await click($('.more'));
     expect(listed()).toHaveLength(all);
@@ -282,13 +288,26 @@ describe('card drawings', () => {
 });
 
 describe('small drawings', () => {
-  it('a drawn topic shows one for every term, each different, with what people say under it', async () => {
-    const slugs = ENTRIES.filter((e) => e.d === 'systems-design-infra').map((e) => e.s);
-    expect(Object.keys(TERM_TILES).sort()).toEqual([...slugs].sort());
-    expect(new Set(Object.values(TERM_TILES)).size).toBe(slugs.length);
-    await open({ kind: 'domain', domain: 'systems-design-infra' }, '/', { 'cache-stampede-singleflight': 'database spikes when cdn cache expires' });
-    expect($$('main .tile-art')).toHaveLength(slugs.length);
-    expect($('li[data-slug="cache-stampede-singleflight"] a span')!.textContent).toBe('Database spikes when CDN cache expires');
+  it('every term has one of its own, made only of the shapes and classes the page styles', () => {
+    const all = Object.values(TILES).flatMap((t) => Object.entries(t));
+    expect(all.map(([slug]) => slug).sort()).toEqual(ENTRIES.map((e) => e.s).sort());
+    expect(new Set(all.map(([, art]) => art)).size).toBe(all.length);
+    const shape = /^(?:<(?:path d="[MLHVCSQTAZmlhvcsqtaz0-9 .,-]+"|circle(?: c?[xyr]="[0-9.]+"){3}|rect(?: (?:x|y|width|height|rx)="[0-9.]+"){4,5})(?: class="(?:m|d|f|g|o|k|w|wm)")?\/>)+$/;
+    expect(all.filter(([, art]) => !shape.test(art)).map(([slug]) => slug)).toEqual([]);
+  });
+
+  it('a topic’s page shows each with its name and what people say under it', async () => {
+    await open({ kind: 'domain', domain: 'systems-design-infra' });
+    expect($$('main .tile-art')).toHaveLength(ENTRIES.filter((e) => e.d === 'systems-design-infra').length);
+    expect($('li[data-slug="shift-left"] a')!.textContent).toBe('Shift leftWe keep finding bugs right before release');
+  });
+
+  it.each([
+    ['database spikes when cdn cache expires', 'Database spikes when CDN cache expires'],
+    ['our a/b tests and apis fail', 'Our A/B tests and APIs fail'],
+    ['i think the llm is wrong', 'I think the LLM is wrong'],
+  ])('writes "%s" as a sentence', (typed, shown) => {
+    expect(sentence(typed)).toBe(shown);
   });
 });
 

@@ -61,7 +61,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "fanout-join",
       "metric-registry"
     ],
-    relatedTerms: ["semantic-layer", "scd-type-2", "header-line-allocation-grain", "data-profiling"],
+    relatedTerms: ["semantic-layer", "scd-type-2", "header-line-allocation-grain", "data-profiling", "data-mart"],
     promptRule: "One row per explicit entity; state the grain and enforce it with unique + not_null tests on the surrogate key.",
     promptAvoid: "joins that change the intended grain or lead to double-counting.",
     demoConfig: {
@@ -1423,7 +1423,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "warehouse design grid of processes",
     ],
     companionTerms: ["conformed-dimension", "star-schema", "table-grain"],
-    relatedTerms: ["role-playing-dimension", "data-mesh-domain-ownership", "inmon-cif-3nf", "mixed-model-arts"],
+    relatedTerms: ["role-playing-dimension", "data-mesh-domain-ownership", "inmon-cif-3nf", "mixed-model-arts", "data-mart"],
     promptRule: "Map every business process against shared dimensions before building marts, and build the most-shared dimensions as conformed first.",
     promptAvoid: "building marts one dashboard at a time with private copies of shared dimensions.",
     demoConfig: {
@@ -1499,7 +1499,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "crm id versus warehouse id",
     ],
     companionTerms: ["surrogate-key-hashing", "scd-type-2", "star-schema"],
-    relatedTerms: ["entity-resolution-mdm", "fanout-join", "conformed-dimension", "unique-not-null-tests"],
+    relatedTerms: ["entity-resolution-mdm", "fanout-join", "conformed-dimension", "unique-not-null-tests", "primary-key"],
     promptRule: "Key every dimension row with a warehouse-owned surrogate, keep the source key as an attribute, and join facts on the surrogate.",
     promptAvoid: "joining facts to dimensions on source ids that can collide, change or repeat across versions.",
     demoConfig: {
@@ -3020,7 +3020,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "variable depth hierarchy query"
     ],
     companionTerms: ["mixed-model-arts", "entity-resolution-mdm", "oltp-vs-olap"],
-    relatedTerms: ["conceptual-logical-physical", "bridge-table-many-to-many", "schema-on-read-vs-write", "orchestration-dag-scheduling"],
+    relatedTerms: ["conceptual-logical-physical", "bridge-table-many-to-many", "schema-on-read-vs-write", "orchestration-dag-scheduling", "graph-database"],
     promptRule: "Use a property graph when queries follow relationships to variable depth; bound traversals, type edges as verbs, and keep fixed-hop questions in SQL.",
     promptAvoid: "adopting a graph store for fixed-hop joins or writing unbounded traversals and recursive CTEs.",
     demoConfig: {
@@ -3201,7 +3201,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "should we validate on load"
     ],
     companionTerms: ["data-contract", "medallion-architecture", "model-contracts-enforced"],
-    relatedTerms: ["lakehouse-architecture", "dead-letter-queue", "etl-vs-elt", "oltp-vs-olap"],
+    relatedTerms: ["lakehouse-architecture", "dead-letter-queue", "etl-vs-elt", "oltp-vs-olap", "data-lake"],
     promptRule: "Land raw payloads schema-on-read, then publish typed, contract-tested models schema-on-write for every consumer.",
     promptAvoid: "querying raw semi-structured data from dashboards or silently dropping unknown fields.",
     demoConfig: {
@@ -5955,6 +5955,797 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
             delta: "Product 30 exists before its first order"
           },
           highlightRows: [0]
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-lake",
+    term: "Data lake",
+    aka: ["datalake", "raw data lake", "cloud data lake", "object storage data lake"],
+    domain: "data-modeling-architecture",
+    short: "A data lake stores large amounts of data in its original formats for later analysis.",
+    definition: "A data lake is a shared store for raw data from many sources, often built on object storage. It can hold database exports, application logs and images before anyone decides how to analyze them. Without a catalog and named owners, people struggle to find the right files or understand their contents. Choose a lake when keeping the original data will let you answer new questions or repeat earlier processing.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Data lake",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "The data warehousing tradition distinguishes preserving source records from preparing data that analysts can interpret and trust."
+    },
+    typicalValues: [
+      "Keep original files in a raw area and publish processed copies separately.",
+      "Organize raw paths by source, dataset and arrival date, such as raw/shop/orders/2026-04-15/.",
+      "Give each catalog entry an owner, storage location, file format and description of the contents."
+    ],
+    implementationNotes: [
+      "List the source datasets and identify who can explain each one.",
+      "Define a consistent path convention before loading files into object storage.",
+      "Preserve the original files and record when each batch arrived.",
+      "Register each dataset in a searchable catalog with its location, format and known schema.",
+      "Ask an analyst to find and read a sample using the catalog alone."
+    ],
+    antiPatterns: [
+      "Putting unrelated exports in a shared folder makes it hard to tell which files belong together.",
+      "Overwriting raw files with cleaned versions removes the original inputs needed to repeat processing.",
+      "Cataloging column names without their meanings leaves analysts guessing about units and business rules.",
+      "Leaving ownership blank gives readers nobody to contact when a source changes."
+    ],
+    triggerPhrases: [
+      "where should we store raw data",
+      "keep original files for future analysis",
+      "organize a data lake in object storage",
+      "nobody knows what is in our buckets",
+      "how to stop a data lake becoming a data swamp",
+      "data lake vs lakehouse"
+    ],
+    companionTerms: ["schema-on-read-vs-write", "data-catalog-vs-governance", "data-stewardship-ownership"],
+    relatedTerms: [
+      "lakehouse-architecture",
+      "data-warehouse",
+      "medallion-architecture",
+      "data-retention-lifecycle",
+      "partition-pruning"
+    ],
+    promptRule: "Keep original files under predictable source and dataset paths. Register each dataset with its owner, location, format and field meanings before publishing it for reuse.",
+    promptAvoid: "unlabeled file dumps, missing owners and overwriting raw inputs with transformed data",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "The same three exports arrive in both modes. Check which datasets have a known source, a documented format and someone who can explain them.",
+      rowLabels: ["orders.csv", "events.json", "refunds.csv"],
+      colLabels: ["Source", "Format documented", "Owner"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "file-dump",
+          label: "Files only",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Shop",
+                detail: "The shop export folder identifies the source.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Missing",
+                detail: "The file extension gives no explanation of the columns or amount units.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "No team is listed for order questions.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "The filename does not identify the application.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Missing",
+                detail: "Readers cannot tell how individual events are encoded without opening the file.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "No team is listed for event changes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "The export could come from the shop or the payment processor.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Missing",
+                detail: "The refund amount units are undocumented.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unknown",
+                detail: "No team is listed for refund questions.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Datasets with all three details",
+            value: "0 of 3"
+          }
+        },
+        {
+          id: "cataloged",
+          label: "Files with catalog entries",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Shop",
+                detail: "The catalog points to raw/shop/orders/.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "CSV",
+                detail: "Each row represents an order. Amounts are in cents.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Commerce",
+                detail: "The Commerce team maintains the order export.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Mobile app",
+                detail: "The catalog points to raw/mobile/events/.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "JSON",
+                detail: "Each file contains a JSON array of application events.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Mobile",
+                detail: "The Mobile team maintains the event descriptions.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Payments",
+                detail: "The catalog points to raw/payments/refunds/.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "CSV",
+                detail: "Each row represents a refund. Amounts are in cents.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Billing",
+                detail: "The Billing team maintains the refund export.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Datasets with all three details",
+            value: "3 of 3"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-mart",
+    term: "Data mart",
+    aka: ["datamart", "departmental data mart", "dependent data mart", "independent data mart"],
+    domain: "data-modeling-architecture",
+    short: "A data mart is a set of analytical tables for a particular team or business subject.",
+    definition: "A data mart gives people working on a subject such as sales or inventory a focused set of tables for reporting. It helps when a team repeatedly needs the same subset of a larger collection of data. If each team defines shared measures independently, reports can disagree even when they use the same orders. Keep the team's questions local and reuse common definitions for anything teams compare.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Data mart",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Dimensional modeling organizes reporting around business processes and connects them through shared dimensions and consistently defined measures."
+    },
+    typicalValues: [
+      "A sales mart might contain an order-line table with product, customer and date tables.",
+      "A dependent mart draws from an existing data warehouse.",
+      "An independent mart draws directly from source systems and needs explicit checks against other teams' definitions.",
+      "Give different names to measures with different inclusion rules, such as submitted orders and paid orders."
+    ],
+    implementationNotes: [
+      "Name the users, business subject and recurring questions the mart will serve.",
+      "Write down what each row represents before choosing columns or totals.",
+      "Identify the customer, product and date definitions already used by other teams.",
+      "Build the subject tables from shared inputs and reuse the agreed calculations for common measures.",
+      "Compare shared totals across marts for the same period and investigate every difference."
+    ],
+    antiPatterns: [
+      "Copying the entire warehouse into each mart makes the team's relevant tables harder to find.",
+      "Implementing paid orders separately in each mart lets different payment rules produce conflicting counts.",
+      "Mixing order totals and order lines in one table can count an order's value repeatedly.",
+      "Assigning different product categories in each mart makes category totals impossible to compare reliably."
+    ],
+    triggerPhrases: [
+      "build a sales data mart",
+      "give finance only the tables they need",
+      "data mart vs data warehouse",
+      "sales and finance order counts disagree",
+      "how to share metrics across departments",
+      "dependent vs independent data mart"
+    ],
+    companionTerms: ["conformed-dimension", "table-grain", "data-warehouse"],
+    relatedTerms: [
+      "inmon-cif-3nf",
+      "star-schema",
+      "enterprise-bus-matrix",
+      "metric-drift-bi-sprawl",
+      "staging-intermediate-marts"
+    ],
+    promptRule: "Scope the mart to named business questions and declare what each row represents. Reuse shared dimensions and metric definitions, then reconcile common totals with other marts.",
+    promptAvoid: "department-specific calculations under shared metric names and tables that mix levels of detail",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Finance counts only paid orders. The sales mart excludes cancellations but still counts a pending order, reporting 3 paid orders instead of 2.",
+      leftTable: {
+        name: "orders",
+        columns: ["order_id", "status"],
+        rows: [
+          [41, "paid"],
+          [42, "pending"],
+          [43, "paid"],
+          [44, "cancelled"]
+        ]
+      },
+      modes: [
+        {
+          id: "local-definition",
+          label: "Sales mart's local rule",
+          sqlSnippet: "SELECT COUNT(*) AS paid_orders\nFROM orders\nWHERE status <> 'cancelled';",
+          outputColumns: ["paid_orders"],
+          outputRows: [
+            [3]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Difference from finance",
+            value: "+1 order",
+            delta: "Pending order 42 counted"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "shared-definition",
+          label: "Shared paid-order rule",
+          sqlSnippet: "SELECT COUNT(*) AS paid_orders\nFROM orders\nWHERE status = 'paid';",
+          outputColumns: ["paid_orders"],
+          outputRows: [
+            [2]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Difference from finance",
+            value: "0 orders",
+            delta: "Both count orders 41 and 43"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "data-warehouse",
+    term: "Data warehouse",
+    aka: ["data warehousing", "DWH", "enterprise data warehouse", "EDW"],
+    domain: "data-modeling-architecture",
+    short: "A data warehouse combines data from multiple systems in a central database for reporting and analysis.",
+    definition: "A data warehouse is a central database that brings records from different systems together so people can analyze them over time. Running large reports on the database that handles customer transactions can slow the application. A warehouse earns its upkeep when reports need consistent history across systems or heavy queries need separate resources. If reports only read current data from one application, a read replica may be enough.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Data warehouse",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Data warehousing brings records from separate business processes into a consistent historical view for analysis."
+    },
+    typicalValues: [
+      "Consider a read replica for reports on one application when a delay in seeing updates is acceptable.",
+      "Consider a warehouse when reports repeatedly combine sources such as orders, payments and refunds.",
+      "Set the refresh schedule from the maximum delay report users can tolerate.",
+      "Keep historical records needed for comparisons that current application rows cannot answer."
+    ],
+    implementationNotes: [
+      "List the reports, source systems, history and freshness each report requires.",
+      "Measure whether reporting queries interfere with application transactions.",
+      "Choose a separate reporting store if the workload or integration needs justify maintaining it.",
+      "Load source records and reconcile identifiers, units and business definitions across systems.",
+      "Check totals against each source and show report users when the data was last refreshed."
+    ],
+    antiPatterns: [
+      "Running recurring full-history scans on the production database can slow customer transactions.",
+      "Building a warehouse for a single lightweight report adds a loading process that someone must maintain.",
+      "Copying tables without reconciling units can combine cents and dollars into meaningless totals.",
+      "Replacing historical records with current values makes earlier business states impossible to reconstruct from those records.",
+      "Hiding the last successful load time lets readers mistake stale results for current figures."
+    ],
+    triggerPhrases: [
+      "when do we need a data warehouse",
+      "dashboard queries slowing down production",
+      "combine billing and order data for reporting",
+      "read replica vs data warehouse",
+      "report on historical customer data",
+      "move analytics off the application database"
+    ],
+    companionTerms: ["oltp-vs-olap", "etl-vs-elt", "data-mart"],
+    relatedTerms: [
+      "inmon-cif-3nf",
+      "data-lake",
+      "read-replica-routing-staleness",
+      "freshness-sla",
+      "reconciliation-control-total"
+    ],
+    promptRule: "Check source count, history needs and reporting load before adding a warehouse. If justified, isolate analytical queries, reconcile source definitions and expose the last successful refresh.",
+    promptAvoid: "heavy reports on the transaction database or a warehouse with no clear integration, history or workload need",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "An application takes orders while analysts run two reports. Compare where each workload runs before and after loading order and payment history into a warehouse.",
+      rowLabels: ["Save a new order", "Analyze order history", "Compare orders and payments"],
+      colLabels: ["Orders database", "Payments database", "Warehouse"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "live-reports",
+          label: "Reports query live systems",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Write",
+                detail: "Checkout saves the order in the application database.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Idle",
+                detail: "This operation only saves the order.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Unused",
+                detail: "No warehouse is involved in checkout.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Scan",
+                detail: "The historical report reads the same database that handles checkout.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Idle",
+                detail: "This report only needs orders.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Unused",
+                detail: "The report reads the operational source directly.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Read",
+                detail: "The report retrieves orders from the live application.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "Read",
+                detail: "The same report retrieves payment records from the live billing system.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unused",
+                detail: "The reporting tool combines the source results itself.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Reports querying live systems",
+            value: "2 of 2"
+          }
+        },
+        {
+          id: "warehouse-reports",
+          label: "Reports query loaded history",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Write",
+                detail: "Checkout continues to save orders in the application database.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Idle",
+                detail: "This operation only saves the order.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Unused",
+                detail: "Checkout does not depend on the warehouse.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No report",
+                detail: "A separate loading process supplies order history to the warehouse.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Idle",
+                detail: "This report only needs orders.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Scan",
+                detail: "The historical report scans the loaded order records.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No report",
+                detail: "The report uses the order records from the latest load.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "No report",
+                detail: "The report uses the payment records from the latest load.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Join",
+                detail: "The warehouse matches loaded orders and payments using a reconciled order identifier.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Reports querying live systems",
+            value: "0 of 2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "foreign-key",
+    term: "Foreign key",
+    aka: ["FK", "foreign key constraint", "referential constraint", "SQL REFERENCES"],
+    domain: "data-modeling-architecture",
+    short: "A foreign key links a row to a matching key in a related table.",
+    definition: "A foreign key is a column or group of columns that refers to a key in a related table, such as an order's customer ID. An enforced foreign key stops an order from pointing to a customer who does not exist. Decide whether the link is required and what should happen to existing orders when someone deletes a customer.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Foreign key",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Relational modeling makes relationships explicit through keys, which dimensional models use to connect business events to their descriptive context."
+    },
+    typicalValues: [
+      "In PostgreSQL, use customer_id integer NOT NULL REFERENCES customers(id) when every order needs a customer.",
+      "Use ON DELETE RESTRICT to block deletion of a parent that still has dependent rows.",
+      "Use ON DELETE CASCADE when dependent rows should disappear with their parent.",
+      "Use ON DELETE SET NULL for an optional link when the child row should survive and the column accepts NULL."
+    ],
+    implementationNotes: [
+      "Choose a primary or unique key on the parent table and matching column types on the child table.",
+      "Check existing child rows for missing parents and resolve invalid references before adding the constraint.",
+      "Declare the foreign key with REFERENCES and add NOT NULL if the relationship is mandatory.",
+      "Choose the delete action explicitly and test it with a parent that has child rows.",
+      "In PostgreSQL, check for an index on the child key and add one when parent deletes or key updates would otherwise require costly scans."
+    ],
+    antiPatterns: [
+      "Naming a column customer_id without declaring a constraint lets invalid customer IDs enter the table.",
+      "Leaving a required foreign key nullable lets rows omit the relationship.",
+      "Applying ON DELETE CASCADE to customer orders can erase order history when a customer is deleted.",
+      "Assuming PostgreSQL automatically indexes the referencing columns can leave parent deletes scanning a large child table.",
+      "Choosing ON DELETE SET NULL for a NOT NULL column causes deletion to fail when a child row refers to the parent."
+    ],
+    triggerPhrases: [
+      "how to link two tables in SQL",
+      "prevent orders with missing customers",
+      "foreign key constraint violation",
+      "should I index a foreign key in PostgreSQL",
+      "cascade vs restrict on delete",
+      "can a foreign key be null",
+      "stop deleting customers with orders"
+    ],
+    companionTerms: ["primary-key", "referential-integrity-test", "referential-orphan-rate"],
+    relatedTerms: [
+      "polymorphic-association-trap",
+      "database-normalization-1nf-bcnf",
+      "surrogate-vs-natural-key",
+      "fact-vs-dimension-table",
+      "composite-index-leftmost-prefix"
+    ],
+    promptRule: "Declare an enforced foreign key to a unique parent key. Set nullability and delete behavior from the relationship, check child-side indexing and test missing parents and parent deletion.",
+    promptAvoid: "ID columns without constraints, accidental cascading deletes and assuming the child key is automatically indexed",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Customer 7 has order 41. Customer 9 does not exist. Each PostgreSQL operation starts from this same state, and the business requires every order to retain a valid customer.",
+      rowLabels: ["Insert order 42 for customer 7", "Insert order 43 for customer 9", "Delete customer 7"],
+      colLabels: ["Operation", "Orders left", "Orders missing a customer"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "no-constraint",
+          label: "Customer ID without a foreign key",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "Customer 7 exists, so the new reference is valid.",
+                state: "active"
+              },
+              {
+                value: 2,
+                display: "2",
+                detail: "Orders 41 and 42 both refer to customer 7.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Both orders have a matching customer.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "The database has no constraint checking whether customer 9 exists.",
+                state: "warn"
+              },
+              {
+                value: 2,
+                display: "2",
+                detail: "Orders 41 and 43 remain in the table.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Order 43 refers to missing customer 9.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "Nothing prevents the deletion of customer 7.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Order 41 remains after its customer is deleted.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Order 41 now points to a missing customer.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Operations leaving an invalid reference",
+            value: "2 of 3"
+          }
+        },
+        {
+          id: "restricted-foreign-key",
+          label: "Foreign key with ON DELETE RESTRICT",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "The foreign key finds customer 7.",
+                state: "active"
+              },
+              {
+                value: 2,
+                display: "2",
+                detail: "Orders 41 and 42 both refer to customer 7.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Both references are valid.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "REFERENCES customers(id) rejects the missing customer ID.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Only the original order 41 remains.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The invalid order was never inserted.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "ON DELETE RESTRICT prevents deletion while order 41 refers to customer 7.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Order 41 and customer 7 both remain.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Order 41 still has a matching customer.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Operations leaving an invalid reference",
+            value: "0 of 3"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "primary-key",
+    term: "Primary key",
+    aka: ["PK", "SQL primary key", "composite primary key", "row identifier"],
+    domain: "data-modeling-architecture",
+    short: "A primary key is the column or set of columns that uniquely identifies each row in a table.",
+    definition: "A primary key is the identifier a database table declares for its rows. Each key must be unique, and none of its columns may contain a null value. Without a reliable identifier, an update meant for one record can change several. Choose a key that stays the same when someone edits the record.",
+    voiceLineage: {
+      primaryVoice: "Ralph Kimball · Primary key",
+      voiceId: "kimball-inmon-linstedt",
+      traditionNote: "Relational data modeling gives each record a dependable identity so other tables can refer to it as its attributes change."
+    },
+    typicalValues: [
+      "Use a generated customer_id when customer names and email addresses can change.",
+      "Use PRIMARY KEY (order_id, line_no) when line numbers are permanent and unique within each order.",
+      "A PostgreSQL table can have one primary key and additional UNIQUE constraints for other identifiers."
+    ],
+    implementationNotes: [
+      "List the fields that could distinguish every record, including records the application may create later.",
+      "Reject candidates that can be missing, reused or edited during ordinary business operations.",
+      "Declare PRIMARY KEY on the chosen column or combination of columns in the table definition.",
+      "Use the complete key in single-record lookups, updates and references from other tables.",
+      "Test that duplicate keys and null key components are rejected and that a lookup returns the intended record."
+    ],
+    antiPatterns: [
+      "Using a customer's email address as the primary key makes an email change affect every reference to that key.",
+      "Checking uniqueness only in application code leaves other database writers free to insert duplicates.",
+      "Using only the line number from a composite order-line key can update lines belonging to other orders.",
+      "Adding a generated ID without enforcing a required business uniqueness rule allows duplicate business records with different IDs."
+    ],
+    triggerPhrases: [
+      "how do I identify a row in SQL",
+      "what should the primary key be",
+      "can a primary key have two columns",
+      "should I use email as a primary key",
+      "update changed more than one row",
+      "primary key vs unique constraint"
+    ],
+    companionTerms: ["table-grain", "surrogate-vs-natural-key", "foreign-key"],
+    relatedTerms: [
+      "unique-not-null-tests",
+      "referential-integrity-test",
+      "database-normalization-1nf-bcnf",
+      "composite-index-leftmost-prefix"
+    ],
+    promptRule: "Choose a stable identifier and enforce it with PRIMARY KEY in the database. Use every key column when reading or changing a single record.",
+    promptAvoid: "mutable identifiers, application-only uniqueness checks and lookups using part of a composite key",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Find line 1 of order 104. The primary key is (order_id, line_no), so searching by line number alone also returns a line from order 105.",
+      leftTable: {
+        name: "order_lines",
+        columns: ["order_id", "line_no", "item", "quantity"],
+        rows: [
+          [104, 1, "Notebook", 2],
+          [104, 2, "Pencil", 4],
+          [105, 1, "Envelope", 6]
+        ]
+      },
+      modes: [
+        {
+          id: "partial-key",
+          label: "Use the line number alone",
+          sqlSnippet: "SELECT order_id, line_no, item, quantity\nFROM order_lines\nWHERE line_no = 1\nORDER BY order_id;",
+          outputColumns: ["order_id", "line_no", "item", "quantity"],
+          outputRows: [
+            [104, 1, "Notebook", 2],
+            [105, 1, "Envelope", 6]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Matching rows",
+            value: "2",
+            delta: "1 unintended match"
+          },
+          highlightRows: [1]
+        },
+        {
+          id: "complete-key",
+          label: "Use the complete primary key",
+          sqlSnippet: "SELECT order_id, line_no, item, quantity\nFROM order_lines\nWHERE order_id = 104 AND line_no = 1\nORDER BY order_id;",
+          outputColumns: ["order_id", "line_no", "item", "quantity"],
+          outputRows: [
+            [104, 1, "Notebook", 2]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Matching rows",
+            value: "1",
+            delta: "Only the requested line"
+          }
         }
       ]
     }

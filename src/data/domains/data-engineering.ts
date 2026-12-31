@@ -493,7 +493,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "data-contract",
       "late-arriving-data"
     ],
-    relatedTerms: ["deterministic-guardrails", "backfill", "zero-etl-federated-query"],
+    relatedTerms: ["deterministic-guardrails", "backfill", "zero-etl-federated-query", "data-warehouse"],
     promptRule: "Define warn/error freshness SLAs on event timestamps and block stale data with a circuit breaker.",
     promptAvoid: "treating job success (exit code 0) as freshness.",
     demoConfig: {
@@ -1336,7 +1336,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "guarantee no duplicates in streaming"
     ],
     companionTerms: ["idempotency", "upsert-merge-semantics", "outbox-pattern"],
-    relatedTerms: ["dead-letter-queue", "write-ahead-log", "batch-vs-streaming", "append-only-event-log"],
+    relatedTerms: ["dead-letter-queue", "write-ahead-log", "batch-vs-streaming", "append-only-event-log", "message-queue"],
     promptRule: "Make stream sinks effectively-once: MERGE on a stable event id and commit offsets after the write, or commit output and offsets in one transaction.",
     promptAvoid: "pre-write offset commits and blind INSERT sinks presented as exactly-once.",
     demoConfig: {
@@ -1568,7 +1568,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     antiPatterns: ["Endlessly retrying a message that can never succeed, or letting it crash a consumer that restarts on the same offset.", "`try/except: pass`, or catching every exception and acknowledging the message, so failures vanish with no count or quarantine.", "A DLQ nobody monitors, discovered months later holding thousands of orders.", "Redriving the whole DLQ at full speed before the bug is fixed, re-poisoning the main queue.", "Replaying DLQ records with plain inserts, duplicating rows already loaded."],
     triggerPhrases: ["one bad message is blocking the queue", "consumer keeps crashing on the same message", "poison pill message kafka", "malformed records crash the pipeline", "where do failed records go", "silently dropping bad events", "sqs redrive policy", "kafka connect error handling"],
     companionTerms: ["exactly-once-semantics", "data-contract", "idempotency"],
-    relatedTerms: ["backpressure", "freshness-sla", "write-ahead-log", "model-contracts-enforced"],
+    relatedTerms: ["backpressure", "freshness-sla", "write-ahead-log", "model-contracts-enforced", "message-queue"],
     promptRule: "Dead-letter records that exhaust bounded retries or fail permanently, with error context; alert on DLQ depth and age, and replay idempotently at a controlled rate after the fix.",
     promptAvoid: "infinite retries, crash-looping on poison messages, unmonitored DLQs and silently skipping or acknowledging failures.",
     demoConfig: {
@@ -2107,7 +2107,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "fivetran plus dbt or custom etl"
     ],
     companionTerms: ["staging-intermediate-marts", "data-engineering-lifecycle"],
-    relatedTerms: ["medallion-architecture", "reverse-etl", "schema-on-read-vs-write", "backfill"],
+    relatedTerms: ["medallion-architecture", "reverse-etl", "schema-on-read-vs-write", "backfill", "data-warehouse"],
     promptRule: "Load raw data first and keep business logic in versioned SQL models, applying in-flight transforms only for privacy, typing or volume.",
     promptAvoid: "business logic hidden in ingestion tools and discarded raw data.",
     demoConfig: {

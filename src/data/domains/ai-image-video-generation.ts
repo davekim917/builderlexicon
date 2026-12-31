@@ -783,7 +783,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["garbled product label", "ai text misspelling packaging", "composite label onto product image", "warp label onto bottle", "composite logo on bottle", "preserve brand typography"],
     companionTerms: ["latent-diffusion-vae-artifacts", "batch-seed-sweeps-critic-triage", "controlnet-spatial-conditioning"],
-    relatedTerms: ["character-product-consistency-sheets", "inpainting-mask-feathering-seams", "brand-guidelines-visual-style-bibles", "i2v-keyframe-first-last-bridging"],
+    relatedTerms: ["character-product-consistency-sheets", "inpainting-mask-feathering-seams", "brand-guidelines-visual-style-bibles", "i2v-keyframe-first-last-bridging", "compositing"],
     promptRule: "Never ship raw diffusion micro-typography on commercial packaging; warp vector artwork onto the rendered container with TPS/cylindrical projection, re-apply scene shading/speculars, and verify at 100% crop.",
     promptAvoid: "relying on diffusion models to spell packaging copy or pasting unwarped flat logos without scene specular blending.",
     demoConfig: {
@@ -865,7 +865,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       "differential diffusion mask",
     ],
     companionTerms: ["noise-schedule-denoising-strength", "latent-diffusion-vae-artifacts", "product-label-compositing"],
-    relatedTerms: ["controlnet-spatial-conditioning", "comfyui-node-graph-serialization", "frame-interpolation-upscaling-guards", "composition-safe-zones-aspect-crops"],
+    relatedTerms: ["controlnet-spatial-conditioning", "comfyui-node-graph-serialization", "frame-interpolation-upscaling-guards", "composition-safe-zones-aspect-crops", "compositing"],
     promptRule: "Use padded crop-and-stitch at native resolution, dilate masks past cast shadows, and blend with Gaussian feathering, differential diffusion, and color matching.",
     promptAvoid: "painting tiny objects at full-canvas latent scale or using unfeathered binary masks that leave lighting seams.",
     demoConfig: {
@@ -2292,5 +2292,195 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       ],
     },
   },
+  {
+    slug: "compositing",
+    term: "Compositing",
+    aka: ["image compositing", "digital compositing", "alpha compositing", "VFX compositing"],
+    domain: "ai-image-video-generation",
+    short: "Compositing combines separate images or video layers into a single finished scene.",
+    definition: "Compositing puts separately created visual elements together so they appear to share the same scene. A dark outline, a misplaced shadow or mismatched grain can make a subject look pasted on. Keep elements on separate layers when you need to change their placement, edges or lighting independently.",
+    voiceLineage: {
+      primaryVoice: "Stability AI · Compositing",
+      voiceId: "ai-creative-direction",
+      traditionNote: "Visual effects artists judge a composite by how well its separate elements share the light, perspective and texture of the scene."
+    },
+    typicalValues: [
+      "An alpha value of 0 means fully transparent and 1 means fully opaque.",
+      "Straight alpha stores color independently of opacity. Premultiplied alpha stores color already multiplied by opacity.",
+      "For normal layering, place the background behind the subject and any objects that obscure the subject in front."
+    ],
+    implementationNotes: [
+      "Choose a background and use its perspective, light direction and shadow softness as references.",
+      "Isolate the subject with a mask and arrange the layers in the order they should appear from back to front.",
+      "Check whether the source uses straight or premultiplied alpha and set the import interpretation accordingly.",
+      "Inspect fine edges against light and dark backgrounds. Preserve partial transparency around hair and motion blur.",
+      "Match the subject's exposure, shadows and grain to the background before exporting."
+    ],
+    antiPatterns: [
+      "Multiplying premultiplied color by alpha again creates dark fringes around partially transparent edges.",
+      "Turning every mask pixel fully opaque or transparent cuts away fine hair and soft edges.",
+      "Putting the subject above every other layer makes it cover objects that should pass in front.",
+      "Combining opposing light directions makes the subject and background appear to occupy different scenes.",
+      "Leaving a clean render against grainy footage makes the inserted element stand out."
+    ],
+    triggerPhrases: [
+      "how to combine two images into one scene",
+      "subject looks pasted onto background",
+      "black halo around transparent image",
+      "straight vs premultiplied alpha",
+      "match grain between video layers",
+      "put generated object behind foreground"
+    ],
+    companionTerms: [
+      "product-label-compositing",
+      "inpainting-mask-feathering-seams",
+      "color-science-luts-aces-pipeline"
+    ],
+    relatedTerms: [
+      "studio-lighting-ratios-motivation",
+      "camera-optics-lens-language",
+      "temporal-consistency-flicker-suppression",
+      "character-product-consistency-sheets"
+    ],
+    promptRule: "Keep independently editable elements on separate layers. Check layer order and alpha interpretation, then match edges, lighting, shadows and grain to the background.",
+    promptAvoid: "applying alpha twice, flattening before edge checks or ignoring mismatched lighting and grain",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A foreground with color intensity 0.80 sits over an opaque background at 0.20. Applying alpha twice darkens the half-transparent edge from 0.50 to 0.30.",
+      rowLabels: ["Outside subject", "Soft edge", "Solid subject"],
+      colLabels: ["Alpha", "Stored premultiplied color", "Composite intensity"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "double-alpha",
+          label: "Apply alpha twice",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The foreground is transparent."
+              },
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The stored color is 0.80 × 0."
+              },
+              {
+                value: 0.2,
+                display: "0.20",
+                detail: "Only the background contributes.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0.5,
+                display: "0.50",
+                detail: "The foreground is half opaque."
+              },
+              {
+                value: 0.4,
+                display: "0.40",
+                detail: "The stored color already includes the alpha of 0.50."
+              },
+              {
+                value: 0.3,
+                display: "0.30",
+                detail: "0.40 × 0.50 + 0.20 × 0.50 = 0.30. The extra multiplication darkens the edge.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1.00",
+                detail: "The foreground is opaque."
+              },
+              {
+                value: 0.8,
+                display: "0.80",
+                detail: "Full opacity preserves the foreground color."
+              },
+              {
+                value: 0.8,
+                display: "0.80",
+                detail: "Multiplying by 1 again leaves this pixel unchanged.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Edge intensity",
+            value: "0.30, dark fringe"
+          }
+        },
+        {
+          id: "correct-alpha",
+          label: "Use premultiplied color directly",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The foreground is transparent."
+              },
+              {
+                value: 0,
+                display: "0.00",
+                detail: "The foreground contributes no color."
+              },
+              {
+                value: 0.2,
+                display: "0.20",
+                detail: "The full background remains visible.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0.5,
+                display: "0.50",
+                detail: "The foreground is half opaque."
+              },
+              {
+                value: 0.4,
+                display: "0.40",
+                detail: "The stored color is 0.80 × 0.50."
+              },
+              {
+                value: 0.5,
+                display: "0.50",
+                detail: "0.40 + 0.20 × 0.50 = 0.50. Each layer contributes half its original intensity.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1.00",
+                detail: "The foreground is opaque."
+              },
+              {
+                value: 0.8,
+                display: "0.80",
+                detail: "Full opacity preserves the foreground color."
+              },
+              {
+                value: 0.8,
+                display: "0.80",
+                detail: "The foreground completely covers the background.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Edge intensity",
+            value: "0.50, correct blend"
+          }
+        }
+      ]
+    }
+  }
 ];
 

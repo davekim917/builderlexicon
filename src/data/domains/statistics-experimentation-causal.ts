@@ -508,7 +508,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "it was significant yesterday but not today"
     ],
     companionTerms: ["sequential-testing-always-valid", "statistical-power-mde", "multiple-testing-fdr-bonferroni"],
-    relatedTerms: ["twymans-law", "bayesian-vs-frequentist-ab", "aa-test-calibration", "type-i-vs-type-ii-error"],
+    relatedTerms: ["twymans-law", "bayesian-vs-frequentist-ab", "aa-test-calibration", "type-i-vs-type-ii-error", "p-value"],
     promptRule: "Analyze a fixed-horizon test once at its pre-registered sample size, or use a sequential method designed for repeated looks.",
     promptAvoid: "stopping at the first significant look and slicing until something is significant.",
     demoConfig: {
@@ -632,7 +632,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "slice the results by country and device"
     ],
     companionTerms: ["overall-evaluation-criterion", "twymans-law", "peeking-problem-p-hacking"],
-    relatedTerms: ["guardrail-metrics-experiment", "simpsons-paradox", "aa-test-calibration", "type-i-vs-type-ii-error"],
+    relatedTerms: ["guardrail-metrics-experiment", "simpsons-paradox", "aa-test-calibration", "type-i-vs-type-ii-error", "p-value"],
     promptRule: "Define the family of comparisons up front and control it with Bonferroni or Holm for FWER, or Benjamini-Hochberg for FDR, stating which.",
     promptAvoid: "uncorrected scans of many metrics or segments reported as wins.",
     demoConfig: {
@@ -2155,7 +2155,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "mean and median disagree"
     ],
     companionTerms: ["twymans-law", "cuped-variance-reduction", "statistical-power-mde"],
-    relatedTerms: ["ratio-metrics-delta-method", "box-cox-variance-stabilization", "selection-bias-truncation", "overall-evaluation-criterion"],
+    relatedTerms: ["ratio-metrics-delta-method", "box-cox-variance-stabilization", "selection-bias-truncation", "overall-evaluation-criterion", "standard-deviation"],
     promptRule: "Report the median and a pre-registered capped mean beside the raw mean for skewed metrics, with the cap fixed before the readout.",
     promptAvoid: "raw means reported alone on heavy-tailed metrics and caps chosen after seeing results.",
     demoConfig: {
@@ -2210,7 +2210,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "design effect"
     ],
     companionTerms: ["ratio-metrics-delta-method", "statistical-power-mde", "network-effects-sutva"],
-    relatedTerms: ["switchback-experiment", "permutation-randomization-test", "stratified-randomization", "aa-test-calibration"],
+    relatedTerms: ["switchback-experiment", "permutation-randomization-test", "stratified-randomization", "aa-test-calibration", "central-limit-theorem"],
     promptRule: "Analyze at the randomization unit: aggregate to clusters or use cluster-robust SEs, and size the test on the number of clusters.",
     promptAvoid: "user-level tests on store-, market- or account-randomized experiments.",
     demoConfig: {
@@ -2576,7 +2576,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "do no harm launch"
     ],
     companionTerms: ["guardrail-metrics-experiment", "statistical-power-mde", "p-value-vs-effect-size"],
-    relatedTerms: ["overall-evaluation-criterion", "bayesian-vs-frequentist-ab", "aa-test-calibration", "sequential-testing-always-valid"],
+    relatedTerms: ["overall-evaluation-criterion", "bayesian-vs-frequentist-ab", "aa-test-calibration", "sequential-testing-always-valid", "null-hypothesis"],
     promptRule: "Judge neutral launches by a pre-registered non-inferiority margin against the one-sided lower bound, not by p > 0.05.",
     promptAvoid: "treating a non-significant result as proof of no harm.",
     demoConfig: {
@@ -2894,7 +2894,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "too few units for a t-test"
     ],
     companionTerms: ["cluster-randomized-experiment", "stratified-randomization", "synthetic-control"],
-    relatedTerms: ["bootstrap-confidence-interval", "aa-test-calibration", "incrementality-geo-lift", "switchback-experiment"],
+    relatedTerms: ["bootstrap-confidence-interval", "aa-test-calibration", "incrementality-geo-lift", "switchback-experiment", "null-hypothesis"],
     promptRule: "With few randomized units, compute p-values by permuting assignments exactly as the design randomized them.",
     promptAvoid: "asymptotic z-tests on a handful of markets or stores.",
     demoConfig: {
@@ -3227,7 +3227,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "power law metric"
     ],
     companionTerms: ["metric-sensitivity-variance", "mean-vs-median-skewed", "bootstrap-confidence-interval"],
-    relatedTerms: ["stratified-randomization", "customer-heterogeneity-whale", "twymans-law", "box-cox-variance-stabilization"],
+    relatedTerms: ["stratified-randomization", "customer-heterogeneity-whale", "twymans-law", "box-cox-variance-stabilization", "central-limit-theorem"],
     promptRule: "Check skewness and top-unit share before trusting normal-theory intervals; cap, transform or stratify heavy-tailed metrics.",
     promptAvoid: "t-tests on whale-dominated metrics justified only by a large N.",
     demoConfig: {
@@ -4336,7 +4336,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       "multicollinearity"
     ],
     companionTerms: ["marketing-mix-modeling-mmm", "causal-dag-structural", "regularization-l1-l2-dropout"],
-    relatedTerms: ["shap-feature-attribution", "confounding-backdoor-criterion", "spurious-time-series-correlation", "mediator-vs-confounder"],
+    relatedTerms: ["shap-feature-attribution", "confounding-backdoor-criterion", "spurious-time-series-correlation", "mediator-vs-confounder", "linear-regression"],
     promptRule: "Check VIFs before interpreting coefficients, and combine, drop or regularize collinear predictors.",
     promptAvoid: "interpreting individual coefficients of highly collinear predictors.",
     demoConfig: {
@@ -5299,6 +5299,833 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           summaryReadout: {
             label: "Total error cost",
             value: "80 units (40 + 40), before traffic cost"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "central-limit-theorem",
+    term: "Central limit theorem",
+    aka: [
+      "CLT",
+      "sampling distribution of the mean",
+      "normal approximation to the mean",
+      "central limit theorem for sample means"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "Averages from repeated large samples can follow a bell-shaped distribution even when individual values do not.",
+    definition: "The central limit theorem explains why averages from repeated samples tend to form a bell-shaped distribution as each sample grows. The standard version assumes independent observations from the same distribution with finite, positive variance. The individual observations keep their original distribution. Check how well the normal approximation works for your data because no single sample size guarantees a good fit.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Central limit theorem",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Controlled experimentation studies how estimates vary across repeated samples before using them to judge an observed difference."
+    },
+    typicalValues: [
+      "For n independent observations from the same population, the sample mean has standard error σ/√n, where σ is the population standard deviation.",
+      "Quadrupling the sample size halves the standard error under those assumptions.",
+      "Treat 30 observations as no guarantee of a good normal approximation, especially for strongly skewed data."
+    ],
+    implementationNotes: [
+      "Identify the independent sampling unit, such as a customer whose total orders you want to average.",
+      "Check whether repeated observations or shared groups make the units dependent.",
+      "Simulate repeated samples from a plausible population at the planned sample size and record each sample mean.",
+      "Compare the distribution of those means with a normal curve, especially in the tails used for your decision.",
+      "If the approximation is poor, increase the sample size or use an inference method suited to the sampling design and outcome."
+    ],
+    antiPatterns: [
+      "Applying a normal curve to individual purchase amounts can misstate the chance of an unusually large purchase.",
+      "Treating 30 observations as a universal cutoff can produce inaccurate confidence intervals.",
+      "Counting correlated events from the same user as independent observations can understate uncertainty.",
+      "Increasing the number of simulation runs while keeping each sample small can reproduce the same skewed sampling distribution more precisely."
+    ],
+    triggerPhrases: [
+      "why are sample means normally distributed",
+      "does the central limit theorem make my data normal",
+      "is 30 observations enough for a normal approximation",
+      "can I use a normal confidence interval for skewed data",
+      "why does standard error shrink with sample size",
+      "simulate the sampling distribution of a mean"
+    ],
+    companionTerms: ["standard-deviation", "confidence-interval", "power-law-heavy-tail-clt"],
+    relatedTerms: [
+      "bootstrap-confidence-interval",
+      "cluster-randomized-experiment",
+      "mean-vs-median-skewed",
+      "statistical-power-mde",
+      "histogram"
+    ],
+    promptRule: "Identify independent sampling units and check the finite-variance assumption. Assess the normal approximation for repeated sample means at the planned sample size.",
+    promptAvoid: "assuming raw observations become normal, using 30 as a universal cutoff, or counting correlated rows as independent",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Each visitor independently converts with probability 50%. Compare individual outcomes with the exact distribution of conversion rates for groups of 4 visitors.",
+      rowLabels: ["Probability"],
+      colLabels: ["0%", "25%", "50%", "75%", "100%"],
+      colorScale: "sequential",
+      modes: [
+        {
+          id: "raw-outcomes",
+          label: "Look for a bell curve in individual outcomes",
+          cells: [
+            [
+              {
+                value: 50,
+                display: "50%",
+                detail: "A visitor has a 50% chance of leaving without converting."
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "An individual binary outcome cannot equal 25%."
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "An individual binary outcome cannot equal 50%."
+              },
+              {
+                value: 0,
+                display: "0%",
+                detail: "An individual binary outcome cannot equal 75%."
+              },
+              {
+                value: 50,
+                display: "50%",
+                detail: "A visitor has a 50% chance of converting."
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Possible individual outcomes",
+            value: "2"
+          }
+        },
+        {
+          id: "sample-means",
+          label: "Compare averages of 4 visitors",
+          cells: [
+            [
+              {
+                value: 6.25,
+                display: "6.25%",
+                detail: "No conversions occur in 1 of the 16 equally likely sequences."
+              },
+              {
+                value: 25,
+                display: "25%",
+                detail: "Exactly 1 visitor converts in 4 of the 16 sequences."
+              },
+              {
+                value: 37.5,
+                display: "37.5%",
+                detail: "Exactly 2 visitors convert in 6 of the 16 sequences."
+              },
+              {
+                value: 25,
+                display: "25%",
+                detail: "Exactly 3 visitors convert in 4 of the 16 sequences."
+              },
+              {
+                value: 6.25,
+                display: "6.25%",
+                detail: "All 4 visitors convert in 1 of the 16 sequences."
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Most likely sample mean",
+            value: "50% conversion (37.5% probability)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "linear-regression",
+    term: "Linear regression",
+    aka: [
+      "simple linear regression",
+      "multiple linear regression",
+      "ordinary least squares",
+      "OLS regression",
+      "line of best fit"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "Linear regression fits an equation that estimates an outcome from one or more predictors.",
+    definition: "Linear regression estimates the average value of an outcome by adding up predictors multiplied by fitted weights, usually with a starting value called the intercept. A weight describes an association after accounting for the other predictors in the model. It cannot establish causation on its own. Choose predictors that fit the question and examine the prediction errors for patterns the model missed.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Linear regression",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Experiment analysis pairs statistical adjustment with checks on the study design and the assumptions behind each estimate."
+    },
+    typicalValues: [
+      "A simple fitted line has the form predicted outcome = intercept + slope × predictor.",
+      "Ordinary least squares chooses coefficients that minimize the sum of squared residuals.",
+      "A residual equals the observed outcome minus the fitted outcome.",
+      "For a predictor that enters only as a single additive linear term, its coefficient gives the fitted change for a one-unit increase with other predictors held fixed."
+    ],
+    implementationNotes: [
+      "Name the outcome, its units and whether the goal is prediction or estimating an effect.",
+      "Choose predictors using knowledge of how the data arose. For prediction, include only information available when the prediction is made.",
+      "Fit the model and record the units and reference categories for its coefficients.",
+      "Plot residuals against fitted values and relevant predictors. Look for curves, changing spread and groups with consistently positive or negative errors.",
+      "Investigate missing predictors or unsuitable terms and compare revised predictions on held-out data."
+    ],
+    antiPatterns: [
+      "Describing an observational coefficient as a causal effect can lead to an intervention that changes nothing.",
+      "Omitting a relevant predictor can leave one group consistently overpredicted and another underpredicted.",
+      "Selecting predictors solely by training fit can reward a model that performs poorly on new data.",
+      "Ignoring curved residual patterns can hide systematic errors near the ends of the predictor range.",
+      "Including nearly redundant predictors can make individual coefficient estimates unstable."
+    ],
+    triggerPhrases: [
+      "fit a line of best fit to my data",
+      "predict an outcome from several variables",
+      "what does a regression coefficient mean",
+      "does linear regression prove causation",
+      "how to check a regression residual plot",
+      "model underpredicts one customer group",
+      "which predictors should I include in OLS"
+    ],
+    companionTerms: ["scatter-plot", "multicollinearity-vif", "confounding-backdoor-criterion"],
+    relatedTerms: [
+      "mediator-vs-confounder",
+      "prediction-interval",
+      "train-val-test-split-hygiene",
+      "causal-dag-structural",
+      "residual-diagnostics-ljung-box"
+    ],
+    promptRule: "Define the outcome and choose predictors for the stated goal. Fit the regression, inspect residuals by predictor and group, and describe coefficients as associations unless the study design supports a causal claim.",
+    promptAvoid: "causal claims from fit alone, selecting predictors by training fit, or skipping residual checks",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Compare fitted packing times for 6 orders. The first model uses item count alone. Adding gift wrapping removes the consistent error between groups.",
+      rowLabels: [
+        "1 item, plain",
+        "2 items, plain",
+        "3 items, plain",
+        "1 item, wrapped",
+        "2 items, wrapped",
+        "3 items, wrapped"
+      ],
+      colLabels: ["Actual min", "Fitted min", "Residual min"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "items-only",
+          label: "Fit item count alone",
+          cells: [
+            [
+              {
+                value: 13,
+                display: "13",
+                detail: "Packing took 13 minutes."
+              },
+              {
+                value: 15,
+                display: "15",
+                detail: "13 + 2 × 1 = 15 minutes."
+              },
+              {
+                value: -2,
+                display: "-2",
+                detail: "The model overpredicts by 2 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 13,
+                display: "13",
+                detail: "Packing took 13 minutes."
+              },
+              {
+                value: 17,
+                display: "17",
+                detail: "13 + 2 × 2 = 17 minutes."
+              },
+              {
+                value: -4,
+                display: "-4",
+                detail: "The model overpredicts by 4 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 16,
+                display: "16",
+                detail: "Packing took 16 minutes."
+              },
+              {
+                value: 19,
+                display: "19",
+                detail: "13 + 2 × 3 = 19 minutes."
+              },
+              {
+                value: -3,
+                display: "-3",
+                detail: "The model overpredicts by 3 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 17,
+                display: "17",
+                detail: "Packing took 17 minutes."
+              },
+              {
+                value: 15,
+                display: "15",
+                detail: "13 + 2 × 1 = 15 minutes."
+              },
+              {
+                value: 2,
+                display: "+2",
+                detail: "The model underpredicts by 2 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 21,
+                display: "21",
+                detail: "Packing took 21 minutes."
+              },
+              {
+                value: 17,
+                display: "17",
+                detail: "13 + 2 × 2 = 17 minutes."
+              },
+              {
+                value: 4,
+                display: "+4",
+                detail: "The model underpredicts by 4 minutes.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 22,
+                display: "22",
+                detail: "Packing took 22 minutes."
+              },
+              {
+                value: 19,
+                display: "19",
+                detail: "13 + 2 × 3 = 19 minutes."
+              },
+              {
+                value: 3,
+                display: "+3",
+                detail: "The model underpredicts by 3 minutes.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Mean residual by group",
+            value: "Plain -3 min, wrapped +3 min"
+          }
+        },
+        {
+          id: "include-wrapping",
+          label: "Fit item count and gift wrapping",
+          cells: [
+            [
+              {
+                value: 13,
+                display: "13",
+                detail: "Packing took 13 minutes."
+              },
+              {
+                value: 12,
+                display: "12",
+                detail: "10 + 2 × 1 = 12 minutes."
+              },
+              {
+                value: 1,
+                display: "+1",
+                detail: "The model underpredicts by 1 minute.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 13,
+                display: "13",
+                detail: "Packing took 13 minutes."
+              },
+              {
+                value: 14,
+                display: "14",
+                detail: "10 + 2 × 2 = 14 minutes."
+              },
+              {
+                value: -1,
+                display: "-1",
+                detail: "The model overpredicts by 1 minute.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 16,
+                display: "16",
+                detail: "Packing took 16 minutes."
+              },
+              {
+                value: 16,
+                display: "16",
+                detail: "10 + 2 × 3 = 16 minutes."
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The fitted time matches the observed time.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 17,
+                display: "17",
+                detail: "Packing took 17 minutes."
+              },
+              {
+                value: 18,
+                display: "18",
+                detail: "10 + 2 × 1 + 6 = 18 minutes."
+              },
+              {
+                value: -1,
+                display: "-1",
+                detail: "The model overpredicts by 1 minute.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 21,
+                display: "21",
+                detail: "Packing took 21 minutes."
+              },
+              {
+                value: 20,
+                display: "20",
+                detail: "10 + 2 × 2 + 6 = 20 minutes."
+              },
+              {
+                value: 1,
+                display: "+1",
+                detail: "The model underpredicts by 1 minute.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 22,
+                display: "22",
+                detail: "Packing took 22 minutes."
+              },
+              {
+                value: 22,
+                display: "22",
+                detail: "10 + 2 × 3 + 6 = 22 minutes."
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The fitted time matches the observed time.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Mean residual by group",
+            value: "Plain 0 min, wrapped 0 min"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "null-hypothesis",
+    term: "Null hypothesis",
+    aka: ["H0", "H₀", "statistical null", "no-effect hypothesis", "null vs alternative hypothesis"],
+    domain: "statistics-experimentation-causal",
+    short: "A null hypothesis is a claim that a statistical test checks for evidence against, often a claim of no difference.",
+    definition: "A null hypothesis is the starting claim about a population that a statistical test tries to rule out. In an A/B test, it might say that both versions have the same conversion rate. A result that fails to reject this claim can still be consistent with a meaningful gain or loss. Choose the claim before examining results and report which effects the data leave plausible.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Null hypothesis",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Controlled experimentation makes the baseline claim and decision rule explicit so an inconclusive result keeps its uncertainty."
+    },
+    typicalValues: [
+      "For a two-sided comparison, the null can be a population difference of zero and the alternative any nonzero difference.",
+      "For a test of improvement, the null can include zero and all changes in the unfavorable direction.",
+      "A significance level of 0.05 is a common choice to specify before testing.",
+      "For a matching two-sided test at the 0.05 level, a 95% confidence interval containing zero generally leaves a zero difference unrejected."
+    ],
+    implementationNotes: [
+      "Specify the population, outcome and comparison, including which group is subtracted from which.",
+      "Write the null and alternative hypotheses before looking at the results.",
+      "Choose the significance level, sampling plan and a test whose assumptions fit the data.",
+      "Report the effect estimate, confidence interval, p-value and whether the test rejects the null.",
+      "If the goal is to establish practical equivalence, define acceptable differences in advance and use an equivalence test."
+    ],
+    antiPatterns: [
+      "Reporting a non-significant result as proof of no effect can hide a meaningful difference that the study lacked power to detect.",
+      "Reading the p-value as the probability that the null is true gives the wrong interpretation of the test.",
+      "Choosing a one-sided alternative after seeing the direction of the result can inflate the false-positive rate.",
+      "Testing for a difference when the decision requires equivalence can leave the actual question unanswered."
+    ],
+    triggerPhrases: [
+      "what is H0 in an A/B test",
+      "how to write a null and alternative hypothesis",
+      "does failing to reject mean the null is true",
+      "p value above 0.05 means no difference",
+      "can I say the two versions are equivalent",
+      "experiment was not significant what can I conclude"
+    ],
+    companionTerms: ["p-value", "confidence-interval", "type-i-vs-type-ii-error"],
+    relatedTerms: [
+      "permutation-randomization-test",
+      "statistical-power-mde",
+      "non-inferiority-equivalence-test",
+      "p-value-vs-effect-size",
+      "ab-test-randomized-experiment"
+    ],
+    promptRule: "Specify the null, alternative and significance level before testing. Report the estimate, uncertainty and decision, and use an equivalence test when the goal is to rule out meaningful differences.",
+    promptAvoid: "calling a non-significant result proof of no effect or interpreting the p-value as the probability that the null is true",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Of 5 independent users, 4 prefer design B. An exact two-sided binomial test of a 50% preference rate gives p = 0.375 at a chosen significance level of 0.05.",
+      rowLabels: ["Preference for B"],
+      colLabels: ["Observed share", "Exact p-value", "Conclusion"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "accept-null",
+          label: "Treat non-significance as proof",
+          cells: [
+            [
+              {
+                value: 80,
+                display: "80%",
+                detail: "4 of the 5 users chose B."
+              },
+              {
+                value: 0.375,
+                display: "0.375",
+                detail: "Under the null, 0, 1, 4 or 5 votes for B account for 12 of 32 equally likely voting sequences."
+              },
+              {
+                value: 0,
+                display: "Equal preference proven",
+                detail: "This conclusion goes beyond the evidence. A sample of 5 leaves considerable uncertainty.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Interpretation",
+            value: "Unsupported claim of equality"
+          }
+        },
+        {
+          id: "fail-to-reject",
+          label: "Keep the uncertainty in the conclusion",
+          cells: [
+            [
+              {
+                value: 80,
+                display: "80%",
+                detail: "The observed preference for B remains 4 out of 5."
+              },
+              {
+                value: 0.375,
+                display: "0.375",
+                detail: "12 divided by 32 equals 0.375, which exceeds the chosen threshold of 0.05."
+              },
+              {
+                value: 1,
+                display: "Fail to reject",
+                detail: "The test provides insufficient evidence that the population preference differs from 50%.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Interpretation",
+            value: "Population preference remains uncertain"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "p-value",
+    term: "P-value",
+    aka: [
+      "p value interpretation",
+      "statistical significance probability",
+      "one-tailed p-value",
+      "two-tailed p-value"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "A p-value tells you how unusual a result this extreme would be if the null hypothesis (often, no effect) were true.",
+    definition: "A p-value is the probability of a test result at least as extreme as the one observed, assuming the null hypothesis (the claim being tested, often that there is no effect) and the test's other assumptions hold. It cannot tell you the probability that the null hypothesis is true or that luck caused the result. Decide before collecting data which outcomes count as extreme and what threshold you will use to reject the null.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · P-value",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Controlled experimentation makes the reference hypothesis and the rules for interpreting evidence explicit before results arrive."
+    },
+    typicalValues: [
+      "A p-value ranges from 0 to 1.",
+      "A significance level of 0.05 is a common choice for a single planned test.",
+      "Use a two-sided test when a change in either direction matters.",
+      "Use a one-sided test only when the question specifies the direction in advance."
+    ],
+    implementationNotes: [
+      "Write down the null hypothesis, such as equal conversion probabilities for both variants.",
+      "Choose a test that fits the observations and check its assumptions.",
+      "Specify the direction, significance level and stopping rule before examining results.",
+      "Calculate the probability of outcomes at least as extreme as the observed result under the null model.",
+      "Report the p-value alongside the hypothesis, test direction, estimated effect and confidence interval."
+    ],
+    antiPatterns: [
+      "Displaying 1 minus the p-value as the probability that a variant wins gives users a probability the test never estimated.",
+      "Counting only the exact observed outcome leaves out more extreme results and can understate the p-value.",
+      "Choosing the favorable tail after seeing the result increases the risk of false positives.",
+      "Declaring that a large p-value proves equality can hide a real difference that the experiment lacked power to detect."
+    ],
+    triggerPhrases: [
+      "what does p less than 0.05 mean",
+      "is the p value the chance this was luck",
+      "does p 0.03 mean 97 percent confidence",
+      "one tailed or two tailed test",
+      "how to interpret an ab test p value",
+      "does a high p value prove no difference"
+    ],
+    companionTerms: ["null-hypothesis", "type-i-vs-type-ii-error", "p-value-vs-effect-size"],
+    relatedTerms: [
+      "peeking-problem-p-hacking",
+      "multiple-testing-fdr-bonferroni",
+      "statistical-power-mde",
+      "permutation-randomization-test",
+      "confidence-interval"
+    ],
+    promptRule: "Specify the null hypothesis, test direction and stopping rule in advance. Report the probability of a result at least as extreme under the null model.",
+    promptAvoid: "interpreting p as the probability of luck or choosing the favorable tail after seeing the data",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Five independent coin flips all land heads. The planned test asks whether the coin favors either side, so all tails counts as equally extreme under a fair coin.",
+      rowLabels: ["0 heads", "1 to 4 heads", "5 heads"],
+      colLabels: ["Fair-coin sequences", "Counted toward p"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "one-tail-afterward",
+          label: "Count only the observed direction",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "All tails is as far from an even split as all heads."
+              },
+              {
+                value: 0,
+                display: "Excluded",
+                detail: "Leaving out this equally extreme outcome answers a different question.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 30,
+                display: "30 of 32",
+                detail: "These sequences each contain both heads and tails."
+              },
+              {
+                value: 0,
+                display: "Excluded",
+                detail: "These outcomes are closer to an even split.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "Only one sequence contains five heads."
+              },
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "Counting this outcome alone gives the upper-tail probability.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Incorrect p for the planned test",
+            value: "1/32 = 0.03125"
+          }
+        },
+        {
+          id: "both-tails",
+          label: "Count both extreme outcomes",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "Only one sequence contains five tails."
+              },
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "The planned two-sided test includes the opposite extreme.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 30,
+                display: "30 of 32",
+                detail: "The remaining sequences contain both outcomes."
+              },
+              {
+                value: 0,
+                display: "Excluded",
+                detail: "None is as far from an even split as five heads.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "Five heads is the observed outcome."
+              },
+              {
+                value: 1,
+                display: "1 of 32",
+                detail: "The observed extreme contributes its full probability.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Two-sided p-value",
+            value: "2/32 = 0.0625"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "standard-deviation",
+    term: "Standard deviation",
+    aka: [
+      "SD",
+      "sample standard deviation",
+      "population standard deviation",
+      "sigma",
+      "standard deviation vs standard error"
+    ],
+    domain: "statistics-experimentation-causal",
+    short: "Standard deviation measures how widely values spread around their mean, in the original units.",
+    definition: "Standard deviation measures how spread out individual values are around their mean by taking the square root of their variance. A few extreme observations can make it large because the calculation squares each distance from the mean. Use standard deviation to describe variation among observations and standard error to describe uncertainty in an estimated mean. Inspect the distribution before using standard deviations to describe where most observations fall.",
+    voiceLineage: {
+      primaryVoice: "Ron Kohavi · Standard deviation",
+      voiceId: "kohavi-pearl",
+      traditionNote: "Experimental statistics separates variation among individual observations from uncertainty in the averages used to compare groups."
+    },
+    typicalValues: [
+      "For a complete population, divide the sum of squared deviations from its mean by N before taking the square root.",
+      "For the usual sample standard deviation, divide the sum of squared deviations from the sample mean by n − 1 before taking the square root.",
+      "For independent, identically distributed observations with finite variance, the estimated standard error of the mean is s / √n, where s is the sample standard deviation.",
+      "In a normal distribution, about 68% of values fall within one standard deviation of the mean and about 95% within two."
+    ],
+    implementationNotes: [
+      "Define what each observation represents and record its measurement unit.",
+      "Decide whether the rows form the complete population of interest or a sample from a larger population.",
+      "In PostgreSQL, use STDDEV_POP for the complete population or STDDEV_SAMP for the sample.",
+      "Inspect a histogram for skew and extreme values. Consider reporting the median and interquartile range for a skewed distribution.",
+      "Label charts with the statistic, units and observation count so readers can distinguish spread from uncertainty."
+    ],
+    antiPatterns: [
+      "Dividing the sample standard deviation by the square root of the sample size before displaying individual variation makes the observations look too similar.",
+      "Using the population divisor for a small random sample produces a smaller spread estimate than the usual sample calculation.",
+      "Applying the 68% and 95% rule to skewed response times can misstate how many requests fall within each band.",
+      "Reporting variance in the original measurement units gives readers a value whose units are actually squared."
+    ],
+    triggerPhrases: [
+      "how spread out are my numbers",
+      "standard deviation vs standard error",
+      "when to divide by n minus 1",
+      "stddev samp or stddev pop",
+      "does two sigma always cover 95 percent",
+      "why is my standard deviation so high"
+    ],
+    companionTerms: ["mean-vs-median-skewed", "histogram", "confidence-interval"],
+    relatedTerms: [
+      "central-limit-theorem",
+      "power-law-heavy-tail-clt",
+      "uncertainty-error-visualization",
+      "metric-sensitivity-variance",
+      "statistical-power-mde"
+    ],
+    promptRule: "Choose the sample or population standard deviation explicitly and report it in the original units. Check the distribution before interpreting coverage bands.",
+    promptAvoid: "substituting standard error for individual spread or assuming normal coverage for skewed data",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Four independently sampled delivery times average 10 minutes. In PostgreSQL, compare the estimated standard error of that mean with the sample standard deviation of individual deliveries.",
+      leftTable: {
+        name: "deliveries",
+        columns: ["delivery_id", "minutes"],
+        rows: [
+          [101, 7],
+          [102, 11],
+          [103, 11],
+          [104, 11]
+        ]
+      },
+      modes: [
+        {
+          id: "standard-error",
+          label: "Mislabel standard error as spread",
+          sqlSnippet: "SELECT ROUND(AVG(minutes), 2) AS mean_min,\n       ROUND(STDDEV_SAMP(minutes) / SQRT(COUNT(minutes)::numeric), 2) AS spread_min\nFROM deliveries;",
+          outputColumns: ["mean_min", "spread_min"],
+          outputRows: [
+            [10, 1]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Reported individual spread",
+            value: "1 minute",
+            delta: "This is the estimated standard error of the mean."
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "sample-sd",
+          label: "Measure individual spread",
+          sqlSnippet: "SELECT ROUND(AVG(minutes), 2) AS mean_min,\n       ROUND(STDDEV_SAMP(minutes), 2) AS spread_min\nFROM deliveries;",
+          outputColumns: ["mean_min", "spread_min"],
+          outputRows: [
+            [10, 2]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Sample standard deviation",
+            value: "2 minutes",
+            delta: "√((9 + 1 + 1 + 1) / 3) = 2"
           }
         }
       ]

@@ -1234,7 +1234,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "inner join dropped rows from the fact table"
     ],
     companionTerms: ["unique-not-null-tests", "conformed-dimension", "fact-vs-dimension-table"],
-    relatedTerms: ["late-arriving-data", "star-schema", "chasm-trap", "data-contract"],
+    relatedTerms: ["late-arriving-data", "star-schema", "chasm-trap", "data-contract", "foreign-key"],
     promptRule: "Test every fact foreign key with a relationships test and join to dimensions with LEFT JOIN plus an Unknown member so grouped totals reconcile to the fact total.",
     promptAvoid: "inner joins from facts to dimensions or trusting unenforced foreign key constraints.",
     demoConfig: {
@@ -2077,7 +2077,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "rows between versus range between"
     ],
     companionTerms: ["qualify-deduplication", "date-spine-gap-filling"],
-    relatedTerms: ["sql-unit-testing", "sessionization", "null-propagation-three-valued", "data-diff-pr-validation"],
+    relatedTerms: ["sql-unit-testing", "sessionization", "null-propagation-three-valued", "data-diff-pr-validation", "moving-average"],
     promptRule: "Write frames explicitly for aggregates and LAST_VALUE: ROWS for row-by-row totals, RANGE for peer groups. Break ties for repeatable row positions. Keep meaningful ties for RANK, DENSE_RANK and RANGE.",
     promptAvoid: "relying on the default frame or leaving ties unresolved when row position matters.",
     demoConfig: {
@@ -4035,7 +4035,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     antiPatterns: ["Reporting monthly AOV as AVG(daily_aov) from a daily summary table.", "Defining refund_pct = refund / amount per order, then averaging or summing that column in the BI tool.", "Averaging per-region or per-campaign rates to get the company figure when group sizes differ widely.", "Building a mart that stores only the ratio, which makes correct roll-ups impossible.", "Averaging percentiles (e.g. AVG(p95_latency)) across hours and calling it the p95."],
     triggerPhrases: ["average of averages", "monthly aov from daily table", "rolled up conversion rate wrong", "aov doesn't match finance", "ratio metric wrong at total", "average of percentages", "weighted average in sql", "define ratio in semantic layer"],
     companionTerms: ["semi-additive-facts", "metricflow-semantic-models"],
-    relatedTerms: ["simpsons-paradox", "count-star-vs-count-col", "ratio-metrics-delta-method", "divide-by-zero-nullif-guard"],
+    relatedTerms: ["simpsons-paradox", "count-star-vs-count-col", "ratio-metrics-delta-method", "divide-by-zero-nullif-guard", "click-through-rate"],
     promptRule: "Store numerator and denominator as additive measures, aggregate each at the query grain, then divide: SUM(numerator) / SUM(denominator).",
     promptAvoid: "AVG() over row-level or pre-computed ratio columns.",
     demoConfig: {

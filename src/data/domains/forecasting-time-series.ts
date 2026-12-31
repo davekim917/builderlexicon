@@ -206,7 +206,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "walk-forward-validation",
       "calibration-curve"
     ],
-    relatedTerms: ["adstock-diminishing-returns", "concept-drift", "back-transformation-bias-adjustment", "confidence-interval"],
+    relatedTerms: ["adstock-diminishing-returns", "concept-drift", "back-transformation-bias-adjustment", "confidence-interval", "linear-regression"],
     promptRule: "Return P10/P50/P90 (or 80/95%) prediction intervals and backtest their empirical coverage.",
     promptAvoid: "single point forecasts or confidence-of-the-mean bands.",
     demoConfig: {
@@ -316,7 +316,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "is the dip just the usual summer slump"
     ],
     companionTerms: ["fourier-terms-multi-seasonality", "box-cox-variance-stabilization"],
-    relatedTerms: ["exponential-smoothing-ets", "naive-seasonal-naive-baseline", "calendar-effects-trading-days", "anomaly-detection-time-series"],
+    relatedTerms: ["exponential-smoothing-ets", "naive-seasonal-naive-baseline", "calendar-effects-trading-days", "anomaly-detection-time-series", "seasonality"],
     promptRule: "Decompose the series with robust STL (log first if swings scale with the level), report trend and seasonal strength, and check the remainder for leftover pattern.",
     promptAvoid: "additive decompositions of multiplicative seasonality and treating the newest trend values as final.",
     demoConfig: {
@@ -387,7 +387,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "two trending metrics look correlated"
     ],
     companionTerms: ["arima-sarima", "autocorrelation-acf-pacf"],
-    relatedTerms: ["box-cox-variance-stabilization", "structural-breaks-regime-shift", "time-series-decomposition", "residual-diagnostics-ljung-box"],
+    relatedTerms: ["box-cox-variance-stabilization", "structural-breaks-regime-shift", "time-series-decomposition", "residual-diagnostics-ljung-box", "mean-reversion"],
     promptRule: "Test stationarity with both KPSS and ADF, read their opposite nulls correctly, use them to guide d and seasonal strength to guide D, and check the differenced series for over-differencing.",
     promptAvoid: "reading a non-significant ADF as stationarity and stacking extra differences.",
     demoConfig: {
@@ -533,7 +533,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "baseline forecast for comparison"
     ],
     companionTerms: ["mape-trap-vs-mase-wape", "walk-forward-validation"],
-    relatedTerms: ["forecast-value-added-fva", "time-series-decomposition", "exponential-smoothing-ets", "gbdt-trend-extrapolation-failure"],
+    relatedTerms: ["forecast-value-added-fva", "time-series-decomposition", "exponential-smoothing-ets", "gbdt-trend-extrapolation-failure", "seasonality"],
     promptRule: "Benchmark every forecasting model against naive, seasonal naive, mean and drift on the same rolling-origin backtest and report MASE.",
     promptAvoid: "unbenchmarked accuracy numbers and comparisons against the easiest baseline only.",
     demoConfig: {
@@ -1524,7 +1524,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       "how many lags should i use"
     ],
     companionTerms: ["data-leakage", "direct-vs-recursive-multi-step"],
-    relatedTerms: ["window-function-framing", "date-spine-gap-filling", "walk-forward-validation", "global-vs-local-forecast-models"],
+    relatedTerms: ["window-function-framing", "date-spine-gap-filling", "walk-forward-validation", "global-vs-local-forecast-models", "moving-average"],
     promptRule: "Compute lag, rolling and expanding features per series on a densified calendar, shifted by at least the forecast horizon so no feature reads the target period.",
     promptAvoid: "rolling windows that include the current row and lags computed across series.",
     demoConfig: {
@@ -1749,7 +1749,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
     antiPatterns: ["Retraining on schedule over the full history while the post-break level sits 30% lower, and treating the persistent over-forecast as noise.", "Treating a single promotion spike or a one-week drift alert as a regime change and refitting around it.", "Cutting history to the 12 weeks since the break and losing the annual seasonal pattern entirely.", "Adding a break dummy at a guessed date without checking the residuals around it.", "Treating a temporary shock as permanent and never restoring the older history."],
     triggerPhrases: ["forecast keeps overshooting since the price change", "the model is stuck on last year's level", "should we throw away old data", "should we drop covid data", "how much history to train on", "demand shifted permanently", "model drift in forecasting", "is this a new normal"],
     companionTerms: ["changepoint-detection", "expanding-vs-sliding-window"],
-    relatedTerms: ["stationarity-differencing", "exogenous-regressors-arimax", "concept-drift", "forecast-bias-tracking-signal"],
+    relatedTerms: ["stationarity-differencing", "exogenous-regressors-arimax", "concept-drift", "forecast-bias-tracking-signal", "mean-reversion"],
     promptRule: "Check for structural breaks before fitting. Handle a confirmed one with a step or slope dummy, decay weights or a shorter window, chosen by backtest from post-break origins.",
     promptAvoid: "treating persistent post-break error as noise, or discarding seasonal history without a test",
     demoConfig: {
@@ -6121,6 +6121,209 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       ],
       statLabel: "KS",
       alertThreshold: 0.08
+    }
+  },
+  {
+    slug: "moving-average",
+    term: "Moving average",
+    aka: ["rolling mean", "rolling average", "simple moving average", "SMA", "running average"],
+    domain: "forecasting-time-series",
+    short: "A moving average smooths a series by averaging a fixed window of observations as it moves through time.",
+    definition: "A simple moving average is the mean of a fixed number of consecutive observations, recalculated as the window advances. A longer window generally smooths more noise but makes a trailing average slower to reflect a change. A centered window can reveal a historical trend, but it uses observations from both sides of the date. For a live forecast, use a trailing window ending at the last observation available when the forecast is made.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Moving average",
+      voiceId: "rob-hyndman",
+      traditionNote: "Time series analysis treats the placement and width of a smoothing window as choices that determine which movements remain visible."
+    },
+    typicalValues: [
+      "A trailing 3-period mean at time t averages the observations at t−2, t−1 and t.",
+      "A centered 3-period mean at time t averages the observations at t−1, t and t+1.",
+      "For a one-step forecast made after time t, the trailing mean through t can serve as a simple baseline.",
+      "Use shorter windows for faster response and longer windows for stronger smoothing."
+    ],
+    implementationNotes: [
+      "Sort each series by time and check that observations arrive at the intended interval.",
+      "Choose a window length and specify whether its label marks the center or the end.",
+      "Define how to handle missing observations and windows with too little history.",
+      "For a forecast, restrict inputs to observations available at the forecast cutoff.",
+      "Compare candidate window lengths on successive historical forecast dates."
+    ],
+    antiPatterns: [
+      "Using a centered mean to predict its middle observation leaks future data into the forecast.",
+      "Including the target observation in its own forecast makes historical accuracy look better than it is.",
+      "Treating consecutive rows as consecutive days when dates are missing changes the time span of the average.",
+      "Choosing a long trailing window solely for a smooth chart can hide a recent change in demand."
+    ],
+    triggerPhrases: [
+      "calculate rolling average",
+      "smooth a noisy time series",
+      "centered vs trailing moving average",
+      "why does my moving average lag",
+      "forecast tomorrow from the last three days",
+      "rolling mean includes future values"
+    ],
+    companionTerms: ["lag-and-rolling-features", "window-function-framing"],
+    relatedTerms: [
+      "time-series-decomposition",
+      "exponential-smoothing-ets",
+      "walk-forward-validation",
+      "missing-timestamp-imputation-ts",
+      "data-leakage"
+    ],
+    promptRule: "Specify the window length, alignment and missing-data policy. For forecasts, end the trailing window at the last observation available at prediction time and test it on historical cutoffs.",
+    promptAvoid: "centered forecast inputs, target leakage or silently treating missing dates as consecutive periods",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Forecast day 4 at the end of day 3. A centered average uses days 4 and 5 before their order counts are known. The trailing average uses only days 1 through 3.",
+      leftTable: {
+        name: "orders",
+        columns: ["day_no", "qty"],
+        rows: [
+          [1, 12],
+          [2, 15],
+          [3, 18],
+          [4, 27],
+          [5, 33]
+        ]
+      },
+      modes: [
+        {
+          id: "centered",
+          label: "Center the window on day 4",
+          sqlSnippet: "SELECT AVG(qty) AS forecast_qty\nFROM orders\nWHERE day_no BETWEEN 3 AND 5;",
+          outputColumns: ["forecast_qty"],
+          outputRows: [
+            [26]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Day 4 forecast",
+            value: "26 orders",
+            delta: "2 unavailable observations"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "trailing",
+          label: "End the window on day 3",
+          sqlSnippet: "SELECT AVG(qty) AS forecast_qty\nFROM orders\nWHERE day_no BETWEEN 1 AND 3;",
+          outputColumns: ["forecast_qty"],
+          outputRows: [
+            [15]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Day 4 forecast",
+            value: "15 orders",
+            delta: "All 3 observations available"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "seasonality",
+    term: "Seasonality",
+    aka: ["seasonal pattern", "seasonal variation", "seasonal effects", "seasonal frequency"],
+    domain: "forecasting-time-series",
+    short: "Seasonality is a pattern that repeats at a known interval, such as every week or every year.",
+    definition: "Seasonality is a recurring rise or fall in a time series tied to a fixed interval, such as the day of the week or the quarter of the year. Comparing adjacent periods can make a routine seasonal drop look like a decline in the business. Check whether the pattern recurs at the same positions across multiple periods and how large it is relative to ordinary variation. Treat rises and falls with irregular timing as possible cycles rather than assuming a seasonal schedule.",
+    voiceLineage: {
+      primaryVoice: "Rob Hyndman · Seasonality",
+      voiceId: "rob-hyndman",
+      traditionNote: "Exploratory forecasting uses repeated calendar patterns to distinguish predictable variation from longer trends and irregular cycles."
+    },
+    typicalValues: [
+      "Daily observations with a weekly pattern have a seasonal period of 7 days.",
+      "Monthly observations with an annual pattern have a seasonal period of 12 months.",
+      "Quarterly observations with an annual pattern have a seasonal period of 4 quarters.",
+      "A series can have several seasonal periods, such as daily and weekly patterns in hourly demand."
+    ],
+    implementationNotes: [
+      "Identify the observation interval and the calendar events that could produce a repeating pattern.",
+      "Plot several repetitions on the same calendar axis so matching positions line up.",
+      "Compare the differences between seasonal positions with the variation within each position.",
+      "Check whether autocorrelation peaks recur at the proposed period and its multiples.",
+      "Use matching seasonal positions for comparisons and test whether a seasonal forecast improves on a nonseasonal baseline."
+    ],
+    antiPatterns: [
+      "Comparing a quiet quarter with the preceding peak quarter can turn a normal seasonal drop into a false alarm.",
+      "Inferring annual seasonality from a single spike can turn a one-off event into a recurring forecast.",
+      "Treating irregular business cycles as fixed seasonal periods puts future peaks on an unsupported schedule.",
+      "Using a period of 12 for quarterly observations models a three-year pattern instead of an annual one.",
+      "Checking only daily variation in hourly demand can leave a weekly pattern unexplained."
+    ],
+    triggerPhrases: [
+      "sales drop every January",
+      "how do I detect seasonality",
+      "seasonality vs trend vs cycle",
+      "what seasonal period should I use",
+      "compare this quarter with last year",
+      "traffic repeats every week",
+      "how strong is the seasonal pattern"
+    ],
+    companionTerms: [
+      "time-series-decomposition",
+      "naive-seasonal-naive-baseline",
+      "period-over-period-calendar-parity"
+    ],
+    relatedTerms: [
+      "autocorrelation-acf-pacf",
+      "fourier-terms-multi-seasonality",
+      "calendar-effects-trading-days",
+      "holiday-moving-event-windows",
+      "stl-vs-mstl-multi-seasonality"
+    ],
+    promptRule: "Identify seasonal periods in observation units and verify recurrence across multiple repetitions. Compare matching seasonal positions and assess the size of the pattern against ordinary variation.",
+    promptAvoid: "adjacent-period comparisons across seasonal peaks and troughs or fixed schedules inferred from irregular cycles",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Each shown first quarter falls below the preceding fourth quarter. Sales in the first quarter of 2026 fell by 90 units from the prior quarter but rose by 10 units from the same quarter a year earlier.",
+      leftTable: {
+        name: "sales",
+        columns: ["yr", "qtr", "units"],
+        rows: [
+          [2023, 4, 150],
+          [2024, 1, 90],
+          [2024, 4, 180],
+          [2025, 1, 100],
+          [2025, 4, 200],
+          [2026, 1, 110]
+        ]
+      },
+      modes: [
+        {
+          id: "adjacent",
+          label: "Compare with the peak quarter",
+          sqlSnippet: "SELECT a.units AS current_units,\n       b.units AS prior_units,\n       a.units - b.units AS change_units\nFROM sales a JOIN sales b ON b.yr = a.yr - 1\nWHERE a.yr = 2026 AND a.qtr = 1 AND b.qtr = 4;",
+          outputColumns: ["current_units", "prior_units", "change_units"],
+          outputRows: [
+            [110, 200, -90]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Change from Q4 2025",
+            value: "-90 units",
+            delta: "Different seasonal positions"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "matched",
+          label: "Compare matching first quarters",
+          sqlSnippet: "SELECT a.units AS current_units,\n       b.units AS prior_units,\n       a.units - b.units AS change_units\nFROM sales a JOIN sales b ON b.yr = a.yr - 1\nWHERE a.yr = 2026 AND a.qtr = 1 AND b.qtr = 1;",
+          outputColumns: ["current_units", "prior_units", "change_units"],
+          outputRows: [
+            [110, 100, 10]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Change from Q1 2025",
+            value: "+10 units",
+            delta: "Same seasonal position"
+          }
+        }
+      ]
     }
   }
 ];

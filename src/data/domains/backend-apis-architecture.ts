@@ -2113,7 +2113,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "cdn served another user's data"
     ],
     companionTerms: ["optimistic-vs-pessimistic-locking", "api-versioning-backward-compatibility"],
-    relatedTerms: ["client-cache-stale-while-revalidate", "cache-stampede-singleflight", "rest-graphql-rpc-tradeoffs", "keyset-cursor-pagination"],
+    relatedTerms: ["client-cache-stale-while-revalidate", "cache-stampede-singleflight", "rest-graphql-rpc-tradeoffs", "keyset-cursor-pagination", "rest-api"],
     promptRule: "Emit strong ETags from a version column, honor If-None-Match with 304, require If-Match on concurrent writes (412 on mismatch), and mark per-user responses private.",
     promptAvoid: "blind PUTs on shared resources, ETags computed by rendering the full body and publicly cached per-user responses.",
     demoConfig: {
@@ -2218,7 +2218,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "rfc 7807"
     ],
     companionTerms: ["api-versioning-backward-compatibility", "batch-bulk-endpoint-partial-failure"],
-    relatedTerms: ["actionable-tool-error-messages", "rest-graphql-rpc-tradeoffs", "webhook-hmac-replay-protection", "structured-api-contract-testing"],
+    relatedTerms: ["actionable-tool-error-messages", "rest-graphql-rpc-tradeoffs", "webhook-hmac-replay-protection", "structured-api-contract-testing", "rest-api"],
     promptRule: "Return every error as application/problem+json with a documented, stable type URI, a status that matches the HTTP code, and field-level errors as an extension.",
     promptAvoid: "200-with-error-flag responses, clients parsing message text and stack traces in error bodies.",
     demoConfig: {
@@ -3280,7 +3280,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "leftmost prefix"
     ],
     companionTerms: ["covering-index-index-only-scan", "keyset-cursor-pagination"],
-    relatedTerms: ["partition-pruning", "n-plus-one-query-problem", "multi-tenant-row-level-security", "mvcc-bloat-autovacuum-tuning"],
+    relatedTerms: ["partition-pruning", "n-plus-one-query-problem", "multi-tenant-row-level-security", "mvcc-bloat-autovacuum-tuning", "primary-key"],
     promptRule: "Design composite indexes from real queries with equality columns first and the range or sort column last, and verify the Index Cond with EXPLAIN ANALYZE.",
     promptAvoid: "range-first column order, piles of single-column indexes and functions on indexed columns without expression indexes.",
     demoConfig: {
@@ -3945,7 +3945,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "how long should access tokens last"
     ],
     companionTerms: ["oauth2-pkce-token-rotation", "rbac-abac-rebac-authorization"],
-    relatedTerms: ["service-account-oidc-workload-identity", "webhook-hmac-replay-protection", "capability-based-ephemeral-tokens", "api-gateway-bff-aggregation"],
+    relatedTerms: ["service-account-oidc-workload-identity", "webhook-hmac-replay-protection", "capability-based-ephemeral-tokens", "api-gateway-bff-aggregation", "single-sign-on"],
     promptRule: "Validate every JWT with a pinned algorithm allowlist, JWKS signature check by kid, and iss, aud, exp and nbf claims; keep access tokens short-lived with a jti denylist for revocation.",
     promptAvoid: "trusting the alg header, skipping audience checks, long-lived access tokens and secrets in JWT payloads.",
     demoConfig: {
@@ -4041,7 +4041,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "fine grained permissions"
     ],
     companionTerms: ["multi-tenant-row-level-security", "audit-log-tamper-evident-trail"],
-    relatedTerms: ["rbac-vs-abac", "least-privilege-data-access", "jwt-validation-revocation-pitfalls", "deep-modules-information-hiding"],
+    relatedTerms: ["rbac-vs-abac", "least-privilege-data-access", "jwt-validation-revocation-pitfalls", "deep-modules-information-hiding", "single-sign-on"],
     promptRule: "Choose roles, attribute policies or relationship-based checks to match the product's real sharing rules, and enforce every decision server-side through one central check.",
     promptAvoid: "a role per permission combination, frontend-only permission checks and scattered ad hoc admin checks.",
     demoConfig: {
@@ -4690,6 +4690,211 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
             value: "0 ms"
           },
           explanation: "Each hop subtracts its own work and reserves 50 ms to reply. Checkout gets 900 ms, inventory gets 700 ms and the query gets 550 ms. The query is cancelled at 850 ms, and the client gets a clear error within its 1,000 ms."
+        }
+      ]
+    }
+  },
+  {
+    slug: "rest-api",
+    term: "REST API",
+    aka: ["RESTful API", "representational state transfer", "RESTful web service", "REST endpoints"],
+    domain: "backend-apis-architecture",
+    short: "A REST API gives resources URLs and lets clients work with them through standard HTTP methods.",
+    definition: "A REST API is a web interface where URLs identify resources such as orders and HTTP methods describe what the client wants to do with them. Each request carries the context needed to understand it, and responses can link clients to available next actions. If a GET request deletes an order, an automated link checker could delete it just by visiting the URL. Model the resources first, then choose methods and status codes that describe each operation and its outcome.",
+    voiceLineage: {
+      primaryVoice: "Brandur Leach · REST API",
+      voiceId: "leach-brooker",
+      traditionNote: "Resource-oriented API design relies on shared HTTP semantics so clients can predict what a request will do and how to interpret its response."
+    },
+    typicalValues: [
+      "GET /orders/42 retrieves a representation of order 42. A successful response with the order can use 200 OK.",
+      "POST /orders can create an order. Return 201 Created with a Location header identifying the new order.",
+      "PUT /orders/42 requests creation or replacement of the state at that URL.",
+      "DELETE /orders/42 can return 204 No Content after deletion completes with no response body."
+    ],
+    implementationNotes: [
+      "List the resources clients need and give collections and individual items distinct URLs, such as /orders and /orders/42.",
+      "Assign methods according to their HTTP meaning. Keep GET free of requested changes to resource state.",
+      "Make each request understandable without relying on a previous request in the same conversation.",
+      "Document response bodies, links, status codes and relevant headers for successful and unsuccessful requests.",
+      "Test that automated reads leave resources intact and that repeating an identical PUT or DELETE has the same intended effect as sending it once."
+    ],
+    antiPatterns: [
+      "Putting deletion behind GET lets link checkers and prefetchers trigger a destructive action.",
+      "Returning 200 OK for a missing order makes clients inspect a success body to discover failure.",
+      "Implementing PUT as an instruction to append another item can create duplicates on retry.",
+      "Returning a body with 204 No Content gives clients content that HTTP says the response cannot contain.",
+      "Depending on an earlier request to select the current order makes a later request ambiguous in isolation."
+    ],
+    triggerPhrases: [
+      "how to design a REST API",
+      "REST endpoint naming conventions",
+      "when to use POST vs PUT",
+      "what status code should create return",
+      "can GET change data",
+      "REST API for orders",
+      "should DELETE return 200 or 204"
+    ],
+    companionTerms: [
+      "http-caching-etag-conditional-requests",
+      "api-idempotency-keys",
+      "problem-details-rfc-9457-errors"
+    ],
+    relatedTerms: [
+      "rest-graphql-rpc-tradeoffs",
+      "api-versioning-backward-compatibility",
+      "keyset-cursor-pagination",
+      "structured-api-contract-testing",
+      "async-job-202-accepted-polling"
+    ],
+    promptRule: "Model resources with stable URLs and use HTTP methods according to their semantics. Keep requests stateless, expose relevant links and return status codes and headers that describe the outcome.",
+    promptAvoid: "state-changing GET requests, duplicate effects on PUT retries or 200 responses that conceal failures",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A link checker visits an order URL before a user opens it. Compare a GET that deletes the order with a read-only GET followed by an explicit DELETE. Each run starts with order 42 present.",
+      rowLabels: ["Link checker visits", "User opens order", "User requests deletion"],
+      colLabels: ["Request", "Response", "Orders remaining"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "unsafe-get",
+          label: "Delete through a GET link",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "GET /orders/42/delete",
+                detail: "The checker follows a link that the application has wired to deletion.",
+                state: "warn"
+              },
+              {
+                value: 200,
+                display: "200 OK",
+                detail: "The application deletes the order and returns a confirmation page.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "An automated read removed the only order.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "GET /orders/42",
+                detail: "The user requests the order details.",
+                state: "active"
+              },
+              {
+                value: 404,
+                display: "404 Not Found",
+                detail: "The order is already gone.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "There is no order left to display.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "GET /orders/42/delete",
+                detail: "The user follows the original deletion link.",
+                state: "warn"
+              },
+              {
+                value: 404,
+                display: "404 Not Found",
+                detail: "This application reports that the order no longer exists.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "The order disappeared before the user requested deletion.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Orders deleted by the checker",
+            value: "1"
+          }
+        },
+        {
+          id: "resource-methods",
+          label: "Separate GET and DELETE",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "GET /orders/42",
+                detail: "The checker follows the order's resource URL.",
+                state: "active"
+              },
+              {
+                value: 200,
+                display: "200 OK",
+                detail: "The server returns the order representation.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "Reading the order leaves it intact.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "GET /orders/42",
+                detail: "The user requests the same resource.",
+                state: "active"
+              },
+              {
+                value: 200,
+                display: "200 OK",
+                detail: "The user receives the order details.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "1",
+                detail: "The order remains available after both reads.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "DELETE /orders/42",
+                detail: "The client sends DELETE when the user asks to remove the order.",
+                state: "active"
+              },
+              {
+                value: 204,
+                display: "204 No Content",
+                detail: "The server completes deletion and sends no response body.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "Only the explicit deletion removes the order.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Orders deleted by the checker",
+            value: "0"
+          }
         }
       ]
     }

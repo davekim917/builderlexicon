@@ -54,7 +54,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "sessionization",
       "cohort-retention"
     ],
-    relatedTerms: ["simpsons-paradox", "survivorship-bias", "backwards-funnel-step-exclusion"],
+    relatedTerms: ["simpsons-paradox", "survivorship-bias", "backwards-funnel-step-exclusion", "conversion-rate", "funnel-analysis"],
     promptRule: "Bound every funnel by an explicit conversion window and exclude users whose window has not closed.",
     promptAvoid: "unbounded all-history step matching.",
     demoConfig: {
@@ -170,7 +170,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "funnel-conversion-window",
       "table-grain"
     ],
-    relatedTerms: ["cohort-retention", "late-arriving-data", "power-user-curve-l7"],
+    relatedTerms: ["cohort-retention", "late-arriving-data", "power-user-curve-l7", "bounce-rate"],
     promptRule: "Sessionize with LAG gaps > a named inactivity timeout (default 30 min) and a cumulative-sum session_id.",
     promptAvoid: "grouping events by calendar day or hour.",
     demoConfig: {
@@ -1356,7 +1356,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "strict or any order funnel"
     ],
     companionTerms: ["funnel-conversion-window", "sessionization", "metric-registry"],
-    relatedTerms: ["metric-drift-bi-sprawl", "fanout-join", "simpsons-paradox"],
+    relatedTerms: ["metric-drift-bi-sprawl", "fanout-join", "simpsons-paradox", "funnel-analysis"],
     promptRule: "State and implement the funnel step-ordering rule (any order, strict order or directly followed) together with the window and counting unit.",
     promptAvoid: "unordered step joins and cross-tool funnel comparisons with different ordering rules.",
     demoConfig: {
@@ -1781,7 +1781,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "is retention leveling off"
     ],
     companionTerms: ["cohort-retention", "survivorship-bias", "logo-vs-net-dollar-retention"],
-    relatedTerms: ["simpsons-paradox", "funnel-conversion-window", "selection-bias-truncation"],
+    relatedTerms: ["simpsons-paradox", "funnel-conversion-window", "selection-bias-truncation", "product-market-fit"],
     promptRule: "Judge retention by whether cohort curves on a core action flatten to a stable non-zero asymptote, compared across successive cohorts and segments.",
     promptAvoid: "blended active-user trends and truncated axes offered as retention evidence.",
     demoConfig: {
@@ -2015,7 +2015,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "feature usage correlates with retention"
     ],
     companionTerms: ["confounding-backdoor-criterion", "do-calculus-intervention", "instrumental-variables"],
-    relatedTerms: ["collider-bias", "mediator-vs-confounder", "propensity-score-matching", "overall-evaluation-criterion"],
+    relatedTerms: ["collider-bias", "mediator-vs-confounder", "propensity-score-matching", "overall-evaluation-criterion", "scatter-plot"],
     promptRule: "Treat a correlational aha milestone as a hypothesis and estimate its causal retention lift with a randomized nudge or intent-adjusted comparison before making it a target.",
     promptAvoid: "milestone targets set from raw reacher vs non-reacher retention gaps.",
     demoConfig: {
@@ -2070,7 +2070,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "proxy metric for sales"
     ],
     companionTerms: ["overall-evaluation-criterion", "guardrail-metrics-experiment", "funnel-conversion-window"],
-    relatedTerms: ["statistical-power-mde", "metric-registry", "simpsons-paradox", "fanout-join"],
+    relatedTerms: ["statistical-power-mde", "metric-registry", "simpsons-paradox", "fanout-join", "bounce-rate"],
     promptRule: "Use micro-conversions only as validated leading indicators of a named macro outcome, decompose credit into mutually exclusive paths and keep the macro outcome as the decision metric.",
     promptAvoid: "summed micro-conversion credit and proxy wins with a flat macro outcome.",
     demoConfig: {
@@ -2988,7 +2988,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "dau went up but nothing changed"
     ],
     companionTerms: ["dau-wau-mau-stickiness", "event-taxonomy-object-action", "metric-gaming-goodharts-law"],
-    relatedTerms: ["activation-aha-moment", "bot-traffic-telemetry-filtering", "micro-vs-macro-conversions", "metric-registry"],
+    relatedTerms: ["activation-aha-moment", "bot-traffic-telemetry-filtering", "micro-vs-macro-conversions", "metric-registry", "average-revenue-per-user"],
     promptRule: "Define active users by an explicit, versioned list of core value actions and exclude passive and system-initiated events.",
     promptAvoid: "counting any event, open or ping as active usage.",
     demoConfig: {
@@ -3794,7 +3794,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "multi-session conversion"
     ],
     companionTerms: ["funnel-conversion-window", "sessionization", "strict-vs-loose-funnel-order"],
-    relatedTerms: ["table-grain", "utm-midnight-session-split-trap", "time-to-convert-survival-funnel", "micro-vs-macro-conversions"],
+    relatedTerms: ["table-grain", "utm-midnight-session-split-trap", "time-to-convert-survival-funnel", "micro-vs-macro-conversions", "conversion-rate"],
     promptRule: "State the funnel grain (user or session) and window, and compare only funnels built at the same grain.",
     promptAvoid: "mixing user-scoped and session-scoped conversion rates.",
     demoConfig: {
@@ -4325,7 +4325,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "experiment contamination"
     ],
     companionTerms: ["feature-flag-exposure-logging", "sample-ratio-mismatch-srm", "identity-stitching-anon-auth"],
-    relatedTerms: ["network-effects-sutva", "intention-to-treat-vs-per-protocol", "carryover-effect-re-randomization"],
+    relatedTerms: ["network-effects-sutva", "intention-to-treat-vs-per-protocol", "carryover-effect-re-randomization", "feature-flag"],
     promptRule: "Count distinct variants per canonical user, report contamination by arm, and fix the bucketing key before analyzing.",
     promptAvoid: "silently dropping or last-variant-assigning users who saw multiple arms.",
     demoConfig: {
@@ -4642,6 +4642,265 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
             label: "Unassigned visits",
             value: "0%",
             delta: "0 of 2,000"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "bounce-rate",
+    term: "Bounce rate",
+    aka: ["website bounce rate", "session bounce rate", "GA4 bounce rate", "single-page visit rate"],
+    domain: "product-behavior-analytics",
+    short: "Bounce rate is the percentage of visits with little engagement, such as opening one page and quickly leaving.",
+    definition: "Bounce rate measures the share of visits that an analytics tool classifies as unengaged. A visitor can read an answer on one page and leave satisfied, yet still count as a bounce. Different tools use different rules for time, page views and actions. Check the rule and the page's intended outcome before treating a high rate as a problem.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Bounce rate",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Behavioral analytics interprets a visit in the context of what the visitor came to accomplish and which actions the product can observe."
+    },
+    typicalValues: [
+      "In Google Analytics 4, bounce rate equals 100% minus engagement rate.",
+      "Under GA4's standard engagement rule, a session qualifies if it lasts longer than 10 seconds, has a key event or has at least 2 page or screen views.",
+      "By default, Plausible counts a single-page visit without a custom event as a bounce regardless of its duration.",
+      "Compare pages with similar purposes and the same measurement rules."
+    ],
+    implementationNotes: [
+      "Record the analytics product, its engagement settings and the reporting period.",
+      "Define the outcome each landing page is meant to support.",
+      "Check that meaningful actions such as completed forms are recorded correctly.",
+      "Calculate the percentage of sessions classified as bounces using the chosen tool's rules.",
+      "Review bounce rate alongside the intended outcome for each landing page and traffic source."
+    ],
+    antiPatterns: [
+      "Counting every single-page session as a GA4 bounce overstates bounces when visitors meet another engagement criterion.",
+      "Comparing rates across tools without checking their definitions can make a measurement change look like a behavior change.",
+      "Treating every high bounce rate as failure can prompt unnecessary changes to pages that answer questions quickly.",
+      "Marking routine page activity as a key event can lower reported GA4 bounce rate without improving the visitor's experience.",
+      "Dividing bounced sessions by unique users mixes counting units and produces the wrong rate."
+    ],
+    triggerPhrases: [
+      "what counts as a bounce",
+      "why is my bounce rate so high",
+      "GA4 bounce rate vs engagement rate",
+      "does reading one page count as a bounce",
+      "bounce rate different between analytics tools",
+      "is a high bounce rate always bad"
+    ],
+    companionTerms: ["sessionization", "event-tracking-plan-governance", "conversion-rate"],
+    relatedTerms: [
+      "micro-vs-macro-conversions",
+      "unique-user-vs-session-funnel-grain",
+      "path-analysis-sankey",
+      "metric-gaming-goodharts-law",
+      "client-vs-server-side-tracking"
+    ],
+    promptRule: "Name the analytics tool and its engagement rules. Calculate bounce rate over sessions and compare it with the intended outcome for each landing page.",
+    promptAvoid: "treating all single-page visits as GA4 bounces, comparing incompatible definitions, or assuming every bounce is a failed visit",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Four visits have no custom or key events. Applying Plausible's default rule to a GA4 report gives 75% instead of 25%. The longer single-page visits account for the difference.",
+      rowLabels: [
+        "A · 1 page · 5 s",
+        "B · 1 page · 45 s",
+        "C · 2 pages · 8 s",
+        "D · 1 page · 25 s"
+      ],
+      colLabels: ["Counts as a bounce"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "wrong-rule",
+          label: "Apply Plausible's rule to GA4",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "A single page with no custom event counts as a bounce in Plausible.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "Plausible counts this as a bounce, but the duration qualifies it as engaged under the standard GA4 rule.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No",
+                detail: "The visitor viewed more than one page.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The single-page rule misses the engagement that GA4 recognizes from the visit duration.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Reported bounce rate",
+            value: "3 of 4 visits (75%)"
+          }
+        },
+        {
+          id: "ga4-rule",
+          label: "Apply GA4's standard rule",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Yes",
+                detail: "The visit lasted 5 seconds, had one page view and had no key event.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No",
+                detail: "The 45-second visit exceeds the 10-second engagement threshold.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No",
+                detail: "Two page views qualify the visit as engaged despite its short duration.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "No",
+                detail: "The 25-second visit exceeds the 10-second engagement threshold.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "GA4 bounce rate",
+            value: "1 of 4 visits (25%)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "funnel-analysis",
+    term: "Funnel analysis",
+    aka: ["conversion funnel", "funnel analytics", "drop-off analysis", "user conversion funnel"],
+    domain: "product-behavior-analytics",
+    short: "Funnel analysis tracks how many people complete each step toward a goal and where they stop.",
+    definition: "Funnel analysis follows a starting group of users through a sequence of actions, such as viewing a product, adding it to a cart and buying it. Counting each action separately can include buyers who never entered the funnel. Follow the same users through the required steps and measure how many leave between each pair of steps. Investigate both the number lost and the share lost to decide where to look first.",
+    voiceLineage: {
+      primaryVoice: "Brian Balfour / Reforge · Funnel analysis",
+      voiceId: "brian-balfour-reforge",
+      traditionNote: "Growth analysis breaks a customer journey into measurable transitions so teams can locate the obstacles to reaching a goal."
+    },
+    typicalValues: [
+      "Overall conversion rate = users who finish the sequence divided by users who enter it.",
+      "Step conversion rate = users who reach the next step divided by users who reach the current step.",
+      "Step drop-off rate = users lost between steps divided by users who reach the current step.",
+      "Report a rate as undefined when its denominator is zero."
+    ],
+    implementationNotes: [
+      "Name the goal and define who enters the funnel, such as new visitors who view a product during the study period.",
+      "Choose a counting unit, specify the required events in order and set a time limit for completion.",
+      "Count each eligible user once per step. Require that user to have completed all earlier steps in order within the time limit.",
+      "Report the count at each step, the share of starters remaining and the loss from the preceding step.",
+      "Check event tracking and inspect journeys around the largest losses before proposing a fix."
+    ],
+    antiPatterns: [
+      "Counting each event independently includes people who skipped earlier steps and inflates apparent conversion.",
+      "Counting clicks in one step and people in another lets repeated clicks distort the comparison.",
+      "Dividing every loss by the starting population understates the share lost at later steps.",
+      "Treating a large drop as proof of a design flaw can send the team after a tracking error."
+    ],
+    triggerPhrases: [
+      "where do users drop off",
+      "build a signup conversion funnel",
+      "how many people finish checkout",
+      "calculate drop off between steps",
+      "why are there more purchases than checkouts",
+      "find the biggest leak in onboarding"
+    ],
+    companionTerms: ["funnel-conversion-window", "strict-vs-loose-funnel-order", "unique-user-vs-session-funnel-grain"],
+    relatedTerms: [
+      "conversion-rate",
+      "path-analysis-sankey",
+      "session-replay-quant-qual",
+      "event-taxonomy-object-action",
+      "day-0-eligibility-maturity-filter"
+    ],
+    promptRule: "Define the starting population, counting unit, ordered events and time limit. Count only entrants who complete each required step, then report overall conversion and losses relative to the preceding step.",
+    promptAvoid: "independent event totals, mixed counting units and step losses divided by all starters",
+    demoConfig: {
+      archetype: "funnel-flow-sankey",
+      caption: "Of 30 buyers in this example, 15 followed the required path and 15 entered through a direct purchase link. Compare independent event counts with the ordered funnel.",
+      modes: [
+        {
+          id: "independent",
+          label: "Count each event separately",
+          steps: [
+            {
+              label: "Viewed product",
+              count: 100,
+              pctOfStart: 100
+            },
+            {
+              label: "Added to cart",
+              count: 60,
+              pctOfStart: 60,
+              dropoffNote: "40 of the 100 viewers did not add to cart."
+            },
+            {
+              label: "Purchased",
+              count: 30,
+              pctOfStart: 30,
+              dropoffNote: "The apparent loss of 30 includes a counting error. Half the buyers skipped the funnel."
+            }
+          ],
+          headlineMetric: {
+            label: "Apparent overall conversion",
+            value: "30%"
+          }
+        },
+        {
+          id: "ordered",
+          label: "Follow the original viewers",
+          steps: [
+            {
+              label: "Viewed product",
+              count: 100,
+              pctOfStart: 100
+            },
+            {
+              label: "Added to cart",
+              count: 60,
+              pctOfStart: 60,
+              dropoffNote: "40 of 100 viewers dropped off, or 40%."
+            },
+            {
+              label: "Purchased",
+              count: 15,
+              pctOfStart: 15,
+              dropoffNote: "45 of 60 cart users dropped off, or 75%."
+            }
+          ],
+          headlineMetric: {
+            label: "Overall funnel conversion",
+            value: "15%"
           }
         }
       ]

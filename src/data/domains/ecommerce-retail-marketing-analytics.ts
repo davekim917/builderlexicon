@@ -643,7 +643,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "point of diminishing returns"
     ],
     companionTerms: ["adstock-diminishing-returns", "difference-in-differences"],
-    relatedTerms: ["simpsons-paradox", "confounding-backdoor-criterion", "mean-vs-median-skewed", "survivorship-bias"],
+    relatedTerms: ["simpsons-paradox", "confounding-backdoor-criterion", "mean-vs-median-skewed", "survivorship-bias", "return-on-ad-spend"],
     promptRule: "Scale or cut spend on marginal ROAS from a response curve, compared with the margin-implied break-even, not on blended ROAS or MER.",
     promptAvoid: "budget increases justified by average ROAS.",
     demoConfig: {
@@ -752,7 +752,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
     antiPatterns: ["Calling gross margin contribution margin and using it to judge promotions or payback while free shipping and returns erase CM2.", "Computing margins on gross order value before discounts and returns.", "Allocating fulfillment as a flat percent of revenue, which hides expensive small or bulky orders, or shipping per unit for some SKUs and per order for others.", "Subtracting marketing in one dashboard's contribution margin and not in another's.", "Treating CM3 as final profit while fixed costs remain."],
     triggerPhrases: ["are we profitable per order", "unit economics", "does free shipping pay off", "profit per order after marketing", "which orders lose money", "margin after fulfillment", "CM2 vs CM3", "our margins don't match finance"],
     companionTerms: ["table-grain", "metric-registry"],
-    relatedTerms: ["semantic-layer", "fanout-join", "transaction-fact-table", "simpsons-paradox"],
+    relatedTerms: ["semantic-layer", "fanout-join", "transaction-fact-table", "simpsons-paradox", "return-on-ad-spend"],
     promptRule: "Report order profitability as named CM1, CM2 and CM3 on net revenue, from one governed cost-to-tier mapping with documented allocation rules.",
     promptAvoid: "gross margin presented as order profit, or an unlabeled contribution margin that mixes tiers",
     demoConfig: {
@@ -1983,7 +1983,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
       "same people seeing the ad too often"
     ],
     companionTerms: ["novelty-primacy-effects", "adstock-diminishing-returns"],
-    relatedTerms: ["regression-to-the-mean", "multi-armed-bandit", "survivorship-bias", "structural-breaks-regime-shift"],
+    relatedTerms: ["regression-to-the-mean", "multi-armed-bandit", "survivorship-bias", "structural-breaks-regime-shift", "click-through-rate"],
     promptRule: "Track response by frequency and creative age and set caps and refresh cadence from the measured decay.",
     promptAvoid: "campaign-average CTR used to judge creative wear-out.",
     demoConfig: {
@@ -4231,6 +4231,305 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
             value: "6",
             delta: "All unreserved and on hand"
           }
+        }
+      ]
+    }
+  },
+  {
+    slug: "click-through-rate",
+    term: "Click-through rate (CTR)",
+    aka: ["CTR", "clickthrough rate", "ad click rate", "click to impression ratio"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Click-through rate is the number of clicks an ad receives divided by its impressions (times shown), as a percentage.",
+    definition: "Click-through rate measures how many clicks an ad receives relative to how often it appears. Averaging campaign percentages gives a small campaign as much weight as a large one. Divide total clicks by total impressions across the campaigns you want to measure. Check purchases alongside CTR when the goal is sales.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Click-through rate",
+      voiceId: "peter-fader",
+      traditionNote: "Customer analytics connects an initial response to later purchases before assigning business value to that response."
+    },
+    typicalValues: [
+      "CTR (%) = 100 × total clicks / total impressions.",
+      "5 clicks from 100 impressions give a CTR of 5%.",
+      "With zero impressions, report CTR as unavailable.",
+      "Compare ads using the same definition of a click."
+    ],
+    implementationNotes: [
+      "Select the ad platform, reporting period and campaigns to include.",
+      "Collect clicks and impressions for the same ads and dates.",
+      "Sum each count separately, then divide using decimal arithmetic.",
+      "Show the underlying counts and the purchase count alongside CTR.",
+      "Test the combined rate with campaigns that have very different impression counts."
+    ],
+    antiPatterns: [
+      "Averaging campaign CTRs gives low-volume campaigns too much influence.",
+      "Counting distinct people who clicked drops repeat clicks and changes the metric.",
+      "Dividing clicks by unique viewers replaces impressions with audience size and changes the rate.",
+      "Choosing the highest CTR alone can favor an ad that generates fewer purchases.",
+      "Displaying zero for missing impressions makes an unmeasured ad look unsuccessful."
+    ],
+    triggerPhrases: [
+      "how to calculate ctr",
+      "overall ctr across campaigns",
+      "average ctr is wrong in dashboard",
+      "clicks or unique clickers for ctr",
+      "high click through rate but no sales",
+      "clicks divided by impressions"
+    ],
+    companionTerms: ["avg-of-averages-simpson-sql", "conversion-rate", "creative-fatigue-frequency-cap"],
+    relatedTerms: [
+      "return-on-ad-spend",
+      "view-through-vs-click-through",
+      "divide-by-zero-nullif-guard",
+      "goodhart-surrogate-metric-drift"
+    ],
+    promptRule: "Divide total clicks by total impressions for the same ads and dates. Format as a percentage, leave zero-impression results undefined and show purchases alongside CTR for sales campaigns.",
+    promptAvoid: "averaging campaign CTRs, counting unique clickers as clicks, or treating clicks as purchases",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Trail has a 10% CTR and City has a 2% CTR. Their combined 28 clicks from 1,000 impressions give 2.8%, and all 3 purchases came from City.",
+      leftTable: {
+        name: "ads",
+        columns: ["ad", "clicks", "impressions", "purchases"],
+        rows: [
+          ["Trail", 10, 100, 0],
+          ["City", 18, 900, 3]
+        ]
+      },
+      modes: [
+        {
+          id: "mean-of-rates",
+          label: "Average the ad percentages",
+          sqlSnippet: "SELECT AVG(100.0 * clicks / impressions) AS ctr_pct\nFROM ads;",
+          outputColumns: ["ctr_pct"],
+          outputRows: [
+            [6]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Reported overall CTR",
+            value: "6%",
+            delta: "3.2 percentage points too high"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "pooled-counts",
+          label: "Divide the combined counts",
+          sqlSnippet: "SELECT 100.0 * SUM(clicks) / NULLIF(SUM(impressions), 0) AS ctr_pct\nFROM ads;",
+          outputColumns: ["ctr_pct"],
+          outputRows: [
+            [2.8]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Overall CTR",
+            value: "2.8%",
+            delta: "28 clicks from 1,000 impressions"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "conversion-rate",
+    term: "Conversion rate",
+    aka: [
+      "CVR",
+      "purchase conversion rate",
+      "session conversion rate",
+      "visitor conversion rate",
+      "signup conversion rate"
+    ],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Conversion rate is the percentage of eligible users or sessions that complete a chosen action within a set time.",
+    definition: "Conversion rate measures the share of eligible users or sessions that reach a goal, such as completing a purchase. Counting every order can make repeat buyers look like several successful visitors. Define who qualifies, what counts as completion and how long each participant has to finish. Count each qualifying user or session once in the numerator if it converts.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Conversion rate",
+      voiceId: "peter-fader",
+      traditionNote: "Customer analytics starts with a defined population and follows its members long enough to observe the behavior of interest."
+    },
+    typicalValues: [
+      "User conversion rate (%) = 100 × distinct eligible users who converted / distinct eligible users.",
+      "Session conversion rate (%) = 100 × eligible sessions with a conversion / eligible sessions.",
+      "For a same-session purchase goal, a session with multiple orders counts as one converted session.",
+      "Report an unavailable rate when the eligible population is empty."
+    ],
+    implementationNotes: [
+      "Name the entry condition, such as starting a trial, and choose users or sessions as the counting unit.",
+      "Specify the completion event, such as a confirmed purchase, and the deadline relative to entry.",
+      "Build the eligible population first and retain participants who never complete the action.",
+      "Mark each participant as converted if at least one qualifying event occurs within the window.",
+      "Divide the converted count by the eligible count. Flag groups whose observation window is still open."
+    ],
+    antiPatterns: [
+      "Dividing orders by sessions lets repeat purchases inflate the share of sessions that converted.",
+      "Starting from the purchase table drops visitors who never bought and overstates conversion.",
+      "Counting checkout starts as purchases gives credit for abandoned checkouts.",
+      "Including completions after the deadline makes results inconsistent with the stated window.",
+      "Comparing new entrants with fully observed groups can make recent performance look worse."
+    ],
+    triggerPhrases: [
+      "how do I calculate conversion rate",
+      "orders or customers for conversion rate",
+      "conversion rate above 100 percent",
+      "what goes in the conversion denominator",
+      "count repeat purchases once",
+      "how long after signup counts as a conversion"
+    ],
+    companionTerms: ["unique-user-vs-session-funnel-grain", "funnel-conversion-window", "micro-vs-macro-conversions"],
+    relatedTerms: [
+      "funnel-analysis",
+      "day-0-eligibility-maturity-filter",
+      "left-join-where-conversion",
+      "cart-abandonment-checkout-funnel",
+      "click-through-rate"
+    ],
+    promptRule: "Define eligibility, counting unit, completion event and time window. Keep nonconverters in the denominator and count each eligible user or session at most once as converted.",
+    promptAvoid: "dividing event counts by people, dropping nonconverters, or comparing groups with unequal follow-up time",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Five eligible sessions produced 3 completed orders. Session 1 placed 2 orders, so only 2 of the 5 sessions converted.",
+      leftTable: {
+        name: "visits",
+        columns: ["visit", "orders"],
+        rows: [
+          [1, 2],
+          [2, 0],
+          [3, 1],
+          [4, 0],
+          [5, 0]
+        ]
+      },
+      modes: [
+        {
+          id: "count-orders",
+          label: "Count every order",
+          sqlSnippet: "SELECT 100.0 * SUM(orders) / COUNT(*) AS conversion_pct\nFROM visits;",
+          outputColumns: ["conversion_pct"],
+          outputRows: [
+            [60]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Reported session conversion",
+            value: "60%",
+            delta: "Session 1 contributes twice"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "count-converted-sessions",
+          label: "Count sessions with an order",
+          sqlSnippet: "SELECT 100.0 * SUM(CASE WHEN orders > 0 THEN 1 ELSE 0 END)\n       / NULLIF(COUNT(*), 0) AS conversion_pct\nFROM visits;",
+          outputColumns: ["conversion_pct"],
+          outputRows: [
+            [40]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Session conversion rate",
+            value: "40%",
+            delta: "2 converted sessions out of 5"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "return-on-ad-spend",
+    term: "Return on ad spend (ROAS)",
+    aka: ["ROAS", "return on advertising spend", "ad revenue to spend ratio", "break-even ROAS"],
+    domain: "ecommerce-retail-marketing-analytics",
+    short: "Return on ad spend is the revenue credited to advertising divided by the amount spent on those ads.",
+    definition: "Return on ad spend measures how much sales revenue a reporting system credits to a campaign relative to its ad cost. A high ROAS can still leave a loss after product and fulfillment costs. Compare campaigns using the same rules for crediting sales and the same conversion window. Use a controlled lift test to estimate which sales the ads actually caused.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Return on ad spend",
+      voiceId: "peter-fader",
+      traditionNote: "Customer economics evaluates acquisition spending against the contribution customers generate and the sales that would have happened anyway."
+    },
+    typicalValues: [
+      "ROAS = attributed revenue / ad spend.",
+      "A ROAS of 4× is equivalent to 400%.",
+      "Break-even ROAS before fixed costs = 1 / pre-ad contribution margin expressed as a fraction.",
+      "At a 40% pre-ad contribution margin, a ROAS of 2.5× covers variable costs and ad spend."
+    ],
+    implementationNotes: [
+      "Select the campaigns and ad interaction dates whose spend belongs in the denominator.",
+      "Apply the same attribution rule and conversion window to sales credited to those interactions.",
+      "Sum attributed revenue and spend separately in the same currency, then divide if spend is positive.",
+      "Subtract non-ad variable costs and ad spend from attributed revenue to show contribution after advertising.",
+      "Report measured incremental sales separately when a controlled lift study is available."
+    ],
+    antiPatterns: [
+      "Dividing all store revenue by one campaign's spend credits that campaign with unrelated sales.",
+      "Comparing different conversion windows gives some campaigns more time to collect credit.",
+      "Ranking campaigns by ROAS alone can favor products whose margins fail to cover ad spend.",
+      "Adding platform-reported revenue without checking overlap can credit the same sale twice.",
+      "Treating attributed sales as incremental sales overstates impact when customers would have bought anyway."
+    ],
+    triggerPhrases: [
+      "how to calculate roas",
+      "what does 4x roas mean",
+      "high roas but losing money",
+      "break even roas from margin",
+      "why do ad platforms claim more sales than we made",
+      "does roas prove ads caused sales"
+    ],
+    companionTerms: ["marginal-roas-vs-blended-roas", "contribution-margin-unit-econ", "incrementality-geo-lift"],
+    relatedTerms: [
+      "view-through-vs-click-through",
+      "platform-roas-overcounting-sum",
+      "multi-touch-attribution-mta",
+      "mer-marketing-efficiency-ratio",
+      "new-to-brand-vs-repeat-roas"
+    ],
+    promptRule: "Divide attributed revenue by matching ad spend using consistent campaigns, currency, attribution rules and conversion windows. Show contribution after ad spend and separate attributed sales from measured lift.",
+    promptAvoid: "treating ROAS as profit or causal lift, mixing attribution windows, or double-counting sales across platforms",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Both campaigns spent 100 in the same currency. Coats leads on ROAS but loses 20 after variable costs and advertising. Hats contributes 50 before fixed costs.",
+      leftTable: {
+        name: "campaigns",
+        columns: ["campaign", "revenue", "variable_cost", "spend"],
+        rows: [
+          ["Coats", 400, 320, 100],
+          ["Hats", 300, 150, 100]
+        ]
+      },
+      modes: [
+        {
+          id: "roas-only",
+          label: "Choose by ROAS alone",
+          sqlSnippet: "SELECT campaign, 1.0 * revenue / NULLIF(spend, 0) AS roas\nFROM campaigns\nORDER BY roas DESC;",
+          outputColumns: ["campaign", "roas"],
+          outputRows: [
+            ["Coats", 4],
+            ["Hats", 3]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Highest ROAS",
+            value: "Coats at 4×",
+            delta: "Variable costs excluded"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "include-contribution",
+          label: "Check contribution after ads",
+          sqlSnippet: "SELECT campaign, 1.0 * revenue / NULLIF(spend, 0) AS roas,\n       revenue - variable_cost - spend AS contribution\nFROM campaigns\nORDER BY contribution DESC;",
+          outputColumns: ["campaign", "roas", "contribution"],
+          outputRows: [
+            ["Hats", 3, 50],
+            ["Coats", 4, -20]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Highest contribution after ads",
+            value: "Hats at 50",
+            delta: "70 more than Coats"
+          },
+          highlightRows: [0]
         }
       ]
     }

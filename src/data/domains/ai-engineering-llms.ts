@@ -4,10 +4,9 @@ import type { LexiconTerm } from '../types';
 export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   {
     slug: "rag-chunking-hybrid-search",
-    term: "Hybrid search & chunking (RAG)",
+    term: "Hybrid search and chunking",
     aka: [
       "hybrid search",
-      "RAG",
       "retrieval augmented generation",
       "BM25",
       "reciprocal rank fusion",
@@ -59,7 +58,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "eval-harness",
       "context-rot"
     ],
-    relatedTerms: ["llm-as-a-judge", "semantic-layer", "semantic-caching"],
+    relatedTerms: ["llm-as-a-judge", "semantic-layer", "semantic-caching", "retrieval-augmented-generation"],
     promptRule: "Use hybrid BM25 + vector retrieval fused with RRF (k=60) over structure-aware 300–600-token chunks with metadata.",
     promptAvoid: "fixed-size character chunking and vector-only retrieval.",
     demoConfig: {
@@ -2694,7 +2693,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "in-context learning examples"
     ],
     companionTerms: ["prompt-cache-prefix-stability", "golden-dataset-eval-curation"],
-    relatedTerms: ["rag-chunking-hybrid-search", "cross-encoder-reranking", "data-leakage", "eval-harness"],
+    relatedTerms: ["rag-chunking-hybrid-search", "cross-encoder-reranking", "data-leakage", "eval-harness", "few-shot-prompting"],
     promptRule: "Retrieve diverse, label-balanced verified examples per request from a versioned pool and place them after the stable prompt prefix.",
     promptAvoid: "fixed hardcoded examples, single-label example sets and eval items in the pool.",
     demoConfig: {
@@ -2988,7 +2987,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "prompt worked yesterday and not today"
     ],
     companionTerms: ["eval-harness", "golden-dataset-eval-curation"],
-    relatedTerms: ["llm-as-a-judge", "code-vs-llm-assertions", "error-analysis-failure-taxonomy", "golden-queries"],
+    relatedTerms: ["llm-as-a-judge", "code-vs-llm-assertions", "error-analysis-failure-taxonomy", "golden-queries", "few-shot-prompting"],
     promptRule: "Version prompt, model and parameters together, and gate every change on a case-level diff against a golden set of real cases.",
     promptAvoid: "console edits without history and average-score-only approvals.",
     demoConfig: {
@@ -3370,7 +3369,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "multi-tenant vector search"
     ],
     companionTerms: ["rag-acl-document-level-authz", "hnsw-ef-search-recall-latency"],
-    relatedTerms: ["rag-chunking-hybrid-search", "row-level-security-rls", "partition-pruning", "retrieval-eval-recall-mrr-before-gen"],
+    relatedTerms: ["rag-chunking-hybrid-search", "row-level-security-rls", "partition-pruning", "retrieval-eval-recall-mrr-before-gen", "vector-database"],
     promptRule: "Apply tenant, ACL and date filters inside the vector search (filtered traversal, namespaces or exact scan on the subset), never after top-K.",
     promptAvoid: "application-side post-filtering of global top-K results.",
     demoConfig: {
@@ -3860,7 +3859,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       "measure rag quality"
     ],
     companionTerms: ["eval-harness", "rag-chunking-hybrid-search"],
-    relatedTerms: ["error-analysis-failure-taxonomy", "golden-dataset-eval-curation", "llm-as-a-judge", "cross-encoder-reranking"],
+    relatedTerms: ["error-analysis-failure-taxonomy", "golden-dataset-eval-curation", "llm-as-a-judge", "cross-encoder-reranking", "retrieval-augmented-generation"],
     promptRule: "Evaluate retrieval with recall@k and MRR on labeled query-to-chunk pairs and classify failures by stage before changing prompts.",
     promptAvoid: "answer-only RAG evals and prompt tuning for retrieval misses.",
     demoConfig: {
@@ -5643,6 +5642,369 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
         }
       ],
       strictModeToggleLabel: "Binary checks on private variants (vs. one benchmark score)"
+    }
+  },
+  {
+    slug: "few-shot-prompting",
+    term: "Few-shot prompting",
+    aka: [
+      "few shot learning in context",
+      "multishot prompting",
+      "prompt examples",
+      "in-context demonstrations"
+    ],
+    domain: "ai-engineering-llms",
+    short: "Few-shot prompting shows a model how to do a task by putting a few worked examples in the prompt.",
+    definition: "Few-shot prompting gives a model example inputs and the desired answers before asking it to handle a new input. It helps when a rule, tone or output format is easier to show than to describe. A model can also copy accidental patterns, such as treating every message that mentions a refund as a refund request. Choose examples that show where the answer changes and keep the output format consistent.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Few-shot prompting",
+      voiceId: "andrej-karpathy",
+      traditionNote: "In-context learning uses worked examples in the model's input to demonstrate a task without updating its weights."
+    },
+    typicalValues: [
+      "Start with instructions alone to see which cases need examples.",
+      "Include a typical input and a nearby case that needs a different answer.",
+      "Use the same field names, label spelling and punctuation in every example."
+    ],
+    implementationNotes: [
+      "Write the task instruction and define the accepted output.",
+      "Collect representative inputs and check each expected answer.",
+      "Add a contrasting pair that shares vocabulary but differs in the decision that matters.",
+      "Separate the worked examples from the new input with clear labels.",
+      "Compare the prompt with and without examples on cases held out of the prompt."
+    ],
+    antiPatterns: [
+      "Showing only positive examples can teach the model to assign the same label to every input.",
+      "Using a keyword only in one class can make the model copy a shortcut that fails on similar wording.",
+      "Mixing label spellings across examples can produce outputs that a downstream parser rejects.",
+      "Testing on the worked examples hides failures on unfamiliar inputs."
+    ],
+    triggerPhrases: [
+      "how do I give an LLM examples",
+      "zero shot vs few shot prompting",
+      "model copies the example too literally",
+      "classifier always returns the same label",
+      "how to show the output format in a prompt",
+      "prompt examples for edge cases"
+    ],
+    companionTerms: [
+      "few-shot-example-selection-drift",
+      "prompt-versioning-regression-suite",
+      "xml-markdown-delimiter-fencing"
+    ],
+    relatedTerms: [
+      "structured-outputs-constrained",
+      "fine-tuning-vs-rag-vs-prompting",
+      "context-window-budgeting",
+      "golden-dataset-eval-curation"
+    ],
+    promptRule: "Show verified input-output pairs in a consistent format. Include contrasting cases that expose the decision boundary and test on unseen inputs.",
+    promptAvoid: "one-label examples, accidental keyword shortcuts and inconsistent output formats",
+    demoConfig: {
+      archetype: "eval-rubric-grader",
+      caption: "Both prompts classify the same new message. The second replaces a repeated refund request with a status question so the examples show how intent changes the label.",
+      cases: [
+        {
+          id: "one-label",
+          prompt: "Return REQUEST for a new refund request or STATUS for a question about an existing refund. Return only the label.\nExamples:\nPlease refund my order. → REQUEST\nI want a refund. → REQUEST\nNew input:\nHas my refund been processed yet?",
+          outputExcerpt: "REQUEST",
+          rubricChecks: [
+            {
+              criterion: "Returns only an allowed label.",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Classifies the existing refund inquiry as STATUS.",
+              humanPass: false,
+              judgePass: false,
+              failureMode: "The output repeats the only demonstrated label even though the customer asks about progress."
+            }
+          ]
+        },
+        {
+          id: "contrasting-pair",
+          prompt: "Return REQUEST for a new refund request or STATUS for a question about an existing refund. Return only the label.\nExamples:\nPlease refund my order. → REQUEST\nWhen will my refund arrive? → STATUS\nNew input:\nHas my refund been processed yet?",
+          outputExcerpt: "STATUS",
+          rubricChecks: [
+            {
+              criterion: "Returns only an allowed label.",
+              humanPass: true,
+              judgePass: true
+            },
+            {
+              criterion: "Classifies the existing refund inquiry as STATUS.",
+              humanPass: true,
+              judgePass: true
+            }
+          ]
+        }
+      ],
+      strictModeToggleLabel: "Require both correct intent and exact output format"
+    }
+  },
+  {
+    slug: "retrieval-augmented-generation",
+    term: "Retrieval-augmented generation (RAG)",
+    aka: [
+      "RAG",
+      "retrieval augmented generation",
+      "document grounded generation",
+      "chat with your documents"
+    ],
+    domain: "ai-engineering-llms",
+    short: "RAG looks up relevant passages when a question arrives and gives them to a model to write the answer.",
+    definition: "Retrieval-augmented generation (RAG) is a way to answer a question by finding relevant source material and giving it to a model along with the question. Use it when answers depend on private documents or facts that change. Search can miss the decisive passage, and a model can still make an unsupported claim when it has the right passage. Check both what the search found and what the answer says.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Retrieval-augmented generation",
+      voiceId: "andrej-karpathy",
+      traditionNote: "The information retrieval tradition brings external evidence into the model's working context so readers can trace answers back to their sources."
+    },
+    typicalValues: [
+      "Use retrieval for questions about current policies, product manuals or internal records.",
+      "Keep a source identifier and revision with each passage.",
+      "When the available evidence leaves a question unanswered, say which fact is missing."
+    ],
+    implementationNotes: [
+      "Prepare searchable passages from authoritative documents and preserve their source and revision.",
+      "Search for passages relevant to the question within the reader's access rights.",
+      "Select passages that cover the requested facts and any applicable exceptions.",
+      "Give the model the question and selected passages, then ask for citations and an explicit response when evidence is missing.",
+      "Test whether search finds the needed passage and separately check whether each answer follows from the cited text."
+    ],
+    antiPatterns: [
+      "Passing the first topical match to the model can omit an exception that changes the answer.",
+      "Keeping obsolete policies searchable without revision checks can surface superseded instructions.",
+      "Treating a citation as proof can let a claim pass even when the cited passage says something else.",
+      "Grading only the final answer hides whether the failure came from search or generation."
+    ],
+    triggerPhrases: [
+      "how does RAG work",
+      "make a chatbot answer from our docs",
+      "LLM gives outdated policy answers",
+      "RAG retrieved the right document but answered wrong",
+      "chatbot cites a source that doesn't support the answer",
+      "make the model say when the docs don't say"
+    ],
+    companionTerms: [
+      "rag-chunking-hybrid-search",
+      "retrieval-eval-recall-mrr-before-gen",
+      "citation-grounding-attribution"
+    ],
+    relatedTerms: [
+      "vector-database",
+      "rag-acl-document-level-authz",
+      "abstention-unknown-calibration",
+      "hallucination-faithfulness-vs-factuality",
+      "fine-tuning-vs-rag-vs-prompting"
+    ],
+    promptRule: "Retrieve current, permitted evidence for the question. Cite the passages supporting each claim, flag missing evidence and test retrieval separately from answer support.",
+    promptAvoid: "answering from weak matches, citing unrelated passages or guessing missing facts",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "Can a customer return an engraved mug? In this sample policy, passage A allows standard returns within 30 days. Passage B excludes engraved items.",
+      nodes: [
+        {
+          id: "question",
+          label: "Engraved mug return",
+          layer: "Question"
+        },
+        {
+          id: "search",
+          label: "Search return policy",
+          layer: "Retrieval"
+        },
+        {
+          id: "evidence",
+          label: "Select policy passages",
+          layer: "Context"
+        },
+        {
+          id: "answer",
+          label: "Write cited answer",
+          layer: "Generation"
+        },
+        {
+          id: "check",
+          label: "Check rule and exception",
+          layer: "Evaluation"
+        }
+      ],
+      edges: [
+        {
+          from: "question",
+          to: "search"
+        },
+        {
+          from: "search",
+          to: "evidence"
+        },
+        {
+          from: "evidence",
+          to: "answer"
+        },
+        {
+          from: "answer",
+          to: "check"
+        }
+      ],
+      scenarios: [
+        {
+          id: "missing-exception",
+          label: "Search misses the exception",
+          nodeStates: {
+            question: "healthy",
+            search: "degraded",
+            evidence: "degraded",
+            answer: "failed",
+            check: "failed"
+          },
+          summaryMetric: {
+            label: "Policy passages supplied",
+            value: "1 of 2"
+          },
+          explanation: "Search finds only A. The model says the mug can be returned within 30 days. The general rule alone cannot establish whether engraved items qualify."
+        },
+        {
+          id: "ignored-exception",
+          label: "Answer ignores the exception",
+          nodeStates: {
+            question: "healthy",
+            search: "healthy",
+            evidence: "healthy",
+            answer: "failed",
+            check: "failed"
+          },
+          summaryMetric: {
+            label: "Policy passages supplied",
+            value: "2 of 2"
+          },
+          explanation: "The model receives A and B but still promises a return within 30 days and cites A. The answer contradicts B, so improving search alone would leave this failure in place."
+        },
+        {
+          id: "supported-answer",
+          label: "Apply the cited exception",
+          nodeStates: {
+            question: "healthy",
+            search: "healthy",
+            evidence: "healthy",
+            answer: "healthy",
+            check: "healthy"
+          },
+          summaryMetric: {
+            label: "Policy passages supplied",
+            value: "2 of 2"
+          },
+          explanation: "The answer says the engraved mug is excluded from returns under B. It explains that the 30-day rule in A covers standard returns. Both claims match their sources."
+        }
+      ]
+    }
+  },
+  {
+    slug: "vector-database",
+    term: "Vector database",
+    aka: ["vector DB", "vector store", "embedding database", "vector similarity search"],
+    domain: "ai-engineering-llms",
+    short: "A vector database stores text or images as lists of numbers called embeddings and finds the items most similar to a query.",
+    definition: "A vector database stores items as numerical representations called embeddings and searches for the ones closest to a query embedding. This lets an application find similar content even when the wording differs. A close match can still point to an obsolete document. Test your existing database with vector support first, then consider a separate service if it better meets your search speed, accuracy and update requirements.",
+    voiceLineage: {
+      primaryVoice: "Andrej Karpathy · Vector database",
+      voiceId: "andrej-karpathy",
+      traditionNote: "Representation learning and nearest-neighbor search connect a model's numerical description of an item to the records an application can retrieve."
+    },
+    typicalValues: [
+      "Use exact nearest-neighbor search as a reference for measuring missed matches.",
+      "Test an approximate index when exact search misses the response-time target.",
+      "Measure how soon a changed or deleted record disappears from results for its old content.",
+      "PostgreSQL with pgvector can keep embeddings alongside application data."
+    ],
+    implementationNotes: [
+      "Store each embedding with a stable item ID, source revision and the information needed to filter results.",
+      "Choose a distance measure suited to the embedding model and use compatible embeddings for queries and stored items.",
+      "Run representative searches against an exact baseline and record the expected nearest items.",
+      "Compare candidate stores on response time and missed matches under realistic filters and concurrent updates.",
+      "Edit and delete sample records, then query again to check when the changes become visible."
+    ],
+    antiPatterns: [
+      "Adding a separate vector service without testing the existing database creates another copy of the data to synchronize.",
+      "Benchmarking only unfiltered queries can hide slow searches or missing matches under real filters.",
+      "Updating source text while retaining its old embedding can return a record for content it no longer contains.",
+      "Assuming every write is immediately searchable can expose stale results in an eventually consistent store such as Pinecone."
+    ],
+    triggerPhrases: [
+      "do I need a vector database",
+      "can I store embeddings in postgres",
+      "vector store vs regular database",
+      "how to search documents by meaning",
+      "vector search returns deleted documents",
+      "how to compare vector databases"
+    ],
+    companionTerms: [
+      "embedding-representation-learning",
+      "vector-metadata-pre-vs-post-filter",
+      "incremental-index-upsert-tombstone"
+    ],
+    relatedTerms: [
+      "hnsw-ef-search-recall-latency",
+      "embedding-drift-reindex",
+      "read-after-write-consistency",
+      "retrieval-augmented-generation"
+    ],
+    promptRule: "Benchmark existing vector support against a separate store using real queries, filters and updates. Compare latency and recall against exact search, then verify edit and delete visibility.",
+    promptAvoid: "choosing a store on search speed alone or serving embeddings from obsolete revisions",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "PostgreSQL with pgvector searches for [1,1] using Euclidean distance. The closest stored vector belongs to an old revision of the returns guide. Compare the result after checking source revisions.",
+      leftTable: {
+        name: "doc_vectors",
+        columns: ["doc_id", "revision", "embedding"],
+        rows: [
+          [10, 1, "[1,2]"],
+          [10, 2, "[1,3]"],
+          [20, 1, "[4,1]"]
+        ]
+      },
+      rightTable: {
+        name: "documents",
+        columns: ["doc_id", "title", "current_revision"],
+        rows: [
+          [10, "Returns guide", 2],
+          [20, "Shipping guide", 1]
+        ]
+      },
+      modes: [
+        {
+          id: "all-revisions",
+          label: "Search every stored revision",
+          sqlSnippet: "SELECT v.doc_id, v.revision,\n       v.embedding <-> '[1,1]' AS distance\nFROM doc_vectors AS v\nORDER BY distance\nLIMIT 1;",
+          outputColumns: ["doc_id", "revision", "distance"],
+          outputRows: [
+            [10, 1, 1]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Current results",
+            value: "0 of 1",
+            delta: "Revision 1 is obsolete"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "current-revisions",
+          label: "Search current revisions",
+          sqlSnippet: "SELECT v.doc_id, v.revision,\n       v.embedding <-> '[1,1]' AS distance\nFROM doc_vectors AS v\nJOIN documents AS d\n  ON d.doc_id = v.doc_id\n AND d.current_revision = v.revision\nORDER BY distance\nLIMIT 1;",
+          outputColumns: ["doc_id", "revision", "distance"],
+          outputRows: [
+            [10, 2, 2]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Current results",
+            value: "1 of 1",
+            delta: "Revision 2 is the closest current match"
+          }
+        }
+      ]
     }
   }
 ];

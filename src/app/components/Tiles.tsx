@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { domainsByDiscipline } from '../../data/domains';
 import { SHORT_NAMES } from '../../data/shortNames';
-import { TERM_TILES, TOPIC_TILES, sentence } from '../../lib/tiles';
+import { TOPIC_TILES } from '../../lib/tiles';
 import { ENTRIES, type CompactEntry } from '../catalog';
 import { SaveButton } from './ui';
 
 const Drawing = ({ svg }: { svg: string }) => <svg className="tile-art" viewBox="0 0 96 96" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
+
+/** For each term on a topic's page: its drawing, and what a person says when they hit it. */
+export type Tiles = Readonly<Record<string, { art: string; says: string }>>;
 
 const COUNTS = new Map<string, number>();
 for (const e of ENTRIES) COUNTS.set(e.d, (COUNTS.get(e.d) ?? 0) + 1);
@@ -39,15 +42,15 @@ export function TopicTiles() {
 }
 
 /** Every term in a topic: a small drawing, the name, and what a person says when they hit it. */
-export function TermTiles({ entries, says }: { entries: readonly CompactEntry[]; says: Readonly<Record<string, string>> }) {
+export function TermTiles({ entries, tiles }: { entries: readonly CompactEntry[]; tiles: Tiles }) {
   return (
     <ul className="tiles">
       {entries.map((e) => (
         <li key={e.s} data-slug={e.s}>
           <a href={`/terms/${e.s}`}>
-            <Drawing svg={TERM_TILES[e.s]} />
+            <Drawing svg={tiles[e.s].art} />
             <b>{SHORT_NAMES[e.s] ?? e.t}</b>
-            {says[e.s] && <span>{sentence(says[e.s])}</span>}
+            <span>{tiles[e.s].says}</span>
           </a>
           <SaveButton slug={e.s} term={e.t} compact />
         </li>
@@ -55,8 +58,6 @@ export function TermTiles({ entries, says }: { entries: readonly CompactEntry[];
     </ul>
   );
 }
-
-export const hasTiles = (entries: readonly CompactEntry[]) => entries.length > 0 && entries.every((e) => TERM_TILES[e.s]);
 
 export const PAGE_SIZE = 60;
 

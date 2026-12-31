@@ -123,7 +123,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "why cash flow differs from net income"
     ],
     companionTerms: ["three-statement-financial-linkage", "deferred-revenue-billings-arr", "ebitda-vs-free-cash-flow"],
-    relatedTerms: ["bookings-billings-recognized-revenue", "working-capital-cash-conversion-cycle", "double-entry-ledger-immutability", "floating-point-vs-numeric-money"],
+    relatedTerms: ["bookings-billings-recognized-revenue", "working-capital-cash-conversion-cycle", "double-entry-ledger-immutability", "floating-point-vs-numeric-money", "burn-rate"],
     promptRule: "Keep accrual recognition (ASC 606) strictly separate from cash collection dates and monitor Operating Cash Flow to Net Income conversion every close.",
     promptAvoid: "recognizing annual upfront cash receipts as single-month revenue or equating bank cash movement with GAAP operating profit.",
     demoConfig: {
@@ -605,7 +605,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "Series B burn multiple target"
     ],
     companionTerms: ["rule-of-40-saas-magic-number", "gross-contribution-operating-margin", "ebitda-vs-free-cash-flow"],
-    relatedTerms: ["ltv-to-cac-ratio-payback", "first-order-profitability-vs-payback", "grr-vs-nrr-decomposition", "deferred-revenue-billings-arr"],
+    relatedTerms: ["ltv-to-cac-ratio-payback", "first-order-profitability-vs-payback", "grr-vs-nrr-decomposition", "deferred-revenue-billings-arr", "burn-rate"],
     promptRule: "Compute Burn Multiple as trailing operating Net Burn divided by Net New ARR (net of churn), paired with gross margin and runway.",
     promptAvoid: "substituting Gross New ARR in the denominator or evaluating a single lumpy quarter without trailing smoothing.",
     demoConfig: {
@@ -1402,7 +1402,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "valuation cap vs discount SAFE"
     ],
     companionTerms: ["pro-rata-rights-option-pool-shuffle", "liquidation-preference-waterfall", "four-zero-nine-a-strike-price-qsbs"],
-    relatedTerms: ["enterprise-value-vs-equity-value", "vc-fund-tvpi-dpi-rvpi-moic", "venture-j-curve-power-law", "unit-economics-burn-multiple"],
+    relatedTerms: ["enterprise-value-vs-equity-value", "vc-fund-tvpi-dpi-rvpi-moic", "venture-j-curve-power-law", "unit-economics-burn-multiple", "cap-table"],
     promptRule: "Model each SAFE's conversion price. Sum `Investment / Cap` only for SAFEs converting at post-money caps. Apply Series A and pool dilution using exact share counts.",
     promptAvoid: "estimating SAFE dilution with pre-money formulas or assuming later SAFEs dilute earlier SAFEs that convert at their post-money caps.",
     demoConfig: {
@@ -1553,7 +1553,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       "major investor threshold pro-rata"
     ],
     companionTerms: ["cap-table-post-money-safe-dilution", "liquidation-preference-waterfall", "four-zero-nine-a-strike-price-qsbs"],
-    relatedTerms: ["venture-j-curve-power-law", "vc-fund-tvpi-dpi-rvpi-moic", "carry-waterfall-hurdle-clawback", "three-statement-financial-linkage"],
+    relatedTerms: ["venture-j-curve-power-law", "vc-fund-tvpi-dpi-rvpi-moic", "carry-waterfall-hurdle-clawback", "three-statement-financial-linkage", "cap-table"],
     promptRule: "Size option pools from an 18-month hiring plan, compare term sheets on effective pre-money after pool expansion, and gate pro-rata rights with Major Investor thresholds.",
     promptAvoid: "accepting arbitrary 15%–20% pre-money option pools or comparing competing term sheets on headline valuation alone.",
     demoConfig: {
@@ -2611,6 +2611,219 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             value: "16.7%",
             delta: "Above the 10% rate, so Large wins"
           }
+        }
+      ]
+    }
+  },
+  {
+    slug: "burn-rate",
+    term: "Burn rate",
+    aka: ["cash burn", "gross burn", "net burn", "monthly cash burn"],
+    domain: "financial-analysis-investing",
+    short: "Burn rate measures how quickly a company spends cash, before or after counting cash coming in.",
+    definition: "Burn rate is the amount of cash a company uses over a period, usually a month. Gross burn counts cash spent on operations, while net burn subtracts operating cash received. Accounting losses can include expenses that use no cash, so they can give a misleading estimate of how long cash will last. Use gross burn to track spending and net burn to estimate cash runway.",
+    voiceLineage: {
+      primaryVoice: "Aswath Damodaran · Burn rate",
+      voiceId: "damodaran-buffett",
+      traditionNote: "Corporate finance distinguishes cash movements from reported earnings when assessing how long a business can fund its operations."
+    },
+    typicalValues: [
+      "Gross operating burn equals cash paid for operations during the month.",
+      "Net operating burn equals gross operating burn minus operating cash received.",
+      "Estimated runway in months equals available cash divided by positive average monthly net burn, assuming the rate stays constant.",
+      "When net burn is zero or negative, the constant-rate calculation gives no finite cash exhaustion date."
+    ],
+    implementationNotes: [
+      "Choose complete calendar months and collect actual payments and receipts from cash records.",
+      "Separate operating transactions from financing proceeds and identify unusual payments.",
+      "Calculate gross and net burn for each month, then average net burn across a stated period.",
+      "Divide available cash by positive average monthly net burn and label the result as an estimate.",
+      "Build a month-by-month cash forecast when planned hiring, purchases or collections will change the rate."
+    ],
+    antiPatterns: [
+      "Using gross burn for runway while customers keep paying understates how long cash will last.",
+      "Subtracting unpaid invoices from spending understates net burn because the cash has yet to arrive.",
+      "Counting investment proceeds as operating receipts makes fundraising look like an improvement in operations.",
+      "Using accounting losses as cash burn lets noncash expenses distort the runway estimate.",
+      "Dividing by zero or negative net burn produces an undefined or misleading runway."
+    ],
+    triggerPhrases: [
+      "how fast are we burning cash",
+      "gross burn vs net burn",
+      "how many months of cash do we have left",
+      "calculate startup runway",
+      "why is cash burn different from net loss",
+      "does fundraising count as cash coming in"
+    ],
+    companionTerms: ["accrual-vs-cash-accounting", "unit-economics-burn-multiple"],
+    relatedTerms: [
+      "three-statement-financial-linkage",
+      "working-capital-cash-conversion-cycle",
+      "ebitda-vs-free-cash-flow",
+      "liquidity"
+    ],
+    promptRule: "Calculate gross and net operating burn from cash transactions. Estimate runway using available cash and positive average monthly net burn, stating the averaging period and assumptions.",
+    promptAvoid: "accounting losses, financing proceeds or gross spending as substitutes for net operating burn",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "The company has 240,000 in available cash. If last month's payments and collections continue, ignoring collections gives 4 months of runway instead of 12.",
+      leftTable: {
+        name: "cash",
+        columns: ["available", "paid", "collected"],
+        rows: [
+          [240000, 60000, 40000]
+        ]
+      },
+      modes: [
+        {
+          id: "gross",
+          label: "Ignore customer collections",
+          sqlSnippet: "SELECT available / paid AS runway_months\nFROM cash;",
+          outputColumns: ["runway_months"],
+          outputRows: [
+            [4]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "Estimated runway",
+            value: "4 months",
+            delta: "Assumes collections stop"
+          },
+          highlightRows: [0]
+        },
+        {
+          id: "net",
+          label: "Use net cash burn",
+          sqlSnippet: "SELECT available / (paid - collected) AS runway_months\nFROM cash\nWHERE paid > collected;",
+          outputColumns: ["runway_months"],
+          outputRows: [
+            [12]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Estimated runway",
+            value: "12 months",
+            delta: "240,000 divided by 20,000"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "cap-table",
+    term: "Cap table",
+    aka: [
+      "capitalization table",
+      "capitalisation table",
+      "equity ownership table",
+      "fully diluted cap table"
+    ],
+    domain: "financial-analysis-investing",
+    short: "A cap table records who owns company shares and who holds rights to receive shares later.",
+    definition: "A cap table is a record of a company's shareholders, their shares and other securities that can become shares. Outstanding ownership measures shares currently held, while fully diluted ownership models what each holder would own after assumed exercises and conversions. Leaving out options or convertible securities can overstate an existing shareholder's stake. State which securities and unused option reserves count before comparing percentages.",
+    voiceLineage: {
+      primaryVoice: "Aswath Damodaran · Cap table",
+      voiceId: "damodaran-buffett",
+      traditionNote: "Equity valuation accounts for competing claims on a business before assigning a share of its value to any holder."
+    },
+    typicalValues: [
+      "Outstanding ownership equals a holder's outstanding shares divided by total outstanding shares on the same basis.",
+      "Fully diluted ownership uses the holder's modeled common shares divided by total modeled common shares.",
+      "Include ungranted option reserves when the agreed definition of fully diluted shares includes them.",
+      "Reconcile each ownership view to 100% before rounding, including any reserve shown separately."
+    ],
+    implementationNotes: [
+      "Choose an effective date and reconcile each holder's shares by class against issuance and transfer records.",
+      "Record outstanding options, warrants and convertible instruments separately from issued shares.",
+      "Read the conversion terms and document any assumptions needed to calculate common share equivalents.",
+      "Separate granted options from the unused reserve and state whether the reserve enters the diluted total.",
+      "Calculate outstanding and fully diluted percentages separately, then reconcile both totals."
+    ],
+    antiPatterns: [
+      "Labeling outstanding ownership as fully diluted overstates existing holders' stakes when additional shares could be issued.",
+      "Adding granted options to a reserve that already includes them double-counts potential shares.",
+      "Treating the amount invested in a convertible note as a share count produces an invalid ownership percentage.",
+      "Counting preferred shares alongside their converted common shares inflates the diluted denominator.",
+      "Leaving the conversion assumptions undocumented makes the modeled ownership impossible to reproduce."
+    ],
+    triggerPhrases: [
+      "who owns what percentage of the company",
+      "build a startup capitalization table",
+      "fully diluted vs outstanding shares",
+      "how do options affect founder ownership",
+      "include convertible notes in cap table",
+      "does the unused option pool count"
+    ],
+    companionTerms: ["cap-table-post-money-safe-dilution", "pro-rata-rights-option-pool-shuffle"],
+    relatedTerms: [
+      "liquidation-preference-waterfall",
+      "four-zero-nine-a-strike-price-qsbs",
+      "enterprise-value-vs-equity-value"
+    ],
+    promptRule: "Show outstanding and fully diluted ownership separately. Model each security under documented conversion terms, state the unused pool treatment and reconcile each view to 100%.",
+    promptAvoid: "omitted convertibles, double-counted options or ownership percentages with an unstated denominator",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "The founder holds 6,000 of 8,000 outstanding shares. This diluted scenario adds 500 option shares, 500 unused reserve shares and 1,000 shares from an assumed note conversion.",
+      modes: [
+        {
+          id: "incomplete",
+          label: "Mistake: call outstanding shares fully diluted",
+          root: {
+            label: "Incomplete diluted total",
+            value: "8000",
+            children: [
+              {
+                label: "Founder",
+                value: "6000",
+                badge: "75%"
+              },
+              {
+                label: "Investor",
+                value: "2000",
+                badge: "25%"
+              }
+            ]
+          },
+          reconciliationNote: "These percentages describe outstanding shares. The claimed diluted total omits 2,000 potential shares.",
+          rollup: "sum"
+        },
+        {
+          id: "diluted",
+          label: "Include all modeled shares",
+          root: {
+            label: "Fully diluted shares",
+            value: "10000",
+            children: [
+              {
+                label: "Founder",
+                value: "6000",
+                badge: "60%"
+              },
+              {
+                label: "Investor",
+                value: "2000",
+                badge: "20%"
+              },
+              {
+                label: "Granted options",
+                value: "500",
+                badge: "5%"
+              },
+              {
+                label: "Unused option reserve",
+                value: "500",
+                badge: "5%"
+              },
+              {
+                label: "Note holder after conversion",
+                value: "1000",
+                badge: "10%"
+              }
+            ]
+          },
+          reconciliationNote: "The scenario includes the unused reserve and assumes the note converts into 1,000 shares. The founder's 6,000 shares represent 60% of the diluted total.",
+          rollup: "sum"
         }
       ]
     }

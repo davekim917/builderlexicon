@@ -1559,7 +1559,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "new instances get no traffic"
     ],
     companionTerms: ["service-circuit-breaker-bulkhead", "canary-blue-green-rollout"],
-    relatedTerms: ["graceful-shutdown-connection-draining", "consistent-hashing-ring", "http-db-connection-pooling", "tail-latency-hedged-requests"],
+    relatedTerms: ["graceful-shutdown-connection-draining", "consistent-hashing-ring", "http-db-connection-pooling", "tail-latency-hedged-requests", "high-availability"],
     promptRule: "Balance HTTP/2 and gRPC at L7 with least-request, gate traffic on instance-local readiness checks plus outlier ejection, and keep shared dependencies out of health checks.",
     promptAvoid: "TCP-only health checks, database-probing readiness checks and L4 balancing of long-lived gRPC connections.",
     demoConfig: {
@@ -3361,7 +3361,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "spread pods across availability zones"
     ],
     companionTerms: ["kubernetes-requests-limits-oomkill", "graceful-shutdown-connection-draining"],
-    relatedTerms: ["graceful-degradation-static-stability", "cold-start-serverless-vs-long-lived", "blue-green-vs-rolling-update-risks", "l7-load-balancing-health-checks"],
+    relatedTerms: ["graceful-degradation-static-stability", "cold-start-serverless-vs-long-lived", "blue-green-vs-rolling-update-risks", "l7-load-balancing-health-checks", "autoscaling"],
     promptRule: "Attach non-blocking PDBs and multi-AZ topology spread constraints to replicated services, and damp HPA scale-down with stabilization windows and warm headroom.",
     promptAvoid: "zero-disruption deadlocking PDBs, missing PDBs on critical deployments and undamped reactive HPA thrashing.",
     demoConfig: {
@@ -3677,7 +3677,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "averaging p99 across pods"
     ],
     companionTerms: ["multi-window-burn-rate-alerting", "structured-observability-unknown-unknowns"],
-    relatedTerms: ["service-slo-error-budget", "high-cardinality-wide-events", "continuous-profiling-flamegraphs", "kubernetes-requests-limits-oomkill"],
+    relatedTerms: ["service-slo-error-budget", "high-cardinality-wide-events", "continuous-profiling-flamegraphs", "kubernetes-requests-limits-oomkill", "autoscaling"],
     promptRule: "Standardize every service on RED + Saturation (Four Golden Signals) using mergeable histograms for alerting and triage, and apply USE to diagnose underlying resource bottlenecks.",
     promptAvoid: "averaging p99 across pods, host-first dashboards without RED symptoms and ignoring queue saturation metrics.",
     demoConfig: {
@@ -3942,7 +3942,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
       "ransomware immutable backup account"
     ],
     companionTerms: ["multi-region-active-active-vs-passive", "chaos-engineering-blast-radius"],
-    relatedTerms: ["write-ahead-log-durability", "anycast-dns-georouting-failover", "blameless-postmortem-five-whys-trap", "immutable-infrastructure-declarative-iac"],
+    relatedTerms: ["write-ahead-log-durability", "anycast-dns-georouting-failover", "blameless-postmortem-five-whys-trap", "immutable-infrastructure-declarative-iac", "high-availability"],
     promptRule: "Assign explicit RPO/RTO tiers per workload, store immutable cross-account backups, automate restore verification, and rehearse regional failovers in quarterly game days.",
     promptAvoid: "untested DR plans, same-account mutable backups and failover runbooks hosted inside the failing region.",
     demoConfig: {
@@ -4758,6 +4758,486 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
           nodeStates: { write: "replaying", review: "healthy", test: "healthy", release: "healthy" },
           summaryMetric: { label: "Steps done twice", value: "1" },
           explanation: "The mistake is caught before review, so only the writing is done again."
+        }
+      ]
+    }
+  },
+  {
+    slug: "autoscaling",
+    term: "Autoscaling",
+    aka: [
+      "auto scaling",
+      "automatic scaling",
+      "horizontal autoscaling",
+      "dynamic scaling",
+      "scale out and scale in"
+    ],
+    domain: "systems-design-infra",
+    short: "Autoscaling automatically adds or removes computing capacity as demand changes.",
+    definition: "Autoscaling adjusts the computing capacity available to a workload as demand changes. A service can fall behind if the scaling signal misses growing demand or new workers take too long to start. Adding workers can also overwhelm a shared database. Choose a signal that reflects work per worker and set capacity limits that the rest of the system can support.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Autoscaling",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Distributed systems design treats capacity as a property of the whole request path, including queues and shared dependencies."
+    },
+    typicalValues: [
+      "For similar queued jobs, calculate backlog per worker as waiting jobs divided by available workers.",
+      "For workers processing one job at a time, estimate the target backlog per worker by dividing acceptable queue delay by average job processing time.",
+      "Set minimum capacity high enough to cover baseline demand while additional workers start.",
+      "For equally sized connection pools, keep the maximum worker count times the pool limit within the database connection budget allocated to those workers."
+    ],
+    implementationNotes: [
+      "Load-test a worker and identify which resource limits its throughput.",
+      "Choose a metric that rises with demand and falls as useful capacity increases, such as waiting jobs per available worker.",
+      "Measure the delay from a scaling decision until a new worker can process jobs.",
+      "Set minimum and maximum worker counts using startup delay, baseline demand and downstream capacity.",
+      "Replay a traffic spike and a quiet period. Check queue delay, database connections and whether workers repeatedly start and stop."
+    ],
+    antiPatterns: [
+      "Scaling only on CPU for workers that spend most of their time waiting for network responses can leave a growing queue unnoticed.",
+      "Using total queue length as a per-worker target can keep requesting workers even when each worker has little work left.",
+      "Letting every new worker open a full database pool without a shared budget can exhaust available connections.",
+      "Counting workers as available before startup finishes overstates the capacity that can serve current demand.",
+      "Removing workers immediately after a brief dip can force repeated restarts when demand returns."
+    ],
+    triggerPhrases: [
+      "automatically add servers when traffic spikes",
+      "queue growing but cpu is low",
+      "how many workers should I scale to",
+      "autoscaling exhausting database connections",
+      "new instances take too long to start",
+      "autoscaler keeps scaling up and down"
+    ],
+    companionTerms: [
+      "http-db-connection-pooling",
+      "pod-disruption-budget-autoscaling",
+      "red-use-golden-signals-metrics"
+    ],
+    relatedTerms: [
+      "distributed-backpressure-flow-control",
+      "load-shedding-admission-control",
+      "cold-start-serverless-vs-long-lived",
+      "kubernetes-requests-limits-oomkill",
+      "graceful-shutdown-connection-draining"
+    ],
+    promptRule: "Choose a load signal that responds to added capacity. Measure startup delay and bound scaling by baseline demand and downstream capacity.",
+    promptAvoid: "scaling on an unrelated metric or adding workers beyond the database connection budget",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A queue holds 60 jobs and the target is 10 waiting jobs per worker. Each worker can open 5 database connections, and the database reserves 20 connections for this workload.",
+      rowLabels: ["Workers", "Waiting jobs per worker", "Maximum database connections"],
+      colLabels: ["Calculated value", "Target or limit"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "queue-only",
+          label: "Scale to the queue target alone",
+          cells: [
+            [
+              {
+                value: 6,
+                display: "6",
+                detail: "Dividing 60 waiting jobs by the target of 10 gives 6 workers.",
+                state: "active"
+              },
+              {
+                value: 4,
+                display: "4 safe",
+                detail: "The connection budget supports at most 4 workers with these pool limits.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 10,
+                display: "10",
+                detail: "60 waiting jobs divided by 6 workers gives 10 jobs per worker.",
+                state: "active"
+              },
+              {
+                value: 10,
+                display: "10 jobs",
+                detail: "The requested worker count meets the queue target.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 30,
+                display: "30",
+                detail: "6 workers could open 5 connections each.",
+                state: "warn"
+              },
+              {
+                value: 20,
+                display: "20 allowed",
+                detail: "The potential demand exceeds the allocation by 10 connections.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Potential connection overrun",
+            value: "10 connections"
+          }
+        },
+        {
+          id: "bounded-workers",
+          label: "Cap workers at database capacity",
+          cells: [
+            [
+              {
+                value: 4,
+                display: "4",
+                detail: "Dividing the 20 available connections by 5 per worker gives a cap of 4.",
+                state: "active"
+              },
+              {
+                value: 4,
+                display: "4 safe",
+                detail: "The worker count stays within the allocated connection budget.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 15,
+                display: "15",
+                detail: "60 waiting jobs divided by 4 workers gives 15 jobs per worker.",
+                state: "warn"
+              },
+              {
+                value: 10,
+                display: "10 jobs",
+                detail: "The backlog remains 5 jobs per worker above target. Investigate throughput or reduce incoming work.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 20,
+                display: "20",
+                detail: "4 workers could open 5 connections each.",
+                state: "active"
+              },
+              {
+                value: 20,
+                display: "20 allowed",
+                detail: "Even fully occupied pools fit within the allocation.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Potential connection overrun",
+            value: "0 connections"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "high-availability",
+    term: "High availability (HA)",
+    aka: [
+      "HA architecture",
+      "highly available system",
+      "service redundancy",
+      "automatic failover",
+      "highly available service"
+    ],
+    domain: "systems-design-infra",
+    short: "High availability keeps a service accessible through component failures and planned maintenance.",
+    definition: "High availability is the practice of designing a service to keep working when components fail or need maintenance. Several application servers can still go offline together if they depend on a single database. Trace each critical user action through its dependencies, then provide and test a working alternative for each failure the service must survive.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · High availability",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Distributed systems engineering evaluates reliability by what users can still accomplish when individual components fail."
+    },
+    typicalValues: [
+      "Place redundant instances in separate failure domains when the service must survive the loss of one domain.",
+      "Size the surviving instances to handle expected traffic during failover.",
+      "Measure availability using successful user operations divided by eligible attempts over a defined period.",
+      "Test both unplanned component loss and planned maintenance against the service's availability objective."
+    ],
+    implementationNotes: [
+      "Choose a critical action such as submitting an order and define what counts as success.",
+      "Map every required dependency, including routing, application instances and writable storage.",
+      "Identify shared components whose failure would stop every available path.",
+      "Configure redundant capacity, health checks and failover so traffic can reach a working replacement.",
+      "Run a controlled failure under load. Verify successful user operations, measure interruptions and test the return to normal service."
+    ],
+    antiPatterns: [
+      "Adding application replicas while leaving one required database without failover allows a database outage to stop every replica.",
+      "Placing all redundant instances on the same host leaves a single host failure able to remove them together.",
+      "Checking only whether a process responds can send traffic to an instance that cannot complete the required operation.",
+      "Keeping a standby without testing client reconnection can leave users disconnected after the standby takes over.",
+      "Sizing backup capacity for light traffic can cause overload as soon as production traffic moves to it."
+    ],
+    triggerPhrases: [
+      "how to keep my service online during maintenance",
+      "remove single points of failure",
+      "why did all replicas go down together",
+      "database failover without taking down the app",
+      "how to test high availability",
+      "standby is healthy but users still get errors"
+    ],
+    companionTerms: [
+      "l7-load-balancing-health-checks",
+      "service-slo-error-budget",
+      "disaster-recovery-rpo-rto-game-days"
+    ],
+    relatedTerms: [
+      "multi-region-active-active-vs-passive",
+      "chaos-engineering-blast-radius",
+      "split-brain-quorum-fencing",
+      "graceful-degradation-static-stability",
+      "cell-based-architecture-blast-radius"
+    ],
+    promptRule: "Trace critical user operations through every required dependency. Remove single points of failure and test failover under load using successful operations as the measure.",
+    promptAvoid: "assuming replicas guarantee availability without independent failure domains, usable spare capacity and tested failover",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A checkout service has two application instances. Take its primary database offline and compare the write paths before and after configuring a standby that can take over.",
+      nodes: [
+        {
+          id: "router",
+          label: "Load balancer",
+          layer: "Routing"
+        },
+        {
+          id: "app-a",
+          label: "Checkout A",
+          layer: "Application"
+        },
+        {
+          id: "app-b",
+          label: "Checkout B",
+          layer: "Application"
+        },
+        {
+          id: "primary",
+          label: "Original database primary",
+          layer: "Storage"
+        },
+        {
+          id: "standby",
+          label: "Standby database",
+          layer: "Storage"
+        }
+      ],
+      edges: [
+        {
+          from: "router",
+          to: "app-a"
+        },
+        {
+          from: "router",
+          to: "app-b"
+        },
+        {
+          from: "app-a",
+          to: "primary"
+        },
+        {
+          from: "app-b",
+          to: "primary"
+        },
+        {
+          from: "app-a",
+          to: "standby"
+        },
+        {
+          from: "app-b",
+          to: "standby"
+        }
+      ],
+      scenarios: [
+        {
+          id: "shared-database",
+          label: "Application replicas only",
+          nodeStates: {
+            router: "healthy",
+            "app-a": "degraded",
+            "app-b": "degraded",
+            primary: "failed",
+            standby: "skipped"
+          },
+          summaryMetric: {
+            label: "Checkout instances able to write",
+            value: "0 of 2"
+          },
+          explanation: "Both application processes are running, but neither can save an order. The primary is offline and no standby is configured."
+        },
+        {
+          id: "standby-unreachable",
+          label: "Standby promoted, clients still disconnected",
+          nodeStates: {
+            router: "healthy",
+            "app-a": "degraded",
+            "app-b": "degraded",
+            primary: "failed",
+            standby: "healthy"
+          },
+          summaryMetric: {
+            label: "Checkout instances able to write",
+            value: "0 of 2"
+          },
+          explanation: "The standby has become writable, but both applications still connect to the failed primary. Database promotion alone has not restored checkout."
+        },
+        {
+          id: "tested-failover",
+          label: "Tested failover and reconnection",
+          nodeStates: {
+            router: "healthy",
+            "app-a": "healthy",
+            "app-b": "healthy",
+            primary: "failed",
+            standby: "healthy"
+          },
+          summaryMetric: {
+            label: "Checkout instances able to write",
+            value: "2 of 2"
+          },
+          explanation: "After promotion, both applications reconnect to the new writer. A test order succeeds through each instance while the original primary remains offline."
+        }
+      ]
+    }
+  },
+  {
+    slug: "message-queue",
+    term: "Message queue",
+    aka: ["work queue", "job queue", "task queue", "asynchronous messaging", "message queuing"],
+    domain: "systems-design-infra",
+    short: "A message queue holds work from a sender until a worker is ready to process it.",
+    definition: "A message queue stores messages from producers and delivers them to consumers that process the work. It lets a sender move on while a busy or unavailable worker catches up. A worker that acknowledges a message before finishing can lose the job if it crashes. Choose a work queue for jobs that leave the queue on completion and a retained event log when readers need to replay history.",
+    voiceLineage: {
+      primaryVoice: "Martin Kleppmann · Message queue",
+      voiceId: "martin-kleppmann",
+      traditionNote: "Distributed systems design treats the handoff between a sender and a receiver as a place where failures and duplicate deliveries need explicit handling."
+    },
+    typicalValues: [
+      "Queue a report export when the caller can collect the result later.",
+      "Acknowledge a job after its result is safely stored.",
+      "Set a retry limit and route exhausted jobs to a dead-letter queue.",
+      "Track the age of waiting messages against the longest delay the product can tolerate."
+    ],
+    implementationNotes: [
+      "Define the work in each message and give each job a stable identifier.",
+      "Confirm that the queue accepted the message before reporting that the job was submitted.",
+      "Make repeated deliveries safe by checking the job identifier when saving the result.",
+      "Acknowledge successful work and configure bounded retries for temporary failures.",
+      "Monitor backlog size and message age, then test recovery by stopping a worker during a job."
+    ],
+    antiPatterns: [
+      "Acknowledging on receipt can discard unfinished work when a worker crashes.",
+      "Treating every delivery as a new job can repeat a payment or send a duplicate notification.",
+      "Requeuing a permanently invalid message forever wastes worker capacity.",
+      "Monitoring successful submissions alone hides a growing backlog of unfinished jobs.",
+      "Using a queue that removes completed messages as the only event history prevents later replay."
+    ],
+    triggerPhrases: [
+      "run a job in the background",
+      "process orders when the worker is available",
+      "jobs disappear when a worker crashes",
+      "why did my queue deliver the same message twice",
+      "message queue vs event log",
+      "queue keeps getting longer"
+    ],
+    companionTerms: ["dead-letter-queue", "idempotent-consumer-inbox-pattern", "competing-consumers-work-stealing"],
+    relatedTerms: [
+      "append-only-event-log",
+      "exactly-once-semantics",
+      "visibility-timeout-heartbeat-leases",
+      "distributed-backpressure-flow-control",
+      "transactional-outbox-relay"
+    ],
+    promptRule: "Queue work that can finish later. Confirm submission, make consumers safe to retry, acknowledge after saving the result, limit retries and monitor backlog age.",
+    promptAvoid: "early acknowledgments, unlimited retries, duplicate side effects and treating a work queue as replayable history",
+    demoConfig: {
+      archetype: "dag-pipeline-flow",
+      caption: "A RabbitMQ worker crashes before saving a report. Change when it acknowledges the delivery to see whether another worker can finish the job.",
+      nodes: [
+        {
+          id: "request",
+          label: "Request report",
+          layer: "Producer"
+        },
+        {
+          id: "queue",
+          label: "Report queue",
+          layer: "RabbitMQ"
+        },
+        {
+          id: "worker",
+          label: "First worker",
+          layer: "Consumer"
+        },
+        {
+          id: "replacement",
+          label: "Replacement worker",
+          layer: "Recovery"
+        },
+        {
+          id: "report",
+          label: "Saved report",
+          layer: "Result"
+        }
+      ],
+      edges: [
+        {
+          from: "request",
+          to: "queue"
+        },
+        {
+          from: "queue",
+          to: "worker"
+        },
+        {
+          from: "queue",
+          to: "replacement"
+        },
+        {
+          from: "worker",
+          to: "report"
+        },
+        {
+          from: "replacement",
+          to: "report"
+        }
+      ],
+      scenarios: [
+        {
+          id: "early-ack",
+          label: "Acknowledge on receipt",
+          nodeStates: {
+            request: "healthy",
+            queue: "healthy",
+            worker: "failed",
+            replacement: "skipped",
+            report: "failed"
+          },
+          summaryMetric: {
+            label: "Reports saved",
+            value: "0 of 1"
+          },
+          explanation: "The worker acknowledges the message and then crashes. RabbitMQ has removed the message, so the replacement worker has nothing to process."
+        },
+        {
+          id: "late-ack",
+          label: "Acknowledge after saving",
+          nodeStates: {
+            request: "healthy",
+            queue: "replaying",
+            worker: "failed",
+            replacement: "healthy",
+            report: "healthy"
+          },
+          summaryMetric: {
+            label: "Reports saved",
+            value: "1 of 1"
+          },
+          explanation: "The first worker loses its connection with the delivery still unacknowledged. RabbitMQ requeues the message. The replacement worker saves the report and acknowledges the delivery."
         }
       ]
     }

@@ -505,7 +505,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     triggerPhrases: ["product market fit", "do we have pmf", "sean ellis test", "40 percent very disappointed", "must have product", "pmf survey"],
     companionTerms: ["retention-flattening-asymptote", "continuous-discovery-habits"],
-    relatedTerms: ["jobs-to-be-done-forces", "survivorship-bias", "qualified-active-user-definition", "cohort-retention"],
+    relatedTerms: ["jobs-to-be-done-forces", "survivorship-bias", "qualified-active-user-definition", "cohort-retention", "product-market-fit"],
     promptRule: "Run the PMF survey only on recently engaged users, report it by segment with sample sizes, and confirm with retention-curve shape.",
     promptAvoid: "surveying the whole user base or reading one blended score.",
     demoConfig: {
@@ -870,7 +870,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     triggerPhrases: ["roll out safely", "staged rollout", "feature flag rollout", "canary release", "launch to a percentage of users", "rollback plan"],
     companionTerms: ["feature-flag-exposure-logging", "guardrail-metrics-experiment"],
-    relatedTerms: ["one-way-two-way-door-decisions", "shadow-deployment-canary-ml", "model-rollback-kill-switch", "shape-up-appetite-betting"],
+    relatedTerms: ["one-way-two-way-door-decisions", "shadow-deployment-canary-ml", "model-rollback-kill-switch", "shape-up-appetite-betting", "feature-flag"],
     promptRule: "Release behind a flag through widening rings with predefined guardrail thresholds and flag-off rollback, then remove the flag at 100%.",
     promptAvoid: "big-bang launches or reading a staged rollout as a randomized experiment.",
     demoConfig: {
@@ -1245,7 +1245,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     triggerPhrases: ["mom test", "they love the idea", "how to run customer interviews", "say they would pay", "interview questions for validation", "people are polite but nobody buys"],
     companionTerms: ["continuous-discovery-habits", "jobs-to-be-done-forces"],
-    relatedTerms: ["problem-vs-solution-space", "painted-door-concierge-mvp", "sean-ellis-pmf-survey", "opportunity-solution-tree"],
+    relatedTerms: ["problem-vs-solution-space", "painted-door-concierge-mvp", "sean-ellis-pmf-survey", "opportunity-solution-tree", "usability-testing"],
     promptRule: "Base demand conclusions on specific past behavior, existing spend and commitments collected in interviews, discarding compliments and hypothetical intent.",
     promptAvoid: "treating interview compliments or would-you-buy answers as validation.",
     demoConfig: {
@@ -1601,7 +1601,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     ],
     triggerPhrases: ["usability test passed", "value risk", "usability risk", "four big risks", "users like the prototype but don't adopt", "validate desirability"],
     companionTerms: ["assumption-mapping-riskiest-test", "prototype-vs-mvp-trap"],
-    relatedTerms: ["painted-door-concierge-mvp", "fake-door-test", "kano-model-feature-categories", "customer-interview-mom-test"],
+    relatedTerms: ["painted-door-concierge-mvp", "fake-door-test", "kano-model-feature-categories", "customer-interview-mom-test", "usability-testing"],
     promptRule: "Name which of the four risks (value, usability, feasibility, viability) each test retires, and require behavioral choice evidence for value rather than usability results.",
     promptAvoid: "treating a passed usability test as evidence that customers want the product.",
     demoConfig: {
@@ -3850,6 +3850,324 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
         }
       ],
       strictModeToggleLabel: "Require every check to pass before building"
+    }
+  },
+  {
+    slug: "feature-flag",
+    term: "Feature flag",
+    aka: ["feature toggle", "feature switch", "release toggle", "feature gate"],
+    domain: "product-management",
+    short: "A feature flag is a software switch that can change which users get a feature without a new deployment.",
+    definition: "A feature flag lets running software choose between behaviors using a setting that can change separately from the code. A poorly chosen fallback can expose an unfinished feature when the software cannot read that setting. Decide who should get the feature, what happens if the flag cannot be evaluated and whether the switch should survive the launch.",
+    voiceLineage: {
+      primaryVoice: "Lenny Rachitsky · Feature flag",
+      voiceId: "rachitsky-saarinen",
+      traditionNote: "Product delivery teams separate the decision to ship code from the decision to make a feature available to customers."
+    },
+    typicalValues: [
+      "Use a temporary release flag to keep an unfinished feature hidden until launch.",
+      "Use an experiment flag to keep each participant on the assigned version during a test.",
+      "Keep an operational kill switch when the team needs an ongoing way to disable a costly or unreliable feature.",
+      "For an unfinished replacement, use the established behavior when the flag is off or evaluation fails."
+    ],
+    implementationNotes: [
+      "Give the flag a descriptive name, an owner and a purpose. Set a removal condition for a temporary flag.",
+      "Define which users or accounts qualify and what everyone else receives.",
+      "Choose the off behavior and the evaluation-error fallback separately. In LaunchDarkly, configure the off variation and supply the fallback value in code.",
+      "Test targeted users, other users, the off state and an evaluation failure.",
+      "Once the release decision is permanent, keep the chosen behavior, remove the flag checks and obsolete branch, then retire the flag configuration."
+    ],
+    antiPatterns: [
+      "Choosing the new behavior as the error fallback can expose unfinished work when evaluation fails.",
+      "Assuming a flag's off setting also controls evaluation errors leaves the failure path untested.",
+      "Targeting individual users for an account-wide change can give teammates conflicting experiences.",
+      "Leaving completed release flags in place creates extra code paths that future changes must account for."
+    ],
+    triggerPhrases: [
+      "turn a feature on without deploying",
+      "enable a feature for beta users only",
+      "what happens if the flag service is down",
+      "feature toggle default value",
+      "when should we remove a feature flag",
+      "add a kill switch for this feature"
+    ],
+    companionTerms: ["progressive-rollout-release-rings", "feature-flag-exposure-logging"],
+    relatedTerms: [
+      "ab-test-randomized-experiment",
+      "canary-blue-green-rollout",
+      "flicker-variant-reassignment-bug",
+      "technical-debt-product-allocation"
+    ],
+    promptRule: "Specify the flag's purpose, owner, audience, off behavior and error fallback. Test each path and remove temporary flags once the release decision is permanent.",
+    promptAvoid: "unsafe fallbacks, ambiguous targeting and temporary switches left in production indefinitely",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Only beta accounts should see the new editor when the flag is on. In this example, changing the error fallback protects both accounts when evaluation fails.",
+      rowLabels: ["Beta account", "Standard account"],
+      colLabels: ["Flag on", "Flag off", "Evaluation failed"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "unsafe-fallback",
+          label: "Fall back to the new editor",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "New",
+                detail: "The beta account matches the targeting rule.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Existing",
+                detail: "The configured off behavior selects the existing editor.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "New",
+                detail: "The code chooses the new editor without confirming the flag is on.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Existing",
+                detail: "The standard account does not match the beta rule.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Existing",
+                detail: "The configured off behavior selects the existing editor.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "New",
+                detail: "The error fallback exposes the beta editor to a standard account.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Accounts receiving the new editor on error",
+            value: "2 of 2"
+          }
+        },
+        {
+          id: "safe-fallback",
+          label: "Fall back to the existing editor",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "New",
+                detail: "The beta account matches the targeting rule.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Existing",
+                detail: "Turning the flag off restores the existing editor.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Existing",
+                detail: "The fallback keeps the established editor available until evaluation succeeds.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Existing",
+                detail: "The standard account remains outside the beta.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Existing",
+                detail: "The standard account keeps the existing editor.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "Existing",
+                detail: "An evaluation error cannot enable the beta editor.",
+                state: "pruned"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Accounts receiving the new editor on error",
+            value: "0 of 2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "product-market-fit",
+    term: "Product-market fit (PMF)",
+    aka: ["PMF", "product market fit", "market product fit", "PMF validation"],
+    domain: "product-management",
+    short: "Product-market fit means a product meets a strong enough need in a defined market to sustain demand.",
+    definition: "Product-market fit is the match between what a particular group of customers needs and what a product delivers well enough for demand to last. A launch can attract many signups even if few people ever use the product again. Look for customers who return when the need recurs, pay or renew where relevant, and recommend the product to others. Check whether those signals persist among new groups of similar customers.",
+    voiceLineage: {
+      primaryVoice: "Lenny Rachitsky · Product-market fit",
+      voiceId: "rachitsky-saarinen",
+      traditionNote: "Customer discovery and growth research connect what a specific market needs with the choices customers keep making over time."
+    },
+    typicalValues: [
+      "For a recurring task, measure whether customers return when the task comes due again.",
+      "For a paid product, check purchases or renewals alongside actual use.",
+      "Count customers who bring in another customer as evidence of recommendations.",
+      "Compare groups at the same age and within the same market segment before drawing conclusions."
+    ],
+    implementationNotes: [
+      "Describe the target customer, the problem they face and what they used before.",
+      "Choose an observable action that shows the customer received the intended benefit.",
+      "Group customers by segment and start date. Follow each group through comparable opportunities to use the product again.",
+      "Compare repeat use with payment, renewal or referral records for the same segment.",
+      "Interview customers who stayed and those who left. State which segment shows sustained demand and what evidence is still missing."
+    ],
+    antiPatterns: [
+      "Declaring fit from launch signups mistakes initial curiosity for continuing demand.",
+      "Pooling unrelated customer groups can hide a small market with strong repeat use.",
+      "Treating a single survey score as conclusive leaves actual buying and usage behavior unchecked.",
+      "Measuring a rarely needed product by daily visits can make satisfied customers look inactive.",
+      "Interviewing only enthusiastic customers misses the reasons others stopped using the product."
+    ],
+    triggerPhrases: [
+      "how do we know if we have PMF",
+      "lots of signups but nobody comes back",
+      "what proves product market fit",
+      "which customer segment should we focus on",
+      "does a successful launch mean we found demand",
+      "customers love the demo but won't pay"
+    ],
+    companionTerms: ["sean-ellis-pmf-survey", "retention-flattening-asymptote", "ideal-customer-profile-icp"],
+    relatedTerms: [
+      "natural-usage-frequency",
+      "cohort-retention",
+      "customer-interview-mom-test",
+      "jobs-to-be-done-forces",
+      "willingness-to-pay-van-westendorp"
+    ],
+    promptRule: "Define the customer segment and need. Compare repeat use across comparable cohorts with purchases, renewals or referrals, and state where the evidence for sustained demand is still weak.",
+    promptAvoid: "declaring fit from launch traffic, a single survey score or blended results across unrelated markets",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Two groups tried a reporting tool in the same month. Compare signup counts with who ran another report the next month and who bought the product by the end of that month.",
+      rowLabels: ["Freelancers", "Agencies"],
+      colLabels: ["Signed up", "Ran another report", "Bought the product"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "launch-only",
+          label: "Judge by launch signups",
+          cells: [
+            [
+              {
+                value: 80,
+                display: "80",
+                detail: "Freelancers supplied 80 of the 100 signups.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Unchecked",
+                detail: "The launch report omits repeat use. The count is unknown in this view.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unchecked",
+                detail: "The launch report omits purchases. The count is unknown in this view.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 20,
+                display: "20",
+                detail: "Agencies supplied 20 of the 100 signups.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Unchecked",
+                detail: "The launch report gives no evidence of repeat use.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Unchecked",
+                detail: "The launch report gives no evidence of payment.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Largest signup group",
+            value: "Freelancers, 80%"
+          }
+        },
+        {
+          id: "follow-up",
+          label: "Check repeat use and purchases",
+          cells: [
+            [
+              {
+                value: 80,
+                display: "80",
+                detail: "All 80 freelancer accounts remain in the denominator.",
+                state: "active"
+              },
+              {
+                value: 8,
+                display: "8 of 80 (10%)",
+                detail: "8 freelancers ran another report the next month.",
+                state: "warn"
+              },
+              {
+                value: 4,
+                display: "4 of 80 (5%)",
+                detail: "4 freelancer accounts bought the product by the end of the follow-up month.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 20,
+                display: "20",
+                detail: "All 20 agency accounts remain in the denominator.",
+                state: "active"
+              },
+              {
+                value: 15,
+                display: "15 of 20 (75%)",
+                detail: "15 agencies ran another report the next month.",
+                state: "active"
+              },
+              {
+                value: 12,
+                display: "12 of 20 (60%)",
+                detail: "12 agencies bought the product. Check later groups before concluding that demand persists.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Stronger early evidence of demand",
+            value: "Agencies, 12 of 16 buyers"
+          }
+        }
+      ]
     }
   }
 ];

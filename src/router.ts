@@ -8,11 +8,9 @@ import { leadAt } from './app/leads';
 import { BRAND, originUrls } from './config/brand';
 import { DOMAINS, getDomain, isDomainId } from './data/domains';
 import type { DomainSlug, LexiconTerm } from './data/types';
-import { ENTRIES } from './app/catalog';
 import { LETTERS } from './app/order';
-import { CARD_PHRASES } from './data/cardPhrases';
 import { cardData } from './lib/cards';
-import { TERM_TILES } from './lib/tiles';
+import { topicTiles } from './lib/termTiles';
 import { CARDS_MAX, type CardData } from './lib/cardTypes';
 import { getPackedSearchIndex } from './generated/searchIndex';
 import { TERMS, getTerm, promptAvoid, resolveSlug } from './data/terms';
@@ -167,8 +165,6 @@ function memoPage(key: string, render: () => string): string {
 let searchIndexBody: string | undefined;
 
 const cardsFor = (slugs: readonly string[]): Record<string, CardData> => Object.fromEntries(slugs.map((s) => [s, cardData(getTerm(s) as LexiconTerm)]));
-/** What people say when they hit each term, for a topic whose page shows tiles. */
-const saysFor = (id: string): Record<string, string> => Object.fromEntries(ENTRIES.filter((e) => e.d === id && TERM_TILES[e.s]).map((e) => [e.s, CARD_PHRASES[e.s] ?? '']));
 
 function homeHtml(origin: string, lead: string) {
   const u = originUrls(origin);
@@ -226,7 +222,7 @@ function domainHtml(origin: string, id: string) {
   const d = getDomain(id)!;
   const u = originUrls(origin);
   return renderPage(
-    { route: { kind: 'domain', domain: d.id }, origin, says: saysFor(d.id) },
+    { route: { kind: 'domain', domain: d.id }, origin, tiles: topicTiles(d.id) },
     {
       title: `${d.name} | ${BRAND.name}`,
       description: `${d.description} Live demos, typical values and agent anti-patterns for every term.`,

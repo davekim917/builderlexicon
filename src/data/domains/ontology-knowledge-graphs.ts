@@ -33,7 +33,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["operational ontology", "objects links actions", "semantic twin architecture", "enterprise object model", "decision layer ontology", "bind tables to objects"],
     companionTerms: ["ontology-action-types-writeback", "canonical-uri-entity-resolution", "upper-vs-domain-ontology-alignment"],
-    relatedTerms: ["semantic-layer", "canonical-domain-entity-model", "semantic-twin-ai-ready-schema", "data-product-port-interface"],
+    relatedTerms: ["semantic-layer", "canonical-domain-entity-model", "semantic-twin-ai-ready-schema", "data-product-port-interface", "knowledge-graph"],
     promptRule: "Define canonical Object types, typed Links with cardinality, and governed Action types backed by primary-keyed datasets instead of exposing raw tables directly.",
     promptAvoid: "mirroring raw warehouse tables 1:1 as objects or letting apps mutate state outside governed Actions.",
     demoConfig: {
@@ -253,7 +253,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["canonical uri", "entity resolution graph", "record linkage", "duplicate graph nodes", "uri minting strategy", "entity disambiguation"],
     companionTerms: ["provenance-prov-o-named-graphs", "operational-ontology-objects-actions", "controlled-vocabularies-skos-disambiguation"],
-    relatedTerms: ["entity-resolution-mdm", "deterministic-vs-probabilistic-matching", "golden-record-survivorship-rules", "surrogate-vs-natural-key"],
+    relatedTerms: ["entity-resolution-mdm", "deterministic-vs-probabilistic-matching", "golden-record-survivorship-rules", "surrogate-vs-natural-key", "knowledge-graph"],
     promptRule: "Mint opaque immutable canonical URIs, resolve records using blocking plus calibrated deterministic/probabilistic thresholds, and retain reversible source-record links.",
     promptAvoid: "auto-merging entities by raw name only or embedding mutable labels inside canonical URIs.",
     demoConfig: {
@@ -775,7 +775,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["lpg vs rdf", "property graph vs triple store", "choose graph database", "neo4j vs sparql", "rdf triple store tradeoffs", "graph store architecture"],
     companionTerms: ["cypher-gql-sparql-index-free-adjacency", "owl-rdf-triples-shacl-shapes", "reification-hypergraphs-n-ary-relations"],
-    relatedTerms: ["graph-data-modeling", "oltp-vs-olap", "provenance-prov-o-named-graphs", "graph-traversal-supernodes-hop-explosion"],
+    relatedTerms: ["graph-data-modeling", "oltp-vs-olap", "provenance-prov-o-named-graphs", "graph-traversal-supernodes-hop-explosion", "graph-database"],
     promptRule: "Match the graph store model to the dominant workload: LPG for low-latency operational traversals with edge attributes, RDF/SHACL for global URI federation and semantic reasoning, or relational SQL when joins stay shallow.",
     promptAvoid: "deploying a graph store for shallow 1-hop relational queries or forcing W3C federated reasoning onto an ungoverned LPG.",
     demoConfig: {
@@ -1072,7 +1072,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["dependency impact graph", "graph reachability", "blast radius traversal", "shortest path dependency", "transitive closure lineage", "upstream root cause graph"],
     companionTerms: ["graph-traversal-supernodes-hop-explosion", "graph-centrality-pagerank-betweenness", "system-resilience-buffering-coupling"],
-    relatedTerms: ["impact-analysis-blast-radius", "root-cause-lineage-triage", "dependency-mapping-critical-path", "column-level-lineage"],
+    relatedTerms: ["impact-analysis-blast-radius", "root-cause-lineage-triage", "dependency-mapping-critical-path", "column-level-lineage", "pathfinding"],
     promptRule: "Enforce uniform edge direction, hard vs. soft dependency types, and cycle-safe transitive reachability to find candidate upstream causes and potential downstream blast radius.",
     promptAvoid: "stopping impact analysis at 1 hop or conflating soft fallback edges with hard outage dependencies.",
     demoConfig: {
@@ -1440,7 +1440,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["reinforcing feedback loop", "positive feedback loop", "compounding flywheel", "virtuous vicious cycle", "retry storm spiral", "limits to growth loop"],
     companionTerms: ["stocks-flows-accumulation-delays", "balancing-feedback-goal-seeking-oscillation", "causal-loop-diagrams-polarity"],
-    relatedTerms: ["growth-loops-vs-funnels", "retry-storm-adaptive-concurrency", "viral-coefficient-k-factor", "feedback-loop-selection-bias"],
+    relatedTerms: ["growth-loops-vs-funnels", "retry-storm-adaptive-concurrency", "viral-coefficient-k-factor", "feedback-loop-selection-bias", "feedback-loop"],
     promptRule: "Verify that a claimed reinforcing loop is truly closed, quantify its cycle gain, map its limiting balancing constraint, and place circuit breakers on vicious spirals.",
     promptAvoid: "labeling linear funnels as flywheels or ignoring vicious self-amplifying failure loops like retry storms.",
     demoConfig: {
@@ -1506,7 +1506,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
     ],
     triggerPhrases: ["balancing feedback loop", "negative feedback loop", "overshoot and oscillation", "goal seeking system", "autoscaler oscillation", "in flight supply line"],
     companionTerms: ["stocks-flows-accumulation-delays", "system-delays-bullwhip-phase-lag", "feedback-loop-observability-indicators"],
-    relatedTerms: ["pod-disruption-budget-autoscaling", "safety-stock-reorder-point", "reinforcing-feedback-compounding-loops", "causal-loop-diagrams-polarity"],
+    relatedTerms: ["pod-disruption-budget-autoscaling", "safety-stock-reorder-point", "reinforcing-feedback-compounding-loops", "causal-loop-diagrams-polarity", "feedback-loop"],
     promptRule: "Design every balancing loop with an explicit target, in-flight pipeline accounting, hysteresis deadbands, and gain and sampling interval tuned to system dynamics and delays.",
     promptAvoid: "ignoring in-flight corrective actions or cranking control gain on a delayed feedback loop.",
     demoConfig: {
@@ -1963,4 +1963,377 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
       ],
     },
   },
+  {
+    slug: "feedback-loop",
+    term: "Feedback loop",
+    aka: ["feedback cycle", "closed-loop system", "positive and negative feedback", "circular causality"],
+    domain: "ontology-knowledge-graphs",
+    short: "A feedback loop occurs when a system's output becomes an input that changes what the system does next.",
+    definition: "A feedback loop is a chain of causes that returns to change its starting point. A reinforcing loop amplifies the original change, while a balancing loop pushes against it. Positive and negative describe these directions, not whether the result is desirable. Trace a small change around the whole loop before deciding how to intervene.",
+    voiceLineage: {
+      primaryVoice: "Palantir Ontology · Feedback loop",
+      voiceId: "meadows-ontology-systems",
+      traditionNote: "Systems thinking traces how the consequences of a decision change the conditions under which the next decision is made."
+    },
+    typicalValues: [
+      "Reinforcing or positive feedback makes an initial change larger.",
+      "Balancing or negative feedback counters an initial change.",
+      "A measurement closes a loop only when it influences an action that affects what gets measured."
+    ],
+    implementationNotes: [
+      "Name the quantity that changes, such as the water level in a tank.",
+      "Identify who or what observes that quantity and decides how to respond.",
+      "Trace how the response changes the quantity at the next observation.",
+      "Increase the starting quantity slightly and check whether the response reinforces or opposes that increase.",
+      "Record any delay between the action and its observed effect."
+    ],
+    antiPatterns: [
+      "Calling a dashboard a feedback loop without identifying a response leaves the decision process unspecified.",
+      "Treating positive feedback as desirable can turn a correction into a runaway increase.",
+      "Classifying the loop from a single connection can reverse the diagnosis of the whole cycle.",
+      "Ignoring response delays can cause repeated corrections that overshoot the target."
+    ],
+    triggerPhrases: [
+      "how does a feedback loop work",
+      "positive vs negative feedback",
+      "why does the fix make the problem worse",
+      "how to close the feedback loop",
+      "reinforcing or balancing loop",
+      "output becomes the next input"
+    ],
+    companionTerms: [
+      "reinforcing-feedback-compounding-loops",
+      "balancing-feedback-goal-seeking-oscillation",
+      "causal-loop-diagrams-polarity"
+    ],
+    relatedTerms: [
+      "stocks-flows-accumulation-delays",
+      "system-delays-bullwhip-phase-lag",
+      "meadows-leverage-points-hierarchy",
+      "feedback-loop-observability-indicators"
+    ],
+    promptRule: "Trace the output through the decision and action that change the next input. Test a small change to classify the loop as reinforcing or balancing, and identify response delays.",
+    promptAvoid: "equating positive with good, labeling a one-way measurement as feedback, or classifying a loop from one link",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A tank holds 12 liters against a target of 10. At each check, the controller either adds or removes the excess, with no other flows or delays.",
+      rowLabels: ["First check", "Second check"],
+      colLabels: ["Before (L)", "Action (L)", "After (L)"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "reinforcing",
+          label: "Add the excess",
+          cells: [
+            [
+              {
+                value: 12,
+                display: "12",
+                detail: "The tank starts 2 liters above target.",
+                state: "warn"
+              },
+              {
+                value: 2,
+                display: "+2",
+                detail: "The controller adds the 2-liter excess.",
+                state: "warn"
+              },
+              {
+                value: 14,
+                display: "14",
+                detail: "The excess grows to 4 liters.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 14,
+                display: "14",
+                detail: "The previous result becomes the next reading.",
+                state: "warn"
+              },
+              {
+                value: 4,
+                display: "+4",
+                detail: "The controller adds another 4 liters.",
+                state: "warn"
+              },
+              {
+                value: 18,
+                display: "18",
+                detail: "The tank is now 8 liters above target.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Final distance from target",
+            value: "8 L above target"
+          }
+        },
+        {
+          id: "balancing",
+          label: "Remove the excess",
+          cells: [
+            [
+              {
+                value: 12,
+                display: "12",
+                detail: "The tank starts 2 liters above target.",
+                state: "warn"
+              },
+              {
+                value: -2,
+                display: "-2",
+                detail: "The controller drains the 2-liter excess.",
+                state: "active"
+              },
+              {
+                value: 10,
+                display: "10",
+                detail: "The tank reaches its target.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 10,
+                display: "10",
+                detail: "The next reading equals the target.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "0",
+                detail: "There is no excess to remove.",
+                state: "active"
+              },
+              {
+                value: 10,
+                display: "10",
+                detail: "The tank remains at its target.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Final distance from target",
+            value: "0 L"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "graph-database",
+    term: "Graph database",
+    aka: ["graph DB", "graph DBMS", "graph-oriented database", "graph data store"],
+    domain: "ontology-knowledge-graphs",
+    short: "A graph database stores things and their connections so queries can follow links between them.",
+    definition: "A graph database represents things as nodes and their connections as relationships that queries can follow. A query that follows only a fixed number of links can miss connections farther away. SQL can also follow paths using recursive queries. Consider a graph database when exploring paths of varying length is central to the application and tests show an advantage over your existing database.",
+    voiceLineage: {
+      primaryVoice: "Palantir Ontology · Graph database",
+      voiceId: "meadows-ontology-systems",
+      traditionNote: "Graph-oriented data modeling starts with the connections people need to follow to answer a question."
+    },
+    typicalValues: [
+      "For a direct lookup such as finding a service's owner, start with a relational join.",
+      "For all direct and indirect dependencies, compare recursive SQL with a graph traversal.",
+      "For a path search, specify the starting node, relationship types, direction and stopping condition.",
+      "Benchmark both approaches on representative data before choosing a storage engine."
+    ],
+    implementationNotes: [
+      "List the connection questions the application must answer.",
+      "Draw the nodes and relationships involved in each question.",
+      "Write a SQL baseline that returns the complete expected result.",
+      "Implement the same questions in a candidate graph database.",
+      "Compare correctness, query latency and maintenance effort on realistic connection patterns."
+    ],
+    antiPatterns: [
+      "Choosing a graph database solely because tables have foreign keys adds migration work without establishing a benefit.",
+      "Hard-coding the number of joins for an unrestricted dependency search omits deeper connections.",
+      "Following every relationship type can include paths unrelated to the question.",
+      "Counting paths as distinct destinations overcounts nodes reached by multiple routes.",
+      "Testing only sparsely connected examples can hide expensive searches around highly connected nodes."
+    ],
+    triggerPhrases: [
+      "when should I use a graph database",
+      "graph database vs SQL joins",
+      "find all indirect dependencies",
+      "query relationships of unknown depth",
+      "do I need Neo4j",
+      "recursive SQL or graph traversal"
+    ],
+    companionTerms: ["graph-data-modeling", "lpg-vs-rdf-triple-stores", "recursive-cte-cycle-guard"],
+    relatedTerms: [
+      "shortest-path-reachability-impact-graph",
+      "graph-traversal-supernodes-hop-explosion",
+      "cypher-gql-sparql-index-free-adjacency",
+      "knowledge-graph"
+    ],
+    promptRule: "Specify the paths, directions and stopping conditions the application needs. Compare a graph database with a correct SQL baseline on representative queries before choosing storage.",
+    promptAvoid: "assuming connected data requires a graph database or using fixed-depth joins for unrestricted reachability",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Which services does shop depend on, directly or indirectly? A direct lookup misses stock and catalog. Recursive SQL finds all four services and provides a baseline for testing graph storage.",
+      leftTable: {
+        name: "dependencies",
+        columns: ["service", "needs"],
+        rows: [
+          ["shop", "cart"],
+          ["shop", "search"],
+          ["cart", "stock"],
+          ["search", "stock"],
+          ["stock", "catalog"]
+        ]
+      },
+      modes: [
+        {
+          id: "direct",
+          label: "Follow one link",
+          sqlSnippet: "SELECT needs AS dependency\nFROM dependencies\nWHERE service = 'shop'\nORDER BY dependency;",
+          outputColumns: ["dependency"],
+          outputRows: [
+            ["cart"],
+            ["search"]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Distinct dependencies found",
+            value: "2 of 4"
+          }
+        },
+        {
+          id: "recursive",
+          label: "Follow every reachable link",
+          sqlSnippet: "WITH RECURSIVE reachable(dependency) AS (\n  SELECT needs FROM dependencies\n  WHERE service = 'shop'\n  UNION\n  SELECT d.needs\n  FROM dependencies d\n  JOIN reachable r ON d.service = r.dependency\n)\nSELECT dependency FROM reachable\nORDER BY dependency;",
+          outputColumns: ["dependency"],
+          outputRows: [
+            ["cart"],
+            ["catalog"],
+            ["search"],
+            ["stock"]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Distinct dependencies found",
+            value: "4 of 4",
+            delta: "2 additional services"
+          },
+          highlightRows: [1, 3]
+        }
+      ]
+    }
+  },
+  {
+    slug: "knowledge-graph",
+    term: "Knowledge graph",
+    aka: ["KG", "entity graph", "semantic knowledge graph", "enterprise knowledge graph"],
+    domain: "ontology-knowledge-graphs",
+    short: "A knowledge graph connects identifiable things with named relationships so you can query facts about them.",
+    definition: "A knowledge graph is a network of identifiable people, places, objects or concepts connected by facts that say how they relate. Matching names alone can merge different people or organizations, and an unnamed link cannot tell you whether someone leads a team or belongs to it. Build a knowledge graph when answering recurring questions requires connecting facts across sources while preserving those distinctions.",
+    voiceLineage: {
+      primaryVoice: "Palantir Ontology · Knowledge graph",
+      voiceId: "meadows-ontology-systems",
+      traditionNote: "Knowledge representation gives entities stable identities and relationships explicit meanings so facts from different sources can be interpreted together."
+    },
+    typicalValues: [
+      "Give each distinct entity a stable identifier, even when display names match.",
+      "Express a fact as a subject, a named relationship and an object.",
+      "Use separate relationship types for facts such as leads and belongs to.",
+      "Start with a question that requires facts from more than one source."
+    ],
+    implementationNotes: [
+      "Write a question the graph must answer, such as who leads the team responsible for Checkout.",
+      "Identify the entity types and the facts needed to connect them.",
+      "Map source records to stable entity identifiers and flag ambiguous matches for review.",
+      "Define each relationship's meaning, direction and allowed endpoints.",
+      "Test the answer with same-name entities and people who hold different roles."
+    ],
+    antiPatterns: [
+      "Using display names as identifiers merges unrelated entities that share a name.",
+      "Giving every connection the same generic label makes different roles indistinguishable.",
+      "Creating a new entity for every mention splits facts about the same thing across disconnected records.",
+      "Treating a shared document as proof of a specific relationship creates unsupported facts.",
+      "Choosing storage before defining the questions can leave the graph unable to answer them."
+    ],
+    triggerPhrases: [
+      "what is a knowledge graph",
+      "how to connect facts across databases",
+      "people with the same name getting merged",
+      "how to model entities and relationships",
+      "knowledge graph vs graph database",
+      "when is a knowledge graph worth building"
+    ],
+    companionTerms: [
+      "canonical-uri-entity-resolution",
+      "operational-ontology-objects-actions",
+      "provenance-prov-o-named-graphs"
+    ],
+    relatedTerms: [
+      "graph-database",
+      "owl-rdf-triples-shacl-shapes",
+      "kg-extraction-hallucination-guards",
+      "graphrag-community-summaries-multihop",
+      "controlled-vocabularies-skos-disambiguation"
+    ],
+    promptRule: "Start with a question that connects facts across sources. Assign stable entity identifiers, define named and directed relationships, and test ambiguous names and roles.",
+    promptAvoid: "merging entities by name alone, using generic links for distinct facts, or treating co-occurrence as proof of a relationship",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "Who leads the team responsible for Checkout? Two teams share the name Core. The team identifier resolves the ambiguity, and the lead relationship excludes ordinary members.",
+      leftTable: {
+        name: "services",
+        columns: ["service", "team_id", "team_name"],
+        rows: [
+          ["Checkout", "T1", "Core"],
+          ["Search", "T2", "Core"]
+        ]
+      },
+      rightTable: {
+        name: "roles",
+        columns: ["team_id", "team_name", "role", "person"],
+        rows: [
+          ["T1", "Core", "lead", "Mina"],
+          ["T1", "Core", "member", "Omar"],
+          ["T2", "Core", "lead", "Jo"]
+        ]
+      },
+      modes: [
+        {
+          id: "names",
+          label: "Match names and accept every role",
+          sqlSnippet: "SELECT s.service, r.person\nFROM services s\nJOIN roles r ON s.team_name = r.team_name\nWHERE s.service = 'Checkout'\nORDER BY r.person;",
+          outputColumns: ["service", "person"],
+          outputRows: [
+            ["Checkout", "Jo"],
+            ["Checkout", "Mina"],
+            ["Checkout", "Omar"]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "People returned",
+            value: "3",
+            delta: "2 incorrect matches"
+          },
+          highlightRows: [0, 2]
+        },
+        {
+          id: "identity-and-role",
+          label: "Match team ID and follow the lead role",
+          sqlSnippet: "SELECT s.service, r.person\nFROM services s\nJOIN roles r ON s.team_id = r.team_id\nWHERE s.service = 'Checkout'\n  AND r.role = 'lead'\nORDER BY r.person;",
+          outputColumns: ["service", "person"],
+          outputRows: [
+            ["Checkout", "Mina"]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "People returned",
+            value: "1",
+            delta: "Correct team lead"
+          }
+        }
+      ]
+    }
+  }
 ];

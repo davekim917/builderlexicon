@@ -10,7 +10,7 @@ import { Ask } from './components/Ask';
 import { Frame } from './components/Chrome';
 import { Connect } from './components/Connect';
 import { TermDetail } from './components/TermDetail';
-import { TermRows, TermTiles, TopicTiles, hasTiles } from './components/Tiles';
+import { TermRows, TermTiles, TopicTiles, type Tiles } from './components/Tiles';
 import { CopyButton, useMounted } from './components/ui';
 import { setHearts, useHearts } from './hooks';
 import { LEADS } from './leads';
@@ -34,11 +34,11 @@ export interface AppProps {
   origin: string;
   /** The full record on a term's page; saved terms load theirs when a prompt needs them. */
   seed?: TermRecord[];
-  /** On a topic's page: what a person says when they hit each term. */
-  says?: Record<string, string>;
+  /** On a topic's page. The browser has no other copy of the drawings. */
+  tiles?: Tiles;
 }
 
-export function App({ route, origin, seed, says }: AppProps) {
+export function App({ route, origin, seed, tiles }: AppProps) {
   seedTerms(seed);
   switch (route.kind) {
     case 'home':
@@ -50,7 +50,7 @@ export function App({ route, origin, seed, says }: AppProps) {
     case 'saved':
       return <SavedPage origin={origin} />;
     case 'domain':
-      return <TopicPage domain={route.domain} origin={origin} says={says ?? {}} />;
+      return <TopicPage domain={route.domain} origin={origin} tiles={tiles ?? {}} />;
     case 'term':
       return <TermPage slug={route.slug} origin={origin} />;
   }
@@ -135,7 +135,7 @@ function LetterPage({ letter, origin }: { letter: string; origin: string }) {
   );
 }
 
-function TopicPage({ domain, origin, says }: { domain: DomainSlug; origin: string; says: Readonly<Record<string, string>> }) {
+function TopicPage({ domain, origin, tiles }: { domain: DomainSlug; origin: string; tiles: Tiles }) {
   const d = getDomain(domain)!;
   const shown = (e: CompactEntry) => SHORT_NAMES[e.s] ?? e.t;
   const list = ENTRIES.filter((e) => e.d === domain).sort((a, b) => shown(a).localeCompare(shown(b), 'en', { sensitivity: 'base' }));
@@ -146,7 +146,7 @@ function TopicPage({ domain, origin, says }: { domain: DomainSlug; origin: strin
           <h1>{d.name}</h1>
           <p>{topicLine(d.description)}</p>
         </header>
-        {hasTiles(list) ? <TermTiles entries={list} says={says} /> : <TermRows entries={list} />}
+        <TermTiles entries={list} tiles={tiles} />
       </section>
     </Frame>
   );

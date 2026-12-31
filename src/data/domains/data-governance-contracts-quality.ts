@@ -56,7 +56,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "freshness-sla",
       "change-data-capture"
     ],
-    relatedTerms: ["tool-calling-schema", "deterministic-guardrails", "software-1-2-3"],
+    relatedTerms: ["tool-calling-schema", "deterministic-guardrails", "software-1-2-3", "schema-drift"],
     promptRule: "Check every contract change for compatibility in CI and block breaking ones. Require a versioned field and deprecation window for renames and breaking type changes.",
     promptAvoid: "TRY_CAST/COALESCE masking upstream breaks as zeros.",
     demoConfig: {
@@ -234,7 +234,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "who upgrades first producer or consumer"
     ],
     companionTerms: ["schema-registry-enforcement", "breaking-vs-non-breaking-change", "data-contract"],
-    relatedTerms: ["semantic-versioning-datasets", "change-data-capture", "outbox-pattern", "schema-on-read-vs-write"],
+    relatedTerms: ["semantic-versioning-datasets", "change-data-capture", "outbox-pattern", "schema-on-read-vs-write", "schema-drift"],
     promptRule: "State each subject's compatibility mode, give every new field a default, and order consumer and producer upgrades to match the mode.",
     promptAvoid: "assuming backward-compatible means old consumers are safe, or lowering compatibility to NONE to register a change.",
     demoConfig: {
@@ -632,7 +632,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "too much data downtime"
     ],
     companionTerms: ["volume-anomaly-detection", "distribution-anomaly-monitor", "column-level-lineage", "freshness-sla"],
-    relatedTerms: ["data-quality-dimensions", "circuit-breaker-data-pipeline", "producer-consumer-sla", "de-undercurrents"],
+    relatedTerms: ["data-quality-dimensions", "circuit-breaker-data-pipeline", "producer-consumer-sla", "de-undercurrents", "anomaly-detection"],
     promptRule: "Monitor freshness, volume, schema and distribution on tier-1 tables and attach lineage to every alert so it names the root cause and the affected consumers.",
     promptAvoid: "job-success-only monitoring and blanket anomaly alerts with no lineage or owner.",
     demoConfig: {
@@ -1145,7 +1145,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     antiPatterns: ["Using a static `row_count > 1000` check that passes a 40% drop, or min/max values copied from one ordinary week.", "Widening a static band to silence weekend alerts until a real outage fits inside it.", "Using one global mean ± 3σ band across all days, so the weekend dip inflates σ and real drops hide inside it.", "Training the baseline on a window that contains the incident, so the anomaly becomes the new normal.", "Counting by load timestamp, so a late batch looks like a drop today and a spike tomorrow."],
     triggerPhrases: ["alert when row counts drop", "table loaded half the usual rows", "how do I detect missing data", "row count monitor keeps firing on weekends", "too many false alarms on volume", "set thresholds for row counts", "holiday traffic triggered alerts", "static thresholds keep breaking"],
     companionTerms: ["data-observability-five-pillars", "anomaly-detection-time-series", "circuit-breaker-data-pipeline"],
-    relatedTerms: ["distribution-anomaly-monitor", "time-series-decomposition", "late-arriving-data", "freshness-sla"],
+    relatedTerms: ["distribution-anomaly-monitor", "time-series-decomposition", "late-arriving-data", "freshness-sla", "anomaly-detection"],
     promptRule: "Judge row counts against a weekday- and holiday-aware baseline fitted without incident days, alert on robust residuals, and size the band from the table's false-alarm budget.",
     promptAvoid: "fixed min/max row-count bounds, one global band on a weekly series, or bands widened to silence weekend alerts",
     demoConfig: {
@@ -1249,7 +1249,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
     antiPatterns: ["Buying a catalog and having analysts type descriptions into its UI, away from the code review where models change.", "Tagging PII in the catalog while masking is configured separately, so the two drift apart.", "Handing stale catalog descriptions to an AI agent as ground truth.", "Filling the catalog once during a migration and never refreshing it, or presenting a weekly crawl as current lineage.", "Judging governance by the number or percentage of documented tables."],
     triggerPhrases: ["do we need a data catalog", "nobody uses our data catalog", "catalog is always out of date", "should we buy a data catalog", "how to make governance automatic", "metadata for ai agents", "documentation is stale", "data discovery tool selection"],
     companionTerms: ["pii-classification-tagging", "column-level-lineage", "data-stewardship-ownership"],
-    relatedTerms: ["golden-dataset-certification", "dynamic-data-masking", "exposure-downstream-tracking", "semantic-layer"],
+    relatedTerms: ["golden-dataset-certification", "dynamic-data-masking", "exposure-downstream-tracking", "semantic-layer", "data-lake"],
     promptRule: "Keep descriptions, owners and tags in code, collect lineage and freshness from the systems, and wire them to enforcement: masking, CI checks, alert routing, BI badges and agent context.",
     promptAvoid: "hand-maintained catalog descriptions that nothing reads automatically",
     demoConfig: {
@@ -4269,7 +4269,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       "inner join losing rows"
     ],
     companionTerms: ["referential-integrity-test", "late-arriving-dimension-inferred", "change-data-capture"],
-    relatedTerms: ["fanout-join", "left-join-where-conversion", "data-quality-dimensions", "root-cause-lineage-triage"],
+    relatedTerms: ["fanout-join", "left-join-where-conversion", "data-quality-dimensions", "root-cause-lineage-triage", "foreign-key"],
     promptRule: "Monitor orphan count, rate and amount per foreign key over time, keep orphans in totals via an unknown member, and alert on aged orphans.",
     promptAvoid: "inner joins that silently drop orphaned facts, or deleting orphans to pass tests.",
     demoConfig: {
@@ -5151,6 +5151,241 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
             value: "(order_id, line_no)",
             delta: "0 duplicates in 6 rows"
           }
+        }
+      ]
+    }
+  },
+  {
+    slug: "anomaly-detection",
+    term: "Anomaly detection",
+    aka: ["outlier detection", "anomaly monitoring", "abnormal behavior detection", "anomaly alerting"],
+    domain: "data-governance-contracts-quality",
+    short: "Anomaly detection automatically flags values or patterns that differ from what is expected.",
+    definition: "Anomaly detection compares observations with a baseline that describes normal behavior and flags unusual departures. A single baseline can flag healthy activity in one group while missing a problem in another. Use a fixed limit for a known constraint or learn an expected range from comparable observations. Test the threshold against past incidents and the number of alerts the team can investigate.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Anomaly detection",
+      voiceId: "joe-reis",
+      traditionNote: "Data engineering treats monitoring as an operational responsibility that connects unusual data to a decision someone can make."
+    },
+    typicalValues: [
+      "Use a fixed limit when a documented rule defines an unacceptable value.",
+      "Use separate baselines for groups with different normal behavior.",
+      "Use a one-sided threshold when only a rise or only a fall requires action.",
+      "Set an alert budget from the team's review capacity and track missed incidents alongside false alarms."
+    ],
+    implementationNotes: [
+      "Choose a metric and describe the failure that an alert should uncover.",
+      "Select comparable historical observations and mark known incidents that should stay out of the baseline.",
+      "Choose a fixed limit or an expected range and specify which departures should trigger a flag.",
+      "Replay known healthy periods and incidents to count false alarms and missed failures at several thresholds.",
+      "Route actionable alerts to an owner and review other flags without interrupting the on-call team."
+    ],
+    antiPatterns: [
+      "Pooling groups with different normal ranges creates false alarms and can hide real failures.",
+      "Training on known outages can make repeated failures look ordinary.",
+      "Widening thresholds until alerts stop can leave important incidents undetected.",
+      "Paging on every unusual value consumes review capacity and makes urgent alerts easier to miss."
+    ],
+    triggerPhrases: [
+      "how to detect anomalies in data",
+      "too many false positive alerts",
+      "how to choose an anomaly threshold",
+      "detect unusual values automatically",
+      "monitor different baselines by segment",
+      "alerts missed a real data issue"
+    ],
+    companionTerms: ["data-observability-five-pillars", "volume-anomaly-detection", "precision-recall-threshold"],
+    relatedTerms: [
+      "distribution-anomaly-monitor",
+      "anomaly-detection-time-series",
+      "null-rate-spike-detection",
+      "data-incident-severity-runbook",
+      "root-cause-lineage-triage"
+    ],
+    promptRule: "Define the failure, choose a baseline from comparable observations and test thresholds against known incidents and healthy periods. Set an alert budget and name the person or team responsible for responding.",
+    promptAvoid: "one threshold for unlike groups or paging on every unusual observation",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Replay two file checks with room to investigate one alert. Historical upper limits for file delay are 2 minutes for orders and 15 for inventory. The only known incident is the second orders file.",
+      rowLabels: ["Orders", "Inventory"],
+      colLabels: ["First check", "Second check"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "shared-limit",
+          label: "Alert above 10 minutes for both feeds",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1 min",
+                detail: "The healthy orders file stays below the shared limit.",
+                state: "active"
+              },
+              {
+                value: 7,
+                display: "7 min",
+                detail: "The shared limit misses the known orders delay.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 12,
+                display: "12 min",
+                detail: "The shared limit flags a healthy inventory file.",
+                state: "warn"
+              },
+              {
+                value: 13,
+                display: "13 min",
+                detail: "The shared limit flags another healthy inventory file.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Replay result",
+            value: "2 false alerts, 1 missed incident"
+          }
+        },
+        {
+          id: "feed-limits",
+          label: "Use each feed's historical limit",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1 min",
+                detail: "The orders file arrives within its 2-minute limit.",
+                state: "active"
+              },
+              {
+                value: 7,
+                display: "7 min",
+                detail: "The orders file exceeds its 2-minute limit by 5 minutes. Investigate this delay.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 12,
+                display: "12 min",
+                detail: "The inventory file arrives within its 15-minute limit.",
+                state: "active"
+              },
+              {
+                value: 13,
+                display: "13 min",
+                detail: "The inventory file also stays within its 15-minute limit.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Replay result",
+            value: "1 true alert, 0 false alerts, 0 missed incidents"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "schema-drift",
+    term: "Schema drift",
+    aka: [
+      "schema changes",
+      "source schema drift",
+      "column drift",
+      "schema change detection",
+      "unexpected schema evolution"
+    ],
+    domain: "data-governance-contracts-quality",
+    short: "Schema drift happens when incoming data has different fields or types from those a pipeline expects.",
+    definition: "Schema drift is a change in the structure of incoming data, such as a renamed column, a missing field or a new data type. A pipeline may stop or silently publish incorrect values if it assumes the old structure still holds. Compare incoming fields with an approved schema and check whether existing readers can still use the data. Allow safe additions and hold incompatible changes for review.",
+    voiceLineage: {
+      primaryVoice: "Joe Reis · Schema drift",
+      voiceId: "joe-reis",
+      traditionNote: "Data engineering manages the boundary between producers and consumers by making structural expectations explicit and checking them as data arrives."
+    },
+    typicalValues: [
+      "Treat a missing required field as a breaking change for readers that depend on it.",
+      "Allow an extra optional field when existing readers can ignore it safely.",
+      "Check type changes against the reader's supported conversions before accepting them.",
+      "Treat a rename as a removal and an addition unless an explicit mapping preserves the old name."
+    ],
+    implementationNotes: [
+      "Record the approved field names, data types and required fields for each source.",
+      "Compare the incoming schema with that version before publishing a batch.",
+      "Classify each difference using the requirements of downstream readers.",
+      "Hold incompatible batches and send the source owner the expected and observed fields.",
+      "Test the revised mapping against old and new records before approving the change and replaying held data."
+    ],
+    antiPatterns: [
+      "Replacing the approved schema with every incoming schema erases the reference needed to detect unexpected changes.",
+      "Checking only column counts misses a rename that leaves the total unchanged.",
+      "Filling a missing required amount with zero can silently understate revenue.",
+      "Accepting every new field automatically can break readers that reject unknown fields.",
+      "Discarding incompatible input prevents a clean replay after the mapping is repaired."
+    ],
+    triggerPhrases: [
+      "source column renamed pipeline broke",
+      "how to detect schema drift",
+      "upstream data type changed",
+      "new columns appearing in incoming files",
+      "missing column silently became null",
+      "validate incoming schema before loading"
+    ],
+    companionTerms: ["data-contract", "schema-evolution-compatibility", "breaking-vs-non-breaking-change"],
+    relatedTerms: [
+      "schema-inference-drift-trap",
+      "on-schema-change-behavior",
+      "schema-registry-enforcement",
+      "circuit-breaker-data-pipeline",
+      "semantic-drift-unchanged-schema"
+    ],
+    promptRule: "Compare incoming fields, types and required status with the approved schema before publishing. Allow changes that existing readers support, and hold incompatible data with a field-level report for the owner.",
+    promptAvoid: "silently accepting source changes or filling missing required fields with invented values",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "An order report requires amount_cents and ignores extra fields. Compare a direct rename with a transition that keeps the old field until the report can read the new one.",
+      baselineSchema: [
+        {
+          field: "order_id",
+          type: "string",
+          required: true
+        },
+        {
+          field: "amount_cents",
+          type: "integer",
+          required: true,
+          constraint: "Order total in cents"
+        }
+      ],
+      mutations: [
+        {
+          id: "rename",
+          label: "Rename the amount field immediately",
+          diffSummary: "Remove amount_cents and add total_cents as an integer with the same value.",
+          severity: "breaking",
+          failingChecks: ["Required field amount_cents is missing."],
+          downstreamImpact: "The report cannot read the order total by its expected name. Hold the batch before publication."
+        },
+        {
+          id: "dual-write",
+          label: "Keep both names during migration",
+          diffSummary: "Keep required amount_cents and add optional integer total_cents. Populate both from the same order total.",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "The existing report still reads amount_cents. Validate that the two values agree before moving the report to total_cents."
+        },
+        {
+          id: "map-name",
+          label: "Map the new name at ingestion",
+          diffSummary: "Read incoming integer total_cents and publish it as amount_cents after verifying that the unit is still cents.",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "The published fields match the approved schema, so the existing report can continue reading order totals."
         }
       ]
     }

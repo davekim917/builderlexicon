@@ -56,7 +56,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "survivorship-bias",
       "logo-vs-net-dollar-retention"
     ],
-    relatedTerms: ["funnel-conversion-window", "rfm-segmentation", "resurrection-reactivation-rate"],
+    relatedTerms: ["funnel-conversion-window", "rfm-segmentation", "resurrection-reactivation-rate", "churn-rate"],
     promptRule: "Measure retention by signup cohort on the core value action and exclude incomplete periods.",
     promptAvoid: "blended active-user trends presented as retention.",
     demoConfig: {
@@ -187,7 +187,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "cohort-retention",
       "metric-registry"
     ],
-    relatedTerms: ["survivorship-bias", "rfm-segmentation", "gamma-gamma-monetary-model"],
+    relatedTerms: ["survivorship-bias", "rfm-segmentation", "gamma-gamma-monetary-model", "churn-rate"],
     promptRule: "Report Logo Retention, GDR and NDR together on a fixed T0 cohort, excluding new-logo revenue.",
     promptAvoid: "new-customer revenue in the NDR numerator or averaged monthly churn.",
     demoConfig: {
@@ -2694,7 +2694,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
       "average churn rate ltv"
     ],
     companionTerms: ["customer-heterogeneity-whale", "gross-margin-adjusted-clv", "cohort-retention"],
-    relatedTerms: ["early-life-vs-steady-state-churn", "kaplan-meier-survival-curve", "simpsons-paradox"],
+    relatedTerms: ["early-life-vs-steady-state-churn", "kaplan-meier-survival-curve", "simpsons-paradox", "average-revenue-per-user"],
     promptRule: "Estimate lifetime per segment or with a mixture survival model, then weight; do not invert a blended churn rate.",
     promptAvoid: "ARPU ÷ blended churn as the lifetime estimate.",
     demoConfig: {
@@ -3716,6 +3716,221 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
           nodeStates: { fail: "healthy", classify: "healthy", retry: "healthy", updater: "failed", prompt: "healthy", recovered: "degraded" },
           summaryMetric: { label: "Hard-decline recovery", value: "Prompt-only fallback" },
           explanation: "Soft declines still recover through retries; hard declines rely on customers responding to the card prompt until the updater returns."
+        }
+      ]
+    }
+  },
+  {
+    slug: "average-revenue-per-user",
+    term: "Average revenue per user (ARPU)",
+    aka: ["ARPU", "revenue per user", "average revenue per active user", "ARPU vs ARPPU"],
+    domain: "customer-segmentation-churn-clv",
+    short: "ARPU is the revenue a group of users generates in a period divided by the number of users in that group.",
+    definition: "Average revenue per user measures how much revenue each user generates on average over a chosen period. The same revenue gives a different average depending on whether you count all registered users, active users or paying users. Count active users to measure revenue across people using the product, including those who spend nothing. Count only payers to measure average revenue per paying user (ARPPU).",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Average revenue per user",
+      voiceId: "peter-fader",
+      traditionNote: "Customer-base analysis starts by identifying whose behavior an average represents and which differences between customers it hides."
+    },
+    typicalValues: [
+      "Registered-user ARPU = revenue from eligible registered users / distinct eligible registered users.",
+      "Active-user ARPU = revenue from active users / distinct active users in the period.",
+      "ARPPU = purchase revenue from paying users / distinct paying users in the period."
+    ],
+    implementationNotes: [
+      "Choose a reporting period and specify which revenue sources count.",
+      "Define the eligible population and the activity that qualifies a user as active.",
+      "Build one row per eligible user and sum that user's revenue for the same period.",
+      "Keep eligible users with no purchases and assign them zero purchase revenue.",
+      "Publish the revenue total, user count and population label beside the average."
+    ],
+    antiPatterns: [
+      "Starting from purchase records drops nonpaying users and inflates active-user ARPU when purchase revenue is positive.",
+      "Counting transactions as users gives frequent buyers extra weight and changes the metric to revenue per transaction.",
+      "Dividing a full month's revenue by the final day's active users mixes reporting windows.",
+      "Switching from individual users to billing accounts without changing the label makes historical comparisons misleading."
+    ],
+    triggerPhrases: [
+      "how do I calculate ARPU",
+      "does ARPU include free users",
+      "ARPU vs ARPPU",
+      "revenue divided by active or registered users",
+      "why is revenue per user so high",
+      "calculate monthly ARPU in SQL"
+    ],
+    companionTerms: ["qualified-active-user-definition", "naive-ltv-formula-heterogeneity-bias"],
+    relatedTerms: [
+      "customer-base-audit",
+      "freemium-paywall-conversion",
+      "account-level-vs-seat-level-retention",
+      "avg-of-averages-simpson-sql",
+      "churn-rate"
+    ],
+    promptRule: "Name the user population and reporting period. Divide its revenue by its distinct user count, keep eligible nonpayers at zero purchase revenue, and label payer-only results ARPPU.",
+    promptAvoid: "using purchase rows as the active-user population or mixing revenue and user windows",
+    demoConfig: {
+      archetype: "sql-table-diff",
+      caption: "April purchase revenue is 40 across 5 registered users. The dashboard needs active-user ARPU. Counting only the 2 payers gives 20, while counting all 4 active users gives 10.",
+      leftTable: {
+        name: "april_users",
+        columns: ["user_id", "active", "paid", "revenue"],
+        rows: [
+          [1, 1, 1, 24],
+          [2, 1, 1, 16],
+          [3, 1, 0, 0],
+          [4, 1, 0, 0],
+          [5, 0, 0, 0]
+        ]
+      },
+      modes: [
+        {
+          id: "payers",
+          label: "Count only payers",
+          sqlSnippet: "SELECT COUNT(*) AS users, SUM(revenue) AS revenue,\n       AVG(revenue) AS mean_revenue\nFROM april_users\nWHERE paid = 1;",
+          outputColumns: ["users", "revenue", "mean_revenue"],
+          outputRows: [
+            [2, 40, 20]
+          ],
+          status: "error",
+          metricReadout: {
+            label: "ARPPU",
+            value: "20",
+            delta: "Twice the active-user average"
+          }
+        },
+        {
+          id: "active",
+          label: "Count all active users",
+          sqlSnippet: "SELECT COUNT(*) AS users, SUM(revenue) AS revenue,\n       AVG(revenue) AS mean_revenue\nFROM april_users\nWHERE active = 1;",
+          outputColumns: ["users", "revenue", "mean_revenue"],
+          outputRows: [
+            [4, 40, 10]
+          ],
+          status: "ok",
+          metricReadout: {
+            label: "Active-user ARPU",
+            value: "10",
+            delta: "Includes 2 active nonpayers"
+          }
+        },
+        {
+          id: "registered",
+          label: "Count all registered users",
+          sqlSnippet: "SELECT COUNT(*) AS users, SUM(revenue) AS revenue,\n       AVG(revenue) AS mean_revenue\nFROM april_users;",
+          outputColumns: ["users", "revenue", "mean_revenue"],
+          outputRows: [
+            [5, 40, 8]
+          ],
+          status: "warn",
+          metricReadout: {
+            label: "Registered-user ARPU",
+            value: "8",
+            delta: "Includes 1 inactive user"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "churn-rate",
+    term: "Churn rate",
+    aka: [
+      "customer churn",
+      "customer attrition rate",
+      "subscriber churn",
+      "monthly churn",
+      "annualized churn"
+    ],
+    domain: "customer-segmentation-churn-clv",
+    short: "Churn rate is the share of starting customers or recurring revenue lost during a period.",
+    definition: "Churn rate measures what fraction of the customers or recurring revenue present at the start of a period you lose during it. For customer churn, decide when a customer counts as lost and track the original group separately from new arrivals. New customers can hide losses if you compare only the starting and ending totals. To project a constant monthly churn rate over a year, compound the share that stays each month.",
+    voiceLineage: {
+      primaryVoice: "Peter Fader · Churn rate",
+      voiceId: "peter-fader",
+      traditionNote: "Customer retention analysis follows a defined group through time so that new acquisitions cannot obscure departures."
+    },
+    typicalValues: [
+      "Customer churn = customers lost from the starting group / customers at the start.",
+      "Gross recurring revenue churn = recurring revenue lost to cancellations and downgrades / starting recurring revenue.",
+      "With constant monthly churn c and no returns, projected annual churn = 1 - (1 - c)^12.",
+      "At 5% monthly churn under those assumptions, projected annual churn is about 45.96%."
+    ],
+    implementationNotes: [
+      "Choose the reporting period and record the customer IDs with active paid service at its start.",
+      "Specify when service ends and how to treat customers who return before the period closes.",
+      "For an end-of-period measure, count starting customers who no longer have paid service at the close.",
+      "Divide that count by the starting customer count and report new arrivals separately.",
+      "Label annual projections with their assumptions and measure actual annual churn from the year's starting group when available."
+    ],
+    antiPatterns: [
+      "Subtracting the closing customer count from the opening count lets new signups mask departures.",
+      "Including customers who joined and left within the period in losses from the starting group overstates that group's churn.",
+      "Counting every canceled subscription as a lost customer overstates churn when customers keep another paid subscription.",
+      "Multiplying positive monthly churn by 12 overstates the compounded annual loss because the remaining group shrinks."
+    ],
+    triggerPhrases: [
+      "how to calculate customer churn",
+      "which customers go in the churn denominator",
+      "convert monthly churn to annual churn",
+      "why is churn zero when customers canceled",
+      "do new subscribers count in churn",
+      "what does 5 percent monthly churn mean"
+    ],
+    companionTerms: ["cohort-retention", "logo-vs-net-dollar-retention", "grace-period-pending-cancel-state"],
+    relatedTerms: [
+      "contractual-vs-non-contractual",
+      "voluntary-vs-involuntary-churn",
+      "renewal-cohort-vs-calendar-churn",
+      "early-life-vs-steady-state-churn",
+      "annual-vs-monthly-plan-lockin"
+    ],
+    promptRule: "Define the period, starting population and loss event. Count losses from that population only, and project constant monthly churn c as 1 - (1 - c)^12 when lost customers do not return.",
+    promptAvoid: "using net customer decline as churn or multiplying monthly churn by 12",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "The month starts with 100 customers. Five leave and 5 join, so the closing count is still 100. Follow the original customers to see the 5% loss.",
+      modes: [
+        {
+          id: "net-change",
+          label: "Compare opening and closing totals",
+          root: {
+            label: "Customers at close",
+            value: "100",
+            children: [
+              {
+                label: "Starting customers still active",
+                value: "95"
+              },
+              {
+                label: "New customers still active",
+                value: "5",
+                badge: "Masks departures"
+              }
+            ]
+          },
+          reconciliationNote: "The opening and closing totals are equal. The 0% net decline hides 5 departures.",
+          rollup: "sum"
+        },
+        {
+          id: "starting-group",
+          label: "Follow the starting customers",
+          root: {
+            label: "Customers at start",
+            value: "100",
+            children: [
+              {
+                label: "Still active at close",
+                value: "95"
+              },
+              {
+                label: "Lost by close",
+                value: "5",
+                badge: "5% churn"
+              }
+            ]
+          },
+          reconciliationNote: "Five of the original 100 customers left. The 5 new customers belong outside this calculation.",
+          rollup: "sum"
         }
       ]
     }

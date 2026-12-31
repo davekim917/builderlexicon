@@ -191,7 +191,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "logout does not invalidate session on server"
     ],
     companionTerms: ["csrf-samesite-origin-checks", "idor-bola-object-level-authz"],
-    relatedTerms: ["passkeys-webauthn-phishing-resistance", "tls-certificate-pinning-hsts", "jwt-validation-revocation-pitfalls", "oauth2-pkce-token-rotation"],
+    relatedTerms: ["passkeys-webauthn-phishing-resistance", "tls-certificate-pinning-hsts", "jwt-validation-revocation-pitfalls", "oauth2-pkce-token-rotation", "multi-factor-authentication"],
     promptRule: "Mint a fresh >=128-bit session ID on every login and privilege change, set __Host- cookies with HttpOnly/Secure/SameSite, and revoke server-side on logout.",
     promptAvoid: "reusing pre-auth session IDs, session tokens in URLs or localStorage, and wildcard Domain attributes.",
     demoConfig: {
@@ -375,7 +375,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
       "passkey account recovery weak link"
     ],
     companionTerms: ["password-hashing-argon2-salting", "session-fixation-cookie-flags"],
-    relatedTerms: ["oauth2-pkce-token-rotation", "tls-certificate-pinning-hsts", "service-account-oidc-workload-identity", "zero-trust-least-privilege"],
+    relatedTerms: ["oauth2-pkce-token-rotation", "tls-certificate-pinning-hsts", "service-account-oidc-workload-identity", "zero-trust-least-privilege", "multi-factor-authentication"],
     promptRule: "Implement WebAuthn/passkeys with single-use server challenges, strict origin/rpIdHash/UV verification, and phishing-resistant recovery paths.",
     promptAvoid: "reused challenges, skipping rpId/UV checks, or leaving weak SMS/email fallback resets that bypass passkey security.",
     demoConfig: {
@@ -2741,6 +2741,275 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Nothing is saved from the bad request and no private field is returned. A new column stays private until someone adds it to a schema."
+        }
+      ]
+    }
+  },
+  {
+    slug: "multi-factor-authentication",
+    term: "Multi-factor authentication (MFA)",
+    aka: ["MFA", "two-factor authentication", "2FA", "multifactor authentication"],
+    domain: "security-appsec",
+    short: "Multi-factor authentication requires at least two different kinds of proof to sign in.",
+    definition: "Multi-factor authentication requires independent kinds of proof, such as a password you know and a security key you possess. A password and a PIN are both knowledge factors, so asking for both still leaves the account protected by a single kind of proof. Prefer phishing-resistant methods and make sure account recovery cannot discard the extra protection on the strength of a password alone.",
+    voiceLineage: {
+      primaryVoice: "OWASP · Multi-factor authentication",
+      voiceId: "owasp-security-engineering",
+      traditionNote: "Application security treats enrollment, sign-in, factor replacement and recovery as parts of the same account protection system."
+    },
+    typicalValues: [
+      "A password plus a registered FIDO2 security key combines knowledge and possession.",
+      "A password plus a code from an authenticator app can provide MFA, but a typed code can still be phished.",
+      "Prefer phishing-resistant authenticators over SMS codes, which carry risks from SIM swapping and number transfers.",
+      "For push-based MFA, require number matching and limit repeated requests to reduce approval fatigue."
+    ],
+    implementationNotes: [
+      "Identify the factor types each sign-in method verifies, such as knowledge, possession or a biometric characteristic.",
+      "Offer a phishing-resistant authenticator and let users enroll a backup method before they lose access.",
+      "Enforce the required factors across web, mobile and API sign-in paths before granting access.",
+      "Require fresh verification with an enrolled factor before routine factor changes and notify the user through a separate channel.",
+      "Provide a recovery process appropriate to the account risk. Invalidate recovery codes after use and test what happens when the primary device is lost."
+    ],
+    antiPatterns: [
+      "Pairing a password with a PIN leaves both checks dependent on knowledge.",
+      "Treating SMS as phishing-resistant overlooks code theft and the risk of a phone number being transferred.",
+      "Sending repeated one-tap approval prompts can lead a tired user to approve an unintended sign-in.",
+      "Allowing a password alone to replace an enrolled factor undermines the second check.",
+      "Enforcing MFA only in the browser leaves other sign-in paths with weaker protection."
+    ],
+    triggerPhrases: [
+      "add two factor login",
+      "does a password and PIN count as MFA",
+      "SMS versus authenticator app",
+      "stop repeated MFA approval prompts",
+      "how should users recover a lost authenticator",
+      "require a security key for sign in"
+    ],
+    companionTerms: ["passkeys-webauthn-phishing-resistance", "session-fixation-cookie-flags"],
+    relatedTerms: [
+      "password-hashing-argon2-salting",
+      "single-sign-on",
+      "zero-trust-least-privilege",
+      "audit-log-tamper-evident-trail"
+    ],
+    promptRule: "Require independent factor types across sign-in paths and prefer phishing-resistant methods. Protect factor changes and recovery with fresh verification appropriate to the account risk.",
+    promptAvoid: "password-plus-PIN checks, blind push approvals and password-only removal of a second factor",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Both sign-in flows ask for two checks. Compare the kinds of proof each check supplies to see why only the second flow qualifies as MFA.",
+      rowLabels: ["First check", "Second check"],
+      colLabels: ["Something you know", "Something you have"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "two-secrets",
+          label: "Password and PIN",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Password",
+                detail: "The user supplies a memorized password.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "None",
+                detail: "This check requires no registered device or key.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "PIN",
+                detail: "A separately entered account PIN is another memorized secret. It repeats the knowledge factor.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "None",
+                detail: "Entering an account PIN alone does not prove possession of a registered authenticator.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distinct factor types verified",
+            value: "1 of 2 required"
+          }
+        },
+        {
+          id: "independent-factors",
+          label: "Password and security key",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Password",
+                detail: "The user supplies a memorized password.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "None",
+                detail: "The password check establishes knowledge only.",
+                state: "pruned"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "None",
+                detail: "This example uses the security key as a possession factor without a separate key PIN.",
+                state: "pruned"
+              },
+              {
+                value: 1,
+                display: "Security key",
+                detail: "The registered security key proves possession by responding to the sign-in challenge.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Distinct factor types verified",
+            value: "2 of 2 required"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "single-sign-on",
+    term: "Single sign-on (SSO)",
+    aka: ["SSO", "single sign on", "federated login", "enterprise SSO"],
+    domain: "security-appsec",
+    short: "Single sign-on lets people sign in once with an identity provider and use several connected apps.",
+    definition: "Single sign-on lets several apps rely on a login with a trusted identity provider, the service that checks who someone is. Each app still decides which account the person belongs to and what they can do. Disabling a login at the provider can leave existing app sessions active. Plan how each app will match accounts, check permissions and end access when someone leaves.",
+    voiceLineage: {
+      primaryVoice: "OWASP · Single sign-on",
+      voiceId: "owasp-security-engineering",
+      traditionNote: "Application security treats proving identity, granting permissions and ending access as separate responsibilities."
+    },
+    typicalValues: [
+      "Use OpenID Connect or SAML for federated sign-in when supported by the provider and app.",
+      "For OpenID Connect, use the verified issuer and subject together as the external account identifier.",
+      "Give each app an explicit session expiry policy and a way to revoke active sessions.",
+      "Require an active account and the appropriate permissions for each protected action."
+    ],
+    implementationNotes: [
+      "Register the app with the trusted identity provider and configure its allowed sign-in callback addresses.",
+      "Use a maintained authentication library to validate the provider's response, including its issuer, intended audience and expiry.",
+      "Map the verified external identity to a local account and check membership in the requested workspace.",
+      "Create an app session and enforce current permissions on the server for each protected action.",
+      "Connect account deactivation to local access removal and session revocation. Test both new sign-ins and existing sessions after offboarding."
+    ],
+    antiPatterns: [
+      "Linking accounts by email alone can attach a reassigned address to the wrong account.",
+      "Granting workspace access to everyone who signs in can expose data to people outside the workspace.",
+      "Disabling only the provider account can leave existing app sessions usable.",
+      "Keeping permissions unchanged for the entire session can preserve access after a role change."
+    ],
+    triggerPhrases: [
+      "let employees log in once across all our apps",
+      "add company SSO to our SaaS",
+      "how to map SSO users to existing accounts",
+      "does SSO handle user permissions",
+      "former employee still logged in after account disabled",
+      "sign users out of every connected app"
+    ],
+    companionTerms: ["session-fixation-cookie-flags", "rbac-abac-rebac-authorization", "multi-factor-authentication"],
+    relatedTerms: [
+      "jwt-validation-revocation-pitfalls",
+      "oauth2-pkce-token-rotation",
+      "idor-bola-object-level-authz",
+      "least-privilege-data-access"
+    ],
+    promptRule: "Validate the provider response, map a stable identity to a local account and enforce app permissions separately. Revoke existing app sessions during offboarding and test that access ends.",
+    promptAvoid: "email-only account matching, treating sign-in as permission, or assuming provider deactivation ends every app session",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "Maya had access to both apps before leaving the company. Compare disabling her provider account alone with also removing local access and revoking both app sessions.",
+      rowLabels: ["Reports", "Support"],
+      colLabels: ["New SSO login", "Existing session"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "provider-only",
+          label: "Disable provider account only",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "The provider refuses a new login for Maya.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "Reports still accepts Maya's existing session and local permissions.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "The provider refuses a new login for Maya.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Allowed",
+                detail: "Support still accepts Maya's existing session and local permissions.",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Apps still accessible",
+            value: "2 of 2"
+          }
+        },
+        {
+          id: "complete-offboarding",
+          label: "Remove app access and revoke sessions",
+          cells: [
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "Maya's provider account remains disabled.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "Reports revoked the session and removed Maya's access.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "Maya's provider account remains disabled.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Blocked",
+                detail: "Support revoked the session and removed Maya's access.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Apps still accessible",
+            value: "0 of 2"
+          }
         }
       ]
     }

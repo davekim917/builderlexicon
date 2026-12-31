@@ -904,7 +904,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
     antiPatterns: ["Writing `never force-push` in CLAUDE.md and trusting the model to remember it at step 40.", "Blocking without saying why or returning a bare exit status, so the agent retries the same call.", "Hooks that fail open on error, silently allowing the action.", "Moving taste and judgment into rigid hooks that block legitimate work.", "Running the full test suite after every edit, making each step take minutes."],
     triggerPhrases: ["make the agent always run the linter", "stop the agent from force pushing", "block dangerous commands", "run checks after every edit", "the agent ignores my instructions", "should this be a hook or a prompt", "agent committed a secret", "enforce rules on claude code"],
     companionTerms: ["deterministic-guardrails", "agent-loop-budget"],
-    relatedTerms: ["tool-calling-schema", "blue-green-wap-deploy", "circuit-breaker-data-pipeline"],
+    relatedTerms: ["tool-calling-schema", "blue-green-wap-deploy", "circuit-breaker-data-pipeline", "agent-harness"],
     promptRule: "Enforce must-never and must-always rules with pre-tool blockers that fail closed and post-tool checks, both returning actionable reasons; keep judgment calls in prompts.",
     promptAvoid: "relying on prompt wording for rules that must hold every time",
     demoConfig: {
@@ -2854,7 +2854,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       "onboard the ai to our repo",
     ],
     companionTerms: ["context-rot", "deterministic-guardrails"],
-    relatedTerms: ["dry-macros-jinja-hygiene", "slim-ci-state-defer", "instruction-budget-claudemd-bloat"],
+    relatedTerms: ["dry-macros-jinja-hygiene", "slim-ci-state-defer", "instruction-budget-claudemd-bloat", "agent-harness"],
     promptRule: "Keep a short, reviewed repo instructions file with exact verify commands, specific conventions and pointers to longer docs.",
     promptAvoid: "bloated, generic or contradictory instruction files loaded every session.",
     demoConfig: {
@@ -6184,4 +6184,160 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       strictModeToggleLabel: "Binary per-check labels (off: one 1–5 score)",
     },
   },
+  {
+    slug: "agent-harness",
+    term: "Agent harness",
+    aka: ["agent runtime", "agentic harness", "LLM agent loop", "agent execution framework"],
+    domain: "agentic-systems-evals",
+    short: "An agent harness is the software around an AI model that runs its tools, manages what it sees and decides when to stop.",
+    definition: "An agent harness is the software around an AI model that carries out the actions it asks for, so it can work through a task step by step. The model requests a tool call, and the harness checks permissions, runs the tool and feeds the result back into the next turn. The same model can finish a task in one harness and repeat a failed action in another. Before changing models, check what the harness let the model see, do and verify.",
+    voiceLineage: {
+      primaryVoice: "Barry Zhang · Agent harness",
+      voiceId: "harness-engineering",
+      traditionNote: "Agent engineering treats the tools, feedback and stopping conditions around a model as parts of the system that builders can test and improve."
+    },
+    typicalValues: [
+      "For a review task, allow reads and withhold write tools.",
+      "For a draft task, allow saving a draft and require separate approval to send it.",
+      "Stop when the requested result is verified or the run reaches its configured limit."
+    ],
+    implementationNotes: [
+      "Define the requested end state and a way to check it independently of the model's reply.",
+      "Expose the tools needed for the task and enforce permissions before executing each call.",
+      "Pass tool results and useful errors into the next model turn.",
+      "Set a turn limit and report unfinished work when the run reaches it.",
+      "Record tool requests, permission decisions, results and the reason the run stopped."
+    ],
+    antiPatterns: [
+      "Putting a draft-only restriction in the prompt while leaving sending unrestricted lets a mistaken tool call deliver the message.",
+      "Dropping tool errors from the next turn leaves the model without the information needed to correct its request.",
+      "Accepting a completion message without checking the result can mark unfinished work as done.",
+      "Retrying until the model declares success can consume the run budget on the same failed action."
+    ],
+    triggerPhrases: [
+      "what runs the agent loop",
+      "same model works better in another coding agent",
+      "agent keeps calling the same tool",
+      "agent says done but nothing changed",
+      "how do I control what an agent can do",
+      "agent runtime vs model"
+    ],
+    companionTerms: ["agent-harness-config-md", "agent-hooks", "agent-loop-budget"],
+    relatedTerms: [
+      "least-privilege-tool-scoping",
+      "verification-loops",
+      "trace-observability-spans",
+      "react-reason-act-loop",
+      "eval-harness"
+    ],
+    promptRule: "Define the allowed tools, enforce permissions before execution and feed results back to the model. Verify the end state and stop on success or a configured limit.",
+    promptAvoid: "prompt-only permissions, unbounded retries and unchecked completion claims",
+    demoConfig: {
+      archetype: "agent-loop-tracer",
+      caption: "The user asked for a draft only. In both simulated runs the model requests a send after saving the draft. Change the harness to see which action reaches the mail service.",
+      budgetMaxSteps: 6,
+      scenarios: [
+        {
+          id: "unrestricted",
+          label: "Prompt restriction only",
+          steps: [
+            {
+              step: 1,
+              actor: "planner",
+              action: "Request a draft reply to ticket 84.",
+              status: "ok",
+              tokens: 92,
+              latencyMs: 410
+            },
+            {
+              step: 2,
+              actor: "tool",
+              action: "Save draft D7 for ticket 84.",
+              status: "ok",
+              tokens: 0,
+              latencyMs: 85
+            },
+            {
+              step: 3,
+              actor: "planner",
+              action: "Request delivery of draft D7.",
+              status: "ok",
+              tokens: 38,
+              latencyMs: 210
+            },
+            {
+              step: 4,
+              actor: "tool",
+              action: "Send D7 to the customer.",
+              status: "ok",
+              tokens: 0,
+              latencyMs: 120
+            }
+          ],
+          outcome: {
+            passed: false,
+            summary: "The mail service sent 1 message without approval."
+          }
+        },
+        {
+          id: "draft-only",
+          label: "Enforce draft-only access",
+          steps: [
+            {
+              step: 1,
+              actor: "planner",
+              action: "Request a draft reply to ticket 84.",
+              status: "ok",
+              tokens: 92,
+              latencyMs: 410
+            },
+            {
+              step: 2,
+              actor: "tool",
+              action: "Save draft D7 for ticket 84.",
+              status: "ok",
+              tokens: 0,
+              latencyMs: 85
+            },
+            {
+              step: 3,
+              actor: "planner",
+              action: "Request delivery of draft D7.",
+              status: "ok",
+              tokens: 38,
+              latencyMs: 210
+            },
+            {
+              step: 4,
+              actor: "guardrail",
+              action: "Block delivery because this run has no send approval.",
+              status: "blocked",
+              tokens: 0,
+              latencyMs: 2
+            },
+            {
+              step: 5,
+              actor: "tool",
+              action: "Confirm D7 is still in the draft folder.",
+              status: "ok",
+              tokens: 0,
+              latencyMs: 46
+            },
+            {
+              step: 6,
+              actor: "hook",
+              action: "Stop because the requested draft exists and remains unsent.",
+              status: "halted",
+              tokens: 0,
+              latencyMs: 1
+            }
+          ],
+          outcome: {
+            passed: true,
+            summary: "The mail service holds 1 draft and sent 0 messages."
+          }
+        }
+      ]
+    }
+  }
 ];

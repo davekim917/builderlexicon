@@ -741,7 +741,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "reduce unused javascript"
     ],
     companionTerms: ["speculative-prefetching-preloading", "core-web-vitals-lcp-inp-cls"],
-    relatedTerms: ["hydration-selective-hydration", "react-server-components-boundary", "progressive-enhancement-html-first"],
+    relatedTerms: ["hydration-selective-hydration", "react-server-components-boundary", "progressive-enhancement-html-first", "lazy-loading"],
     promptRule: "Split JavaScript per route and heavy interaction with dynamic import, and keep imports tree-shakable under a CI budget.",
     promptAvoid: "whole-library imports and one monolithic bundle.",
     demoConfig: {
@@ -994,7 +994,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     antiPatterns: ["Hardcoded hex values or primitives in components, so dark mode means rewriting every file.", "Semantic names that describe appearance (color-blue, bg-white) and become false in dark mode or after a rebrand.", "Dark mode built by inverting the light palette, producing low-contrast or garish pairs.", "A 1:1 semantic alias for every primitive (color-primary-500 wrapping blue-500), or hundreds of component tokens before the semantic roles settle.", "Overloading one semantic token (accent-primary) for links, primary buttons, charts and error highlights."],
     triggerPhrases: ["add dark mode", "hardcoded colors everywhere", "dark mode breaks because components use gray-100 directly", "rebrand the app colors", "css variables for theming", "naming convention for design system color tokens", "too many design tokens nobody knows which one to use", "designer and engineer token names don't match"],
     companionTerms: ["stacking-context-css-containment", "reduced-motion-accessible-focus"],
-    relatedTerms: ["spring-physics-easing-curves", "aria-landmarks-keyboard-roving", "interruptible-gesture-transitions", "component-api-composition-slots"],
+    relatedTerms: ["spring-physics-easing-curves", "aria-landmarks-keyboard-roving", "interruptible-gesture-transitions", "component-api-composition-slots", "design-system"],
     promptRule: "Reference only semantic design tokens in components, pair foreground and background roles, and remap them per theme with contrast checks.",
     promptAvoid: "raw hex or primitive tokens in components, appearance-named tokens and premature component-token tiers.",
     demoConfig: {
@@ -1767,7 +1767,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "total blocking time too high"
     ],
     companionTerms: ["web-workers-off-main-thread", "core-web-vitals-lcp-inp-cls"],
-    relatedTerms: ["debouncing-throttling-input-scheduling", "layout-thrashing-reflow", "virtualized-list-windowing"],
+    relatedTerms: ["debouncing-throttling-input-scheduling", "layout-thrashing-reflow", "virtualized-list-windowing", "event-loop"],
     promptRule: "Keep main-thread slices under 50 ms, yield with scheduler.yield() between work chunks, and paint immediate feedback before running heavy follow-up work.",
     promptAvoid: "monolithic synchronous event handlers and microtask-only pseudo-yielding.",
     demoConfig: {
@@ -1834,7 +1834,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "offscreen canvas worker"
     ],
     companionTerms: ["main-thread-long-tasks-yielding", "offline-first-optimistic-sync-queue"],
-    relatedTerms: ["core-web-vitals-lcp-inp-cls", "debouncing-throttling-input-scheduling", "code-splitting-tree-shaking"],
+    relatedTerms: ["core-web-vitals-lcp-inp-cls", "debouncing-throttling-input-scheduling", "code-splitting-tree-shaking", "event-loop"],
     promptRule: "Offload > 50 ms pure compute to a long-lived Web Worker and pass large payloads via Transferable buffers rather than structured cloning.",
     promptAvoid: "spawning ephemeral workers per call or cloning huge object graphs across postMessage.",
     demoConfig: {
@@ -2060,7 +2060,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "shadow dom vs css modules"
     ],
     companionTerms: ["css-cascade-layers-specificity", "design-tokens-semantic-theming"],
-    relatedTerms: ["stacking-context-css-containment", "focus-trap-inert-modal-dialog", "xss-csp-trusted-types-sanitization"],
+    relatedTerms: ["stacking-context-css-containment", "focus-trap-inert-modal-dialog", "xss-csp-trusted-types-sanitization", "web-components"],
     promptRule: "Use Shadow DOM for genuine third-party or cross-framework style isolation, expose CSS custom properties and ::part() hooks, and keep ARIA ID references inside one root.",
     promptAvoid: "splitting ARIA ID references across shadow boundaries or shipping SSR Web Components without Declarative Shadow DOM.",
     demoConfig: {
@@ -2309,7 +2309,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "deep link into modal or tab"
     ],
     companionTerms: ["derived-state-vs-effect-sync", "bfcache-back-forward-cache"],
-    relatedTerms: ["progressive-enhancement-html-first", "request-race-abort-controller", "normalized-client-cache"],
+    relatedTerms: ["progressive-enhancement-html-first", "request-race-abort-controller", "normalized-client-cache", "state-management"],
     promptRule: "Keep shareable view state (filters, sort, page, tab) directly in validated URL searchParams, using replace for rapid edits and push for discrete steps.",
     promptAvoid: "duplicating URL params into local useState via effects, pushing history on every keystroke, or putting secrets in query strings.",
     demoConfig: {
@@ -2367,7 +2367,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "derived state in react"
     ],
     companionTerms: ["reconciliation-virtual-dom", "url-as-source-of-truth-state"],
-    relatedTerms: ["ui-state-machines", "request-race-abort-controller", "error-boundaries-graceful-recovery"],
+    relatedTerms: ["ui-state-machines", "request-race-abort-controller", "error-boundaries-graceful-recovery", "state-management"],
     promptRule: "Compute every derivable value during render, trigger action side effects in event handlers, and reserve effects solely for external system synchronization.",
     promptAvoid: "copying props or filtered lists into state via useEffect, or chaining state-sync effects.",
     demoConfig: {
@@ -4357,12 +4357,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "core-web-vitals-lcp-inp-cls",
       "speculative-prefetching-preloading"
     ],
-    relatedTerms: [
-      "responsive-breakpoints-content-first",
-      "css-container-queries-subgrid",
-      "vector-vs-raster-bleed-trim",
-      "edge-cdn-stale-while-revalidate"
-    ],
+    relatedTerms: ["responsive-breakpoints-content-first", "css-container-queries-subgrid", "vector-vs-raster-bleed-trim", "edge-cdn-stale-while-revalidate", "lazy-loading"],
     promptRule: "Give content images a srcset with real w widths and a sizes value matching the displayed width at each breakpoint. Keep src, width and height, then check currentSrc at 1x and 2x.",
     promptAvoid: "w descriptors without sizes, 100vw on grid cards, or one large file for every screen.",
     demoConfig: {
@@ -4527,6 +4522,562 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
             label: "Cases loading a larger file than necessary",
             value: "0 of 6"
           }
+        }
+      ]
+    }
+  },
+  {
+    slug: "event-loop",
+    term: "Event loop",
+    aka: [
+      "JavaScript event loop",
+      "browser event loop",
+      "task queue",
+      "microtask queue",
+      "macrotasks and microtasks"
+    ],
+    domain: "frontend-ui-engineering",
+    short: "The event loop decides when the browser runs JavaScript callbacks, handles input and updates the screen.",
+    definition: "The browser's event loop runs tasks one at a time and coordinates them with rendering. After a task finishes, the browser drains the microtask queue, including promise callbacks and any new microtasks they schedule. A chain of microtasks can keep the page frozen even though the code is asynchronous. Schedule work in a later task when input or rendering needs a chance to run.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · Event loop",
+      voiceId: "addy-osmani",
+      traditionNote: "Browser performance engineering traces the order of scheduled work to explain when a page can respond to its users."
+    },
+    typicalValues: [
+      "Use queueMicrotask() for a small update that must follow the current synchronous code and precede the next task.",
+      "A callback passed to setTimeout(fn, 0) runs in a later task and may wait longer than the requested delay.",
+      "The browser can render between tasks, but a task boundary does not guarantee a paint."
+    ],
+    implementationNotes: [
+      "Trace the synchronous work in the input handler before examining its callbacks.",
+      "Mark promise reactions and queueMicrotask() callbacks as microtasks.",
+      "Check whether each microtask schedules more work before the queue can empty.",
+      "Move independent batches of expensive work into separate tasks.",
+      "Record the interaction in browser performance tools and check when input and rendering actually run."
+    ],
+    antiPatterns: [
+      "Splitting a calculation into a chain of resolved promises keeps the microtask queue busy and delays input.",
+      "Putting expensive synchronous work at the start of an async function still blocks the caller.",
+      "Treating a zero-delay timer as an immediate callback produces incorrect execution-order assumptions.",
+      "Assuming every task boundary paints a frame can leave a loading indicator invisible during processing."
+    ],
+    triggerPhrases: [
+      "why does async code freeze the browser",
+      "promise then runs before setTimeout",
+      "microtask vs macrotask order",
+      "why doesn't my spinner appear",
+      "queueMicrotask blocks rendering",
+      "when does the browser paint"
+    ],
+    companionTerms: ["main-thread-long-tasks-yielding", "web-workers-off-main-thread"],
+    relatedTerms: [
+      "core-web-vitals-lcp-inp-cls",
+      "debouncing-throttling-input-scheduling",
+      "layout-thrashing-reflow"
+    ],
+    promptRule: "Trace synchronous code, microtasks and later tasks in execution order. Schedule expensive batches in separate tasks so the browser can handle input and render.",
+    promptAvoid: "using resolved promises to yield for rendering or assuming a timer guarantees a paint",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A click schedules a zero-delay status timer, then starts two batches. Compare chained microtasks with zero-delay timers scheduled in the same window. The numbers show callback order.",
+      rowLabels: ["Status timer", "Batch A", "Batch B"],
+      colLabels: ["Run order", "Queue"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "microtasks",
+          label: "Chain microtasks",
+          cells: [
+            [
+              {
+                value: 3,
+                display: "3rd",
+                detail: "The status callback waits until both microtasks finish.",
+                state: "warn"
+              },
+              {
+                value: 1,
+                display: "Task",
+                detail: "The click handler called setTimeout(showStatus, 0) first.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 1,
+                display: "1st",
+                detail: "The first microtask runs after the click handler returns.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "Microtask",
+                detail: "The handler called queueMicrotask(batchA).",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 2,
+                display: "2nd",
+                detail: "The browser drains this newly queued microtask before selecting another task.",
+                state: "warn"
+              },
+              {
+                value: 0,
+                display: "Microtask",
+                detail: "Batch A called queueMicrotask(batchB).",
+                state: "warn"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Batches before status callback",
+            value: "2 of 2"
+          }
+        },
+        {
+          id: "tasks",
+          label: "Schedule separate tasks",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "1st",
+                detail: "The first zero-delay timer updates the status before either batch runs.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Task",
+                detail: "The handler called setTimeout(showStatus, 0) before scheduling batch A.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 2,
+                display: "2nd",
+                detail: "The second timer runs after the status callback.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Task",
+                detail: "The handler called setTimeout(batchA, 0).",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 3,
+                display: "3rd",
+                detail: "Batch B runs in a separate task, giving the browser another chance to handle other work.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "Task",
+                detail: "Batch A called setTimeout(batchB, 0).",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Batches before status callback",
+            value: "0 of 2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "lazy-loading",
+    term: "Lazy loading",
+    aka: ["on-demand loading", "deferred loading", "image lazy loading", "loading=lazy"],
+    domain: "frontend-ui-engineering",
+    short: "Lazy loading waits to fetch or initialize a resource until the user is likely to need it.",
+    definition: "Lazy loading postpones work until a trigger, such as an image approaching the visible part of a page or a user opening a tool. Loading everything immediately can waste bandwidth on content the user never sees. Deferring the main visible image can delay the page's largest contentful paint. Load essential content early and choose a trigger that gives each remaining resource time to arrive.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · Lazy loading",
+      voiceId: "addy-osmani",
+      traditionNote: "Web performance engineering prioritizes resources according to when people need them on screen."
+    },
+    typicalValues: [
+      "Use loading=\"lazy\" on images well below the initial viewport.",
+      "For an initially visible image, omit loading or set loading=\"eager\", the default behavior for HTML images.",
+      "Include the main image's src or srcset in the initial HTML so the browser can discover it early.",
+      "Set image width and height to reserve space while the file loads."
+    ],
+    implementationNotes: [
+      "Identify which images appear on the first screen at common mobile and desktop sizes.",
+      "Keep the main visible image in the initial HTML and remove any automatic lazy-loading flag from it.",
+      "Apply native lazy loading to distant images and reserve their display space.",
+      "For optional features, choose a trigger such as opening a panel and identify the resources it needs together.",
+      "Inspect the network waterfall on a slow connection and check both initial display and scrolling."
+    ],
+    antiPatterns: [
+      "Adding loading=\"lazy\" to every image can delay the main visible image.",
+      "Hiding the main image URL in JavaScript makes discovery wait for script execution.",
+      "Omitting image dimensions can move surrounding content when the image arrives.",
+      "Starting each independent request only after the previous one finishes makes users wait through a request waterfall."
+    ],
+    triggerPhrases: [
+      "load images only when scrolling",
+      "should I lazy load the hero image",
+      "loading lazy hurts LCP",
+      "page downloads the entire gallery",
+      "load a widget when opened",
+      "images pop in and move the page"
+    ],
+    companionTerms: [
+      "code-splitting-tree-shaking",
+      "responsive-images-srcset-sizes",
+      "layout-shift-aspect-ratio-reservation"
+    ],
+    relatedTerms: [
+      "core-web-vitals-lcp-inp-cls",
+      "speculative-prefetching-preloading",
+      "suspense-waterfall-elimination",
+      "module-preload-critical-rendering-path"
+    ],
+    promptRule: "Keep initially visible images discoverable in the initial HTML and load them eagerly. Defer distant images or optional features behind a clear trigger and reserve their layout space.",
+    promptAvoid: "blanket lazy loading, delaying the main image behind JavaScript or chaining independent requests",
+    demoConfig: {
+      archetype: "matrix-grid-explorer",
+      caption: "A product page opens with one main photo visible and two gallery photos far below it. Compare the loading instructions sent to the browser. Actual request timing depends on the browser.",
+      rowLabels: ["Main photo", "Gallery photo A", "Gallery photo B"],
+      colLabels: ["Initial position", "Loading instruction"],
+      colorScale: "status",
+      modes: [
+        {
+          id: "lazy-all",
+          label: "Defer every image",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Visible",
+                detail: "The main product photo is on the first screen.",
+                state: "active"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "The browser must determine proximity before starting this important image.",
+                state: "warn"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Offscreen",
+                detail: "The first gallery photo is far below the product description.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "The browser can defer this photo until it approaches the viewport.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Offscreen",
+                detail: "The second gallery photo appears farther down the page.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "This photo can wait until the user approaches the gallery.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Visible images marked lazy",
+            value: "1 of 1"
+          }
+        },
+        {
+          id: "selective",
+          label: "Defer distant images",
+          cells: [
+            [
+              {
+                value: 1,
+                display: "Visible",
+                detail: "The same main product photo appears on the first screen.",
+                state: "active"
+              },
+              {
+                value: 1,
+                display: "eager",
+                detail: "The initial HTML exposes the image URL without a lazy-loading delay.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Offscreen",
+                detail: "The first gallery photo remains below the description.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "The browser decides when the photo is close enough to fetch.",
+                state: "active"
+              }
+            ],
+            [
+              {
+                value: 0,
+                display: "Offscreen",
+                detail: "The second gallery photo remains farther down the page.",
+                state: "pruned"
+              },
+              {
+                value: 0,
+                display: "lazy",
+                detail: "The second photo remains eligible for deferred loading.",
+                state: "active"
+              }
+            ]
+          ],
+          summaryReadout: {
+            label: "Visible images marked lazy",
+            value: "0 of 1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    slug: "state-management",
+    term: "State management",
+    aka: ["UI state", "application state", "local vs global state", "shared state", "lifting state up"],
+    domain: "frontend-ui-engineering",
+    short: "State management decides where an app keeps changing data, who can update it and which views use it.",
+    definition: "State management is how an application stores, shares and updates the data that determines what its interface shows. When two components keep separate copies of the same fact, an update can leave them showing different answers. Keep private state close to the component that uses it and give shared state one owner that all its readers can reach. Calculate values that follow from existing state when rendering.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · State management",
+      voiceId: "addy-osmani",
+      traditionNote: "Component-based interface design makes data ownership explicit so changes reach every view that depends on them."
+    },
+    typicalValues: [
+      "Keep a private draft in its editor when no other component needs to read or change it.",
+      "In React, move a shared selection to the closest common parent of the components that need it.",
+      "Store a selected item's ID and look up the current item in the collection.",
+      "Calculate a cart's item count from its quantities whenever the cart renders."
+    ],
+    implementationNotes: [
+      "List the facts the interface needs and identify which ones can be calculated.",
+      "For each remaining fact, name the components that read it and the actions that change it.",
+      "Choose the narrowest owner that can serve all those readers and handle the updates.",
+      "Pass the current value and update handlers to components that need them.",
+      "Test a change from each control and check every view that displays the result."
+    ],
+    antiPatterns: [
+      "Giving sibling components independent copies of a shared selection lets them disagree.",
+      "Copying an incoming React prop into local state without handling later changes leaves the display stale.",
+      "Storing a calculated total separately makes every edit responsible for keeping it accurate.",
+      "Sharing one draft value across independent editors lets typing in one editor overwrite the other."
+    ],
+    triggerPhrases: [
+      "where should state live",
+      "local state or global store",
+      "two components show different values",
+      "how to share state between siblings",
+      "cart badge does not update",
+      "do I need to lift state up"
+    ],
+    companionTerms: ["derived-state-vs-effect-sync", "url-as-source-of-truth-state", "normalized-client-cache"],
+    relatedTerms: [
+      "ui-state-machines",
+      "optimistic-ui-updates",
+      "client-cache-stale-while-revalidate",
+      "reconciliation-virtual-dom"
+    ],
+    promptRule: "Give each changing fact one owner accessible to its readers. Keep private state local, route shared edits through the owner and calculate dependent values from current state.",
+    promptAvoid: "independent writable copies of shared facts, stored calculated totals or global state for private drafts",
+    demoConfig: {
+      archetype: "tree-hierarchy-split",
+      caption: "A cart contains two mugs and one notebook. The shopper adds one mug. Compare a header that stores its own count with a header that reads the cart's current quantities.",
+      modes: [
+        {
+          id: "copied-count",
+          label: "Independent copies",
+          root: {
+            label: "Storefront",
+            value: "After adding a mug",
+            children: [
+              {
+                label: "Header badge",
+                value: "3 items",
+                badge: "Stale",
+                children: [
+                  {
+                    label: "Saved count",
+                    value: "3"
+                  }
+                ]
+              },
+              {
+                label: "Cart editor",
+                value: "4 items",
+                badge: "Updated",
+                children: [
+                  {
+                    label: "Mugs",
+                    value: "3"
+                  },
+                  {
+                    label: "Notebooks",
+                    value: "1"
+                  }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "The cart editor changed the mug quantity from 2 to 3. The header kept its original count of 3 and underreports the cart by 1 item.",
+          rollup: "none"
+        },
+        {
+          id: "shared-owner",
+          label: "One cart owner",
+          root: {
+            label: "Cart owner",
+            value: "3 mugs + 1 notebook",
+            children: [
+              {
+                label: "Header badge",
+                value: "4 items",
+                badge: "Calculated",
+                children: [
+                  {
+                    label: "Sum of shared quantities",
+                    value: "4"
+                  }
+                ]
+              },
+              {
+                label: "Cart editor",
+                value: "4 items",
+                badge: "Shared quantities",
+                children: [
+                  {
+                    label: "Mugs",
+                    value: "3"
+                  },
+                  {
+                    label: "Notebooks",
+                    value: "1"
+                  }
+                ]
+              }
+            ]
+          },
+          reconciliationNote: "The editor sends the change to the cart owner. Both views read the same quantities and show 4 items. The views describe the same cart, so their counts are not added together.",
+          rollup: "none"
+        }
+      ]
+    }
+  },
+  {
+    slug: "web-components",
+    term: "Web Components",
+    aka: ["custom elements", "custom HTML elements", "native web components", "autonomous custom elements"],
+    domain: "frontend-ui-engineering",
+    short: "Web Components are browser standards for building reusable HTML elements with their own behavior and interfaces.",
+    definition: "Web Components are browser standards that let developers define reusable HTML elements with custom behavior and optional encapsulated markup. A custom tag can look like a native control while missing expected behavior such as submitting a value with a form. Choose a custom element when different applications need to use the same HTML interface. For a component used within one framework, weigh that benefit against the work of integrating forms, rendering and themes.",
+    voiceLineage: {
+      primaryVoice: "Addy Osmani · Web Components",
+      voiceId: "addy-osmani",
+      traditionNote: "Web platform engineering builds reusable controls around HTML conventions and the browser's element lifecycle."
+    },
+    typicalValues: [
+      "Use a valid hyphenated custom element name such as delivery-picker.",
+      "Expose simple configuration through attributes and pass objects or arrays through JavaScript properties.",
+      "Dispatch an event when a user changes the component's value so the host can respond.",
+      "Use a native form control where it meets the need, or explicitly implement form participation for an autonomous custom element."
+    ],
+    implementationNotes: [
+      "Define the element's attributes, properties, events and styling hooks before building its internal markup.",
+      "Extend HTMLElement and register the class with customElements.define().",
+      "Set up document-dependent behavior in connectedCallback() and release external subscriptions in disconnectedCallback().",
+      "For a form-associated custom control, declare static formAssociated = true, call this.attachInternals() and update the submission value with setFormValue().",
+      "Test the element in each host application, including removal, reconnection, theming and form submission where applicable."
+    ],
+    antiPatterns: [
+      "Reading child markup in the constructor can fail because the HTML parser may not have created the children yet.",
+      "Adding a fresh external listener on each connection without cleanup can make one action trigger several callbacks.",
+      "Passing an object through a plain HTML attribute loses its JavaScript object structure unless the component explicitly serializes and parses it.",
+      "Adding a name attribute to an ordinary autonomous custom element leaves its value out of native form submission.",
+      "Requiring host applications to reach into private markup makes internal rendering changes break those applications."
+    ],
+    triggerPhrases: [
+      "how to create my own HTML tag",
+      "reuse a component across frameworks",
+      "custom element value missing from form",
+      "connectedCallback runs more than once",
+      "web components vs framework components",
+      "pass an object to a custom element"
+    ],
+    companionTerms: [
+      "shadow-dom-style-encapsulation",
+      "component-api-composition-slots",
+      "progressive-enhancement-html-first"
+    ],
+    relatedTerms: [
+      "design-system",
+      "design-tokens-semantic-theming",
+      "screen-reader-accessible-names",
+      "hydration-selective-hydration"
+    ],
+    promptRule: "Define a custom element's public attributes, properties and events. Pair connection setup with cleanup and verify native form submission for any control that must submit a value.",
+    promptAvoid: "assuming a custom tag inherits native control behavior or making host code depend on private markup",
+    demoConfig: {
+      archetype: "schema-contract-validator",
+      caption: "A checkout form has a native postcode input and a delivery-picker custom element named delivery. The shopper selects pickup. Compare what the browser includes in the submitted form.",
+      baselineSchema: [
+        {
+          field: "postcode",
+          type: "string",
+          required: true,
+          constraint: "Expected submitted value is 02139."
+        },
+        {
+          field: "delivery",
+          type: "string",
+          required: true,
+          constraint: "Expected submitted value is pickup."
+        }
+      ],
+      mutations: [
+        {
+          id: "ordinary-element",
+          label: "Custom tag with a name",
+          diffSummary: "The picker displays pickup and has name=\"delivery\". It has no native input and does not opt into form association.",
+          severity: "breaking",
+          failingChecks: [
+            "The submitted form contains postcode=02139 but has no delivery field.",
+            "The selected pickup value never reaches checkout."
+          ],
+          downstreamImpact: "Checkout receives 1 of the 2 required fields and cannot determine the delivery choice."
+        },
+        {
+          id: "associated-element",
+          label: "Form-associated custom element",
+          diffSummary: "The picker declares static formAssociated = true, obtains ElementInternals through attachInternals() and calls setFormValue('pickup') when selected.",
+          severity: "compatible",
+          failingChecks: [],
+          downstreamImpact: "Checkout receives both required fields, postcode=02139 and delivery=pickup."
         }
       ]
     }
