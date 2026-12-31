@@ -122,8 +122,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
             model: "degraded"
           },
           summaryMetric: {
-            label: "AUC backtest → live",
-            value: "0.98 → 0.54"
+            label: "AUC, backtest to live",
+            value: "0.98 to 0.54"
           },
           explanation: "Features aggregate events after the label date and the scaler sees test rows, so the backtest is graded on information the model will never have."
         },
@@ -138,8 +138,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
             model: "healthy"
           },
           summaryMetric: {
-            label: "AUC backtest → live",
-            value: "0.76 → 0.74"
+            label: "AUC, backtest to live",
+            value: "0.76 to 0.74"
           },
           explanation: "Features use only events before label_date and the scaler is fit on training rows, so the backtest predicts live performance."
         }
@@ -355,7 +355,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "population stability index"
     ],
     domain: "machine-learning-deep-learning",
-    short: "Inputs shifting (data drift) is different from the input→outcome relationship changing (concept drift).",
+    short: "Inputs shifting (data drift) is different from the relationship from input to outcome changing (concept drift).",
     definition: "Data drift means the input distribution shifted (e.g., more mobile users), while Concept drift means the underlying relationship between inputs and outcomes changed (e.g., a competitor's price cut makes previously loyal buyers churn). Input monitors such as PSI catch data drift, but only delayed ground-truth labels or proxy outcomes reveal concept drift.",
     voiceLineage: {
       primaryVoice: "Chip Huyen · ML Systems",
@@ -1741,7 +1741,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Shadow for at least one full weekly traffic cycle before any canary",
-      "Canary steps such as 1% → 5% → 25% → 100%, holding each step long enough to reach the guardrails' minimum sample",
+      "Canary steps such as 1%, 5%, 25%, then 100%, holding each step long enough to reach the guardrails' minimum sample",
       "Rollback triggers on p99 latency, error rate and a business guardrail, defined before the rollout starts"
     ],
     implementationNotes: [
@@ -2745,7 +2745,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     demoConfig: {
       archetype: "distribution-drift-lab",
       caption: "Bars are features ordered by cardinality. The reference is holdout permutation importance; the cardinality-bias slider shows how split-gain shifts credit toward the high-cardinality columns on the right.",
-      metricLabel: "Share of importance by feature (low → high cardinality)",
+      metricLabel: "Share of importance by feature (low to high cardinality)",
       baselineBins: [16, 12, 9, 21, 31, 10, 1],
       binLabels: ["is_mobile (2)", "plan_tier (4)", "region (12)", "tenure_months (60)", "days_since_order (365)", "merchant_id (8k)", "row_hash (noise)"],
       sliders: [
@@ -3033,7 +3033,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       caption: "The scorer's feature contract vs. three production surprises. With handle_unknown='error', a new country is a hard failure; mapped to a trained unknown bucket, it is a warning you monitor.",
       baselineSchema: [
         { field: "country", type: "category", required: true, constraint: "42 levels seen in training" },
-        { field: "browser", type: "category", required: true, constraint: "infrequent levels → __other__" },
+        { field: "browser", type: "category", required: true, constraint: "infrequent levels become __other__" },
         { field: "sku_id", type: "category", required: true, constraint: "hashed, 2^20 buckets" },
         { field: "basket_value", type: "float", required: true, constraint: ">= 0" }
       ],
@@ -3560,7 +3560,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
           outputExcerpt: "Sample 4411 rotated 176°, still labeled 6; it now reads as 9.",
           rubricChecks: [
             { criterion: "Transform applied without error", humanPass: true, judgePass: true },
-            { criterion: "Label still correct after transform", humanPass: false, judgePass: true, failureMode: "6 ↔ 9 flip" },
+            { criterion: "Label still correct after transform", humanPass: false, judgePass: true, failureMode: "6 and 9 flip" },
             { criterion: "Transform is a real invariance of the task", humanPass: false, judgePass: true, failureMode: "orientation defines the digit" }
           ]
         },
@@ -3751,7 +3751,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     demoConfig: {
       archetype: "curve-slider-sim",
       caption: "Mapping the clip threshold onto bias and variance: too tight biases every update toward zero, too loose lets spike variance through. Total error bottoms out at a moderate cap.",
-      xLabel: "Clip threshold (log scale, tight → loose)",
+      xLabel: "Clip threshold (log scale, tight to loose)",
       yLabel: "Training instability / slowdown (relative)",
       xRange: [0, 10],
       yRange: [0, 1.4],
@@ -3875,7 +3875,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     demoConfig: {
       archetype: "curve-slider-sim",
       caption: "Early-step gradient noise limits how high the peak LR can go. Warmup lowers that noise, which moves the best peak LR to the right and lowers total error.",
-      xLabel: "Peak learning rate (log scale, low → high)",
+      xLabel: "Peak learning rate (log scale, low to high)",
       yLabel: "Final loss (relative)",
       xRange: [0, 10],
       yRange: [0, 1.4],
@@ -3943,7 +3943,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       yRange: [-3, 3],
       formulaId: "regression-to-mean",
       sliders: [
-        { id: "reliability", label: "Validation–test agreement (bigger val set → higher)", min: 0.1, max: 1, step: 0.05, defaultValue: 0.5 },
+        { id: "reliability", label: "Validation–test agreement (bigger val set leads to higher)", min: 0.1, max: 1, step: 0.05, defaultValue: 0.5 },
         { id: "selectZ", label: "Selection cutoff (keep runs above)", min: 0, max: 2.5, step: 0.1, defaultValue: 1.5 }
       ],
       presets: [
@@ -4413,14 +4413,14 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       caption: "The online feature contract vs. three failure modes. A timeout that fills zeros is breaking even though nothing errors; an explicit missing marker routed to the fallback is only a warning.",
       baselineSchema: [
         { field: "purchases_90d", type: "int", required: true, constraint: "from feature store, timeout 15 ms" },
-        { field: "avg_basket_90d", type: "float", required: true, constraint: "nullable → is_missing flag" },
+        { field: "avg_basket_90d", type: "float", required: true, constraint: "nullable: is_missing flag" },
         { field: "account_age_days", type: "int", required: true, constraint: ">= 0" },
         { field: "device_risk", type: "float", required: false, constraint: "0–1, default null" }
       ],
       mutations: [
         {
           id: "zero-fill",
-          label: "Redis timeout → purchases_90d = 0",
+          label: "Redis timeout leads to purchases_90d = 0",
           diffSummary: "Client substitutes 0 on timeout with no flag.",
           severity: "breaking",
           failingChecks: ["purchases_90d zero-rate rises from 6% to 41%", "score distribution shifts toward the new-customer mode"],
@@ -4428,10 +4428,10 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
         },
         {
           id: "flagged-missing",
-          label: "Timeout → explicit missing marker",
+          label: "Timeout leads to explicit missing marker",
           diffSummary: "Feature arrives as null with is_missing = 1; request routed to fallback rule.",
           severity: "warning",
-          failingChecks: ["fallback usage 0.3% → 4.8%"],
+          failingChecks: ["fallback usage from 0.3% to 4.8%"],
           downstreamImpact: "Scores stay sane; on-call sees the fallback rate climb and fixes the store."
         },
         {
@@ -4717,7 +4717,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       "Load-test at peak traffic and watch p99 as utilization rises."
     ],
     antiPatterns: [
-      "Chaining sequential lookups (user → orders → items → prices) inside the request.",
+      "Chaining sequential lookups (user, orders, items, then prices) inside the request.",
       "Reporting mean latency against a p99 SLA.",
       "Computing a 90-day aggregate on the fly per request.",
       "Running scoring nodes at 90% utilization to save cost."
@@ -4821,7 +4821,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
           id: "blind",
           label: "Nightly retrain, auto-promote",
           nodeStates: { trigger: "healthy", snapshot: "degraded", train: "healthy", gate: "skipped", registry: "degraded", serve: "failed" },
-          summaryMetric: { label: "Holdout AUC after promotion", value: "0.79 → 0.74" },
+          summaryMetric: { label: "Holdout AUC after promotion", value: "0.79 to 0.74" },
           explanation: "Training labels came only from items the previous model showed; with no gate, the narrower model went straight to production."
         },
         {
@@ -4847,7 +4847,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
       traditionNote: "A production recommender architecture: spend compute where it changes the outcome, so cheap models filter and expensive models decide."
     },
     typicalValues: [
-      "Catalog of millions → ~1,000–5,000 retrieved → ~100–500 pre-ranked → top ~10–50 shown",
+      "Catalog of millions, then ~1,000–5,000 retrieved, then ~100–500 pre-ranked, then top ~10–50 shown",
       "Retrieval judged by recall@K of items the ranker would place on top",
       "Heavy ranker latency budget covers only the pre-ranked set"
     ],
@@ -4872,7 +4872,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
     ],
     companionTerms: ["ranking-metrics-ndcg-map-mrr", "batch-precompute-vs-ondemand-p99"],
     relatedTerms: ["cross-encoder-reranking", "embedding-representation-learning", "cold-start-item-user-hybrid", "rag-chunking-hybrid-search"],
-    promptRule: "Build a retrieval → pre-rank → rank funnel and evaluate each stage (recall@K for retrieval, NDCG for ranking).",
+    promptRule: "Build a funnel (retrieval, pre-rank, then rank) and evaluate each stage (recall@K for retrieval, NDCG for ranking).",
     promptAvoid: "scoring the full catalog with the heavy ranker at request time.",
     demoConfig: {
       archetype: "funnel-flow-sankey",
@@ -4890,7 +4890,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
         },
         {
           id: "funnel",
-          label: "Retrieve → pre-rank → rank",
+          label: "Retrieve, pre-rank, then rank",
           steps: [
             { label: "Catalog", count: 2000000, pctOfStart: 100 },
             { label: "Two-tower ANN retrieval", count: 3000, pctOfStart: 0.15, dropoffNote: "recall@3000 of ranker top-10: 96%" },

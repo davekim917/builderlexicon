@@ -138,7 +138,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Inactivity timeout: 30 minutes",
       "`LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at)`",
-      "`SUM(is_new_session) OVER (...)` → deterministic session_id"
+      "`SUM(is_new_session) OVER (...)` becomes deterministic session_id"
     ],
     implementationNotes: [
       "Flag gaps > timeout as is_new_session = 1 using LAG over the user's ordered events.",
@@ -500,7 +500,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "Most products run 1–2 primary loops, with the remaining channels acting as supporting funnels"
     ],
     implementationNotes: [
-      "Draw each loop as stages with measured conversion rates and output counts per participant, for example new user → publishes template → indexed page → search visit → signup.",
+      "Draw each loop as stages with measured conversion rates and output counts per participant, for example new user, publishes template, indexed page, search visit, then signup.",
       "Compute loop yield by multiplying stage conversion rates and average outputs per participant, such as invites per user, attributing signups to the loop through referrer, landing page or invite id.",
       "Measure cycle time as the median days from a cohort's signup to the signups its output generates.",
       "Alert on the loop's weakest link (for example the share of new templates indexed) as a leading indicator of next cycle's signups."
@@ -1065,7 +1065,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "identity-stitching-anon-auth",
-    term: "Cross-device identity stitching (anonymous → authenticated)",
+    term: "Cross-device identity stitching (anonymous to authenticated)",
     aka: ["alias-merge-graph", "anonymous to known merge", "retroactive-user-stitching", "identify call", "anonymous_id mapping"],
     domain: "product-behavior-analytics",
     short: "Link anonymous events to a user within a verified session, so pre-signup and cross-device activity counts as one person.",
@@ -2331,7 +2331,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
               { value: 1000, display: "1,000", detail: "April: 1,000 signups" }
             ]
           ],
-          summaryReadout: { label: "Total actives Jan to Apr; blended month-over-month retention", value: "1,000 → 2,500 → 2,200 → 2,384; 50% → 40% → 62.9%" }
+          summaryReadout: { label: "Total actives Jan to Apr; blended month-over-month retention", value: "1,000 to 2,500 to 2,200 to 2,384; 50% to 40% to 62.9%" }
         },
         {
           id: "cohort",
@@ -3222,7 +3222,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
       "Track the restatement size (published vs current) per day as a data-quality metric"
     ],
     implementationNotes: [
-      "Keep the identity map (anonymous_id → user_id, merged_at) as its own versioned table and join at model time.",
+      "Keep the identity map (anonymous_id to user_id, merged_at) as its own versioned table and join at model time.",
       "Snapshot published KPIs with their as-of date so later restatements are visible, not silent.",
       "Define a settling window (for example 14 days) before person-level numbers are treated as final.",
       "Label dashboards that recompute history so readers know the past can move."
@@ -3451,7 +3451,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
           outputColumns: ["event", "event_time"],
           outputRows: [["purchase_confirmed", "2026-03-10 13:02:10"], ["product_viewed", "2026-03-11 15:00:00"], ["added_to_cart", "2026-03-11 15:01:30"]],
           status: "error",
-          metricReadout: { label: "View → purchase", value: "−25h 57m 50s", delta: "Views dated tomorrow" },
+          metricReadout: { label: "View to purchase", value: "−25h 57m 50s", delta: "Views dated tomorrow" },
           highlightRows: [1, 2]
         },
         {
@@ -3461,7 +3461,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
           outputColumns: ["event", "event_time"],
           outputRows: [["purchase_confirmed", "2026-03-10 13:02:10"], ["product_viewed", "2026-03-10 13:04:31"], ["added_to_cart", "2026-03-10 13:04:31"]],
           status: "warn",
-          metricReadout: { label: "View → purchase", value: "−2m 21s", delta: "Batch arrival scrambles order" }
+          metricReadout: { label: "View to purchase", value: "−2m 21s", delta: "Batch arrival scrambles order" }
         },
         {
           id: "corrected",
@@ -3470,7 +3470,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
           outputColumns: ["event", "event_time"],
           outputRows: [["product_viewed", "2026-03-10 13:00:01"], ["added_to_cart", "2026-03-10 13:01:31"], ["purchase_confirmed", "2026-03-10 13:02:10"]],
           status: "ok",
-          metricReadout: { label: "View → purchase", value: "2m 9s", delta: "Correct ordering" }
+          metricReadout: { label: "View to purchase", value: "2m 9s", delta: "Correct ordering" }
         }
       ]
     }

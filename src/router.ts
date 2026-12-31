@@ -7,11 +7,9 @@
 import { leadAt } from './app/leads';
 import { BRAND, originUrls } from './config/brand';
 import { DOMAINS, getDomain, isDomainId } from './data/domains';
-import type { DomainSlug, LexiconTerm } from './data/types';
+import type { DomainSlug } from './data/types';
 import { LETTERS } from './app/order';
-import { cardData } from './lib/cards';
 import { topicTiles } from './lib/termTiles';
-import { CARDS_MAX, type CardData } from './lib/cardTypes';
 import { getPackedSearchIndex } from './generated/searchIndex';
 import { TERMS, getTerm, promptAvoid, resolveSlug } from './data/terms';
 import {
@@ -164,7 +162,6 @@ function memoPage(key: string, render: () => string): string {
 /** GET /api/search-index.json body: the compact client index, serialized once per isolate (no pretty-printing). */
 let searchIndexBody: string | undefined;
 
-const cardsFor = (slugs: readonly string[]): Record<string, CardData> => Object.fromEntries(slugs.map((s) => [s, cardData(getTerm(s) as LexiconTerm)]));
 
 function homeHtml(origin: string, lead: string) {
   const u = originUrls(origin);
@@ -547,13 +544,6 @@ export async function handle(request: Request, env?: WorkerEnv, ctx?: { waitUnti
       ...(domain ? { domain } : {}),
       terms: terms.map((t) => termToApi(t, origin)),
     });
-  }
-  if (path === '/api/cards.json') {
-    const slugs = [...new Set((url.searchParams.get('s') ?? '').split(',').filter(Boolean))];
-    if (!slugs.length || slugs.length > CARDS_MAX) return json({ error: 'invalid_slugs', message: `Pass ?s= with 1 to ${CARDS_MAX} comma-separated term slugs.` }, 400);
-    const missing = slugs.filter((x) => !getTerm(x));
-    const cards = cardsFor(slugs.filter((x) => getTerm(x)));
-    return respond(JSON.stringify({ cards, ...(missing.length ? { missing } : {}) }), { type: 'application/json; charset=utf-8', cors: true });
   }
   const apiTerm = path.match(/^\/api\/terms\/([^/]+)\.json$/);
   if (apiTerm) {

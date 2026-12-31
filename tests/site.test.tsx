@@ -15,7 +15,7 @@ import { leadAt } from '../src/app/leads';
 import { BRAND } from '../src/config/brand';
 import { DOMAINS } from '../src/data/domains';
 import { TERMS, getTerm } from '../src/data/terms';
-import { cardData } from '../src/lib/cards';
+import { CARD_PHRASES } from '../src/data/cardPhrases';
 import { toTermRecord } from '../src/lib/lexicon';
 import { TILES } from '../src/data/tiles';
 import { sentence, topicTiles } from '../src/lib/termTiles';
@@ -273,20 +273,6 @@ describe('a term', () => {
   });
 });
 
-describe('card drawings', () => {
-  it('every term has a phrase of its own and one or two finished results, the failure before its fix', () => {
-    for (const t of TERMS) {
-      const c = cardData(t);
-      expect(t.triggerPhrases, t.slug).toContain(c.say);
-      expect(c.s.length, t.slug).toBeGreaterThan(0);
-      expect(c.s.length, t.slug).toBeLessThanOrEqual(2);
-      expect(JSON.stringify(c), t.slug).not.toMatch(/NaN|undefined|Infinity/);
-    }
-    // This demo's second state also fails; the card has to skip ahead to the one that works.
-    expect(cardData(getTerm('scd-type-2')!).s.map((s) => [s.v, s.t])).toEqual([['$2,000', 'bad'], ['$1,000', 'ok']]);
-  });
-});
-
 describe('small drawings', () => {
   it('every term has one of its own, made only of the shapes and classes the page styles', () => {
     const all = Object.values(TILES).flatMap((t) => Object.entries(t));
@@ -294,6 +280,16 @@ describe('small drawings', () => {
     expect(new Set(all.map(([, art]) => art)).size).toBe(all.length);
     const shape = /^(?:<(?:path d="[MLHVCSQTAZmlhvcsqtaz0-9 .,-]+"|circle(?: c?[xyr]="[0-9.]+"){3}|rect(?: (?:x|y|width|height|rx)="[0-9.]+"){4,5})(?: class="(?:m|d|f|g|o|k|w|wm)")?\/>)+$/;
     expect(all.filter(([, art]) => !shape.test(art)).map(([slug]) => slug)).toEqual([]);
+  });
+
+  it('what people say under a drawing is one of that term’s own search phrases, and no two terms share one', () => {
+    for (const t of TERMS) expect(t.triggerPhrases, t.slug).toContain(CARD_PHRASES[t.slug]);
+    expect(new Set(Object.values(CARD_PHRASES)).size).toBe(TERMS.length);
+  });
+
+  it('no text a reader sees has a thin arrow in it', () => {
+    const text = (v: unknown, key = ''): string[] => (typeof v === 'string' ? (key === 'sqlSnippet' ? [] : [v]) : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => text(x, k)) : []);
+    expect(TERMS.filter((t) => text(t).some((s) => /[←-↙⟵-⟿➔-➾]/.test(s))).map((t) => t.slug)).toEqual([]);
   });
 
   it('a topic’s page shows each with its name and what people say under it', async () => {

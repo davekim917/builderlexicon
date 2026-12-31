@@ -1264,7 +1264,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
         { id: "ctrl", label: "K8s initiates termination", layer: "Control" },
         { id: "ep", label: "EndpointSlice & LB deregister (5–10 s)", layer: "Network" },
         { id: "prestop", label: "PreStop sleep (15 s)", layer: "Lifecycle" },
-        { id: "drain", label: "SIGTERM → GOAWAY & drain in-flight", layer: "App" },
+        { id: "drain", label: "SIGTERM: GOAWAY & drain in-flight", layer: "App" },
         { id: "exit", label: "Clean exit (0 dropped)", layer: "Result" }
       ],
       edges: [
@@ -1284,7 +1284,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
         },
         {
           id: "shell-pid1",
-          label: "Shell PID 1 swallows SIGTERM → SIGKILL at 30 s",
+          label: "Shell PID 1 swallows SIGTERM, then SIGKILL at 30 s",
           nodeStates: { ctrl: "healthy", ep: "healthy", prestop: "skipped", drain: "failed", exit: "failed" },
           summaryMetric: { label: "Dropped requests per pod rollout", value: "48 abruptly reset mid-request on SIGKILL" },
           explanation: "Because /bin/sh did not forward SIGTERM, the app never drained or sent GOAWAY and was hard-killed at the grace deadline."
@@ -2636,7 +2636,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
         },
         {
           id: "hostile",
-          label: "users → friends → friends → posts, first: 100 at each level",
+          label: "users, then friends, then friends, then posts, first: 100 at each level",
           cells: [
             [
               { value: 1010101, display: "≈ 1.0 M", detail: "100 × 100 × 100 posts, each with its own lookup.", state: "warn" },

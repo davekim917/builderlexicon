@@ -948,28 +948,28 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           label: "Explicit state machine",
           cells: [
             [
-              { value: 1, display: "→ loading", detail: "The only valid way out of idle." },
+              { value: 1, display: "to loading", detail: "The only valid way out of idle." },
               { value: 0, display: "ignored", detail: "No transition: late responses cannot write data.", state: "pruned" },
               { value: 0, display: "ignored", detail: "No transition.", state: "pruned" },
               { value: 0, display: "ignored", detail: "Nothing to retry.", state: "pruned" }
             ],
             [
               { value: 0, display: "ignored", detail: "Double submit is impossible: the event has no transition here.", state: "pruned" },
-              { value: 1, display: "→ success", detail: "Data enters with the success state." },
-              { value: 1, display: "→ error", detail: "Loading ends atomically as the error state begins." },
+              { value: 1, display: "to success", detail: "Data enters with the success state." },
+              { value: 1, display: "to error", detail: "Loading ends atomically as the error state begins." },
               { value: 0, display: "ignored", detail: "Already loading.", state: "pruned" }
             ],
             [
-              { value: 1, display: "→ loading", detail: "Explicit refetch." },
+              { value: 1, display: "to loading", detail: "Explicit refetch." },
               { value: 0, display: "ignored", detail: "Late responses cannot overwrite current data.", state: "pruned" },
               { value: 0, display: "ignored", detail: "No transition.", state: "pruned" },
               { value: 0, display: "ignored", detail: "Nothing failed.", state: "pruned" }
             ],
             [
-              { value: 1, display: "→ loading", detail: "The error clears as loading begins." },
+              { value: 1, display: "to loading", detail: "The error clears as loading begins." },
               { value: 0, display: "ignored", detail: "No request is in flight.", state: "pruned" },
               { value: 0, display: "ignored", detail: "Already in error.", state: "pruned" },
-              { value: 1, display: "→ loading", detail: "Retry is an explicit transition." }
+              { value: 1, display: "to loading", detail: "Retry is an explicit transition." }
             ]
           ],
           summaryReadout: { label: "Transitions producing racy or impossible states", value: "0 of 16 (10 events ignored)" }
@@ -2595,7 +2595,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
           id: "gap-fallback",
           label: "Long offline gap (> replay buffer)",
           nodeStates: { drop: "degraded", detect: "healthy", backoff: "healthy", replay: "degraded", ui: "healthy" },
-          summaryMetric: { label: "Recovery result", value: "Cursor-expired event → full snapshot resync" },
+          summaryMetric: { label: "Recovery result", value: "Cursor-expired event leads to full snapshot resync" },
           explanation: "The server signals the cursor fell off the replay window, so the client cleanly replaces state from a fresh GET snapshot."
         }
       ]
@@ -2926,7 +2926,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
     demoConfig: {
       archetype: "matrix-grid-explorer",
       caption: "How four dynamic UI updates behave when wired with naive conditional alerts versus persistent, properly prioritized ARIA live regions.",
-      rowLabels: ["Filter matches updated (14 items)", "Draft auto-saved toast", "Payment card declined", "Upload progress (0→100%)"],
+      rowLabels: ["Filter matches updated (14 items)", "Draft auto-saved toast", "Payment card declined", "Upload progress (0 to 100%)"],
       colLabels: ["Region role", "Mounted early?", "Screen-reader behavior", "UX quality"],
       colorScale: "status",
       modes: [
@@ -3907,7 +3907,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
       "Make the LCP image URL visible to the HTML preload scanner with `fetchpriority=\"high\"` and never `loading=\"lazy\"`."
     ],
     implementationNotes: [
-      "Audit the browser Network waterfall for serial chains: HTML → CSS → `@import` font/CSS, or `entry.js` → `router.js` → `chunk.js`.",
+      "Audit the browser Network waterfall for serial chains: HTML, then CSS, then `@import` font/CSS, or `entry.js`, then `router.js`, then `chunk.js`.",
       "Configure your bundler (Vite, Rollup, webpack) to emit `<link rel=\"modulepreload\">` tags for direct critical route dependencies.",
       "Remove synchronous `<script>` tags in `<head>`; use `type=\"module\"` (deferred by default) or `defer`/`async` for third-party scripts.",
       "Avoid hiding the LCP image inside CSS `background-image` in an external stylesheet or client-side JS state; emit a real `<img>` in the initial HTML."
@@ -3937,7 +3937,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
         { id: "html", label: "HTML document", layer: "RTT 1", defaultLatencyMs: 180 },
         { id: "css", label: "critical CSS", layer: "Asset", defaultLatencyMs: 160 },
         { id: "lcp", label: "hero LCP image", layer: "Asset", defaultLatencyMs: 220 },
-        { id: "mod1", label: "entry.js → app.js → ui.js", layer: "Modules", defaultLatencyMs: 450 },
+        { id: "mod1", label: "entry.js, then app.js, then ui.js", layer: "Modules", defaultLatencyMs: 450 },
         { id: "paint", label: "LCP + interactive", layer: "Browser" }
       ],
       edges: [

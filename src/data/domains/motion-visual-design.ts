@@ -635,7 +635,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
         { id: "first", label: "First: Measure Rect", layer: "Read", defaultLatencyMs: 1 },
         { id: "last", label: "Last: Apply Target DOM", layer: "Layout", defaultLatencyMs: 3 },
         { id: "invert", label: "Invert: Delta Transform", layer: "Write", defaultLatencyMs: 1 },
-        { id: "play", label: "Play: GPU Transform → 0", layer: "Compositor", defaultLatencyMs: 1 },
+        { id: "play", label: "Play: GPU Transform to 0", layer: "Compositor", defaultLatencyMs: 1 },
       ],
       edges: [
         { from: "first", to: "last" },
@@ -706,7 +706,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
       mutations: [
         {
           id: "aligned-morph",
-          label: "Matched cubic topology (Play → Pause)",
+          label: "Matched cubic topology (Play to Pause)",
           diffSummary: "Both shapes normalized to 8 cubic segments, clockwise winding, top-left start vertex.",
           severity: "compatible",
           failingChecks: [],
@@ -788,7 +788,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
           label: "Purpose-built Value & Speed curves",
           cells: [
             [{ value: 10, display: "Direct peak", detail: "Exact +4% overshoot sculpted", state: "active" }, { value: 6, display: "Derived", detail: "Crosses zero cleanly" }, { value: 10, display: "Use Value", detail: "Direct peak control" }],
-            [{ value: 9, display: "Clean ramp", detail: "Exact 0→1 curve", state: "active" }, { value: 6, display: "Secondary", detail: "Easy to verify slope" }, { value: 9, display: "Use Value", detail: "Readable amplitude" }],
+            [{ value: 9, display: "Clean ramp", detail: "Exact 0 to 1 curve", state: "active" }, { value: 6, display: "Secondary", detail: "Easy to verify slope" }, { value: 9, display: "Use Value", detail: "Readable amplitude" }],
             [{ value: 5, display: "Split dims", detail: "Optional for arc tweaks" }, { value: 10, display: "80% ease-out", detail: "Smooth deceleration on path", state: "active" }, { value: 10, display: "Use Speed", detail: "Preserves spatial arc" }],
             [{ value: 8, display: "Continuous", detail: "Smooth tangent slope" }, { value: 10, display: "Non-zero mid", detail: "Zero hitch through waypoint", state: "active" }, { value: 10, display: "Use Speed", detail: "Guarantees fluid velocity" }],
           ],
@@ -1672,7 +1672,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
             { label: "Parse promise at 3 ft", count: 95, pctOfStart: 9.5, dropoffNote: "Competing bullets muddy value" },
             { label: "Read detail & act at 1 ft", count: 40, pctOfStart: 4, dropoffNote: "Tiny date/CTA buried in clutter" },
           ],
-          headlineMetric: { label: "10 ft → action conversion", value: "4.0%" },
+          headlineMetric: { label: "10 ft to action conversion", value: "4.0%" },
         },
         {
           id: "tiered-poster",
@@ -1683,7 +1683,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
             { label: "Parse promise at 3 ft", count: 440, pctOfStart: 44, dropoffNote: "Crisp single subhead explains offer" },
             { label: "Read detail & act at 1 ft", count: 260, pctOfStart: 26, dropoffNote: "Grouped metadata zone easy to scan" },
           ],
-          headlineMetric: { label: "10 ft → action conversion", value: "26.0%" },
+          headlineMetric: { label: "10 ft to action conversion", value: "26.0%" },
         },
       ],
     },

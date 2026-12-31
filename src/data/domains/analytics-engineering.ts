@@ -427,7 +427,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "formula",
           label: "Change formula, no review",
-          diffSummary: "~ formula: COUNT(DISTINCT user_id) → COUNT(DISTINCT session_id)\n! version: v2 → v2 (not bumped)",
+          diffSummary: "~ formula: COUNT(DISTINCT user_id) becomes COUNT(DISTINCT session_id)\n! version: v2 to v2 (not bumped)",
           severity: "breaking",
           failingChecks: [
             "Formula changed without owner approval",
@@ -3768,7 +3768,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       traditionNote: "Analytics engineering teaches SQL as a declarative pipeline of logical stages, so each filter is placed at the stage whose grain it describes."
     },
     typicalValues: [
-      "Logical order: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT/WINDOW → QUALIFY → ORDER BY/LIMIT (BigQuery, Snowflake, Databricks and DuckDB resolve SELECT aliases in QUALIFY)",
+      "Logical order: FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT/WINDOW, QUALIFY, then ORDER BY/LIMIT (BigQuery, Snowflake, Databricks and DuckDB resolve SELECT aliases in QUALIFY)",
       "Row predicates in WHERE; aggregate predicates in HAVING; window predicates in QUALIFY or an outer query",
       "QUALIFY exists in Snowflake, BigQuery, Databricks and DuckDB; elsewhere filter the window in a CTE"
     ],
@@ -3869,7 +3869,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
       "Replace `<>` with IS DISTINCT FROM in SCD2 and incremental change-detection predicates.",
       "Or compare row hashes built with explicit NULL markers, so NULL and empty string hash differently.",
       "Use a cross-dialect macro if the warehouse lacks the operator.",
-      "Add a unit-test fixture with NULL → value and value → NULL transitions."
+      "Add a unit-test fixture with NULL to value and value to NULL transitions."
     ],
     antiPatterns: [
       "Detecting changes with `old.phone <> new.phone` and missing every phone number that was added or removed.",
@@ -3919,7 +3919,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
           outputColumns: ["customer_id"],
           outputRows: [["C-1"], ["C-2"]],
           status: "warn",
-          metricReadout: { label: "Changes detected", value: "2 of 2", delta: "Misses NULL → '' changes" }
+          metricReadout: { label: "Changes detected", value: "2 of 2", delta: "Misses NULL to '' changes" }
         },
         {
           id: "is-distinct",
@@ -4277,7 +4277,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
         { id: "ignore-new", label: "Add discount_code under ignore (default)", diffSummary: "+ discount_code VARCHAR in model SQL; target unchanged", severity: "warning", failingChecks: [], downstreamImpact: "The column silently never appears; analysts conclude discount data does not exist." },
         { id: "append-new", label: "Add discount_code under append_new_columns", diffSummary: "+ discount_code VARCHAR added to target", severity: "compatible", failingChecks: [], downstreamImpact: "New rows carry the code; historical rows stay NULL until backfilled, so discount-rate trends start at an artificial zero." },
         { id: "sync-drop", label: "Upstream drops order_total under sync_all_columns", diffSummary: "− order_total removed from target", severity: "breaking", failingChecks: ["exposure revenue_dashboard references order_total", "not_null_fct_orders_order_total"], downstreamImpact: "The column and all its history are dropped from the target; dashboards and the revenue metric break." },
-        { id: "fail-retype", label: "order_total retyped to FLOAT under fail", diffSummary: "~ order_total DECIMAL(18,2) → FLOAT", severity: "breaking", failingChecks: ["on_schema_change=fail: schema mismatch aborts the run"], downstreamImpact: "The run stops before writing; yesterday's data stays intact and the change goes to review." }
+        { id: "fail-retype", label: "order_total retyped to FLOAT under fail", diffSummary: "~ order_total from DECIMAL(18,2) to FLOAT", severity: "breaking", failingChecks: ["on_schema_change=fail: schema mismatch aborts the run"], downstreamImpact: "The run stops before writing; yesterday's data stays intact and the change goes to review." }
       ]
     }
   },
@@ -4745,7 +4745,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
         { id: "case-sql", label: "Hard-coded CASE in SQL", scores: [60, 5, 10, 5, 80], bestFor: "Three to five stable codes used in one model", avoidWhen: "The mapping is reused or grows past a handful of values" }
       ],
       presets: [
-        { id: "country-region", label: "250-row country → region mapping", recommendedOptionId: "seed", rationale: "Small, slow-changing and worth reviewing in PRs alongside the models that use it." },
+        { id: "country-region", label: "250-row country to region mapping", recommendedOptionId: "seed", rationale: "Small, slow-changing and worth reviewing in PRs alongside the models that use it." },
         { id: "catalog", label: "2M-row product catalog refreshed nightly", recommendedOptionId: "loaded", rationale: "Too large and too frequent for git; load it through a pipeline and declare a source with freshness." },
         { id: "targets", label: "Finance-owned monthly targets", recommendedOptionId: "managed-sheet", rationale: "Owners edit it directly; tests and freshness checks guard the sync instead of PR review." }
       ]
@@ -5438,7 +5438,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
     promptAvoid: "Unguarded recursion over source hierarchies.",
     demoConfig: {
       archetype: "tree-hierarchy-split",
-      caption: "A matrix-reporting row in org_edges also lists VP Eng under Mgr A, so the edges contain VP Eng → Mgr A → VP Eng. Compare a clean tree, an unguarded traversal and a guarded one.",
+      caption: "A matrix-reporting row in org_edges also lists VP Eng under Mgr A, so the edges contain VP Eng to Mgr A to VP Eng. Compare a clean tree, an unguarded traversal and a guarded one.",
       modes: [
         {
           id: "clean",
@@ -5464,7 +5464,7 @@ export const ANALYTICS_ENGINEERING_TERMS: LexiconTerm[] = [
               { label: "VP Sales", value: "16", children: [{ label: "Mgr C", value: "15" }] }
             ]
           },
-          reconciliationNote: "VP Eng → Mgr A → VP Eng repeats until the engine's recursion limit errors, failing the whole model."
+          reconciliationNote: "VP Eng to Mgr A to VP Eng repeats until the engine's recursion limit errors, failing the whole model."
         },
         {
           id: "guarded",

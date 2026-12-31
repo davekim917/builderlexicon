@@ -1420,9 +1420,9 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
           id: "bullet-sparkline",
           label: "Bullet Graph + Inline Sparkline",
           cells: [
-            [{ value: 94, display: "$14.2M / $13.5M", detail: "Dark bar exceeds perpendicular target marker by +5.2%" }, { value: 95, display: "Exceeds", detail: "Muted 3-shade gray band keeps bar crisp" }, { value: 92, display: "↗ +8% QoQ", detail: "Inline sparkline shows steady climb" }],
-            [{ value: 68, display: "71.4% / 74.0%", detail: "Bar stops visibly short of target tick (-2.6 pp)", state: "warn" }, { value: 65, display: "Watch", detail: "Sits in middle qualitative gray band", state: "warn" }, { value: 60, display: "↘ 4-wk dip", detail: "Sparkline flags recent COGS drift", state: "warn" }],
-            [{ value: 92, display: "118% / 115%", detail: "Clears target tick by +3 pp" }, { value: 90, display: "Strong", detail: "Upper band confirmed" }, { value: 78, display: "→ flattening", detail: "Sparkline reveals growth plateauing early" }],
+            [{ value: 94, display: "$14.2M / $13.5M", detail: "Dark bar exceeds perpendicular target marker by +5.2%" }, { value: 95, display: "Exceeds", detail: "Muted 3-shade gray band keeps bar crisp" }, { value: 92, display: "+8% QoQ", detail: "Inline sparkline shows steady climb" }],
+            [{ value: 68, display: "71.4% / 74.0%", detail: "Bar stops visibly short of target tick (-2.6 pp)", state: "warn" }, { value: 65, display: "Watch", detail: "Sits in middle qualitative gray band", state: "warn" }, { value: 60, display: "4-wk dip", detail: "Sparkline flags recent COGS drift", state: "warn" }],
+            [{ value: 92, display: "118% / 115%", detail: "Clears target tick by +3 pp" }, { value: 90, display: "Strong", detail: "Upper band confirmed" }, { value: 78, display: "to flattening", detail: "Sparkline reveals growth plateauing early" }],
             [{ value: 40, display: "410 / 250 ms", detail: "Bar crosses SLA threshold tick by +64%", state: "warn" }, { value: 35, display: "Breach", detail: "Icon + label + gray zone flag breach", state: "warn" }, { value: 45, display: "⤴ sharp spike", detail: "Sparkline isolates sudden release regression", state: "warn" }],
           ],
           summaryReadout: { label: "KPI dimensions shown", value: "4 of 4 in 1/5 height" },

@@ -173,15 +173,6 @@ describe('HTTP routes', () => {
     expect(await (await get('/')).text()).not.toContain('noindex');
   });
 
-  it('/api/cards.json answers the asked terms, names unknown ones, and refuses empty or oversized lists', async () => {
-    const body = await (await get('/api/cards.json?s=fanout-join,nope')).json();
-    expect(body.missing).toEqual(['nope']);
-    expect(Object.keys(body.cards)).toEqual(['fanout-join']);
-    expect(body.cards['fanout-join'].s.map((x: { v: string; t: string }) => [x.v, x.t])).toEqual([['$360', 'bad'], ['$160', 'ok']]);
-    const many = TERMS.slice(0, 41).map((t) => t.slug).join(',');
-    for (const s of ['', many]) expect((await get(`/api/cards.json?s=${s}`)).status, s.slice(0, 20)).toBe(400);
-  });
-
   it('/terms/:slug renders the full term page with DefinedTerm JSON-LD, live demo and no block after the entry', async () => {
     const html = await (await get('/terms/fanout-join')).text();
     const [term] = jsonLd(html);

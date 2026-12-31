@@ -64,14 +64,14 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
           id: "hitch-unclamped",
           label: "200 ms hitch (unclamped)",
           nodeStates: { clock: "degraded", clamp: "skipped", accum: "failed", interp: "degraded", present: "failed" },
-          summaryMetric: { label: "Catch-up ticks queued", value: "12+ → Spiral" },
+          summaryMetric: { label: "Catch-up ticks queued", value: "12+: Spiral" },
           explanation: "Without a frame-delta clamp, executing 12 back-to-back ticks takes longer than the next budget and locks the game in a Spiral of Death.",
         },
         {
           id: "hitch-clamped",
           label: "200 ms hitch (clamped 100 ms)",
           nodeStates: { clock: "degraded", clamp: "healthy", accum: "replaying", interp: "healthy", present: "healthy" },
-          summaryMetric: { label: "Bounded catch-up ticks", value: "6 max → Recovers" },
+          summaryMetric: { label: "Bounded catch-up ticks", value: "6 max: Recovers" },
           explanation: "Clamping dt at 100 ms trades brief slow-motion for bounded work so the loop recovers immediately on the following frame.",
         },
       ],
@@ -510,7 +510,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       mutations: [
         {
           id: "add-stamina-migrated",
-          label: "Add stamina field + v3→v4 migrator",
+          label: "Add stamina field + v3 to v4 migrator",
           diffSummary: "Bumps header_version to 4 and supplies default stamina=100 when migrating v3 saves.",
           severity: "compatible",
           failingChecks: [],
@@ -943,7 +943,7 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
       traditionNote: "A visibility-first rendering tradition where aggressive frustum rejection, hierarchical occlusion, and screen-size LOD selection eliminate unseen work before shading begins.",
     },
     typicalValues: [
-      "LOD triangle reduction per tier: ~50% fewer triangles per step (LOD0→LOD1→LOD2→Impostor)",
+      "LOD triangle reduction per tier: ~50% fewer triangles per step (LOD0, then LOD1, then LOD2, then Impostor)",
       "Switch metric: screen-space projected height % (not raw world distance alone)",
       "Hysteresis deadband: 5–10% screen-height margin to prevent LOD ping-pong popping",
     ],
@@ -2600,19 +2600,19 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
             [
               {
                 value: 1,
-                display: "1 ↓ +1",
+                display: "1 down +1",
                 detail: "Step 1 moves south onto grass at 1 second.",
                 state: "active"
               },
               {
                 value: 1,
-                display: "2 → +1",
+                display: "2 to +1",
                 detail: "Step 2 moves east at 2 seconds.",
                 state: "active"
               },
               {
                 value: 1,
-                display: "3 → +1",
+                display: "3 to +1",
                 detail: "Step 3 moves east at 3 seconds.",
                 state: "active"
               }

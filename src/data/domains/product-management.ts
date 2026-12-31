@@ -59,7 +59,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
           label: "Opportunity Solution Tree",
           root: {
             label: "Outcome: week-2 activation",
-            value: "31% → 40%",
+            value: "31% to 40%",
             children: [
               {
                 label: "Opp: can't tell if setup worked",
@@ -852,7 +852,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
       traditionNote: "A high-craft shipping practice that keeps every launch small, observable and reversible, so teams ship often without betting the whole user base on each release.",
     },
     typicalValues: [
-      "Rings: internal → 1% → 10% → 50% → 100%",
+      "Rings: internal, 1%, 10%, 50%, then 100%",
       "Hold each ring for a full usage cycle (often 24 h+ for daily-use products)",
       "Auto-rollback on guardrail breach (e.g., error rate +0.5 pp or p95 latency +20%)",
     ],
@@ -2728,7 +2728,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "1–2 pages; a reader finishes it in under 10 minutes",
-      "≥ 2 explicit non-goals and 1 outcome metric with baseline → target",
+      "≥ 2 explicit non-goals and 1 outcome metric with baseline to target",
       "Every open question has an owner and a decide-by date",
       "Decision log updated within 1 working day of any scope change",
     ],
@@ -2756,7 +2756,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
       caption: "Treat the one-pager as a contract: see which spec edits break it and what each break costs the team downstream.",
       baselineSchema: [
         { field: "problem", type: "text", required: true, constraint: "customer pain plus evidence; no solution words" },
-        { field: "outcome_metric", type: "metric", required: true, constraint: "baseline → target by a review date" },
+        { field: "outcome_metric", type: "metric", required: true, constraint: "baseline to target by a review date" },
         { field: "non_goals", type: "list", required: true, constraint: "≥ 2 explicit exclusions" },
         { field: "appetite", type: "duration", required: true, constraint: "time budget, e.g., 6 weeks" },
         { field: "solution_sketch", type: "text", required: false, constraint: "fat-marker level; links the prototype" },
@@ -3118,7 +3118,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
           id: "on-track",
           label: "Mapped and on track",
           nodeStates: { spec: "healthy", api: "healthy", legal: "healthy", backend: "healthy", ui: "healthy", help: "healthy", qa: "healthy", launch: "healthy" },
-          summaryMetric: { label: "Critical path", value: "9 wk via API → backend → QA" },
+          summaryMetric: { label: "Critical path", value: "9 wk via API, then backend, then QA" },
           explanation: "The API handoff has an owner and a need-by date in the platform team's plan, and the team watches that chain weekly.",
         },
         {
@@ -3320,7 +3320,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
             [{ value: 48, display: "48 / 50", detail: "Two answers stop short" }, { value: 96, display: "96%", detail: "Point estimate" }, { value: 86.5, display: "86.5%", detail: "Ignored by the blended gate" }, { value: 1, display: "counted", detail: "Averaged into 93.6%" }],
             [{ value: 41, display: "41 / 50", detail: "Nine answers too formal" }, { value: 82, display: "82%", detail: "Point estimate" }, { value: 69.2, display: "69.2%", detail: "Ignored by the blended gate" }, { value: 1, display: "counted", detail: "Drags the blend down but cannot block alone" }],
           ],
-          summaryReadout: { label: "Blended pass rate (234 / 250)", value: "93.6% → ship" },
+          summaryReadout: { label: "Blended pass rate (234 / 250)", value: "93.6%: ship" },
         },
         {
           id: "tiered",

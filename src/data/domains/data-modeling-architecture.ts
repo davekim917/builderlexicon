@@ -686,7 +686,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       "Test that each flattened level is functionally dependent: every subcategory maps to exactly one category (`COUNT(DISTINCT category_name) = 1` grouped by subcategory).",
     ],
     antiPatterns: [
-      "Mirroring source normalization into the warehouse so product → subcategory → category → department costs four joins in every report.",
+      "Mirroring source normalization into the warehouse so product to subcategory to category to department costs four joins in every report.",
       "Snowflaking a dimension of a few thousand rows to save storage that was never a real cost.",
       "Chaining outriggers off outriggers until the semantic layer has to encode multi-hop join paths.",
       "Flattening a hierarchy without checking that each child maps to one parent, silently duplicating dimension rows.",
@@ -3524,8 +3524,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
             value: "2.1M rows",
             children: [
               { label: "Core attributes", value: "name, segment, region", badge: "in-dim", children: [{ label: "segment", value: "SMB" }, { label: "region", value: "West" }] },
-              { label: "first_purchase_date_key → dim_date", value: "shared calendar", badge: "outrigger", children: [{ label: "fiscal_quarter", value: "FY26-Q3" }, { label: "is_holiday_week", value: "Y" }] },
-              { label: "county_key → dim_county_demographics", value: "3,143 rows, refreshed yearly", badge: "outrigger", children: [{ label: "median_household_income", value: "71,200" }, { label: "urban_rural_code", value: "2" }] }
+              { label: "first_purchase_date_key to dim_date", value: "shared calendar", badge: "outrigger", children: [{ label: "fiscal_quarter", value: "FY26-Q3" }, { label: "is_holiday_week", value: "Y" }] },
+              { label: "county_key to dim_county_demographics", value: "3,143 rows, refreshed yearly", badge: "outrigger", children: [{ label: "median_household_income", value: "71,200" }, { label: "urban_rural_code", value: "2" }] }
             ]
           },
           reconciliationNote: "Both outriggers point at tables that are conformed or maintained on their own cadence, so referencing them beats copying them. The fact reaches these customer attributes through dim_customer and can still carry its own date key to dim_date."
@@ -3537,8 +3537,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
             label: "dim_product",
             value: "48K rows",
             children: [
-              { label: "brand_key → dim_brand", value: "+1 join", badge: "snowflake", children: [{ label: "manufacturer_key → dim_manufacturer", value: "+1 join" }, { label: "country_key → dim_country", value: "+1 join" }] },
-              { label: "category_key → dim_category", value: "+1 join", badge: "snowflake", children: [{ label: "department_key → dim_department", value: "+1 join" }] }
+              { label: "brand_key to dim_brand", value: "+1 join", badge: "snowflake", children: [{ label: "manufacturer_key to dim_manufacturer", value: "+1 join" }, { label: "country_key to dim_country", value: "+1 join" }] },
+              { label: "category_key to dim_category", value: "+1 join", badge: "snowflake", children: [{ label: "department_key to dim_department", value: "+1 join" }] }
             ]
           },
           reconciliationNote: "A brand-by-department chart now needs four joins (product, brand, category, department) for attributes that change a few times a year. BI tools and agents routinely miss a hop or join through the wrong path."
@@ -4265,19 +4265,19 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
       archetype: "matrix-grid-explorer",
       caption: "Identical underlying demand in 2025 and 2026, with weekend days selling 1.6x a weekday. Calendar months show ±1.6-1.7% phantom YoY moves from the weekend mix alone; 4-5-4 fiscal months show none.",
       rowLabels: ["Feb", "Mar", "Apr", "May", "Jun", "Jul"],
-      colLabels: ["Days", "Weekend days 2025 → 2026", "Phantom YoY"],
+      colLabels: ["Days", "Weekend days 2025 to 2026", "Phantom YoY"],
       colorScale: "status",
       modes: [
         {
           id: "calendar",
           label: "Calendar months (DATE_TRUNC)",
           cells: [
-            [{ value: 28, display: "28", detail: "February 2025 and 2026 both have 28 days" }, { value: 0, display: "8 → 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change this month", state: "active" }],
-            [{ value: 31, display: "31", detail: "31 days both years" }, { value: -1, display: "10 → 9", detail: "One fewer weekend day in March 2026", state: "warn" }, { value: -1.6, display: "−1.6%", detail: "Looks like a decline with flat demand", state: "warn" }],
-            [{ value: 30, display: "30", detail: "30 days both years" }, { value: 0, display: "8 → 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change", state: "active" }],
-            [{ value: 31, display: "31", detail: "31 days both years" }, { value: 1, display: "9 → 10", detail: "One extra weekend day in May 2026", state: "warn" }, { value: 1.6, display: "+1.6%", detail: "Looks like growth with flat demand", state: "warn" }],
-            [{ value: 30, display: "30", detail: "30 days both years" }, { value: -1, display: "9 → 8", detail: "One fewer weekend day in June 2026", state: "warn" }, { value: -1.7, display: "−1.7%", detail: "Phantom decline", state: "warn" }],
-            [{ value: 31, display: "31", detail: "31 days both years" }, { value: 0, display: "8 → 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change", state: "active" }]
+            [{ value: 28, display: "28", detail: "February 2025 and 2026 both have 28 days" }, { value: 0, display: "8 to 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change this month", state: "active" }],
+            [{ value: 31, display: "31", detail: "31 days both years" }, { value: -1, display: "10 to 9", detail: "One fewer weekend day in March 2026", state: "warn" }, { value: -1.6, display: "−1.6%", detail: "Looks like a decline with flat demand", state: "warn" }],
+            [{ value: 30, display: "30", detail: "30 days both years" }, { value: 0, display: "8 to 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change", state: "active" }],
+            [{ value: 31, display: "31", detail: "31 days both years" }, { value: 1, display: "9 to 10", detail: "One extra weekend day in May 2026", state: "warn" }, { value: 1.6, display: "+1.6%", detail: "Looks like growth with flat demand", state: "warn" }],
+            [{ value: 30, display: "30", detail: "30 days both years" }, { value: -1, display: "9 to 8", detail: "One fewer weekend day in June 2026", state: "warn" }, { value: -1.7, display: "−1.7%", detail: "Phantom decline", state: "warn" }],
+            [{ value: 31, display: "31", detail: "31 days both years" }, { value: 0, display: "8 to 8", detail: "Same weekend count" }, { value: 0, display: "0.0%", detail: "No phantom change", state: "active" }]
           ],
           summaryReadout: { label: "Months with phantom YoY", value: "3 of 6" }
         },
@@ -4285,12 +4285,12 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
           id: "fiscal",
           label: "4-5-4 fiscal months",
           cells: [
-            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Feb is 4 whole weeks" }, { value: 0, display: "8 → 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 35, display: "35 (5 wks)", detail: "Fiscal Mar is 5 whole weeks" }, { value: 0, display: "10 → 10", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Apr is 4 whole weeks" }, { value: 0, display: "8 → 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal May is 4 whole weeks" }, { value: 0, display: "8 → 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 35, display: "35 (5 wks)", detail: "Fiscal Jun is 5 whole weeks" }, { value: 0, display: "10 → 10", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
-            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Jul is 4 whole weeks" }, { value: 0, display: "8 → 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }]
+            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Feb is 4 whole weeks" }, { value: 0, display: "8 to 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 35, display: "35 (5 wks)", detail: "Fiscal Mar is 5 whole weeks" }, { value: 0, display: "10 to 10", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Apr is 4 whole weeks" }, { value: 0, display: "8 to 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal May is 4 whole weeks" }, { value: 0, display: "8 to 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 35, display: "35 (5 wks)", detail: "Fiscal Jun is 5 whole weeks" }, { value: 0, display: "10 to 10", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }],
+            [{ value: 28, display: "28 (4 wks)", detail: "Fiscal Jul is 4 whole weeks" }, { value: 0, display: "8 to 8", detail: "Whole weeks fix the weekday mix" }, { value: 0, display: "0.0%", detail: "Like-for-like", state: "active" }]
           ],
           summaryReadout: { label: "Months with phantom YoY", value: "0 of 6" }
         }

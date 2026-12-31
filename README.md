@@ -73,7 +73,6 @@ The plugin (`opencode/builderlexicon/index.js`, no dependencies) registers the M
 | Route | What |
 | --- | --- |
 | `/`, `/domains/:slug`, `/letters/:letter`, `/terms/:slug` | SSR pages with Schema.org `DefinedTermSet` / `DefinedTerm` JSON-LD. `/?q=<text>` lists search results and `/saved` the visitor's saved terms; both are filled in by the browser. Older `/?domain=<id>` and `/?studio=<slug>` links redirect to the topic or term |
-| `/api/cards.json` | `?s=<slug,slug,…>` (up to 40): each term's card drawing, phrase and results, built by `src/lib/cards.ts` |
 | `/api/domains.json` | every domain with live term counts, its `discipline` and `spotlight` flag |
 | `/api/search-index.json` | packed client index (`format: 2`: `{ format, version, count, domains, voices, rows, syn }`, decoded by `unpackClientIndex` in `src/lib/search/clientIndex.ts` into `{ s, t, a, d, v, sh }` entries; gzip budget < 120 KiB); the same index the browser bundles |
 | `/api/terms.json` (alias `/api/terms`) | `?q=`, `?domain=`, `?limit=` (default 50), `?offset=`, `?format=json\|text` (truncated text pages end with a `# Showing a-b of N (pass ?offset=…&limit=…)` line) |

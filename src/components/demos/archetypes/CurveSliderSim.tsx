@@ -109,7 +109,7 @@ export default function CurveSliderSim({ config }: { config: CurveSliderSimConfi
         ))}
       </Readouts>
       <Summary>
-        {config.sliders.map((s) => `${s.label} ${fmtSmart(values[s.id])}${s.unit ? ` ${s.unit}` : ''}`).join(' · ')} → {readouts.map((r) => `${r.label}: ${fmtVal(r.value, r.unit)}`).join(' · ')}
+        {config.sliders.map((s) => `${s.label} ${fmtSmart(values[s.id])}${s.unit ? ` ${s.unit}` : ''}`).join(' · ')}: {readouts.map((r) => `${r.label}: ${fmtVal(r.value, r.unit)}`).join(' · ')}
       </Summary>
     </>
   );

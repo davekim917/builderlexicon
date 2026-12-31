@@ -888,7 +888,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
         },
         {
           id: "outpaint-16x9",
-          label: "Canvas Outpaint (4:5 → 16:9)",
+          label: "Canvas Outpaint (4:5 to 16:9)",
           cells: [
             [{ value: 68, display: "68%", detail: "Acceptable macro sharpness" }, { value: 18, display: "18%", detail: "Vertical seam stripe at original border", state: "warn" }, { value: 35, display: "35%", detail: "Exposure jump across edge", state: "warn" }, { value: 30, display: "30%", detail: "Truncated shadows break perspective", state: "warn" }],
             [{ value: 72, display: "72%", detail: "Clean detail" }, { value: 74, display: "74%", detail: "Softens border line" }, { value: 76, display: "76%", detail: "Matches background gradient" }, { value: 70, display: "70%", detail: "Single wide jump still repeats wallpaper" }],
@@ -1079,10 +1079,10 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
       caption: "Converting mixed AI clips into wide-gamut working space before shot matching, brand-key protection, and Rec.709 output transform helps reduce banding and color drift.",
       nodes: [
         { id: "ingest", label: "Neutral sRGB/Rec.709 Clips", layer: "ingest", defaultLatencyMs: 120 },
-        { id: "idt", label: "IDT → ACEScg / DWG 16f", layer: "space", defaultLatencyMs: 85 },
+        { id: "idt", label: "IDT to ACEScg / DWG 16f", layer: "space", defaultLatencyMs: 85 },
         { id: "match", label: "Shot Balance + Brand Key", layer: "grade", defaultLatencyMs: 210 },
         { id: "film", label: "Show Look + Grain Finish", layer: "look", defaultLatencyMs: 160 },
-        { id: "odt", label: "ODT → Rec.709 (1-1-1 Tag)", layer: "deliver", defaultLatencyMs: 140 },
+        { id: "odt", label: "ODT to Rec.709 (1-1-1 Tag)", layer: "deliver", defaultLatencyMs: 140 },
       ],
       edges: [
         { from: "ingest", to: "idt" },
@@ -1435,7 +1435,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     ],
     implementationNotes: [
       "Lock the timed voiceover and music bed before generating video clips; cutting video duration to fit spoken beats is 10x cheaper than re-rolling video lengths.",
-      "Vary shot sizes intentionally across consecutive cuts (Wide → Medium → Macro Insert → Hero Packshot) to avoid repetitive jump-cut monotony.",
+      "Vary shot sizes intentionally across consecutive cuts (Wide, then Medium, then Macro Insert, then Hero Packshot) to avoid repetitive jump-cut monotony.",
       "Verify the 180-degree eye-line and consistent screen direction (left-to-right movement) on the static storyboard board before animating.",
       "Check total shot durations sum cleanly to the exact target spot runtime (e.g., 15.0 s or 30.0 s) including 0.5 s audio tail clearance.",
     ],
@@ -1700,8 +1700,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     },
     typicalValues: [
       "Tiled generative upscale (SUPIR / Tile ControlNet): denoise 0.18–0.30, tile size 1024 px, overlap 128–192 px",
-      "Hybrid stack: 2x deterministic pixel upscale (ESRGAN/4x-NMKD) → subtle low-denoise tile polish → final optical label composite",
-      "Optical-flow interpolation (RIFE): max 2x multiplier (24 → 48 fps or 0.5x slow-mo) with scene-cut detection enabled",
+      "Hybrid stack: 2x deterministic pixel upscale (ESRGAN/4x-NMKD), then subtle low-denoise tile polish, then final optical label composite",
+      "Optical-flow interpolation (RIFE): max 2x multiplier (24 to 48 fps or 0.5x slow-mo) with scene-cut detection enabled",
     ],
     implementationNotes: [
       "Composite optical product labels and vector logos after all upscaling, or mask them out of every upscale pass to protect crisp letters.",
@@ -1762,7 +1762,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
     aka: ["ComfyUI workflow JSON", "API prompt graph", "node graph serialization", "pinned diffusion DAG"],
     domain: "ai-image-video-generation",
     short: "Treat node graphs as version-controlled software DAGs—pinning model hashes, custom-node commits, and typed API inputs.",
-    definition: "Node-based diffusion engines like ComfyUI turn fragile multi-step creative recipes (base render → ControlNet → IP-Adapter → crop-and-stitch inpaint → tiled upscale → optical composite) into executable directed acyclic graphs serialized as JSON. However, an exported UI workflow JSON breaks silently across machines unless it is governed like production code: pinning exact checkpoint/LoRA SHA-256 digests, locking custom-node Git commit SHAs inside an immutable container, separating clean parameterized `workflow_api.json` execution graphs from UI layout blobs, and embedding the executed manifest in output PNG metadata. Treating graphs as reproducible code enables headless batch execution, regression diffing, and instant audit recovery.",
+    definition: "Node-based diffusion engines like ComfyUI turn fragile multi-step creative recipes (base render, then ControlNet, then IP-Adapter, then crop-and-stitch inpaint, then tiled upscale, then optical composite) into executable directed acyclic graphs serialized as JSON. However, an exported UI workflow JSON breaks silently across machines unless it is governed like production code: pinning exact checkpoint/LoRA SHA-256 digests, locking custom-node Git commit SHAs inside an immutable container, separating clean parameterized `workflow_api.json` execution graphs from UI layout blobs, and embedding the executed manifest in output PNG metadata. Treating graphs as reproducible code enables headless batch execution, regression diffing, and instant audit recovery.",
     voiceLineage: {
       primaryVoice: "ComfyUI · Pipeline Engineering",
       voiceId: "ai-creative-direction",
@@ -2128,8 +2128,8 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           id: "nc-weight-blocked",
           label: "Blocked: Non-Commercial LoRA + Unreleased Voice",
           steps: [
-            { step: 1, actor: "guardrail", action: "Verify checkpoint & LoRA SHA-256 against allowlist → community LoRA is CC-BY-NC", status: "blocked", tokens: 210, latencyMs: 50 },
-            { step: 2, actor: "tool", action: "Check voice stem release → no AI-cloning addendum on file for actor", status: "blocked", tokens: 190, latencyMs: 65 },
+            { step: 1, actor: "guardrail", action: "Verify checkpoint & LoRA SHA-256 against allowlist: community LoRA is CC-BY-NC", status: "blocked", tokens: 210, latencyMs: 50 },
+            { step: 2, actor: "tool", action: "Check voice stem release: no AI-cloning addendum on file for actor", status: "blocked", tokens: 190, latencyMs: 65 },
             { step: 3, actor: "critic", action: "Background scan detects recognizable luxury watch bezel logo", status: "blocked", tokens: 380, latencyMs: 290 },
             { step: 4, actor: "hook", action: "Halt publish; route back for cleared model swap, voice recast & logo inpaint", status: "halted", tokens: 150, latencyMs: 40 },
           ],
@@ -2270,9 +2270,9 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
           id: "orthogonal-fusion",
           label: "Orthogonal Multimodal Routing",
           steps: [
-            { step: 1, actor: "router", action: "Bind layout → Depth map (strength 0.75, end 0.80)", status: "ok", tokens: 120, latencyMs: 35 },
-            { step: 2, actor: "router", action: "Bind SKU identity → Locked consistency LoRA (weight 0.85)", status: "ok", tokens: 110, latencyMs: 30 },
-            { step: 3, actor: "router", action: "Bind palette/mood → Style-Only IP-Adapter (weight 0.65)", status: "ok", tokens: 115, latencyMs: 35 },
+            { step: 1, actor: "router", action: "Bind layout: Depth map (strength 0.75, end 0.80)", status: "ok", tokens: 120, latencyMs: 35 },
+            { step: 2, actor: "router", action: "Bind SKU identity: Locked consistency LoRA (weight 0.85)", status: "ok", tokens: 110, latencyMs: 30 },
+            { step: 3, actor: "router", action: "Bind palette/mood: Style-Only IP-Adapter (weight 0.65)", status: "ok", tokens: 115, latencyMs: 35 },
             { step: 4, actor: "guardrail", action: "Verify text prompt owns action & rim lighting only (0 conflicting color tags)", status: "ok", tokens: 160, latencyMs: 45 },
             { step: 5, actor: "tool", action: "Execute unified DiT render + post-decode optical label composite", status: "ok", tokens: 240, latencyMs: 3400 },
           ],

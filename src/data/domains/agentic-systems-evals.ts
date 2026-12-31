@@ -99,7 +99,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
             {
               step: 4,
               actor: "critic",
-              action: "Per-run success on refund cases: 80% → pass@5 99.97%, pass^5 32.8%",
+              action: "Per-run success on refund cases: 80% leads to pass@5 99.97%, pass^5 32.8%",
               status: "retry",
               tokens: 64000,
               latencyMs: 22000
@@ -107,7 +107,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
             {
               step: 5,
               actor: "guardrail",
-              action: "Gate: pass^5 below the 85% release bar → block v7",
+              action: "Gate: pass^5 below the 85% release bar, then block v7",
               status: "halted",
               tokens: 0,
               latencyMs: 10
@@ -785,7 +785,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agent-skills",
-    term: "Agent skills architecture (trigger → read → execute)",
+    term: "Agent skills architecture (trigger, read, then execute)",
     aka: ["agent skills", "SKILL.md", "skill folders", "packaged agent procedures"],
     domain: "agentic-systems-evals",
     short: "Folders of instructions, scripts and references: the description triggers, the body is read, bundled scripts run.",
@@ -3559,9 +3559,9 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
       traditionNote: "Adds progress monitoring on top of loop budgets, borrowing livelock detection from distributed systems, where activity without progress is the failure.",
     },
     typicalValues: [
-      "Same tool with the same arguments 3 times in a window → intervene",
-      "A file's content hash returns to an earlier version (A→B→A) → oscillation",
-      "Same normalized error after 2–3 fixes → switch strategy or escalate",
+      "Same tool with the same arguments 3 times in a window: intervene",
+      "A file's content hash returns to an earlier version (A to B to A): oscillation",
+      "Same normalized error after 2–3 fixes: switch strategy or escalate",
     ],
     implementationNotes: [
       "Hash each tool call (name plus canonical arguments) and each edited file's content per step.",
@@ -3604,7 +3604,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
             { step: 7, actor: "tool", action: "Run tests: same TypeError", status: "retry", tokens: 2200, latencyMs: 8000 },
             { step: 8, actor: "guardrail", action: "Step cap reached", status: "halted", tokens: 0, latencyMs: 10 },
           ],
-          outcome: { passed: false, summary: "Seven steps of an A→B→A edit cycle before the cap ended the run." },
+          outcome: { passed: false, summary: "Seven steps of an A to B to A edit cycle before the cap ended the run." },
         },
         {
           id: "detector",
@@ -3683,7 +3683,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "model-key",
           label: "Model supplies the key",
-          diffSummary: "idempotency_key: harness-derived → model-supplied",
+          diffSummary: "idempotency_key: from harness-derived to model-supplied",
           severity: "warning",
           failingChecks: ["key changes across some retries in replay tests"],
           downstreamImpact: "Retries sometimes carry a new key, so duplicates still slip through.",
@@ -3691,7 +3691,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "conflict-error",
           label: "Duplicate key returns an error",
-          diffSummary: "repeated key → conflict error instead of the original result",
+          diffSummary: "repeated key: conflict error instead of the original result",
           severity: "warning",
           failingChecks: ["agent treats the conflict as failure"],
           downstreamImpact: "The agent retries with changed arguments and creates a second, different refund.",
@@ -3761,7 +3761,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "bare-500",
           label: "Bare 500 Internal Error",
-          diffSummary: "structured payload → status code only",
+          diffSummary: "structured payload becomes status code only",
           severity: "breaking",
           failingChecks: ["no field named", "retryability unknown"],
           downstreamImpact: "The agent retries the same call four times, then tries to scrape the web UI instead.",
@@ -3769,7 +3769,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "stack",
           label: "Raw stack trace",
-          diffSummary: "payload → 2,400-token stack trace",
+          diffSummary: "payload becomes 2,400-token stack trace",
           severity: "breaking",
           failingChecks: ["context bloat", "cause buried deep in the trace"],
           downstreamImpact: "The cause is in there, but buried; the agent changes the wrong parameter.",
@@ -3795,7 +3795,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dry-run-preview-commit-two-phase",
-    term: "Two-phase tool execution (dry-run preview → commit)",
+    term: "Two-phase tool execution (dry-run preview, then commit)",
     aka: ["dry run", "plan then apply", "preview before commit", "two-phase tool execution"],
     domain: "agentic-systems-evals",
     short: "Irreversible tools return a reviewable diff first; a separate call commits exactly that diff.",
@@ -3973,7 +3973,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "mixed",
           label: "Merge into manage_order(action)",
-          diffSummary: "search_orders + issue_refund → manage_order(action: get | refund)",
+          diffSummary: "search_orders + issue_refund becomes manage_order(action: get | refund)",
           severity: "breaking",
           failingChecks: ["tier cannot be derived from the tool", "refund runs under read approval"],
           downstreamImpact: "The harness auto-approves the merged tool, so refunds run without a prompt.",
@@ -3981,7 +3981,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "email-tier1",
           label: "Email moved to tier 1",
-          diffSummary: "send_customer_email: tier 2 → tier 1",
+          diffSummary: "send_customer_email: tier 2 to tier 1",
           severity: "breaking",
           failingChecks: ["external effect auto-approved"],
           downstreamImpact: "A prompt-injected ticket gets the agent to email order data to an outside address.",
@@ -3989,7 +3989,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "reads-approve",
           label: "Require approval for reads",
-          diffSummary: "search_orders: tier 0 → tier 2",
+          diffSummary: "search_orders: tier 0 to tier 2",
           severity: "warning",
           failingChecks: ["approval prompts per task jump from 1 to 14"],
           downstreamImpact: "Reviewers start approving without reading, including the one refund that mattered.",
@@ -3997,7 +3997,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "new-tool",
           label: "Add unannotated export_csv",
-          diffSummary: "+ export_csv with no tier → defaults to tier 2",
+          diffSummary: "+ export_csv with no tier: defaults to tier 2",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "The strict default holds until someone classifies the tool.",
@@ -4059,7 +4059,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "free-date",
           label: "start_date as free text",
-          diffSummary: "start_date: ISO pattern → any string",
+          diffSummary: "start_date: ISO pattern becomes any string",
           severity: "breaking",
           failingChecks: ["03/04/2026 parsed as April 3 by the backend"],
           downstreamImpact: "The report covers the wrong month and nobody notices.",
@@ -4067,7 +4067,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "float-dollars",
           label: "Budget as float dollars",
-          diffSummary: "budget_cents: integer → budget: number",
+          diffSummary: "budget_cents: integer becomes budget: number",
           severity: "breaking",
           failingChecks: ["unit ambiguity: 50 could mean dollars or cents"],
           downstreamImpact: "Budget caps end up off by 100× in one direction or the other.",
@@ -4075,7 +4075,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "name-id",
           label: "Accept customer names",
-          diffSummary: "customer_id pattern → free-text name",
+          diffSummary: "customer_id pattern becomes free-text name",
           severity: "breaking",
           failingChecks: ["two customers named Acme"],
           downstreamImpact: "The report is scheduled for the wrong Acme.",
@@ -4083,7 +4083,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "unbounded",
           label: "Remove row_limit bounds",
-          diffSummary: "row_limit: 1 to 1,000 → any integer",
+          diffSummary: "row_limit: 1 to 1,000 becomes any integer",
           severity: "warning",
           failingChecks: ["agent requests 1,000,000 rows"],
           downstreamImpact: "Timeouts and a context flood from a single call.",
@@ -4893,7 +4893,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "pr-412",
           prompt: "PR 412: shorten the system prompt by 30%",
-          outputExcerpt: "Golden set over 3 trials: 94.0% → 93.3% (tolerance 2 points). Regression cases: 18 of 18 pass.",
+          outputExcerpt: "Golden set over 3 trials: from 94.0% to 93.3% (tolerance 2 points). Regression cases: 18 of 18 pass.",
           rubricChecks: [
             { criterion: "Pass rate within tolerance", humanPass: true, judgePass: true },
             { criterion: "All must-pass regression cases pass", humanPass: true, judgePass: true },
@@ -4902,7 +4902,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "pr-415",
           prompt: "PR 415: switch to a cheaper model id",
-          outputExcerpt: "Golden set over 3 trials: 94.0% → 91.1%. Regression case R-07 (cites the stale return policy) fails again.",
+          outputExcerpt: "Golden set over 3 trials: from 94.0% to 91.1%. Regression case R-07 (cites the stale return policy) fails again.",
           rubricChecks: [
             { criterion: "Pass rate within tolerance", humanPass: false, judgePass: false, failureMode: "Dropped 2.9 points" },
             { criterion: "All must-pass regression cases pass", humanPass: false, judgePass: false, failureMode: "R-07 re-introduced" },
@@ -4911,7 +4911,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "pr-417",
           prompt: "PR 417: rename a tool parameter",
-          outputExcerpt: "Golden set: 94.0% → 94.3%. The judge passes tool-argument case T-3; a reviewer finds the prompt still uses the old parameter name.",
+          outputExcerpt: "Golden set: from 94.0% to 94.3%. The judge passes tool-argument case T-3; a reviewer finds the prompt still uses the old parameter name.",
           rubricChecks: [
             { criterion: "Pass rate within tolerance", humanPass: true, judgePass: true },
             { criterion: "Tool calls use the renamed parameter", humanPass: false, judgePass: true, failureMode: "Prompt still references the old name" },
@@ -5565,7 +5565,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "version-bump",
           label: "Server auto-updates to 1.5.0",
-          diffSummary: "server_version 1.4.2 → 1.5.0; definitions unchanged",
+          diffSummary: "server_version 1.4.2 to 1.5.0; definitions unchanged",
           severity: "warning",
           failingChecks: ["version not pinned"],
           downstreamImpact: "Harmless this time, but the next update could change behavior without review.",
@@ -5711,7 +5711,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "render-all",
           label: "Policy relaxed to render any image",
-          diffSummary: "image.src: allowlist → any host",
+          diffSummary: "image.src: allowlist becomes any host",
           severity: "breaking",
           failingChecks: ["egress through the renderer"],
           downstreamImpact: "Any injected image URL becomes a silent data leak.",
@@ -5719,7 +5719,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "fetch-open",
           label: "fetch_url opened to any host",
-          diffSummary: "fetch_url.host: allowlist → *",
+          diffSummary: "fetch_url.host: allowlist becomes *",
           severity: "breaking",
           failingChecks: ["egress through a tool"],
           downstreamImpact: "The agent itself can request attacker URLs that carry data.",
@@ -5788,7 +5788,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "wildcard",
           label: "Scope widened to every repository",
-          diffSummary: "resources: [repo:acme/web] → [repo:*]",
+          diffSummary: "resources: [repo:acme/web] becomes [repo:*]",
           severity: "breaking",
           failingChecks: ["wildcard resource"],
           downstreamImpact: "A hijacked run could push to every repository in the organization.",
@@ -5796,7 +5796,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "long-lived",
           label: "Expiry raised to 90 days",
-          diffSummary: "expires_in: 900 → 7,776,000",
+          diffSummary: "expires_in: 900 to 7,776,000",
           severity: "breaking",
           failingChecks: ["expiry above 900 seconds"],
           downstreamImpact: "A token leaked into a log stays usable for a quarter.",
@@ -5812,7 +5812,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "shorter",
           label: "Expiry cut to 300 seconds",
-          diffSummary: "expires_in: 900 → 300",
+          diffSummary: "expires_in: 900 to 300",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "A tighter window; long tasks renew through the broker.",
@@ -5897,7 +5897,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "reply-only",
           label: "Filter narrowed to the final reply",
-          diffSummary: "scope: all outbound → final reply only",
+          diffSummary: "scope: all outbound becomes final reply only",
           severity: "warning",
           failingChecks: ["tool args unscanned"],
           downstreamImpact: "Secrets in tool arguments and file writes pass unchecked.",
@@ -6084,7 +6084,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "vague",
           label: "I am stuck, please help",
-          diffSummary: "all fields → one line of free text",
+          diffSummary: "all fields become one line of free text",
           severity: "breaking",
           failingChecks: ["decision_needed missing", "attempts missing"],
           downstreamImpact: "The on-call engineer spends 25 minutes reconstructing the task from logs.",
@@ -6092,7 +6092,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
         {
           id: "transcript",
           label: "Full transcript instead of fields",
-          diffSummary: "verified + attempts → 40k-token transcript",
+          diffSummary: "verified + attempts becomes 40k-token transcript",
           severity: "warning",
           failingChecks: ["not readable in a minute"],
           downstreamImpact: "The answer is in there, but the reviewer skims and picks the wrong option.",

@@ -70,17 +70,17 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
         },
         {
           id: "f1",
-          label: "fold 1: ≤Jun → Jul",
+          label: "fold 1: ≤Jun, then Jul",
           layer: "Fold"
         },
         {
           id: "f2",
-          label: "fold 2: ≤Jul → Aug",
+          label: "fold 2: ≤Jul, then Aug",
           layer: "Fold"
         },
         {
           id: "f3",
-          label: "fold 3: ≤Aug → Sep",
+          label: "fold 3: ≤Aug, then Sep",
           layer: "Fold"
         },
         {
@@ -2014,7 +2014,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
       voiceId: "rob-hyndman",
       traditionNote: "Grew out of demand-planning practice that benchmarks every touchpoint in the forecasting process against a naive forecast, treating each human or system step as something that must earn its cost."
     },
-    typicalValues: ["FVA of a step = error before the step − error after it, using one metric (WAPE or MASE) on identical items and periods", "Steps: naive or seasonal naive → statistical → enriched model, if used → planner override → consensus or executive adjustment", "A process that cannot beat the naive step has negative value overall", "Judge FVA over at least a quarter of forecast cycles before changing the process"],
+    typicalValues: ["FVA of a step = error before the step − error after it, using one metric (WAPE or MASE) on identical items and periods", "Steps: naive or seasonal naive, then statistical, then enriched model, if used, then planner override, then consensus or executive adjustment", "A process that cannot beat the naive step has negative value overall", "Judge FVA over at least a quarter of forecast cycles before changing the process"],
     implementationNotes: ["Snapshot each forecast version when it is locked, with timestamp and author, in a `forecast_versions` table keyed by item, location, period, process step and forecast lag.", "After actuals land, compute absolute error per step and aggregate to WAPE by step, item segment and planner.", "Publish the stairstep every month and flag steps whose FVA is negative in most segments.", "Break override FVA down by direction (up versus down), size, reason code and planner.", "Restrict overrides to cases with a reason code (promotion, new listing, known supply event), and drop or restrict steps whose FVA stays negative over several cycles."],
     antiPatterns: ["Comparing only the final forecast with actuals, so a harmful override or consensus step stays invisible.", "Letting planners overwrite the statistical forecast in place, so the pre-override version is lost and FVA cannot be computed.", "Letting executive targets overwrite the demand forecast instead of living in a separate plan.", "Using MAPE for FVA on low-volume items, where a few tiny actuals dominate the comparison.", "Judging overrides by their count or a handful of memorable wins instead of the full error ledger."],
     triggerPhrases: ["are planner overrides helping", "is our consensus process worth it", "does sales input improve the forecast", "why is the final forecast worse than the model", "forecast accuracy by process step", "measure the value of our demand planning", "should we stop manual adjustments"],
@@ -2031,7 +2031,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
           label: "Free-form overrides",
           steps: [
             { label: "Abs. error: naive", count: 15000, pctOfStart: 100 },
-            { label: "Abs. error: statistical", count: 11000, pctOfStart: 73.3, dropoffNote: "model adds value, WAPE 30% → 22%" },
+            { label: "Abs. error: statistical", count: 11000, pctOfStart: 73.3, dropoffNote: "model adds value, WAPE from 30% to 22%" },
             { label: "Abs. error: after overrides", count: 11800, pctOfStart: 78.7, dropoffNote: "+800 units of error, WAPE 23.6%" },
             { label: "Abs. error: final consensus", count: 12600, pctOfStart: 84, dropoffNote: "+800 more from consensus edits, WAPE 25.2%" }
           ],
@@ -2042,7 +2042,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
           label: "Reason-coded overrides only",
           steps: [
             { label: "Abs. error: naive", count: 15000, pctOfStart: 100 },
-            { label: "Abs. error: statistical", count: 11000, pctOfStart: 73.3, dropoffNote: "model adds value, WAPE 30% → 22%" },
+            { label: "Abs. error: statistical", count: 11000, pctOfStart: 73.3, dropoffNote: "model adds value, WAPE from 30% to 22%" },
             { label: "Abs. error: after overrides", count: 10400, pctOfStart: 69.3, dropoffNote: "promotion and new-listing overrides remove 600 units of error" },
             { label: "Abs. error: final consensus", count: 10400, pctOfStart: 69.3, dropoffNote: "consensus signs off without edits, WAPE 20.8%" }
           ],
@@ -2145,7 +2145,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "temporal-aggregation-mta",
-    term: "Temporal aggregation (daily ↔ weekly ↔ monthly)",
+    term: "Temporal aggregation",
     aka: ["temporal hierarchies", "multiple temporal aggregation", "MAPA", "temporal reconciliation", "THieF"],
     domain: "forecasting-time-series",
     short: "Forecast one series at daily, weekly and monthly grains and reconcile them so finer forecasts add up to coarser ones.",
@@ -3695,24 +3695,24 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
             [
               {
                 value: 1,
-                display: "Smooth → ETS / ARIMA",
+                display: "Smooth: ETS / ARIMA",
                 detail: "Regular demand with stable sizes; standard smoothing, ARIMA or a global model work well"
               },
               {
                 value: 2,
-                display: "Intermittent → Croston / SBA",
+                display: "Intermittent: Croston / SBA",
                 detail: "Sporadic demand with stable sizes; forecast size and interval separately (Croston, SBA, TSB)"
               }
             ],
             [
               {
                 value: 3,
-                display: "Erratic → ETS + wide intervals",
+                display: "Erratic: ETS + wide intervals",
                 detail: "Demand most weeks but volatile sizes; point forecasts are usable, intervals must be wide"
               },
               {
                 value: 4,
-                display: "Lumpy → SBA / TSB or stocking rule",
+                display: "Lumpy: SBA / TSB or stocking rule",
                 detail: "Sporadic and volatile; the hardest class, consider aggregation or a min-max stocking rule"
               }
             ]
@@ -5300,7 +5300,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
         },
         {
           id: "granger",
-          label: "Granger test: spend → sessions",
+          label: "Granger test: spend to sessions",
           layer: "Test"
         },
         {

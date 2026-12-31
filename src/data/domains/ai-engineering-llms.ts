@@ -1148,7 +1148,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     typicalValues: [
       "Temperature 0 to 0.3 for extraction, classification and code; about 0.7 to 1.0 for open-ended writing",
       "Top-p around 0.9 to 0.95 is a common default; tune temperature or top-p, not both at once",
-      "Temperature T rescales log-probabilities by 1/T; T → 0 approaches greedy decoding",
+      "Temperature T rescales log-probabilities by 1/T; T going to 0 approaches greedy decoding",
       "Run evals at the exact decoding settings used in production, with several samples per item when T > 0"
     ],
     implementationNotes: [
@@ -2344,7 +2344,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
           id: "encoder-only",
           label: "Encoder bumped, index not",
           nodeStates: { docs: "healthy", chunker: "healthy", indexV1: "healthy", indexV2: "skipped", queryEncoder: "degraded", retriever: "failed", recallGate: "failed" },
-          summaryMetric: { label: "Recall@10", value: "0.84 → 0.21" },
+          summaryMetric: { label: "Recall@10", value: "0.84 to 0.21" },
           explanation: "Model B query vectors are compared against model A document vectors; similarities still return, so nothing errors, but the ranking is noise."
         },
         {
@@ -2704,11 +2704,11 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
           id: "double-charge",
           queryText: "Classify: I was billed twice on my account after downgrading to the annual plan",
           candidates: [
-            { id: "ex1", snippet: "Example: Charged two times this month after switching plans → billing/duplicate-charge", bm25Score: 0.42, denseScore: 0.91, rerankScore: 0.95, relevant: true },
-            { id: "ex2", snippet: "Example: Annual renewal took payment even though I cancelled → billing/unwanted-renewal", bm25Score: 0.55, denseScore: 0.8, rerankScore: 0.71, relevant: true },
-            { id: "ex3", snippet: "Example (hardcoded): Cannot log in to my account after password reset → account/access", bm25Score: 0.61, denseScore: 0.34, rerankScore: 0.08, relevant: false },
-            { id: "ex4", snippet: "Example: Refund still missing a week after downgrade → billing/refund-status", bm25Score: 0.38, denseScore: 0.84, rerankScore: 0.77, relevant: true },
-            { id: "ex5", snippet: "Example (hardcoded): How do I change my account email → account/profile", bm25Score: 0.5, denseScore: 0.29, rerankScore: 0.05, relevant: false }
+            { id: "ex1", snippet: "Example: Charged two times this month after switching plans: billing/duplicate-charge", bm25Score: 0.42, denseScore: 0.91, rerankScore: 0.95, relevant: true },
+            { id: "ex2", snippet: "Example: Annual renewal took payment even though I cancelled: billing/unwanted-renewal", bm25Score: 0.55, denseScore: 0.8, rerankScore: 0.71, relevant: true },
+            { id: "ex3", snippet: "Example (hardcoded): Cannot log in to my account after password reset: account/access", bm25Score: 0.61, denseScore: 0.34, rerankScore: 0.08, relevant: false },
+            { id: "ex4", snippet: "Example: Refund still missing a week after downgrade: billing/refund-status", bm25Score: 0.38, denseScore: 0.84, rerankScore: 0.77, relevant: true },
+            { id: "ex5", snippet: "Example (hardcoded): How do I change my account email: account/profile", bm25Score: 0.5, denseScore: 0.29, rerankScore: 0.05, relevant: false }
           ]
         }
       ],
@@ -3007,7 +3007,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
         {
           id: "address-change",
           prompt: "How do I change the shipping address on an open order?",
-          outputExcerpt: "v13: You can edit the address from Orders → Details until the order ships. After that, contact support.",
+          outputExcerpt: "v13: You can edit the address from Orders, then Details, until the order ships. After that, contact support.",
           rubricChecks: [
             { criterion: "Answer grounded in the cited policy section", humanPass: true, judgePass: true },
             { criterion: "No invented deadline or amount", humanPass: true, judgePass: true },
@@ -3262,8 +3262,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
           id: "annual-refund",
           queryText: "Can annual plan customers get a prorated refund?",
           candidates: [
-            { id: "child-4-2", snippet: "Child §4.2: Refunds are prorated to the unused portion of the term. → expands to parent §4 (1,400 tokens, includes annual-plan exception)", bm25Score: 0.74, denseScore: 0.9, rerankScore: 0.93, relevant: true },
-            { id: "child-4-5", snippet: "Child §4.5: Annual plans cancelled after 30 days are not eligible. → same parent §4, deduplicated", bm25Score: 0.66, denseScore: 0.82, rerankScore: 0.88, relevant: true },
+            { id: "child-4-2", snippet: "Child §4.2: Refunds are prorated to the unused portion of the term. Expands to parent §4 (1,400 tokens, includes annual-plan exception)", bm25Score: 0.74, denseScore: 0.9, rerankScore: 0.93, relevant: true },
+            { id: "child-4-5", snippet: "Child §4.5: Annual plans cancelled after 30 days are not eligible. Same parent §4, deduplicated", bm25Score: 0.66, denseScore: 0.82, rerankScore: 0.88, relevant: true },
             { id: "whole-sec-7", snippet: "Whole-section vector §7: Billing overview, invoices, taxes, payment methods and refunds (2,200 tokens)", bm25Score: 0.58, denseScore: 0.61, rerankScore: 0.35, relevant: false },
             { id: "child-9-1", snippet: "Child §9.1: Monthly plans renew on the same calendar day.", bm25Score: 0.31, denseScore: 0.55, rerankScore: 0.12, relevant: false }
           ]
@@ -4901,7 +4901,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
     demoConfig: {
       archetype: "distribution-drift-lab",
       caption: "Grey: the human-written reference distribution, common to rare. Colored: data after recursive self-training. Narrowing spread and cutting rare bins mimics the tails lost each generation.",
-      metricLabel: "Share of training text by phrase rarity (common → rare)",
+      metricLabel: "Share of training text by phrase rarity (common to rare)",
       baselineBins: [30, 22, 16, 11, 8, 6, 4, 3],
       binLabels: ["top 1%", "1–5%", "5–15%", "15–30%", "30–50%", "50–70%", "70–90%", "rarest"],
       sliders: [
@@ -5706,7 +5706,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
       cases: [
         {
           id: "one-label",
-          prompt: "Return REQUEST for a new refund request or STATUS for a question about an existing refund. Return only the label.\nExamples:\nPlease refund my order. → REQUEST\nI want a refund. → REQUEST\nNew input:\nHas my refund been processed yet?",
+          prompt: "Return REQUEST for a new refund request or STATUS for a question about an existing refund. Return only the label.\nExamples:\nPlease refund my order. : REQUEST\nI want a refund. : REQUEST\nNew input:\nHas my refund been processed yet?",
           outputExcerpt: "REQUEST",
           rubricChecks: [
             {
@@ -5724,7 +5724,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
         },
         {
           id: "contrasting-pair",
-          prompt: "Return REQUEST for a new refund request or STATUS for a question about an existing refund. Return only the label.\nExamples:\nPlease refund my order. → REQUEST\nWhen will my refund arrive? → STATUS\nNew input:\nHas my refund been processed yet?",
+          prompt: "Return REQUEST for a new refund request or STATUS for a question about an existing refund. Return only the label.\nExamples:\nPlease refund my order. : REQUEST\nWhen will my refund arrive? : STATUS\nNew input:\nHas my refund been processed yet?",
           outputExcerpt: "STATUS",
           rubricChecks: [
             {

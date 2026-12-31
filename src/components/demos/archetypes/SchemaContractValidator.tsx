@@ -47,7 +47,7 @@ export default function SchemaContractValidator({ config }: { config: SchemaCont
         <Readout label="Mode" value={strict ? 'strict' : 'lenient'} />
       </Readouts>
       <Summary tone={tone}>
-        {m.label} → {blocked ? 'merge blocked' : 'merge allowed'} ({m.severity}, {strict ? 'strict' : 'lenient'} mode). {m.downstreamImpact}
+        {m.label}: {blocked ? 'merge blocked' : 'merge allowed'} ({m.severity}, {strict ? 'strict' : 'lenient'} mode). {m.downstreamImpact}
       </Summary>
     </>
   );

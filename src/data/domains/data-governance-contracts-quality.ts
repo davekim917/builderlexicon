@@ -275,7 +275,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "widen-int",
           label: "Widen quantity int to long",
-          diffSummary: "~ quantity: int → long",
+          diffSummary: "~ quantity: int to long",
           severity: "warning",
           failingChecks: ["FORWARD: a v3 reader cannot narrow long back to int"],
           downstreamImpact: "Avro promotes int to long for new readers, so BACKWARD passes. Upgrade consumers first or old readers fail on v4 records."
@@ -291,7 +291,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "type-change",
           label: "Change customer_id to int",
-          diffSummary: "~ customer_id: string → int",
+          diffSummary: "~ customer_id: string to int",
           severity: "breaking",
           failingChecks: ["BACKWARD: an int reader cannot decode string data", "FORWARD: a string reader cannot decode int data"],
           downstreamImpact: "Fails every mode. Ship a new field such as customer_key with a default and migrate consumers to it."
@@ -364,7 +364,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "widen-note",
           label: "Widen customer_note to VARCHAR(500)",
-          diffSummary: "~ customer_note: VARCHAR(50) → VARCHAR(500)",
+          diffSummary: "~ customer_note: VARCHAR(50) to VARCHAR(500)",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "All readers and destination columns in this example accept notes up to 500 characters."
@@ -372,7 +372,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "rename",
           label: "Rename amount to order_amount",
-          diffSummary: "~ amount → order_amount (same type)",
+          diffSummary: "~ amount becomes order_amount (same type)",
           severity: "breaking",
           failingChecks: ["Missing contracted column: amount", "Rename without a versioned replacement and deprecation window"],
           downstreamImpact: "Every query naming amount fails. Ship order_amount alongside amount, migrate consumers, then remove amount."
@@ -380,9 +380,9 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "net-to-gross",
           label: "amount becomes gross of tax",
-          diffSummary: "~ amount: net of tax → gross of tax (type and name unchanged)",
+          diffSummary: "~ amount: from net of tax to gross of tax (type and name unchanged)",
           severity: "breaking",
-          failingChecks: ["Contract semantics changed: amount basis net → gross", "Data diff vs prod: amount differs on 9,412 of 9,412 matched orders"],
+          failingChecks: ["Contract semantics changed: amount basis from net to gross", "Data diff vs prod: amount differs on 9,412 of 9,412 matched orders"],
           downstreamImpact: "No type or name check fires, yet revenue jumps overnight. Add amount_gross as a new column and leave amount meaning net."
         },
         {
@@ -455,7 +455,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "add-validation",
           label: "Producer adds a validation step",
-          diffSummary: "~ transform p95: 75 → 95 min; estimated ready 06:35 UTC",
+          diffSummary: "~ transform p95: up from 75 to 95 min; estimated ready 06:35 UTC",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "The estimate leaves 25 minutes before 07:00, and the extra checks protect completeness."
@@ -463,7 +463,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "later-landing",
           label: "Payments lands at 06:00",
-          diffSummary: "~ upstream SLO: 05:00 → 06:00 UTC; estimated ready 07:15 UTC",
+          diffSummary: "~ upstream SLO: from 05:00 to 06:00 UTC; estimated ready 07:15 UTC",
           severity: "breaking",
           failingChecks: ["Estimated ready time 07:15 UTC is later than the 07:00 UTC deadline", "Upstream SLO changed without the consumer owner's approval"],
           downstreamImpact: "The estimate misses the deadline by 15 minutes. Negotiate an earlier landing, cut runtime, or move the SLO with the consumers' agreement."
@@ -471,7 +471,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "earlier-ask",
           label: "Finance asks for 06:00 ready",
-          diffSummary: "~ freshness SLO: 07:00 → 06:00 UTC",
+          diffSummary: "~ freshness SLO: from 07:00 to 06:00 UTC",
           severity: "breaking",
           failingChecks: ["Requested 06:00 is earlier than the 06:15 estimate from 05:00 plus 75 min at p95"],
           downstreamImpact: "Check actual ready times before promising 06:00. Consider an earlier upstream deadline or incremental loads overnight."
@@ -487,7 +487,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "hundred-pct",
           label: "Raise SLO to 100% of days",
-          diffSummary: "~ freshness SLO: 99% → 100% of days",
+          diffSummary: "~ freshness SLO: from 99% to 100% of days",
           severity: "warning",
           failingChecks: ["Error budget becomes 0 days: the first late day misses the SLO"],
           downstreamImpact: "Sounds stronger but removes room for any incident; teams stop taking the target seriously after the first miss."
@@ -568,7 +568,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "auto-register",
           label: "Enable auto-registration",
-          diffSummary: "~ auto.register.schemas: false → true (production producer)",
+          diffSummary: "~ auto.register.schemas: false becomes true (production producer)",
           severity: "warning",
           failingChecks: ["Producer config deviates from policy: auto.register.schemas=true in production"],
           downstreamImpact: "Compatible schemas would register at runtime without review, and incompatible ones fail on the first send instead of on the pull request."
@@ -576,7 +576,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "set-none",
           label: "Set subject to NONE for a hotfix",
-          diffSummary: "~ compatibility: BACKWARD_TRANSITIVE → NONE",
+          diffSummary: "~ compatibility: BACKWARD_TRANSITIVE becomes NONE",
           severity: "breaking",
           failingChecks: ["Compatibility changed outside policy", "Change made by a user credential, not the deploy service account"],
           downstreamImpact: "Under NONE any schema registers, including ones that crash consumers mid-stream."
@@ -683,7 +683,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           id: "distribution",
           label: "Distribution: currency nulls spike",
           nodeStates: { stripe: "healthy", crm: "healthy", raw_pay: "degraded", raw_acc: "healthy", stg_pay: "degraded", stg_acc: "healthy", fct: "failed", dash: "failed" },
-          summaryMetric: { label: "Distribution monitor", value: "payments.currency NULL 0.2% → 31%" },
+          summaryMetric: { label: "Distribution monitor", value: "payments.currency NULL up from 0.2% to 31%" },
           explanation: "Rows, schema and timing are all normal, but a third of payments lose their currency and drop out of converted revenue."
         },
         {
@@ -2285,7 +2285,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "minor-add",
           label: "Add trial_source as 1.5.0",
-          diffSummary: "+ trial_source: STRING (nullable)\n~ contract_version: 1.4.2 → 1.5.0",
+          diffSummary: "+ trial_source: STRING (nullable)\n~ contract_version: 1.4.2 to 1.5.0",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Additive and nullable; consumers on 1.x keep working without changes."
@@ -2293,7 +2293,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "enum-minor",
           label: "Add plan_tier 'team' as 1.5.0",
-          diffSummary: "~ plan_tier: IN (free, pro, enterprise) → IN (free, pro, team, enterprise)\n~ contract_version: 1.4.2 → 1.5.0",
+          diffSummary: "~ plan_tier: IN (free, pro, enterprise) becomes IN (free, pro, team, enterprise)\n~ contract_version: 1.4.2 to 1.5.0",
           severity: "warning",
           failingChecks: ["New enum value: 2 consumers use exhaustive CASE on plan_tier"],
           downstreamImpact: "The revenue-by-tier model sends team accounts to ELSE 'other' until it is updated."
@@ -2301,7 +2301,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "unit-patch",
           label: "Switch mrr to dollars as 1.4.3",
-          diffSummary: "~ mrr_cents: unit cents → dollars (type INT64 unchanged)\n~ contract_version: 1.4.2 → 1.4.3",
+          diffSummary: "~ mrr_cents: unit from cents to dollars (type INT64 unchanged)\n~ contract_version: 1.4.2 to 1.4.3",
           severity: "breaking",
           failingChecks: ["Semantic change on a contracted field requires MAJOR", "Declared bump PATCH is smaller than required"],
           downstreamImpact: "Blocks the PR: MRR would fall 100x in every dashboard with no type error to warn anyone."
@@ -2309,7 +2309,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "major-rename",
           label: "Rename account_id as 2.0.0 with v1 kept",
-          diffSummary: "~ account_id → billing_account_id\n~ contract_version: 1.4.2 → 2.0.0\n+ dim_subscription_v1 kept until deprecation_date",
+          diffSummary: "~ account_id becomes billing_account_id\n~ contract_version: 1.4.2 to 2.0.0\n+ dim_subscription_v1 kept until deprecation_date",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Correctly versioned: v1 consumers keep reading the old object and migrate during the published window."
@@ -2390,7 +2390,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "renamed-event",
           label: "iOS release sends CheckoutCompleted",
-          diffSummary: "~ event: checkout_completed → CheckoutCompleted (iOS 8.2)",
+          diffSummary: "~ event: checkout_completed becomes CheckoutCompleted (iOS 8.2)",
           severity: "breaking",
           failingChecks: ["Event name not in tracking plan", "Violates snake_case object_action naming"],
           downstreamImpact: "Quarantined: without validation every iOS checkout would vanish from the conversion funnel."
@@ -2398,7 +2398,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "string-revenue",
           label: "Android sends revenue as string, drops currency",
-          diffSummary: "~ revenue_cents: integer → string ('49.99')\n- currency",
+          diffSummary: "~ revenue_cents: integer to string ('49.99')\n- currency",
           severity: "breaking",
           failingChecks: ["revenue_cents expected integer, got string", "Missing required property: currency"],
           downstreamImpact: "Quarantined: loading it would sum dollar strings as cents and mix currencies in revenue."
@@ -2714,7 +2714,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "uniform",
           label: "Switch to uniform random values",
-          diffSummary: "~ birth_date, lifetime_value_cents: fitted profile → uniform random",
+          diffSummary: "~ birth_date, lifetime_value_cents: fitted profile becomes uniform random",
           severity: "warning",
           failingChecks: ["Fidelity check: lifetime_value_cents distribution far from production profile", "No zero or outlier values present"],
           downstreamImpact: "Tests stay green but stop exercising the skew and zero-value cases that break production models."
@@ -2722,7 +2722,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "quasi-id",
           label: "Keep full postcode with birth date",
-          diffSummary: "~ postcode: outward code → full postcode (kept with exact birth_date)",
+          diffSummary: "~ postcode: outward code becomes full postcode (kept with exact birth_date)",
           severity: "warning",
           failingChecks: ["Quasi-identifier combinations below k = 5"],
           downstreamImpact: "If the extract was derived from real records, unique combinations can single out individuals."
@@ -2730,7 +2730,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "prod-sample",
           label: "Load 1% production sample",
-          diffSummary: "~ source: generator → SELECT * FROM prod.customers TABLESAMPLE (1 PERCENT)",
+          diffSummary: "~ source: generator becomes SELECT * FROM prod.customers TABLESAMPLE (1 PERCENT)",
           severity: "breaking",
           failingChecks: ["Non-reserved email domains detected", "customer_id values match production keys"],
           downstreamImpact: "Blocks the build: real customer records would land on CI runners, logs and developer laptops."
@@ -2738,7 +2738,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "hashed-email",
           label: "Hash real emails with SHA-256",
-          diffSummary: "~ email: real address → sha256(email), unsalted",
+          diffSummary: "~ email: real address becomes sha256(email), unsalted",
           severity: "breaking",
           failingChecks: ["Pseudonymized, not anonymized: hashes match any list of known emails"],
           downstreamImpact: "Blocks the build: the data is still personal and linkable to the real customers."
@@ -2954,7 +2954,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "row-cap",
           label: "Raise row cap for exports",
-          diffSummary: "~ query_limits: 10,000-row cap → 1,000,000-row cap",
+          diffSummary: "~ query_limits: from 10,000-row cap to 1,000,000-row cap",
           severity: "warning",
           failingChecks: ["Row cap above bulk-extraction threshold"],
           downstreamImpact: "A single injected request could pull a full customer table into the agent's context."
@@ -2962,7 +2962,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "shared-creds",
           label: "Reuse the BI service account",
-          diffSummary: "~ identity: svc_ai_analyst → svc_bi_refresh (INSERT, DELETE on marts)",
+          diffSummary: "~ identity: svc_ai_analyst becomes svc_bi_refresh (INSERT, DELETE on marts)",
           severity: "breaking",
           failingChecks: ["Credential holds write privileges", "Shared identity: agent queries indistinguishable in the audit log"],
           downstreamImpact: "Blocks deployment: a generated DELETE would run, and no one could tell agent queries from dashboard refreshes."
@@ -2978,7 +2978,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "egress",
           label: "Enable unload to external stage",
-          diffSummary: "~ egress: none → COPY INTO @partner_stage allowed",
+          diffSummary: "~ egress: none becomes COPY INTO @partner_stage allowed",
           severity: "breaking",
           failingChecks: ["Egress path reachable by model-controlled input"],
           downstreamImpact: "Blocks deployment: a support ticket containing injected instructions could make the agent export customer data."
@@ -2999,8 +2999,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       traditionNote: "The enforcement half of the data contracts argument: a contract only changes behavior once violating it fails the producer's build rather than a consumer's dashboard."
     },
     typicalValues: [
-      "Breaking for consumers: dropped or renamed field, narrowed type (NUMERIC(12,2) → INT64), removed enum value, required field made nullable",
-      "Usually compatible: new nullable field, widened type (INT32 → INT64); a new enum value is a warning when consumers use exhaustive CASE logic",
+      "Breaking for consumers: dropped or renamed field, narrowed type (NUMERIC(12,2) to INT64), removed enum value, required field made nullable",
+      "Usually compatible: new nullable field, widened type (INT32 to INT64); a new enum value is a warning when consumers use exhaustive CASE logic",
       "Runtime is seconds: the gate diffs two schema documents and never scans data",
       "Tooling: `buf breaking` for Protobuf, registry compatibility checks for Avro, dbt model contracts compared against production state for SQL models"
     ],
@@ -3058,7 +3058,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         },
         {
           id: "rename-customer",
-          label: "Rename customer_id → buyer_id",
+          label: "Rename customer_id to buyer_id",
           diffSummary: "- customer_id / + buyer_id: STRING",
           severity: "breaking",
           failingChecks: ["Contracted field removed: customer_id"],
@@ -3067,7 +3067,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "narrow-amount",
           label: "Store total_amount as INT64",
-          diffSummary: "~ total_amount: NUMERIC(12,2) → INT64",
+          diffSummary: "~ total_amount: NUMERIC(12,2) to INT64",
           severity: "breaking",
           failingChecks: ["Type narrowed: fractional cents would be truncated"],
           downstreamImpact: "Blocks merge: revenue marts would silently lose the cents on every order."
@@ -3075,7 +3075,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "nullable-placed",
           label: "Make placed_at nullable",
-          diffSummary: "~ placed_at: required → nullable",
+          diffSummary: "~ placed_at: required becomes nullable",
           severity: "breaking",
           failingChecks: ["NOT NULL guarantee removed: placed_at"],
           downstreamImpact: "Blocks merge: incremental models filter on placed_at and would skip NULL rows without an error."
@@ -3287,8 +3287,8 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         },
         {
           id: "rename-plan",
-          label: "Rename plan code pro → professional",
-          diffSummary: "~ plan_code value: pro → professional",
+          label: "Rename plan code pro to professional",
+          diffSummary: "~ plan_code value: pro becomes professional",
           severity: "breaking",
           failingChecks: ["finance: plan_code in (basic, pro, enterprise)"],
           downstreamImpact: "Blocks merge: finance's plan-to-revenue mapping would drop every pro subscription."
@@ -3371,7 +3371,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "price-string",
           label: "iOS 7.4 sends price as \"19.99\"",
-          diffSummary: "~ properties.price: NUMBER → STRING",
+          diffSummary: "~ properties.price: NUMBER to STRING",
           severity: "breaking",
           failingChecks: ["properties.price: expected number, got string"],
           downstreamImpact: "Quarantined at the collector: revenue-per-session would otherwise drop every iOS 7.4 event to NULL."
@@ -3518,7 +3518,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "sha-email",
           label: "Replace email with SHA-256(email), label 'anonymous'",
-          diffSummary: "~ email → email_sha256 (unsalted)",
+          diffSummary: "~ email becomes email_sha256 (unsalted)",
           severity: "breaking",
           failingChecks: ["Deterministic hash: candidate email lists reverse it", "Same hash in every dataset: acts as a linkage key", "Quasi-identifiers untouched"],
           downstreamImpact: "Blocked: still personal data; sharing needs a legal basis and a processing agreement."
@@ -3526,7 +3526,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "hmac-email",
           label: "Keyed HMAC, key held by the data team",
-          diffSummary: "~ email → customer_pseudo_id (HMAC, per-recipient key)",
+          diffSummary: "~ email becomes customer_pseudo_id (HMAC, per-recipient key)",
           severity: "warning",
           failingChecks: ["Pseudonymous: re-identifiable with the key", "Quasi-identifiers untouched"],
           downstreamImpact: "Allowed internally under PII controls; not anonymous, so erasure and retention rules still apply."
@@ -3534,7 +3534,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "uuid-keep-qi",
           label: "Random UUID, keep exact birth_date and postcode",
-          diffSummary: "~ email → random UUID; birth_date, postcode unchanged",
+          diffSummary: "~ email becomes random UUID; birth_date, postcode unchanged",
           severity: "breaking",
           failingChecks: ["Birth date + postcode unique for most rows"],
           downstreamImpact: "Blocked: a linkage attack on public records re-identifies customers without touching the UUID."
@@ -3542,7 +3542,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "generalize",
           label: "Drop ID, age band + 3-digit postcode, suppress cells < 10",
-          diffSummary: "- email; birth_date → 10-year band; postcode → 3-digit; groups < 10 suppressed",
+          diffSummary: "- email; birth_date to 10-year band; postcode to 3-digit; groups < 10 suppressed",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Candidate anonymous release, pending a documented re-identification risk assessment."
@@ -3695,7 +3695,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       baselineBins: [140, 90, 110, 160, 210, 180, 110],
       binLabels: ["1", "2", "3–4", "5–9", "10–19", "20–49", "50+"],
       sliders: [
-        { id: "truncateBelow", label: "Suppress small cells (1 → k = 2, 3 → k = 5, 4 → k = 10)", min: 0, max: 4, step: 1, defaultValue: 0 }
+        { id: "truncateBelow", label: "Suppress small cells (1: k = 2, 3: k = 5, 4: k = 10)", min: 0, max: 4, step: 1, defaultValue: 0 }
       ],
       toggles: [{ id: "showReference", label: "Show unsuppressed table", defaultChecked: true }],
       statLabel: "PSI",
@@ -3749,9 +3749,9 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
       caption: "Masking follows tags on customers. A tagged new column is protected at once; an untagged email copy, a privileged CTAS and a stale hand-written view are the gaps the validator flags.",
       baselineSchema: [
         { field: "customer_id", type: "STRING", required: true, constraint: "consistent, collision-resistant token for roles authorized to link records" },
-        { field: "email", type: "STRING", required: true, constraint: "tag pii.email → mask_email" },
-        { field: "phone", type: "STRING", required: false, constraint: "tag pii.phone → mask_phone" },
-        { field: "date_of_birth", type: "DATE", required: false, constraint: "tag pii.dob → year only" },
+        { field: "email", type: "STRING", required: true, constraint: "tag pii.email: mask_email" },
+        { field: "phone", type: "STRING", required: false, constraint: "tag pii.phone: mask_phone" },
+        { field: "date_of_birth", type: "DATE", required: false, constraint: "tag pii.dob: year only" },
         { field: "lifetime_value", type: "NUMERIC", required: true }
       ],
       mutations: [
@@ -3932,7 +3932,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "legacy-default",
           label: "Default legacy users to consent_ai_training = TRUE",
-          diffSummary: "~ consent_ai_training: NULL → TRUE for legacy rows",
+          diffSummary: "~ consent_ai_training: NULL becomes TRUE for legacy rows",
           severity: "breaking",
           failingChecks: ["No recorded choice treated as consent"],
           downstreamImpact: "Blocked: missing consent is not consent; legacy users stay excluded until they choose."
@@ -4170,7 +4170,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
           id: "replay",
           label: "Fix and replay",
           nodeStates: { src: "healthy", crm: "healthy", stg: "replaying", dim: "healthy", fct: "replaying", fin: "degraded", exec: "degraded", ltv: "degraded" },
-          summaryMetric: { label: "Replay order", value: "stg_payments → fct_revenue → consumers" },
+          summaryMetric: { label: "Replay order", value: "stg_payments, then fct_revenue, then consumers" },
           explanation: "With the source repaired, assets rebuild in dependency order; consumers show a banner until verification passes."
         }
       ]
@@ -4566,7 +4566,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "help-center",
           label: "Index public help-center articles",
-          diffSummary: "help_center.articles: open → vector index",
+          diffSummary: "help_center.articles: open, to vector index",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Allowed: public content, no personal data."
@@ -4574,7 +4574,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "metric-view",
           label: "Text-to-SQL agent on certified revenue metric view",
-          diffSummary: "metrics.revenue_daily: prompt_only → agent query tool",
+          diffSummary: "metrics.revenue_daily: prompt_only, to agent query tool",
           severity: "compatible",
           failingChecks: [],
           downstreamImpact: "Allowed at query time; results are aggregates and never indexed."
@@ -4582,7 +4582,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "ticket-bodies",
           label: "Index support_tickets.body",
-          diffSummary: "support_tickets.body: restricted → vector index",
+          diffSummary: "support_tickets.body: restricted, to vector index",
           severity: "breaking",
           failingChecks: ["contains_personal_data = true", "ai_eligibility = restricted"],
           downstreamImpact: "Refused: any assistant user could retrieve other customers' messages."
@@ -4590,7 +4590,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
         {
           id: "call-finetune",
           label: "Fine-tune on sales call transcripts",
-          diffSummary: "sales_calls.transcript → fine-tuning corpus",
+          diffSummary: "sales_calls.transcript to fine-tuning corpus",
           severity: "breaking",
           failingChecks: ["training_allowed = false", "No recorded consent for AI training"],
           downstreamImpact: "Refused: personal data would be baked into model weights."
@@ -4667,7 +4667,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
                 children: [
                   { label: "Exec dashboard", value: "metrics.active_customers_90d" },
                   { label: "Finance model", value: "metrics.active_customers_90d" },
-                  { label: "AI analytics agent", value: "glossary lookup → metrics.active_customers_90d" }
+                  { label: "AI analytics agent", value: "glossary lookup leads to metrics.active_customers_90d" }
                 ]
               }
             ]

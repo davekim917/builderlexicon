@@ -152,7 +152,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Q4", "$0", "-$9,000", "N/A"]
           ],
           status: "error",
-          metricReadout: { label: "Q1 vs Q2 Gross Profit", value: "+$111k → -$9k", delta: "Artificial cliff" },
+          metricReadout: { label: "Q1 vs Q2 Gross Profit", value: "+$111k to -$9k", delta: "Artificial cliff" },
           highlightRows: [0, 1]
         },
         {
@@ -546,7 +546,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Q3", "$24M", "$26M"]
           ],
           status: "warn",
-          metricReadout: { label: "Q1 → Q3 Calculated Billings Swing", value: "+50% then -28%", delta: "2-yr prepay distortion" },
+          metricReadout: { label: "Q1 to Q3 Calculated Billings Swing", value: "+50% then -28%", delta: "2-yr prepay distortion" },
           highlightRows: [1, 2]
         },
         {
@@ -560,7 +560,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
             ["Q3", "$24M", "+$2M", "$26M", "$100M"]
           ],
           status: "ok",
-          metricReadout: { label: "cRPO Quarterly Trend", value: "$88M → $94M → $100M", delta: "+6.8% then +6.4% QoQ" },
+          metricReadout: { label: "cRPO Quarterly Trend", value: "$88M, then $94M, then $100M", delta: "+6.8% then +6.4% QoQ" },
           highlightRows: [0, 1, 2]
         }
       ]
@@ -885,7 +885,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
         {
           id: "gordon-growth",
           label: "Gordon Growth Terminal Value",
-          summaryReadout: { label: "Valuation Spread (Min → Max)", value: "$516M → $982M (1.9x)" },
+          summaryReadout: { label: "Valuation Spread (Min to Max)", value: "$516M to $982M (1.9x)" },
           cells: [
             [
               { value: 731, display: "$731M", detail: "TV = $50.75M / 6.5% = $781M; PV(TV) = $531M + $200M explicit." },
@@ -2091,7 +2091,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
     implementationNotes: [
       "Disable automatic dividend reinvestment (DRIP) in taxable accounts running automated TLH, because a tiny quarterly dividend buy inside ±30 days triggers a partial wash sale.",
       "Check purchases across EVERY household account (individual, joint, spouse, Traditional/Roth IRA, 401(k) brokerage link) before executing a harvest.",
-      "Swap between funds tracking genuinely distinct indexes (e.g., S&P 500 → Russell 1000 or CRSP US Total Market) rather than two ETFs tracking the exact same index.",
+      "Swap between funds tracking genuinely distinct indexes (e.g., S&P 500 to Russell 1000 or CRSP US Total Market) rather than two ETFs tracking the exact same index.",
       "Set a minimum harvest threshold (e.g., `>= 5%` loss and `>= $500` tax savings) so bid-ask spreads and tracking error do not outweigh the tax benefit."
     ],
     antiPatterns: [
@@ -2125,7 +2125,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
       mutations: [
         {
           id: "clean-index-swap",
-          label: "SpecID S&P 500 → CRSP Total Market swap",
+          label: "SpecID S&P 500 to CRSP Total Market swap",
           diffSummary: "Harvests -$18,400 short-term loss lot; ±30d clean across all household & IRA accounts; DRIP off; reinvested same second into distinct total-market index.",
           severity: "compatible",
           failingChecks: [],

@@ -278,7 +278,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Stamp every parent order with its exact decision timestamp and arrival midpoint before sending the first child order.",
-      "Decompose post-trade TCA into delay (decision → order release), trading (arrival → fill VWAP), explicit fees, and unexecuted opportunity cost.",
+      "Decompose post-trade TCA into delay (decision to order release), trading (arrival to fill VWAP), explicit fees, and unexecuted opportunity cost.",
       "Track implementation shortfall by order side, ADV bucket, volatility regime, and algo strategy.",
       "Feed realized IS distributions directly back into research backtesters so paper alpha is calibrated to live execution."
     ],
@@ -310,7 +310,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
             label: "Total Implementation Shortfall",
             value: "34 bps",
             children: [
-              { label: "Delay cost (signal → release)", value: "6 bps", badge: "pipeline lag" },
+              { label: "Delay cost (signal to release)", value: "6 bps", badge: "pipeline lag" },
               { label: "Spread & exchange fees", value: "5 bps", badge: "explicit" },
               { label: "Market impact (child fills)", value: "14 bps", badge: "footprint" },
               { label: "Opportunity cost (20% unfilled)", value: "9 bps", badge: "missed alpha" }
@@ -510,14 +510,14 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
           id: "naive-kfold",
           label: "Standard K-Fold (no purge/embargo)",
           nodeStates: { bars: "healthy", split: "healthy", purge: "skipped", embargo: "skipped", oos: "failed" },
-          summaryMetric: { label: "Apparent vs live Sharpe", value: "2.4 backtest → 0.2 live" },
+          summaryMetric: { label: "Apparent vs live Sharpe", value: "2.4 backtest, 0.2 live" },
           explanation: "Training bars right before and after the test block share 4 of 5 return days with test labels, leaking exact future moves into the model."
         },
         {
           id: "purged-embargoed",
           label: "Purged + 2% Embargo K-Fold",
           nodeStates: { bars: "healthy", split: "healthy", purge: "healthy", embargo: "healthy", oos: "healthy" },
-          summaryMetric: { label: "Apparent vs live Sharpe", value: "0.9 backtest → 0.8 live" },
+          summaryMetric: { label: "Apparent vs live Sharpe", value: "0.9 backtest, 0.8 live" },
           explanation: "Every training row overlapping a test label span is removed and a trailing embargo blocks serial-correlation spillover, producing an honest out-of-sample estimate."
         }
       ]

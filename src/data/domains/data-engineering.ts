@@ -573,7 +573,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           },
           summaryMetric: {
             label: "Data age at answer time",
-            value: "7 h → blocked"
+            value: "7 h: blocked"
           },
           explanation: "MAX(loaded_at) is past error_after, so the gate blocks the answer and pages the owning team."
         },
@@ -962,7 +962,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       "Source-system changes reach ingestion owners before deploy, through a data contract or change review"
     ],
     implementationNotes: [
-      "Draw the pipeline as generation → ingestion → storage → transformation → serving and name the owner, SLA and failure signal for each stage.",
+      "Draw the pipeline as generation, ingestion, storage, transformation, then serving and name the owner, SLA and failure signal for each stage.",
       "Derive the ingestion schedule from the serving SLA: an hourly dashboard cannot sit on a nightly extract.",
       "Put schema-change detection at the ingestion boundary (contract checks or CDC schema registry) so a source rename fails loudly instead of silently stalling every later stage.",
       "Keep raw landed data in storage so transformation can be rebuilt without re-extracting from production sources."
@@ -990,7 +990,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       caption: "Switch scenarios to see how a source rename or an ignored serving SLA ripples through all five lifecycle stages.",
       nodes: [
         { id: "gen", label: "orders_db (Postgres)", layer: "Generation" },
-        { id: "ingest", label: "extract → raw.orders", layer: "Ingestion" },
+        { id: "ingest", label: "extract to raw.orders", layer: "Ingestion" },
         { id: "store", label: "lake / warehouse raw zone", layer: "Storage" },
         { id: "xform", label: "fct_orders", layer: "Transformation" },
         { id: "serve", label: "ops revenue dashboard", layer: "Serving" }
@@ -2088,7 +2088,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
     ],
     implementationNotes: [
       "Land source data unchanged in a raw schema with load metadata (`_loaded_at`, source file or offset).",
-      "Put business logic in version-controlled SQL models (dbt) layered staging → intermediate → marts.",
+      "Put business logic in version-controlled SQL models (dbt) layered staging, intermediate, then marts.",
       "Apply in-flight transforms only for privacy, type safety or volume reduction, and document each one.",
       "Keep raw retention long enough to rebuild marts after a logic change."
     ],
@@ -3463,7 +3463,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "zipInt",
           label: "Batch infers customer_zip as integer",
-          diffSummary: "customer_zip: STRING → BIGINT (02134 becomes 2134)",
+          diffSummary: "customer_zip: STRING to BIGINT (02134 becomes 2134)",
           severity: "breaking",
           failingChecks: ["type match: customer_zip", "length(customer_zip) = 5"],
           downstreamImpact: "ZIPs with a leading zero stop joining to the geo dimension, so whole regions vanish from regional reports."
@@ -3471,7 +3471,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
         {
           id: "amountString",
           label: "One 'N/A' widens amount to string",
-          diffSummary: "amount: DECIMAL(12,2) → STRING",
+          diffSummary: "amount: DECIMAL(12,2) to STRING",
           severity: "breaking",
           failingChecks: ["type match: amount", "amount >= 0 (cast fails)"],
           downstreamImpact: "Revenue models fail on SUM(amount), or a lenient cast turns 'N/A' into null and understates revenue."
@@ -5282,7 +5282,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           id: "orderKey",
           label: "Key = order_id",
           cells: [
-            [{ value: 5, display: "p5", detail: "hash(881) → p5", state: "active" }, { value: 1, display: "1st", detail: "Partition order preserved", state: "active" }, { value: 1, display: "yes", detail: "In order", state: "active" }],
+            [{ value: 5, display: "p5", detail: "hash(881) to p5", state: "active" }, { value: 1, display: "1st", detail: "Partition order preserved", state: "active" }, { value: 1, display: "yes", detail: "In order", state: "active" }],
             [{ value: 5, display: "p5", detail: "Same key, same partition", state: "active" }, { value: 2, display: "2nd", detail: "In order", state: "active" }, { value: 1, display: "yes", detail: "In order", state: "active" }],
             [{ value: 5, display: "p5", detail: "Same partition", state: "active" }, { value: 3, display: "3rd", detail: "In order", state: "active" }, { value: 1, display: "yes", detail: "In order", state: "active" }],
             [{ value: 5, display: "p5", detail: "Same partition", state: "active" }, { value: 4, display: "4th", detail: "In order", state: "active" }, { value: 1, display: "yes", detail: "In order", state: "active" }]
@@ -5924,7 +5924,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
           sqlSnippet: "SELECT COALESCE(a.order_id, b.order_id) AS order_id,\n  CASE WHEN a.order_id IS NULL THEN 'added in v2'\n       WHEN b.order_id IS NULL THEN 'missing in v2'\n       ELSE 'changed' END AS diff\nFROM v1.fct_orders a\nFULL OUTER JOIN v2.fct_orders b ON a.order_id = b.order_id\nWHERE a.order_id IS NULL OR b.order_id IS NULL\n   OR HASH(a.net_revenue, a.status) <> HASH(b.net_revenue, b.status);",
           outputColumns: ["order_id", "diff", "detail"],
           outputRows: [
-            [1002, "changed", "net_revenue 75.50 → 0.00"],
+            [1002, "changed", "net_revenue from 75.50 to 0.00"],
             [1004, "missing in v2", "cancelled order not loaded"],
             [1005, "added in v2", "order absent from v1"]
           ],
@@ -5994,7 +5994,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
       caption: "Pick the scaling move that matches the bottleneck; scores weigh single-query speed, concurrency headroom, credit efficiency, simplicity and workload isolation.",
       axes: ["Single-query speed", "Concurrency headroom", "Credit efficiency", "Operational simplicity", "Workload isolation"],
       options: [
-        { id: "scaleUp", label: "Size up (M → L)", scores: [85, 45, 40, 90, 20], bestFor: "One heavy transform that spills or runs long", avoidWhen: "Many small queries are queuing at once" },
+        { id: "scaleUp", label: "Size up (M to L)", scores: [85, 45, 40, 90, 20], bestFor: "One heavy transform that spills or runs long", avoidWhen: "Many small queries are queuing at once" },
         { id: "scaleOut", label: "Multi-cluster, auto-scale 1–3", scores: [45, 90, 75, 75, 35], bestFor: "Bursts of short concurrent dashboard queries", avoidWhen: "A single query is slow regardless of load" },
         { id: "separate", label: "Separate warehouse per workload", scores: [60, 75, 70, 60, 95], bestFor: "ELT and BI contending on one warehouse", avoidWhen: "Nobody owns per-warehouse budgets" },
         { id: "fixQuery", label: "Fix the query first (pruning, joins)", scores: [75, 60, 95, 70, 30], bestFor: "Queries that scan or shuffle far more than they need", avoidWhen: "The query is already efficient and simply large" }

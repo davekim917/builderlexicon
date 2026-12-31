@@ -108,7 +108,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       voiceId: "kohavi-pearl",
       traditionNote: "A classic causal inference lesson: whether to aggregate or stratify depends on the causal structure, not on the data alone."
     },
-    typicalValues: ["Δtotal = Σ last share × Δrate (rate effect) + Σ Δshare × this rate (mix effect)", "Example: desktop rises 6.0% → 6.3% and mobile 2.0% → 2.2%, but mobile grows from 40% to 70% of traffic. Total −0.97 pp = +0.26 pp rate effect − 1.23 pp mix effect", "Check at least device, channel, geography and new vs. returning before reporting a KPI move", "Flag any period where a segment's traffic share moves by more than a few points"],
+    typicalValues: ["Δtotal = Σ last share × Δrate (rate effect) + Σ Δshare × this rate (mix effect)", "Example: desktop rises from 6.0% to 6.3% and mobile from 2.0% to 2.2%, but mobile grows from 40% to 70% of traffic. Total −0.97 pp = +0.26 pp rate effect − 1.23 pp mix effect", "Check at least device, channel, geography and new vs. returning before reporting a KPI move", "Flag any period where a segment's traffic share moves by more than a few points"],
     implementationNotes: ["Compute rates and traffic shares per segment for both periods in one query (`GROUP BY period, segment`). Do the same by variant for an A/B test.", "Recompute this period's total at last period's mix to isolate the rate effect.", "Report the rate effect and mix effect side by side whenever they disagree in sign.", "Ask what caused the mix shift. If the decision or treatment under test caused it, keep the aggregate in view."],
     antiPatterns: ["Escalating a blended conversion drop when every segment improved and only mobile's traffic share grew.", "Declaring an A/B test loser from the blended rate when every segment improved, without asking why the mix differs.", "Always preferring the stratified number, even when the treatment itself shifted the mix.", "Choosing between the blended and the stratified answer by which one looks better.", "Checking one segmentation and declaring there is no mix effect."],
     triggerPhrases: ["overall rate down but every segment up", "conversion dropped but segments improved", "conversion dropped", "why did it drop", "metric dropped", "channel mix", "decompose the change", "rate effect vs mix effect"],
@@ -607,7 +607,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "P(at least one false positive) = 1 − (1 − α)^m for m independent null tests: 20 tests at 0.05 give 64%",
-      "Bonferroni: each test at α/m (20 metrics → 0.0025); Holm's step-down keeps the same FWER guarantee with more power",
+      "Bonferroni: each test at α/m (20 metrics: 0.0025); Holm's step-down keeps the same FWER guarantee with more power",
       "BH at q = 0.05 or 0.10 for exploratory metric scorecards and segment scans",
       "Tier thresholds: the pre-registered OEC at 0.05, secondary metrics stricter, exploratory slices strictest (for example 0.001)"
     ],
@@ -1325,7 +1325,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           label: "Adjust for nothing",
           nodeStates: { engagement: "degraded", email: "healthy", sessions: "healthy", purchase: "failed", survey: "healthy" },
           summaryMetric: { label: "Estimated effect on purchase", value: "+5.0 pp (true +2.0)" },
-          explanation: "The backdoor path email ← prior engagement → purchase is open, so engaged users' higher baseline is credited to the email."
+          explanation: "The backdoor path, where prior engagement leads to both email and purchase, is open, so engaged users' higher baseline is credited to the email."
         },
         {
           id: "confounder",
@@ -1419,7 +1419,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       traditionNote: "Follows from the d-separation rules of causal graphs, which show that conditioning can create dependence as well as remove it and so unify Berkson's hospital paradox with many selection biases as one structure."
     },
     typicalValues: ["Candidate colliders: any filter on an outcome or on something the treatment can affect, such as filed a ticket, answered a survey, won, retained, hired or approved", "Warning sign: a correlation that is near zero in the full population turns clearly non-zero after filtering, or an effect flips sign", "Illustration: product fit and champion strength correlate 0.00 across 900 opportunities but −0.36 across the 440 closed-won deals", "M-bias: a pre-treatment variable can still be a collider of two unobserved causes, so pre-treatment is necessary, not sufficient"],
-    implementationNotes: ["Before adding a `WHERE` clause or control, ask which filter produced the data and whether the treatment, the outcome or the outcome's causes influence passing it.", "Draw the DAG: trait A → selected ← trait B makes the filter a collider.", "Estimate on the full assigned or eligible population, and recompute any cohort correlation on all opportunities, applicants or users before interpreting a trade-off.", "Define experiment triggers on events that happen before or independently of the variant, never on post-exposure behavior.", "When outcomes exist only for a selected subset (ratings, survey answers), model the selection, report bounds, or state the result as conditional on the filter."],
+    implementationNotes: ["Before adding a `WHERE` clause or control, ask which filter produced the data and whether the treatment, the outcome or the outcome's causes influence passing it.", "Draw the DAG: trait A and trait B both lead to selected, which makes the filter a collider.", "Estimate on the full assigned or eligible population, and recompute any cohort correlation on all opportunities, applicants or users before interpreting a trade-off.", "Define experiment triggers on events that happen before or independently of the variant, never on post-exposure behavior.", "When outcomes exist only for a selected subset (ratings, survey answers), model the selection, report bounds, or state the result as conditional on the filter."],
     antiPatterns: ["Analyzing only users who contacted support and concluding the new flow reduces churn.", "Concluding product fit matters less when a champion is strong, using closed-won deals only.", "Studying only funded startups or hired candidates and inferring trade-offs between traits, such as test scores against interview performance.", "Controlling for an engagement score that both the treatment and user intent drive.", "Restricting an experiment readout to users who reached a checkout step the variant itself changed."],
     triggerPhrases: ["among users who contacted support", "only looking at survey responders", "only closed won deals", "negative correlation among our best customers", "negative correlation that makes no sense", "effect flips when we filter", "trade-off between two traits", "berkson paradox in our data"],
     companionTerms: ["causal-dag-structural", "selection-bias-truncation", "survivorship-bias"],
@@ -1448,7 +1448,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           label: "All assigned users",
           nodeStates: { checkout: "healthy", payment: "healthy", ticket: "healthy", churn: "healthy", escalated: "healthy" },
           summaryMetric: { label: "Churn difference, new vs old checkout", value: "0.0 pp (true effect 0)" },
-          explanation: "The only path, new checkout → ticket ← payment issues → churn, is blocked at the collider, so randomization gives the right null."
+          explanation: "The only path, where new checkout and payment issues both lead to ticket and payment issues also lead to churn, is blocked at the collider, so randomization gives the right null."
         },
         {
           id: "tickets",
@@ -1526,7 +1526,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           label: "Adjust for tenure and basket size",
           nodeStates: { tenure: "skipped", intent: "degraded", offer: "healthy", basket: "skipped", repeat: "failed" },
           summaryMetric: { label: "Estimated effect of the offer", value: "+0.6 pp (neither total nor direct)" },
-          explanation: "Holding basket size fixed cuts the 2.0 pp indirect path and, because basket is a collider of offer and intent, opens offer → basket ← intent → repeat."
+          explanation: "Holding basket size fixed cuts the 2.0 pp indirect path and, because basket is a collider of offer and intent, opens the path where offer and intent both lead to basket and intent leads to repeat."
         }
       ]
     }
@@ -1830,7 +1830,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
           label: "Adopters vs non-adopters",
           nodeStates: { reminder: "healthy", motivation: "degraded", adopted: "healthy", retained: "failed" },
           summaryMetric: { label: "Estimated effect of adoption", value: "+12.0 pp (true +4.0)" },
-          explanation: "The path adopted ← motivation → retained is open and motivation is unmeasured, so no regression on observed columns can close it."
+          explanation: "The path where motivation leads to both adopted and retained is open and motivation is unmeasured, so no regression on observed columns can close it."
         },
         {
           id: "iv",
@@ -3012,7 +3012,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       binLabels: ["−3%", "−2%", "−1%", "0%", "+1%", "+2%", "+3%", "+4%", "+5%"],
       sliders: [
         { id: "truncateBelow", label: "Bins dropped as not significant", min: 0, max: 6, step: 1, defaultValue: 0 },
-        { id: "spread", label: "Noise of each estimate (lower power →)", min: 0.6, max: 1.6, step: 0.1, defaultValue: 1 }
+        { id: "spread", label: "Noise of each estimate (lower power to the right)", min: 0.6, max: 1.6, step: 0.1, defaultValue: 1 }
       ],
       toggles: [{ id: "showReference", label: "Show all estimates", defaultChecked: true }],
       statLabel: "Mean Shift %",
@@ -3925,7 +3925,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Front-door formula: P(y | do(x)) = Σm P(m | x) Σx′ P(y | m, x′) P(x′)",
-      "Requires full mediation: any direct X → Y path breaks identification",
+      "Requires full mediation: any direct path from X to Y breaks identification",
       "The mediator must be unconfounded with X, which rests on timing and mechanism knowledge, not data alone"
     ],
     implementationNotes: [
@@ -3983,7 +3983,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
         },
         {
           id: "frontdoor",
-          label: "Front door: X → M, then M → Y given X",
+          label: "Front door: X to M, then M to Y given X",
           nodeStates: { intent: "skipped", ad: "healthy", click: "healthy", buy: "healthy" },
           summaryMetric: { label: "Estimated lift (true +2.0 pp)", value: "+2.0 pp (identified)" },
           explanation: "The ad's effect on clicks is unconfounded, and the click's effect on purchase is estimated holding exposure fixed, which blocks intent; chaining the two recovers the effect."
@@ -4488,7 +4488,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
       traditionNote: "Observed by Newcomb and later Benford, and used in forensic accounting and data-quality auditing as a quick check that numbers behave like measurements rather than inventions."
     },
     typicalValues: [
-      "Expected first-digit shares: 1 → 30.1%, 2 → 17.6%, 3 → 12.5% … 9 → 4.6%",
+      "Expected first-digit shares: 1: 30.1%, 2: 17.6%, 3: 12.5% … 9: 4.6%",
       "Needs data spanning at least two orders of magnitude, ideally thousands of records",
       "Score deviations with mean absolute deviation or chi-square, then drill into the digits and sources that deviate"
     ],

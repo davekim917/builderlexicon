@@ -40,7 +40,7 @@ rounded:
 
 Browsing and explaining are separate jobs.
 
-- **Browse with small drawings** (`src/lib/tiles.ts`). One idea each, hand-drawn on a 96 by 96 grid, with no words or colour inside. The homepage has one per topic, a topic page one per term. A topic without a full set shows names and one-liners instead, never a half-filled grid. Reference: Easing Graphs.
+- **Browse with small drawings** (`src/lib/tiles.ts` for topics, `src/data/tiles/` for terms). One idea each, drawn on a 96 by 96 grid, with no words or colour inside. The homepage has one per topic, a topic page one per term. Every term has one; a test refuses a term without it. A page gets only the drawings it shows. Reference: Easing Graphs.
 - **Explain with a demo you can play** (`src/components/demos/scenes/`). A scene is made for its term and told as a short story: how it normally goes, what changes, what goes wrong, what fixes it. In Cache Stampede every dot is one person's request, few enough to follow. Terms without a scene use the shared layouts. Reference: samwho.dev.
 
 A term's page runs: one line, the demo, the full meaning, what to do.

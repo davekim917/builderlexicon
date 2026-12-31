@@ -903,7 +903,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
     },
     typicalValues: [
       "Primary surface: top 20% of controls that handle ~80% of sessions.",
-      "Maximum disclosure depth: 2 levels (primary → secondary); 3+ nested dialogs create orientation loss.",
+      "Maximum disclosure depth: 2 levels (primary, then secondary); 3+ nested dialogs create orientation loss.",
       "Remember or summarize active advanced overrides inline (for example 'Custom schedule: 3 rules') so hidden state stays visible."
     ],
     implementationNotes: [
@@ -1791,7 +1791,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
       "Render location-based hierarchy breadcrumbs (Workspace / Project / Settings) rather than session history, which duplicates the browser Back button unpredictably.",
       "Highlight the active route unmistakably in primary and secondary navigation using shape/weight plus color (not color alone).",
       "Write high-scent link text that names the exact destination or action ('View Q3 billing invoices' instead of 'Click here').",
-      "On narrow mobile viewports, collapse long breadcrumb trails into a single parent back-link ('← All Projects') to preserve horizontal space without losing orientation."
+      "On narrow mobile viewports, collapse long breadcrumb trails into a single parent back-link ('Back to All Projects') to preserve horizontal space without losing orientation."
     ],
     antiPatterns: [
       "Deep 4-level pages reachable via direct URL with no breadcrumb or active sidebar highlight, leaving recipients disoriented.",
@@ -1840,7 +1840,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
             children: [
               { label: "Active nav: Developers (accent bar + bold)", value: "Immediate section anchor", badge: "oriented" },
               { label: "Breadcrumb parent links (clickable)", value: "1-click jump to Payments Service or Acme Prod", badge: "wayfinding" },
-              { label: "Mobile collapse: '← Payments Service'", value: "Single-line parent back-link on small screens", badge: "responsive" },
+              { label: "Mobile collapse: 'Back to Payments Service'", value: "Single-line parent back-link on small screens", badge: "responsive" },
               { label: "High-scent link: 'Rotate webhook signing secret'", value: "Exact action known before clicking", badge: "high scent" }
             ]
           },
