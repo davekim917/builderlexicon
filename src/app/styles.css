@@ -605,6 +605,20 @@ input[type='range']::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
   .story-stage .story-sub { font-stretch: 85%; }
 }
 
+/* ───────── credits ───────── */
+.credits { max-width: 1180px; padding: 32px var(--pad) 72px; }
+.credits header p { margin-top: 10px; max-width: 68ch; color: var(--text); text-wrap: pretty; }
+.credits-jump { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 24px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.credits-jump a { color: var(--text); text-decoration: none; }
+.credits-jump a:hover { text-decoration: underline; }
+.credits section { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--rule); scroll-margin-top: 72px; }
+.credits section h2 a { text-decoration: none; }
+.credits section ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 22px 32px; margin: 16px 0 0; padding: 0; list-style: none; }
+.credits section li > a { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.credits section li span { display: block; margin-top: 2px; font-size: 15px; color: var(--mute); }
+.credits section li p { margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--text); text-wrap: pretty; }
+.credits section li .credits-for { color: var(--mute); }
+
 /* ───────── narrower ───────── */
 @media (min-width: 860px) { .solo .topics { display: none; } }
 @media (max-width: 1279px) {

@@ -3,12 +3,14 @@ import { SCENES } from '../components/demos/scenes';
 import { BRAND } from '../config/brand';
 import { getDomain } from '../data/domains';
 import { SHORT_NAMES } from '../data/shortNames';
+import type { Credits } from '../data/credits';
 import type { DomainSlug, TermRecord } from '../data/types';
 import { formatPrompt, promptAvoid, promptRule, type PromptMode } from '../lib/promptCore';
 import { ENTRIES, getEntry, type CompactEntry } from './catalog';
 import { Ask } from './components/Ask';
 import { Frame } from './components/Chrome';
 import { Connect } from './components/Connect';
+import { CreditsPage } from './components/Credits';
 import { TermDetail } from './components/TermDetail';
 import { TermRows, TermTiles, TopicTiles, type Tiles } from './components/Tiles';
 import { CopyButton, useMounted } from './components/ui';
@@ -26,6 +28,7 @@ export type Route =
   /** The browser reads ?q= itself, so the server keeps one copy of this page for every search. */
   | { kind: 'search' }
   | { kind: 'saved' }
+  | { kind: 'credits' }
   | { kind: 'domain'; domain: DomainSlug }
   | { kind: 'term'; slug: string };
 
@@ -36,9 +39,11 @@ export interface AppProps {
   seed?: TermRecord[];
   /** On a topic's page. The browser has no other copy of the drawings. */
   tiles?: Tiles;
+  /** On the credits page only. */
+  credits?: Credits;
 }
 
-export function App({ route, origin, seed, tiles }: AppProps) {
+export function App({ route, origin, seed, tiles, credits }: AppProps) {
   seedTerms(seed);
   switch (route.kind) {
     case 'home':
@@ -47,6 +52,12 @@ export function App({ route, origin, seed, tiles }: AppProps) {
       return <LetterPage letter={route.letter} origin={origin} />;
     case 'search':
       return <SearchPage origin={origin} />;
+    case 'credits':
+      return (
+        <Frame origin={origin}>
+          <CreditsPage credits={credits!} />
+        </Frame>
+      );
     case 'saved':
       return <SavedPage origin={origin} />;
     case 'domain':

@@ -259,7 +259,7 @@ check('deep links, old topic links, sitemap, /api/terms pagination', (fail) => {
   for (const d of deep) fail(d);
   if (oldTopicLink !== '/domains/forecasting-time-series') fail(`?domain= link leads to ${oldTopicLink}`);
   const locs = (sitemap.match(/<loc>/g) ?? []).length;
-  if (locs !== 1 + DOMAINS.length + TERMS.length) fail(`sitemap has ${locs} URLs`);
+  if (locs !== 2 + DOMAINS.length + TERMS.length) fail(`sitemap has ${locs} URLs`);
   if (pageRes.status !== 200) fail(`/api/terms → ${pageRes.status}`);
   return `${termPages}/${TERMS.length} term pages · sitemap ${locs} URLs`;
 });
