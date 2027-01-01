@@ -2,6 +2,14 @@ import { BRAND } from '../../config/brand';
 import type { Credits } from '../../data/credits';
 import { domainsByDiscipline } from '../../data/domains';
 
+/** The people the site exists because of. They come before any book or paper. */
+const INSPIRED_BY: readonly { name: string; url: string; what: string }[] = [
+  { name: 'Lauren Tan (poteto)', url: 'https://x.com/poteto', what: 'Told xQc to learn the words game developers use, to be more precise with the AI. That advice is the idea behind this site.' },
+  { name: 'xQc', url: 'https://www.twitch.tv/xqc', what: 'Built games with AI live on stream without knowing how to code, and wished for something that would turn rambling into the right terms.' },
+  { name: 'Thariq Shihipar', url: 'https://x.com/trq212', what: 'Joined the same call and kept bringing it back to the first question: what are you trying to make?' },
+  { name: 'Boris Cherny', url: 'https://borischerny.com/', what: 'Created Claude Code, and shares how he works with it: start with a plan, and give the agent a way to check its own work.' },
+];
+
 /** People whose work shaped how the site looks. Not the software it runs on. */
 const SITE: readonly { name: string; url: string; by?: string; what: string }[] = [
   { name: 'Easing Graphs', url: 'https://www.easing.dev/', by: 'Alex and Lochie', what: 'Where the idea of one small, plain drawing per term came from.' },
@@ -21,6 +29,20 @@ export function CreditsPage({ credits }: { credits: Credits }) {
           Nobody listed here took part in {BRAND.name} or endorses it. If a credit is wrong or someone is missing, <a href={`${BRAND.repoUrl}/issues`}>please say so on GitHub</a>.
         </p>
       </header>
+      <section id="inspired-by" aria-labelledby="c-inspired-by">
+        <h2 id="c-inspired-by">Who inspired this</h2>
+        <p>
+          In December 2026, Lauren Tan and Thariq Shihipar <a href="https://www.youtube.com/watch?v=a-r0b7G6d6I">joined xQc on stream</a> to help him build a game with AI. {BRAND.name} started there.
+        </p>
+        <ul>
+          {INSPIRED_BY.map((p) => (
+            <li key={p.url}>
+              <a href={p.url}>{p.name}</a>
+              <p>{p.what}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
       <nav aria-label="Credits by topic">
         <ul className="credits-jump">
           {topics.map((d) => (

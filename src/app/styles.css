@@ -613,6 +613,7 @@ input[type='range']::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
 .credits-jump a:hover { text-decoration: underline; }
 .credits section { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--rule); scroll-margin-top: 72px; }
 .credits section h2 a { text-decoration: none; }
+.credits section > p { margin-top: 10px; max-width: 68ch; color: var(--text); text-wrap: pretty; }
 .credits section ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 22px 32px; margin: 16px 0 0; padding: 0; list-style: none; }
 .credits section li > a { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .credits section li span { display: block; margin-top: 2px; font-size: 15px; color: var(--mute); }
