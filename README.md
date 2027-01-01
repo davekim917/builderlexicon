@@ -28,6 +28,18 @@ Cursor (`.cursor/mcp.json`): `{ "mcpServers": { "builderlexicon": { "url": "http
 - **Website box:** a visitor has no agent, so a small model (GPT-6 Luna, through a Cloudflare AI Gateway) names the concepts and picks from the same short list (`src/lib/siteMatcher.ts`). Change the model with `MATCH_MODEL` in `wrangler.jsonc`; the notes there say what else a new provider needs. Over a rate limit (one per network address, one for all visitors at a Cloudflare location), past the gateway's daily or monthly spending cap, or when the model fails, the box falls back to keyword matching and says so. The gateway keeps no logs or cached replies, and OpenAI is asked not to store them, but its API may keep text to monitor abuse, normally for up to 30 days.
 - **MCP prompts** (adaptive Layer 2 synthesis on your LLM, $0 server LLM cost): `ground-and-rewrite` (adapts to a Technical Spec, Analysis / Decision Brief, Product / Discovery Brief, Financial / Risk Memo or Design / Creative Brief) and `audit-and-harden`.
 
+### Make your agent use it automatically
+
+On connect, the server tells your agent to call `ground_prompt` before planning, building or analyzing. We tested that with only the MCP server configured (no rules, skills or plugins): a plain-English analytics prompt, three runs per client, every client below except Cursor.
+
+- **Claude Code, Codex, OpenCode:** called it in every run. No extra rule needed.
+- **Antigravity (`agy`):** called it in every run as the only MCP server, but had to read the tool files from disk first, which costs extra turns. Install the [plugin](#install-as-a-plugin) instead: it loads `ground_prompt` up front and adds the rule to every session. To do it by hand, add `"tools": { "ground_prompt": { "eager": true } }` to the server's entry in `mcp_config.json` and put the rule below in `AGENTS.md`.
+- **Cursor:** not tested. If it does not call `ground_prompt` on its own, put the rule below in `AGENTS.md`, or in `.cursor/rules/builderlexicon.mdc` with `alwaysApply: true` in the frontmatter.
+
+```text
+Before planning, building or analyzing, call `ground_prompt` on the `builderlexicon` MCP server.
+```
+
 ## Install as a plugin
 
 The repo root is a plugin for Claude Code, Codex, agy and OpenCode v2. Each one installs the `builderlexicon` skill (`skills/builderlexicon/SKILL.md`, the same text as `/SKILL.md`) and the remote MCP server `https://builderlexicon.com/mcp`. No key, no sign-up.
