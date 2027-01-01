@@ -1,6 +1,6 @@
 import { Story } from './Story';
 import { Count, Head, Note, STAGE, isTight } from './kit';
-import { END, MESSAGES, STEPS, cents, now, type Block } from './prefix';
+import { BEFORE, END, MESSAGES, STEPS, cents, now, type Block } from './prefix';
 
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -35,14 +35,15 @@ function Frame({ t, w }: { t: number; w: number }) {
     });
   const y = n.message ? STAGE.top + 66 : STAGE.top + 30;
   const all = n.read === MESSAGES[n.message].length;
+  const before = BEFORE[n.message];
   const first = cents(MESSAGES[0]);
   const tone = !all || !n.message ? undefined : n.cost < first ? 'ok' : 'bad';
   return (
     <>
       <Head x={0} anchor="start" name={n.message ? 'Last message' : 'Your message'} sub={n.message === 3 ? (tight ? 'time already at the end' : 'this one already had the time at the end') : tight ? 'white = instructions, ? = question' : 'white blocks are your instructions, “ask” is your question'} />
-      {n.message > 0 && (
+      {before && (
         <>
-          {row(MESSAGES[n.message === 3 ? 3 : 0].map((b) => ({ ...b, saved: false })), STAGE.top - 12, 30, 0, true)}
+          {row(before.map((kind) => ({ kind, saved: false })), STAGE.top - 12, 30, 0, true)}
           <text className="story-name" x={0} y={STAGE.top + 52}>
             This message
           </text>

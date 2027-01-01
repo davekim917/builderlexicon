@@ -20,16 +20,18 @@ export interface Block {
   kind: Kind;
   saved: boolean;
 }
-const rules = (saved: boolean): Block[] => Array.from({ length: RULES }, () => ({ kind: 'rule', saved }));
-const ask: Block = { kind: 'ask', saved: false };
-const time: Block = { kind: 'time', saved: false };
+const rules = Array<Kind>(RULES).fill('rule');
+const PLAIN: readonly Kind[] = [...rules, 'ask'];
+const TIME_LAST: readonly Kind[] = [...rules, 'time', 'ask'];
+/** The message sent just before the one on show. In the last step that one is already in the new order. */
+export const BEFORE: readonly (readonly Kind[] | undefined)[] = [undefined, PLAIN, PLAIN, TIME_LAST];
+/** Blocks are saved from the top for as long as they match the message before. The time and the question never do. */
+const against = (before: readonly Kind[] | undefined, kinds: readonly Kind[]): Block[] => {
+  const differs = kinds.findIndex((k, i) => k !== 'rule' || before?.[i] !== 'rule');
+  return kinds.map((kind, i) => ({ kind, saved: i < differs }));
+};
 /** The message in each step, top block first. */
-export const MESSAGES: readonly (readonly Block[])[] = [
-  [...rules(false), ask],
-  [...rules(true), ask],
-  [time, ...rules(false), ask],
-  [...rules(true), time, ask],
-];
+export const MESSAGES: readonly (readonly Block[])[] = [PLAIN, PLAIN, ['time', ...rules, 'ask'] as const, TIME_LAST].map((m, i) => against(BEFORE[i], m));
 export const cents = (b: readonly Block[]) => b.reduce((n, x) => n + (x.saved ? SAVED : FRESH), 0);
 
 export interface Now {
