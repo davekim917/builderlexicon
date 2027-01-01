@@ -39,7 +39,7 @@ function Frame({ t, w }: { t: number; w: number }) {
   const tone = !all || !n.message ? undefined : n.cost < first ? 'ok' : 'bad';
   return (
     <>
-      <Head x={0} anchor="start" name={n.message ? 'Last message' : 'Your message'} sub={tight ? 'white = instructions, ? = question' : 'white blocks are your instructions, “ask” is your question'} />
+      <Head x={0} anchor="start" name={n.message ? 'Last message' : 'Your message'} sub={n.message === 3 ? (tight ? 'time already at the end' : 'this one already had the time at the end') : tight ? 'white = instructions, ? = question' : 'white blocks are your instructions, “ask” is your question'} />
       {n.message > 0 && (
         <>
           {row(MESSAGES[n.message === 3 ? 3 : 0].map((b) => ({ ...b, saved: false })), STAGE.top - 12, 30, 0, true)}

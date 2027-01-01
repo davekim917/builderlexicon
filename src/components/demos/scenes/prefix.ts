@@ -10,7 +10,7 @@ export const STEPS: readonly Step[] = [
   { label: 'First time', at: 0, say: 'Every time you ask an AI something, it reads the whole message from the top: your long instructions, then your question. You pay for every block.' },
   { label: 'Saved', at: 7000, say: 'The next message starts with the same instructions. Those are saved from last time, so they cost almost nothing.', point: 'That is prompt caching.' },
   { label: 'One small change', at: 13600, say: 'Then someone puts the time at the top. It is different in every message, so nothing after it counts as the same. You pay full price for all of it.' },
-  { label: 'The fix', at: 20600, say: 'Put whatever changes at the end. The start stays the same, and the saving is back.' },
+  { label: 'The fix', at: 20600, say: 'Put whatever changes at the end. From the next message on, the start is the same again and the saving is back.' },
 ];
 export const END = 28500;
 const [, AGAIN, CHANGE, FIX] = STEPS.map((s) => s.at);
