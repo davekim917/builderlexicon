@@ -185,7 +185,7 @@ function creditsHtml(origin: string) {
   const u = originUrls(origin);
   return renderPage(
     { route: { kind: 'credits' }, origin, credits: CREDITS },
-    { title: `Credits and thanks | ${BRAND.name}`, description: 'Books, papers and guides that teach the ideas in this dictionary, by topic, and what the site is made with.', canonical: `${u.origin}/credits`, jsonLd: [] },
+    { title: `Credits and thanks | ${BRAND.name}`, description: 'Books, papers and guides that teach the ideas in this dictionary, by topic, and the people whose work shaped the site.', canonical: `${u.origin}/credits`, jsonLd: [] },
   );
 }
 

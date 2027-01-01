@@ -2,14 +2,12 @@ import { BRAND } from '../../config/brand';
 import type { Credits } from '../../data/credits';
 import { domainsByDiscipline } from '../../data/domains';
 
-/** What the site itself is made with, and whose work its look was learned from. */
+/** People whose work shaped how the site looks. Not the software it runs on. */
 const SITE: readonly { name: string; url: string; by?: string; what: string }[] = [
   { name: 'Easing Graphs', url: 'https://www.easing.dev/', by: 'Alex and Lochie', what: 'Where the idea of one small, plain drawing per term came from.' },
   { name: 'samwho.dev', url: 'https://samwho.dev/', by: 'Sam Rose', what: 'Where the idea of explaining a term with a demo you can play came from.' },
   { name: 'Special Gothic', url: 'https://github.com/AlistairMcCready/Special-Gothic', by: 'The Special Gothic Project Authors', what: 'The typeface. SIL Open Font License.' },
   { name: 'Iosevka', url: 'https://typeof.net/Iosevka/', by: 'Renzhi Li (Belleve Invis)', what: 'The typeface for code. SIL Open Font License.' },
-  { name: 'React', url: 'https://react.dev/', what: 'Draws the pages.' },
-  { name: 'Cloudflare Workers', url: 'https://workers.cloudflare.com/', what: 'Serves the site and the lookup your agent uses.' },
 ];
 
 export function CreditsPage({ credits }: { credits: Credits }) {
