@@ -427,7 +427,9 @@ describe('the other story demos', () => {
 
   it('rate limiting: one app shuts the other two out until each has its own tokens', () => {
     const at = ends(limit.STEPS, limit.END, limit.now);
-    expect(at.map((n) => [n.last[0], n.last[2]])).toEqual([['served', 'served'], expect.anything(), ['full', 'full'], ['served', 'served']]);
+    expect([at[0], at[2], at[3]].map((n) => [n.last[0], n.last[2]])).toEqual([['served', 'served'], ['full', 'full'], ['served', 'served']]);
+    // How many of the server's 12 places app B holds: one, all of them, still all, one again.
+    expect(at.map((n) => n.slots.filter((s) => s === 1).length)).toEqual([1, 12, 12, 1]);
     expect(at[2].slots.filter((s) => s === undefined)).toHaveLength(0);
     expect(at[3].last[1]).toBe('wait');
     expect(at[3].slots.filter((s) => s === undefined).length).toBeGreaterThan(4);
