@@ -589,7 +589,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "systematic-error-analysis",
-    term: "Systematic error analysis & slice evaluation",
+    term: "Model error analysis",
     aka: ["error analysis spreadsheet", "error bucketing", "misclassification review", "failure slice analysis"],
     domain: "machine-learning-deep-learning",
     short: "Hand-tag a sample of model mistakes by cause, count the buckets, and fix the biggest one instead of guessing.",
@@ -682,7 +682,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "train-val-test-split-hygiene",
-    term: "Train / dev / test split & distribution alignment",
+    term: "Train-validation-test split",
     aka: ["dev set", "holdout set design", "dev-test mismatch", "train-dev split"],
     domain: "machine-learning-deep-learning",
     short: "Dev and test sets must come from the same distribution as the data you will serve, or you tune toward the wrong target.",
@@ -1039,7 +1039,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confusion-matrix-cost-sensitive",
-    term: "Cost-sensitive confusion matrix & expected value",
+    term: "Cost-sensitive thresholding",
     aka: ["expected value framework", "cost matrix", "misclassification costs", "expected cost of errors", "profit curve", "expected value threshold", "cost-benefit threshold"],
     domain: "machine-learning-deep-learning",
     short: "Price each confusion-matrix cell and pick the threshold that minimizes expected cost, not the default 0.5.",
@@ -1236,7 +1236,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gradient-boosted-trees-gbdt",
-    term: "Gradient boosted decision trees (GBDT) on tabular data",
+    term: "Gradient boosted decision trees (GBDT)",
     aka: ["gradient boosting", "XGBoost", "LightGBM", "CatBoost", "boosted trees"],
     domain: "machine-learning-deep-learning",
     short: "An additive ensemble of shallow trees, each fit to the previous ensemble's errors; the default strong model for tabular data.",
@@ -1377,7 +1377,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hyperparameter-tuning-overfit",
-    term: "Hyperparameter search & validation overfitting",
+    term: "Hyperparameter overfitting",
     aka: ["overfitting the validation set", "winner's curse in tuning", "nested cross-validation", "hyperparameter optimization"],
     domain: "machine-learning-deep-learning",
     short: "Pick the best of many configs on one validation set and its score is optimistic; the winner regresses on fresh data.",
@@ -1442,7 +1442,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "embedding-representation-learning",
-    term: "Learned embeddings & representation spaces",
+    term: "Embeddings",
     aka: ["learned embeddings", "vector representations", "latent space", "representation learning", "dense vectors"],
     domain: "machine-learning-deep-learning",
     short: "Dense vectors learned so that similar items sit close together, letting models match meaning rather than exact tokens.",
@@ -2225,7 +2225,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "model-compression-distillation",
-    term: "Knowledge distillation & model pruning",
+    term: "Knowledge distillation and model pruning",
     aka: ["knowledge distillation", "teacher-student training", "model pruning", "model compression"],
     domain: "machine-learning-deep-learning",
     short: "Shrink a model for serving by training a small student on a large teacher's outputs, or by removing weights.",
@@ -2443,7 +2443,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "smote-calibration-distortion",
-    term: "SMOTE & oversampling calibration distortion",
+    term: "Probability calibration after oversampling",
     aka: ["smote probability distortion", "oversampling miscalibration", "resampling bias", "synthetic minority oversampling"],
     domain: "machine-learning-deep-learning",
     short: "Oversampling and class weights can inflate minority probabilities. Tune thresholds on representative data.",
@@ -2704,7 +2704,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-importance-permutation-vs-gain",
-    term: "Permutation importance vs. split-gain bias",
+    term: "Impurity-based vs. permutation feature importance",
     aka: ["permutation importance", "gain importance bias", "mdi bias", "impurity importance bias"],
     domain: "machine-learning-deep-learning",
     short: "Split-gain importance over-ranks high-cardinality noise; permute columns on holdout instead.",
@@ -2758,7 +2758,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "correlated-feature-shap-dilution",
-    term: "SHAP collinearity & interventional vs. path-dependent",
+    term: "SHAP values for correlated features",
     aka: ["shap collinearity", "correlated feature attribution", "interventional shap", "path-dependent treeshap", "grouped shap"],
     domain: "machine-learning-deep-learning",
     short: "Correlated features split SHAP credit arbitrarily; group them and choose the right SHAP flavor.",
@@ -2844,7 +2844,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "temporal-entity-split-hygiene",
-    term: "Group + temporal split (preventing entity overlap)",
+    term: "Grouped temporal split",
     aka: ["entity overlap", "user leakage across folds", "group temporal split", "patient-level split"],
     domain: "machine-learning-deep-learning",
     short: "Keep each user, device or patient in one split, trained on the past, to measure new-user skill.",
@@ -2990,7 +2990,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "categorical-unknown-level-handling",
-    term: "Unseen category / cold-start level handling",
+    term: "Handling unseen categories",
     aka: ["unknown category error", "handle_unknown", "unseen categorical level", "infrequent category bucket"],
     domain: "machine-learning-deep-learning",
     short: "New SKUs, browsers or countries must map to an unknown bucket instead of crashing the scorer.",
@@ -3457,8 +3457,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "conformal-classification-prediction-sets",
-    term: "Conformal prediction sets (abstention / deferral)",
-    aka: ["conformal prediction sets", "prediction sets", "abstain and defer", "selective classification", "split conformal classification"],
+    term: "Conformal prediction sets",
+    aka: ["prediction sets", "abstain and defer", "selective classification", "split conformal classification"],
     domain: "machine-learning-deep-learning",
     short: "Output a set of plausible labels with guaranteed coverage, and route big sets to a human.",
     definition: "Split conformal prediction computes a nonconformity score, such as one minus the probability of the true class, on a held-out calibration set of size n and takes the ⌈(n+1)(1−α)⌉-th smallest score as the cutoff. Use +∞ if that rank exceeds n. At prediction time every label scoring at or below the cutoff joins the set, which contains the true label with probability at least 1−α on average, whatever the underlying model. Large or empty sets signal uncertainty and can trigger deferral to a reviewer; the guarantee assumes calibration and test data are exchangeable, so it breaks under drift.",
@@ -3512,7 +3512,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-augmentation-invariance-check",
-    term: "Label-preserving augmentation invariance",
+    term: "Label-preserving data augmentation",
     aka: ["label-preserving augmentation", "augmentation invariance", "destructive augmentation", "augmentation sanity check"],
     domain: "machine-learning-deep-learning",
     short: "Only augment with transforms that keep the label true; rotating a 6 makes it a 9.",
@@ -3896,7 +3896,7 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "validation-set-overfitting",
-    term: "Validation set overfitting (early stopping & checkpoint selection)",
+    term: "Validation-set overfitting",
     aka: ["early stopping overfit", "validation set reuse", "best checkpoint selection bias", "model selection bias"],
     domain: "machine-learning-deep-learning",
     short: "Picking the best of dozens of early-stopped runs on one validation split overfits that split.",
@@ -4076,8 +4076,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "catastrophic-forgetting-replay",
-    term: "Catastrophic forgetting & data replay mix",
-    aka: ["catastrophic forgetting", "replay buffer mix", "capability regression after fine-tuning", "rehearsal data"],
+    term: "Catastrophic forgetting",
+    aka: ["replay buffer mix", "capability regression after fine-tuning", "rehearsal data"],
     domain: "machine-learning-deep-learning",
     short: "Fine-tuning on a narrow task can erase general skills; mix in replay data and bound the drift.",
     definition: "Gradient updates on a narrow fine-tuning set move shared weights toward that task with nothing to hold earlier capabilities in place, so a model can gain on the new task while losing general reasoning, other languages or safety behavior. Mixing a slice of the original or general-purpose data into every batch, lowering the learning rate, training fewer steps, or penalizing divergence from the base model with a KL term all limit the damage. Parameter-efficient methods such as LoRA tend to forget less, though they also learn less.",
@@ -4695,8 +4695,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "batch-precompute-vs-ondemand-p99",
-    term: "p99 tail-latency SLA & feature fan-out budget",
-    aka: ["p99 latency budget", "tail latency", "feature fan-out", "real-time scoring sla"],
+    term: "p99 latency budget",
+    aka: ["tail latency", "feature fan-out", "real-time scoring sla"],
     domain: "machine-learning-deep-learning",
     short: "Synchronous multi-hop feature lookups blow a 100 ms p99; precompute or parallelize them.",
     definition: "A real-time scorer's latency is set by its slowest dependency, and every additional synchronous feature lookup multiplies the chance a request hits a slow one: if one call in a hundred is slow, a request fanning out to 100 calls hits at least one slow call about 63% of the time. Teams therefore budget the p99, not the average, across fetch, transform and inference, precompute slowly changing features in batch, run remaining lookups in parallel with timeouts and hedged requests, and leave headroom before utilization makes queues explode.",
@@ -4980,8 +4980,8 @@ export const MACHINE_LEARNING_DEEP_LEARNING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gpu-utilization-batching-throughput",
-    term: "Dynamic inference batching & GPU utilization",
-    aka: ["dynamic batching", "inference batching", "gpu utilization", "max queue delay", "triton dynamic batcher"],
+    term: "Dynamic batching",
+    aka: ["inference batching", "gpu utilization", "max queue delay", "triton dynamic batcher"],
     domain: "machine-learning-deep-learning",
     short: "Batch-size-1 serving idles the GPU; dynamic batching trades a few ms of queueing for speed.",
     definition: "GPUs are efficient when they process many inputs at once, so serving requests one at a time can leave most of the hardware idle while costs accrue. Dynamic batching holds incoming requests for a short maximum delay and runs them together, raising throughput several-fold at the price of a small added wait; LLM servers go further with continuous batching that adds and removes sequences every decoding step. The tuning knobs are maximum batch size and queue delay, chosen against the latency SLA under realistic traffic.",

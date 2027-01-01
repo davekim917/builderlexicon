@@ -222,7 +222,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "service-circuit-breaker-bulkhead",
-    term: "Circuit breakers & bulkhead isolation",
+    term: "Circuit breakers and bulkheads",
     aka: ["service circuit breaker", "service bulkheads", "fail-fast dependency isolation", "per-dependency concurrency pools"],
     domain: "systems-design-infra",
     short: "Fail fast when a dependency is sick, and cap each dependency's share of threads so one slow call can't sink the service.",
@@ -463,7 +463,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "replication-lag-read-your-writes",
-    term: "Replication lag & read-your-writes",
+    term: "Replication lag and read-your-writes",
     aka: ["read-your-own-writes", "stale replica reads", "monotonic reads", "session consistency guarantees"],
     domain: "systems-design-infra",
     short: "Async replicas trail the leader, so route a user's reads to fresh-enough copies or their own write seems to vanish.",
@@ -555,8 +555,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "consistent-hashing-ring",
-    term: "Consistent hashing & virtual nodes",
-    aka: ["consistent hashing", "hash ring", "vnodes", "ring-based partitioning", "consistent hash ring"],
+    term: "Consistent hashing",
+    aka: ["hash ring", "vnodes", "ring-based partitioning", "consistent hash ring"],
     domain: "systems-design-infra",
     short: "Map keys and nodes onto one hash ring so adding a node moves only about 1/N of keys, with virtual nodes to even out load.",
     definition: "Consistent hashing places both nodes and keys on the same circular hash space and assigns each key to the first node clockwise from it, so adding or removing a node reassigns only the keys on the neighboring arc, about 1/N of the total, instead of the near-total reshuffle caused by hash(key) mod N. With one point per node the arcs are uneven and a new node takes load from a single neighbor, so real systems give each physical node many virtual nodes scattered around the ring, which smooths load and spreads a joining or failing node's share across the whole cluster. Weighting the virtual-node count per machine handles mixed capacity. Caches, sharded key-value stores and load balancers rely on it so that scaling events do not flush most of the cache or move most of the data.",
@@ -702,7 +702,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "distributed-tracing-context-propagation",
-    term: "Distributed tracing & context propagation",
+    term: "Distributed tracing",
     aka: ["W3C Trace Context", "traceparent header", "trace context propagation", "span links"],
     domain: "systems-design-infra",
     short: "Carry a trace id and parent span id across every hop, including queues, so one request's path stays one trace.",
@@ -1006,7 +1006,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cap-pacelc-tradeoffs",
-    term: "CAP & PACELC consistency tradeoffs",
+    term: "CAP and PACELC",
     aka: ["CAP theorem", "PACELC theorem", "consistency-availability tradeoff", "tunable consistency"],
     domain: "systems-design-infra",
     short: "In a partition, pick consistency or availability; the rest of the time, pick latency or consistency, per operation.",
@@ -1065,8 +1065,8 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "zero-trust-least-privilege",
-    term: "Zero-trust networking & least privilege",
-    aka: ["zero trust architecture", "BeyondCorp model", "service-to-service mTLS", "deny-by-default access"],
+    term: "Zero trust architecture",
+    aka: ["BeyondCorp model", "service-to-service mTLS", "deny-by-default access"],
     domain: "systems-design-infra",
     short: "Authorize every request by verified identity, not network location, and give each workload only the access it needs.",
     definition: "Zero-trust networking drops the assumption that anything inside the corporate network or VPC is trusted: every request between users, services and data stores must carry a verifiable identity, typically an mTLS certificate or signed token issued to a workload, and is authorized against policy at each hop. Least privilege scopes each identity to the specific actions and resources it needs, with short-lived credentials, so a compromised pod or leaked key reaches one narrow slice instead of the whole environment. Together they shrink lateral movement, the step where an attacker who gains one foothold pivots across a flat network. In practice the pieces are workload identity (SPIFFE IDs, cloud IAM roles bound to service accounts), a mesh or proxy enforcing mTLS, and deny-by-default policies reviewed like code.",
@@ -1161,7 +1161,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tail-latency-hedged-requests",
-    term: "Tail latency amplification & hedged requests",
+    term: "Tail latency amplification",
     aka: ["tail at scale", "fan-out latency amplification", "hedged requests", "backup requests"],
     domain: "systems-design-infra",
     short: "Fan-out turns rare slow calls into common slow requests; a backup request after the p95 delay cuts the tail cheaply.",
@@ -1464,7 +1464,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "structured-observability-unknown-unknowns",
-    term: "Observability vs. monitoring: unknown unknowns",
+    term: "Observability vs. monitoring",
     aka: ["observability engineering", "explorable telemetry", "debugging unknown unknowns", "observability-driven development"],
     domain: "systems-design-infra",
     short: "Monitoring checks for failures you predicted; observability lets you ask new questions of production to debug the rest.",
@@ -1523,7 +1523,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "l7-load-balancing-health-checks",
-    term: "L4/L7 load balancing & health checks",
+    term: "Load balancing",
     aka: ["layer 7 load balancing", "readiness and liveness probes", "outlier ejection", "least-request load balancing"],
     domain: "systems-design-infra",
     short: "Spread traffic by connection (L4) or by request (L7), and eject sick backends with health checks that test real readiness.",
@@ -1915,7 +1915,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "vector-clocks-lamport-timestamps",
-    term: "Lamport timestamps & vector clocks",
+    term: "Logical clocks",
     aka: ["Lamport logical clocks", "vector clocks", "version vectors", "causal ordering"],
     domain: "systems-design-infra",
     short: "Track causality with logical counters instead of wall clocks so concurrent conflicts are detected, not silently lost.",
@@ -2060,7 +2060,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gossip-protocol-membership",
-    term: "Gossip protocols & cluster membership (SWIM)",
+    term: "Gossip protocol",
     aka: ["SWIM membership protocol", "epidemic dissemination", "decentralized failure detection", "gossip convergence"],
     domain: "systems-design-infra",
     short: "Spread membership peer-to-peer in O(log N) rounds at constant bandwidth, using indirect probes to stop false alarms.",
@@ -2312,7 +2312,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lsm-tree-vs-b-tree-storage",
-    term: "LSM-trees vs. B-trees & write amplification",
+    term: "LSM-trees vs. B-trees",
     aka: ["log-structured merge-tree", "B-tree page storage", "compaction write amplification", "SSTables and memtables"],
     domain: "systems-design-infra",
     short: "B-trees update pages in place for steady reads; LSM-trees append sequentially and compact asynchronously for fast writes.",
@@ -2452,7 +2452,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "edge-cdn-stale-while-revalidate",
-    term: "CDN edge caching, surrogate keys & stale-while-revalidate",
+    term: "CDN caching",
     aka: ["CDN stale-while-revalidate", "surrogate-key tag purge", "origin shield coalescing", "stale-if-error edge cache"],
     domain: "systems-design-infra",
     short: "Serve edge hits while refreshing asynchronously, collapse misses with an origin shield, and purge by surrogate key.",
@@ -2866,7 +2866,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mtls-service-mesh-identity",
-    term: "mTLS service mesh & SPIFFE workload identity",
+    term: "Service mesh mTLS",
     aka: ["mutual TLS service mesh", "SPIFFE SVID identity", "sidecar vs ambient mesh", "east-west mTLS"],
     domain: "systems-design-infra",
     short: "Mint short-lived SPIFFE identities per workload and enforce mutual TLS plus L7 authorization automatically at the mesh proxy.",
@@ -3016,7 +3016,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cell-based-architecture-blast-radius",
-    term: "Cell-based architecture & fault isolation",
+    term: "Cell-based architecture",
     aka: ["cellular architecture", "swimlane isolation", "blast-radius sharding", "cell router partitioning"],
     domain: "systems-design-infra",
     short: "Partition a service into share-nothing cells behind a thin router, limiting exposure when a failure stays inside one cell.",
@@ -3325,7 +3325,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pod-disruption-budget-autoscaling",
-    term: "Pod disruption budgets (PDB) & autoscaling dynamics",
+    term: "Pod disruption budgets and autoscaling",
     aka: ["Kubernetes PDB", "HPA stabilization window", "voluntary disruption protection", "autoscaler thrashing"],
     domain: "systems-design-infra",
     short: "Protect minimum replicas during drains with non-blocking PDBs, and damp HPA scale-down with stabilization windows.",
@@ -3478,7 +3478,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "blue-green-vs-rolling-update-risks",
-    term: "Blue-green vs. rolling updates: surge, drift & skew",
+    term: "Blue-green vs. rolling deployments",
     aka: ["rolling update maxSurge maxUnavailable", "version skew window", "blue-green cutover risks", "deployment strategy tradeoffs"],
     domain: "systems-design-infra",
     short: "Rolling updates save compute with version skew; blue-green removes skew and flips back fast at 2× peak compute cost.",
@@ -3641,7 +3641,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "red-use-golden-signals-metrics",
-    term: "RED, USE & four golden signals telemetry",
+    term: "RED, USE and the four golden signals",
     aka: ["Four Golden Signals", "RED method metrics", "USE method resources", "symptom vs resource telemetry"],
     domain: "systems-design-infra",
     short: "Monitor request-facing services with RED + Saturation (Golden Signals), and diagnose resource bottlenecks with USE.",
@@ -3732,7 +3732,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "continuous-profiling-flamegraphs",
-    term: "Continuous profiling & flamegraphs (eBPF)",
+    term: "Continuous profiling",
     aka: ["eBPF continuous profiling", "CPU and heap flamegraphs", "differential flamegraphs", "always-on production profiler"],
     domain: "systems-design-infra",
     short: "Sample production stacks continuously under 1% CPU overhead and read flamegraph widths to find hot functions fast.",
@@ -3906,7 +3906,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "disaster-recovery-rpo-rto-game-days",
-    term: "Disaster recovery: RPO, RTO & failover game days",
+    term: "Disaster recovery planning",
     aka: ["RPO and RTO targets", "DR failover drills", "backup restore verification", "pilot light vs warm standby"],
     domain: "systems-design-infra",
     short: "Set explicit RPO and RTO targets per tier and prove backups and regional failovers actually work through regular game days.",
@@ -4264,7 +4264,7 @@ export const SYSTEMS_DESIGN_INFRA_TERMS: LexiconTerm[] = [
   },
   {
     slug: "database-sharding-shard-key",
-    term: "Database sharding & shard key selection",
+    term: "Database sharding",
     aka: [
       "horizontal sharding",
       "horizontal partitioning",

@@ -902,7 +902,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "studio-lighting-ratios-motivation",
-    term: "Studio lighting ratios (Rembrandt, butterfly, rim & key/fill)",
+    term: "Studio lighting techniques",
     aka: ["key-to-fill ratio", "Rembrandt lighting", "butterfly lighting", "motivated practical lighting", "rim separation"],
     domain: "ai-image-video-generation",
     short: "Direct exact key-to-fill ratios, light placement, and practical motivation instead of vague cinematic lighting buzzwords.",
@@ -2140,7 +2140,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "cost-per-final-asset-economics",
-    term: "Cost-per-final-asset budgeting & render pipeline economics",
+    term: "Cost per final asset (CPFA)",
     aka: ["cost per final asset", "effective yield render cost", "AI production unit economics", "render spend cap"],
     domain: "ai-image-video-generation",
     short: "Budget on Cost-Per-Final-Asset—including seed sweeps, video rerolls, upscaling, and human QA—not deceptive per-call API fees.",
@@ -2222,7 +2222,7 @@ export const AI_IMAGE_VIDEO_GENERATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "multimodal-reference-prompt-fusion",
-    term: "Multimodal reference prompting (image, depth, style & text fusion)",
+    term: "Multimodal conditioning",
     aka: ["multimodal conditioning fusion", "multi-reference prompting", "orthogonal signal routing", "conditioner conflict resolution"],
     domain: "ai-image-video-generation",
     short: "Give each conditioner one orthogonal job—depth for layout, style ref for mood, LoRA for SKU, text for light.",

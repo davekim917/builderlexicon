@@ -242,7 +242,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "password-hashing-argon2-salting",
-    term: "Password hashing: Argon2id, salting & peppers",
+    term: "Password hashing",
     aka: ["Argon2id", "password salting", "memory-hard KDF", "password peppering"],
     domain: "security-appsec",
     short: "Hash passwords with memory-hard Argon2id and a unique random salt per user; never use fast hashes.",
@@ -723,7 +723,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cors-preflight-origin-allowlist",
-    term: "CORS preflight & strict origin allowlists",
+    term: "Cross-origin resource sharing (CORS)",
     aka: ["CORS misconfiguration", "Access-Control-Allow-Origin", "CORS preflight", "origin reflection vulnerability"],
     domain: "security-appsec",
     short: "Validate Origin against an exact allowlist before enabling credentials; never reflect arbitrary origins or null.",
@@ -1192,8 +1192,8 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "envelope-encryption-kms-key-rotation",
-    term: "Envelope encryption & KMS key rotation",
-    aka: ["envelope encryption", "DEK and KEK", "KMS key rotation", "key wrapping"],
+    term: "Envelope encryption",
+    aka: ["DEK and KEK", "KMS key rotation", "key wrapping"],
     domain: "security-appsec",
     short: "Encrypt data locally with per-record DEKs wrapped by a KMS KEK so keys rotate cleanly without moving bulk data.",
     definition: "Envelope encryption separates bulk data encryption from master key custody: the application generates a fresh Data Encryption Key (DEK) locally to encrypt a record or file with AEAD, then calls a Cloud KMS or HSM to wrap (encrypt) only the 32-byte DEK under a Key Encryption Key (KEK) that never leaves the KMS. Storing the wrapped DEK, key version, and encryption context alongside the ciphertext avoids sending large payloads over the network and allows annual KEK rotation without immediately re-encrypting terabytes of rows. Per-tenant KEKs or DEKs also enable fast tenant offboarding via crypto-shredding and isolate blast radius if a single key leaks.",
@@ -1290,7 +1290,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "constant-time-comparison-timing-attacks",
-    term: "Constant-time comparison & timing side channels",
+    term: "Constant-time comparison",
     aka: ["timing attack", "timingSafeEqual", "constant-time equality", "HMAC timing oracle"],
     domain: "security-appsec",
     short: "Compare MACs, API keys, and reset tokens in constant time so response latency never leaks secret bytes.",
@@ -1533,7 +1533,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stride-threat-modeling",
-    term: "STRIDE threat modeling & trust boundaries",
+    term: "STRIDE threat modeling",
     aka: ["STRIDE", "threat modeling", "data flow diagram DFD", "trust boundary analysis"],
     domain: "security-appsec",
     short: "Map components and trust boundaries before coding, then systematically check Spoofing through Privilege Escalation.",
@@ -2332,7 +2332,7 @@ export const SECURITY_APPSEC_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mcp-server-supply-chain-pinning",
-    term: "MCP server supply-chain pinning & runtime sandboxing",
+    term: "MCP server hardening",
     aka: ["MCP supply chain security", "MCP manifest hash pinning", "MCP runtime sandboxing", "MCP server attestation"],
     domain: "security-appsec",
     short: "Pin MCP servers and tool manifests by digest and isolate each server in a least-privilege sandbox.",

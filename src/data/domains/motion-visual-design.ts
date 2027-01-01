@@ -467,7 +467,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "exaggeration-vs-restraint-motion",
-    term: "Exaggeration vs. restraint in brand & product motion",
+    term: "Productive vs. expressive motion",
     aka: ["motion restraint", "expressive vs functional motion", "motion amplitude calibration", "frequency-based motion"],
     domain: "motion-visual-design",
     short: "Calibrate motion energy inversely to interaction frequency: bold on rare brand moments, whisper-quiet on daily tools.",
@@ -929,8 +929,8 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "swiss-typographic-grid-systems",
-    term: "Swiss typographic grid, baseline grids & modular columns",
-    aka: ["swiss grid", "modular grid system", "baseline grid", "international typographic style"],
+    term: "Swiss grid",
+    aka: ["modular grid system", "baseline grid", "international typographic style"],
     domain: "motion-visual-design",
     short: "Anchor columns, gutters, margins, and vertical baselines to one mathematical lattice so layouts align effortlessly.",
     definition: "A Swiss typographic grid divides a page or viewport into reproducible vertical columns, horizontal flowlines, gutters, and a uniform baseline rhythm (commonly 4 pt or 8 pt on screen, or body leading in print). Rather than eyeballing margins for every card or poster, every headline, image, and caption snaps to grid tracks, creating instant order and visual calm across complex content. Breaking the grid deliberately for a hero bleed works precisely because the surrounding modules establish an unmistakable underlying structure.",
@@ -1095,7 +1095,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "micro-typography-kerning-measure",
-    term: "Micro-typography (kerning, tracking, leading & optical margins)",
+    term: "Microtypography",
     aka: ["micro-typography", "kerning tracking leading", "measure 45-75ch", "optical margin alignment", "kerning"],
     domain: "motion-visual-design",
     short: "Tune line length (45–75 ch), leading (1.4–1.6×), optical kerning, and hanging punctuation so prose reads effortlessly.",
@@ -1761,7 +1761,7 @@ export const MOTION_VISUAL_DESIGN_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "motion-accessibility-vestibular-safety",
-    term: "Accessibility in motion (vestibular triggers & reduced-motion)",
+    term: "Motion accessibility",
     aka: ["vestibular safety motion", "prefers-reduced-motion design", "reduced motion substitutes", "parallax vestibular limit"],
     domain: "motion-visual-design",
     short: "Respect prefers-reduced-motion by replacing large spatial zooms, spins, and parallax with calm opacity crossfades.",

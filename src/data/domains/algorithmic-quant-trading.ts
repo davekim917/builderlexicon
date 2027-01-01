@@ -599,7 +599,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deflated-sharpe-multiple-testing",
-    term: "Deflated Sharpe ratio & multiple testing",
+    term: "Deflated Sharpe ratio",
     aka: ["DSR", "Probabilistic Sharpe Ratio", "backtest selection bias", "Harvey-Liu-Zhu t-stat hurdle"],
     domain: "algorithmic-quant-trading",
     short: "Testing hundreds of variants guarantees a lucky Sharpe; Deflated Sharpe corrects for trial count, skew, and kurtosis.",
@@ -1098,7 +1098,7 @@ export const ALGORITHMIC_QUANT_TRADING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "volatility-targeting-position-scaling",
-    term: "Volatility targeting & position scaling",
+    term: "Volatility targeting",
     aka: ["vol targeting", "inverse volatility sizing", "constant volatility overlay", "ATR position sizing"],
     domain: "algorithmic-quant-trading",
     short: "Scale position notional inversely to recent realized volatility so every trade and regime contributes comparable dollar risk.",

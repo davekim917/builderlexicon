@@ -244,7 +244,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "multi-touch-attribution-mta",
-    term: "Multi-touch attribution (last-click, linear, data-driven)",
+    term: "Multi-touch attribution",
     aka: ["MTA", "last-click attribution", "linear attribution", "data-driven attribution", "position-based attribution"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Rules or models that split credit for a conversion across the tracked ads a user touched; credit is not causal lift.",
@@ -323,7 +323,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "brand-vs-performance-split",
-    term: "Long-term brand building vs. short-term activation",
+    term: "Brand building vs. sales activation",
     aka: ["60/40 rule", "brand vs activation", "long and short of it", "brand building vs sales activation"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Activation buys a short spike; brand building lifts baseline sales slowly but durably. Short windows over-credit activation.",
@@ -391,7 +391,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "share-of-voice-esov",
-    term: "Excess share of voice (ESOV) & market share growth",
+    term: "Excess share of voice (ESOV)",
     aka: ["ESOV", "share of voice", "SOV minus SOM", "share of voice rule"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Share of voice minus share of market; positive ESOV tends to precede share gains, roughly half a point a year per 10 points.",
@@ -607,7 +607,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "marginal-roas-vs-blended-roas",
-    term: "Marginal ROAS (mROAS) vs. blended ROAS & MER",
+    term: "Marginal ROAS vs. average ROAS",
     aka: ["mROAS", "blended ROAS", "MER", "marketing efficiency ratio", "next-dollar return"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Blended ROAS and MER average over all spend; marginal ROAS is the return on the next dollar, which budget calls need.",
@@ -786,7 +786,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "average-order-value-vs-units",
-    term: "AOV decomposition (UPT × AUR)",
+    term: "AOV decomposition",
     aka: ["AOV", "UPT", "AUR", "basket size decomposition", "AOV bridge"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Average order value equals units per transaction times average unit retail; split a change into those two drivers.",
@@ -1335,7 +1335,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "abc-xyz-sku-classification",
-    term: "ABC–XYZ SKU inventory classification",
+    term: "ABC-XYZ analysis",
     aka: ["ABC analysis", "XYZ analysis", "ABC-XYZ matrix", "SKU segmentation for inventory"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Classifies SKUs by value share (ABC) and demand variability (XYZ) to set service levels and planning methods per cell.",
@@ -1624,7 +1624,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "omnichannel-bopis-attribution",
-    term: "Omnichannel attribution (online-to-store & BOPIS)",
+    term: "Omnichannel attribution",
     aka: ["BOPIS attribution", "online-to-offline attribution", "ROPO", "store visit attribution", "omnichannel measurement"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Credits marketing with sales wherever they complete (shipped, pickup or in store), with one owning record per order.",
@@ -2015,7 +2015,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "holdout-ghost-ads",
-    term: "Ghost ads & PSA holdout experiments",
+    term: "Ghost ads vs. PSA tests",
     aka: ["ghost ads", "PSA holdout", "conversion lift study", "counterfactual ad exposure", "intent-to-treat ad test"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Randomized ad holdouts that compare exposed users with control users who would have been exposed, not with the unexposed.",
@@ -2069,7 +2069,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "new-to-brand-vs-repeat-roas",
-    term: "New-to-brand (NTB) vs. existing-customer ad spend",
+    term: "New-to-brand metrics",
     aka: ["NTB", "new-to-brand ROAS", "NTB share", "new vs existing customer ROAS"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Splits ad-driven sales into new-to-brand and existing customers; the highest-ROAS campaigns often just reach existing buyers.",
@@ -2302,8 +2302,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "platform-roas-overcounting-sum",
-    term: "Platform self-attribution over-counting (>100% sum)",
-    aka: ["platform over-attribution", "summed platform conversions", "self-attributed conversions", "walled-garden attribution overlap"],
+    term: "Platform over-attribution",
+    aka: ["summed platform conversions", "self-attributed conversions", "walled-garden attribution overlap"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Ad platforms can claim the same order, so summed platform claims can exceed real orders.",
     definition: "Meta, Google, TikTok and other ad platforms attribute conversions using their own windows, credit rules and views of touchpoints. A customer who saw a TikTok video, clicked a Meta ad and then searched on Google can be counted by all three, so platform totals can exceed 100% of actual orders. Reconcile against first-party order counts and allocate budget on de-duplicated or incremental measures, never on the summed claims.",
@@ -2454,7 +2454,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mmm-endogeneity-spend-seasonality",
-    term: "MMM spend-seasonality endogeneity bias",
+    term: "Advertising endogeneity",
     aka: ["spend endogeneity", "seasonal spend confounding", "Q4 spend bias", "demand-driven spend"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Spend rises with demand, so MMM without demand controls credits seasonality to the ads.",
@@ -2585,8 +2585,8 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "retargeting-organic-capture-trap",
-    term: "Retargeting high-intent organic capture trap",
-    aka: ["retargeting incrementality", "cart abandoner retargeting bias", "remarketing capture", "intent capture", "retargeting"],
+    term: "Retargeting incrementality",
+    aka: ["cart abandoner retargeting bias", "remarketing capture", "intent capture", "retargeting"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Retargeting reaches people about to buy anyway: platform ROAS soars, holdout lift is tiny.",
     definition: "Retargeting audiences are built from cart abandoners, product viewers and past buyers, the users with the highest chance of purchasing without any ad. Attribution credits the ad for those purchases, so retargeting often posts the best platform ROAS in the account while holdout tests show little incremental lift. The causal question is how many conversions disappear when the ads are switched off for a random slice of the same audience.",
@@ -2958,7 +2958,7 @@ export const ECOMMERCE_RETAIL_MARKETING_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bundle-attach-rate-margin-check",
-    term: "Bundle attach rate & margin-dilution audit",
+    term: "Bundle profitability",
     aka: ["bundle margin dilution", "bundle attach rate", "bundle cannibalization", "bundle profitability audit"],
     domain: "ecommerce-retail-marketing-analytics",
     short: "Checking whether bundles add contribution per eligible visitor after discounts.",

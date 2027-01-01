@@ -1,6 +1,7 @@
 /**
  * What an entry was called before it took the name people use. Search and agents still find it by the old one; no page
- * shows it. Slugs never change with a name.
+ * shows it. Slugs never change with a name. Later renames are listed only where search would miss the entry without
+ * its old name, because every row here travels with the browser's search index.
  */
 export const FORMER_NAMES: Readonly<Record<string, string>> = {
   'orchestration-dag-scheduling': 'dag orchestration & task dependencies',
@@ -460,4 +461,11 @@ export const FORMER_NAMES: Readonly<Record<string, string>> = {
   'prompt-injection-boundaries': 'prompt-injection trust boundaries (data vs. instructions)',
   'token-bucket-rate-limiting': 'token bucket & sliding window rate limiting',
   'subagent-isolation': 'subagent context isolation & delegation',
+  'contextual-bandit-exploration': 'contextual bandit & thompson sampling',
+  'late-arriving-incremental-drift': 'incremental model silent drift',
+  'advisory-locks-fencing-tokens': 'distributed locks, leases & fencing tokens',
+  'growth-loops-vs-funnels': 'compounding growth loops vs. linear funnels',
+  'one-big-table-obt': 'one big table (obt) denormalization',
+  'data-mesh-domain-ownership': 'data mesh & domain-oriented data products',
+  'intermittent-demand-croston': 'intermittent demand forecasting (croston / sba)',
 };

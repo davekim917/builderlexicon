@@ -256,7 +256,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rfm-segmentation",
-    term: "RFM segmentation (recency, frequency, monetary)",
+    term: "RFM segmentation",
     aka: [
       "RFM",
       "recency frequency monetary",
@@ -586,7 +586,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bg-nbd-buy-til-you-die",
-    term: "BG/NBD (buy 'til you die) non-contractual CLV",
+    term: "BG/NBD model",
     aka: ["BG/NBD", "beta-geometric negative binomial", "buy till you die model", "BTYD", "BetaGeoModel"],
     domain: "customer-segmentation-churn-clv",
     short: "Model repeat buying as Poisson purchases plus a silent dropout chance after each purchase, then project future orders.",
@@ -651,7 +651,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gamma-gamma-monetary-model",
-    term: "Gamma-gamma expected spend model",
+    term: "Gamma-Gamma model",
     aka: ["Gamma-Gamma submodel", "expected average order value model", "monetary value model", "GG spend model"],
     domain: "customer-segmentation-churn-clv",
     short: "Estimate each customer's expected order value by shrinking their observed average toward the population mean.",
@@ -944,7 +944,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kaplan-meier-survival-curve",
-    term: "Kaplan–Meier survival curve & right-censoring",
+    term: "Kaplan–Meier estimator",
     aka: ["Kaplan-Meier estimator", "KM curve", "product-limit estimator", "right-censored tenure", "survival analysis"],
     domain: "customer-segmentation-churn-clv",
     short: "Estimate the share of customers surviving to each tenure while keeping still-active customers in the math.",
@@ -1008,7 +1008,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cox-proportional-hazards",
-    term: "Cox proportional hazards churn modeling",
+    term: "Cox proportional hazards model",
     aka: ["Cox regression", "proportional hazards model", "hazard ratio model", "CoxPH"],
     domain: "customer-segmentation-churn-clv",
     short: "Regress churn timing on customer attributes; each coefficient multiplies the churn hazard at every tenure.",
@@ -1394,7 +1394,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cohort-quality-degradation",
-    term: "Acquisition cohort quality degradation over time",
+    term: "Cohort quality degradation",
     aka: ["cohort quality decline", "worsening new cohorts", "acquisition quality drift", "newer cohorts retain worse"],
     domain: "customer-segmentation-churn-clv",
     short: "Newer acquisition cohorts retaining or spending less than older ones at the same tenure, often from channel mix.",
@@ -1447,8 +1447,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "expansion-contraction-mrr",
-    term: "Expansion, contraction & net new MRR",
-    aka: ["MRR bridge", "MRR waterfall", "MRR movements", "net new MRR", "ARR bridge", "paused MRR", "MRR proration", "SaaS quick ratio"],
+    term: "MRR movements",
+    aka: ["MRR bridge", "MRR waterfall", "net new MRR", "ARR bridge", "paused MRR", "MRR proration", "SaaS quick ratio"],
     domain: "customer-segmentation-churn-clv",
     short: "Split MRR change into new, reactivation, expansion, contraction, churned and paused parts that sum to the total.",
     definition: "Net new MRR is the month's change in monthly recurring revenue, split into mutually exclusive movements: new, reactivation from returning customers, expansion, contraction from downgrades, churned MRR from cancellations and paused MRR. Each movement is a deterministic rule on prior and current normalized MRR, so proration never enters the bridge, a pause is not churn and a returning customer is not new. Gross revenue retention uses only churn and contraction on the starting book, while net revenue retention adds expansion, so a business can show strong net retention while losing many customers. The SaaS quick ratio, (new + reactivation + expansion) ÷ (contraction + churn), summarizes how efficiently the business replaces lost revenue.",
@@ -1504,8 +1504,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "customer-health-score",
-    term: "Composite customer health score (leading indicators)",
-    aka: ["customer health score", "account health index", "CS health score", "churn early-warning score"],
+    term: "Customer health score",
+    aka: ["account health index", "CS health score", "churn early-warning score"],
     domain: "customer-segmentation-churn-clv",
     short: "Blend leading behavioral signals into one account score whose weights are backtested against later churn.",
     definition: "A customer health score combines signals such as product usage depth, active seat share, support friction, billing problems and stakeholder engagement into one number that customer success teams can act on before renewal. Its value depends entirely on whether higher scores actually precede lower churn, so the components and weights should be chosen by backtesting against renewals that happened later, not by intuition. A score that separates churn risk only weakly is worse than no score, because it creates confident but wrong prioritization.",
@@ -1558,7 +1558,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   {
     slug: "churn-propensity-vs-uplift",
     term: "Churn propensity vs. uplift (persuadables) modeling",
-    aka: ["uplift modeling", "persuadables", "sleeping dogs", "treatment effect targeting", "retention-uplift-model"],
+    aka: ["uplift modeling", "persuadables", "treatment effect targeting", "retention-uplift-model"],
     domain: "customer-segmentation-churn-clv",
     short: "Target retention offers at customers the offer changes, not at those most likely to churn regardless.",
     definition: "A churn propensity model ranks customers by how likely they are to leave, while an uplift model ranks them by how much a retention action changes that likelihood. The highest-propensity customers are often lost causes who leave anyway, and some low-risk customers are sleeping dogs whom contact actually prompts to cancel. Estimate uplift, a conditional treatment effect, preferably with a randomized holdout and a T-learner, X-learner or causal forest. Observational estimates need assumptions such as no unmeasured confounding and treatment overlap.",
@@ -1610,7 +1610,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "clustering-kmeans-behavioral",
-    term: "Behavioral clustering (k-means / GMM) & feature scaling",
+    term: "Behavioral clustering",
     aka: ["k-means segmentation", "Gaussian mixture segmentation", "behavioral clusters", "feature standardization for clustering"],
     domain: "customer-segmentation-churn-clv",
     short: "Cluster customers on behavior only after transforming and scaling features so no single unit dominates distance.",
@@ -1665,7 +1665,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "segment-stability-migration",
-    term: "Customer segment migration matrix (Markov transitions)",
+    term: "Segment migration matrix",
     aka: ["segment migration", "transition matrix", "Markov chain segments", "segment flow matrix"],
     domain: "customer-segmentation-churn-clv",
     short: "Track the share of each segment that moves to every other segment between periods, and project it forward.",
@@ -2201,7 +2201,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "discount-hunter-adverse-selection",
-    term: "Promo-acquired cohort adverse selection",
+    term: "Adverse selection in customer acquisition",
     aka: ["discount hunters", "deal-seeker cohorts", "promo adverse selection", "coupon-acquired customers"],
     domain: "customer-segmentation-churn-clv",
     short: "Deep acquisition discounts can attract price-driven customers who churn faster, so cheap CAC can buy low-value cohorts.",
@@ -2785,8 +2785,8 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "competing-risks-survival-analysis",
-    term: "Competing risks in customer survival",
-    aka: ["competing risks", "cumulative incidence function", "cause-specific hazard", "Fine-Gray model"],
+    term: "Competing risks",
+    aka: ["cumulative incidence function", "cause-specific hazard", "Fine-Gray model"],
     domain: "customer-segmentation-churn-clv",
     short: "Model each exit type separately; 1 − Kaplan-Meier for one cause overstates its probability.",
     definition: "Competing risks arise when a customer can exit in several mutually exclusive ways, such as a voluntary cancel, an involuntary payment failure or a downgrade to a free plan, and one exit prevents the others from being observed. Treating other exits as censored and reporting 1 − Kaplan-Meier for one cause overstates that cause's probability, because it imagines that customers who already left could still cancel later. The cumulative incidence function gives the true probability of each exit by time t, cause-specific hazards show what drives each exit rate, and the Fine-Gray model regresses directly on cumulative incidence.",
@@ -3097,7 +3097,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-scaling-skew-clustering",
-    term: "Log-transform & scaling before distance clustering",
+    term: "Log transformation and standardization",
     aka: ["log transform before clustering", "feature scaling for k-means", "robust scaling", "skewed spend features"],
     domain: "customer-segmentation-churn-clv",
     short: "Log and standardize skewed features so raw dollars don't swamp order counts in distances.",
@@ -3153,7 +3153,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "decile-concentration-lorenz-gini",
-    term: "Revenue concentration curve (Lorenz / Gini / 80-20)",
+    term: "Profit concentration curve",
     aka: ["Lorenz curve", "Gini coefficient", "80/20 rule", "revenue concentration", "top 20% share"],
     domain: "customer-segmentation-churn-clv",
     short: "Rank customers by margin and measure what share the top 1%, 5% and 20% contribute.",
@@ -3381,7 +3381,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "uplift-qini-auuc-evaluation",
-    term: "Uplift modeling evaluation (Qini curve / AUUC)",
+    term: "Uplift model evaluation",
     aka: ["Qini curve", "AUUC", "uplift curve", "Qini coefficient"],
     domain: "customer-segmentation-churn-clv",
     short: "Score retention-targeting models on incremental saves per contacted customer, not churn AUC.",
@@ -3447,7 +3447,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sleeping-dog-negative-uplift",
-    term: "Sleeping-dog effect (churn-triggering reminders)",
+    term: "Sleeping dogs",
     aka: ["sleeping dog effect", "negative uplift", "contact-triggered churn", "do-not-disturb segment"],
     domain: "customer-segmentation-churn-clv",
     short: "Contacting quiet auto-renewers can remind them to cancel; find them with a holdout first.",
@@ -3555,7 +3555,7 @@ export const CUSTOMER_SEGMENTATION_CHURN_CLV_TERMS: LexiconTerm[] = [
   },
   {
     slug: "churn-prediction-horizon-lead-time",
-    term: "Churn lead-time horizon vs. intervention window",
+    term: "Churn prediction lead time",
     aka: ["churn prediction horizon", "churn lead time", "intervention window", "actionable churn label", "churn prediction"],
     domain: "customer-segmentation-churn-clv",
     short: "Predict churn early enough to act. Two days’ warning is too late for a 30-day success play.",
