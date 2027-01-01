@@ -23,4 +23,8 @@ export const SHORT_NAMES: Readonly<Record<string, string>> = {
   'disaster-recovery-rpo-rto-game-days': 'RPO and RTO',
   'tail-based-vs-head-based-sampling': 'Tail-based sampling',
   'database-sharding-shard-key': 'Sharding',
+  'bot-traffic-telemetry-filtering': 'Bot traffic',
+  'sbom-dependency-pinning-lockfiles': 'Supply chain attack',
+  'row-level-security-rls': 'Row-level security',
+  'cap-table-post-money-safe-dilution': 'SAFE dilution',
 };
