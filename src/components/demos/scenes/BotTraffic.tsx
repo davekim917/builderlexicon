@@ -32,8 +32,8 @@ function Frame({ t, w }: { t: number; w: number }) {
         return <circle key={i} cx={x} cy={y} r={buys ? r + 1.5 : r} fill={buys ? 'var(--ok)' : 'var(--ink)'} fillOpacity={buys ? 1 : 0.75} />;
       })}
       {n.people === 0 && <Note x={w / 2} y={STAGE.top + STAGE.box / 2}>opening</Note>}
-      <Count x={0} anchor="start" n={n.counted} after={n.aside >= 1 ? 'people' : 'visits'} tone={n.aside >= 1 ? 'ok' : undefined} />
-      {rate && <Count x={w} anchor="end" n={rate} after="buys" tone={n.aside >= 1 ? 'ok' : t >= STEPS[2].at && n.counted > 100 ? 'bad' : undefined} />}
+      <Count x={0} anchor="start" n={n.counted} after={n.aside > 0.5 ? 'people' : 'visits'} tone={n.aside > 0.5 ? 'ok' : undefined} />
+      {rate && <Count x={w} anchor="end" n={rate} after="buys" tone={n.aside > 0.5 ? 'ok' : t >= STEPS[2].at && n.counted > 100 ? 'bad' : undefined} />}
     </>
   );
 }

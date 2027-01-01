@@ -4,10 +4,10 @@ import { END, JOBS, ROOM, STEPS, now } from './squeeze';
 
 function Frame({ t, w }: { t: number; w: number }) {
   const tight = isTight(w);
-  const lw = tight ? 124 : 210;
+  const lw = tight ? Math.min(124, w * 0.36) : 210;
   const fixing = t >= STEPS[3].at;
-  const fw = tight ? 78 : 130;
-  const mx = tight ? lw + 22 : lw + 70;
+  const fw = tight ? Math.min(78, w * 0.22) : 130;
+  const mx = tight ? lw + 14 : lw + 70;
   const mw = fixing ? w - mx - fw - (tight ? 14 : 60) : w - mx;
   const fx = w - fw;
   const n = now(t);

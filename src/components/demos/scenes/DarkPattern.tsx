@@ -34,7 +34,7 @@ function Frame({ t, w }: { t: number; w: number }) {
   const lineY = tight ? 58 : 124;
   const btnY = tight ? 14 : 62;
   const f = maze ? at(n.finger) : { x: (w - one) / 2, y: STAGE.top };
-  const fx = f.x + (maze ? sw * 0.88 : one * 0.86);
+  const fx = Math.min(w - 14, f.x + (maze ? sw * 0.88 : one * 0.86));
   const fy = f.y + (maze ? (n.big ? btnY + btn * 0.7 : lineY) : 97);
   const fooled = maze && n.paid > 10;
   return (

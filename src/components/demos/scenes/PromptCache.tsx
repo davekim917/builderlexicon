@@ -42,7 +42,7 @@ function Frame({ t, w }: { t: number; w: number }) {
       <Head x={0} anchor="start" name={n.message ? 'Last message' : 'Your message'} sub={tight ? 'white = instructions, ? = question' : 'white blocks are your instructions, “ask” is your question'} />
       {n.message > 0 && (
         <>
-          {row(MESSAGES[0].map((b) => ({ ...b, saved: false })), STAGE.top - 12, 30, 0, true)}
+          {row(MESSAGES[n.message === 3 ? 3 : 0].map((b) => ({ ...b, saved: false })), STAGE.top - 12, 30, 0, true)}
           <text className="story-name" x={0} y={STAGE.top + 52}>
             This message
           </text>

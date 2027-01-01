@@ -29,7 +29,7 @@ function Frame({ t, w }: { t: number; w: number }) {
       {label((you * px) / 2, you * px, `You ${Math.round(you)}%`)}
       {n.ahead && (
         <>
-          <rect x={you * px + 1} y={top + 1} width={(100 - ROUND - you) * px - 3} height={BAR - 2} rx={4} fill="none" stroke="var(--mid)" strokeWidth={1.5} strokeDasharray="5 5" />
+          {n.signed > 0 && <rect x={you * px + 1} y={top + 1} width={(100 - ROUND - you) * px - 3} height={BAR - 2} rx={4} fill="none" stroke="var(--mid)" strokeWidth={1.5} strokeDasharray="5 5" />}
           {label((you + 100 - ROUND) * 0.5 * px, (100 - ROUND - you) * px, tight || n.signed < 2 ? '' : 'promised', 'var(--mute)')}
           <rect x={(100 - ROUND) * px + 1} y={top + 1} width={ROUND * px - 2} height={BAR - 2} rx={4} fill="none" stroke="var(--mid)" strokeWidth={1.5} strokeDasharray="5 5" />
           {label((100 - ROUND / 2) * px, ROUND * px, tight ? 'big' : 'big investor', 'var(--mute)')}
@@ -43,14 +43,14 @@ function Frame({ t, w }: { t: number; w: number }) {
           return (
             <g key={i}>
               <rect x={at} y={top} width={Math.max(0, ww - 2)} height={BAR} rx={4} fill="var(--bad)" fillOpacity={0.9} />
-              {n.turned >= 1 && label(at + ww / 2 - 1, ww, tight ? `${Math.round(d * after)}` : `${Math.round(d * after)}%`, 'var(--paper)')}
+              {n.round >= 1 && label(at + ww / 2 - 1, ww, tight ? `${Math.round(d * after)}` : `${Math.round(d * after)}%`, 'var(--paper)')}
             </g>
           );
         })}
       {n.round > 0 && (
         <>
           <rect x={x} y={top} width={Math.max(0, ROUND * n.round * px)} height={BAR} rx={4} fill="var(--warnt)" />
-          {n.round > 0.8 && label(x + (ROUND * px) / 2, ROUND * px, tight ? 'big' : 'Big investor 20%')}
+          {n.round >= 1 && label(x + (ROUND * px) / 2, ROUND * px, tight ? 'big' : 'Big investor 20%')}
         </>
       )}
       {DEALS.map((d, i) => {

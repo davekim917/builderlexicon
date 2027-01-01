@@ -38,12 +38,12 @@ export interface Now {
   sales: number;
   /** How far the bots have been moved aside, from 0 to 1. */
   aside: number;
-  /** Visits that go into the sum. */
+  /** Visits that go into the sum. The bots leave it as they are set aside, halfway over. */
   counted: number;
 }
 export function now(t: number): Now {
   const people = Math.round(PEOPLE * clamp((t - 300) / 2000));
   const bots = Math.round(BOTS * ease((t - JUMP - 500) / 2600));
   const aside = ease((t - FIX - 2400) / 2200);
-  return { people, bots, aside, sales: t < 2800 ? 0 : Math.min(BUYERS, 1 + Math.floor((t - 2800) / 350)), counted: aside >= 1 ? people : people + bots };
+  return { people, bots, aside, sales: t < 2800 ? 0 : Math.min(BUYERS, 1 + Math.floor((t - 2800) / 350)), counted: aside > 0.5 ? people : people + bots };
 }

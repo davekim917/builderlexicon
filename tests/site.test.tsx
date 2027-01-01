@@ -409,6 +409,8 @@ describe('the other story demos', () => {
     const at = ends(bots.STEPS, bots.END, bots.now);
     expect(at.map((n) => n.counted)).toEqual([40, 200, 200, 40]);
     expect(at.map((n) => n.sales)).toEqual([4, 4, 4, 4]);
+    // The label says the bots are not counted from halfway on, so the sum has to agree at every moment.
+    for (let t = bots.STEPS[3].at; t < bots.END; t += 50) expect(bots.now(t).counted, String(t)).toBe(bots.now(t).aside > 0.5 ? 40 : 200);
   });
 
   it('dark patterns: one tap in, six taps and another $10 on the way out, then one tap', () => {

@@ -32,7 +32,7 @@ function Frame({ t, w }: { t: number; w: number }) {
           const wins = p === 'new';
           return (
             <g key={d}>
-              {n.apart > 0.5 && n.why && p === 'new' && d === 'phone' && <rect x={gx - 5} y={top - 5} width={cols * dx + 6} height={gh + 8} rx={6} fill="none" stroke="var(--warnt)" strokeWidth={2} />}
+              {n.apart > 0.5 && n.why && p === 'new' && d === 'phone' && <rect x={gx - 5} y={top - 5} width={Math.min(cols * dx + 6, w - gx + 4)} height={gh + 8} rx={6} fill="none" stroke="var(--warnt)" strokeWidth={2} />}
               {Array.from({ length: g.n }, (_, i) => {
                 if (from + i >= n.shown) return null;
                 const buys = n.bought && i < g.buy;
