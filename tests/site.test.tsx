@@ -439,6 +439,13 @@ describe('the other story demos', () => {
     expect([split.sold(split.TEST, 'old'), split.sold(split.TEST, 'new')]).toEqual([42, 28]);
     expect([split.sold(split.FAIR, 'old'), split.sold(split.FAIR, 'new')]).toEqual([30, 40]);
     expect((['old', 'new'] as const).map((p) => [split.rate(split.FAIR, p, 'computer'), split.rate(split.FAIR, p, 'phone')])).toEqual(rates);
+    const at = ends(split.STEPS, split.END, split.now);
+    expect(at.map((n) => [n.bought, n.apart, n.rates, n.why, n.fair])).toEqual([
+      [true, 0, false, false, false],
+      [true, 1, true, false, false],
+      [true, 1, true, true, false],
+      [true, 1, true, false, true],
+    ]);
   });
 
   it('supply chain attack: the trap reaches the app only while there is no list', () => {
