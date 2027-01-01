@@ -194,7 +194,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-evolution-compatibility",
-    term: "Backward, forward & full schema compatibility",
+    term: "Schema compatibility modes",
     aka: ["BACKWARD compatibility", "FORWARD compatibility", "FULL_TRANSITIVE", "schema compatibility mode", "Avro schema evolution"],
     domain: "data-governance-contracts-quality",
     short: "Registry rules for whether old and new schema versions can read each other's data, which decide who must upgrade first.",
@@ -1234,7 +1234,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-catalog-vs-governance",
-    term: "Active metadata vs. passive data catalog",
+    term: "Active vs. passive metadata",
     aka: ["data catalog", "active metadata", "passive data catalog", "active vs passive metadata", "metadata activation", "metadata-driven automation", "runtime metadata", "event-driven catalog"],
     domain: "data-governance-contracts-quality",
     short: "A passive catalog waits to be searched; active metadata pushes context and policy into the tools people use.",
@@ -1738,7 +1738,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "least-privilege-data-access",
-    term: "Principle of least privilege for data & agents",
+    term: "Principle of least privilege",
     aka: ["minimum necessary access", "over-privileged service account", "privilege creep", "just-in-time data access"],
     domain: "data-governance-contracts-quality",
     short: "Every person, service account and agent gets only the data access its job needs, for only as long as it needs it.",
@@ -2044,7 +2044,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-retention-lifecycle",
-    term: "Data retention & archival policies",
+    term: "Data retention policy",
     aka: ["records retention schedule", "storage lifecycle tiering", "purge schedule", "hot-warm-cold archival"],
     domain: "data-governance-contracts-quality",
     short: "Rules for how long each class of data is kept, when it moves to cheaper storage and when it is deleted.",
@@ -2230,7 +2230,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "semantic-versioning-datasets",
-    term: "Semantic versioning for datasets & events",
+    term: "Semantic versioning for data contracts",
     aka: ["dataset semver", "major/minor/patch for data", "contract version number", "versioned dataset releases"],
     domain: "data-governance-contracts-quality",
     short: "MAJOR.MINOR.PATCH version numbers on a dataset or event contract that tell consumers whether a change can break them.",
@@ -2888,7 +2888,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ai-data-access-governance",
-    term: "AI agent data governance & read-only scopes",
+    term: "Data access control for AI agents",
     aka: ["agent read-only credentials", "LLM data access controls", "AI query allowlist", "agent service identity"],
     domain: "data-governance-contracts-quality",
     short: "Giving AI agents their own read-only, allowlisted, audited data access that inherits the user's row and column policies.",
@@ -3397,7 +3397,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dataset-sla-vs-slo-error-budget",
-    term: "Data freshness SLO & error budget",
+    term: "Data freshness SLO",
     aka: ["data error budget", "p95 arrival target", "dataset slo", "data reliability target"],
     domain: "data-governance-contracts-quality",
     short: "Trade vague 'real-time' promises for a measured arrival target, like 95% of days by 07:00.",
@@ -3704,7 +3704,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "column-level-security-cls",
-    term: "Column-level security (CLS) & tag-based masking",
+    term: "Column-level security (CLS)",
     aka: ["column-level security", "tag-based masking policy", "policy tags", "classification-driven masking"],
     domain: "data-governance-contracts-quality",
     short: "Attach masking policies to PII classification tags so every tagged column is masked automatically.",
@@ -3792,7 +3792,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "format-preserving-tokenization",
-    term: "Vaulted tokenization vs. deterministic hashing",
+    term: "Tokenization vs. hashing",
     aka: ["format-preserving encryption", "token vault", "keyed hmac pseudonym", "reversible tokenization"],
     domain: "data-governance-contracts-quality",
     short: "Use vaulted tokens when you must recover the original; use keyed hashes when you only need joins.",
@@ -4002,7 +4002,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "crypto-shredding-erasure",
-    term: "Crypto-shredding for immutable backups",
+    term: "Crypto-shredding",
     aka: ["crypto shredding", "per-subject encryption keys", "key deletion erasure", "cryptographic erasure"],
     domain: "data-governance-contracts-quality",
     short: "Per-person encryption keys: destroy the key to erase someone from immutable logs and backups.",
@@ -4089,7 +4089,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "root-cause-lineage-triage",
-    term: "Upstream root-cause lineage triage",
+    term: "Lineage-based root cause analysis",
     aka: ["alert storm suppression", "upstream root cause analysis", "lineage-based alert grouping", "incident deduplication by lineage"],
     domain: "data-governance-contracts-quality",
     short: "Trace downstream alerts up the lineage graph to the one broken source and suppress the echoes.",
@@ -4693,7 +4693,7 @@ export const DATA_GOVERNANCE_CONTRACTS_QUALITY_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shadow-it-spreadsheet-sprawl",
-    term: "Shadow spreadsheet & ungoverned export control",
+    term: "Shadow spreadsheets",
     aka: ["shadow it", "spreadsheet sprawl", "ungoverned csv exports", "excel pipelines"],
     domain: "data-governance-contracts-quality",
     short: "Find and replace manual CSV and spreadsheet pipelines that bypass lineage, masking and refresh.",

@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   {
     slug: "fixed-timestep-frame-interpolation",
-    term: "Fixed-timestep simulation & frame interpolation",
+    term: "Fixed timestep with interpolation",
     aka: ["fixed timestep", "Fix Your Timestep", "physics accumulator", "spiral of death guard", "game loop"],
     domain: "game-dev-graphics",
     short: "Advance simulation in fixed dt ticks using an accumulator, clamp frame spikes, and interpolate render poses.",
@@ -1046,8 +1046,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "shader-compilation-stutter-pso-warmup",
-    term: "Shader compilation stutter & pipeline state object (PSO) warmup",
-    aka: ["shader compilation stutter", "PSO warmup", "pipeline state cache", "shader permutation explosion"],
+    term: "Shader compilation stutter",
+    aka: ["PSO warmup", "pipeline state cache", "shader permutation explosion"],
     domain: "game-dev-graphics",
     short: "Precompile Pipeline State Objects offline or during load screens so new materials never freeze gameplay mid-frame.",
     definition: "Modern explicit graphics APIs (Vulkan, DirectX 12, Metal, WebGPU) combine vertex/fragment shaders, blend modes, and vertex layouts into Pipeline State Objects (PSOs). All but Metal also include depth-stencil state. If an engine waits until the first frame an explosion or boss appears to build that PSO, the GPU driver may compile machine code synchronously on the render thread, causing a 50–300 ms traversal stutter. Preventing shader stutter requires pruning combinatorial shader permutations, shipping collected PSO precache manifests built from QA playthroughs, warming up pipelines asynchronously on load screens, and persisting the driver binary pipeline cache where supported.",
@@ -1121,8 +1121,8 @@ export const GAME_DEV_GRAPHICS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "texture-compression-bcn-astc-mipmap",
-    term: "Texture compression (BCn/ASTC/KTX2) & mipmap streaming",
-    aka: ["GPU texture compression", "BCn ASTC KTX2", "mipmap streaming", "Basis Universal"],
+    term: "GPU texture compression",
+    aka: ["BCn ASTC KTX2", "mipmap streaming", "Basis Universal"],
     domain: "game-dev-graphics",
     short: "Store textures in GPU-native block-compressed formats with mipmap chains so VRAM and bandwidth drop 4x–8x.",
     definition: "PNG and JPEG shrink files on disk, but the CPU must decompress them into bloated 32-bit RGBA8 bitmaps before uploading to the GPU, consuming 4x–8x more VRAM and memory bandwidth. Hardware block-compressed formats—BC1/BC5/BC7 on desktop and console, ASTC/ETC2 on mobile, or transcoded KTX2 / Basis Universal for cross-platform web—stay compressed inside VRAM and decode on the fly in fixed-function texture units. Pairing block compression with pre-generated mipmap chains eliminates high-frequency shimmering aliasing on distant surfaces and lets a texture streamer keep only the highest-needed mip levels resident within a strict VRAM budget.",

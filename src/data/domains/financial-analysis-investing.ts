@@ -412,8 +412,8 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "gross-contribution-operating-margin",
-    term: "Gross, contribution & operating margin ladder",
-    aka: ["margin waterfall", "operating leverage", "contribution margin vs gross margin", "EBIT margin ladder"],
+    term: "Margin waterfall",
+    aka: ["operating leverage", "contribution margin vs gross margin", "EBIT margin ladder"],
     domain: "financial-analysis-investing",
     short: "Separates direct COGS, variable fulfillment and acquisition costs, and fixed overhead to measure true operating leverage.",
     definition: "The P&L margin ladder isolates economics at three distinct layers: Gross Margin subtracts Cost of Goods Sold (hosting, manufacturing, direct support) from Net Revenue; Contribution Margin further deducts all variable selling, payment processing, shipping, and fulfillment costs that scale per order or customer; and Operating Margin (EBIT) subtracts fixed R&D, G&A, and brand overhead. Reading all three layers together reveals whether a business has strong unit economics waiting for fixed-cost scale or broken variable economics that lose more money as volume grows.",
@@ -931,7 +931,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "enterprise-value-vs-equity-value",
-    term: "Enterprise value vs. equity value bridge",
+    term: "Enterprise value vs. equity value",
     aka: ["EV bridge", "market cap vs enterprise value", "net debt adjustment", "diluted share count TSM"],
     domain: "financial-analysis-investing",
     short: "Enterprise Value prices the core operating business across all capital claims; Equity Value prices only common shareholders.",
@@ -1080,7 +1080,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "roic-vs-wacc-value-creation",
-    term: "ROIC vs. WACC & economic value creation",
+    term: "ROIC-WACC spread",
     aka: ["return on invested capital", "ROIC spread", "EVA economic value added", "reinvestment moat"],
     domain: "financial-analysis-investing",
     short: "Growth creates intrinsic value only when incremental Return on Invested Capital exceeds the Weighted Average Cost of Capital.",
@@ -1366,7 +1366,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cap-table-post-money-safe-dilution",
-    term: "Cap table & post-money SAFE dilution stacking",
+    term: "Post-money SAFE dilution",
     aka: ["post-money SAFE conversion", "SAFE stack dilution", "YC post-money SAFE", "pre-money vs post-money SAFE"],
     domain: "financial-analysis-investing",
     short: "When caps set conversion prices, post-money SAFE stakes add up and dilute founders and other existing holders.",
@@ -1447,7 +1447,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "liquidation-preference-waterfall",
-    term: "Liquidation preference waterfall & participation",
+    term: "Liquidation preference waterfall",
     aka: ["1x non-participating preferred", "participating preferred double dip", "senior vs pari passu stack", "exit proceeds waterfall"],
     domain: "financial-analysis-investing",
     short: "Determines who gets paid first and how much common founders and employees actually take home at every exit price.",
@@ -1599,7 +1599,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "four-zero-nine-a-strike-price-qsbs",
-    term: "409A valuation, option strike price & QSBS (Sec. 1202)",
+    term: "409A valuations and QSBS",
     aka: ["IRC 409A fair market value", "83(b) election", "QSBS Section 1202", "ISO vs NSO strike price"],
     domain: "financial-analysis-investing",
     short: "Sets compliant common-stock strike prices via 409A appraisals and preserves tax-free QSBS capital-gains exclusions.",
@@ -1831,7 +1831,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "venture-j-curve-power-law",
-    term: "Venture J-curve & power-law portfolio math",
+    term: "Venture capital J-curve and power law",
     aka: ["fund J-curve", "Babe Ruth effect VC", "power-law return distribution", "fund returner math"],
     domain: "financial-analysis-investing",
     short: "Early fees and fast write-offs dip returns negative before 1–2 power-law outliers drive almost all venture fund profits.",
@@ -1982,7 +1982,7 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "direct-indexing-custom-benchmarks",
-    term: "Direct indexing & custom tax-aware benchmarks",
+    term: "Direct indexing",
     aka: ["personalized indexing", "separately managed index SMA", "custom ESG/sector exclusions", "direct indexing tax alpha"],
     domain: "financial-analysis-investing",
     short: "Owns individual index stocks directly to harvest single-stock losses and customize tilts around concentrated holdings.",
@@ -2235,8 +2235,8 @@ export const FINANCIAL_ANALYSIS_INVESTING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fama-french-factor-investing",
-    term: "Fama-French factor investing & return attribution",
-    aka: ["Fama-French five-factor model", "smart beta factors", "SMB HML RMW CMA momentum", "factor alpha attribution"],
+    term: "Fama-French five-factor model",
+    aka: ["smart beta factors", "SMB HML RMW CMA momentum", "factor alpha attribution"],
     domain: "financial-analysis-investing",
     short: "Explains equity returns via systematic factors (Market, Size, Value, Profitability, Investment, Momentum) over active hype.",
     definition: "The Fama-French five-factor model (and Carhart momentum extension) decomposes portfolio excess returns into systematic, empirically persistent factor premia: Market Beta (`Mkt-Rf`), Size (`SMB` — small minus big), Value (`HML` — cheap minus expensive), Profitability (`RMW` — robust minus weak), Investment (`CMA` — conservative minus aggressive), plus Momentum (`UMD`). Much of what expensive active managers market as stock-picking alpha collapses to static factor tilts that investors can harvest transparently at low cost. However, every factor endures multi-year or even decade-long underperformance regimes, so reaping factor premia requires strict discipline against performance chasing.",

@@ -472,7 +472,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "peeking-problem-p-hacking",
-    term: "Optional stopping (peeking) & p-hacking",
+    term: "Optional stopping",
     aka: ["peeking", "optional-stopping", "early-stopping-inflation", "p-hacking", "data dredging"],
     domain: "statistics-experimentation-causal",
     short: "Checking a fixed-horizon test repeatedly and stopping at the first p < 0.05 pushes false positives far above 5%.",
@@ -525,7 +525,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sequential-testing-always-valid",
-    term: "Sequential testing & always-valid p-values",
+    term: "Sequential testing",
     aka: ["mSPRT", "always-valid inference", "anytime-valid p-values", "group sequential testing", "alpha spending"],
     domain: "statistics-experimentation-causal",
     short: "Tests built for continuous monitoring: stop whenever a boundary is crossed while keeping false positives at α.",
@@ -774,8 +774,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "network-effects-sutva",
-    term: "SUTVA violation & network interference",
-    aka: ["SUTVA", "interference between units", "spillover effects", "marketplace cannibalization", "network interference"],
+    term: "Network interference",
+    aka: ["SUTVA", "interference between units", "spillover effects", "marketplace cannibalization"],
     domain: "statistics-experimentation-causal",
     short: "When one user's treatment changes another's outcome, user-level A/B estimates are biased; randomize clusters or time.",
     definition: "The stable unit treatment value assumption says each unit's outcome depends only on its own assignment, which is what lets a difference in arm means estimate the effect of launching to everyone. Two-sided marketplaces, shared budgets, social features and shared inventory break it, because treated users take supply or attention from control users or pass the treatment on to them. The naive estimate is then biased, typically overstated when arms compete for one resource, and the fix is a design that keeps interacting units in the same arm, such as cluster, geo or switchback randomization.",
@@ -859,7 +859,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "switchback-experiment",
     term: "Switchback experiment",
-    aka: ["switchback test", "time-split experiment", "geo experiment", "cluster-randomized experiment", "region-level randomization"],
+    aka: ["switchback test", "time-split experiment", "geo experiment", "region-level randomization"],
     domain: "statistics-experimentation-causal",
     short: "Randomize whole regions or time blocks instead of users, so units that share supply or a network get the same arm.",
     definition: "Switchback experiments assign treatment to a whole market for a block of time and flip assignment between blocks on a randomized schedule; geo or cluster experiments assign whole regions or graph clusters for the entire test. Both keep interacting units in the same arm, removing the interference that biases user-level tests in marketplaces and networks. The costs are fewer independent units, hence wider intervals, and carryover between adjacent time blocks, handled with burn-in windows that drop the first minutes after each switch.",
@@ -1259,7 +1259,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "causal-dag-structural",
-    term: "Causal DAG & structural causal model",
+    term: "Causal DAG",
     aka: ["causal graph", "causal diagram", "SCM", "d-separation", "graphical causal model"],
     domain: "statistics-experimentation-causal",
     short: "A graph of assumed cause-and-effect arrows that tells you which variables to adjust for and which to leave alone.",
@@ -1353,7 +1353,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confounding-backdoor-criterion",
-    term: "Confounding & the backdoor criterion",
+    term: "Backdoor criterion",
     aka: ["confounder", "backdoor adjustment", "omitted variable bias", "common-cause bias", "adjustment set"],
     domain: "statistics-experimentation-causal",
     short: "A common cause of treatment and outcome fakes or hides an effect until every backdoor path into the treatment is blocked.",
@@ -1643,8 +1643,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "difference-in-differences",
-    term: "Difference-in-differences (DiD) & parallel trends",
-    aka: ["DiD", "diff-in-diff", "parallel trends assumption", "event study", "two-way fixed effects"],
+    term: "Difference-in-differences (DiD)",
+    aka: ["DiD", "diff-in-diff", "event study", "two-way fixed effects"],
     domain: "statistics-experimentation-causal",
     short: "Compare the treated group's before-after change with a control group's change; valid only if their trends were parallel.",
     definition: "Difference-in-differences estimates an effect as the treated group's change from before to after a launch minus the control group's change over the same period. It removes fixed differences between the groups and shocks common to both, but it relies on parallel trends: without treatment, both groups would have moved together. Any pre-existing divergence in trends is credited to the treatment, and staggered rollouts estimated with a plain two-way fixed effects regression can be biased further when effects change over time.",
@@ -1711,7 +1711,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "propensity-score-matching",
-    term: "Propensity score matching & IPW",
+    term: "Propensity score methods",
     aka: ["PSM", "IPW", "inverse propensity weighting", "common support", "covariate balance"],
     domain: "statistics-experimentation-causal",
     short: "Model each unit's probability of treatment, then match or reweight so treated and control groups look alike.",
@@ -2063,7 +2063,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "selection-bias-truncation",
-    term: "Selection bias & sample truncation",
+    term: "Sample selection bias",
     aka: ["sample truncation", "Heckman selection", "incidental truncation", "truncated observation window", "non-random sample"],
     domain: "statistics-experimentation-causal",
     short: "When data only holds units that passed a filter tied to the outcome, estimates describe the filter, not the population.",
@@ -2175,7 +2175,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cluster-randomized-experiment",
-    term: "Cluster-randomized experiment & intracluster correlation",
+    term: "Cluster-randomized experiment",
     aka: ["cluster randomization", "intracluster correlation", "ICC", "design effect", "unit of randomization mismatch"],
     domain: "statistics-experimentation-causal",
     short: "Randomize stores or accounts and you must analyze at that level; correlation inflates variance.",
@@ -2743,8 +2743,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "holdback-long-term-validation",
-    term: "Long-term holdback (cumulative lift)",
-    aka: ["long-term holdback", "universal holdout", "cumulative lift validation", "launch holdback", "holdback group"],
+    term: "Long-term holdback",
+    aka: ["universal holdout", "cumulative lift validation", "launch holdback", "holdback group"],
     domain: "statistics-experimentation-causal",
     short: "Keep a small group on the old experience for months to check whether shipped wins add up.",
     definition: "Each launched experiment reports its lift over a few weeks, but summing those lifts usually overstates the combined impact because of winner's curse, novelty that fades and wins that cannibalize each other. A long-term holdback keeps a small random slice of users, often 1–5%, on the pre-launch experience for a quarter or more, so the cumulative effect of everything shipped is measured directly. The gap between the summed experiment lifts and the holdback readout calibrates how much to discount future readouts.",
@@ -2859,8 +2859,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "permutation-randomization-test",
-    term: "Exact permutation / randomization test",
-    aka: ["permutation test", "randomization test", "randomization inference", "Fisher randomization test", "exact p-value"],
+    term: "Permutation test",
+    aka: ["randomization test", "randomization inference", "Fisher randomization test", "exact p-value"],
     domain: "statistics-experimentation-causal",
     short: "Get valid p-values with few units by reshuffling labels over the possible assignments.",
     definition: "A randomization test computes the p-value by re-running the treatment assignment many times, or exhaustively, under the null of no effect for any unit, and asking how often a reshuffled difference is as extreme as the observed one. Because the reference distribution comes from the actual assignment mechanism rather than from asymptotic normality, full enumeration gives an exact p-value even with 12 geo markets or 20 stores. It also respects the design: permute within strata or pairs, or move whole clusters when clusters were randomized.",
@@ -3021,8 +3021,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hierarchical-bayesian-shrinkage",
-    term: "Hierarchical empirical Bayes shrinkage",
-    aka: ["empirical bayes", "shrinkage estimator", "partial pooling", "james-stein estimator", "beta-binomial prior"],
+    term: "Partial pooling",
+    aka: ["empirical bayes", "shrinkage estimator", "james-stein estimator", "beta-binomial prior"],
     domain: "statistics-experimentation-causal",
     short: "Pull noisy small-segment estimates toward the overall mean so 3-of-5 doesn't rank first.",
     definition: "Rankings of segments, stores, creatives or SKUs by raw rate are dominated by the smallest groups, because a segment with 3 conversions in 5 visits shows a 60% rate that is mostly noise. Hierarchical or empirical Bayes models treat each group's true rate as a draw from a shared distribution estimated from all groups, and report a posterior that blends the group's own data with the global mean in proportion to how much data it has. Large groups barely move, small groups shrink heavily, and the shrunk estimates predict future performance better than raw rates.",
@@ -3080,8 +3080,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cupac-ml-variance-reduction",
-    term: "CUPAC (ML-predicted pre-experiment covariate)",
-    aka: ["CUPAC", "ML-based variance reduction", "control using predictions as covariates", "prediction-adjusted CUPED", "machine-learning covariate adjustment"],
+    term: "CUPAC",
+    aka: ["ML-based variance reduction", "control using predictions as covariates", "prediction-adjusted CUPED", "machine-learning covariate adjustment"],
     domain: "statistics-experimentation-causal",
     short: "CUPED with an ML prediction as the covariate. A stronger correlation with the outcome cuts more variance.",
     definition: "CUPAC replaces CUPED's single pre-period covariate with the prediction of a machine-learning model trained on many pre-experiment features, such as past visits, tenure, device and prior spend. Because variance reduction scales with the squared correlation between covariate and outcome, a prediction correlating 0.8 with the outcome removes 64% of the variance, against 36% for a raw pre-period metric correlating 0.6. With the model and features fixed before assignment, a fixed θ gives an unbiased estimate. Estimating θ from the experiment can introduce small-sample bias.",
@@ -3132,8 +3132,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "contextual-bandit-exploration",
-    term: "Contextual bandit & Thompson sampling",
-    aka: ["contextual bandit", "personalized allocation", "explore-exploit", "LinUCB", "propensity logging"],
+    term: "Contextual bandit",
+    aka: ["personalized allocation", "explore-exploit", "LinUCB", "propensity logging"],
     domain: "statistics-experimentation-causal",
     short: "Allocate traffic per context to the likely-best arm, logging propensities for offline evaluation.",
     definition: "A contextual bandit chooses an action for each user, such as which offer or ranking to show, based on their features, and updates its policy as rewards arrive, trading exploration of uncertain actions against exploitation of the best-known one. Thompson sampling draws from each action's posterior reward and plays the highest draw, so allocation shifts toward winners at the rate the evidence supports. Unlike an A/B test it optimizes cumulative reward rather than estimating one clean effect, so every decision's propensity must be logged to evaluate new policies offline with inverse propensity scoring.",
@@ -3246,7 +3246,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "parallel-trends-assumption",
-    term: "Parallel trends assumption & pre-trend check",
+    term: "Parallel trends assumption",
     aka: ["parallel trends", "pre-trend test", "event study plot", "placebo test", "common trends assumption"],
     domain: "statistics-experimentation-causal",
     short: "DiD is only as good as the claim that groups would have moved together; test the pre-period.",
@@ -3993,7 +3993,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "local-average-treatment-effect",
-    term: "Local average treatment effect (LATE / compliers)",
+    term: "Local average treatment effect (LATE)",
     aka: ["LATE", "complier average causal effect", "CACE", "compliers", "IV estimand"],
     domain: "statistics-experimentation-causal",
     short: "An instrument estimates the effect only for compliers, not for always-takers or never-takers.",
@@ -4083,7 +4083,7 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   {
     slug: "ecological-fallacy",
     term: "Ecological fallacy (group-to-individual inference)",
-    aka: ["aggregation bias", "ecological inference", "group-level correlation", "cross-level inference", "store-level fallacy"],
+    aka: ["ecological inference", "group-level correlation", "cross-level inference", "store-level fallacy"],
     domain: "statistics-experimentation-causal",
     short: "Store- or zip-level correlations can't tell you how individual customers behave.",
     definition: "The ecological fallacy is inferring individual-level relationships from group-level data, for example concluding that loyalty members spend less because stores with more members have smaller baskets. Group averages mix the individual effect with differences between groups, such as neighborhood income or store format, and the group-level correlation can be stronger, weaker or opposite in sign to the relationship inside every group. Individual questions need individual-level data, or at least multilevel models that separate within-group from between-group variation.",
@@ -4417,8 +4417,8 @@ export const STATISTICS_EXPERIMENTATION_CAUSAL_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spurious-time-series-correlation",
-    term: "Spurious correlation of non-stationary trends",
-    aka: ["spurious regression", "nonsense correlation", "trending series correlation", "non-stationary correlation", "cointegration check"],
+    term: "Spurious regression",
+    aka: ["nonsense correlation", "trending series correlation", "non-stationary correlation", "cointegration check"],
     domain: "statistics-experimentation-causal",
     short: "Two trending KPIs correlate at R² 0.9 by accident; difference or detrend before regressing.",
     definition: "Two series that both trend or wander, such as monthly active users and cloud cost, or revenue and headcount, show high correlation and a large R² even when they are causally unrelated, simply because each is non-stationary. Standard regression inference assumes stationary errors, so t-statistics on trending levels are wildly overconfident, which Granger and Newbold demonstrated by regressing independent random walks on each other. Test for unit roots, then model differences or growth rates, detrend, or test for cointegration before treating a correlation between time series as evidence.",

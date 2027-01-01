@@ -82,8 +82,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "continuous-discovery-habits",
-    term: "Continuous discovery (weekly customer touchpoints)",
-    aka: ["continuous discovery", "weekly customer interviews", "product trio discovery"],
+    term: "Continuous discovery",
+    aka: ["weekly customer interviews", "product trio discovery"],
     domain: "product-management",
     short: "The product trio talks to customers every week in small research activities, instead of big one-off research projects.",
     definition: "Continuous discovery means the people who build the product, typically a PM, designer and engineer known as the product trio, hold small customer touchpoints every week in pursuit of a desired outcome. Interviews collect specific stories of past behavior rather than opinions about hypothetical features, and each one is synthesized into opportunities the same week. The cadence matters more than the volume: frequent small contact keeps decisions current, whereas a quarterly research project is stale by the time it lands.",
@@ -199,7 +199,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "fake-door-test",
-    term: "Fake-door (painted-door) demand test",
+    term: "Fake door test",
     aka: ["painted door test", "fake door", "smoke test", "demand test"],
     domain: "product-management",
     short: "Show an entry point for a feature that doesn't exist yet and measure who clicks, to test demand before building it.",
@@ -402,7 +402,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "outcome-vs-output-roadmap",
-    term: "Outcome vs. output roadmap (escaping the build trap)",
+    term: "Outcome-based vs. output-based roadmaps",
     aka: ["build trap", "feature factory", "outcome roadmap", "now next later roadmap"],
     domain: "product-management",
     short: "Plan and judge work by the outcomes it moves, not features shipped; tracking velocity alone is the build trap.",
@@ -475,7 +475,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sean-ellis-pmf-survey",
-    term: "Sean Ellis PMF survey (40% very disappointed)",
+    term: "Sean Ellis test",
     aka: ["PMF survey", "40% test", "very disappointed test", "product market fit survey"],
     domain: "product-management",
     short: "Ask engaged users how they'd feel if they could no longer use the product; ≥ 40% very disappointed is a common PMF bar.",
@@ -1216,7 +1216,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "customer-interview-mom-test",
-    term: "The Mom Test (past-behavior customer interviews)",
+    term: "The Mom Test",
     aka: ["mom test", "customer interview rules", "past behavior interviewing", "problem interviews"],
     domain: "product-management",
     short: "Ask about specific past behavior and money or time already spent, never opinions or hypotheticals about your idea.",
@@ -1500,7 +1500,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "opportunity-sizing-tam-sam-som",
-    term: "Opportunity sizing (TAM / SAM / SOM)",
+    term: "TAM, SAM and SOM",
     aka: ["TAM SAM SOM", "market sizing", "bottom-up sizing", "addressable market"],
     domain: "product-management",
     short: "Size a bet bottom-up (reachable accounts × adoption × contract value), narrowing TAM to SAM to SOM; 1% of TAM is fiction.",
@@ -2715,7 +2715,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "prd-one-pager-working-spec",
-    term: "PRD one-pager (living working spec)",
+    term: "One-page PRD",
     aka: ["PRD", "one-pager", "product spec", "working spec", "product requirements doc"],
     domain: "product-management",
     short: "A 1–2 page spec of problem, outcome metric, non-goals and open questions that stays current as the team learns.",
@@ -2892,7 +2892,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pre-mortem-risk-register",
-    term: "Pre-mortem & living risk register",
+    term: "Project premortem",
     aka: ["pre-mortem", "premortem", "risk register", "prospective hindsight", "RAID log"],
     domain: "product-management",
     short: "Before kickoff, assume the launch failed and list why; turn each reason into an owned risk with a trigger and mitigation.",
@@ -3213,8 +3213,8 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "technical-debt-product-allocation",
-    term: "Technical debt allocation (product capacity for debt)",
-    aka: ["tech debt budget", "technical debt allocation", "engineering capacity split", "debt paydown", "20% rule"],
+    term: "Technical debt allocation",
+    aka: ["tech debt budget", "engineering capacity split", "debt paydown", "20% rule"],
     domain: "product-management",
     short: "Treat debt as a capacity decision: budget a steady share, pay down where the roadmap goes, and rank by interest, not age.",
     definition: "Technical debt, Ward Cunningham's metaphor for shortcuts that make future change slower, charges interest every time the team touches the code it sits in. Martin Fowler's technical debt quadrant separates deliberate, prudent debt taken to ship sooner from reckless or inadvertent debt, and only the first is a legitimate product trade. The product decision is allocation: a standing share of capacity, paydown tied to the areas the roadmap is about to change, or a dedicated project when debt blocks a strategic bet, chosen by where interest is actually being paid rather than by how old or ugly the code is.",
@@ -3270,7 +3270,7 @@ export const PRODUCT_MANAGEMENT_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ai-eval-acceptance-criteria",
-    term: "AI acceptance criteria (severity-tiered launch bars)",
+    term: "AI acceptance criteria",
     aka: ["ai launch bar", "eval pass thresholds", "severity-tiered acceptance criteria", "ai definition of done"],
     domain: "product-management",
     short: "Gate an AI launch per severity tier: zero critical failures, quality bars judged on the confidence-interval lower bound.",

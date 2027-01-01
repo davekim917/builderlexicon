@@ -4,7 +4,7 @@ import type { LexiconTerm } from '../types';
 export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   {
     slug: "walk-forward-validation",
-    term: "Walk-forward cross-validation (time-series CV)",
+    term: "Walk-forward cross-validation",
     aka: [
       "rolling-origin validation",
       "time series split",
@@ -705,7 +705,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hierarchical-reconciliation",
-    term: "Hierarchical forecast reconciliation (MinT)",
+    term: "Hierarchical forecast reconciliation",
     aka: ["MinT", "MinT shrink", "optimal reconciliation", "minimum trace reconciliation", "coherent forecasts", "optimal combination forecasting", "WLS reconciliation", "GLS forecast reconciliation"],
     domain: "forecasting-time-series",
     short: "Adjusts independent forecasts at every level of a hierarchy so they add up, using information from all levels.",
@@ -1246,7 +1246,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "intermittent-demand-croston",
-    term: "Intermittent demand forecasting (Croston / SBA)",
+    term: "Intermittent demand forecasting",
     aka: ["Croston's method", "Syntetos-Boylan approximation", "lumpy demand", "TSB method", "slow-moving item forecasting"],
     domain: "forecasting-time-series",
     short: "Forecast items that sell in sporadic bursts by smoothing demand size and interval separately, then taking the ratio.",
@@ -1676,7 +1676,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "residual-diagnostics-ljung-box",
-    term: "Residual diagnostics & white noise (Ljung-Box)",
+    term: "Residual diagnostics",
     aka: ["Ljung-Box test", "portmanteau test", "white noise residuals", "residual autocorrelation check", "Box-Pierce test"],
     domain: "forecasting-time-series",
     short: "Good residuals are uncorrelated with zero mean; Ljung-Box tests the first h residual autocorrelations jointly.",
@@ -1846,8 +1846,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cold-start-new-product-forecast",
-    term: "New-product (cold-start) demand forecasting",
-    aka: ["new product forecasting", "analog forecasting", "like-for-like product method", "launch curve forecasting", "zero-history forecasting"],
+    term: "New product forecasting",
+    aka: ["analog forecasting", "like-for-like product method", "launch curve forecasting", "zero-history forecasting"],
     domain: "forecasting-time-series",
     short: "Forecast items with no sales history by borrowing from analog products, attributes and launch curves, then update fast.",
     definition: "A new SKU has no history for a time-series model, so its forecast must borrow information: from analog products chosen for similar attributes, price point and channel, from a global model that maps product attributes to demand, or from a category plan split by expected share. Analog sales should be normalized for distribution breadth and launch timing, and the shape of the launch curve (spike, ramp or slow build) matters as much as the total. Uncertainty is far wider than for mature items, so the forecast should carry wide intervals and be re-estimated as the first weeks of actual sales arrive.",
@@ -3508,7 +3508,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tweedie-zero-inflated-loss",
-    term: "Tweedie / zero-inflated loss for sparse demand",
+    term: "Distributions for intermittent demand",
     aka: [
       "Tweedie objective",
       "zero-inflated negative binomial",
@@ -4326,7 +4326,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "probabilistic-reconciliation-samples",
-    term: "Coherent probabilistic forecast reconciliation",
+    term: "Probabilistic forecast reconciliation",
     aka: [
       "coherent probabilistic forecasts",
       "sample path reconciliation",
@@ -4506,7 +4506,7 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "foundation-time-series-zero-shot",
-    term: "Zero-shot time-series foundation models (Chronos/TimesFM)",
+    term: "Time series foundation models",
     aka: [
       "time-series foundation model",
       "Chronos",
@@ -4796,14 +4796,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "stl-vs-mstl-multi-seasonality",
-    term: "MSTL (multiple seasonal-trend decomposition)",
-    aka: [
-      "MSTL",
-      "multiple seasonal decomposition",
-      "multi-seasonal STL",
-      "daily and weekly seasonality",
-      "hourly series decomposition"
-    ],
+    term: "MSTL",
+    aka: ["multiple seasonal decomposition", "multi-seasonal STL", "daily and weekly seasonality", "hourly series decomposition"],
     domain: "forecasting-time-series",
     short: "Use MSTL to peel off daily, weekly and annual cycles in turn instead of one giant SARIMA.",
     definition: "Hourly and daily series often carry several seasonal cycles at once, such as 24-hour, 168-hour and annual patterns, which a single STL or SARIMA seasonal period cannot represent. MSTL applies STL iteratively, extracting one seasonal component per period from shortest to longest and refining each against the others, and returns a trend, several seasonal components and a remainder. The components feed seasonal adjustment, anomaly detection or a forecast that projects each seasonal pattern and models the adjusted series with ETS or ARIMA.",
@@ -4931,14 +4925,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "forecast-ensembling-stacking",
-    term: "Forecast combination / equal-weight ensembling",
-    aka: [
-      "forecast combination",
-      "equal-weight ensemble",
-      "model averaging",
-      "forecast combination puzzle",
-      "stacking forecasts"
-    ],
+    term: "Forecast combination",
+    aka: ["equal-weight ensemble", "model averaging", "forecast combination puzzle", "stacking forecasts"],
     domain: "forecasting-time-series",
     short: "Averaging forecasts from diverse model families reliably beats picking a single 'best' model.",
     definition: "Combining forecasts from different model families, for example the simple average of ETS, ARIMA and a gradient-boosting model, usually reduces error because their mistakes are partly uncorrelated and cancel. Simple equal weights are hard to beat in practice, a finding known as the forecast combination puzzle, because estimated weights add noise and overfit the validation period. Stacking with learned weights pays off only with many validation origins and stable relative performance, and combinations should mix genuinely different methods rather than near-duplicates.",
@@ -5891,14 +5879,8 @@ export const FORECASTING_TIME_SERIES_TERMS: LexiconTerm[] = [
   },
   {
     slug: "cyclical-sin-cos-encoding",
-    term: "Cyclical sine/cosine time encoding",
-    aka: [
-      "cyclical feature encoding",
-      "sine cosine encoding",
-      "circular time features",
-      "periodic feature encoding",
-      "hour of day encoding"
-    ],
+    term: "Cyclical feature encoding",
+    aka: ["sine cosine encoding", "circular time features", "periodic feature encoding", "hour of day encoding"],
     domain: "forecasting-time-series",
     short: "Encode hour, weekday or month as sin/cos pairs so 23:00 sits next to 00:00 and Dec next to Jan.",
     definition: "Encoding a cyclical variable such as hour of day, day of week or month as an integer tells linear and neural models that 23 and 0, or December and January, are as far apart as possible. Mapping it to the pair sin(2πx/P) and cos(2πx/P) places each value on a circle, so neighbors across the wrap-around stay close and the model can learn a smooth cycle with two columns instead of P − 1 dummies. Add higher harmonics when the pattern is sharper than one sine wave; tree models can split integer encodings directly and gain less from the transformation.",

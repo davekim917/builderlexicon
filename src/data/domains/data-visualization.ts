@@ -79,7 +79,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "pre-attentive-visual-popout",
-    term: "Pre-attentive attributes & visual pop-out",
+    term: "Preattentive attributes",
     aka: ["pre-attentive processing", "visual pop-out", "attentional highlight", "gray plus accent"],
     domain: "data-visualization",
     short: "Use one high-contrast pre-attentive cue like accent color against muted gray so the key data point pops out in under 250 ms.",
@@ -272,7 +272,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "zero-baseline-truncated-axis",
-    term: "Zero-baseline rule (bars vs. line charts)",
+    term: "Zero-baseline rule",
     aka: ["zero baseline rule", "truncated y-axis", "non-zero axis", "bar baseline integrity"],
     domain: "data-visualization",
     short: "Anchor magnitude bars and filled areas at zero for honest length; line and dot charts may zoom with clear range labels.",
@@ -476,8 +476,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "aspect-ratio-banking-45-degrees",
-    term: "Aspect ratio & banking to 45 degrees",
-    aka: ["banking to 45 degrees", "chart aspect ratio", "slope perception distortion", "golden ratio chart"],
+    term: "Banking to 45 degrees",
+    aka: ["chart aspect ratio", "slope perception distortion", "golden ratio chart"],
     domain: "data-visualization",
     short: "Bank line chart slopes near 45 degrees via aspect ratio so trends are neither flattened nor pinched into cliffs.",
     definition: "Human visual perception judges differences between line slopes most accurately when the average absolute slope orientation sits near 45 degrees, a principle William Cleveland called banking to 45 degrees. Stretching a line chart into a tall narrow column exaggerates minor wiggles into terrifying cliffs, while flattening it into a wide ultra-thin ribbon hides steep regime changes. Tuning aspect ratio deliberately—or computing median absolute slope banking—makes trend acceleration and asymmetry immediately legible.",
@@ -622,7 +622,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "data-color-palettes-viridis",
-    term: "Color palettes for data (sequential, diverging & Viridis)",
+    term: "Color scales",
     aka: ["viridis palette", "cividis colorblind palette", "sequential vs diverging color", "okabe-ito categorical"],
     domain: "data-visualization",
     short: "Match sequential, diverging, or categorical palettes to data semantics using Viridis, Cividis, or Okabe-Ito hues.",
@@ -906,7 +906,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "slopegraphs-dumbbell-connected-dots",
-    term: "Slopegraphs, dumbbell charts & connected dot plots",
+    term: "Slopegraphs and dumbbell charts",
     aka: ["slopegraph", "dumbbell chart", "connected dot plot", "barbell chart", "before after chart"],
     domain: "data-visualization",
     short: "Compare before/after pairs cleanly with slopegraphs for rank shifts or sorted dumbbells for gap magnitude.",
@@ -981,8 +981,8 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "waterfall-bridge-decomposition",
-    term: "Waterfall & bridge charts (additive decomposition)",
-    aka: ["waterfall chart", "bridge chart", "variance bridge", "arr bridge chart"],
+    term: "Waterfall chart",
+    aka: ["bridge chart", "variance bridge", "arr bridge chart"],
     domain: "data-visualization",
     short: "Decompose how signed drivers move a starting total to an ending total using floating bars anchored to zero totals.",
     definition: "A waterfall (or bridge) chart visualizes an exact additive identity: Start + Positive Drivers - Negative Drivers = End, where starting and ending totals are grounded on the zero baseline and intermediate components float cumulatively from the prior running subtotal. It is the canonical executive graphic for ARR bridges (starting ARR, new logos, expansion, contraction, churn, ending ARR), margin variance, and cash flow reconciliation. Every floating bar must connect cleanly via faint horizontal leader hairlines and sum strictly to the ending column without hidden plugs.",
@@ -1201,7 +1201,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "choropleth-area-bias-cartograms",
-    term: "Choropleth map area bias (normalization, cartograms & tile grids)",
+    term: "Choropleth map area bias",
     aka: ["choropleth bias", "land doesnt vote", "population normalized map", "tile grid map", "hex cartogram"],
     domain: "data-visualization",
     short: "Normalize choropleths by population rate and use tile-grid maps or cartograms so empty land area does not dominate.",
@@ -1359,7 +1359,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "bullet-graphs-sparklines-kpis",
-    term: "Bullet graphs & sparklines for dense KPI tables",
+    term: "Bullet graphs and sparklines",
     aka: ["bullet graph", "sparkline", "word-sized graphics", "stephen few bullet chart", "replace radial gauges"],
     domain: "data-visualization",
     short: "Replace radial gauges with bullet graphs and inline sparklines to pack actual, target, zone, and trend in one row.",
@@ -1990,7 +1990,7 @@ export const DATA_VISUALIZATION_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "aggregation-bias-binning-maup",
-    term: "Aggregation bias in charts (binning & MAUP)",
+    term: "Aggregation bias",
     aka: ["aggregation honesty", "binning sensitivity", "modifiable areal unit problem", "simpson's paradox in charts"],
     domain: "data-visualization",
     short: "Test bin widths, spatial units (MAUP), incomplete periods, and subgroup mix so aggregation never inverts truth.",

@@ -4,8 +4,8 @@ import type { LexiconTerm } from '../types';
 export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   {
     slug: "operational-ontology-objects-actions",
-    term: "Operational ontology (objects, links, properties & actions)",
-    aka: ["operational ontology", "enterprise ontology", "object-link-action model", "decision ontology"],
+    term: "Operational ontology",
+    aka: ["enterprise ontology", "object-link-action model", "decision ontology"],
     domain: "ontology-knowledge-graphs",
     short: "Bind tables to typed business Objects, Links, and governed Actions so apps and agents share one model.",
     definition: "An operational ontology maps physical datasets and services onto canonical domain Objects (such as Order, Facility, or Shipment), their typed Properties, the semantic Links connecting them, and the validated Actions permitted to mutate state. Unlike a passive data catalog or BI glossary that only documents tables for reporting, an operational ontology serves as a live execution layer shared by applications, workflows, and AI agents. Every read resolves through consistent object identity and security policies, while every write executes a governed Action with preconditions and audit logging.",
@@ -524,7 +524,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "bitemporal-knowledge-graphs",
-    term: "Temporal & bi-temporal knowledge graphs (valid vs. assertion time)",
+    term: "Bitemporal knowledge graph",
     aka: ["bi-temporal graph", "temporal knowledge graph", "valid time vs assertion time", "as-of graph query"],
     domain: "ontology-knowledge-graphs",
     short: "Track both valid time (when truth held) and assertion time (when recorded) for reproducible as-of queries.",
@@ -1118,8 +1118,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "graphrag-community-summaries-multihop",
-    term: "GraphRAG (entity graph retrieval, community summaries & multi-hop QA)",
-    aka: ["GraphRAG", "Microsoft GraphRAG", "knowledge graph RAG", "entity-relation retrieval", "entity graph retrieval", "community summaries", "multi-hop graph QA"],
+    term: "GraphRAG",
+    aka: ["Microsoft GraphRAG", "knowledge graph RAG", "entity-relation retrieval", "entity graph retrieval", "community summaries", "multi-hop graph QA"],
     domain: "ontology-knowledge-graphs",
     short: "Use an entity graph for multi-hop questions, community summaries for corpus-wide synthesis, and hybrid RAG for lookups.",
     definition: "Flat vector RAG retrieves isolated top-k chunks, so it finds pieces but misses connections in multi-hop questions, and it cannot summarize themes across a whole corpus. GraphRAG uses LLMs to extract entities and relationships into a graph, partitions it hierarchically with Leiden community detection, and pre-summarizes each community. Local search then walks the neighborhood around the entities in a question, while global search map-reduces over community summaries. Construction is expensive, extraction errors propagate and refreshes are slow, so it is over-engineering where hybrid search already answers the real questions.",
@@ -1155,7 +1155,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "hybrid-vector-graph-subgraph-grounding",
-    term: "Hybrid vector + graph retrieval & subgraph grounding",
+    term: "Hybrid GraphRAG",
     aka: ["hybrid graph vector RAG", "subgraph grounding", "neuro-symbolic retrieval", "vector plus graph retrieval"],
     domain: "ontology-knowledge-graphs",
     short: "Seed retrieval with lexical + vector search, expand a bounded ACL-filtered subgraph, and fuse ranked evidence.",
@@ -1411,7 +1411,7 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "reinforcing-feedback-compounding-loops",
-    term: "Reinforcing (positive) feedback loops & compounding dynamics",
+    term: "Reinforcing feedback loop",
     aka: ["reinforcing loop", "positive feedback loop", "compounding loop", "virtuous and vicious cycles"],
     domain: "ontology-knowledge-graphs",
     short: "Map self-amplifying compounding loops (virtuous or vicious) and identify the balancing limit before it stalls.",
@@ -1477,8 +1477,8 @@ export const ONTOLOGY_KNOWLEDGE_GRAPHS_TERMS: readonly LexiconTerm[] = [
   },
   {
     slug: "balancing-feedback-goal-seeking-oscillation",
-    term: "Balancing (negative) feedback loops, goal-seeking & overshoot",
-    aka: ["balancing feedback loop", "negative feedback loop", "goal-seeking loop", "overshoot and oscillation"],
+    term: "Balancing feedback loop",
+    aka: ["negative feedback loop", "goal-seeking loop", "overshoot and oscillation"],
     domain: "ontology-knowledge-graphs",
     short: "Stabilize a stock toward a goal via discrepancy correction, damped for delays and in-flight flow to avoid overshoot.",
     definition: "A balancing (negative) feedback loop senses the gap between a system's current stock and a desired goal, then triggers a corrective flow to close that gap — like a thermostat, an autoscaler, an inventory reorder policy, or an error-budget freeze. Balancing loops provide stability and resistance to disturbance, yet they become destructive when paired with unmodeled delays: if corrective action is aggressive while sensing or actuation lags behind, the system shoots past its target, reverses hard, and enters sustained overshoot and oscillation. Reliable control requires tuning gain and sampling interval to the system's dynamics and delays.",

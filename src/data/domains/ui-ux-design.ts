@@ -4,8 +4,8 @@ import type { LexiconTerm } from '../types';
 export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   {
     slug: "visual-hierarchy-squint-test",
-    term: "Visual hierarchy & squint test",
-    aka: ["visual hierarchy", "squint test", "blur test", "focal point hierarchy", "preattentive weight"],
+    term: "Visual hierarchy",
+    aka: ["squint test", "blur test", "focal point hierarchy", "preattentive weight"],
     domain: "ui-ux-design",
     short: "Order attention by size, weight, contrast and space; blurring the screen reveals what actually wins the eye.",
     definition: "Visual hierarchy directs a viewer's eye through an interface in intended priority order using deliberate differences in size, contrast, weight, color and surrounding whitespace. The squint test — blurring a screen to roughly 5–10 px or viewing it through narrowed eyes — strips away copy so only preattentive visual weight remains. If secondary controls, decorative icons or borders shout as loudly as the primary heading and call to action, users scan aimlessly instead of knowing where to start.",
@@ -375,7 +375,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "whitespace-spacing-scale",
-    term: "Whitespace & spacing scale",
+    term: "Whitespace",
     aka: ["whitespace grouping", "negative space", "spacing system", "8pt grid", "information density"],
     domain: "ui-ux-design",
     short: "Use a constrained spacing scale to group content and tune information density intentionally to the user's task.",
@@ -1073,8 +1073,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "empty-loading-error-partial-states",
-    term: "Empty, loading, error & partial states",
-    aka: ["UI states", "five states of UI", "empty state design", "zero-data state", "edge-case states"],
+    term: "UI states",
+    aka: ["five states of UI", "empty state design", "zero-data state", "edge-case states"],
     domain: "ui-ux-design",
     short: "Design every view across all five states — ideal, empty, loading, partial and error — before handing off to engineering.",
     definition: "Most mockups depict only the ideal populated state, leaving engineers to improvise blank white screens, raw JSON error dumps and awkward single-item layouts during real usage. Every data-driven screen actually lives in five distinct states: ideal (rich data), empty (first-run, user-cleared or zero-search-results), loading (initial and incremental), partial (sparse data, missing optional fields or truncated strings), and error (offline, permission denied or partial failure). Designing all five states upfront turns dead ends into helpful guidance and prevents broken layouts on day one.",
@@ -1562,8 +1562,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "information-architecture-card-sorting",
-    term: "Information architecture & card sorting",
-    aka: ["information architecture", "IA", "card sorting", "tree testing", "navigation taxonomy"],
+    term: "Information architecture",
+    aka: ["IA", "card sorting", "tree testing", "navigation taxonomy"],
     domain: "ui-ux-design",
     short: "Organize navigation around user tasks — validated with card sorting and tree testing — not your internal org chart.",
     definition: "Information architecture (IA) organizes content, menus and terminology so users can predict where something lives before they click. Because internal teams naturally mirror Conway's Law — naming top-level tabs after departments, backend services or release codenames — practitioners use open card sorting (users group items and invent labels) to discover mental categories and tree testing (users find tasks in a text-only hierarchy) to verify findability before drawing pixels. Strong IA favors shallow, mutually exclusive categories with plain task-oriented labels.",
@@ -1772,8 +1772,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "breadcrumbs-wayfinding-scent",
-    term: "Breadcrumbs, wayfinding & information scent",
-    aka: ["breadcrumbs", "wayfinding", "information scent", "active nav state", "navigation orientation"],
+    term: "Wayfinding",
+    aka: ["breadcrumbs", "information scent", "active nav state", "navigation orientation"],
     domain: "ui-ux-design",
     short: "Always answer where am I, how did I get here, and where can I go next using clear location cues and strong link scent.",
     definition: "Wayfinding gives users constant spatial orientation inside deep applications, answering three questions at a glance: where am I, what parent context am I inside, and what happens if I click this link. Location-based breadcrumbs mirror the site hierarchy (not a messy click history), active navigation highlights anchor the current section, and strong information scent — specific, predictable link labels instead of vague 'Learn more' or 'Click here' text — lets users judge whether a path holds their answer before paying the cost of a click.",
@@ -2200,8 +2200,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "wcag-contrast-non-color-cues",
-    term: "WCAG contrast & non-color cues",
-    aka: ["WCAG contrast", "color accessibility", "use of color 1.4.1", "non-text contrast 1.4.11", "color-blind safe UI"],
+    term: "Color accessibility",
+    aka: ["WCAG contrast", "use of color 1.4.1", "non-text contrast 1.4.11", "color-blind safe UI"],
     domain: "ui-ux-design",
     short: "Hit WCAG contrast floors for text (4.5:1) and UI controls (3:1), and never communicate status or errors by color alone.",
     definition: "Accessible visual design rests on two non-negotiable pillars: sufficient luminance contrast so low-vision users and sunlit screens can read every element, and redundant non-color cues so color-blind users never miss meaning. WCAG 2.1 AA requires at least 4.5:1 contrast for normal text, 3:1 for large text (18 pt / 24 px or 14 pt bold / ~18.67 px bold), and 3:1 for interactive UI boundaries, icons, focus rings and chart data marks (SC 1.4.11). Equally critical is SC 1.4.1 (Use of Color): errors, required fields, active tabs, links inside prose and chart series must pair color with an icon, text label, underline, pattern or shape.",
@@ -2271,8 +2271,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dark-patterns-deceptive-ux",
-    term: "Dark patterns & deceptive UX",
-    aka: ["dark patterns", "deceptive design patterns", "roach motel", "confirmshaming", "asymmetric friction"],
+    term: "Dark patterns",
+    aka: ["deceptive design patterns", "roach motel", "confirmshaming", "asymmetric friction"],
     domain: "ui-ux-design",
     short: "Reject interfaces that trick or trap users via hidden fees, confirmshaming, pre-checked add-ons or asymmetric cancel flows.",
     definition: "Deceptive design patterns (dark patterns) exploit visual hierarchy, default bias and cognitive fatigue to steer users into choices they would not knowingly make: roach motels (one-click signup, phone-call cancellation), confirmshaming ('No thanks, I hate saving money'), sneak-into-basket pre-checked add-ons, trick double-negative checkboxes, and asymmetric consent dialogs where 'Accept All' is a bold primary button while 'Reject All' is buried three clicks deep. Beyond legal risk under Section 5 of the FTC Act and ROSCA in the US, or GDPR consent rules and Digital Services Act Article 25 in the EU, deceptive UX trades short-term conversion spikes for chargebacks, churn and permanent brand distrust.",
@@ -2342,7 +2342,7 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "micro-interaction-popover-origin",
-    term: "Micro-interaction & popover origin",
+    term: "Origin-aware animations",
     aka: ["popover transform origin", "micro-interaction craft", "trigger-anchored motion", "spatial continuity", "UI motion restraint"],
     domain: "ui-ux-design",
     short: "Anchor popovers to their trigger with transform-origin, use fast ease-out motion (120–180 ms), and skip animation on repeats.",
@@ -2432,8 +2432,8 @@ export const UI_UX_DESIGN_TERMS: LexiconTerm[] = [
   },
   {
     slug: "design-critique-heuristic-evaluation",
-    term: "Design critique & heuristic evaluation",
-    aka: ["heuristic evaluation", "Nielsen's 10 heuristics", "structured design critique", "usability severity rating", "design review rubric"],
+    term: "Heuristic evaluation",
+    aka: ["Nielsen's 10 heuristics", "structured design critique", "usability severity rating", "design review rubric"],
     domain: "ui-ux-design",
     short: "Ground design reviews in user goals, concrete Nielsen heuristics and severity ratings rather than subjective taste opinions.",
     definition: "Design critique fails when it devolves into personal taste ('I don't like this blue') or silent rubber-stamping; structured critique and Jakob Nielsen's 10 usability heuristics turn review into an objective diagnostic. Evaluators walk key user flows independently — checking visibility of system status, match to real-world mental models, error prevention, consistency, recognition over recall and recovery from errors — and rate every finding from severity 0 (no usability problem) through 1 (cosmetic) to 4 (usability catastrophe). Because a single reviewer typically spots only a fraction of issues, combining 3–5 independent evaluators before merging findings catches most severe flaws cheaply before engineering builds them.",

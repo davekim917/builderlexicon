@@ -442,7 +442,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "freshness-sla",
-    term: "Freshness SLA & staleness",
+    term: "Data freshness SLA",
     aka: [
       "freshness check",
       "staleness",
@@ -2161,8 +2161,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "reverse-etl",
-    term: "Reverse ETL & operational analytics",
-    aka: ["reverse etl", "data activation", "operational analytics", "warehouse-to-SaaS sync"],
+    term: "Reverse ETL",
+    aka: ["data activation", "operational analytics", "warehouse-to-SaaS sync"],
     domain: "data-engineering",
     short: "Syncing modeled warehouse tables back into CRMs, ad platforms and apps so operational teams can act on them.",
     definition: "Reverse ETL reads curated warehouse models and writes them into operational tools such as a CRM, support desk or ad platform, so the business acts on the same definitions analysts report on. It is a serving-layer workload with production consequences: the destination has rate limits, its own record keys and users who edit the same fields. Reliable syncs diff against the last successful state, upsert on a stable external id and treat the destination API as an unreliable network dependency.",
@@ -2388,8 +2388,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-skew-hot-partition",
-    term: "Partition skew & hot keys",
-    aka: ["data skew", "hot partition", "hot key", "straggler task", "skewed join"],
+    term: "Data skew",
+    aka: ["hot partition", "hot key", "straggler task", "skewed join"],
     domain: "data-engineering",
     short: "One key or partition holds far more rows than the rest, so a single task or shard does most of the work.",
     definition: "Hash or range partitioning only spreads load evenly when the key values themselves are evenly distributed. A whale customer, a NULL or placeholder key, or a monotonically increasing timestamp concentrates rows in one partition, so one task runs for an hour while the other 199 finish in a minute, or one Kafka partition lags while the rest sit idle. Detect skew by comparing per-partition row counts or task durations against the median, then fix it at the key: salt hot keys, handle NULLs separately, or choose a higher-cardinality partition key.",
@@ -2648,7 +2648,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "append-only-event-log",
-    term: "Immutable append-only event log",
+    term: "Append-only event log",
     aka: ["event log", "event sourcing", "append-only table", "immutable ledger", "commit log"],
     domain: "data-engineering",
     short: "Record every change as a new immutable event and derive current state from the log instead of updating rows in place.",
@@ -2750,7 +2750,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "acid-table-formats",
-    term: "Open ACID table formats (Iceberg / Delta)",
+    term: "Open table formats",
     aka: ["apache iceberg", "delta lake", "apache hudi", "open table format", "lakehouse table format"],
     domain: "data-engineering",
     short: "A metadata layer over Parquet files in object storage that adds atomic commits, snapshots and schema evolution.",
@@ -2811,8 +2811,8 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "time-travel-snapshots",
-    term: "Table snapshots & time travel",
-    aka: ["time travel", "table snapshot", "AT / BEFORE query", "versioned table", "point-in-time restore"],
+    term: "Time travel",
+    aka: ["table snapshot", "AT / BEFORE query", "versioned table", "point-in-time restore"],
     domain: "data-engineering",
     short: "Querying or restoring a table as it existed at an earlier version or timestamp, within a retention window.",
     definition: "Warehouses and open table formats keep the files behind earlier table versions for a retention window, so you can query a table as of a timestamp or snapshot id, diff two versions, or restore after a bad write. That turns many incidents from a full reload into a quick metadata rollback, and it makes reads reproducible by pinning a model or training set to a snapshot. It is not a backup: the window is bounded, retention cleanup permanently removes older versions, and in Snowflake rebuilding a table with `CREATE OR REPLACE` severs live-table history (whereas Delta Lake and Iceberg preserve prior snapshots).",
@@ -4314,7 +4314,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "broadcast-vs-shuffle-join",
-    term: "Broadcast vs. sort-merge shuffle join",
+    term: "Broadcast hash join vs. sort-merge join",
     aka: ["broadcast hash join", "sort-merge join", "map-side join", "BROADCAST hint"],
     domain: "data-engineering",
     short: "Ship a small dimension to every executor instead of shuffling a 500M-row fact across the network to join it.",
@@ -4401,7 +4401,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "key-salting-skew-mitigation",
-    term: "Key salting for join skew",
+    term: "Key salting",
     aka: ["salted join", "salting hot keys", "skew join mitigation", "NULL key skew"],
     domain: "data-engineering",
     short: "Split a hot join key (NULL or a mega-tenant) across N salted sub-keys so one task stops processing most of the data.",
@@ -4689,7 +4689,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spill-safe-deduplication",
-    term: "Spill-safe distributed deduplication",
+    term: "Key-based deduplication",
     aka: ["keyed dedupe", "ROW_NUMBER dedupe", "QUALIFY dedupe", "SELECT DISTINCT trap"],
     domain: "data-engineering",
     short: "Dedupe by business key with ROW_NUMBER() or QUALIFY, not SELECT DISTINCT * over wide rows that differ in load metadata.",
@@ -4777,7 +4777,7 @@ export const DATA_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "spot-preemption-checkpointing",
-    term: "Spot instance preemption & checkpointing",
+    term: "Handling spot interruptions",
     aka: ["spot interruption", "preemptible VMs", "checkpointing long jobs", "spot reclamation"],
     domain: "data-engineering",
     short: "Spot capacity can vanish mid-job, so checkpoint state and keep writes idempotent to resume instead of recomputing hours.",

@@ -2132,7 +2132,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-vault-hub-link-sat",
-    term: "Data Vault 2.0 (hubs, links, satellites)",
+    term: "Data Vault modeling",
     aka: ["Data Vault", "DV2", "raw vault", "hub link satellite", "business vault"],
     domain: "data-modeling-architecture",
     short: "Business-key hubs, relationship links and insert-only satellites, so new sources plug in without refactors.",
@@ -2408,7 +2408,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "one-big-table-obt",
-    term: "One big table (OBT) denormalization",
+    term: "One big table (OBT)",
     aka: ["OBT", "wide table", "flat table", "denormalized table", "big wide table"],
     domain: "data-modeling-architecture",
     short: "Pre-join facts and dimension attributes into one wide table at one grain so consumers query without joins.",
@@ -2557,8 +2557,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-mesh-domain-ownership",
-    term: "Data mesh & domain-oriented data products",
-    aka: ["data mesh", "data products", "domain-owned data", "federated data ownership"],
+    term: "Data mesh",
+    aka: ["data products", "domain-owned data", "federated data ownership"],
     domain: "data-modeling-architecture",
     short: "Domain teams own and publish their data as products on a shared self-serve platform under federated governance.",
     definition: "Data mesh moves ownership of analytical data from a central team to the business domains that produce it, with each domain publishing data products that have owners, contracts and service levels. It depends on a self-serve platform that makes publishing cheap and on federated governance that keeps cross-domain keys and policies consistent. It is an organizational operating model as much as an architecture, and it only pays off when the central team has become the bottleneck.",
@@ -3073,7 +3073,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "bi-temporal-modeling",
-    term: "Bi-temporal modeling (valid time vs. system time)",
+    term: "Bitemporal modeling",
     aka: ["bitemporal", "valid time and transaction time", "as-of-as-known", "system versioning", "temporal tables"],
     domain: "data-modeling-architecture",
     short: "Track when a fact was true and when the database knew it, so corrections never rewrite past reports.",
@@ -3380,8 +3380,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "scd-type-6-hybrid",
-    term: "SCD Type 6 (hybrid current + historical)",
-    aka: ["SCD Type 6", "hybrid SCD", "Type 1+2+3 dimension", "current and historical attribute"],
+    term: "SCD Type 6",
+    aka: ["hybrid SCD", "Type 1+2+3 dimension", "current and historical attribute"],
     domain: "data-modeling-architecture",
     short: "Type 2 rows plus a current-value column overwritten on every version, so one join answers both as-was and as-is.",
     definition: "SCD Type 6 layers Type 1 and Type 3 behavior onto a Type 2 dimension: each version row keeps the attribute value that was true at the time, and a second current-value column is overwritten on every row for that business key whenever the attribute changes. A single join from the fact then supports both as-was reporting (group by the historical column) and as-is restated reporting (group by the current column). Without it, as-is questions need a second self-join back to the current row, which agents frequently get wrong.",
@@ -3989,8 +3989,8 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "centipede-fact-table-antipattern",
-    term: "Centipede fact table anti-pattern",
-    aka: ["centipede fact table", "over-normalized fact", "too many dimension keys"],
+    term: "Centipede fact table",
+    aka: ["over-normalized fact", "too many dimension keys"],
     domain: "data-modeling-architecture",
     short: "A fact table with 40+ keys to tiny dimensions; fold flags into junk dimensions and hierarchy levels into one dimension.",
     definition: "A centipede fact table carries dozens of foreign keys, one per small lookup (each flag, each hierarchy level, each status code), because every attribute was normalized into its own dimension. Queries need long join chains, BI models become unreadable, and wide fact rows waste storage. The fix is to collapse correlated low-cardinality flags into junk dimensions, fold hierarchy levels (day, month, quarter) into a single dimension, and keep only keys that represent genuinely independent dimensions.",
@@ -5444,7 +5444,7 @@ export const DATA_MODELING_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "zero-etl-federated-query",
-    term: "Zero-ETL & federated query tradeoffs",
+    term: "Zero-ETL and federated queries",
     aka: ["zero-ETL", "federated query", "query in place", "data virtualization"],
     domain: "data-modeling-architecture",
     short: "Querying operational databases or shared tables in place avoids pipelines but can hammer OLTP and slow large joins.",

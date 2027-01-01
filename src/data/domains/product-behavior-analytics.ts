@@ -118,7 +118,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sessionization",
-    term: "Sessionization & inactivity timeouts",
+    term: "Sessionization",
     aka: [
       "sessions",
       "session stitching",
@@ -313,8 +313,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "north-star-metric-input-tree",
-    term: "North star metric & input metric tree",
-    aka: ["North Star metric", "NSM", "input metric tree", "driver tree", "one metric that matters"],
+    term: "North Star metric",
+    aka: ["NSM", "input metric tree", "driver tree", "one metric that matters"],
     domain: "product-behavior-analytics",
     short: "One customer-value output metric decomposed into a few controllable input metrics that individual teams can move.",
     definition: "A North Star metric is the single output that best captures value delivered to customers and predicts durable revenue, such as weekly active teams collaborating or nights booked. On its own it is a lagging scoreboard, so it is decomposed into an input tree of breadth, depth, frequency and efficiency metrics that individual teams can move within a quarter. The tree must state how inputs combine, additively or multiplicatively, so a team's input win can be traced to the output without double counting.",
@@ -484,7 +484,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "growth-loops-vs-funnels",
-    term: "Compounding growth loops vs. linear funnels",
+    term: "Growth loops vs. funnels",
     aka: ["growth loop", "compounding loop", "acquisition loop", "content loop", "flywheel model"],
     domain: "product-behavior-analytics",
     short: "Model growth as closed loops where each cohort's output brings the next cohort, not as one-way funnels refilled by spend.",
@@ -643,7 +643,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "natural-usage-frequency",
-    term: "Natural usage frequency & retention interval",
+    term: "Natural usage frequency",
     aka: ["inter-event time", "natural cadence", "natural frequency", "retention interval", "usage cadence", "time between repeat actions", "repeat gap distribution", "expected return gap"],
     domain: "product-behavior-analytics",
     short: "Set retention, active-user and churn windows from measured gaps between core actions, not a default daily cadence.",
@@ -911,7 +911,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "time-to-value-ttv",
-    term: "Time to value (TTV) distribution",
+    term: "Time to value (TTV)",
     aka: ["time to value", "TTV", "time to first value", "signup to value lag"],
     domain: "product-behavior-analytics",
     short: "Elapsed time from signup to a user's first real outcome, analyzed as a skewed, censored distribution rather than one average.",
@@ -1065,7 +1065,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "identity-stitching-anon-auth",
-    term: "Cross-device identity stitching (anonymous to authenticated)",
+    term: "Identity stitching",
     aka: ["alias-merge-graph", "anonymous to known merge", "retroactive-user-stitching", "identify call", "anonymous_id mapping"],
     domain: "product-behavior-analytics",
     short: "Link anonymous events to a user within a verified session, so pre-signup and cross-device activity counts as one person.",
@@ -1164,7 +1164,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "client-vs-server-side-tracking",
-    term: "Client-side vs. server-side event instrumentation",
+    term: "Client-side vs. server-side tracking",
     aka: ["server-side tracking", "client-side tracking", "backend event logging", "hybrid instrumentation"],
     domain: "product-behavior-analytics",
     short: "Log business-critical events at the server where they commit; use client SDK events for interface behavior.",
@@ -1320,7 +1320,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "strict-vs-loose-funnel-order",
-    term: "Strict-order vs. any-order funnel evaluation",
+    term: "Funnel step order",
     aka: ["funnel step ordering", "any-order funnel", "strict-order funnel", "sequential funnel matching", "directly-followed funnel"],
     domain: "product-behavior-analytics",
     short: "The step-ordering rule (any order, strict order, directly followed) is part of a funnel's definition and moves conversion.",
@@ -1979,7 +1979,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "correlation-vs-causation-aha",
-    term: "Correlational aha-moment trap vs. causal lift",
+    term: "Validating your aha moment",
     aka: ["aha correlation trap", "magic number fallacy", "milestone causality check", "correlational activation target"],
     domain: "product-behavior-analytics",
     short: "Users who hit an aha milestone retain better partly because they were high-intent; only a test reveals the causal lift.",
@@ -2111,7 +2111,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "session-replay-quant-qual",
-    term: "Combining quantitative funnels with session replays",
+    term: "Funnel analysis with session replay",
     aka: ["session replay", "session recordings", "funnel-guided replay", "quant plus qual analysis"],
     domain: "product-behavior-analytics",
     short: "Use funnels to find where users struggle, targeted session replays to see why, then size and test the fix.",
@@ -2194,8 +2194,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "metric-gaming-goodharts-law",
-    term: "Goodhart's law & counter-metrics",
-    aka: ["Goodhart's law", "counter-metrics", "metric gaming", "paired metrics", "counter-metric pairing", "Goodhart guard", "counter-metric OKRs", "anti-gaming metric"],
+    term: "Goodhart's law",
+    aka: ["counter-metrics", "metric gaming", "paired metrics", "counter-metric pairing", "Goodhart guard", "counter-metric OKRs", "anti-gaming metric"],
     domain: "product-behavior-analytics",
     short: "A measure that becomes a target stops measuring well; pair every target with counter-metrics that expose gaming.",
     definition: "Goodhart's law observes that a measure which becomes a target tends to stop being a good measure, because people and systems find the cheapest way to move the number without moving the outcome it stood for. It shows up as notification spam to raise daily actives, tickets closed unresolved to cut handle time, or a hidden cancel flow to lift retention. The defense is to pair each target with a counter-metric that the likeliest gaming tactic would damage, set a tolerance for it, and review how the number moved, not only that it moved. Fix all three before the goal is committed or a bonus depends on it, because a guard added after gaming starts reads as moving the goalposts.",
@@ -2369,8 +2369,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "feature-flag-exposure-logging",
-    term: "Feature flag exposure logging (assignment vs. trigger)",
-    aka: ["exposure logging", "assignment vs exposure logging", "exposure logging point", "trigger analysis", "triggered experiment analysis", "counterfactual logging", "experiment dilution", "flag evaluation event"],
+    term: "Exposure logging",
+    aka: ["assignment vs exposure logging", "exposure logging point", "trigger analysis", "triggered experiment analysis", "counterfactual logging", "experiment dilution", "flag evaluation event"],
     domain: "product-behavior-analytics",
     short: "Log an exposure when a user reaches the point where variants differ, in every arm, and analyze that triggered population.",
     definition: "Assignment is the moment a user is bucketed into a variant; exposure, or trigger, is the moment the user reaches the point where the variants actually differ. Analyzing all assigned users dilutes the effect with people who never reached the change, which sharply raises the sample needed for the same power. Log the exposure at the divergence point in every arm, including control, where it marks the counterfactual moment the change would have appeared. The trigger must be a condition the treatment cannot influence, or the arms are filtered differently and sample ratio mismatch (SRM) or selection bias follows.",
@@ -2529,7 +2529,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   {
     slug: "mobile-background-batch-events",
     term: "Mobile event batching & clock skew",
-    aka: ["mobile event batching", "offline event queue", "clock skew correction", "device timestamp drift", "late mobile events"],
+    aka: ["mobile event batching", "offline event queue", "device timestamp drift", "late mobile events"],
     domain: "product-behavior-analytics",
     short: "Mobile SDKs send events in delayed batches with unreliable device clocks; correct skew, dedupe and reprocess late data.",
     definition: "Mobile SDKs queue events on the device and send them in batches, when the app is foregrounded, on Wi-Fi or once a size threshold is reached, so events can arrive minutes to days after they happened and occasionally twice after retries. Device clocks are also unreliable, set wrong or drifting, so the timestamp recorded on the phone may not match real time. Pipelines therefore carry several timestamps, correct skew with the offset between the device send time and the server receive time, deduplicate on a client-generated event id and reprocess a lookback window for late arrivals.",
@@ -2952,7 +2952,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "qualified-active-user-definition",
-    term: "Qualified active user (core action vs. passive open)",
+    term: "Qualified active user",
     aka: ["qualified active", "core action active", "meaningful active user", "passive open", "login-only active"],
     domain: "product-behavior-analytics",
     short: "Count a user active only after a value-creating core action, not opens, pings or refreshes.",
@@ -3040,7 +3040,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "day-0-eligibility-maturity-filter",
-    term: "Cohort maturity & right-edge eligibility filter",
+    term: "Cohort maturity",
     aka: ["cohort maturity filter", "right-edge eligibility", "immature cohort exclusion", "eligible denominator", "day-0 eligibility"],
     domain: "product-behavior-analytics",
     short: "Only users who have had the full N days belong in a Day-N retention or conversion denominator.",
@@ -3206,7 +3206,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "retroactive-identity-stitching-drift",
-    term: "Retroactive identity merge & historical metric shift",
+    term: "Retroactive identity resolution",
     aka: ["identity merge restatement", "unique visitors changed overnight", "historical metric shift", "retroactive merge drift", "restated uniques"],
     domain: "product-behavior-analytics",
     short: "Merging anonymous ids into users rewrites history, so past unique counts can drop after the fact.",
@@ -3301,7 +3301,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shared-device-identity-collision",
-    term: "Shared-device identity collapse trap",
+    term: "Identity graph collapse",
     aka: ["shared device collapse", "kiosk device merge", "super-profile", "household device identity", "device-based merge explosion"],
     domain: "product-behavior-analytics",
     short: "Device-based merging collapses everyone on a kiosk, family or QA device into one super-profile.",
@@ -3392,7 +3392,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "client-clock-skew-event-timestamp",
-    term: "Client clock skew vs. server receipt timestamp",
+    term: "Clock skew correction",
     aka: ["client clock skew", "device clock wrong", "future-dated events", "negative session duration", "sent_at offset correction"],
     domain: "product-behavior-analytics",
     short: "Device clocks lie; correct client timestamps by the server receipt offset before using them.",
@@ -3477,8 +3477,8 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "utm-midnight-session-split-trap",
-    term: "Midnight & campaign-UTM session splitting",
-    aka: ["midnight session split", "utm session restart", "campaign change new session", "session splitting", "inflated session count"],
+    term: "Session splitting",
+    aka: ["midnight session split", "utm session restart", "campaign change new session", "inflated session count"],
     domain: "product-behavior-analytics",
     short: "Restarting sessions at midnight or on new UTMs inflates sessions and breaks in-session funnels.",
     definition: "Legacy analytics tools such as Universal Analytics end a session at midnight and start a new one whenever the campaign source changes, whereas GA4 preserves `ga_session_id` across both midnight and mid-visit UTM changes and splits only on inactivity timeout. Under legacy split rules, a late-evening shopper who crosses midnight, or a visitor who clicks a second ad or returns from a payment redirect with new parameters, becomes two sessions: session counts rise, session-scoped conversion falls and the purchase is credited to the wrong source. Know your tool's split rules, sessionize in the warehouse on inactivity only where possible, and keep payment and auth redirects from restarting sessions.",
@@ -3672,7 +3672,7 @@ export const PRODUCT_BEHAVIOR_ANALYTICS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "schema-less-property-type-drift",
-    term: "Event property type & enum casing drift",
+    term: "Event schema drift",
     aka: ["property type drift", "enum casing drift", "event property drift", "cross-platform property mismatch", "tracking plan violation"],
     domain: "product-behavior-analytics",
     short: "iOS sends 'Pro', web 'pro', Android plan_tier: 2; one property fragments into three segments.",

@@ -168,7 +168,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "zero-downtime-schema-migration",
-    term: "Zero-downtime app schema migrations",
+    term: "Zero-downtime schema migrations",
     aka: ["online schema migration", "lock-safe migration", "rolling-deploy-safe migration", "non-blocking DDL"],
     domain: "backend-apis-architecture",
     short: "Ship schema changes in backward-compatible, lock-safe steps so old and new app versions run side by side.",
@@ -262,7 +262,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "keyset-cursor-pagination",
-    term: "Keyset pagination & stable cursors",
+    term: "Keyset pagination",
     aka: ["seek method", "opaque cursor", "after-cursor pagination", "stable sort cursor"],
     domain: "backend-apis-architecture",
     short: "Page with a WHERE on the last row's unique sort key, returned as an opaque cursor, instead of OFFSET.",
@@ -418,8 +418,8 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "exponential-backoff-jitter",
-    term: "Exponential backoff & full jitter",
-    aka: ["exponential backoff with jitter", "retry with jitter", "429 backoff", "API rate-limit backoff", "Retry-After handling", "capped exponential backoff", "retry budget", "retry amplification"],
+    term: "Exponential backoff with jitter",
+    aka: ["retry with jitter", "429 backoff", "API rate-limit backoff", "Retry-After handling", "capped exponential backoff", "retry budget", "retry amplification"],
     domain: "backend-apis-architecture",
     short: "Spread retries with randomized, capped exponential delays, and cap retry volume so a recovering service is not flattened.",
     definition: "Capped exponential backoff waits base × 2^attempt between retries up to a maximum, and full jitter replaces that wait with a uniform random value between zero and the computed wait. Without jitter, clients that failed together retry together, and the synchronized waves prolong the outage or the throttling. Backoff controls timing, not volume: retries at several layers multiply, so three layers making up to three attempts each can send 27 calls to the bottom service for one user request. Bound the volume with a retry budget, a single retrying layer and, for rate-limited APIs, one client-side limiter shared by every worker on the key.",
@@ -512,7 +512,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "http-db-connection-pooling",
-    term: "Connection pooling & pool sizing",
+    term: "Database connection pooling",
     aka: ["database connection pool", "pool size tuning", "transaction pooling", "Postgres connection limits", "HikariCP pool size"],
     domain: "backend-apis-architecture",
     short: "Reuse a small, bounded set of database connections; pool size times replica count must fit the database.",
@@ -607,7 +607,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "n-plus-one-query-problem",
-    term: "N+1 query problem & batching",
+    term: "N+1 query problem",
     aka: ["N+1 queries", "lazy loading trap", "eager loading", "DataLoader batching", "select N+1"],
     domain: "backend-apis-architecture",
     short: "One query for a list plus one more per row; fix it with joins, eager loading or batched IN lookups.",
@@ -717,7 +717,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deep-modules-information-hiding",
-    term: "Deep modules & information hiding",
+    term: "Deep modules",
     aka: ["deep module", "shallow module", "information hiding", "pass-through methods", "interface depth"],
     domain: "backend-apis-architecture",
     short: "Good modules hide a lot behind a small interface; shallow wrappers add surface area without removing complexity.",
@@ -900,8 +900,8 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "webhook-hmac-replay-protection",
-    term: "Webhook HMAC signatures & replay protection",
-    aka: ["webhook signature verification", "HMAC-SHA256 signing", "signed webhook payloads", "webhook timestamp tolerance"],
+    term: "Webhook signature verification",
+    aka: ["HMAC-SHA256 signing", "signed webhook payloads", "webhook timestamp tolerance"],
     domain: "backend-apis-architecture",
     short: "Verify an HMAC over a timestamp plus the raw body in constant time, and reject stale or replayed deliveries.",
     definition: "A webhook sender computes an HMAC, typically HMAC-SHA256, over a timestamp and the exact raw request body using a per-endpoint secret, and sends the timestamp and signature in headers. The receiver recomputes the HMAC over the raw bytes before any JSON parsing, compares it with a constant-time function, and rejects the request if the timestamp falls outside a short tolerance window. Signing the timestamp stops an attacker who captured one valid delivery from replaying it later, and recording processed event ids catches replays inside the window as well as the sender's own retries. Secret rotation needs an overlap period in which both the old and new secrets verify.",
@@ -1075,8 +1075,8 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "load-shedding-admission-control",
-    term: "Load shedding & admission control",
-    aka: ["load shedding", "admission control", "concurrency limiting", "goodput protection", "fail fast under overload"],
+    term: "Load shedding",
+    aka: ["admission control", "concurrency limiting", "goodput protection", "fail fast under overload"],
     domain: "backend-apis-architecture",
     short: "Reject excess work early and cheaply so the requests you accept still finish within their deadline.",
     definition: "When offered load exceeds capacity, queues grow, latency climbs past client timeouts and the server spends its capacity on requests whose callers have already given up, so goodput collapses even though the system is busy. Admission control caps the work in flight, by concurrency limit, queue length or estimated queue time, and rejects the excess immediately with a cheap 503 or 429. Effective shedding happens before expensive work starts, drops requests whose deadline has already passed, and protects critical traffic such as checkout ahead of background or retry traffic. Adaptive limiters adjust the concurrency limit from observed latency, in the spirit of TCP congestion control.",
@@ -1239,8 +1239,8 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "graceful-shutdown-connection-draining",
-    term: "Graceful shutdown & connection draining",
-    aka: ["graceful shutdown", "connection draining", "SIGTERM handling", "preStop hook", "zero-downtime deploys", "ALB deregistration delay", "EndpointSlice propagation race"],
+    term: "Graceful shutdown",
+    aka: ["connection draining", "SIGTERM handling", "preStop hook", "zero-downtime deploys", "ALB deregistration delay", "EndpointSlice propagation race"],
     domain: "backend-apis-architecture",
     short: "Keep serving until routing stops, then finish in-flight requests and jobs, close connections and exit.",
     definition: "During a deploy or scale-down, the orchestrator terminates a pod while load balancers and service discovery deregister it in parallel, so new requests can keep arriving for 5–20 seconds. A graceful shutdown fails readiness and keeps serving through a preStop delay, then on SIGTERM stops accepting connections, finishes in-flight work within a deadline, closes database pools and exits before the grace period ends in SIGKILL. Background workers must stop claiming new jobs and either finish the current one or release it so it is retried elsewhere. Skipping a step shows up as 502s, reset connections or half-processed jobs on every deploy.",
@@ -1542,8 +1542,8 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "saga-orchestration-vs-choreography",
-    term: "Sagas: orchestration vs. choreography",
-    aka: ["saga pattern", "compensating transactions", "orchestrated saga", "choreographed saga", "process manager"],
+    term: "Saga pattern",
+    aka: ["compensating transactions", "orchestrated saga", "choreographed saga", "process manager"],
     domain: "backend-apis-architecture",
     short: "Split a cross-service transaction into local steps with compensations, run by an orchestrator or by events.",
     definition: "A saga replaces one distributed transaction with a sequence of local transactions, with compensating actions to undo earlier steps if the workflow fails before the pivot (the point of no return) commits. In choreography each service reacts to the previous service's event and emits its own, so no component owns the whole flow; in orchestration a single coordinator, often a durable workflow engine, tells each participant what to do and records progress. Sagas give up isolation: other requests can see intermediate states such as a reserved-but-unpaid order, so steps need pending statuses, semantic locks or commutative updates. Compensations must be idempotent and retryable, because a compensation that fails leaves the business in a state no single database can roll back.",
@@ -1801,7 +1801,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "advisory-locks-fencing-tokens",
-    term: "Distributed locks, leases & fencing tokens",
+    term: "Distributed locks with fencing tokens",
     aka: ["fencing token", "lease-based lock", "pg_advisory_lock", "Redlock", "lock expiry"],
     domain: "backend-apis-architecture",
     short: "A lock holder can stall past its lease; a rising fencing token lets storage reject the stale holder's writes.",
@@ -1882,7 +1882,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "double-entry-ledger-immutability",
-    term: "Double-entry ledgers & immutable entries",
+    term: "Double-entry ledger",
     aka: ["double-entry bookkeeping", "append-only ledger", "journal entries", "balanced transactions", "reversing entry"],
     domain: "backend-apis-architecture",
     short: "Record money as immutable, balanced debit and credit entries; balances are derived sums and fixes are reversals.",
@@ -1982,7 +1982,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "idempotent-consumer-inbox-pattern",
-    term: "Idempotent consumers & the inbox pattern",
+    term: "Inbox pattern",
     aka: ["inbox table", "processed messages table", "idempotent receiver", "consumer-side deduplication", "message dedupe key"],
     domain: "backend-apis-architecture",
     short: "Record each message id in the same transaction as its side effects, so redelivered messages become no-ops.",
@@ -2077,7 +2077,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "http-caching-etag-conditional-requests",
-    term: "HTTP caching, ETags & conditional requests",
+    term: "HTTP caching and conditional requests",
     aka: ["ETag", "If-None-Match", "If-Match", "304 Not Modified", "Cache-Control"],
     domain: "backend-apis-architecture",
     short: "ETags let clients revalidate cheaply with 304s. Strong ETags also guard writes, so stale updates fail with 412.",
@@ -2182,7 +2182,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "problem-details-rfc-9457-errors",
-    term: "Problem details errors (RFC 9457)",
+    term: "Problem details for HTTP APIs",
     aka: ["application/problem+json", "RFC 7807", "structured API errors", "machine-readable error types"],
     domain: "backend-apis-architecture",
     short: "Return errors as application/problem+json with a stable type URI, the status, a human detail and field errors.",
@@ -2362,7 +2362,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "batch-bulk-endpoint-partial-failure",
-    term: "Bulk endpoints & partial failure",
+    term: "Batch endpoints",
     aka: ["batch API", "bulk insert endpoint", "207 Multi-Status", "per-item results", "partial success"],
     domain: "backend-apis-architecture",
     short: "A bulk endpoint must define what happens when some items fail: all-or-nothing, or per-item results to retry.",
@@ -2469,7 +2469,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "grpc-protobuf-wire-evolution",
-    term: "Protobuf & gRPC schema evolution",
+    term: "Protobuf schema evolution",
     aka: ["protobuf field numbers", "reserved fields", "wire compatibility", "buf breaking", "proto3 optional"],
     domain: "backend-apis-architecture",
     short: "Protobuf compatibility rides on field numbers and types: add fields freely, never reuse or retype a number.",
@@ -2808,8 +2808,8 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "visibility-timeout-heartbeat-leases",
-    term: "Visibility timeouts, leases & heartbeats",
-    aka: ["visibility timeout", "job lease", "heartbeat extension", "ack deadline", "locked_until"],
+    term: "Visibility timeout",
+    aka: ["job lease", "heartbeat extension", "ack deadline", "locked_until"],
     domain: "backend-apis-architecture",
     short: "A claimed message is hidden for a lease; workers extend it with heartbeats, and a lapse means retry elsewhere.",
     definition: "Queues such as SQS, Pub/Sub and Postgres-backed job tables give a message to one worker by hiding it for a visibility timeout or lease, and make it visible again if the worker does not acknowledge in time. A timeout shorter than the real processing time lets a second worker pick up a message that is still being worked on, while one far longer than needed makes recovery from a crashed worker painfully slow. Heartbeats resolve the tension: workers claim with a short lease and extend it periodically while they make progress, so live work keeps its claim and a dead worker's messages return quickly. Because a lease can still lapse during a long pause, handlers must stay idempotent.",
@@ -3242,7 +3242,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "composite-index-leftmost-prefix",
-    term: "Composite indexes & the leftmost-prefix rule",
+    term: "Composite indexes",
     aka: ["multicolumn index", "leftmost prefix", "index column order", "compound index", "equality-then-range ordering"],
     domain: "backend-apis-architecture",
     short: "A B-tree on (a, b, c) helps filters on a, then b, then c in order; put equality columns first, the range column last.",
@@ -3443,7 +3443,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "mvcc-bloat-autovacuum-tuning",
-    term: "MVCC bloat & autovacuum tuning",
+    term: "PostgreSQL table bloat",
     aka: ["table bloat", "dead tuples", "autovacuum scale factor", "xmin horizon", "vacuum lag"],
     domain: "backend-apis-architecture",
     short: "Updates leave dead row versions for vacuum to reclaim; default thresholds and long transactions let tables bloat.",
@@ -3560,7 +3560,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "read-replica-routing-staleness",
-    term: "Read replica routing & staleness budgets",
+    term: "Read replica routing",
     aka: ["replica lag routing", "read-your-writes routing", "LSN-aware reads", "bounded staleness", "primary pinning"],
     domain: "backend-apis-architecture",
     short: "Send reads to replicas only when they tolerate lag, and pin users to the primary or wait for replay after writes.",
@@ -3909,7 +3909,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "jwt-validation-revocation-pitfalls",
-    term: "JWT validation & revocation pitfalls",
+    term: "JWT validation and revocation",
     aka: ["JSON Web Token validation", "alg none attack", "JWKS key rotation", "JWT revocation", "audience claim check"],
     domain: "backend-apis-architecture",
     short: "Pin the algorithm and check signature, issuer, audience and expiry on every JWT; keep lifetimes short, revocation is hard.",
@@ -4063,7 +4063,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "ssrf-egress-allowlist-defense",
-    term: "SSRF defense & egress allowlists",
+    term: "Server-side request forgery (SSRF)",
     aka: ["server-side request forgery", "cloud metadata endpoint", "DNS rebinding", "egress proxy", "IMDSv2"],
     domain: "backend-apis-architecture",
     short: "When the server fetches user-supplied URLs, check resolved IPs and use an egress proxy, or attackers reach internal hosts.",
@@ -4534,7 +4534,7 @@ export const BACKEND_APIS_ARCHITECTURE_TERMS: LexiconTerm[] = [
   },
   {
     slug: "timeouts-deadline-propagation",
-    term: "Timeouts & deadline propagation",
+    term: "Deadline propagation",
     aka: [
       "request timeout",
       "time budget",

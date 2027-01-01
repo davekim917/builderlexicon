@@ -2024,8 +2024,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "shadow-dom-style-encapsulation",
-    term: "Shadow DOM & style encapsulation",
-    aka: ["Shadow DOM", "Web Components encapsulation", "CSS custom properties piercing", "::part", "declarative Shadow DOM"],
+    term: "Shadow DOM",
+    aka: ["Web Components encapsulation", "CSS custom properties piercing", "::part", "declarative Shadow DOM"],
     domain: "frontend-ui-engineering",
     short: "Isolate a component's internal DOM and styles behind a shadow root while exposing explicit theming hooks.",
     definition: "Shadow DOM attaches an encapsulated subtree to a host element so global page stylesheets cannot accidentally restyle internal markup and internal selectors cannot leak out to the host page. It is ideal for third-party embeds, micro-frontends and cross-framework design-system primitives that must survive hostile host CSS, while CSS custom properties, inherited font properties and ::part() selectors provide intentional styling hooks across the boundary. Encapsulation also carries engineering costs: ARIA ID references like aria-labelledby cannot cross shadow roots natively, form participation needs ElementInternals, and SSR requires Declarative Shadow DOM to avoid flash of unstyled content.",
@@ -2115,7 +2115,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "request-race-abort-controller",
-    term: "Request race conditions & AbortController",
+    term: "Request race conditions",
     aka: ["AbortController", "stale request race", "out-of-order responses", "fetch cancellation", "request sequencing"],
     domain: "frontend-ui-engineering",
     short: "Cancel or discard superseded async requests so a slow earlier response never overwrites a newer user query.",
@@ -2521,7 +2521,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "websocket-sse-client-reconnection",
-    term: "WebSocket & SSE client reconnection",
+    term: "WebSocket and SSE client reconnection",
     aka: ["WebSocket reconnect", "SSE Last-Event-ID", "realtime client recovery", "heartbeat ping-pong", "thundering herd reconnect"],
     domain: "frontend-ui-engineering",
     short: "Reconnect dropped streams with jittered backoff, heartbeats and cursor replay, plus a snapshot when the gap is too old.",
@@ -2884,7 +2884,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "aria-live-polite-vs-assertive",
-    term: "ARIA live regions: polite vs. assertive",
+    term: "ARIA live regions",
     aka: ["aria-live", "role=status", "role=alert", "live region announcements", "screen reader toasts"],
     domain: "frontend-ui-engineering",
     short: "Announce dynamic status updates without stealing focus by mounting persistent polite or assertive live regions.",
@@ -3444,8 +3444,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "css-cascade-layers-specificity",
-    term: "CSS cascade layers (`@layer`) & specificity",
-    aka: ["CSS cascade layers", "@layer", "CSS specificity wars", "selector specificity", "unlayered overrides"],
+    term: "CSS cascade layers",
+    aka: ["@layer", "CSS specificity wars", "selector specificity", "unlayered overrides"],
     domain: "frontend-ui-engineering",
     short: "Order resets, vendor CSS, components and utilities with @layer so architecture—not specificity—decides overrides.",
     definition: "CSS Cascade Layers (`@layer`) introduce an explicit architectural priority tier that takes precedence over selector specificity: among normal author rules, a higher-priority layer beats a higher-specificity selector in a lower layer without needing `!important`. Declaring the layer order once at the top of the stylesheet (`@layer reset, base, components, utilities;`) lets third-party vendor styles or resets sit safely below app components while single-class utilities reliably override multi-class component selectors. Two subtleties trip teams up: normal unlayered styles outrank normal layered styles, and `!important` reverses the whole order, so important styles in earlier layers beat those in later layers, and both beat important unlayered styles.",
@@ -3891,8 +3891,8 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "module-preload-critical-rendering-path",
-    term: "Critical rendering path & `modulepreload`",
-    aka: ["critical rendering path", "CRP", "modulepreload", "fetchpriority", "render-blocking resources"],
+    term: "Critical rendering path",
+    aka: ["CRP", "modulepreload", "fetchpriority", "render-blocking resources"],
     domain: "frontend-ui-engineering",
     short: "Eliminate render-blocking discovery chains so HTML, critical CSS, LCP media and deep ES module graphs download in parallel.",
     definition: "The critical rendering path is the minimum sequence of bytes the browser must fetch, parse and execute before painting the initial viewport: HTML, render-blocking stylesheets, critical fonts, the LCP image and, for interactive routes, ES module dependency trees. Deep ES module graphs (`entry.js` imports `app.js` imports `vendor.js`) create multi-round-trip discovery waterfalls because the browser cannot request a child module until its parent downloads and parses. Emitting `<link rel=\"modulepreload\">` for critical ES chunks, marking the LCP hero `<img fetchpriority=\"high\">` in initial HTML, deferring non-critical scripts and inlining or minimizing blocking CSS collapses those serial round trips into one parallel burst.",
@@ -3968,7 +3968,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "font-loading-display-swap-fallback",
-    term: "Web font loading, `font-display` & metric overrides",
+    term: "Web font loading",
     aka: ["font-display swap", "FOIT vs FOUT", "size-adjust fallback font", "WOFF2 subsetting", "font layout shift"],
     domain: "frontend-ui-engineering",
     short: "Subset WOFF2 fonts, pick font-display deliberately, and metric-match fallbacks so text paints fast without shifting.",
@@ -4313,7 +4313,7 @@ export const FRONTEND_UI_ENGINEERING_TERMS: LexiconTerm[] = [
   },
   {
     slug: "responsive-images-srcset-sizes",
-    term: "Responsive images (srcset & sizes)",
+    term: "Responsive images",
     aka: ["srcset w descriptor", "img sizes attribute", "resolution switching", "retina images"],
     domain: "frontend-ui-engineering",
     short: "Offer image files at several widths and tell the browser how wide the image will be on the page.",

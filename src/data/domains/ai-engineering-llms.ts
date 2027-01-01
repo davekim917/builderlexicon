@@ -321,7 +321,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "transformer-self-attention",
-    term: "Transformer self-attention & causal masking",
+    term: "Self-attention",
     aka: ["scaled dot-product attention", "causal mask", "attention weights", "multi-head attention"],
     domain: "ai-engineering-llms",
     short: "Each token mixes information from other tokens by softmax-weighted relevance; a causal mask hides future positions.",
@@ -665,7 +665,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rlhf-dpo-preference-alignment",
-    term: "RLHF & DPO preference alignment",
+    term: "RLHF and DPO",
     aka: ["RLHF", "DPO", "direct preference optimization", "reward model", "preference tuning"],
     domain: "ai-engineering-llms",
     short: "Tune a model toward responses people prefer, via a learned reward model plus RL (RLHF) or directly on preference pairs (DPO).",
@@ -1056,7 +1056,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "kv-cache-prompt-caching",
-    term: "KV cache & prefix prompt caching",
+    term: "Prompt caching",
     aka: ["KV cache", "prefix caching", "prompt cache hit", "key-value cache", "prompt-cache-hit-rate"],
     domain: "ai-engineering-llms",
     short: "Reuse stored attention keys and values for a repeated prompt prefix so only new tokens are processed.",
@@ -1469,7 +1469,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   {
     slug: "contextual-retrieval-enrichment",
     term: "Contextual retrieval",
-    aka: ["chunk context prepending", "late chunking", "situated chunk embeddings"],
+    aka: ["chunk context prepending", "situated chunk embeddings"],
     domain: "ai-engineering-llms",
     short: "Give each chunk its document context (title, entity, period) before indexing so orphaned sentences become findable.",
     definition: "A chunk cut from a long document often loses the facts that make it retrievable, such as which company, product or quarter a sentence like revenue grew 3% refers to. Contextual enrichment prepends a short, document-aware description to every chunk before both BM25 indexing and embedding, generated from headings or by an LLM that sees the whole document. Late chunking reaches a similar goal inside the embedding model by encoding the full document first and pooling token embeddings per chunk afterwards, so each chunk vector carries surrounding context.",
@@ -1860,7 +1860,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "chinchilla-scaling-laws",
-    term: "Compute-optimal scaling laws (Chinchilla)",
+    term: "Chinchilla scaling laws",
     aka: ["Chinchilla scaling", "compute-optimal training", "20 tokens per parameter", "Hoffmann scaling law"],
     domain: "ai-engineering-llms",
     short: "For a fixed training budget, loss is lowest when parameters and tokens grow together, about 20 tokens per parameter.",
@@ -2279,7 +2279,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "embedding-drift-reindex",
-    term: "Embedding model versioning & re-indexing",
+    term: "Embedding model migration",
     aka: ["embedding model upgrade", "vector re-indexing", "embedding version mismatch", "blue-green vector index"],
     domain: "ai-engineering-llms",
     short: "Vectors from different embedding models are not comparable; upgrades need a full re-embed, a shadow eval and a cutover.",
@@ -3275,7 +3275,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "late-chunking-contextual-embeddings",
-    term: "Late chunking (full-document contextual embeddings)",
+    term: "Late chunking",
     aka: ["document-aware chunk embeddings", "chunk-after-encoding", "long-context chunk pooling", "token-span pooling"],
     domain: "ai-engineering-llms",
     short: "Encode the whole document first, then pool token vectors per chunk so chunks keep context.",
@@ -3394,7 +3394,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "hnsw-ef-search-recall-latency",
-    term: "ANN index tuning (HNSW `M` / `efSearch` vs. exact)",
+    term: "HNSW parameter tuning",
     aka: ["HNSW tuning", "efSearch", "approximate nearest neighbor recall", "ANN recall-latency tradeoff"],
     domain: "ai-engineering-llms",
     short: "Tune HNSW M and efSearch for recall against latency, and use exact search on small corpora.",
@@ -3459,7 +3459,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "query-rewriting-decomposition",
-    term: "Query rewriting, expansion & multi-hop decomposition",
+    term: "Query transformations",
     aka: ["query decomposition", "query rewriting", "multi-query retrieval", "sub-question decomposition", "query expansion"],
     domain: "ai-engineering-llms",
     short: "Split multi-part questions into targeted sub-queries instead of one muddy vector lookup.",
@@ -3661,7 +3661,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "document-parsing-layout-ocr-rag",
-    term: "Layout-aware PDF/table parsing for RAG",
+    term: "Layout-aware document parsing",
     aka: ["layout-aware parsing", "PDF table extraction", "document layout analysis", "multi-column PDF parsing"],
     domain: "ai-engineering-llms",
     short: "Parse PDFs by layout so columns, tables and headers survive before anything is chunked.",
@@ -3745,8 +3745,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "chunk-boundary-semantic-overlap",
-    term: "Structure-aware chunking & overlap sizing",
-    aka: ["structure-aware chunking", "recursive splitting", "markdown header splitting", "chunk overlap sizing"],
+    term: "Structure-aware chunking",
+    aka: ["recursive splitting", "markdown header splitting", "chunk overlap sizing"],
     domain: "ai-engineering-llms",
     short: "Split on headings, code blocks and table edges before token counts so units stay whole.",
     definition: "Structure-aware chunking splits documents along their own boundaries, such as headings, paragraphs, code fences, SQL statements and tables, and falls back to token limits only when a unit is too long. Fixed-size splitting ignores those boundaries and routinely cuts a table from its header or a function from its signature, leaving chunks that embed poorly and answer nothing. Overlap is a patch for cut sentences rather than a fix for cut structures, so it should be small and sized from measured recall.",
@@ -4668,7 +4668,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-mixture-curriculum-posttrain",
-    term: "Post-training data mixture & quality-over-quantity",
+    term: "Post-training data curation",
     aka: ["SFT data quality", "post-training data mixture", "less is more for alignment", "data curation for fine-tuning"],
     domain: "ai-engineering-llms",
     short: "A few thousand curated, deduplicated SFT examples usually beat a large noisy synthetic scrape.",
@@ -4723,8 +4723,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "rejection-sampling-best-of-n",
-    term: "Best-of-N & verifier-guided rejection sampling",
-    aka: ["best-of-N sampling", "rejection sampling", "verifier-guided sampling", "generate-then-verify"],
+    term: "Best-of-N sampling",
+    aka: ["rejection sampling", "verifier-guided sampling", "generate-then-verify"],
     domain: "ai-engineering-llms",
     short: "Sample N answers and keep the one a verifier accepts, at inference or to build clean SFT data.",
     definition: "Best-of-N samples several candidate answers and uses a verifier, such as a test suite, a SQL executor, a checker or a reward model, to pick the winner, either at inference time or to collect correct trajectories for supervised fine-tuning. With a reliable verifier, the chance of at least one correct sample rises quickly with N and then flattens at the share of problems the model can never solve. With an imperfect reward model, larger N increasingly selects answers that fool the verifier, so gains peak and can reverse.",
@@ -4787,7 +4787,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "sycophancy-and-over-refusal",
-    term: "Sycophancy vs. false-positive over-refusal",
+    term: "Sycophancy and over-refusal",
     aka: ["sycophancy", "over-refusal", "false refusal rate", "agreeing with false premises"],
     domain: "ai-engineering-llms",
     short: "Monitor both alignment failure edges: agreeing with false premises and refusing benign asks.",
@@ -4915,7 +4915,7 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "lora-rank-target-modules",
-    term: "LoRA rank (`r`), alpha & target-module selection",
+    term: "LoRA hyperparameters",
     aka: ["LoRA rank", "LoRA alpha", "LoRA target modules", "adapter rank selection"],
     domain: "ai-engineering-llms",
     short: "Target all linear layers, not just Q and V, and size rank r and alpha to the task.",
@@ -5487,8 +5487,8 @@ export const AI_ENGINEERING_LLMS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "pii-redaction-llm-egress-gateway",
-    term: "LLM egress gateway & PII redaction proxy",
-    aka: ["LLM gateway", "PII redaction proxy", "prompt egress filtering", "reversible tokenization for LLMs"],
+    term: "PII redaction proxy",
+    aka: ["LLM gateway", "prompt egress filtering", "reversible tokenization for LLMs"],
     domain: "ai-engineering-llms",
     short: "Tokenize sensitive IDs before prompts leave your network; re-hydrate replies inside it.",
     definition: "An egress gateway sits between applications and external model APIs, detecting sensitive identifiers such as names, emails, account numbers and health details, replacing them with consistent placeholder tokens and keeping the mapping inside your network. The model reasons over placeholders, and the gateway restores real values in the response before it reaches an authorized user, while also enforcing allowed providers, logging and data-retention settings in one place. Detection is imperfect, especially for names in free text, so the gateway complements contractual and access controls rather than replacing them.",

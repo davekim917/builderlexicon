@@ -284,7 +284,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "llm-as-a-judge",
-    term: "LLM-as-a-judge & rubric grading",
+    term: "LLM-as-a-judge",
     aka: [
       "LLM judge",
       "model-graded evals",
@@ -394,7 +394,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "deterministic-guardrails",
-    term: "Deterministic guardrails & input/output gates",
+    term: "Deterministic guardrails",
     aka: [
       "guardrails",
       "code-enforced guardrails",
@@ -554,7 +554,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agent-loop-budget",
-    term: "Agent loop budget & circuit breaker",
+    term: "Agent stopping conditions",
     aka: [
       "max steps",
       "step budget",
@@ -785,8 +785,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agent-skills",
-    term: "Agent skills architecture (trigger, read, then execute)",
-    aka: ["agent skills", "SKILL.md", "skill folders", "packaged agent procedures"],
+    term: "Agent skills",
+    aka: ["SKILL.md", "skill folders", "packaged agent procedures"],
     domain: "agentic-systems-evals",
     short: "Folders of instructions, scripts and references: the description triggers, the body is read, bundled scripts run.",
     definition: "An agent skill is a folder whose entry file carries a name and a trigger description in frontmatter, a body of procedural instructions, and optional scripts and reference files. Only the name and description sit in context by default; when a request matches, the agent reads the body, follows it, and runs bundled scripts whose output, not source, enters the window. The pattern turns tribal procedures into versioned, composable files that many agents can share without bloating every prompt.",
@@ -1509,7 +1509,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "agentic-design-patterns-ng",
-    term: "Four agentic design patterns (reflect, tool, plan, multi-agent)",
+    term: "Four agentic design patterns",
     aka: ["agentic design patterns", "reflection pattern", "planning pattern", "multi-agent collaboration"],
     domain: "agentic-systems-evals",
     short: "Reflection, tool use, planning and multi-agent collaboration: four building blocks, from most to least predictable.",
@@ -3384,7 +3384,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "instruction-budget-claudemd-bloat",
-    term: "Harness config bloat & rule dilution",
+    term: "Agent instruction bloat",
     aka: ["instruction bloat", "rule dilution", "claude.md bloat", "too many agent rules"],
     domain: "agentic-systems-evals",
     short: "Every always-loaded rule dilutes the rest; move rare workflows into on-demand skills.",
@@ -3463,8 +3463,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "state-machine-bounded-autonomy",
-    term: "Explicit state machine + LLM transition guards",
-    aka: ["agent state machine", "finite-state agent workflow", "llm transition guard", "guarded agent workflow"],
+    term: "Agent state machine",
+    aka: ["finite-state agent workflow", "llm transition guard", "guarded agent workflow"],
     domain: "agentic-systems-evals",
     short: "For refunds or deploys, code owns the states and transitions; the LLM only works inside each.",
     definition: "In high-stakes workflows the valid sequence of steps is known, so code defines the states and the allowed transitions, and the model works inside a state: classifying, extracting, drafting or choosing among the transitions that state permits. Deterministic guards check preconditions before each transition, such as identity verified before a refund or tests green before a deploy. The agent stays useful for language work while it can never skip, reorder or invent a step.",
@@ -3795,7 +3795,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "dry-run-preview-commit-two-phase",
-    term: "Two-phase tool execution (dry-run preview, then commit)",
+    term: "Preview and commit",
     aka: ["dry run", "plan then apply", "preview before commit", "two-phase tool execution"],
     domain: "agentic-systems-evals",
     short: "Irreversible tools return a reviewable diff first; a separate call commits exactly that diff.",
@@ -3922,7 +3922,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "read-only-vs-write-tool-split",
-    term: "Read/write tool separation & approval tiers",
+    term: "Separate read and write tools",
     aka: ["read write tool split", "approval tiers", "auto-approve reads", "mutating tool approval"],
     domain: "agentic-systems-evals",
     short: "Auto-approve safe reads; require approval for tools that change state or reach outside.",
@@ -4007,7 +4007,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "tool-parameter-semantic-constraints",
-    term: "Semantic parameter typing & enum constraints",
+    term: "Tool parameter design",
     aka: ["semantic parameter types", "enum constraints", "bounded tool parameters", "typed tool arguments"],
     domain: "agentic-systems-evals",
     short: "Encode units, formats, ranges and allowed values in tool parameters so the agent can't guess.",
@@ -4383,8 +4383,8 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "memory-staleness-conflict-resolution",
-    term: "Agent memory decay, provenance & conflict resolution",
-    aka: ["stale agent memory", "memory provenance", "memory conflict resolution", "fact supersession"],
+    term: "Stale agent memory",
+    aka: ["memory provenance", "memory conflict resolution", "fact supersession"],
     domain: "agentic-systems-evals",
     short: "Tag every memory with source and time, and supersede stale facts instead of keeping both.",
     definition: "Long-lived agent memory accumulates facts that were true once: an old plan tier, a reversed decision, a departed owner. Without provenance the agent cannot tell which of two conflicting memories is current, and similarity search may surface the older one first. Every memory needs a key, a source and a timestamp so a newer fact supersedes the older one under explicit precedence rules, with expiry for inferred facts that are never reconfirmed.",
@@ -4923,7 +4923,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "simulated-user-multi-turn-eval",
-    term: "Simulated-user multi-turn conversation eval",
+    term: "Simulated-user evaluation",
     aka: ["user simulator", "simulated user eval", "multi-turn eval", "persona-driven agent testing"],
     domain: "agentic-systems-evals",
     short: "Test multi-turn agents against persona simulators that hold hidden goals and constraints.",
@@ -5583,7 +5583,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "confused-deputy-privilege-escalation",
-    term: "Confused deputy attack in agentic tool use",
+    term: "Confused deputy problem",
     aka: ["confused deputy", "agent privilege escalation", "agent authority misuse", "on-behalf-of authorization"],
     domain: "agentic-systems-evals",
     short: "Low-privilege input tricks a high-privilege agent into using its authority for the attacker.",
@@ -5652,7 +5652,7 @@ export const AGENTIC_SYSTEMS_EVALS_TERMS: LexiconTerm[] = [
   },
   {
     slug: "data-exfiltration-markdown-image",
-    term: "Exfiltration via rendered links, images & egress URLs",
+    term: "URL-based exfiltration",
     aka: ["markdown image exfiltration", "url exfiltration", "image url data leak", "egress url leak"],
     domain: "agentic-systems-evals",
     short: "Injected agents leak secrets in image or link URLs the client fetches; block untrusted URLs.",
