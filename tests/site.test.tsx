@@ -11,6 +11,16 @@ import * as early from '../src/components/demos/scenes/check-early';
 import * as inject from '../src/components/demos/scenes/injection';
 import * as nplus from '../src/components/demos/scenes/n-plus-one';
 import * as pay from '../src/components/demos/scenes/pay-once';
+import * as bots from '../src/components/demos/scenes/bots';
+import * as maze from '../src/components/demos/scenes/maze';
+import * as rows from '../src/components/demos/scenes/own-rows';
+import * as limit from '../src/components/demos/scenes/own-share';
+import * as parts from '../src/components/demos/scenes/parts';
+import * as prefix from '../src/components/demos/scenes/prefix';
+import * as promises from '../src/components/demos/scenes/promises';
+import * as passkey from '../src/components/demos/scenes/real-address';
+import * as split from '../src/components/demos/scenes/split';
+import * as squeeze from '../src/components/demos/scenes/squeeze';
 import { leadAt } from '../src/app/leads';
 import { BRAND } from '../src/config/brand';
 import { DOMAINS } from '../src/data/domains';
@@ -387,22 +397,88 @@ describe('the other story demos', () => {
     expect(at.map((n) => n.check)).toEqual([2.5, 2.5, 2.5, 0.5]);
     expect(at.map((n) => n.released)).toEqual([true, false, true, true]);
   });
+
+  it('passkeys: the password empties the account, the key never reaches the fake page', () => {
+    const at = ends(passkey.STEPS, passkey.END, passkey.now);
+    expect(at.map((n) => n.stolen)).toEqual(['nothing', 'password', 'money', 'nothing']);
+    expect(at.map((n) => n.balance)).toEqual([900, 900, 0, 900]);
+    expect(at[3].inside).toBe(true);
+  });
+
+  it('bot traffic: 4 sales out of 40, out of 200, and out of 40 again once the bots are set aside', () => {
+    const at = ends(bots.STEPS, bots.END, bots.now);
+    expect(at.map((n) => n.counted)).toEqual([40, 200, 200, 40]);
+    expect(at.map((n) => n.sales)).toEqual([4, 4, 4, 4]);
+  });
+
+  it('dark patterns: one tap in, six taps and another $10 on the way out, then one tap', () => {
+    const at = ends(maze.STEPS, maze.END, maze.now);
+    expect(at.map((n) => n.taps)).toEqual([1, 5, 6, 1]);
+    expect(at.map((n) => n.paid)).toEqual([10, 10, 20, 10]);
+    expect(at.map((n) => n.plan)).toEqual(['on', 'on', 'on', 'cancelled']);
+  });
+
+  it('row-level security: Ben gets all six orders until the table has the rule', () => {
+    const at = ends(rows.STEPS, rows.END, rows.now).map((n) => n.got.map((i) => rows.OWNERS[i]));
+    expect(at).toEqual([['Ana', 'Ana'], [], ['Ana', 'Ben', 'Ana', 'Cleo', 'Ben', 'Cleo'], ['Ben', 'Ben']]);
+  });
+
+  it('rate limiting: one app shuts the other two out until each has its own tokens', () => {
+    const at = ends(limit.STEPS, limit.END, limit.now);
+    expect(at.map((n) => [n.last[0], n.last[2]])).toEqual([['served', 'served'], expect.anything(), ['full', 'full'], ['served', 'served']]);
+    expect(at[2].slots.filter((s) => s === undefined)).toHaveLength(0);
+    expect(at[3].last[1]).toBe('wait');
+    expect(at[3].slots.filter((s) => s === undefined).length).toBeGreaterThan(4);
+  });
+
+  it('Simpson’s paradox: the new page wins both groups, loses the test, and wins on an equal mix', () => {
+    const rates = (['old', 'new'] as const).map((p) => [split.rate(split.TEST, p, 'computer'), split.rate(split.TEST, p, 'phone')]);
+    expect(rates).toEqual([[50, 10], [60, 20]]);
+    expect([split.sold(split.TEST, 'old'), split.sold(split.TEST, 'new')]).toEqual([42, 28]);
+    expect([split.sold(split.FAIR, 'old'), split.sold(split.FAIR, 'new')]).toEqual([30, 40]);
+    expect((['old', 'new'] as const).map((p) => [split.rate(split.FAIR, p, 'computer'), split.rate(split.FAIR, p, 'phone')])).toEqual(rates);
+  });
+
+  it('supply chain attack: the trap reaches the app only while there is no list', () => {
+    const at = ends(parts.STEPS, parts.END, parts.now);
+    expect(at.map((n) => n.trap)).toEqual(['away', 'away', 'app', 'away']);
+    expect(at.map((n) => n.sent)).toEqual([0, 0, 3, 0]);
+    expect([at[3].refused, at[3].built]).toEqual([true, true]);
+  });
+
+  it('context compaction: three jobs are done twice, then none, and the memory never overflows', () => {
+    const at = ends(squeeze.STEPS, squeeze.END, squeeze.now);
+    expect(at.map((n) => n.twice)).toEqual([0, 0, 3, 0]);
+    expect(at.map((n) => n.ticks.filter(Boolean).length)).toEqual([3, 3, 3, 5]);
+    expect(at[1].blocks).toBe(1);
+    for (let t = 0; t < squeeze.END; t += 50) expect(squeeze.now(t).blocks, String(t)).toBeLessThanOrEqual(squeeze.ROOM);
+  });
+
+  it('prompt caching: the saving goes when the start changes and comes back when the change moves to the end', () => {
+    expect(ends(prefix.STEPS, prefix.END, prefix.now).map((n) => n.cost)).toEqual([100, 19, 110, 29]);
+  });
+
+  it('SAFE dilution: three promises and a round leave the founders 52%, two leave 64%', () => {
+    const at = ends(promises.STEPS, promises.END, promises.now);
+    expect(at.slice(0, 3).map(promises.share)).toEqual([100, 100, 52]);
+    expect([at[3].signed, at[3].refused, promises.keep(at[3].signed)]).toEqual([2, true, 64]);
+  });
 });
 
 describe('the demo of the day', () => {
   it('changes at midnight UTC, takes every demo in turn, and starts over', () => {
     const day = (d: string) => leadAt(Date.parse(d));
     expect(day('2027-01-05T00:00:00Z')).toBe(day('2027-01-05T23:59:59Z'));
-    const turn = Array.from({ length: 5 }, (_, i) => day(`2027-01-0${i + 1}T12:00:00Z`));
-    expect(new Set(turn).size).toBe(5);
-    expect(day('2027-01-06T12:00:00Z')).toBe(turn[0]);
+    const turn = Array.from({ length: 15 }, (_, i) => day(`2027-01-${String(i + 1).padStart(2, '0')}T12:00:00Z`));
+    expect(new Set(turn).size).toBe(15);
+    expect(day('2027-01-16T12:00:00Z')).toBe(turn[0]);
   });
 
-  it('opens the homepage with the demo the server picked, and links to the others', async () => {
+  it('opens the homepage with the demo the server picked, and links to the next four', async () => {
     await open({ kind: 'home', lead: 'shift-left' });
     expect($('#lead a')!.getAttribute('href')).toBe('/terms/shift-left');
     expect($('.lead svg[role="img"]')!.getAttribute('aria-label')).toContain('check moved left');
-    expect($$('.lead-more a').map((a) => a.textContent)).toEqual(['Cache stampede', 'Prompt injection', 'Idempotency key', 'N+1 queries']);
+    expect($$('.lead-more a').map((a) => a.textContent)).toEqual(['SAFE dilution', 'Rate limiting', 'Passkeys', "Simpson's paradox"]);
   });
 });
 

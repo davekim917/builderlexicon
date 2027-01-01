@@ -15,7 +15,7 @@ import { TermDetail } from './components/TermDetail';
 import { TermRows, TermTiles, TopicTiles, type Tiles } from './components/Tiles';
 import { CopyButton, useMounted } from './components/ui';
 import { restoreHearts, setHearts, useHearts } from './hooks';
-import { LEADS } from './leads';
+import { LEADS, nextLeads } from './leads';
 import { LETTERS, byTitle, letterOf } from './order';
 import { clientSearch } from './search';
 import { cachedTerm, seedTerms, useFullTerms } from './termStore';
@@ -108,10 +108,10 @@ function HomePage({ origin, lead }: { origin: string; lead?: string }) {
               <Scene />
               <p className="lead-more">
                 Other demos:{' '}
-                {LEADS.filter((l) => l !== today).map((l, i) => (
-                  <span key={l.slug}>
+                {nextLeads(today.slug, 4).map((slug, i) => (
+                  <span key={slug}>
                     {i > 0 && ', '}
-                    <a href={`/terms/${l.slug}`}>{nameOf(l.slug)}</a>
+                    <a href={`/terms/${slug}`}>{nameOf(slug)}</a>
                   </span>
                 ))}
               </p>
